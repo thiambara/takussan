@@ -1039,6 +1039,12 @@ return [
                 'body' => 'Les deux parties ont signé le bail :reference pour :property. Il est désormais actif.',
                 'sms' => 'Takussan : le bail :reference est signé et actif.',
             ],
+            // TCK-3606 — à l'agence : le bail activé recouvre des séjours confirmés.
+            'overlaps_confirmed_stays' => [
+                'title' => 'Bail sur des séjours confirmés : :property',
+                'body' => '{1} Le bail :reference de :property est actif, et :count séjour confirmé tombe sur ses dates, du :start_date au :end_date. Rien n\'a été annulé : à vous de voir avec le voyageur.|[0,*] Le bail :reference de :property est actif, et :count séjours confirmés tombent sur ses dates, le premier du :start_date au :end_date. Rien n\'a été annulé : à vous de voir avec les voyageurs.',
+                'sms' => 'Takussan : le bail :reference tombe sur des séjours confirmés de :property (:start_date).',
+            ],
             // TCK-2642 — au bailleur, quand le loyer de son bail est révisé.
             'rent_reviewed_landlord' => [
                 'title' => 'Loyer révisé : :reference',

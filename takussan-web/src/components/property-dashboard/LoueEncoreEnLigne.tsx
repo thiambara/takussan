@@ -7,7 +7,7 @@ import { Megaphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { PropertyListItem } from '@/types/property';
 
-import { PasserLeBienDialog } from './PasserLeBienDialog';
+import { PasserLeBienDialog, type StatutPris } from './PasserLeBienDialog';
 
 /**
  * TCK-3536 (P300.01, validé sur délégation) — un bien sous bail en vigueur et toujours en ligne se signale, avec le geste
@@ -51,25 +51,34 @@ export function SignalementLoueEncoreEnLigne({
   );
 }
 
-/** L'encart commun à la fiche du bien et à celle du bail. */
-export function EncartLoueEncoreEnLigne({ onPasser, children }: { readonly onPasser?: () => void; readonly children?: ReactNode }) {
+/** L'encart commun à la fiche du bien et à celle du bail ; `sold` : la vente signée d'un bien pas encore « Vendu » (TCK-3610). */
+export function EncartLoueEncoreEnLigne({
+  statut = 'rented',
+  onPasser,
+  children,
+}: {
+  readonly statut?: StatutPris;
+  readonly onPasser?: () => void;
+  readonly children?: ReactNode;
+}) {
   const t = useTranslations('bienLoue');
+  const signalement = statut === 'sold' ? t('venteSignee.signalement') : t('signalement');
   return (
     <section
-      aria-label={t('signalement')}
+      aria-label={signalement}
       className="flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning/10 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
       data-testid="loue-encore-en-ligne"
     >
       <div className="flex items-start gap-3">
         <Megaphone className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden="true" />
         <div>
-          <p className="text-sm font-semibold text-foreground">{t('signalement')}</p>
-          <p className="mt-0.5 text-sm text-muted-foreground">{t('explication')}</p>
+          <p className="text-sm font-semibold text-foreground">{signalement}</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">{statut === 'sold' ? t('venteSignee.explication') : t('explication')}</p>
         </div>
       </div>
       {onPasser ? (
         <Button type="button" size="sm" className="shrink-0" onClick={onPasser}>
-          {t('passer')}
+          {t(`${statut}.passer`)}
         </Button>
       ) : null}
       {children}

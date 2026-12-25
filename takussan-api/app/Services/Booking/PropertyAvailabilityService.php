@@ -5,8 +5,10 @@ namespace App\Services\Booking;
 use App\Models\Booking;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
+use App\Models\Lease;
 use App\Models\Property;
 use App\Models\PropertyUnavailability;
+use App\Services\Lease\BauxEnCours;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -60,7 +62,17 @@ class PropertyAvailabilityService
         }
 
         // TCK-596 §3B (ADR-0041) — une nuit bloquée, à la main ou par un flux importé.
-        return $this->unavailabilityOverlapExists($propertyId, $start, $end) ? 'booking.dates_unavailable' : null;
+        if ($this->unavailabilityOverlapExists($propertyId, $start, $end)) {
+            return 'booking.dates_unavailable';
+        }
+
+        // TCK-3606 (P300.03) — un bail en cours. Pour un SÉJOUR seul : le bail d'une candidature se juge par
+        // `BookingService::bauxQuiOccupent()`, qui excepte celui du candidat (TCK-2747).
+        $nature = $ignore?->kind ?? BookingKind::forProperty($property instanceof Property ? $property : Property::query()->findOrFail($propertyId));
+
+        return $nature === BookingKind::Stay && BauxEnCours::surLesNuits($propertyId, $start, $end)->exists()
+            ? 'booking.dates_unavailable'
+            : null;
     }
 
     /**
@@ -74,7 +86,8 @@ class PropertyAvailabilityService
 
     /**
      * TCK-596 §3B — les plages occupées de `[from, to)`, fusionnées, sans rien qui dise pourquoi :
-     * réservations confirmées et indisponibilités (manuelles et importées) confondues.
+     * réservations confirmées, indisponibilités (manuelles et importées) et, pour un bien loué à la nuit, baux en cours
+     * (TCK-3606) confondus. Un bail sans fin s'arrête à `$to`.
      *
      * @return list<array{start: string, end: string}>
      */
@@ -91,6 +104,12 @@ class PropertyAvailabilityService
                     ->get(['starts_on', 'ends_on'])
                     ->map(fn (PropertyUnavailability $u): array => [$u->starts_on->toDateString(), $u->ends_on->toDateString()])
             )
+            ->concat(BookingKind::forProperty($property) !== BookingKind::Stay ? [] : BauxEnCours::surLesNuits($property->id, $from, $to)
+                ->get(['id', 'status', 'start_date', 'end_date', 'early_termination_effective_date'])
+                ->map(fn (Lease $bail): array => [
+                    $bail->start_date->toDateString(),
+                    BauxEnCours::finEffective($bail)?->addDay()->toDateString() ?? $to->toDateString(),
+                ]))
             ->sortBy(fn (array $r): string => $r[0])
             ->values();
 

@@ -92,6 +92,29 @@ export const STATUTS_BIEN_POUR_UN_BAIL = [
   'rejected',
 ] as const;
 
+/** Ce que le formulaire du bail lit d'un bien, dans la liste comme seul (`useBienNommePourUnBail`). */
+const LECTURE_DU_BIEN_DU_BAIL: SpatieQueryParams = {
+  fields: {
+    properties: [
+      'id',
+      'reference_number',
+      'title',
+      'slug',
+      'price',
+      'currency',
+      'type',
+      'contract_type',
+      'status',
+      'visibility',
+      'created_at',
+      // TCK-997 — la clé de `include=owner` : le récapitulatif nomme le titulaire du bien.
+      'user_id',
+    ],
+  },
+  // TCK-2643 — `occupancy` : l'étape « Bien » propose les biens VACANTS d'abord (TCK-2637).
+  include: ['owner', 'occupancy'],
+};
+
 /**
  * TCK-1371 (P135.04) — TOUS les biens louables, page par page. Une seule page de 100, sans
  * recherche, laissait hors du sélecteur les biens qui venaient après dans l'ordre alphabétique.
@@ -100,25 +123,7 @@ export function useLeasePropertyOptions() {
   const locale = useLocale();
   const { token } = useAuth();
   const spatieParams: SpatieQueryParams = {
-    fields: {
-      properties: [
-        'id',
-        'reference_number',
-        'title',
-        'slug',
-        'price',
-        'currency',
-        'type',
-        'contract_type',
-        'status',
-        'visibility',
-        'created_at',
-        // TCK-997 — la clé de `include=owner` : le récapitulatif nomme le titulaire du bien.
-        'user_id',
-      ],
-    },
-    // TCK-2643 — `occupancy` : l'étape « Bien » propose les biens VACANTS d'abord (TCK-2637).
-    include: ['owner', 'occupancy'],
+    ...LECTURE_DU_BIEN_DU_BAIL,
     filter: { status: STATUTS_BIEN_POUR_UN_BAIL },
     sort: ['title'],
   };
@@ -133,6 +138,18 @@ export function useLeasePropertyOptions() {
         ),
       ),
   });
+}
+
+/**
+ * TCK-3604 (P300.02) — le bien que `?property=` nomme, quand la liste ci-dessus ne le porte pas : lu seul, quel que soit
+ * son statut, pour le retenir (loué et sans bail en cours) ou dire pourquoi il ne l'est pas. Une liste vide : introuvable.
+ */
+export function useBienNommePourUnBail(propertyId: number) {
+  return useApiQuery<PaginatedResponse<PropertyListItem>>(
+    ['leases', 'bien-nomme', propertyId],
+    '/api/properties',
+    { params: { ...LECTURE_DU_BIEN_DU_BAIL, filter: { id: propertyId }, per_page: 1 } },
+  );
 }
 
 /**

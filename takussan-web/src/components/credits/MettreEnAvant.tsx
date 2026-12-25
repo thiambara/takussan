@@ -3,13 +3,17 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Radio as RadioPrimitive } from '@base-ui/react/radio';
+import { useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 
+import { CLE_CREDITS } from '@/components/boost/api';
+import { BienSousBail } from '@/components/boost/BienSousBail';
 import type { EffetAchat } from '@/components/boost/effet-achat';
 import type { BoostProduct } from '@/components/boost/types';
 import { useAchatDeBoost } from '@/components/boost/useAchatDeBoost';
 import { DebouncedSearchInput } from '@/components/console/DebouncedSearchInput';
 import { ErrorState } from '@/components/feedback';
+import { PasserLeBienDialog } from '@/components/property-dashboard/PasserLeBienDialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { PanneauDroit } from '@/components/ui/panneau-droit';
@@ -336,6 +340,8 @@ export function MettreEnAvant({
   const { solde, offre, manque, refusSolde, effet, achat } = a;
   const grille = grilleDesOffres(a.offres);
   const expiration = prochaineExpiration(a.lots);
+  const [passer, setPasser] = useState(false);
+  const queryClient = useQueryClient();
 
   const nomDeLOffre = (o: BoostProduct) =>
     familleDe(o.kind, o.variant) === 'featured' ? t('flux.vedette', { jours: o.duration_days }) : t(`offres.${familleDe(o.kind, o.variant)}.nom`);
@@ -369,6 +375,7 @@ export function MettreEnAvant({
       <ChoixDuBien choisi={bien} onChoisir={setBien} preselectionne={preselectionne} bureau={bureau} />
       <div className="space-y-3">
         <ChoixDeLOffre grille={grille} offre={offre} onOffre={(o) => a.choisir(o.id)} manqueDe={a.manqueDe} />
+        <BienSousBail bail={a.bail} onPasser={() => setPasser(true)} />
         <div aria-live="polite" className="empty:hidden">
           {effet ? <p className="rounded-lg bg-muted px-3 py-2 text-sm">{direEffet(effet)}</p> : null}
         </div>
@@ -394,56 +401,76 @@ export function MettreEnAvant({
     </Button>
   );
 
+  const passerLoue = bien ? (
+    <PasserLeBienDialog
+      propertyId={bien.id}
+      title={bien.titre}
+      open={passer}
+      onOpenChange={setPasser}
+      // « Loué », le bien n'est plus en ligne : plus rien à mettre en avant, et la Vedette a pu être rendue.
+      onFait={() => {
+        void queryClient.invalidateQueries({ queryKey: [...CLE_CREDITS] });
+        onFermer();
+      }}
+    />
+  ) : null;
+
   if (bureau) {
     return (
-      <Dialog open onOpenChange={(o) => (o ? undefined : onFermer())}>
-        <DialogContent
-          data-slot="mettre-en-avant"
-          className="flex max-h-[calc(100dvh-var(--spacing)*16)] flex-col gap-0 overflow-hidden p-0 ring-border sm:max-w-[55rem]"
-        >
-          <div className="flex flex-none items-start gap-3 border-b border-border py-4 pr-12 pl-6">
-            <div className="min-w-0 flex-1">
-              <DialogTitle className="font-display text-lg font-semibold tracking-titre">{titre}</DialogTitle>
-              <DialogDescription className="mt-0.5">
-                {[soldeDit, expiration ? t('page.expirent', { count: expiration.credits, date: f.jourMois(expiration.date) }) : null].filter(Boolean).join(' · ')}
-              </DialogDescription>
+      <>
+        <Dialog open={!passer} onOpenChange={(o) => (o ? undefined : onFermer())}>
+          <DialogContent
+            data-slot="mettre-en-avant"
+            className="flex max-h-[calc(100dvh-var(--spacing)*16)] flex-col gap-0 overflow-hidden p-0 ring-border sm:max-w-[55rem]"
+          >
+            <div className="flex flex-none items-start gap-3 border-b border-border py-4 pr-12 pl-6">
+              <div className="min-w-0 flex-1">
+                <DialogTitle className="font-display text-lg font-semibold tracking-titre">{titre}</DialogTitle>
+                <DialogDescription className="mt-0.5">
+                  {[soldeDit, expiration ? t('page.expirent', { count: expiration.credits, date: f.jourMois(expiration.date) }) : null].filter(Boolean).join(' · ')}
+                </DialogDescription>
+              </div>
             </div>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{corps}</div>
-          <div className="flex flex-none items-center justify-end gap-2 border-t border-border bg-muted/40 px-6 py-3">
-            <span data-slot="resume" className="mr-auto min-w-0 truncate text-sm text-muted-foreground">
-              {offre && bien ? t('flux.resume', { offre: nomDeLOffre(offre), bien: bien.titre }) : null}
-              {ditRestera ? <span className="ml-2 font-medium text-foreground">{ditRestera}</span> : null}
-            </span>
-            <Button type="button" variant="ghost" onClick={onFermer}>
-              {t('flux.fermer')}
-            </Button>
-            {bouton}
-          </div>
-        </DialogContent>
-      </Dialog>
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{corps}</div>
+            <div className="flex flex-none items-center justify-end gap-2 border-t border-border bg-muted/40 px-6 py-3">
+              <span data-slot="resume" className="mr-auto min-w-0 truncate text-sm text-muted-foreground">
+                {offre && bien ? t('flux.resume', { offre: nomDeLOffre(offre), bien: bien.titre }) : null}
+                {ditRestera ? <span className="ml-2 font-medium text-foreground">{ditRestera}</span> : null}
+              </span>
+              <Button type="button" variant="ghost" onClick={onFermer}>
+                {t('flux.fermer')}
+              </Button>
+              {bouton}
+            </div>
+          </DialogContent>
+        </Dialog>
+        {passerLoue}
+      </>
     );
   }
 
   return (
-    <PanneauDroit
-      open
-      formulaire
-      onOpenChange={(o) => (o ? undefined : onFermer())}
-      titre={titre}
-      sousTitre={soldeDit}
-      pied={
-        <div>
-          {ditRestera ? (
-            <p data-slot="resume" className="mb-2.5 text-center text-sm text-muted-foreground">
-              {ditRestera}
-            </p>
-          ) : null}
-          {bouton}
-        </div>
-      }
-    >
-      {corps}
-    </PanneauDroit>
+    <>
+      <PanneauDroit
+        open={!passer}
+        formulaire
+        onOpenChange={(o) => (o ? undefined : onFermer())}
+        titre={titre}
+        sousTitre={soldeDit}
+        pied={
+          <div>
+            {ditRestera ? (
+              <p data-slot="resume" className="mb-2.5 text-center text-sm text-muted-foreground">
+                {ditRestera}
+              </p>
+            ) : null}
+            {bouton}
+          </div>
+        }
+      >
+        {corps}
+      </PanneauDroit>
+      {passerLoue}
+    </>
   );
 }

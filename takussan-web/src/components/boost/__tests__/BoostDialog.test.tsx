@@ -1,13 +1,18 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api';
+import { updatePropertyStatusAction } from '@/app/actions/dashboard-properties';
+import { ToastProvider } from '@/components/ui/toast';
+import { doublerLApi } from '@/test/api-simulee';
 import { withIntl } from '@/test/intl';
+import { rendre } from '@/test/rendu';
 import { useBoostProducts, useBuyBoost, useCredits, usePropertyBoosts } from '@/components/boost/api';
 import { BoostDialog } from '../BoostDialog';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('@/app/actions/dashboard-properties', () => ({ updatePropertyStatusAction: vi.fn(async () => ({ ok: true })) }));
 vi.mock('@/components/boost/api', () => ({
   useCredits: vi.fn(),
   useBoostProducts: vi.fn(),
@@ -22,6 +27,7 @@ const OFFRES = [
 ] as const;
 
 const mutate = vi.fn();
+const api = doublerLApi();
 
 function boostVivant(kind: 'featured' | 'badge', extra: Record<string, unknown> = {}) {
   return {
@@ -154,6 +160,71 @@ describe('BoostDialog (TCK-633 lot F)', () => {
       await user.click(screen.getByRole('button', { name: /Remontée/ }));
 
       expect(screen.queryByText(/remplace|Prolonge|possible à partir/)).toBeNull();
+    });
+  });
+
+  describe('TCK-3608 : un bien sous bail en cours', () => {
+    const PASSER = 'Passer le bien en « Loué »';
+    const sousBail = (bail: { ends_on: string | null; can_mark_rented: boolean } | null) =>
+      vi.mocked(usePropertyBoosts).mockReturnValue({ data: { data: [], bump_available_at: null, ongoing_lease: bail }, isLoading: false, isError: false, refetch: vi.fn() } as never);
+
+    function monter() {
+      const onOpenChange = vi.fn();
+      rendre(
+        <ToastProvider>
+          <BoostDialog propertyId={47} propertyTitle="Studio à Ouakam" open onOpenChange={onOpenChange} />
+        </ToastProvider>,
+      );
+      return onOpenChange;
+    }
+
+    beforeEach(() => {
+      vi.mocked(updatePropertyStatusAction).mockClear();
+      api.sur('GET', '/api/properties/47/open-requests', { data: { bookings: [], visits: [] } });
+      etat(100);
+    });
+
+    it('le dit avant l’achat, et l’achat reste possible', async () => {
+      sousBail({ ends_on: '2027-11-30', can_mark_rented: true });
+      const user = userEvent.setup();
+      monter();
+
+      expect(screen.getByText('Un bail court sur ce bien jusqu’au 30 nov. 2027.')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /Vedette 7 jours/ }));
+      await user.click(screen.getByRole('button', { name: 'Confirmer' }));
+      expect(mutate).toHaveBeenCalledWith({ product_id: 2 }, expect.anything());
+      expect(updatePropertyStatusAction).not.toHaveBeenCalled();
+    });
+
+    it('propose « Loué » : « Plus tard » ramène à l’achat, la confirmation passe le bien et ferme', async () => {
+      sousBail({ ends_on: '2027-11-30', can_mark_rented: true });
+      const user = userEvent.setup();
+      const onOpenChange = monter();
+
+      await user.click(screen.getByRole('button', { name: PASSER }));
+      await user.click(await screen.findByRole('button', { name: 'Plus tard' }));
+      expect(await screen.findByRole('button', { name: 'Confirmer' })).toBeInTheDocument();
+      expect(onOpenChange).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole('button', { name: PASSER }));
+      const confirmation = await screen.findByRole('dialog', { name: 'Passer ce bien en « Loué » ?' });
+      await vi.waitFor(() => expect(within(confirmation).getByRole('button', { name: PASSER })).toBeEnabled());
+      await user.click(within(confirmation).getByRole('button', { name: PASSER }));
+      await vi.waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'rented'));
+      await vi.waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    });
+
+    it('sans le droit de changer le statut : l’avertissement seul', () => {
+      sousBail({ ends_on: null, can_mark_rented: false });
+      monter();
+      expect(screen.getByText('Un bail court sur ce bien, sans date de fin.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: PASSER })).toBeNull();
+    });
+
+    it('sans bail en cours, rien n’est annoncé', () => {
+      sousBail(null);
+      monter();
+      expect(screen.queryByText(/Un bail court/)).toBeNull();
     });
   });
 

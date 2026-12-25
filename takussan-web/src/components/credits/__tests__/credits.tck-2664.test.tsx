@@ -14,6 +14,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { withIntl } from '@/test/intl';
 
+import { updatePropertyStatusAction } from '@/app/actions/dashboard-properties';
+
 import { PageCredits } from '../PageCredits';
 
 const etat = vi.hoisted(() => ({ telephone: false, roles: ['agency_admin'] as string[], nature: 'standard' as string }));
@@ -23,6 +25,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/app/credits',
 }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ token: 'jeton', user: { id: 1, roles: etat.roles } }) }));
+vi.mock('@/app/actions/dashboard-properties', () => ({ updatePropertyStatusAction: vi.fn(async () => ({ ok: true })) }));
 vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => etat.telephone }));
 
 const produit = (id: number, kind: string, variant: string | null, jours: number, prix: number, actif = true) => ({
@@ -94,6 +97,8 @@ interface Options {
   readonly boosts?: readonly unknown[];
   /** Les boosts en place du bien choisi (GET /properties/{id}/boosts). */
   readonly enPlace?: readonly unknown[];
+  /** Le bail en vigueur du bien choisi (TCK-3608). */
+  readonly bail?: { readonly ends_on: string | null; readonly can_mark_rented: boolean } | null;
   /** Après un refus : le solde que rend la relecture (défaut : celui du refus, 3). */
   readonly soldeRelu?: number;
   /** Après un refus : la relecture des crédits attend cette porte. */
@@ -102,7 +107,7 @@ interface Options {
 
 const meta = (total: number, parPage: number, page = 1) => ({ current_page: page, last_page: Math.max(1, Math.ceil(total / parPage)), per_page: parPage, total, from: 1, to: Math.min(total, parPage) });
 
-function routeur({ solde: soldeInitial = 60, produits = PRODUITS, statutCredits = 200, refusAchat = false, boosts = [BOOST_TERMINE], enPlace = [], soldeRelu, porte }: Options = {}) {
+function routeur({ solde: soldeInitial = 60, produits = PRODUITS, statutCredits = 200, refusAchat = false, boosts = [BOOST_TERMINE], enPlace = [], bail = null, soldeRelu, porte }: Options = {}) {
   const appels: Appel[] = [];
   let solde = soldeInitial;
   let refuse = false;
@@ -141,8 +146,9 @@ function routeur({ solde: soldeInitial = 60, produits = PRODUITS, statutCredits 
             solde -= p.price_credits;
             corps = { data: { id: 99 }, balance: solde };
           }
-        } else corps = { data: enPlace, bump_available_at: null };
-      } else if (url.includes('/api/properties')) {
+        } else corps = { data: enPlace, bump_available_at: null, ongoing_lease: bail };
+      } else if (url.includes('/open-requests')) corps = { data: { bookings: [], visits: [] } };
+      else if (url.includes('/api/properties')) {
         const q = /filter\[search\]=([^&]+)/.exec(url)?.[1];
         corps = q ? { data: [TROUVE], meta: meta(1, 10) } : { data: [], meta: meta(67, 10) };
       }
@@ -214,6 +220,30 @@ describe('TCK-2664 — la page Crédits', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Mettre un bien en avant' })).not.toBeInTheDocument());
     await waitFor(() => expect(soldeAffiche()).toHaveTextContent('40'));
     expect(await screen.findByText('« Deux-pièces rénové » est mis en avant : Vedette 7 jours.')).toBeInTheDocument();
+  });
+
+  it.each([false, true])('TCK-3608 — un bien sous bail en cours : le parcours prévient, l’achat reste ouvert, « Loué » se propose (téléphone : %s)', async (telephone) => {
+    etat.telephone = telephone;
+    routeur({ bail: { ends_on: '2027-11-30', can_mark_rented: true } });
+    const u = userEvent.setup();
+    rendre();
+    await u.click(await screen.findByRole('button', { name: 'Mettre un bien en avant' }));
+    const dialogue = await screen.findByRole('dialog', { name: 'Mettre un bien en avant' });
+    expect(within(dialogue).queryByText(/Un bail court sur ce bien/)).toBeNull();
+    await u.click(await within(dialogue).findByRole('radio', { name: /Deux-pièces rénové/ }));
+    expect(await within(dialogue).findByText('Un bail court sur ce bien jusqu’au 30 nov. 2027.')).toBeInTheDocument();
+    await u.click(within(dialogue).getByRole('radio', { name: /Urgent/ }));
+    await waitFor(() => expect(within(dialogue).getByRole('button', { name: 'Mettre en avant · 10 crédits' })).toBeEnabled());
+
+    await u.click(within(dialogue).getByRole('button', { name: 'Passer le bien en « Loué »' }));
+    const confirmation = await screen.findByRole('dialog', { name: 'Passer ce bien en « Loué » ?' });
+    expect(confirmation).toHaveTextContent('Deux-pièces rénové');
+    await waitFor(() => expect(within(confirmation).getByRole('button', { name: 'Passer le bien en « Loué »' })).toBeEnabled());
+    await u.click(within(confirmation).getByRole('button', { name: 'Passer le bien en « Loué »' }));
+    await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(42, 'rented'));
+    // Le bien n'est plus en ligne : le parcours se ferme, il n'y a plus rien à mettre en avant.
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Passer ce bien en « Loué » ?' })).toBeNull());
+    expect(screen.queryByRole('dialog', { name: 'Mettre un bien en avant' })).toBeNull();
   });
 
   it('deux achats du même bien et de la même offre, l’un après l’autre, portent deux clés d’idempotence', async () => {

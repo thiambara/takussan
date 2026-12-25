@@ -8,6 +8,7 @@ use App\Events\Lease\LeaseEarlyTerminationConfirmed;
 use App\Events\Lease\LeaseEarlyTerminationRequested;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\Setting;
@@ -296,9 +297,16 @@ class EarlyTerminationService
      * H1), relu au jour de la résiliation, ne vaut que
      * pour un bail antérieur dont la colonne est nulle : sinon un changement de réglage changeait
      * l'indemnité de tous les baux déjà signés, à l'encontre du PDF.
+     *
+     * TCK-3610 (P300.09, ADR-0148) — une vente n'en a aucune, quoi que porte sa ligne : l'annuler est le seul moyen de
+     * libérer le bien.
      */
     public function penaltyMonthsFor(Lease $lease): int
     {
+        if ($lease->type === LeaseType::Sale) {
+            return 0;
+        }
+
         return $lease->early_termination_penalty_months !== null
             ? (int) $lease->early_termination_penalty_months
             : $this->resolvePenaltyMonths($lease->agency_id); // TCK-600 (verif-600 H1)
