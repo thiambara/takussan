@@ -233,6 +233,7 @@ Schedule::command('sms:pull-mtarget-dlr')->everyFiveMinutes()->withoutOverlappin
 Schedule::command('payouts:remind-due')->dailyAt('07:30')->timezone('Africa/Dakar')->withoutOverlapping();
 
 // TCK-594 (ADR-0039 §3) — le 1er du mois, avis du relevé de gérance du mois précédent.
+// TCK-3629 — puis rattrapage de l'avant-dernier mois. Idempotente par bailleur et par mois (marque de cache, instantané).
 Schedule::command('payouts:send-owner-statements')->monthlyOn(1, '08:00')->timezone('Africa/Dakar')->withoutOverlapping();
 
 // TCK-3031 (ADR-0141 § 3) — l'instantané de l'indice des prix demandés du mois précédent, le 1er du mois ; rejoué le 2 et
