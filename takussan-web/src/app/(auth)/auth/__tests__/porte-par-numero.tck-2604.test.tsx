@@ -550,12 +550,28 @@ describe('les autres voies', () => {
     ['oauth_blocked', 'Ce compte est suspendu. Contactez le support pour en savoir plus.'],
     ['oauth_maintenance', 'Takussan est temporairement en maintenance.'],
     ['oauth_throttled', 'Trop de demandes en peu de temps. Patientez un instant avant de réessayer.'],
+    ['oauth_expired', 'La connexion a expiré ou est invalide. Recommencez.'],
+    ['oauth_unavailable', 'Un service partenaire n’a pas répondu correctement.'],
   ])('%s : la cause se dit, au numéro comme à l’e-mail', async (error, texte) => {
     await ouvrir({ error });
     expect(await screen.findByText(texte)).toBeInTheDocument();
     cleanup();
     await ouvrir({ error, voie: 'email' });
     expect(await screen.findByText(texte)).toBeInTheDocument();
+  });
+
+  // P296.01 (TCK-3596) — la porte s'ouvre sur l'e-mail : c'est par là que ce compte s'ouvre, ou se récupère.
+  it('oauth_email_taken : le message, l’entrée par e-mail et « Mot de passe oublié »', async () => {
+    await ouvrir({ error: 'oauth_email_taken', redirect: '/properties/x' });
+    expect(await screen.findByText(/^Un compte existe déjà avec cette adresse\./)).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'J’ai un compte' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('Mot de passe')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Mot de passe oublié/ })).toHaveAttribute(
+      'href',
+      '/auth/forgot-password?redirect=%2Fproperties%2Fx',
+    );
+    // Le numéro reste à un geste.
+    expect(screen.getByRole('button', { name: /mon numéro/ })).toBeInTheDocument();
   });
 
   it('un code inconnu dans l’URL n’affiche rien', async () => {

@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\ForgotPasswordPasswordResetRequest;
 use App\Http\Requests\Auth\ResetPasswordPasswordResetRequest;
 use App\Models\User;
 use App\Services\Auth\AccountTokenRevoker;
+use App\Services\Auth\ComptesSociaux;
 use App\Support\CaseInsensitive;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
@@ -53,6 +54,8 @@ class PasswordResetController extends Controller
                 // TCK-617 — les jetons ET les liens d'agenda : un lien créé avec une session volée
                 // ne survit pas à la reprise du compte.
                 app(AccountTokenRevoker::class)->revokeAll($user);
+                // P296.06 (TCK-3602) — ni un compte Google ou Facebook posé sur une adresse jamais vérifiée.
+                app(ComptesSociaux::class)->detacherApresReinitialisation($user);
             }
         );
 

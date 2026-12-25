@@ -103,6 +103,17 @@ describe('TCK-2479 — etapesARendre', () => {
     ]);
   });
 
+  // P305.06 — le numéro d'un invité entré par mot de passe : la vérification vit dans « Sécurité » du profil.
+  it.each(['bailleur', 'espace'] as const)('`numero` (%s) : la première étape, vers la section Sécurité du profil', async (mode) => {
+    const etapes = [{ code: 'numero', faite: false }, { code: 'piece:cni', faite: false }];
+    expect(etapesARendre(etapes, mode).restantes[0]).toEqual({ code: 'numero', href: '/app/profile/security', cle: 'etapes.numero' });
+    expect(etapesARendre([{ code: 'numero', faite: true }], mode)).toEqual({ restantes: [], faites: 1, total: 1 });
+    for (const langue of ['fr', 'en', 'wo'] as const) {
+      const m = (await import(`@/messages/${langue}.json`)).default as { nav: { sidebar: { demarrer: { etapes: { numero?: string } } } } };
+      expect(m.nav.sidebar.demarrer.etapes.numero).toBeTruthy();
+    }
+  });
+
   it('TCK-2947 — chaque code de pièce a son libellé dans le menu, en fr, en et wo', async () => {
     const { CODES_DE_PIECE } = await import('@/lib/pieces/pieces');
     for (const langue of ['fr', 'en', 'wo'] as const) {
@@ -199,6 +210,12 @@ describe('Revue de TCK-2479 (M6) — une étape ne vise jamais une page que le c
 
   it('bailleur : il PROPOSE un bien (`/app/properties/new`), et « Vos pièces » n’est pas une page du menu', () => {
     expect(liens(BAILLEUR, null, [], 'bailleur', ['premier_bien', 'piece:cni']).hrefs).toEqual(['/app/properties/new', '/app/pieces']);
+  });
+
+  it('la section Sécurité du profil s’ouvre à l’agent, au bailleur et au prestataire', () => {
+    for (const [roles, mode] of [[['agent'], 'espace'], [BAILLEUR, 'bailleur'], [['service_provider'], 'espace']] as const) {
+      expect(liens([...roles] as UserRole[], null, [], mode, ['numero']).hrefs).toEqual(['/app/profile/security']);
+    }
   });
 
   it('cheminOuvert ignore la requête, et ne juge pas un chemin hors catalogue', () => {

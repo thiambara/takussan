@@ -239,6 +239,28 @@ describe('<OwnerOnboardingWizard> — deux écrans (TCK-2613)', () => {
     await screen.findByTestId('owner-property-11');
     expect(screen.queryByTestId('rappel-des-pieces')).toBeNull();
   });
+
+  // P305.04 (TCK-3589) — le brouillon ne dit pas si le numéro est vérifié : le compte le dit.
+  it('compte vérifié depuis, brouillon « non vérifié » : l’écran 2 s’ouvre, avec le numéro du compte', async () => {
+    utilisateur = { phone: '+221775305678', phone_verified_at: '2026-12-24T10:00:00Z' };
+    brouillon = { step: 0, data: { phone: { number: '+221770000001', code: '', verified: false } } };
+    render(withIntl(<OwnerOnboardingWizard ownerProfileId={7} agence="Dakar Immo" />));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Vos biens chez Dakar Immo' })).toBeInTheDocument();
+    expect(screen.getByText(/Numéro vérifié/)).toHaveTextContent('77 •• •• 56 78');
+  });
+
+  it('compte non vérifié, brouillon « vérifié » : l’écran 1 s’ouvre ; le code accepté relit le compte', async () => {
+    utilisateur = { phone: '+221775305678', phone_verified_at: null };
+    brouillon = { step: 1, data: { phone: { number: '+221775305678', code: '', verified: true } } };
+    phoneSendOtpAction.mockResolvedValue({ ok: true, data: { sent: true, codeApercu: null } });
+    phoneVerifyOtpAction.mockResolvedValue({ ok: true, data: null });
+    render(withIntl(<OwnerOnboardingWizard ownerProfileId={7} agence="Dakar Immo" />));
+    fireEvent.click(await screen.findByRole('button', { name: INVITE.numero.recevoir }));
+    fireEvent.change(await screen.findByLabelText(INVITE.numero.codeLibelle), { target: { value: '482913' } });
+    fireEvent.click(screen.getByRole('button', { name: INVITE.numero.continuer }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Vos biens chez Dakar Immo' })).toBeInTheDocument();
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+  });
 });
 
 /**
@@ -249,6 +271,7 @@ describe('<OwnerOnboardingWizard> — saisie du téléphone (TCK-566)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     utilisateur = { phone: null, phone_verified_at: null };
+    brouillon = null;
     phoneSendOtpAction.mockResolvedValue({ ok: true, data: { sent: true, codeApercu: null } });
   });
 

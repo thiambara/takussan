@@ -1,7 +1,7 @@
 ---
 titre: "Relever les comptes qui partagent un identifiant Google ou Facebook"
 type: verification
-tickets: []
+tickets: [TCK-3592]
 cles: []
 creee: 2026-12-25
 preview: a-faire

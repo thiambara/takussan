@@ -9,6 +9,7 @@ use App\Models\MaintenanceRequest;
 use App\Models\User;
 use App\Policies\MaintenanceRequestPolicy;
 use App\Services\Maintenance\AgencyResponseTime;
+use App\Services\Maintenance\InvitesDeLIntervention;
 use App\Services\Maintenance\MaintenanceQueue;
 use App\Services\Maintenance\MaintenanceStateMachine;
 use App\Services\Maintenance\OwnerApprovalThreshold;
@@ -154,6 +155,11 @@ class MaintenanceRequestResource extends BaseResource
             // d'un concurrent n'est pas le sien), et pour le demandeur. Au détail : une requête.
             if ($isPrincipal) {
                 $data['quote_alternatives'] = $this->quoteAlternativesBlock();
+            }
+            // P305.05 (TCK-3593) — les prestataires invités pour cette demande et leur état : à qui la gère dans l'agence.
+            // Clé ABSENTE pour le locataire, le bailleur et tout prestataire.
+            if ($user->can('viewInvitedProviders', $this->resource)) {
+                $data['invited_providers'] = app(InvitesDeLIntervention::class)->de($this->resource);
             }
             if ($this->opensAccess($user)) {
                 $data['access'] = $this->accessBlock();

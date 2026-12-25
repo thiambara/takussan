@@ -11,6 +11,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!depart?.state) return NextResponse.json({ code: 'invalid_json_body' }, { status: 400 });
 
   const reponse = new NextResponse(null, { status: 204 });
-  garderLeDepart(reponse, depart.provider, depart.state);
+  garderLeDepart(reponse, depart);
   return reponse;
 }

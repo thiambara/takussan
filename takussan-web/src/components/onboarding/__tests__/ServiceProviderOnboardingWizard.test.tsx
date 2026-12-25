@@ -147,7 +147,7 @@ describe('<ServiceProviderOnboardingWizard> — deux écrans (TCK-2613)', () => 
     fireEvent.click(await screen.findByRole('button', { name: P.accepter }));
 
     await waitFor(() => expect(spAccepterInterventionAction).toHaveBeenCalledWith(501, null));
-    expect(spOnboardCompleteAction).toHaveBeenCalledWith(31, undefined);
+    expect(spOnboardCompleteAction).toHaveBeenCalledWith(31, 501);
     // L'ordre est imposé par l'API : la demande n'est au prestataire qu'après la fin d'onboarding.
     expect(spOnboardCompleteAction.mock.invocationCallOrder[0]).toBeLessThan(spAccepterInterventionAction.mock.invocationCallOrder[0]);
     const acceptee = await within(screen.getByTestId('intervention-501')).findByRole('status');
@@ -173,6 +173,42 @@ describe('<ServiceProviderOnboardingWizard> — deux écrans (TCK-2613)', () => 
     expect(await within(screen.getByTestId('intervention-501')).findByRole('status')).toHaveTextContent(P.acceptee.titre);
     expect(screen.getByTestId('intervention-501')).toHaveTextContent(frMessages.maintenance.category.plumbing);
     expect(screen.getByRole('button', { name: P.acceptee.voir })).toBeInTheDocument();
+  });
+
+  // P305.08 — deux agences ont joint une intervention : la première consommée, la page re-rendue apporte la SUIVANTE.
+  it('la page re-rendue apporte l’intervention suivante : l’écran garde celle qu’il a montrée, et son agence', async () => {
+    const { rerender } = monter({ autresAgences: ['Saly Gestion'] });
+    fireEvent.click(await screen.findByRole('button', { name: P.accepter }));
+    await waitFor(() => expect(spAccepterInterventionAction).toHaveBeenCalledWith(501, null));
+    rerender(
+      withIntl(
+        <ServiceProviderOnboardingWizard
+          spProfileId={31}
+          agence="Saly Gestion"
+          autresAgences={['Dakar Immo']}
+          intervention={{ ...INTERVENTION, id: 502, title: 'Panne de courant' }}
+          reglages={REGLAGES_VIDES}
+          pieces={null}
+        />,
+      ),
+    );
+    const carte = screen.getByTestId('intervention-501');
+    expect(carte).toHaveTextContent('Demande de Dakar Immo');
+    expect(screen.queryByTestId('intervention-502')).toBeNull();
+    expect(spOnboardCompleteAction).toHaveBeenCalledTimes(1);
+  });
+
+  // P305.03 — « vos réponses sont enregistrées » se promettait à l'ouverture, avant tout brouillon.
+  it('la note du brouillon ne s’affiche que si un brouillon existe', async () => {
+    const { unmount } = monter();
+    await screen.findByRole('button', { name: P.accepter });
+    expect(screen.queryByText(frMessages.onboarding.shell.autosave)).toBeNull();
+    unmount();
+
+    brouillon = { step: 1, data: { phone: { number: '+221770000099', code: '', verified: true } } };
+    monter();
+    await screen.findByRole('button', { name: P.accepter });
+    expect(screen.getByText(frMessages.onboarding.shell.autosave)).toBeInTheDocument();
   });
 
   it('ordre des gestes (fiche, écart ouvert) : au bureau le geste principal d’abord, au téléphone à droite — la tabulation suit le bureau', async () => {
@@ -257,7 +293,7 @@ describe('<ServiceProviderOnboardingWizard> — deux écrans (TCK-2613)', () => 
     const { unmount } = monter();
     fireEvent.click(await screen.findByRole('button', { name: P.plusTard }));
     await waitFor(() => expect(routerPush).toHaveBeenCalledWith('/app'));
-    expect(spOnboardCompleteAction).toHaveBeenCalledWith(31, undefined);
+    expect(spOnboardCompleteAction).toHaveBeenCalledWith(31, 501);
     expect(spAccepterInterventionAction).not.toHaveBeenCalled();
     unmount();
 
@@ -334,5 +370,27 @@ describe('<ServiceProviderOnboardingWizard> — deux écrans (TCK-2613)', () => 
     expect(screen.getByText(/Numéro vérifié/)).toHaveTextContent('77 •• •• 56 78');
     expect(phoneSendOtpAction).toHaveBeenCalledWith('+221775305678');
     expect(JSON.stringify(sauverBrouillon.mock.calls)).not.toContain('482913');
+  });
+
+  // P305.04 (TCK-3589) — le brouillon ne dit pas si le numéro est vérifié : le compte le dit.
+  it('compte vérifié depuis, brouillon « non vérifié » : l’écran 2 s’ouvre, avec le numéro du compte', async () => {
+    utilisateur = { first_name: 'Ibrahima', phone: '+221775305678', phone_verified_at: '2026-12-24T10:00:00Z' };
+    brouillon = { step: 0, data: { phone: { number: '+221770000001', code: '', verified: false } } };
+    monter();
+    expect(await screen.findByRole('heading', { level: 1, name: P.titre })).toBeInTheDocument();
+    expect(screen.getByText(/Numéro vérifié/)).toHaveTextContent('77 •• •• 56 78');
+  });
+
+  it('compte non vérifié, brouillon « vérifié » : l’écran 1 s’ouvre ; le code accepté relit le compte', async () => {
+    utilisateur = { first_name: 'Ibrahima', phone: '+221775305678', phone_verified_at: null };
+    brouillon = { step: 1, data: { phone: { number: '+221775305678', code: '', verified: true } } };
+    phoneSendOtpAction.mockResolvedValue({ ok: true, data: { sent: true, codeApercu: null } });
+    phoneVerifyOtpAction.mockResolvedValue({ ok: true, data: null });
+    monter();
+    fireEvent.click(await screen.findByRole('button', { name: NUMERO.recevoir }));
+    fireEvent.change(await screen.findByLabelText(NUMERO.codeLibelle), { target: { value: '482913' } });
+    fireEvent.click(screen.getByRole('button', { name: NUMERO.continuer }));
+    expect(await screen.findByRole('heading', { level: 1, name: P.titre })).toBeInTheDocument();
+    expect(refreshUser).toHaveBeenCalledTimes(1);
   });
 });

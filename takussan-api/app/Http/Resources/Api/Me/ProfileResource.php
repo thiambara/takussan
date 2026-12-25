@@ -138,8 +138,8 @@ class ProfileResource extends BaseResource
         return match (true) {
             $this->resource instanceof OwnerProfile,
             $this->resource instanceof AgentProfile,
-            $this->resource instanceof AgencyAdminProfile => $this->resource->status?->value,
-            $this->resource instanceof ServiceProviderProfile => null,
+            $this->resource instanceof AgencyAdminProfile,
+            $this->resource instanceof ServiceProviderProfile => $this->resource->status?->value,
             default => null,
         };
     }

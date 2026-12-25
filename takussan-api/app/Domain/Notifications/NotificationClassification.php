@@ -263,6 +263,10 @@ final class NotificationClassification
         'account.phone_changed' => [self::S, false],
         // TCK-2926 — activer la double authentification : un geste attendu du membre.
         'account.two_factor_reminder' => [self::S, true],
+        // TCK-3602
+        'account.social_unlinked' => [self::S, false],
+        // TCK-3594
+        'account.email_released' => [self::S, false],
         'impersonation.ended' => [self::S, false],
         'agency.suspended' => [self::S, false],
         'agency.reinstated' => [self::S, false],

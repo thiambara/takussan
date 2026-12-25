@@ -274,6 +274,7 @@
         "masquer": "Hide “Get started”",
         "aFaire": "To do",
         "etapes": {
+          "numero": "Verify your number",
           "espace": {
             "premier_bien": "Publish a first property",
             "kyc": "Get the agency verified",
@@ -1183,6 +1184,11 @@
         "reservation": "<b>Your account is open.</b> You pick up your booking as soon as you continue.",
         "candidature": "<b>Your account is open.</b> You pick up your application as soon as you continue."
       }
+    },
+    "oauthRefus": {
+      "expire": "The sign-in has expired or is invalid. Start again.",
+      "indisponible": "A partner service did not respond correctly.",
+      "adressePrise": "An account already exists with this address. Sign in with your email, or reset your password."
     }
   },
   "property": {
@@ -3935,7 +3941,9 @@
         "passwordInvalid": "Incorrect password.",
         "twoFactorInvalid": "Invalid two-factor authentication code.",
         "obligations": "You have outstanding obligations preventing deletion.",
-        "stepUpCodeInvalid": "Confirmation code is invalid or has expired."
+        "stepUpCodeInvalid": "Confirmation code is invalid or has expired.",
+        "noChannel": "First add an email address or a phone number to your profile: we will send the code there.",
+        "noChannelCta": "Complete my profile"
       }
     }
   },
@@ -7298,6 +7306,13 @@
       "statut": "Status",
       "notesDeResolution": "Resolution notes",
       "choix": {
+        "invites": {
+          "titre": "Providers invited for this job",
+          "envoyee": "invitation sent on {date}",
+          "rejoint": "has joined, has not answered yet",
+          "echeance": "answer expected by {date}",
+          "sansNom": "Invited provider"
+        },
         "titre": "Provider and time slot",
         "titreReassigner": "Reassign",
         "suggestions": "{n, plural, one {One provider in your directory does this trade: {metier}.} other {# providers in your directory do this trade: {metier}.}}",
@@ -10725,6 +10740,9 @@
         "finalized": "Reconciliation finalized",
         "webhook_token_rotated": "Notification address regenerated",
         "two_factor_disabled": "Two-step verification disabled",
+        "email_released": "Unverified email address removed from an account",
+        "social_linked": "Google or Facebook account linked",
+        "social_unlinked": "Google or Facebook account unlinked",
         "agency_upgrade_requested": "Professional agency upgrade requested",
         "agency_upgrade_approved": "Professional agency upgrade approved",
         "agency_upgrade_rejected": "Professional agency upgrade rejected",
@@ -21241,6 +21259,7 @@
         "notification_account_deletion_reminder": "Notification: account deletion reminder",
         "notification_account_deletion_requested": "Notification: account deletion requested",
         "notification_account_deletion_code": "Notification: account deletion code",
+        "notification_linked_account_code": "Notification: connected accounts code",
         "kyc_expirations": "Expired KYC files",
         "notification_kyc_reminder": "Notification: KYC reminder",
         "documents_expiring_reminders": "Expiring document reminders",
@@ -22633,7 +22652,38 @@
         "ip": "IP: {ip}",
         "compte": "{n, plural, one {# session open on your account.} other {# sessions open on your account.}}"
       },
-      "emailAbsent": "No email address on this account. Add one under “Contact details”."
+      "emailAbsent": "No email address on this account. Add one under “Contact details”.",
+      "linkedAccounts": {
+        "title": "Connected accounts",
+        "description": "Google and Facebook open your account without a password.",
+        "linked": "Linked",
+        "linkedDetail": "You can sign in with this account.",
+        "notLinkedDetail": "Not linked.",
+        "lastWayIn": "This is your only way in. To remove it, first verify a phone number or choose a password.",
+        "link": "Link",
+        "linkNamed": "Link {provider}",
+        "remove": "Remove",
+        "removeNamed": "Remove {provider}",
+        "confirmLink": "Continue with {provider}",
+        "confirmRemove": "Remove {provider}",
+        "removed": "{provider} no longer opens your account.",
+        "password": "Your password",
+        "code": "Code received (6 digits)",
+        "sendCode": "Get a code",
+        "resendCode": "Send another code",
+        "codeSent": "Code sent to your email address or phone number. It is valid for 5 minutes.",
+        "twoFactor": "Two-factor authentication code (6 digits)",
+        "noChannel": "First add an email address or a phone number: we will send the confirmation code there.",
+        "noChannelCta": "Complete my profile",
+        "finishing": "Linking your account…",
+        "outcomes": {
+          "linked": "Account linked. You can sign in with it.",
+          "taken": "This account is already linked to another Takussan account.",
+          "alreadyLinked": "An account from this provider is already linked. Remove it first.",
+          "cancelled": "Nothing was linked.",
+          "failed": "The account could not be linked. Try again."
+        }
+      }
     },
     "types": {
       "agency_admin": "Administrator",
@@ -23369,7 +23419,8 @@
       "sendOtpFailed": "Could not send the code.",
       "invalidOrExpiredCode": "Invalid or expired code.",
       "sessionsFailed": "Could not load active sessions.",
-      "revokeSessionFailed": "Could not revoke this session."
+      "revokeSessionFailed": "Could not revoke this session.",
+      "linkedAccountsFailed": "Connected accounts could not be changed."
     },
     "superAdminCooptation": {
       "enrollFailed": "Could not set up super-admin two-factor authentication.",
@@ -24797,6 +24848,14 @@
         "two_factor_reminder": {
           "title": "Turn on two-factor authentication",
           "body": "{agency} asks you to turn on two-factor authentication for your account. Turn it on from your profile security settings."
+        },
+        "email_released": {
+          "title": "Email address removed from your account",
+          "body": "The email address on your account, never verified, was confirmed by its owner: it was removed from your account. You can still sign in with your number, and you can add another address from your profile."
+        },
+        "social_unlinked": {
+          "title": "Google or Facebook sign-in removed",
+          "body": "Your password was reset, and your account's email address had never been verified: Google or Facebook sign-in was removed. Sign in with your email and your new password."
         }
       },
       "invitation": {
@@ -27619,6 +27678,7 @@
         "continuer": "Continue",
         "lien": "Get started, {fait} of {total}: {etape}",
         "etapes": {
+          "numero": "Verify your number",
           "premier_bien": "Propose a first property",
           "pieces": {
             "cni": "Send your ID document",
@@ -27627,6 +27687,7 @@
           }
         },
         "enPhrase": {
+          "numero": "Verify your number under “Security”.",
           "premier_bien": "Propose a first property to your agency.",
           "pieces": {
             "cni": "Send your ID document from “Your documents”.",
@@ -27637,6 +27698,14 @@
       }
     },
     "prestataire": {
+      "enAttente": {
+        "titre": "A job is waiting for you",
+        "sansTitre": "Job",
+        "sous": "To handle within {heures} h",
+        "avant": "To handle by {date}",
+        "depassee": "Response time has passed",
+        "voir": "View the job"
+      },
       "resume": "{jour} · {aujourdhui, plural, =0 {no job today} one {# job today} other {# jobs today}}{aVenir, plural, =0 {} one {, # more this week} other {, # more this week}}",
       "quoi": "your jobs",
       "aAccepter": "{n, plural, one {# job to accept} other {# jobs to accept}}",

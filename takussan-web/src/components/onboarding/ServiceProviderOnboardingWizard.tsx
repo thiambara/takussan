@@ -9,7 +9,6 @@ import { marquerArriveeDeParcours } from '@/lib/arrivee-de-parcours';
 import { useAuth } from '@/context/AuthContext';
 import { WizardReprenable, type WizardStep } from '@/components/wizard/WizardReprenable';
 import { spOnboardCompleteAction } from '@/app/actions/service-provider-onboarding';
-import { INDICATIF_PAR_DEFAUT, recomposerTelephone, relireTelephoneBrouillon } from '@/lib/phone';
 import type { PieceDuProfil } from '@/lib/pieces/pieces';
 import type { ResumeDInvite } from '@/lib/resume-d-invite';
 import type { InterventionDOrigine, ReglagesDuPrestataire } from '@/lib/service-provider-onboarding';
@@ -17,6 +16,7 @@ import type { InterventionDOrigine, ReglagesDuPrestataire } from '@/lib/service-
 import { AssistantDInvite, etapeDInvite } from './invite/AssistantDInvite';
 import { CeQuiVousAttend } from './invite/CeQuiVousAttend';
 import { EtapeDuNumero } from './invite/EtapeDuNumero';
+import { numeroDuCompte, reprendreLeNumero, type NumeroDInvite } from './invite/numero-du-compte';
 import { InterventionDuPrestataire } from './invite/InterventionDuPrestataire';
 
 /**
@@ -55,20 +55,8 @@ export type ServiceProviderOnboardingWizardProps = {
 
 /** Le brouillon ne garde que le numéro : un brouillon de l'assistant à quatre écrans reprend à l'écran 2. */
 type WizardData = {
-  phone: { number: string; code: string; verified: boolean };
+  phone: NumeroDInvite;
 };
-
-function relireBrouillon(data: WizardData): WizardData {
-  return {
-    phone: {
-      // TCK-1362 — un code d'un brouillon d'avant ne survit pas à la relecture.
-      code: '',
-      verified: Boolean(data.phone?.verified),
-      // TCK-566 — un numéro écrit par l'ancien champ libre repasse par la même normalisation.
-      number: relireTelephoneBrouillon(data.phone?.number, INDICATIF_PAR_DEFAUT),
-    },
-  };
-}
 
 export function ServiceProviderOnboardingWizard({
   spProfileId,
@@ -89,19 +77,16 @@ export function ServiceProviderOnboardingWizard({
   const finalise = useRef(false);
   // ⚠ La fin d'onboarding RE-REND la page : l'action serveur pose le cookie du profil actif, et Next re-rend la
   // route courante (docs `cookies`, « Server Functions »). Le lien est alors consommé et la page relit une
-  // intervention `null` — l'écran perdait sa carte, et « Intervention acceptée » avec elle. Il garde donc
-  // l'intervention qu'il a montrée en premier.
+  // intervention `null`, ou la SUIVANTE (P305.08) — l'écran perdait sa carte, et « Intervention acceptée » avec elle.
+  // Il garde donc l'intervention qu'il a montrée en premier, et ses agences.
   const [interventionMontree] = useState(intervention);
   const [categorieMontree] = useState(categorie);
+  const [agenceMontree] = useState(agence);
+  const [autresAgencesMontrees] = useState(autresAgences);
 
   const initialData: WizardData = useMemo(
     () => ({
-      phone: {
-        // TCK-566 — remis en E.164 : le champ affiche l'indicatif en préfixe et ne porte que la suite.
-        number: user?.phone ? recomposerTelephone(user.phone, INDICATIF_PAR_DEFAUT) : '',
-        code: '',
-        verified: Boolean(user?.phone_verified_at),
-      },
+      phone: numeroDuCompte(user),
     }),
     [user],
   );
@@ -115,9 +100,14 @@ export function ServiceProviderOnboardingWizard({
     [router],
   );
 
+  const relireBrouillon = useCallback(
+    (data: WizardData): WizardData => ({ phone: reprendreLeNumero(data.phone, numeroDuCompte(user)) }),
+    [user],
+  );
+
   const handleComplete = useCallback(async () => {
     // Le code a été vérifié à l'écran 1 : l'API ne le redemande pas quand `phone_verified_at` est posé.
-    const completeRes = await spOnboardCompleteAction(spProfileId, undefined);
+    const completeRes = await spOnboardCompleteAction(spProfileId, interventionMontree?.id);
     if (!completeRes.ok) {
       toast.add({ title: t('errors.completeTitle'), description: completeRes.message, type: 'error' });
       return;
@@ -128,7 +118,7 @@ export function ServiceProviderOnboardingWizard({
       toast.add({ title: t('success.title'), description: t('success.body'), type: 'success' });
       aller(destination.current);
     }
-  }, [aller, refreshUser, spProfileId, t, toast]);
+  }, [aller, interventionMontree, refreshUser, spProfileId, t, toast]);
 
   const steps: WizardStep<WizardData>[] = useMemo(
     () => [
@@ -147,27 +137,29 @@ export function ServiceProviderOnboardingWizard({
       steps={steps}
       onComplete={handleComplete}
       presentation={(api) => (
-        <AssistantDInvite etape={api.etape} agence={agence} pret={api.pret}>
+        <AssistantDInvite etape={api.etape} agence={agenceMontree} pret={api.pret} brouillon={api.brouillonEnregistre}>
           {api.etape === 0 ? (
             <EtapeDuNumero
               numero={api.data.phone.number}
               onNumero={(number) => api.setData({ ...api.data, phone: { ...api.data.phone, number, verified: false } })}
-              agence={agence}
-              panneau={<CeQuiVousAttend qui="prestataire" agence={agence} intervention={interventionMontree?.title ?? null} resume={resume} pieces={pieces} />}
+              agence={agenceMontree}
+              panneau={<CeQuiVousAttend qui="prestataire" agence={agenceMontree} intervention={interventionMontree?.title ?? null} resume={resume} pieces={pieces} />}
               onVerifie={() => {
                 api.setData({ ...api.data, phone: { ...api.data.phone, code: '', verified: true } });
                 api.allerA(1);
+                // P305.04 — le compte vient de changer : le prochain passage le lit vérifié.
+                void refreshUser();
               }}
             />
           ) : (
             <InterventionDuPrestataire
-              agence={agence}
+              agence={agenceMontree}
               telephone={api.data.phone.number || user?.phone || null}
               intervention={interventionMontree}
               categorie={categorieMontree}
               reglages={reglages}
               pieces={pieces}
-              autresAgences={autresAgences}
+              autresAgences={autresAgencesMontrees}
               enCours={api.enCours}
               finaliser={async () => {
                 if (finalise.current) return true;

@@ -162,10 +162,15 @@ export async function oauthRedirect(
   const res = await apiRequest<{ data: { redirect_url: string } }>(
     cheminApi`/api/auth/oauth/${provider}/redirect`,
   );
-  const state = new URL(res.data.redirect_url).searchParams.get('state');
-  if (!state) throw new Error('oauth_state_missing');
-  await appelBff<null>('/api/auth/oauth/depart', { method: 'POST', body: { provider, state } });
+  await garderLeDepartOAuth(provider, res.data.redirect_url);
   return res.data;
+}
+
+/** `liaison` (P296.06, TCK-3602) : on part lier un compte depuis son profil ; le retour finit ce geste, sans ouvrir de session. */
+export async function garderLeDepartOAuth(provider: OAuthProvider, adresse: string, liaison = false): Promise<void> {
+  const state = new URL(adresse).searchParams.get('state');
+  if (!state) throw new Error('oauth_state_missing');
+  await appelBff<null>('/api/auth/oauth/depart', { method: 'POST', body: { provider, state, ...(liaison ? { liaison } : {}) } });
 }
 
 export async function oauthProviders(): Promise<OAuthProviderAvailability[]> {

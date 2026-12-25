@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Auth\AccountDeletionController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\Auth\FacebookOAuthController;
+use App\Http\Controllers\Api\Auth\LinkedAccountController;
 use App\Http\Controllers\Api\Auth\OAuthController;
 use App\Http\Controllers\Api\Auth\OAuthProviderController;
 use App\Http\Controllers\Api\Auth\OAuthTwoFactorController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Api\Auth\SecondaryPhoneController;
 use App\Http\Controllers\Api\Auth\SessionController;
 use App\Http\Controllers\Api\Auth\SuperAdminTwoFactorController;
 use App\Http\Controllers\Api\Auth\TwoFactorController;
+use App\Services\Auth\OAuthProvisioningService;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -123,6 +125,26 @@ Route::prefix('auth')->middleware('auth:sanctum')->group(function () {
     // Session management
     Route::get('/sessions', [SessionController::class, 'index']);
     Route::delete('/sessions/{tokenId}', [SessionController::class, 'destroy'])->where('tokenId', '[0-9]{1,18}');
+
+    // P296.06 (TCK-3602, ADR-0033) — « Comptes connectés » : lier et détacher Google et Facebook, sous preuve. Les essais de
+    // preuve partagent une borne (`linked-accounts`) : le mot de passe et le code ne se devinent pas d'une route à l'autre.
+    Route::prefix('me/linked-accounts')->name('auth.linked-accounts.')->group(function () {
+        Route::get('/', [LinkedAccountController::class, 'index'])->name('index');
+        Route::post('/code', [LinkedAccountController::class, 'sendCode'])
+            ->middleware('throttle:account-deletion-step-up')
+            ->name('code');
+        Route::whereIn('provider', OAuthProvisioningService::SUPPORTED_PROVIDERS)->group(function () {
+            Route::post('/{provider}/redirect', [LinkedAccountController::class, 'redirect'])
+                ->middleware('throttle:5,10,linked-accounts')
+                ->name('redirect');
+            Route::post('/{provider}', [LinkedAccountController::class, 'store'])
+                ->middleware('throttle:auth-oauth')
+                ->name('store');
+            Route::delete('/{provider}', [LinkedAccountController::class, 'destroy'])
+                ->middleware('throttle:5,10,linked-accounts')
+                ->name('destroy');
+        });
+    });
 
     // TCK-080 — RGPD self-service account deletion (request → grace → execute).
     // Creating a request revokes ALL Sanctum tokens, so the throttle on POST

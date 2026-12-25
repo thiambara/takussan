@@ -1,6 +1,7 @@
 # ADR-0042 — Un bail se signe par un code à usage unique sur un PDF figé et haché ; la preuve garde le signataire, l'empreinte, l'heure, l'IP et le canal ; `activate` devient la voie « papier »
 
 - **Statut** : Accepté, **amendé le 2026-10-25** (cf. § *Amendement du 2026-10-25 — un renouvellement ne reporte pas les garants*) et **le 2026-11-10** (cf. § *Amendement du 2026-11-10 — les charges sont un terme du bail*) et **le 2026-11-14**, deux fois (cf. § *Amendement du 2026-11-14 — « le bailleur » qui signe est celui de `BailleurDuBien`* et § *Amendement du 2026-11-14 (bis) — le personnel signe depuis le profil actif*) et **le 2026-11-16** (cf. § *Amendement du 2026-11-16 (TCK-607) — les garants d'un bail signé sont figés*)
+- **Amendé aussi le 2026-12-25** : l'empêchement d'activer se juge avant le code, et un SMS refusé franchement ne compte pas (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-596](../backlog/tickets/done/TCK-596-cycle-locatif-conge-annulation-signature-edl.md) (O17), [TCK-2679](../backlog/tickets/done/TCK-2679-charges-du-bail-terme-du-contrat.md) (charges du bail), [TCK-2803](../backlog/tickets/done/TCK-2803-bloc-locataire-des-baux-hors-de-la-fiche.md) (le bailleur qui signe), [TCK-2810](../backlog/tickets/done/TCK-2810-signature-du-personnel-au-profil-actif.md) (le personnel signe depuis le profil actif)
 - **Précise** : [ADR-0031](0031-personnel-de-l-agence-et-cloisonnement-des-bailleurs.md) (qui signe pour
@@ -329,3 +330,14 @@ le PDF lui-même).
 d'`update`), qui n'offre « Ajouter un garant » que là où l'API l'accepte ; `lang/{fr,en,wo}/errors.php` (`lease.guarantors_frozen`, wo = fr) ;
 `tests/Feature/Lease/LeaseGuarantorFreezeTest.php` et `LeaseContractTermsTest` (course avec une
 activation : 409 jugé sous verrou).
+
+## Amendement du 2026-12-25 — l'empêchement d'activer se juge avant le code
+
+*Décisions du porteur du 2026-12-25 (« je valide tout »), pistes P308.02 et P308.05.*
+
+1. **Ce qui empêcherait l'activation se juge avant d'essayer le code**, sous le verrou, puis de nouveau à l'activation. Quand l'autre
+   partie a déjà signé, il se juge aussi avant l'envoi : refus codé, aucun SMS.
+2. **Un SMS que tous les fournisseurs refusent franchement ne compte pas** dans la borne du canal (5 par heure). Un échec ambigu
+   compte toujours.
+3. **La borne atteinte se dit** : un refus codé porte son délai réel, et l'écran l'affiche. L'envoi sans erreur pour l'appelant,
+   décrit plus haut, ne vaut plus pour les codes de signature.

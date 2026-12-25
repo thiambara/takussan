@@ -105,6 +105,7 @@ use App\Notifications\LeaseEarlyTerminationNotification;
 use App\Notifications\LeasePaymentLateFeeNotification;
 use App\Notifications\LeaseRenewedNotification;
 use App\Notifications\LeaseRentReviewedNotification;
+use App\Notifications\LinkedAccountCodeNotification;
 use App\Notifications\PropertyApprovedNotification;
 use App\Notifications\PropertyProposedNotification;
 use App\Notifications\PropertyRejectedNotification;
@@ -275,6 +276,7 @@ final class CatalogueDesTaches
         AccountDeletionReminderNotification::class => ['notification_account_deletion_reminder', 'compliance', self::UNSAFE],
         AccountDeletionRequestedNotification::class => ['notification_account_deletion_requested', 'compliance', self::UNSAFE],
         AccountDeletionStepUpCodeNotification::class => ['notification_account_deletion_code', 'compliance', self::UNSAFE],
+        LinkedAccountCodeNotification::class => ['notification_linked_account_code', 'compliance', self::UNSAFE],
         // Relance puis expire des dossiers KYC : envoie.
         'kyc:expire-dossiers' => ['kyc_expirations', 'compliance', self::UNSAFE],
         AgencyUpgradeKycReminderNotification::class => ['notification_kyc_reminder', 'compliance', self::UNSAFE],

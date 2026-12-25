@@ -18,12 +18,14 @@ export type ModeDemarrer = 'espace' | 'bailleur';
  */
 export type CodeDEtapeDePiece = `piece:${CodeDePiece}`;
 export const CODES_D_ETAPE = [
+  // P305.06 (TCK-3595) — bailleur, agent et prestataire : le numéro du compte, que l'entrée par mot de passe ne vérifie pas.
+  'numero',
   'premier_bien',
   'kyc',
   'equipe',
   ...CODES_DE_PIECE.map((c): CodeDEtapeDePiece => `piece:${c}`),
 ] as const;
-export type CodeDEtape = 'premier_bien' | 'kyc' | 'equipe' | CodeDEtapeDePiece;
+export type CodeDEtape = 'numero' | 'premier_bien' | 'kyc' | 'equipe' | CodeDEtapeDePiece;
 
 export interface EtapeDeDemarrage {
   readonly code: string;
@@ -49,6 +51,8 @@ export interface EtapeARendre {
 function lienDe(code: CodeDEtape, mode: ModeDemarrer): string | null {
   if (code.startsWith('piece:')) return '/app/pieces';
   switch (code) {
+    case 'numero':
+      return '/app/profile/security';
     case 'premier_bien':
       return '/app/properties/new';
     case 'equipe':
@@ -60,8 +64,9 @@ function lienDe(code: CodeDEtape, mode: ModeDemarrer): string | null {
   }
 }
 
-/** La clé du libellé, sous `nav.sidebar.demarrer` : `etapes.<mode>.<code>`, ou `etapes.pieces.<code de pièce>`. */
+/** La clé du libellé, sous `nav.sidebar.demarrer` : `etapes.<mode>.<code>`, `etapes.pieces.<code de pièce>`, ou `etapes.numero`. */
 function cleDe(code: CodeDEtape, mode: ModeDemarrer): string {
+  if (code === 'numero') return 'etapes.numero';
   return code.startsWith('piece:') ? `etapes.pieces.${code.slice('piece:'.length)}` : `etapes.${mode}.${code}`;
 }
 

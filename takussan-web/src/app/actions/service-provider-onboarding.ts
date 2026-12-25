@@ -91,7 +91,8 @@ export async function spPatchAvailabilityAction(
 
 export async function spOnboardCompleteAction(
   spProfileId: number,
-  otpCode?: string,
+  /** P305.08 — l'intervention montrée à l'écran ; absente, la fin d'onboarding n'en assigne aucune. */
+  interventionId?: number,
 ): Promise<ActionResult<OnboardCompleteResponse['data']>> {
   const token = await getToken();
   if (!token) return nonConnecte();
@@ -99,7 +100,7 @@ export async function spOnboardCompleteAction(
   try {
     const res = await completeSpOnboarding(token, {
       sp_profile_id: spProfileId,
-      phone_otp: otpCode ? { code: otpCode } : undefined,
+      maintenance_request_id: interventionId,
     });
 
     // Pin the active profile cookie server-side, mirroring the

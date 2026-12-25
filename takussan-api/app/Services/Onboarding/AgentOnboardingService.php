@@ -37,6 +37,14 @@ class AgentOnboardingService
      */
     public function complete(AgentProfile $agent, User $user, array $payload): array
     {
+        // P305.01 (TCK-3585) — la fin d'assistant est rejouable : elle ne relève pas un profil que l'agence a fermé.
+        // Même refus que l'acceptation (TCK-2192), AVANT toute écriture, vérification du code comprise.
+        abort_code_unless(
+            in_array($agent->status, [AgentProfileStatus::Draft, AgentProfileStatus::Active], true),
+            409,
+            'invitation.profile_unavailable',
+        );
+
         // OTP gate. Bypass when the user is already phone-verified — the
         // wizard pre-verifies in step 1 and may re-submit on retries.
         $code = (string) data_get($payload, 'phone_otp.code');

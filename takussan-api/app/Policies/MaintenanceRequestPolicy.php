@@ -229,6 +229,16 @@ class MaintenanceRequestPolicy extends BasePolicy
     }
 
     /**
+     * P305.05 (TCK-3593) — lire qui l'agence a invité pour cette demande : le personnel actif de l'agence du bien qui
+     * gère les interventions, la règle de {@see self::remindOwner()}. Ni le locataire, ni le bailleur, ni un prestataire.
+     */
+    public function viewInvitedProviders(User $user, MaintenanceRequest $request): bool
+    {
+        return self::isTeamPrincipalFor($user, $request->bienSuivi())
+            && $user->canActAt(Capability::MaintenanceAssign, $request->bienSuivi()->agency);
+    }
+
+    /**
      * TCK-2786 — lire le journal de la demande : le personnel actif de l'agence du bien, et le
      * super-admin (`Gate::before`). Ni le bailleur, ni le locataire, ni le prestataire dans ce
      * ticket (TCK-2654 dira ce qu'ils en verraient).
