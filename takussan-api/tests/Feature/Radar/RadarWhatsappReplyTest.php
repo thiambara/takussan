@@ -558,13 +558,13 @@ class RadarWhatsappReplyTest extends TestCase
         $this->assertEqualsCanonicalizing([$apres, $sansIssue], $this->app->make(RadarFollowUps::class)->pendingReplies()->pluck('id')->all());
     }
 
-    /** Exactement STOP, aux espaces, à la casse et à la ponctuation finale près ; tout autre texte reste une réponse à trancher. */
+    /** Exactement STOP, aux espaces, à la casse, à la ponctuation finale et aux marques invisibles près (TCK-3653) ; tout autre texte reste une réponse à trancher. */
     public function test_seul_un_texte_qui_vaut_exactement_stop_est_un_stop(): void
     {
-        foreach (['STOP', 'Stop.', 'stop !', '  sToP  ', 'STOP!!', 'Stop…'] as $texte) {
+        foreach (['STOP', 'Stop.', 'stop !', '  sToP  ', 'STOP!!', 'Stop…', "STOP\u{FE0F}", "\u{2068}STOP\u{2069}", "\u{200E}Stop\u{200B}."] as $texte) {
             $this->assertTrue(RadarWhatsappInbox::isStop($texte), $texte);
         }
-        foreach (['STOP svp', 'Non merci, stop', 'stopper', 'Arrêtez', 'S T O P', '.stop', 'OUI'] as $texte) {
+        foreach (['STOP svp', 'Non merci, stop', 'stopper', 'Arrêtez', 'S T O P', "ST\nOP", '.stop', 'STOP 🛑', "\u{2068}stop\u{2069} svp", 'Arrêt', 'OUI'] as $texte) {
             $this->assertFalse(RadarWhatsappInbox::isStop($texte), $texte);
         }
 
