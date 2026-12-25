@@ -16,7 +16,8 @@ use Illuminate\Support\Collection;
  * administrateur actif ou l'administrateur principal (`primary_admin_id`) :
  *
  *  - espace `individual`, ou agence sans autre membre actif (personnel ou bailleur, la règle de
- *    `MembershipCapabilityResolver::isMemberAt()`) : l'agence passe `inactive` à l'exécution ;
+ *    `MembershipCapabilityResolver::isMemberAt()`) : l'agence passe `inactive` à l'exécution, depuis `active`
+ *    seulement (ADR-0048, amendement du 2026-10-24, point 1) ;
  *  - un autre administrateur actif : `primary_admin_id` lui passe à l'exécution, si c'était le
  *    compte effacé ;
  *  - d'autres membres, mais aucun autre administrateur : une OBLIGATION, qui retient la demande
@@ -78,12 +79,16 @@ class ErasedAgencyAdmin
     public function settle(User $user): void
     {
         foreach ($this->plan($user) as $step) {
-            /** @var Agency $agency */
-            $agency = $step['agency'];
+            // P313.05 (TCK-3657) — l'agence est relue sous le verrou que prendra son écriture : une suspension
+            // posée depuis `plan()` tient. Pas un `for update`, qui heurterait la clé étrangère du journal.
+            $agency = Agency::query()->whereKey($step['agency']->id)->lock('for no key update')->first();
+            if ($agency === null) {
+                continue;
+            }
             $previous = ['status' => $agency->status?->value, 'primary_admin_id' => $agency->primary_admin_id];
 
             if ($step['outcome'] === self::DEACTIVATE) {
-                $agency->forceFill(['status' => AgencyStatus::Inactive])->save();
+                $this->deactivate($agency);
             } elseif ($step['outcome'] === self::TRANSFER) {
                 $agency->forceFill(['primary_admin_id' => $step['successor']])->save();
             }
@@ -93,6 +98,17 @@ class ErasedAgencyAdmin
                 ->withProperties($previous + ['erased_user_id' => $user->id, 'outcome' => $step['outcome'], 'successor_id' => $step['successor']])
                 ->event('agency.admin_erased')
                 ->log('agency.admin_erased');
+        }
+    }
+
+    /**
+     * ADR-0048, amendement du 2026-10-24, point 1 — depuis `active` seulement : passer `inactive` une
+     * agence `suspended` lèverait le verrou d'écriture posé par la plateforme.
+     */
+    private function deactivate(Agency $agency): void
+    {
+        if ($agency->status === AgencyStatus::Active) {
+            $agency->forceFill(['status' => AgencyStatus::Inactive])->save();
         }
     }
 

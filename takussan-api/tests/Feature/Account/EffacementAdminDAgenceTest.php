@@ -8,9 +8,14 @@ use App\Models\Enums\AgencyKind;
 use App\Models\Enums\AgencyStatus;
 use App\Models\User;
 use App\Services\Account\AccountDeletionService;
+use App\Services\Account\ErasedAgencyAdmin;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 use Tests\Support\FabriqueDemandesEtVisites;
 
@@ -116,5 +121,47 @@ class EffacementAdminDAgenceTest extends ApiTestCase
         $agence->refresh();
         $this->assertSame($principal->id, $agence->primary_admin_id);
         $this->assertSame(AgencyStatus::Active, $agence->status);
+    }
+
+    /** @return iterable<string, array{AgencyKind, bool}> */
+    public static function agencesQuiFerment(): iterable
+    {
+        yield 'espace individuel avec un bailleur' => [AgencyKind::Individual, true];
+        yield 'agence sans autre membre' => [AgencyKind::Standard, false];
+    }
+
+    /** P313.05 (TCK-3657, ADR-0048, amendement du 2026-10-24, point 1) — la transition ne part que d'`active`. */
+    #[DataProvider('agencesQuiFerment')]
+    public function test_une_agence_suspendue_le_reste(AgencyKind $kind, bool $avecBailleur): void
+    {
+        $agence = $this->agenceDe($admin, $kind);
+        $bailleur = $avecBailleur ? $this->bailleur($agence) : null;
+        $agence->forceFill(['status' => AgencyStatus::Suspended])->save();
+
+        $this->effacer($admin);
+
+        $this->assertSame(AgencyStatus::Suspended, $agence->fresh()->status);
+        if ($bailleur !== null) {
+            Sanctum::actingAs($bailleur);
+            $this->postJson('/api/properties', [])->assertStatus(423)->assertJsonPath('code', 'agency.suspended');
+        }
+    }
+
+    /** P313.05 (TCK-3657) — le statut est relu à l'écriture : une suspension posée pendant l'exécution tient. */
+    public function test_une_suspension_posee_pendant_l_execution_tient(): void
+    {
+        $agence = $this->agenceDe($admin);
+        $suspendue = false;
+        DB::listen(function (QueryExecuted $q) use ($agence, &$suspendue): void {
+            if (! $suspendue && str_starts_with($q->sql, 'select * from "agencies"')) {
+                $suspendue = true;
+                DB::table('agencies')->where('id', $agence->id)->update(['status' => AgencyStatus::Suspended->value]);
+            }
+        });
+
+        app(ErasedAgencyAdmin::class)->settle($admin);
+
+        $this->assertTrue($suspendue);
+        $this->assertSame(AgencyStatus::Suspended, $agence->fresh()->status);
     }
 }
