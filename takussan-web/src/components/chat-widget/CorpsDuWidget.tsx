@@ -13,15 +13,11 @@ import { useChatDraft } from '@/context/ChatDraftContext';
 import { useBasLibreDuDock, useFloatingDockSlot } from '@/components/floating-dock';
 import { estDansLaConsole, estPleinEcran, porteLaBarreDOnglets } from '@/components/layout/plein-ecran';
 import { estSurLeSitePublic } from '@/lib/navigation/barre-publique';
-import { useMatchesMaxWidth, useMatchesMedia } from '@/hooks/useMatchesMedia';
-import { REQUETE_ECRAN_NON_BAS } from '@/lib/seuils-d-ecran';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { REQUETE_ECRAN_NON_BAS, REQUETE_SOUS_LG, REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 import { CHAT_FAB_MOBILE_HEIGHT_PX, CHAT_LAUNCHER_DESKTOP_HEIGHT_PX } from './reserve';
 import { useUnreadCount } from './useUnreadCount';
-
-/** Tailwind `md` breakpoint — desktop launcher visible at >= 768px. */
-const MD_BREAKPOINT_PX = 768;
-const LG_BREAKPOINT_PX = 1024;
 
 /*
  * Static logical heights of the chat launchers (TCK-644 : dans `./reserve`, à côté de la place
@@ -168,7 +164,7 @@ export function CorpsDuWidget() {
   // de `lg`, où la barre n'existe plus ; le panneau, lui, reste ouvrable par une fiche dès `md`.
   const surLeSitePublic = estSurLeSitePublic(pathname);
   const sansBoutonMobile = porteLaBarreDOnglets(pathname) || surLeSitePublic;
-  const sousLg = useMatchesMaxWidth(LG_BREAKPOINT_PX - 1);
+  const sousLg = useMatchesMedia(REQUETE_SOUS_LG);
   const lanceurDeBureauMasque = surLeSitePublic && sousLg;
 
   // Register both launchers with the FloatingDock orchestrator (TCK-275).
@@ -177,7 +173,7 @@ export function CorpsDuWidget() {
   // in the dock. Otherwise its declared height would push every higher-priority
   // slot (e.g. the comparator pill) up by ~48 px of phantom space, and the
   // 3 mm gap the user sees would no longer be 3 mm.
-  const isMobile = useMatchesMaxWidth(MD_BREAKPOINT_PX - 1);
+  const isMobile = useMatchesMedia(REQUETE_SOUS_MD);
   const desktopSlot = useFloatingDockSlot({
     id: 'chat-widget-desktop',
     corner: 'bottom-right',
@@ -231,9 +227,10 @@ export function CorpsDuWidget() {
           <div
             role="dialog"
             aria-label={t('panelAriaLabel')}
+            // TCK-3637 (P307.02) — en `rem` : le contenu suit la police du navigateur, le panneau aussi (360 × 520 à 16 px).
             // `* 7` : la marge basse du panneau (`mb-3`) et 16 px sous le haut de l'écran.
             style={auDessusDeLaBarre ? { maxHeight: `calc(100dvh - ${basLibre} - var(--spacing) * 7)` } : undefined}
-            className="pointer-events-auto mb-3 flex h-[min(520px,calc(100dvh-var(--spacing)*28))] w-[360px] flex-col overflow-hidden rounded-2xl bg-background shadow-xl ring-1 ring-foreground/10"
+            className="pointer-events-auto mb-3 flex h-[min(32.5rem,calc(100dvh-var(--spacing)*28))] w-[22.5rem] flex-col overflow-hidden rounded-2xl bg-background shadow-xl ring-1 ring-foreground/10"
             data-testid="chat-widget-panel"
           >
             <header className="flex items-center justify-between border-b border-border/60 bg-background px-4 py-3">

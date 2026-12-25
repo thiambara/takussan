@@ -82,7 +82,7 @@ describe('<OutilsFlottantsDeListe>', () => {
     const pastille = screen.getByRole('group');
     expect(pastille.style.bottom).toBe(BASE);
     const comparateur = screen.getByTestId('comparateur').dataset.bottom!;
-    expect(comparateur).toContain(`${HAUTEUR_OUTILS_FLOTTANTS_PX}px`);
+    expect(comparateur).toContain(`${HAUTEUR_OUTILS_FLOTTANTS_PX / 16}rem`);
   });
 
   it('invisible : rien n’est rendu, et AUCUNE place n’est réservée dans le dock', () => {

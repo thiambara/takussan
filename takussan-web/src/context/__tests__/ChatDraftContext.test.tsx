@@ -7,20 +7,15 @@
  * une phrase choisie par un tiers dans le composeur de sa victime, à envoyer d'un clic sous son
  * propre nom. `n_emporte_aucun_texte` rougirait sur cette régression et sur elle seule.
  */
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ChatDraftProvider, useChatDraft } from '../ChatDraftContext';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import type { PropertyConversationResolution } from '@/types/message';
 
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
-
-let estMobile = false;
-vi.mock('@/hooks/useMatchesMedia', () => ({
-  useMatchesMaxWidth: () => estMobile,
-  useMatchesMedia: () => estMobile,
-}));
 
 const RESOLUTION: PropertyConversationResolution = {
   conversation_id: null,
@@ -48,9 +43,12 @@ function Sonde() {
 }
 
 describe('ChatDraftProvider', () => {
+  let retablir: () => void = () => {};
+  afterEach(() => retablir());
+
   beforeEach(() => {
     push.mockReset();
-    estMobile = false;
+    retablir = simulerLaFenetre(1280);
   });
 
   it('au-dessus du point de rupture, pose la cible sans naviguer', async () => {
@@ -66,8 +64,25 @@ describe('ChatDraftProvider', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  // Le panneau est `hidden md:flex` : en `rem`, il est caché à ces largeurs-là, et « Écrire » n'ouvrait rien.
+  it.each([
+    [900, 20],
+    [900, 24],
+    [1000, 24],
+  ])('TCK-3637 (P307.01) — %i px, police de %i px : sous `md`, il navigue vers la messagerie', async (largeur, police) => {
+    retablir = simulerLaFenetre(largeur, { police });
+    render(
+      <ChatDraftProvider>
+        <Sonde />
+      </ChatDraftProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'contacter' }));
+    expect(push).toHaveBeenCalledWith('/app/messages?property=villa-almadies');
+    expect(screen.getByTestId('cible')).toHaveTextContent('aucune');
+  });
+
   it('en dessous du point de rupture, navigue vers la messagerie pleine page', async () => {
-    estMobile = true;
+    retablir = simulerLaFenetre(390);
     render(
       <ChatDraftProvider>
         <Sonde />
@@ -81,7 +96,7 @@ describe('ChatDraftProvider', () => {
   });
 
   it("n'emporte aucun texte de message dans l'URL", async () => {
-    estMobile = true;
+    retablir = simulerLaFenetre(390);
     render(
       <ChatDraftProvider>
         <Sonde />
