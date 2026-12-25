@@ -990,6 +990,7 @@ return [
         'time_required' => 'Cette visite a été demandée pour une tranche de la journée : fixez l\'heure pour la confirmer.',
     ],
     'webhook' => [
+        'body_unreadable' => 'Le corps de la notification est illisible : renvoyez-la.',
         'endpoint_gone' => 'Adrees bii dootul liggéey : intégration bu nekk am na sa adrees.',
         'endpoint_unknown' => 'Adrees bii xamuñu ko.',
         'ip_allowlist_not_configured' => 'Liste adrees yu ñu nangu configurerouñu ko.',

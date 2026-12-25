@@ -64,6 +64,9 @@ class WebhookJournal
 
     private bool $unmatchedResponse = false;
 
+    /** TCK-3649 — le corps est annoncé en JSON et ne se décode pas ({@see CorpsDeWebhook}). */
+    private bool $corpsIllisible = false;
+
     /**
      * Ce qui attend l'authentification pour rejoindre la ligne : corps, en-têtes, vue expurgée.
      *
@@ -101,6 +104,7 @@ class WebhookJournal
             'payload' => ['body_bytes' => strlen($raw)] + ($truncated ? ['body_truncated' => true] : $this->redactor->redact($channel, $provider, $this->decode($request, $raw))),
         ];
         $this->unmatchedResponse = false;
+        $this->corpsIllisible = CorpsDeWebhook::estIllisible($request);
         $this->refusedForMaintenance = $request->attributes->get(self::REFUSED_FOR_MAINTENANCE) === true;
 
         return $this->log;
@@ -112,6 +116,7 @@ class WebhookJournal
         $this->log = $log;
         $this->pending = null;
         $this->unmatchedResponse = false;
+        $this->corpsIllisible = false;
         $this->refusedForMaintenance = false;
     }
 
@@ -132,6 +137,9 @@ class WebhookJournal
      *
      * TCK-3320 (P276.05) — sous une maintenance en arrêt complet, l'appel s'arrête ICI : authentifié et gardé
      * entier, rien n'est encore traité. La ligne se ferme `failed`, 503, `maintenance.in_progress`, donc rejouable.
+     *
+     * TCK-3649 (P301.02) — un corps annoncé en JSON et illisible s'arrête ici aussi, pour tous les canaux : `failed`,
+     * 500, `webhook.body_unreadable`.
      */
     public function authenticated(?Integration $integration = null): void
     {
@@ -152,6 +160,9 @@ class WebhookJournal
 
         if ($this->refusedForMaintenance) {
             throw $this->maintenance->refusal();
+        }
+        if ($this->corpsIllisible) {
+            throw new CorpsDeWebhookIllisible;
         }
     }
 

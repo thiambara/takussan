@@ -990,6 +990,7 @@ return [
         'time_required' => 'Cette visite a été demandée pour une tranche de la journée : fixez l\'heure pour la confirmer.',
     ],
     'webhook' => [
+        'body_unreadable' => 'Le corps de la notification est illisible : renvoyez-la.',
         'endpoint_gone' => 'Cette adresse de notification n\'est plus en service : chaque intégration a désormais la sienne.',
         'endpoint_unknown' => 'Adresse de notification inconnue.',
         'ip_allowlist_not_configured' => 'La liste des adresses autorisées n\'est pas configurée.',

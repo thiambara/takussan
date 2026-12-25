@@ -8,6 +8,7 @@ use App\Models\Integration;
 use App\Services\Payments\Dto\CheckoutSession;
 use App\Services\Payments\Dto\PaymentEvent;
 use App\Services\Payments\Dto\PaymentStatus;
+use App\Services\Webhooks\CorpsDeWebhook;
 use App\Support\Logging\SafeExceptionContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -124,6 +125,7 @@ class LemonSqueezyDriver implements PaymentDriverContract
         // the HMAC-SHA256 `X-Signature` against the integration's signing
         // secret over the raw body, exactly as the package does upstream.
         $this->verifySignature($request->getContent(), (string) $request->header('X-Signature', ''));
+        CorpsDeWebhook::exigerLisible($request);
 
         $payload = $request->all();
         $event = (string) ($payload['meta']['event_name'] ?? '');

@@ -990,6 +990,7 @@ return [
         'time_required' => 'This visit was requested for a time of day: set the time to confirm it.',
     ],
     'webhook' => [
+        'body_unreadable' => 'The notification body cannot be read: send it again.',
         'endpoint_gone' => 'This notification address is no longer in service: each integration now has its own.',
         'endpoint_unknown' => 'Unknown notification address.',
         'ip_allowlist_not_configured' => 'The allowed address list is not configured.',
