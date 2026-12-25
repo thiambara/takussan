@@ -10466,7 +10466,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un numéro qui a épuisé ses codes du jour se fait dire de patienter « un instant »
 - Réf : P329.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3787
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/invitations/accept/useEntreeParInvitation.ts:103-109,227`, `takussan-web/src/components/auth/useEntreeParTelephone.ts:78-97`, `takussan-web/src/components/radar-claim/RadarClaimReception.tsx:184-191`, `takussan-api/app/Services/Auth/PhoneSendQuota.php:47-85`
 - Constat :
@@ -10478,6 +10478,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; test HTTP ; rendu des deux pages.
 - Piste : faire passer le 429 par `useMessageErreurApi` dans les trois écrans. Garde : un même test joue `phone.send_limit`, `phone.send_limit_day` et le 429 du limiteur sur chacun, et exige le délai.
 - Mesure (2026-12-25, 98eecbf26, mesureur) : relu `PhoneSendQuota`, `messageDemande()` et `messageVerification()` des deux hooks, `messageDuRefus()` du Radar et `messageErreurApi()` ; test temporaire par HTTP (retiré ; base de test, horloge déplacée, charge 6 sur 8 cœurs) → sixième code du jour : 429 `phone.send_limit_day`, `retry_after` 84960 ; quatrième en un quart d'heure : 429 `phone.send_limit`, 540 ; cinquième essai du code d'une invitation : 429 `http.too_many_requests`, 900. Pages rendues par Vitest (tests retirés) : invitation, « Trop de demandes. Patientez un instant avant de réessayer. » pour les trois ; Radar, « Trop de demandes. Patientez avant de réessayer. » pour la borne du jour ; les mêmes erreurs passées à `useMessageErreurApi` rendent la phrase de l'API pour les deux premières et « Réessayez dans 10 min » pour un limiteur à 599 s. Connexion et publication sans compte : lu, non joué. Le constat tient. Classement : A1, le délai à dire est écrit par ADR-0033 § 6 et TCK-622, et les phrases existent ; aucun texte neuf, aucune borne changée. Correctif : dans les trois écrans, à la demande comme à la vérification, un 429 qui porte un code métier de `PhoneSendQuota` ou un `retry_after` passe par le message commun ; un 429 sans corps garde la phrase actuelle, que `porte-par-numero.tck-2604.test.tsx` fixe. Citer le mot de passe comme issue serait un texte neuf : hors de ce correctif.
+- Mesure (2026-12-25, f2dea749f, implementeur) : recensement de sept gestes sur quatre écrans, trois refus chacun : 21 rouges avant correctif, « Trop de demandes. Patientez un instant » au lieu du délai. → `refus-qui-dit-quand-revenir.test.tsx`, 21 verts ; ablation au Radar : 3 rouges ; ablation du prédicat : 21 rouges. Un 429 muet garde sa phrase (`porte-par-numero.tck-2604.test.tsx`).
 
 ### Publication sans compte et invitation par e-mail : un numéro étranger juste est dit « pas valide »
 - Réf : P329.05
