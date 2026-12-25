@@ -6862,7 +6862,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Corriger la description d'un bien renvoie aussi son prix d'avant, même si un collègue vient de le changer
 - Réf : P303.04
-- Statut : validé — fiche d'un bien, et fiche client de même : un champ non touché suit la version relue, un champ touché garde la saisie avec la ligne « Reprendre cette valeur » de P303.09, et seules les clés modifiées partent, en gardant les effacements liés au type de bien ; tests : description changée → ni `price` ni `area` dans le corps ; prix changé ailleurs → le champ non touché le montre ; changement de type → effacements conservés ; même garde pour le client
+- Statut : fait · TCK-3633
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyForm.tsx:77-83,239-256`, `takussan-web/src/components/property-form/payload.ts:241-248`, `takussan-api/app/Observers/PropertyObserver.php:262-271`, `takussan-web/src/lib/schemas/customer.ts:207-250`
 - Constat :
@@ -6875,6 +6875,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : n'envoyer que les champs modifiés (`dirtyFields`), en gardant les effacements liés au type de bien, et faire suivre au formulaire les champs non touchés d'une page relue. Garde : description changée → ni `price` ni `area` dans le corps.
 - Mesure (2026-12-24, 426559a81, mesureur) : relu le formulaire, `payload.ts`, l'observateur et `UpdatePropertyRequest` ; test Vitest temporaire (retiré ; vrai formulaire, action serveur doublée, page relue rendue de nouveau ; charge 5 à 7 sur 8 cœurs) → prix passé de 450 000 à 500 000, description seule changée : champ à 450 000, et le corps envoyé porte `price: 450000` parmi 24 clés. Chaque champ de la requête est facultatif (`sometimes`, lu) : un corps partiel est admis par l'API. L'historique est lu par `IndiceDesPrix` et `SendProspectMatchDigest` (lu) ; effet non joué. La feuille client envoie de même tous ses champs, étape exceptée (lu, non joué). Le constat tient. Classement : V1, le correctif change quand le prix et les frais d'entrée d'un bien s'écrivent ; il touche aussi l'effacement lié au type (TCK-469), et l'extension à la feuille client reste à décider.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 178 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : le corps envoyé porte le prix du bien ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : anciens formulaires remis sous les tests neufs → 20 rouges, dont « description seule corrigée : elle part seule » (le corps portait tout) et « prix changé ailleurs : le champ non touché le montre ». Relecture suivie, ligne de P303.09 sous les champs touchés, corps réduit aux clés modifiées, effacements liés au type gardés → 82 verts ; 2 autres ablations (`keepFieldsRef`, champs solidaires), 1 et 2 rouges. Fiche client de même.
 
 ### « Dépublier » le texte d'un lieu efface la réécriture en cours, sans avertir
 - Réf : P303.05
