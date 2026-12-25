@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Enums\AgencyKind;
+use App\Models\Enums\Capability;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\MaintenanceRequest;
@@ -112,6 +113,24 @@ class PayoutPreparationTest extends TestCase
         Sanctum::actingAs($this->agencyAgent($agency));
 
         $this->assertSame(100000, (int) $this->prepare($landlord->id)->json('data.totals.gross'));
+    }
+
+    /**
+     * TCK-3709 (P311.04) — un bailleur ne prépare ni ne crée un reversement, même si son rôle porte `payouts.create` :
+     * il lisait les loyers encaissés d'un autre bailleur, et lui créait un reversement.
+     */
+    public function test_un_bailleur_qui_tient_la_capacite_ne_prepare_ni_ne_cree(): void
+    {
+        $agency = $this->moneyAgency();
+        $landlord = $this->landlordOf($agency);
+        $this->septemberOf($this->leaseOf($agency, $landlord, 10));
+        Sanctum::actingAs($this->ownerWith($agency, Capability::PayoutsCreate));
+
+        $this->prepare($landlord->id)->assertForbidden();
+        $this->postJson('/api/payouts', [
+            'landlord_id' => $landlord->id, 'period_start' => '2026-09-01', 'period_end' => '2026-09-30',
+        ])->assertForbidden();
+        $this->assertSame(0, Payout::query()->count());
     }
 
     public function test_preparation_requires_payouts_create(): void

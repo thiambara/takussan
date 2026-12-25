@@ -61,6 +61,8 @@ final class CapabilityEffects
             Capability::CrmExport,
             Capability::MaintenanceClose,
             Capability::MessagingCopilot,
+            Capability::PayoutsCreate,
+            Capability::ReportsViewAgency,
             Capability::ReportsExport,
         ],
         // Aucun espace d'agence n'est ouvert à ce profil : seuls agissent les gestes qui jugent l'agence visée.
@@ -98,6 +100,8 @@ final class CapabilityEffects
             Capability::CrmAssign,
             Capability::MaintenanceClose,
             Capability::MessagingCopilot,
+            Capability::PayoutsCreate,
+            Capability::PayoutsApprove,
             Capability::ReportsViewAgency,
             Capability::ReportsExport,
         ],

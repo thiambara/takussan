@@ -122,7 +122,8 @@ class AgencyPolicy
     /**
      * TCK-595 (ADR-0049 §4) — les chiffres CONSOLIDÉS de l'agence (tableau de bord d'agence,
      * statistiques, performance d'équipe, balance âgée, vue agent `scope=agency`) : `reports.view_agency`
-     * à cette agence, sous un profil actif de cette agence (contrat TCK-146, comme `update`).
+     * à cette agence, dont l'appelant est PERSONNEL sous son profil actif (ADR-0031 § 2, TCK-3709) : un bailleur
+     * dont le rôle porte la capacité y lisait les locataires et les impayés des autres bailleurs.
      *
      * Ni `isAgentAt` (un agent lisait le chiffre d'affaires, les impayés et les commissions de toute
      * l'agence par appel direct), ni `primary_admin_id` seul (l'admin principal porte la capacité par
@@ -132,7 +133,7 @@ class AgencyPolicy
      */
     public function viewReports(User $user, Agency $agency): bool
     {
-        return $user->activeProfile()?->agency_id === $agency->id
+        return $user->staffAgencyId() === (int) $agency->id
             && $user->canReadAt(Capability::ReportsViewAgency, $agency);
     }
 
