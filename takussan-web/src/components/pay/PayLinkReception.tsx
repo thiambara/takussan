@@ -12,6 +12,7 @@ import { LienMort } from '@/components/lien-public/LienMort';
 import { MAILTO_AIDE } from '@/components/lien-public/aide';
 import { checkoutEnCours, type CheckoutEnCours } from '@/components/payments/checkout-en-cours';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { useRetourDuCache } from '@/hooks/useRetourDuCache';
 import { ApiError } from '@/lib/api';
 import { useFormatteurs, type Formatteurs } from '@/lib/format/useFormatteurs';
 import { formaterTelephone, telephonePublie } from '@/lib/phone';
@@ -98,15 +99,10 @@ export function PayLinkReception({ token, retour = null }: PayLinkReceptionProps
   // P319.01, P319.02 (TCK-3681) — revenue de la caisse par « Précédent », la page peut être rendue par le cache
   // d'historique telle qu'au départ : boutons en attente, somme d'avant le règlement. On relit l'échéance ; le
   // chargement démonte les boutons, qui ne reviennent donc jamais sur une somme périmée.
-  useEffect(() => {
-    const auRetour = (evenement: PageTransitionEvent) => {
-      if (!evenement.persisted) return;
-      setEtat({ kind: 'loading' });
-      setTentative((n) => n + 1);
-    };
-    window.addEventListener('pageshow', auRetour);
-    return () => window.removeEventListener('pageshow', auRetour);
-  }, []);
+  useRetourDuCache(() => {
+    setEtat({ kind: 'loading' });
+    setTentative((n) => n + 1);
+  });
 
   const mention = (
     <>

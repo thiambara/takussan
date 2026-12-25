@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMyProfiles } from '@/hooks/useProfiles';
+import { useRetourDuCache } from '@/hooks/useRetourDuCache';
 import { appelBff } from '@/lib/bff';
 import { oublierLeCacheDEspace } from '@/lib/cache-d-espace';
 import { estProfilPerdu } from '@/lib/profil-perdu';
@@ -73,6 +74,7 @@ function EspacePerdu() {
   const espaces = useMyProfiles().data?.data ?? [];
   const [enCours, setEnCours] = useState(false);
   const [echec, setEchec] = useState(false);
+  useRetourDuCache(() => setEnCours(false));
 
   // Au montage, la coque vient d'être démontée : plus aucun écran ne relit ce qui est oublié ici.
   useEffect(() => {

@@ -1,6 +1,6 @@
 /** P296.06 (TCK-3602) — « Comptes connectés » : voir, lier et détacher Google et Facebook, sous la preuve que l'API désigne. */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -85,6 +85,43 @@ describe('ComptesConnectesSection', () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith(adresse));
     expect(partir).toHaveBeenCalledWith('facebook', { current_password: 'secret' });
     expect(garderLeDepart).toHaveBeenCalledWith('facebook', adresse, true);
+  });
+
+  // P319.04 (TCK-3683) — « Précédent » depuis chez le fournisseur peut rendre la page telle qu'au départ (cache d'historique).
+  it.each([
+    ['mot de passe', { proof: 'password' }, 'Votre mot de passe', 'secret'],
+    ['code et second facteur', { proof: 'code', two_factor_required: true }, 'Code reçu (6 chiffres)', '123456'],
+  ] as const)('page restaurée après le départ (%s) : la preuve est vidée, les boutons rendus', async (_cas, etat, champ, saisie) => {
+    envoyerLeCode.mockResolvedValue({ ok: true, data: { codeApercu: '123456' } });
+    partir.mockResolvedValue({ ok: true, data: { redirect_url: 'https://facebook.test/oauth?state=xyz' } });
+    monter(etat);
+    await userEvent.click(await screen.findByRole('button', { name: 'Lier Facebook' }));
+    if (etat.proof === 'code') {
+      await userEvent.click(screen.getByRole('button', { name: 'Recevoir un code' }));
+      await screen.findAllByText(/Code envoyé/);
+      await userEvent.type(screen.getByLabelText(/double authentification/), '654321');
+    }
+    await userEvent.type(screen.getByLabelText(champ), saisie);
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer avec Facebook' }));
+    await waitFor(() => expect(assign).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeDisabled();
+
+    act(() => {
+      window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+    });
+
+    expect(screen.getByLabelText(champ)).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeEnabled();
+    if (etat.proof === 'code') {
+      expect(screen.getByLabelText(/double authentification/)).toHaveValue('');
+      // Le code envoyé a servi au départ : il s'en demande un autre.
+      expect(screen.getByRole('button', { name: 'Recevoir un code' })).toBeEnabled();
+      expect(screen.queryByText(/Code envoyé/)).toBeNull();
+      expect(screen.queryByText(/123456/)).toBeNull();
+    }
+    await userEvent.type(screen.getByLabelText(champ), saisie);
+    if (etat.proof === 'code') await userEvent.type(screen.getByLabelText(/double authentification/), '654321');
+    expect(screen.getByRole('button', { name: 'Continuer avec Facebook' })).toBeEnabled();
   });
 
   it('un refus se lit et ne part nulle part', async () => {

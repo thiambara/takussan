@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Loader2, Mail } from 'lucide-react';
 
+import { useRetourDuCache } from '@/hooks/useRetourDuCache';
 import { oauthProviders, oauthRedirect, type OAuthProvider } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 
@@ -68,13 +69,7 @@ export function AutresVoies({
 
   // P296.10 (TCK-3592) — revenu par « Précédent » depuis chez le fournisseur : une page rendue par le cache d'historique
   // garde le bouton en attente. On le rend, comme dans la feuille de `/publish` (`ContinuerAvecGoogle`, TCK-2777).
-  useEffect(() => {
-    const auRetour = (evenement: PageTransitionEvent) => {
-      if (evenement.persisted) setEnCours(null);
-    };
-    window.addEventListener('pageshow', auRetour);
-    return () => window.removeEventListener('pageshow', auRetour);
-  }, []);
+  useRetourDuCache(() => setEnCours(null));
 
   async function partir(fournisseur: OAuthProvider) {
     setErreur(null);
