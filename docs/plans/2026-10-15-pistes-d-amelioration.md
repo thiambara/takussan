@@ -10400,7 +10400,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un agent invité par un lien partagé à un numéro étranger ne peut accepter par aucune voie, et la page lui dit que son numéro n'est pas valide
 - Réf : P329.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : refuser à l'émission une invitation aujourd'hui acceptée, avec un motif neuf
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/Invitation/InviteAgentRequest.php:40-60`, `takussan-api/app/Http/Controllers/Public/InvitationCodeController.php:30-37`, `takussan-api/app/Services/Invitation/InvitationService.php:998`, `takussan-api/config/sms.php:99`, `takussan-web/src/app/invitations/accept/useEntreeParInvitation.ts:103-109`
 - Constat :
@@ -10411,10 +10411,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Refuser l'indicatif est voulu (ADR-0033, borne des SMS). Accepter l'invitation que ce refus rend inutilisable ne l'est nulle part (lu).
   - Établi comment : lecture ; test HTTP ; rendu de la page.
 - Piste : refuser à l'émission une invitation partagée vers un indicatif non servi, avec ce motif et l'invitation par e-mail en issue ; sur la page, lire `phone_country_not_allowed` à part. Test : invitation partagée en `+33` → 422 nommé ; même refus, phrase propre à l'écran.
+- Mesure (2026-12-25, 98eecbf26, mesureur) : relu `InviteAgentRequest`, `InvitationCodeController::send()`, `acceptAsNewUser()` et `messageDemande()` ; test temporaire par HTTP (retiré ; base de test, SMS simulés, limiteurs éteints, charge 6 sur 8 cœurs) → partage vers `+33612345678` : 201 avec `share_url` ; aperçu `code_only` vrai ; `…/code` : 422 `phone_country_not_allowed` ; le même appel avec un numéro en `+221` : 422, champ interdit ; acceptation par mot de passe : 403 `invitation.code_required`. Écran rendu sur le premier refus : « Ce numéro n'est pas valide. » Le constat tient. ADR-0123 § 4 interdit de corriger le numéro d'une invitation partagée, et ADR-0033 ouvre la diaspora « par configuration, indicatif par indicatif » : aucun des deux ne dit quoi faire de cette invitation. Classement : V7, refuser une saisie admise jusqu'ici demande un choix et une phrase neuve. Recommandation : pour `delivery: share` seulement, 422 sur `phone` quand `PhoneVerificationService::countryAllowed()` est faux, avec l'invitation par e-mail en issue ; le refus suit la configuration, donc s'efface si l'indicatif est ouvert.
 
 ### Un invité à l'étranger est poussé vers le mot de passe, qui lui ouvre un compte où il ne pourra jamais entrer
 - Réf : P329.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : la voie de connexion d'un compte né d'une invitation à un numéro étranger
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Invitation/InvitationService.php:380-460`, `takussan-api/app/Http/Requests/Auth/LoginRequest.php:26`, `takussan-api/app/Http/Controllers/Api/Auth/PhoneLoginController.php:31`, `takussan-web/src/app/invitations/accept/AccepterInvitation.tsx:128-144`, `takussan-web/src/app/invitations/accept/EntreeDInvitation.tsx`
 - Constat :
@@ -10424,10 +10425,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'invitation est consommée : rouvrir le lien dit « Cette invitation a déjà servi. Connectez-vous » (lu). L'espace du bailleur est actif, et personne ne peut l'ouvrir sans intervention.
   - Établi comment : lecture ; test HTTP de chaque appel ; le parcours n'a pas été joué dans un navigateur.
 - Piste : demander une adresse électronique à cet invité avant de créer le compte, ou n'inviter que par e-mail hors des indicatifs servis. Garde : tout compte né d'une invitation a au moins une voie de connexion ouverte. Se décide avec P329.01.
+- Mesure (2026-12-25, 98eecbf26, mesureur) : relu `accept()`, `acceptAsNewUser()`, `LoginRequest`, `PhoneLoginController::requestCode()` et `AccepterInvitation.tsx` ; test temporaire par HTTP (retiré ; base de test, SMS simulés, charge 6 sur 8 cœurs), un agent puis un bailleur invités en `+33` → 201 et un SMS parti pour chacun ; code : 422 `phone_country_not_allowed` ; mot de passe : 200, invitation `accepted`, compte sans adresse, numéro marqué vérifié ; connexion par mot de passe : 422, code de connexion : 422, mot de passe oublié : 422 ; aperçu ensuite : 410 `invitation.token_accepted`. Le constat tient, avec une précision : une issue existe avant l'acceptation, « Modifier » le numéro (ADR-0094, amendement du 2026-11-15 § 4) ; avec un numéro en `+221`, `…/code` rend 202. Elle ne sert qu'à qui détient un tel numéro, et la page ne la propose pas après le refus. Parcours non joué au navigateur. Classement : V2, il s'agit de décider par quoi ce compte se connecte. Recommandation : exiger une adresse électronique pour inviter un numéro hors des indicatifs servis, sur toutes les surfaces d'invitation, et refuser côté API qu'un compte naisse sans adresse avec un tel numéro ; à trancher avec P329.01.
 
 ### Signer un état des lieux par lien : le code expiré est dit « pas le bon », et la page n'offre aucun moyen d'en demander un autre
 - Réf : P329.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : textes neufs et bouton de renvoi sur la page de signature par lien
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/lien-d-action/PageDuLienDAction.tsx:388-462`, `takussan-api/app/Services/Pont/GestesParLien.php:255-285`, `takussan-api/app/Services/Signature/SignatureOtpService.php:93-122`
 - Constat :
@@ -10438,10 +10440,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Même impasse si le SMS n'arrive pas : l'API permet un renvoi après 60 secondes (lu), la page ne l'offre pas.
   - Établi comment : lecture ; test HTTP ; rendu de la page avec ces réponses.
 - Piste : garder « Renvoyer le code » sous le champ, avec son délai ; dire « incorrect ou expiré, demandez-en un autre » ; rendre la durée du verrou et l'afficher. Tests : après un envoi, le renvoi est offert ; après un 423, l'écran ramène à la demande d'un code neuf.
+- Mesure (2026-12-25, 98eecbf26, mesureur) : relu `Signature` et `Geste` dans `PageDuLienDAction.tsx`, `signerLEtatDesLieux()` et `SignatureOtpService` ; test temporaire par HTTP (retiré ; base de test, horloge déplacée, charge 6 sur 8 cœurs), bon code rejoué 11 minutes après l'envoi → cinq fois 422 `action_link.code_invalid`, puis 423 `action_link.code_locked` ; nouveau code demandé sous verrou : 423 ; 16 minutes plus tard, même code : 422, et une demande de code : 200, la suivante aussitôt : 429 `action_link.resend_too_soon`. Page rendue par Vitest sur ces refus : « Ce code n'est pas le bon. Vérifiez-le, puis réessayez. », puis « Trop de codes erronés : la signature est bloquée pour le moment. Réessayez plus tard. » ; seul bouton dans les deux cas, « Signer l'état des lieux ». Le constat tient. Le renvoi après 60 s est écrit (ADR-0098 § 4), et la signature du bail comme celle recueillie sur place ont un « Renvoyer le code » (libellés lus). Classement : V7, la phrase du code expiré, la durée du verrou et la place du bouton sont à choisir ; le renvoi seul relèverait de A1. Recommandation : sous le champ, « Renvoyer le code » avec le délai de 60 s, rendu par l'API ; « Ce code est incorrect ou a expiré. Demandez-en un autre. » ; au 423, `retry_after` dans la réponse et le retour au bouton « Recevoir mon code » une fois le verrou levé. Ne pas distinguer « expiré » de « faux » dans la réponse, comme pour le code de connexion.
 
 ### Un numéro qui a épuisé ses codes du jour se fait dire de patienter « un instant »
 - Réf : P329.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/invitations/accept/useEntreeParInvitation.ts:103-109,227`, `takussan-web/src/components/auth/useEntreeParTelephone.ts:78-97`, `takussan-web/src/components/radar-claim/RadarClaimReception.tsx:184-191`, `takussan-api/app/Services/Auth/PhoneSendQuota.php:47-85`
 - Constat :
@@ -10452,10 +10455,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `messageErreurApi` sait déjà dire « dans N min » et garde la phrase d'un 429 codé (lu, TCK-622). Ces trois écrans testent le statut avant de l'appeler. Sur l'invitation, le mot de passe reste une issue que la phrase ne cite pas.
   - Établi comment : lecture ; test HTTP ; rendu des deux pages.
 - Piste : faire passer le 429 par `useMessageErreurApi` dans les trois écrans. Garde : un même test joue `phone.send_limit`, `phone.send_limit_day` et le 429 du limiteur sur chacun, et exige le délai.
+- Mesure (2026-12-25, 98eecbf26, mesureur) : relu `PhoneSendQuota`, `messageDemande()` et `messageVerification()` des deux hooks, `messageDuRefus()` du Radar et `messageErreurApi()` ; test temporaire par HTTP (retiré ; base de test, horloge déplacée, charge 6 sur 8 cœurs) → sixième code du jour : 429 `phone.send_limit_day`, `retry_after` 84960 ; quatrième en un quart d'heure : 429 `phone.send_limit`, 540 ; cinquième essai du code d'une invitation : 429 `http.too_many_requests`, 900. Pages rendues par Vitest (tests retirés) : invitation, « Trop de demandes. Patientez un instant avant de réessayer. » pour les trois ; Radar, « Trop de demandes. Patientez avant de réessayer. » pour la borne du jour ; les mêmes erreurs passées à `useMessageErreurApi` rendent la phrase de l'API pour les deux premières et « Réessayez dans 10 min » pour un limiteur à 599 s. Connexion et publication sans compte : lu, non joué. Le constat tient. Classement : A1, le délai à dire est écrit par ADR-0033 § 6 et TCK-622, et les phrases existent ; aucun texte neuf, aucune borne changée. Correctif : dans les trois écrans, à la demande comme à la vérification, un 429 qui porte un code métier de `PhoneSendQuota` ou un `retry_after` passe par le message commun ; un 429 sans corps garde la phrase actuelle, que `porte-par-numero.tck-2604.test.tsx` fixe. Citer le mot de passe comme issue serait un texte neuf : hors de ce correctif.
 
 ### Publication sans compte et invitation par e-mail : un numéro étranger juste est dit « pas valide »
 - Réf : P329.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : la phrase d'un indicatif non servi, contredite entre TCK-2604 et son test
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/auth/useEntreeParTelephone.ts:78-84`, `takussan-web/src/app/invitations/accept/useEntreeParInvitation.ts:103-109`, `takussan-web/src/app/(auth)/auth/__tests__/porte-par-numero.tck-2604.test.tsx:476`
 - Constat :
@@ -10465,10 +10469,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La personne corrige un numéro juste. L'issue existe, l'e-mail ou le mot de passe, et la phrase ne la dit pas. Un test fixe la phrase actuelle : c'est un choix à revoir, pas un oubli de lecture.
   - Établi comment : lecture ; test HTTP ; rendu de la page d'invitation.
 - Piste : une phrase propre à ce code, qui renvoie à l'e-mail ; ajuster l'aide du champ. Le test existant change avec elle.
+- Mesure (2026-12-25, 98eecbf26, mesureur) : relu `messageDemande()` des deux hooks, le test cité et TCK-2604 ; test temporaire par HTTP (retiré ; base de test, charge 6 sur 8 cœurs) → `+33612345678` et `+12025550123` : 422 `phone_country_not_allowed` ; `12` et `+22177` : 422 de validation, sans code. Page d'invitation rendue par Vitest sur le premier refus : « Ce numéro n'est pas valide. » ; connexion et publication : lu. Le constat tient, et la source se contredit : TCK-2604 (l. 51) compte « indicatif refusé » parmi les messages distincts à garder, alors que son test attend « Ce numéro n'est pas valide » pour ce code. Classement : V7, choisir entre ces deux textes et nommer l'issue est un choix de produit. Recommandation, qui se défait en un commit et n'écrit presque rien de neuf : pour ce seul code, afficher la phrase de l'API, « Les codes par SMS ne sont pas envoyés vers cet indicatif. », suivie de l'autre voie de l'écran quand il en a une (e-mail ou mot de passe) ; garder l'aide « À l'étranger ? Commencez par + », vraie dès qu'un indicatif est ouvert ; corriger le test.
 
 ### Invitation acceptée par code : quatre refus qui ont chacun leur issue deviennent « Cette invitation ne peut plus être acceptée »
 - Réf : P329.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : issue offerte et textes des refus d'une invitation acceptée par code
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/invitations/accept/useEntreeParInvitation.ts:215-223`, `takussan-web/src/app/actions/invitations.ts`, `takussan-api/app/Services/Invitation/InvitationService.php:1158-1162,1308,1333-1346`
 - Constat :
@@ -10480,10 +10485,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La voie du mot de passe, sur la même page, affiche la phrase de l'API pour les 409 (lu, `refusDAction`).
   - Établi comment : lecture ; test HTTP ; rendu de la page.
 - Piste : lire le code comme le fait la voie du mot de passe ; pour `already_member`, offrir « Me connecter » ; pour un 403 sans session, parler du compte de ce numéro. Test : chaque code rendu avec sa phrase, par les deux voies.
+- Mesure (2026-12-25, 98eecbf26, mesureur) : relu `verifier()`, `accepterInvitationAction` et les refus d'`InvitationService` ; test temporaire par HTTP (retiré ; base de test, SMS simulés, charge 6 sur 8 cœurs), code juste → 409 `invitation.already_member`, 409 `invitation.profile_unavailable`, 409 `invitation.service_provider_profile_exists`, 403 `invitation.email_mismatch` ; aperçu ensuite : 200 à chaque fois. Page rendue par Vitest sur ces refus et sur `invitation.tenant_already_linked` : « Cette invitation ne peut plus être acceptée. » pour les quatre 409, avec « Continuer avec mon numéro » offert ; pour le 403, « Cette invitation ne correspond pas au compte connecté. Changez de compte pour l'accepter. », sans personne de connecté. Le constat tient. La phrase de l'API pour chaque 409 dit l'issue, et la voie du mot de passe l'affiche déjà (lu). Classement : V7, « Me connecter » pour un membre et la phrase du 403 sans session sont neufs ; montrer la phrase de l'API pour les 409, seul, relèverait de A1. Recommandation : 409 → phrase de l'API ; `already_member` → « Me connecter » en plus, par le lien déjà rendu au 401 ; 403 sans session → dire que le compte de ce numéro n'est pas celui de l'invitation, et proposer un autre numéro.
 
 ### Liens d'alerte, de document et d'invitation : une limite de débit ou une maintenance se lit comme une panne à réessayer
 - Réf : P329.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/search-alerts/SearchAlertLinkAction.tsx:226-232`, `takussan-web/src/components/notifications/DigestUnsubscribeAction.tsx:71-75`, `takussan-web/src/components/share/ShareReception.tsx:80-135`, `takussan-web/src/components/lien-d-action/PageDuLienDAction.tsx:111-120`, `takussan-web/src/app/invitations/accept/EcranFerme.tsx:71-85`, `takussan-web/src/lib/invitation-apercu.ts:180-194`
 - Constat :
@@ -10494,6 +10500,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Portée : ces limites sont par visiteur ou par réseau ; une personne seule les atteint rarement, un réseau partagé davantage (déduit, à vérifier).
   - Établi comment : lecture ; test HTTP des quatre limites ; rendu des pages, sauf la demande d'invitation et le résumé par courriel.
 - Piste : dans chaque état d'erreur, afficher `useMessageErreurApi(err, repli)` au lieu de la phrase fixe ; pour l'aperçu lu au serveur, rendre le délai avec l'état « indisponible ». Garde : un test commun joue un 429 avec délai et un 503 de maintenance sur chaque page de lien.
+- Mesure (2026-12-25, 98eecbf26, mesureur) : relu les six écrans cités, `lireInvitation()` et `messageErreurApi()` ; test temporaire par HTTP (retiré ; base de test, limiteurs actifs, charge 6 sur 8 cœurs) → 429 `http.too_many_requests` avec, au onzième appel, `retry_after` 600 pour le désabonnement d'une alerte et 60 pour le téléchargement partagé ; 59 au trente et unième aperçu d'invitation ; 3599 à la sixième demande d'invitation. Pages rendues par Vitest (tests retirés) sur un 429 et sur un 503 de maintenance avec sa fin : alerte et résumé, « L'opération n'a pas abouti. Réessayez. » ; document, « Réessayez dans un instant. » à la lecture comme au téléchargement ; aperçu, « Le service ne répond pas. Réessayez dans un instant. » ; demande d'invitation, « Trop de demandes. Réessayez dans un moment. » et « La demande n'est pas partie. Réessayez. » ; code d'une invitation sous maintenance, « Une erreur est survenue. Réessayez. » ; lien d'action sous maintenance, « Vérifiez votre connexion, puis réessayez. » Le constat tient. Seule réserve : le 429 du lien d'action a déjà son écran, « Patientez quelques minutes » ; il n'est pas en cause. Les limites sont par visiteur ou par réseau (lu dans `AppServiceProvider`) ; leur fréquence réelle n'est pas mesurée. Classement : A1, dire le délai et la fin de la fenêtre est écrit par TCK-622 et TCK-3456, dont le message commun existe en trois langues et dont l'espace `errors` est servi partout ; aucun texte neuf. Correctif : dans ces écrans, un 429 avec `retry_after` et un refus de maintenance passent par `useMessageErreurApi`, la phrase actuelle restant le repli de tout autre échec ; `lireInvitation` rend le délai ou la fin avec l'état « indisponible ». Ne pas ouvrir le désabonnement en lecture seule, laissé au porteur par P294.10.
 
 ## Angle 330 — Écritures d'API qui remplacent une liste entière sans juger la version lue
 
