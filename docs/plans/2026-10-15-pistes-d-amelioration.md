@@ -10779,7 +10779,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Quatre façons de protéger une saisie coexistent, et rien ne dit laquelle un écran doit prendre
 - Réf : P331.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V6 : la règle de protection d'une saisie, à écrire en ADR ; V9 : `takussan-web/CLAUDE.md`, instructions des agents
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/hooks/useAvertissementDepart.ts`, `takussan-web/src/components/admin-agency/fiche/garde-de-sortie.tsx`, `takussan-web/src/components/admin/super/notification-templates.tsx`, `takussan-web/src/components/admin/super/radar/fiche/useGestesFiche.ts`
 - Constat :
@@ -10788,10 +10788,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les écrans de P331.03 à P331.08 n'emploient aucune de ces protections pour les gestes décrits (mesuré par leurs tests).
   - Établi comment : lecture et `grep`.
 - Piste : écrire la règle dans `takussan-web/CLAUDE.md` : garder la saisie montée d'abord ; sinon demander ; et enregistrer avant un geste qui publie. Remonter `useGardeDeSortie` dans `src/hooks`. Garde : un test par éditeur modifiable, qui change d'objet avec un champ modifié.
+- Mesure (2026-12-25, b7e4acc40, mesureur) : relu `useAvertissementDepart`, `garde-de-sortie.tsx`, les gabarits d'avis, `useGestesFiche` et `ModifierLaFiche` ; `grep` hors tests → `useGardeDeSortie` sert bien aux trois seuls écrans cités, `useAvertissementDepart` à quatre formulaires (bien, client, création d'un client, bail). Aucune règle dans `takussan-web/CLAUDE.md`, les guides de design ni `docs/adr` (ADR-0153 ne règle que l'écriture partie d'une lecture périmée). Le constat tient, et sous-compte : `ModifierLaFiche` a son propre dialogue « Abandonner les modifications ? » pour la croix, Échap et « Annuler » ; `ParcoursDeTerrain` pose son propre `beforeunload` ; les assistants gardent un brouillon au serveur. Le dialogue de sortie est donc écrit trois fois, avec des boutons différents (« Rester », « Continuer la saisie »). `useGardeDeSortie` ne voit que les liens : la remonter dans `src/hooks` ne couvrirait ni un bouton, ni Échap, ni un onglet, donc aucun des gestes de P331.03 à P331.08 (leurs mesures du même jour, non rejouées). Classement : V6, la règle engage tous les écrans modifiables et demande un ADR ; V9, la `Piste` l'écrit dans un `CLAUDE.md`, chemin que l'implémenteur ne touche pas. Recommandation : trancher cette entrée avant P331.03 à P331.08 ; un ADR court avec l'ordre de la `Piste`, puis une garde commune qui expose « demander avant ce geste » en plus des liens, et un seul dialogue.
 
 ### Petites améliorations : modération, état des lieux, collecte du Radar
 - Réf : P331.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que chaque écran garde ou demande d'une saisie non enregistrée
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/admin/super/moderation/DossierDeModeration.tsx:131`, `takussan-web/src/components/admin/super/moderation/FileDeModeration.tsx:246`, `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:117-135`, `takussan-web/src/components/admin/super/radar/collecte/LigneDuSite.tsx:322-333`
 - Constat :
@@ -10800,3 +10801,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Collecte du Radar : replier la ligne d'un site démonte ses réglages modifiés (lu, non mesuré).
   - Établi comment : lecture ; test pour la modération seule.
 - Piste : garder la précision par dossier ; étendre l'avertissement de l'état des lieux au texte non enregistré ; replier la ligne sans la démonter.
+- Mesure (2026-12-25, b7e4acc40, mesureur) : relu les quatre fichiers, TCK-3052, TCK-2647 et TCK-755 ; trois tests vitest temporaires (retirés ; vrais composants, réseau doublé ; charge 12 à 16 sur 8 cœurs, tous verts) → les trois points tiennent. Modération : « Autre motif » et une précision tapés, « Suivant » puis « Précédent » : motif gardé, précision vide, aucun dialogue ; le code dit que la précision « ne voyage pas » vers un autre dossier, rien ne dit ce qu'elle devient au retour. État des lieux, au téléphone et au bureau : « Fissure au plafond » tapé sur un élément abîmé, `beforeunload` n'est pas retenu, aucun `PATCH` n'est parti, et l'écran remonté n'a plus le texte ; au bureau, passer à une autre pièce par la liste n'enregistre rien non plus, mais la saisie est là au retour. TCK-2647 n'a écrit l'avertissement que pour les photos. Collecte : fréquence 360 changée en 720 et une adresse ajoutée, ligne repliée puis dépliée : 360 et adresses vides, aucun dialogue, aucune écriture, `beforeunload` non retenu. Classement : V7, garder une précision par dossier ou des réglages repliés mais modifiés change ce que l'écran montre, et aucune règle ne le dit (P331.09) ; seul l'avertissement de l'état des lieux suit un usage écrit (TCK-755), et une entrée n'a qu'un statut. Recommandation : garder la précision par dossier, en mémoire de la page, sans la porter à un autre dossier ; retenir la fermeture de l'état des lieux dès que les pièces diffèrent du dernier enregistrement, comparaison que l'écran fait déjà pour les photos ; replier la ligne d'un site sans la démonter, avec un repère « modifié » sur la ligne repliée.
