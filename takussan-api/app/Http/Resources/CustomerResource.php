@@ -452,14 +452,15 @@ class CustomerResource extends BaseResource
     }
 
     /**
-     * TCK-2759 (r3) — `readsInternalOf` ne lit de la fiche que son agence et son sujet : le verdict se
-     * garde pour la requête par (agence, l'appelant en est-il le sujet), et une page de fiches d'une
-     * même agence ne rejuge pas le personnel une fois par ligne.
+     * TCK-2759 (r3) — `readsInternalOf` ne lit de la fiche que son agence, son sujet et son auteur
+     * (TCK-3693) : le verdict se garde pour la requête par (agence, l'appelant en est-il le sujet, l'auteur),
+     * et une page de fiches d'une même agence ne rejuge pas le personnel une fois par ligne.
      */
     private static function litLesInternesDe(Request $request, User $user, Customer $fiche): bool
     {
         $sujet = $fiche->user_id !== null && (int) $fiche->user_id === (int) $user->id;
-        $key = 'tck2759.lit_internes.'.$user->id.'.'.($fiche->agency_id ?? 'aucune').'.'.($sujet ? 'sujet' : 'tiers');
+        $key = 'tck2759.lit_internes.'.$user->id.'.'.($fiche->agency_id ?? 'aucune').'.'.($sujet ? 'sujet' : 'tiers')
+            .'.'.((int) $fiche->added_by_id === (int) $user->id ? 'auteur' : 'autre');
         if (! $request->attributes->has($key)) {
             $request->attributes->set($key, app(DocumentPolicy::class)->readsInternalOf($user, $fiche));
         }
