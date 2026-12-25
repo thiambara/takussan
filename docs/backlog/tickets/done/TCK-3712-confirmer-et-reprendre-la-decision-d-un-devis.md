@@ -3,7 +3,7 @@ id: TCK-3712
 title: "Confirmer la décision d'un devis avec son montant, et la reprendre avant les travaux"
 status: done
 phase: P2
-family: maintenance
+family: applicatif
 estimate: M
 wave: null
 created: 2026-12-25
