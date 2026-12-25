@@ -310,6 +310,7 @@ final class PlatformAnyRouteExempt
         MaintenanceQuoteAlternativeController::class.'@store' => self::NON_GARDE,
         MaintenanceQuoteController::class.'@approveQuote' => self::NON_GARDE,
         MaintenanceQuoteController::class.'@rejectQuote' => self::NON_GARDE,
+        MaintenanceQuoteController::class.'@reopenQuote' => self::NON_GARDE,
         MaintenanceQuoteController::class.'@requestQuote' => self::NON_GARDE,
         MaintenanceQuoteController::class.'@start' => self::NON_GARDE,
         MaintenanceQuoteController::class.'@submitQuote' => self::NON_GARDE,
