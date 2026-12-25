@@ -64,7 +64,9 @@
     "relecture": {
       "changee": "The saved value has changed in the meantime: {valeur}",
       "reprendre": "Use this value",
-      "vide": "empty"
+      "vide": "empty",
+      "versionChangee": "This setting changed while the window was open. Saving will replace the new version: {version}",
+      "repartir": "Start again from the saved version"
     }
   },
   "console": {

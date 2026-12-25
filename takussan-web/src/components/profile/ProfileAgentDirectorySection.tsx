@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Check, ExternalLink, Loader2, RotateCw } from 'lucide-react';
 
-import { FormError, FormGlobalError, FormSuccess } from '@/components/forms';
+import { FormError, FormGlobalError, FormSuccess, ValeurChangeeAilleurs } from '@/components/forms';
 import { ApercuDeLaFiche, type CompteDeLaFiche } from '@/components/profile/fiche/ApercuDeLaFiche';
 import { JaugeDeLaFiche } from '@/components/profile/fiche/JaugeDeLaFiche';
 import { LANGUES_DE_L_ANNUAIRE } from '@/components/public/index/faits-de-profil';
@@ -17,6 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useApiMutation } from '@/hooks/useApiQuery';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { profilesKeys, useMyProfiles } from '@/hooks/useProfiles';
+import { useSaisieRelue } from '@/hooks/useSaisieRelue';
 import {
   MAX_QUARTIERS,
   basculerLangue,
@@ -57,9 +58,19 @@ interface DirectoryResponse {
   readonly data: { readonly id: number; readonly languages: string[]; readonly neighborhood_ids: number[] };
 }
 
-interface DirectoryPayload {
-  readonly languages: string[];
-  readonly neighborhood_ids: number[];
+/** L'API garde une clé absente telle quelle, et vide la liste d'une clé à `[]`. */
+type DirectoryPayload = Partial<DirectoryResponse['data']>;
+
+interface SaisieDeLAnnuaire {
+  readonly langues: string[];
+  readonly quartiers: readonly QuartierChoisi[];
+}
+
+/** L'ordre des langues ou des quartiers choisis n'est pas une modification (TCK-2635) ; un quartier renommé non plus. */
+function memeChoix(_: keyof SaisieDeLAnnuaire, a: SaisieDeLAnnuaire[keyof SaisieDeLAnnuaire], b: SaisieDeLAnnuaire[keyof SaisieDeLAnnuaire]): boolean {
+  const cles = (v: typeof a) => v.map((x) => (typeof x === 'string' ? x : x.id));
+  const [ca, cb] = [cles(a), cles(b)];
+  return ca.length === cb.length && ca.every((x) => cb.includes(x));
 }
 
 function profilDAgent(profils: readonly Profile[], actif: string | null): Profile | undefined {
@@ -156,8 +167,10 @@ function FormulaireAnnuaire({
   const idVille = useId();
   const idQuartiers = useId();
   const idFormulaire = useId();
-  const [langues, setLangues] = useState<string[]>(() => [...(profil.languages ?? [])]);
-  const [quartiers, setQuartiers] = useState<readonly QuartierChoisi[]>(() => [...(profil.neighborhoods ?? [])]);
+  // TCK-3635 (P303.10) — les profils se relisent pendant la saisie : la règle est celle de `lib/saisie-relue`.
+  const enregistree: SaisieDeLAnnuaire = { langues: profil.languages ?? [], quartiers: profil.neighborhoods ?? [] };
+  const { valeurs, modifies, changees, saisir, reprendre } = useSaisieRelue(enregistree, memeChoix);
+  const { langues, quartiers } = valeurs;
   const [villeId, setVilleId] = useState<string | null>(null);
   const [refusPlein, setRefusPlein] = useState(false);
   const [erreurs, setErreurs] = useState<{ langues?: string; quartiers?: string }>({});
@@ -190,16 +203,8 @@ function FormulaireAnnuaire({
     },
   );
 
-  // TCK-2635 — « Enregistrer » n'est actif que sur une modification ; l'ordre des langues ou des
-  // quartiers choisis n'en est pas une. Après l'enregistrement, le profil relu rejoint la saisie.
-  const memes = (a: readonly (string | number)[], b: readonly (string | number)[]) =>
-    a.length === b.length && a.every((x) => b.includes(x));
-  const languesModifiees = !memes(langues, profil.languages ?? []);
-  const quartiersModifies = !memes(
-    quartiers.map((q) => q.id),
-    (profil.neighborhoods ?? []).map((q) => q.id),
-  );
-  const modifications = Number(languesModifiees) + Number(quartiersModifies);
+  // TCK-2635 — « Enregistrer » n'est actif que sur une modification.
+  const modifications = modifies.size;
 
   function modifie() {
     setSucces(false);
@@ -211,7 +216,7 @@ function FormulaireAnnuaire({
     const retenus = quartiersRetenus(quartiers, proposes);
     setRefusPlein(retenus === quartiers && proposes.length > MAX_QUARTIERS);
     if (retenus !== quartiers) {
-      setQuartiers(retenus);
+      saisir('quartiers', retenus);
       setErreurs((e) => ({ ...e, quartiers: undefined }));
       modifie();
     }
@@ -221,7 +226,10 @@ function FormulaireAnnuaire({
     e.preventDefault();
     setErreurGlobale(null);
     setSucces(false);
-    enregistrement.mutate({ languages: langues, neighborhood_ids: quartiers.map((q) => q.id) });
+    enregistrement.mutate({
+      ...(modifies.has('langues') ? { languages: langues } : {}),
+      ...(modifies.has('quartiers') ? { neighborhood_ids: quartiers.map((q) => q.id) } : {}),
+    });
   }
 
   // TCK-2862 — la jauge et l'aperçu suivent la SAISIE (langues, quartiers), pas le profil enregistré.
@@ -246,7 +254,7 @@ function FormulaireAnnuaire({
         {/* TCK-2635 — des puces à cocher (maquette `PuceChoix`) : la case reste, pour le clavier et
             l'assistance ; la puce est son libellé. */}
         <div className="flex flex-wrap gap-2">
-          {LANGUES_DE_L_ANNUAIRE.map((code) => {
+          {LANGUES_DE_L_ANNUAIRE.map((code, i) => {
             const cochee = langues.includes(code);
             return (
               <label
@@ -254,11 +262,12 @@ function FormulaireAnnuaire({
                 className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm font-medium has-checked:border-foreground has-checked:bg-foreground has-checked:text-background has-focus-visible:ring-3 has-focus-visible:ring-ring"
               >
                 <input
+                  id={i === 0 ? `${idLangues}-premiere` : undefined}
                   type="checkbox"
                   className="sr-only"
                   checked={cochee}
                   onChange={() => {
-                    setLangues((avant) => basculerLangue(avant, code, LANGUES_DE_L_ANNUAIRE));
+                    saisir('langues', basculerLangue(langues, code, LANGUES_DE_L_ANNUAIRE));
                     setErreurs((e) => ({ ...e, langues: undefined }));
                     modifie();
                   }}
@@ -270,6 +279,13 @@ function FormulaireAnnuaire({
           })}
         </div>
         <FormError id={`${idLangues}-erreur`}>{erreurs.langues}</FormError>
+        {changees.has('langues') ? (
+          <ValeurChangeeAilleurs
+            valeur={enregistree.langues.map((code) => t(`languageNames.${code}`)).join(', ')}
+            champId={`${idLangues}-premiere`}
+            onReprendre={() => reprendre('langues')}
+          />
+        ) : null}
       </fieldset>
 
       <fieldset className="min-w-0">
@@ -318,6 +334,16 @@ function FormulaireAnnuaire({
           <p className="text-xs font-medium text-destructive" role="alert">{t('full', { max: MAX_QUARTIERS })}</p>
         ) : null}
         <FormError id={`${idQuartiers}-erreur`}>{erreurs.quartiers}</FormError>
+        {changees.has('quartiers') ? (
+          <ValeurChangeeAilleurs
+            valeur={enregistree.quartiers.map((q) => q.name).join(', ')}
+            champId={idQuartiers}
+            onReprendre={() => {
+              reprendre('quartiers');
+              setRefusPlein(false);
+            }}
+          />
+        ) : null}
       </fieldset>
 
       <PiedDEnregistrement

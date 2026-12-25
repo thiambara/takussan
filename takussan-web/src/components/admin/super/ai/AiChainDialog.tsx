@@ -9,6 +9,7 @@ import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { StatusBadge, type StatusTone } from '@/components/console/StatusBadge';
 import { EchecDeLecture } from '@/components/feedback/EchecDeLecture';
+import { VersionChangeeAilleurs } from '@/components/forms';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -20,6 +21,7 @@ import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { fetchAdminAiEvaluation, fetchAdminAiEvaluationLatest, postAdminAiEvaluation, putAdminAiRole } from '@/lib/queries/super-admin';
 import type { AiEvaluationStatus, AiModelLink, AiProvider, AiRoleRow } from '@/types/super-admin';
 import { lireNombre } from '@/lib/clavier';
+import { memeValeurLue } from '@/lib/saisie-relue';
 import { cn } from '@/lib/utils';
 import { ERREURS_APPEL_IA, exigeUnMotif } from './codes-erreur-appel';
 import { modelesPourLeRole } from './natures';
@@ -28,6 +30,7 @@ import { libelleMontantIa, useLibelleDUsage } from './pieces';
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** La ligne VIVANTE : relue pendant que le dialogue est ouvert, il le dit (TCK-3635). */
   row: AiRoleRow;
   providers: AiProvider[];
 };
@@ -66,6 +69,8 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
   // TCK-3078 — évaluer et appliquer sont des écritures (`platform.ai.manage`) : sans le geste, ni l'un ni l'autre.
   const peutRegler = usePeutAgir('platform.ai.manage');
   const [chain, setChain] = useState<AiModelLink[]>(row.chain);
+  // TCK-3635 (P303.10) — la version d'où part ce dialogue ; la chaîne s'envoie entière, elle remplacerait une plus neuve.
+  const [depart, setDepart] = useState<AiModelLink[]>(row.chain);
   const [runId, setRunId] = useState<number | null>(null);
   const [overrideReason, setOverrideReason] = useState('');
   // Posé par un 422 `ai.evaluation_below_baseline` : l'API connaît une évaluation sous la référence
@@ -196,7 +201,7 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
                       onValueChange={(v) => v && update(index, { provider: v, model: modelesDe(v)[0] ?? '' })}
                       items={proposes.map((p) => ({ value: p.key, label: p.legal_name }))}
                     >
-                      <SelectTrigger className="w-full" aria-labelledby={`provider-${index}`}><SelectValue /></SelectTrigger>
+                      <SelectTrigger id={`fournisseur-du-maillon-${index}`} className="w-full" aria-labelledby={`provider-${index}`}><SelectValue /></SelectTrigger>
                       <SelectContent>{proposes.map((p) => <SelectItem key={p.key} value={p.key}>{p.legal_name}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
@@ -326,6 +331,16 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
           ) : null}
         </section>
 
+        {memeValeurLue(depart, row.chain) ? null : (
+          <VersionChangeeAilleurs
+            version={row.chain.map((m) => `${providers.find((p) => p.key === m.provider)?.legal_name ?? m.provider} · ${m.model}`).join(' → ')}
+            champId="fournisseur-du-maillon-0"
+            onRepartir={() => {
+              setDepart(row.chain);
+              changer(row.chain);
+            }}
+          />
+        )}
         {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>{t('cancel')}</Button>

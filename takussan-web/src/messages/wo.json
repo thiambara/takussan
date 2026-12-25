@@ -64,7 +64,9 @@
     "relecture": {
       "changee": "La valeur enregistrée a changé entre-temps : {valeur}",
       "reprendre": "Reprendre cette valeur",
-      "vide": "vide"
+      "vide": "vide",
+      "versionChangee": "Ce réglage a changé pendant que la fenêtre était ouverte. L’enregistrer remplacera la nouvelle version : {version}",
+      "repartir": "Repartir de la version enregistrée"
     }
   },
   "console": {

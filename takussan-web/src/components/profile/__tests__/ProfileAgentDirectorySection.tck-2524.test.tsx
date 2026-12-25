@@ -93,7 +93,7 @@ describe('ProfileAgentDirectorySection — langues et quartiers de l’agent (TC
     }
   });
 
-  it('AC3 — l’agent enregistre ses langues sur SON profil, quartiers renvoyés tels quels', async () => {
+  it('AC3 — l’agent enregistre ses langues sur SON profil, et elles seules (TCK-3635)', async () => {
     const user = userEvent.setup();
     rendre();
     await user.click(screen.getByRole('checkbox', { name: 'Wolof' }));
@@ -101,7 +101,7 @@ describe('ProfileAgentDirectorySection — langues et quartiers de l’agent (TC
 
     await waitFor(() => expect(API.apiRequest).toHaveBeenCalledWith(
       '/api/me/agent-profiles/7/directory',
-      expect.objectContaining({ method: 'PATCH', body: { languages: ['fr', 'wo'], neighborhood_ids: [21] } }),
+      expect.objectContaining({ method: 'PATCH', body: { languages: ['fr', 'wo'] } }),
     ));
     expect(await screen.findByText('Langues et quartiers enregistrés.')).toBeInTheDocument();
   });
@@ -116,6 +116,30 @@ describe('ProfileAgentDirectorySection — langues et quartiers de l’agent (TC
       '/api/me/agent-profiles/7/directory',
       expect.objectContaining({ body: { languages: [], neighborhood_ids: [] } }),
     ));
+  });
+
+  it('TCK-3635 — quartiers et langues changés ailleurs : les langues suivent, les quartiers touchés restent et le disent', async () => {
+    const user = userEvent.setup();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const arbre = () => <QueryClientProvider client={client}>{withIntl(<ProfileAgentDirectorySection />)}</QueryClientProvider>;
+    const { rerender } = render(arbre());
+    await user.click(screen.getByRole('button', { name: 'Retirer Ngor' }));
+
+    PROFILS.current = profils({ languages: ['en'], neighborhood_ids: [22], neighborhoods: [{ id: 22, name: 'Almadies' }] });
+    rerender(arbre());
+    expect(screen.getByRole('checkbox', { name: 'Anglais' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Français' })).not.toBeChecked();
+    expect(screen.getByText('La valeur enregistrée a changé entre-temps : Almadies')).toBeInTheDocument();
+    expect(screen.getByText('0 sur 5')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', ENREGISTRER));
+    await waitFor(() => expect(API.apiRequest).toHaveBeenCalledWith(
+      '/api/me/agent-profiles/7/directory',
+      expect.objectContaining({ method: 'PATCH', body: { neighborhood_ids: [] } }),
+    ));
+    await user.click(screen.getByRole('button', { name: 'Reprendre cette valeur' }));
+    expect(screen.getByRole('button', { name: 'Retirer Almadies' })).toBeInTheDocument();
+    expect(screen.getByRole('button', ENREGISTRER)).toBeDisabled();
   });
 
   it('un 422 se pose sur son champ, pas dans un bandeau', async () => {
@@ -157,7 +181,7 @@ describe('ProfileAgentDirectorySection — langues et quartiers de l’agent (TC
     await user.click(screen.getByRole('button', ENREGISTRER));
     await waitFor(() => expect(API.apiRequest).toHaveBeenCalledWith(
       '/api/me/agent-profiles/7/directory',
-      expect.objectContaining({ body: { languages: ['fr'], neighborhood_ids: [21, 22, 24, 25, 26] } }),
+      expect.objectContaining({ body: { languages: ['fr'] } }),
     ));
   });
 
@@ -211,7 +235,7 @@ describe('ProfileAgentDirectorySection — langues et quartiers de l’agent (TC
     await user.click(screen.getByRole('button', ENREGISTRER));
     await waitFor(() => expect(API.apiRequest).toHaveBeenCalledWith(
       '/api/me/agent-profiles/9/directory',
-      expect.objectContaining({ method: 'PATCH', body: { languages: [], neighborhood_ids: [22] } }),
+      expect.objectContaining({ method: 'PATCH', body: { languages: [] } }),
     ));
     expect(API.apiRequest.mock.calls.some(([c]) => c === '/api/me/agent-profiles/7/directory')).toBe(false);
   });

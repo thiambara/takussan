@@ -10,3 +10,4 @@ export * from './FormSelect';
 export * from './FormCheckbox';
 export * from './ValeurChangeeAilleurs';
 export * from './ConflitDuChampRelu';
+export * from './VersionChangeeAilleurs';
