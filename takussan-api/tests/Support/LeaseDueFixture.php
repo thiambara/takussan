@@ -84,15 +84,18 @@ trait LeaseDueFixture
     /**
      * Envoie un webhook Wave signé `checkout.session.completed` (ou `…failed`), sur l'URL de
      * l'intégration Wave de `leaseDue()` — la dernière créée (TCK-293, ADR-0046 : une URL par
-     * intégration), ou celle qu'on désigne.
+     * intégration), ou celle qu'on désigne. `$whenCompleted` : l'heure du paiement que Wave date (P315.01).
      */
-    protected function waveWebhook(string $transactionId, ?int $amount, string $type = 'checkout.session.completed', ?Integration $integration = null)
+    protected function waveWebhook(string $transactionId, ?int $amount, string $type = 'checkout.session.completed', ?Integration $integration = null, ?string $whenCompleted = null)
     {
         $integration ??= Integration::query()->where('provider', 'wave')->where('is_active', true)->latest('id')->firstOrFail();
 
         $data = ['id' => $transactionId];
         if ($amount !== null) {
             $data += ['amount' => (string) $amount, 'currency' => 'XOF'];
+        }
+        if ($whenCompleted !== null) {
+            $data['when_completed'] = $whenCompleted;
         }
         $payload = ['type' => $type, 'data' => $data];
         $body = json_encode($payload);

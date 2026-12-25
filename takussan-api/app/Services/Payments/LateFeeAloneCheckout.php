@@ -13,6 +13,7 @@ use App\Services\Payments\Dto\CheckoutSession;
 use App\Services\Payments\Dto\PaymentStatus as PaymentDriverStatus;
 use App\Services\Payout\ObservedRefundPayout;
 use App\Services\Payout\PayoutClawbacks;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -299,8 +300,9 @@ trait LateFeeAloneCheckout
      *
      * @param  array<string,mixed>  $metadata  ceux de l'événement
      * @param  array<string,mixed>  $meta  ceux de la ligne
+     * @param  CarbonImmutable  $at  la date de l'événement ({@see PaymentDates::effective()})
      */
-    protected function applyLateFeeAloneStatus(LeasePayment $payment, string $providerStatus, array $metadata, string $transactionId, array $meta): void
+    protected function applyLateFeeAloneStatus(LeasePayment $payment, string $providerStatus, array $metadata, string $transactionId, array $meta, CarbonImmutable $at): void
     {
         $entry = $this->lateFeeAloneEntry($meta, $transactionId) ?? [];
         $amount = is_numeric($entry['amount'] ?? null) ? (float) $entry['amount'] : null;
@@ -308,6 +310,7 @@ trait LateFeeAloneCheckout
         $refundedBefore = (float) ($payment->late_fee_refund_amount ?? 0);
         $gateway = is_array($meta['gateway'] ?? null) ? $meta['gateway'] : [];
         $settledByIt = ($gateway['late_fee_settled_by'] ?? null) === $transactionId;
+        $refundedAt = $at;
 
         switch ($providerStatus) {
             case PaymentDriverStatus::SUCCESS:
@@ -327,7 +330,7 @@ trait LateFeeAloneCheckout
                 }
 
                 $this->assertReportedAmountCoversPayment($payment, $metadata, $amount);
-                $payment->late_fee_paid_at = now();
+                $payment->late_fee_paid_at = $at;
                 $provider = PaymentProvider::tryFrom((string) ($entry['provider'] ?? ''));
                 if ($provider !== null) {
                     // Le moyen de règlement de la PÉNALITÉ, comme « Marquer la pénalité réglée » :
@@ -335,6 +338,10 @@ trait LateFeeAloneCheckout
                     $meta['late_fee_payment_method'] = $provider->paymentMethod()->value;
                 }
                 $meta['gateway']['late_fee_settled_by'] = $transactionId;
+                // Le lien de la pénalité reste lisible depuis l'enregistrement, comme celui du loyer (`marked_paid_at`).
+                $meta['gateway']['late_fee_processed_at'] = now()->toIso8601String();
+                // P315.06 — le remboursement qui attendait ce `paid` garde sa propre date.
+                $refundedAt = $this->pendingRefundAt($gateway['late_fee_pending_refund'] ?? null, $transactionId) ?? $at;
                 $meta = $this->applyPendingLateFeeAloneRefund($payment, $meta, $transactionId, $amount);
                 break;
 
@@ -363,7 +370,7 @@ trait LateFeeAloneCheckout
                     // ce `paid`, qui l'applique (le motif de TCK-889).
                     $meta['gateway']['late_fee_pending_refund'] = [
                         ...(is_array($gateway['late_fee_pending_refund'] ?? null) ? $gateway['late_fee_pending_refund'] : []),
-                        ['transaction_id' => $transactionId, 'amount' => $metadata['amount'] ?? null, 'currency' => $metadata['currency'] ?? null, 'at' => now()->toIso8601String()],
+                        ['transaction_id' => $transactionId, 'amount' => $metadata['amount'] ?? null, 'currency' => $metadata['currency'] ?? null, 'at' => $at->toIso8601String()],
                     ];
                     Log::warning('payment_webhook_refund_before_paid', [
                         'payable' => $payment::class,
@@ -385,9 +392,9 @@ trait LateFeeAloneCheckout
         // sauvegarde, dans la transaction de l'événement.
         $refundedPart = (float) ($payment->late_fee_refund_amount ?? 0) - $refundedBefore;
         if ($refundedPart > 0) {
-            app(ObservedRefundPayout::class)->recordLateFeeAlone($payment, $refundedPart, now());
-            app(PayoutClawbacks::class)->recordLateFeeRefund($payment, $refundedPart, now());
-            app(PlatformPayoutRefundSignal::class)->recordLateFeeAlone($payment, now());
+            app(ObservedRefundPayout::class)->recordLateFeeAlone($payment, $refundedPart, $refundedAt);
+            app(PayoutClawbacks::class)->recordLateFeeRefund($payment, $refundedPart, $refundedAt);
+            app(PlatformPayoutRefundSignal::class)->recordLateFeeAlone($payment, $refundedAt);
             event(new LeasePaymentRefunded((int) $payment->getKey(), $refundedPart, lateFeeAlone: true));
         }
     }
