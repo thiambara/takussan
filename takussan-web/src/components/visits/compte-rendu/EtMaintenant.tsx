@@ -286,6 +286,7 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
         due_at: echeance,
         taskable_id: client.id,
         taskable_type: 'App\\Models\\Customer',
+        from_visit_id: visite.id,
       });
       setRelancePrevue(echeance);
       setOuverte(null);
@@ -542,6 +543,7 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
           onOpenChange={(o) => !o && setSaisir(false)}
           client={{ id: client.id, nom: nomClient, detail: tSaisie('client.depuisLaVisite') }}
           bien={{ id: bien.id, titre: bien.titre }}
+          visiteSource={visite.id}
           onSuccess={() => {
             setSaisir(false);
             void choisir('record_booking');
@@ -552,6 +554,7 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
         <PlanifierDialog
           property={{ id: bien.id, libelle: bien.titre }}
           customer={client ? { id: client.id, libelle: nomClient, telephone: numero } : undefined}
+          visiteSource={visite.id}
           onClose={() => setPlanifier(false)}
           onPlanifiee={() => void choisir('second_visit')}
         />

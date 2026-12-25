@@ -89,8 +89,9 @@ class LeaseExistenceOracleTest extends TestCase
 
         $this->assertSame(403, $clientTiers[0]);
         $this->assertSame($clientTiers, $clientAbsent);
-        $this->assertSame($clientTiers, $garantTiers);
-        $this->assertSame($clientTiers, $garantAbsent);
+        // TCK-3697 — le client a son motif, le garant le sien : l'absent reste celui du tiers, dans les deux cas.
+        $this->assertSame(403, $garantTiers[0]);
+        $this->assertSame($garantTiers, $garantAbsent);
         $this->assertDatabaseCount('leases', 0);
     }
 

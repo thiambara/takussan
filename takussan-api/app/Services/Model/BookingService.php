@@ -29,12 +29,14 @@ use App\Services\Booking\GestesDeLaReservation;
 use App\Services\Booking\PropertyAvailabilityService;
 use App\Services\Crm\AcceptanceStageChange;
 use App\Services\Lease\BauxEnCours;
+use App\Services\Lecture\ClientCite;
 use App\Services\Lecture\ReservationsLisibles;
 use App\Services\Messaging\FilDeLObjet;
 use App\Services\Property\BailleurDuBien;
 use App\Services\Property\ContactDeLAgenceDuBien;
 use App\Support\FinInclusive;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -132,10 +134,12 @@ class BookingService
             // réserver au nom de N'IMPORTE QUEL client, y compris celui d'une autre agence. Le
             // client doit être dans le périmètre de l'émetteur (`CustomerPolicy::view` : agence
             // active, client qu'il a ajouté, super-admin), ou être l'émetteur lui-même.
+            // TCK-3697 (P309.04) — ou être le client de la visite ou de la candidature citée, que l'émetteur lit.
             // TCK-2285 (P226.01) — hors réservation pour soi, une fiche de l'agence du bien quand il en
             // a une : `view` admettait la fiche de A que l'agent de A et de B avait ajoutée.
-            abort_unless($isBookingForSelf || ($customer && $user->can('view', $customer)
-                && ContactDeLAgenceDuBien::client($customer, $property->agency_id)), 403);
+            abort_code_unless($isBookingForSelf || ($customer
+                && ($user->can('view', $customer) || ClientCite::dansLaSuiteDe($user, $customer, $data))
+                && ContactDeLAgenceDuBien::client($customer, $property->agency_id)), 403, 'booking.customer_unavailable');
         } elseif (! $isStaff) {
             // TCK-530 — le tunnel public n'envoie pas de `customer_id` : sans cette résolution,
             // un client ne pouvait JAMAIS réserver par lui (403). Même geste que
@@ -149,6 +153,7 @@ class BookingService
         }
 
         abort_unless($isStaff || $isBookingForSelf, 403);
+        $data = Arr::except($data, ClientCite::CHAMPS);
 
         // TCK-2893 (ADR-0110 § 3) — le garant facultatif n'est pas une colonne : rattaché après la
         // création, dans la même transaction (`refuseForeignFields` l'a déjà refusé à un séjour).

@@ -7,7 +7,7 @@
  * de `POST …/report` avec `suggested_stage`).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -139,6 +139,7 @@ beforeEach(() => {
       if (url.pathname === '/api/customers/37') return json(200, { data: { id: 37, first_name: 'Aliou', pipeline_stage: etat.etape } });
       if (url.pathname === '/api/bookings') return json(200, { data: etat.candidatures, meta: { total: etat.candidatures.length } });
       if (url.pathname === '/api/tasks') return json(201, { data: { id: 9 } });
+      if (url.pathname === '/api/property-visits/slots') return json(200, { data: { date: url.searchParams.get('date'), timezone: 'Africa/Dakar', slots: [] } });
       return json(404, {});
     }),
   );
@@ -360,6 +361,33 @@ describe('TCK-2581 — le compte rendu', () => {
     etat.visite = visiteDe(LOCATION, { report: COMPTE_RENDU_FAIT as PropertyVisit['report'] });
     monter();
     expect(await screen.findByText('Saisir sa candidature maintenant')).toBeTruthy();
+  });
+
+  /** TCK-3697 — sans `crm.view_all`, l'API lit le client sur la visite citée : chaque suite doit la nommer. */
+  it('la relance, l\'offre et la 2ᵉ visite citent la visite d\'où elles viennent', async () => {
+    etat.bien = VENTE as unknown as typeof LOCATION;
+    etat.visite = visiteDe(etat.bien, { report: COMPTE_RENDU_FAIT as PropertyVisit['report'] });
+    const user = userEvent.setup();
+    monter();
+
+    await user.click(await screen.findByRole('button', { name: /Relancer dans/ }));
+    await user.click(await screen.findByRole('button', { name: 'Créer la relance' }));
+    await waitFor(() => expect(ecritures('/api/tasks')).toHaveLength(1));
+    expect(ecritures('/api/tasks')[0]?.corps).toMatchObject({ taskable_id: 37, from_visit_id: 228 });
+
+    await user.click(screen.getByRole('button', { name: /Saisir son offre maintenant/ }));
+    await waitFor(() => expect(screen.getByLabelText(/^Montant offert/)).toHaveValue('95\u00a0000\u00a0000'));
+    await user.click(await screen.findByRole('button', { name: 'Enregistrer l’offre' }));
+    await waitFor(() => expect(ecritures('/api/bookings')).toHaveLength(1));
+    expect(ecritures('/api/bookings')[0]?.corps).toMatchObject({ kind: 'offer', customer_id: 37, from_visit_id: 228 });
+
+    await user.click(await screen.findByRole('button', { name: /Planifier une 2ᵉ visite/ }));
+    await user.click(await screen.findByRole('button', { name: 'Demain' }));
+    await user.click(await screen.findByRole('button', { name: /Autre heure/ }));
+    fireEvent.change(await screen.findByLabelText(/^Heure/), { target: { value: '10:15' } });
+    await user.click(await screen.findByRole('button', { name: /^Confirmer la visite · .* 10:15$/ }));
+    await waitFor(() => expect(ecritures('/api/property-visits')).toHaveLength(1));
+    expect(ecritures('/api/property-visits')[0]?.corps).toMatchObject({ customer_id: 37, from_visit_id: 228 });
   });
 
   it('AC4 — un séjour court : ni invitation, ni saisie, ni bail', async () => {

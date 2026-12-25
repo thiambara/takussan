@@ -304,6 +304,8 @@ export interface PlanVisitPayload {
   property_id: number;
   scheduled_at: string;
   customer_id?: number;
+  /** TCK-3697 — la visite qui porte ce client : l'API l'y lit quand sa fiche est fermée à l'agent. */
+  from_visit_id?: number;
   visitor_name?: string;
   visitor_phone?: string;
   /** TCK-2586 — `in_person` par défaut côté serveur. */

@@ -152,9 +152,9 @@ class LeaseService
             ? Booking::query()->whereKey((int) $data['booking_id'])->where('property_id', $property->id)->first()
             : null;
         $tenant = Customer::query()->find($data['tenant_id'] ?? null);
-        abort_unless($tenant !== null
+        abort_code_unless($tenant !== null
             && ($user->can('view', $tenant) || ClientCite::parLaReservation($user, $tenant, $reservation))
-            && ContactDeLAgenceDuBien::client($tenant, $property->agency_id), 403);
+            && ContactDeLAgenceDuBien::client($tenant, $property->agency_id), 403, 'lease.tenant_unavailable');
         if (! empty($data['guarantor_id'])) {
             $guarantor = Guarantor::query()->find($data['guarantor_id']);
             abort_unless($guarantor !== null && $user->can('view', $guarantor)

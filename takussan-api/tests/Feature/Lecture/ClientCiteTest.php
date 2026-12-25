@@ -7,10 +7,13 @@ use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
+use App\Models\Enums\Capability;
 use App\Models\Enums\ContractType;
+use App\Models\Enums\RentPeriod;
 use App\Models\Lease;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
+use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Services\Lecture\ClientCite;
 use App\Services\Model\CustomerService;
@@ -47,7 +50,8 @@ class ClientCiteTest extends ApiTestCase
     private function bienA(User $bailleur, ?Agency $agence): Property
     {
         return Property::factory()->create([
-            'user_id' => $bailleur->id, 'agency_id' => $agence?->id, 'contract_type' => ContractType::Rent, 'price' => 250_000,
+            'user_id' => $bailleur->id, 'agency_id' => $agence?->id, 'contract_type' => ContractType::Rent,
+            'rent_period' => RentPeriod::Monthly, 'price' => 250_000,
         ]);
     }
 
@@ -129,5 +133,107 @@ class ClientCiteTest extends ApiTestCase
         }
 
         $this->assertSame(0, Lease::query()->count());
+    }
+
+    /** @return array<string, array{string}> */
+    public static function objetsQuiPortentUnClient(): array
+    {
+        return ['une visite' => ['from_visit_id'], 'une candidature' => ['from_booking_id']];
+    }
+
+    /** L'objet du client, lu par l'agent ou non : seule la visite dont il est l'agent, et la réservation de l'agence. */
+    private function objetDe(string $champ, Customer $client, Property $bien): int
+    {
+        return $champ === 'from_visit_id'
+            ? PropertyVisit::factory()->create(['property_id' => $bien->id, 'customer_id' => $client->id])->id
+            : Booking::factory()->create([
+                'property_id' => $bien->id, 'agency_id' => $bien->agency_id, 'customer_id' => $client->id,
+                'kind' => BookingKind::Application, 'status' => BookingStatus::Confirmed,
+            ])->id;
+    }
+
+    /**
+     * Les gestes qui nomment un client : la route et le corps.
+     *
+     * @param  array<string, int>  $source
+     * @return array<string, array{string, array<string, mixed>}>
+     */
+    private function suites(Property $bien, int $client, array $source): array
+    {
+        $gestes = [
+            'visite' => ['/api/property-visits', ['property_id' => $bien->id, 'customer_id' => $client, 'scheduled_at' => now()->addDays(3)->setTime(10, 0)->toIso8601String()]],
+            'candidature' => ['/api/bookings', ['kind' => 'application', 'property_id' => $bien->id, 'customer_id' => $client, 'start_date' => now()->addMonth()->toDateString()]],
+            'tâche' => ['/api/tasks', ['title' => 'Rappeler', 'taskable_type' => Customer::class, 'taskable_id' => $client]],
+        ];
+
+        return array_map(fn (array $geste): array => [$geste[0], $geste[1] + $source], $gestes);
+    }
+
+    /** TCK-3697 (P309.04) — sans `crm.view_all`, les suites d'un objet lu passent, et la fiche reste fermée. */
+    #[DataProvider('objetsQuiPortentUnClient')]
+    public function test_l_agent_enchaine_sur_le_client_de_l_objet_qu_il_lit(string $champ): void
+    {
+        $agence = Agency::factory()->create();
+        $bien = $this->bienA($this->bailleurDe($agence), $agence);
+        $client = Customer::factory()->create(['agency_id' => $agence->id, 'added_by_id' => $this->agencyAgent($agence)->id]);
+        $source = [$champ => $this->objetDe($champ, $client, $bien)];
+        Sanctum::actingAs($this->agentWithout($agence, Capability::CrmViewAll));
+
+        foreach ($this->suites($bien, $client->id, $source) as $geste => [$route, $corps]) {
+            $this->assertSame(201, $this->postJson($route, $corps)->getStatusCode(), $geste);
+        }
+        if ($champ === 'from_booking_id') {
+            $this->postJson('/api/leases', $this->corpsDuBail($bien, $client->id, ['booking_id' => $source[$champ]]))->assertCreated();
+        }
+        $this->getJson("/api/customers/{$client->id}")->assertForbidden();
+    }
+
+    /** TCK-3697 — objet absent, non lu, d'un autre client ou d'une autre nature : le refus d'un client inconnu, au même corps. */
+    #[DataProvider('objetsQuiPortentUnClient')]
+    public function test_un_objet_non_lu_ou_d_un_autre_client_n_ouvre_rien(string $champ): void
+    {
+        [$agence, $autre] = Agency::factory()->count(2)->create()->all();
+        $bien = $this->bienA($this->bailleurDe($agence), $agence);
+        $collegue = $this->agencyAgent($agence);
+        [$client, $tiers] = Customer::factory()->count(2)->create(['agency_id' => $agence->id, 'added_by_id' => $collegue->id])->all();
+        $sources = [
+            'aucun objet' => [],
+            'objet inconnu' => [$champ => 999_999_999],
+            'objet d\'une autre agence' => [$champ => $this->objetDe($champ, $client, $this->bienA($this->bailleurDe($autre), $autre))],
+            'objet d\'un autre client' => [$champ => $this->objetDe($champ, $tiers, $bien)],
+        ];
+        if ($champ === 'from_booking_id') {
+            $sources['un séjour'] = [$champ => Booking::factory()->create([
+                'property_id' => $bien->id, 'agency_id' => $agence->id, 'customer_id' => $client->id, 'kind' => BookingKind::Stay,
+            ])->id];
+        }
+        Sanctum::actingAs($this->agentWithout($agence, Capability::CrmViewAll));
+
+        $attendus = ['visite' => 422, 'candidature' => 403, 'tâche' => 404];
+        foreach ($sources as $cas => $source) {
+            $inconnus = $this->suites($bien, 999_999_999, $source);
+            foreach ($this->suites($bien, $client->id, $source) as $geste => [$route, $corps]) {
+                $refus = $this->postJson($route, $corps);
+                $this->assertSame($attendus[$geste], $refus->getStatusCode(), "{$geste} : {$cas}");
+                $this->assertSame($this->postJson($route, $inconnus[$geste][1])->json(), $refus->json(), "{$geste} : {$cas}");
+                $this->assertStringContainsString('you do not have access to it', (string) $refus->json('message'), $geste);
+            }
+        }
+        $this->postJson('/api/leases', $this->corpsDuBail($bien, $client->id))
+            ->assertForbidden()->assertJsonPath('code', 'lease.tenant_unavailable');
+    }
+
+    /** TCK-3697 — le bailleur lit la visite de son bien, mais n'écrit pas de tâche sur une fiche du CRM. */
+    public function test_le_bailleur_n_ouvre_pas_de_tache_sur_le_client_de_sa_visite(): void
+    {
+        $agence = Agency::factory()->create();
+        $bailleur = $this->bailleurDe($agence);
+        $bien = $this->bienA($bailleur, $agence);
+        $client = Customer::factory()->create(['agency_id' => $agence->id]);
+        $visite = $this->objetDe('from_visit_id', $client, $bien);
+        Sanctum::actingAs($bailleur);
+
+        $this->getJson("/api/property-visits/{$visite}")->assertOk();
+        $this->postJson('/api/tasks', $this->suites($bien, $client->id, ['from_visit_id' => $visite])['tâche'][1])->assertNotFound();
     }
 }
