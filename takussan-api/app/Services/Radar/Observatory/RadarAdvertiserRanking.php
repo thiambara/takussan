@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Le **volume** d'un annonceur est le nombre de ses annonces vivantes — ni purgées, ni doublons d'une autre annonce
  * collectée ({@see self::liveListings()}). Pour chaque annonce, l'état courant est son dernier instantané, et à défaut (saisie
- * à la main) sa lecture relue (`extracted`) : quartier, prix, contrat.
+ * à la main) sa lecture relue (`extracted`) : quartier (sa cible s'il a été fusionné, TCK-3662), prix, contrat.
  *
  * La **piste commerciale** suit l'annonceur jusqu'à la demande de passage en agence (`AgencyUpgradeRequest`, TCK-252) :
  * `do_not_contact` (STOP, définitif), `agency` (demande approuvée), `upgrade_pending`, `account` (un compte existe, créé par la
@@ -97,11 +97,14 @@ final class RadarAdvertiserRanking
 
         $number = fn (string $path) => "case when jsonb_typeof(l.extracted #> '{$path}') = 'number' then (l.extracted #>> '{$path}')::numeric end";
 
+        $neighborhood = 'coalesce(c.geo_neighborhood_id, ('.$number('{neighborhood,neighborhood_id}').')::bigint)';
+
         return self::liveListings(DB::table('radar_listings as l'), 'l')
             ->leftJoinSub($latest, 'c', 'c.radar_listing_id', '=', 'l.id')
+            ->leftJoin('geo_neighborhoods as n', 'n.id', '=', DB::raw($neighborhood))
             ->whereIn('l.radar_advertiser_id', $advertiserIds)
             ->selectRaw('l.radar_advertiser_id as advertiser_id, l.source_site')
-            ->selectRaw('coalesce(c.geo_neighborhood_id, ('.$number('{neighborhood,neighborhood_id}').')::bigint) as neighborhood_id')
+            ->selectRaw("coalesce(n.merged_into_id, {$neighborhood}) as neighborhood_id")
             ->selectRaw('coalesce(c.price, '.$number('{price,value}').') as price')
             ->selectRaw("coalesce(c.contract, l.extracted #>> '{contract,value}') as contract");
     }
