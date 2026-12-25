@@ -114,6 +114,78 @@ const composants = () =>
       }
     });
 
+/** Les balises ouvrantes `<Button …>` d'un morceau de JSX, accolades comprises (`onClick={() => …}` porte un `>`). */
+function boutons(jsx: string): string[] {
+  return [...jsx.matchAll(/<Button\b/g)].flatMap(({ index }) => {
+    let accolades = 0;
+    for (let i = index; i < jsx.length; i++) {
+      if (jsx[i] === '{') accolades++;
+      else if (jsx[i] === '}') accolades--;
+      else if (jsx[i] === '>' && accolades === 0) return [jsx.slice(index, i + 1)];
+    }
+    return [];
+  });
+}
+
+const ATTENTE = /\bdisabled=\{[^\n]*(pending|enCours|enVol|enEnvoi|envoi|submitting|busy|occupe)/i;
+const RENONCER = /variant="(outline|ghost|secondary)"/;
+
+/** Au pied d'un dialogue, le bouton qui confirme et qui porte `disabled` seul pendant l'envoi. */
+const confirmationsQuiPerdentLeFocus = (source: string) =>
+  [...source.matchAll(/<(\w+Footer)\b[^>]*>([\s\S]*?)<\/\1>/g)]
+    .flatMap((pied) => boutons(pied[2]!))
+    .filter((b) => ATTENTE.test(b) && !RENONCER.test(b) && !/\b(enAttente|focusableWhenDisabled)=/.test(b));
+
+/** P306.07 (TCK-3586) — ce qui reste à reprendre, sous `src/components/`. Un compte ne fait que descendre. */
+const RESTE: Readonly<Record<string, number>> = {
+  'admin-agency/RegenerateWatermarksCard.tsx': 1,
+  'admin-settings/IntegrationsManager.tsx': 1,
+  'admin-tags/TagsManager.tsx': 2,
+  'admin/ConfirmSuspendDialog.tsx': 1,
+  'admin/roles/CreateRoleDialog.tsx': 1,
+  'admin/roles/DeleteRoleDialog.tsx': 1,
+  'admin/roles/RevokeDelegationDialog.tsx': 1,
+  'admin/super/AgencyOnboardingDialog.tsx': 1,
+  'admin/super/CreatePrivacyRequestForm.tsx': 1,
+  'admin/super/ImpersonationStartDialog.tsx': 1,
+  'admin/super/ai/AiEvaluationSuitePanel.tsx': 1,
+  'admin/super/ai/AiModelsPanel.tsx': 1,
+  'admin/super/ai/AiUsagesPanel.tsx': 1,
+  'admin/super/alertes/DialogueDeRegle.tsx': 2,
+  'admin/super/biens/ArchivageDialog.tsx': 1,
+  'admin/super/biens/RetraitDuSiteDialog.tsx': 1,
+  'admin/super/notification-templates.tsx': 1,
+  'admin/super/operateurs/InviterUnOperateur.tsx': 1,
+  'admin/super/operateurs/PageDesOperateurs.tsx': 1,
+  'admin/super/paiements/NotificationsDesFournisseurs.tsx': 1,
+  'admin/super/radar/annonceur/ApercuMessage.tsx': 1,
+  'admin/super/radar/annonceur/DelierCompte.tsx': 1,
+  'admin/super/radar/annonceur/DialogueIssue.tsx': 2,
+  'admin/super/radar/cibles/RadarCibleFiche.tsx': 1,
+  'admin/super/radar/cibles/RevisionsDemande.tsx': 1,
+  'admin/super/radar/fiche/BandeauxDeFiche.tsx': 1,
+  'admin/super/radar/fiche/DialoguesFiche.tsx': 2,
+  'admin/super/radar/fiche/RadarDroppedPhones.tsx': 1,
+  'admin/super/radar/publication/ConfirmerPublication.tsx': 1,
+  'admin/super/user-detail.tsx': 2,
+  'boost/BoostDialog.tsx': 1,
+  'contact/PublicationAvecCoordonnees.tsx': 1,
+  'crm/HandoverWizard.tsx': 2,
+  'crm/InviterACreerSonCompte.tsx': 1,
+  'favorites/SaveSearchDialog.tsx': 1,
+  'inventory/RemettreEnBrouillon.tsx': 1,
+  'leads/boite/AttribuerDialog.tsx': 1,
+  'leases/PasserOutreDialog.tsx': 1,
+  'messages/GestesDuFil.tsx': 2,
+  'pipeline/ReasonDialog.tsx': 1,
+  'profile/security/AccountDeletionDialog.tsx': 1,
+  'property-dashboard/ChangerLeTitulaire.tsx': 1,
+  'property-dashboard/PasserLeBienDialog.tsx': 1,
+  'property-dashboard/PropertyCalendarPanel.tsx': 1,
+  'visits/dialogues-de-la-visite.tsx': 2,
+  'visits/fiche/AutreHeure.tsx': 1,
+};
+
 describe('relevé des boutons qui perdent le focus', () => {
   it('aucun déclencheur de menu neuf ne porte `disabled` : un envoi se dit par `enAttente`', () => {
     const menus = composants().flatMap(({ fichier, source }) =>
@@ -135,5 +207,14 @@ describe('relevé des boutons qui perdent le focus', () => {
       'src/components/messages/composeur/PieceJointeDuComposeur.tsx',
       'src/components/shared/LanguageSwitcher.tsx',
     ]);
+  });
+
+  it('aucun dialogue neuf ne désactive son bouton de confirmation pendant l’envoi ; un dialogue repris sort du relevé', () => {
+    const releve = Object.fromEntries(
+      composants()
+        .map(({ fichier, source }) => [fichier.replace('src/components/', ''), confirmationsQuiPerdentLeFocus(source).length] as const)
+        .filter(([, n]) => n > 0),
+    );
+    expect(releve).toEqual(RESTE);
   });
 });

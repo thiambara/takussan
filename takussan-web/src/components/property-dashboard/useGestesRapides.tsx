@@ -214,7 +214,7 @@ export function useGestesRapides(
             <Button variant="ghost" onClick={() => changerLaConfirmation(false)} disabled={enVol}>
               {t('cancel')}
             </Button>
-            <Button onClick={confirmer} disabled={enVol}>
+            <Button onClick={confirmer} enAttente={enVol}>
               {enVol ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
               {aConfirmer === 'archive' ? t('archive') : t('unpublish')}
             </Button>
@@ -242,7 +242,7 @@ export function useGestesRapides(
             <Button variant="ghost" onClick={() => setSuppressionOuverte(false)} disabled={enVol}>
               {t('cancel')}
             </Button>
-            <Button variant="destructive" onClick={supprimer} disabled={enVol}>
+            <Button variant="destructive" onClick={supprimer} enAttente={enVol}>
               {enVol ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
               {t('delete')}
             </Button>

@@ -275,7 +275,7 @@ describe.each(
     // Le nouvel essai l'efface ; pendant l'envoi, Échap ne ferme pas le dialogue, qui emporterait le second refus.
     let refuser: (erreur: unknown) => void = () => {};
     action().mockReturnValue(new Promise((_, reject) => (refuser = reject)) as never);
-    await waitFor(() => expect(confirmer).toBeEnabled());
+    await waitFor(() => expect(confirmer).not.toHaveAttribute('aria-disabled', 'true'));
     await user.click(confirmer);
     await waitFor(() => expect(within(dialogue).queryByRole('alert')).not.toBeInTheDocument());
     await user.keyboard('{Escape}');
@@ -283,7 +283,7 @@ describe.each(
     expect(await within(dialogue).findByRole('alert')).toHaveTextContent(INJOIGNABLE);
 
     // La fermeture aussi.
-    await waitFor(() => expect(confirmer).toBeEnabled());
+    await waitFor(() => expect(confirmer).not.toHaveAttribute('aria-disabled', 'true'));
     await user.click(within(dialogue).getByRole('button', { name: 'Annuler' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await choisir(user, geste);
@@ -342,7 +342,9 @@ describe.each(NOMS)('un geste en vol depuis « %s » : un seul part', (menu) => 
     const dialogue = await screen.findByRole('dialog');
     const confirmer = within(dialogue).getByRole('button', { name: geste });
     await user.click(confirmer);
-    await waitFor(() => expect(confirmer).toBeDisabled());
+    await waitFor(() => expect(confirmer).toHaveAttribute('aria-disabled', 'true'));
+    // P306.07 — `disabled` ferait perdre le focus au navigateur, et le refus se réessaie depuis ce bouton.
+    expect(confirmer).not.toHaveAttribute('disabled');
     expect(within(dialogue).getByRole('button', { name: 'Annuler' })).toBeDisabled();
     await user.click(confirmer);
 
@@ -407,12 +409,16 @@ describe.each(NOMS)('« Supprimer » depuis « %s », rappuyé pendant l’envoi
     const dialogue = await screen.findByRole('dialog', { name: 'Supprimer ce bien ?' });
     const supprimer = within(dialogue).getByRole('button', { name: 'Supprimer' });
     await user.click(supprimer);
-    await waitFor(() => expect(supprimer).toBeDisabled());
+    await waitFor(() => expect(supprimer).toHaveAttribute('aria-disabled', 'true'));
+    // P306.07 — `disabled` ferait perdre le focus au navigateur, et le refus se réessaie depuis ce bouton.
+    expect(supprimer).not.toHaveAttribute('disabled');
     await user.click(supprimer);
 
     expect(deletePropertyAction).toHaveBeenCalledTimes(1);
     liberer({ ok: false, message: 'Refusé.' });
     expect(await within(dialogue).findByRole('alert')).toHaveTextContent('Refusé.');
+    await waitFor(() => expect(supprimer).not.toHaveAttribute('aria-disabled', 'true'));
+    expect(supprimer).toHaveFocus();
   });
 });
 
