@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Bell, BookmarkCheck, ChevronRight, Loader2, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -13,6 +13,9 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { requeteDesCriteres } from '@/lib/favoris-suivi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { cibleDeLigne, cibleVoisine, placeDeLaLigne, repliDeLaListe, type PlaceDansLaListe } from '@/lib/focus-de-ligne';
+import { useAnnonce } from '@/hooks/useAnnonce';
+import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import {
   useDeleteSavedSearchMutation,
@@ -20,6 +23,9 @@ import {
   type NouveauxDUneRecherche,
   type SavedSearch,
 } from '@/lib/queries/saved-searches';
+
+/** Le nom de la liste, pour le focus (P306.04) : le contrôle d'une ligne est le lien qui rouvre la recherche. */
+const LISTE_DES_RECHERCHES = 'recherches';
 
 export interface OngletRecherchesProps {
   readonly recherches: readonly SavedSearch[];
@@ -45,7 +51,28 @@ export interface OngletRecherchesProps {
  * Le réglage fin de l'alerte et la suppression vivent dans `/app/saved-searches` (« Gérer mes
  * alertes ») — qui rend, depuis TCK-2618, cette même page dans la coque de `/app`, `gestion` levé.
  */
-export function OngletRecherches({ recherches, nouveaux, chargement, erreur, onReessayer, gestion = false }: OngletRecherchesProps) {
+export function OngletRecherches(props: OngletRecherchesProps) {
+  const t = useTranslations('search.saved');
+  const demanderLeFocus = useFocusDemande();
+  const { zone, annoncer } = useAnnonce();
+  // P306.04 — le focus et la phrase survivent à la ligne, et à la liste quand elle se vide.
+  const surSupprimee = (place: PlaceDansLaListe) => {
+    annoncer(t('annonceSupprimee'));
+    demanderLeFocus(() => cibleVoisine(place), place.depuis);
+  };
+  return (
+    <>
+      {zone}
+      <ListeDesRecherches {...props} onSupprimee={surSupprimee} />
+    </>
+  );
+}
+
+interface ListeDesRecherchesProps extends OngletRecherchesProps {
+  readonly onSupprimee: (place: PlaceDansLaListe) => void;
+}
+
+function ListeDesRecherches({ recherches, nouveaux, chargement, erreur, onReessayer, gestion = false, onSupprimee }: ListeDesRecherchesProps): ReactNode {
   const t = useTranslations('favorites.suivi.recherches');
   const tCommon = useTranslations('common');
 
@@ -68,7 +95,7 @@ export function OngletRecherches({ recherches, nouveaux, chargement, erreur, onR
         title={t('videTitre')}
         description={t('videTexte')}
         action={
-          <LienLocalise href="/properties" className={buttonVariants()}>
+          <LienLocalise {...repliDeLaListe(LISTE_DES_RECHERCHES)} href="/properties" className={buttonVariants()}>
             {t('videCta')}
           </LienLocalise>
         }
@@ -80,7 +107,7 @@ export function OngletRecherches({ recherches, nouveaux, chargement, erreur, onR
     <div>
       <ul className="divide-y divide-border">
         {recherches.map((r) => (
-          <LigneDeRecherche key={r.id} recherche={r} nouveaux={nouveaux.get(r.id)} gestion={gestion} />
+          <LigneDeRecherche key={r.id} recherche={r} nouveaux={nouveaux.get(r.id)} gestion={gestion} onSupprimee={onSupprimee} />
         ))}
       </ul>
       {/* Dans la coque de `/app`, « Gérer mes alertes » serait un lien vers la page même. */}
@@ -100,10 +127,12 @@ function LigneDeRecherche({
   recherche,
   nouveaux,
   gestion,
+  onSupprimee,
 }: {
   readonly recherche: SavedSearch;
   readonly nouveaux: NouveauxDUneRecherche | undefined;
   readonly gestion: boolean;
+  readonly onSupprimee: (place: PlaceDansLaListe) => void;
 }) {
   const t = useTranslations('favorites.suivi.recherches');
   const tCanaux = useTranslations('search.alertChannels');
@@ -136,6 +165,7 @@ function LigneDeRecherche({
   return (
     <li className="py-4" data-testid="recherche-suivie" data-search-id={recherche.id}>
       <LienLocalise
+        {...cibleDeLigne(LISTE_DES_RECHERCHES, recherche.id)}
         href={hrefRecherche}
         onClick={ouvrir}
         onAuxClick={ouvrirAuMilieu}
@@ -179,7 +209,7 @@ function LigneDeRecherche({
           })}
         </ul>
       ) : null}
-      {gestion ? <GestionDeLaRecherche recherche={recherche} /> : null}
+      {gestion ? <GestionDeLaRecherche recherche={recherche} onSupprimee={onSupprimee} /> : null}
     </li>
   );
 }
@@ -190,16 +220,18 @@ function LigneDeRecherche({
  * le refus de l'API dit sur SA ligne, qui reste (P210-03, ADR-0019). Hors du lien de la ligne : un
  * bouton ne se pose pas dans un `<a>`.
  */
-function GestionDeLaRecherche({ recherche }: { readonly recherche: SavedSearch }) {
+function GestionDeLaRecherche({ recherche, onSupprimee }: { readonly recherche: SavedSearch; readonly onSupprimee: (place: PlaceDansLaListe) => void }) {
   const t = useTranslations('search.saved');
   const suppression = useDeleteSavedSearchMutation();
   const messageErreur = useMessageErreurApi();
   const [refus, setRefus] = useState<string | null>(null);
 
   async function supprimer() {
+    const place = placeDeLaLigne(LISTE_DES_RECHERCHES, recherche.id);
     setRefus(null);
     try {
       await suppression.mutateAsync({ id: recherche.id });
+      onSupprimee(place);
     } catch (erreur) {
       setRefus(messageErreur(erreur));
     }
@@ -214,7 +246,7 @@ function GestionDeLaRecherche({ recherche }: { readonly recherche: SavedSearch }
           variant="ghost"
           size="sm"
           onClick={() => void supprimer()}
-          disabled={suppression.isPending}
+          enAttente={suppression.isPending}
           aria-label={t('deleteAria', { name: recherche.name })}
           className="mt-3 text-muted-foreground hover:text-destructive"
         >

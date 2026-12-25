@@ -58,14 +58,14 @@ export function controleDeLigne(liste: string, id: string): HTMLElement | null {
   return trouve ? rendreFocalisable(trouve.element) : null;
 }
 
-/** La voisine, sinon l'élément stable de la liste, sinon le titre de la page. */
-export function cibleVoisine({ liste, voisines }: Pick<PlaceDansLaListe, 'liste' | 'voisines'>): HTMLElement | null {
+/** La voisine, sinon l'élément stable de la liste (ou de `listeDuRepli`), sinon le titre de la page. */
+export function cibleVoisine({ liste, voisines }: Pick<PlaceDansLaListe, 'liste' | 'voisines'>, listeDuRepli = liste): HTMLElement | null {
   for (const id of voisines) {
     const voisine = controleDeLigne(liste, id);
     if (voisine) return voisine;
   }
   const repli =
-    marques('focusRepli', liste)
+    marques('focusRepli', listeDuRepli)
       .filter(({ element }) => !element.matches(':disabled'))
       .sort((a, b) => Number(a.cle) - Number(b.cle))[0]?.element ?? document.querySelector<HTMLElement>('h1');
   return repli ? rendreFocalisable(repli) : null;

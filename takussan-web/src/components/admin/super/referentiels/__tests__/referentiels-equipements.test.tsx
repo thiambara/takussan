@@ -163,9 +163,38 @@ describe('Équipements et tags — une action seulement si l’API la dit possib
     expect(actions.remove).toHaveBeenCalledWith(3);
     expect(await within(ligne(PISCINE)).findByText(/ne peut pas être supprimé/)).toBeInTheDocument();
 
+    // Le message peut se peindre avant la fin de l’envoi, qui tient le bouton inerte.
+    await waitFor(() => expect(within(ligne(PISCINE)).getByRole('button', { name: 'Supprimer Piscine' })).not.toHaveAttribute('aria-disabled', 'true'));
     actions.remove.mockResolvedValueOnce({ ok: true });
     await user.click(within(ligne(PISCINE)).getByRole('button', { name: 'Supprimer Piscine' }));
     await waitFor(() => expect(screen.queryByText('Piscine')).toBeNull());
+  });
+
+  it('P306.04 — supprimée : le focus va à « Renommer » de la voisine, sinon à l’onglet du genre ; la phrase est lue', async () => {
+    const user = userEvent.setup();
+    let repondre: () => void = () => {};
+    actions.remove.mockImplementationOnce(() => new Promise((r) => (repondre = () => r({ ok: true }))));
+    monter();
+    const supprimer = within(ligne(PISCINE)).getByRole('button', { name: 'Supprimer Piscine' });
+    supprimer.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(supprimer).toHaveAttribute('aria-disabled', 'true'));
+    expect(supprimer).not.toBeDisabled();
+    await user.keyboard('{Enter}');
+    repondre();
+
+    // Dernière des équipements : la précédente à l’écran.
+    await waitFor(() => expect(within(ligne(CLIM)).getByRole('button', { name: 'Renommer Clim' })).toHaveFocus());
+    expect(screen.getByText('Étiquette supprimée').closest('[role="status"]')).not.toBeNull();
+    await user.keyboard('{Enter}');
+    expect(actions.remove).toHaveBeenCalledTimes(1);
+
+    actions.remove.mockResolvedValueOnce({ ok: true });
+    await user.click(screen.getByRole('tab', { name: /Étiquettes des agences/ }));
+    await user.type(screen.getByLabelText('Chercher un nom'), 'rappeler');
+    within(ligne(A_RAPPELER)).getByRole('button', { name: 'Supprimer À rappeler' }).focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.getByRole('tab', { name: /Étiquettes des agences/ })).toHaveFocus());
   });
 
   it('renommer en ligne : Entrée envoie le nom, la ligne garde ses drapeaux et son compte', async () => {

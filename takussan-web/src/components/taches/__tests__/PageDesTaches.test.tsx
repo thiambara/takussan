@@ -63,15 +63,18 @@ it.each([
   expect(within(fiche).queryByRole('button', { name: 'Supprimer la tâche' })).toBeNull();
 });
 
-/** Trois tâches en retard, servies selon le filtre comme l’API : une tâche faite ou supprimée quitte « En retard ». */
-function monterLaListe(ids: readonly number[] = [1, 2, 3]) {
+/**
+ * Trois tâches en retard, servies selon le filtre comme l’API : une tâche faite ou supprimée quitte « En retard ». Ou trois
+ * tâches sans échéance, qu’une date fait quitter « Sans échéance » (un tableau, au bureau).
+ */
+function monterLaListe(ids: readonly number[] = [1, 2, 3], filtre: 'overdue' | 'none' = 'overdue') {
   const etat = {
     taches: ids.map((id) => ({
       id,
       title: `Tâche ${id}`,
       status: 'open',
       priority: 'medium',
-      due_at: `2020-01-0${id}T09:00:00Z`,
+      due_at: filtre === 'none' ? null : `2020-01-0${id}T09:00:00Z`,
       taskable: null,
       assignee: { id: 7, name: 'Awa Diop' },
       creator: { id: 7, name: 'Awa Diop' },
@@ -81,7 +84,7 @@ function monterLaListe(ids: readonly number[] = [1, 2, 3]) {
   };
   const idDe = (chemin: string) => Number(chemin.split('/').at(-1));
   api.sur('GET', '/api/tasks', () => {
-    const data = etat.taches.filter((x) => x.status !== 'done');
+    const data = etat.taches.filter((x) => x.status !== 'done' && (filtre === 'overdue' || x.due_at === null));
     return { data, meta: { total: data.length, per_page: 30, current_page: 1, last_page: 1 } };
   });
   api.sur('GET', /^\/api\/agencies\/3\/members$/, { data: [], meta: { total: 0, per_page: 100, current_page: 1, last_page: 1 } });
@@ -93,7 +96,7 @@ function monterLaListe(ids: readonly number[] = [1, 2, 3]) {
     etat.taches = etat.taches.filter((x) => x.id !== idDe(chemin));
     return {};
   });
-  rendre(<PageDesTaches etatInitial={lireEtat({ 'filter[due]': 'overdue' })} />, { compte: { utilisateur: { id: 7, roles: ['agent'], agency_id: 3 } } });
+  rendre(<PageDesTaches etatInitial={lireEtat({ 'filter[due]': filtre })} />, { compte: { utilisateur: { id: 7, roles: ['agent'], agency_id: 3 } } });
   return userEvent.setup();
 }
 const ouvre = (id: number) => screen.getByRole('button', { name: new RegExp(`^Tâche ${id}`) });
@@ -166,4 +169,71 @@ it('P306.03 — le focus déjà posé ailleurs dans la page y reste (panneau non
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   await api.auRepos();
   expect(caseDeLaTroisieme).toHaveFocus();
+});
+
+describe('P306.04 — une tâche cochée depuis la liste : le focus et la phrase', () => {
+  const caseDe = (id: number) => screen.getByRole('checkbox', { name: `Marquer « Tâche ${id} » comme faite` });
+  const annonce = () => screen.queryByText('Tâche marquée faite');
+  const cochees = () => api.appels().filter((a) => a.methode === 'PATCH');
+
+  it.each([
+    ['ligne', 'overdue'],
+    ['tableau', 'none'],
+  ] as const)('%s : la case de la tâche suivante, et la phrase dans une zone lue', async (_forme, filtre) => {
+    auRegime('panneau');
+    const user = monterLaListe([1, 2, 3], filtre);
+    await screen.findByText('Tâche 2');
+    expect(annonce()).toBeNull();
+    caseDe(2).focus();
+    await user.keyboard('{Enter}{Enter}');
+    await waitFor(() => expect(caseDe(3)).toHaveFocus());
+    expect(annonce()!.closest('[role="status"]')).not.toBeNull();
+    expect(cochees()).toHaveLength(1);
+  });
+
+  it('la dernière : la case de la précédente ; la seule : la pastille active', async () => {
+    const user = monterLaListe([1, 2]);
+    await screen.findByText('Tâche 2');
+    caseDe(2).focus();
+    await user.keyboard(' ');
+    await waitFor(() => expect(caseDe(1)).toHaveFocus());
+    await user.keyboard(' ');
+    await waitFor(() => expect(pastilleActive()).toHaveFocus());
+  });
+
+  it('un refus : rien n’est annoncé, le focus reste sur la case', async () => {
+    const user = monterLaListe();
+    await screen.findByText('Tâche 2');
+    api.refuser('PATCH', '/api/tasks/2', 403);
+    caseDe(2).focus();
+    await user.keyboard(' ');
+    await screen.findByRole('alert');
+    await api.auRepos();
+    await waitFor(() => expect(caseDe(2)).toHaveFocus());
+    expect(annonce()).toBeNull();
+  });
+
+  it('le focus posé ailleurs pendant l’envoi y reste', async () => {
+    const user = monterLaListe();
+    await screen.findByText('Tâche 2');
+    caseDe(2).focus();
+    fireEvent.click(caseDe(2));
+    pastilleActive().focus();
+    await waitFor(() => expect(annonce()).not.toBeNull());
+    await waitFor(() => expect(screen.queryByText('Tâche 2')).toBeNull());
+    await user.pointer([]);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(pastilleActive()).toHaveFocus();
+  });
+
+  it('« Reporter » du tableau, tâche partie : la case suivante, sans phrase', async () => {
+    auRegime('panneau');
+    const user = monterLaListe([1, 2, 3], 'none');
+    await screen.findByText('Tâche 2');
+    screen.getByRole('button', { name: 'Reporter « Tâche 2 »' }).focus();
+    await user.keyboard('{Enter}');
+    await user.click(await screen.findByRole('menuitem', { name: 'Demain' }));
+    await waitFor(() => expect(caseDe(3)).toHaveFocus());
+    expect(annonce()).toBeNull();
+  });
 });

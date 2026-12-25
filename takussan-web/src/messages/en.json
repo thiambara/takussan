@@ -7712,7 +7712,8 @@
       "alertAria": "Alert for “{name}”",
       "alertOff": "No alert: this search does not notify you.",
       "alertChannels": "Alert {channels}.",
-      "alertError": "Could not change the alert. Please try again."
+      "alertError": "Could not change the alert. Please try again.",
+      "annonceSupprimee": "Search deleted"
     },
     "results": {
       "vide_titre": "Broaden your search",
@@ -13789,7 +13790,8 @@
           "last_name": "e.g. Ndiaye",
           "phone": "77 123 45 67",
           "relationship_to_tenant": "e.g. Father, employer"
-        }
+        },
+        "annonceRetire": "Guarantor removed"
       },
       "bienSupprime": "This property has been deleted: the request can no longer be accepted. Decline it to let the client know.",
       "bienSupprimeSansAvis": "This property was deleted: the request can no longer be accepted. This customer has no account: decline it, then let them know yourself."
@@ -21945,7 +21947,8 @@
           "description": "Its address in links is derived from the label and never changes afterwards.",
           "submitting": "Creating…",
           "submit": "Create the amenity"
-        }
+        },
+        "annonceSupprimee": "Label deleted"
       },
       "propositions": {
         "filtre": "Filter proposals",
@@ -23670,7 +23673,8 @@
     "cover": "Cover",
     "delete_photo_aria": "Delete this photo",
     "remove_file_aria": "Remove {name}",
-    "take_photo": "Take a photo"
+    "take_photo": "Take a photo",
+    "annonceSupprimee": "Photo deleted"
   },
   "ui": {
     "datePicker": {
@@ -27423,7 +27427,8 @@
       "reporterAria": "Postpone “{titre}”",
       "modifier": "Edit",
       "modifierAria": "Edit “{titre}”"
-    }
+    },
+    "annonceFaite": "Task marked as done"
   },
   "accueil": {
     "metaAujourdhui": "Today",

@@ -44,15 +44,19 @@ export function Cocher({
   onClick,
   disabled,
   className,
+  ...marque
 }: {
   readonly faite: boolean;
   readonly libelle: string;
   readonly onClick: () => void;
   readonly disabled?: boolean;
   readonly className?: string;
+  /** `cibleDeLigne(…)` : la case prend le focus d'une voisine partie (P306.04). */
+  readonly 'data-focus-ligne'?: string;
 }) {
   return (
     <button
+      {...marque}
       type="button"
       role="checkbox"
       aria-checked={faite}

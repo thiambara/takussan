@@ -17,11 +17,13 @@ import { PanneauDroit } from '@/components/ui/panneau-droit';
 import { PuceDeFiltre, RangeeDePuces } from '@/components/ui/puce-de-filtre';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/context/AuthContext';
+import { useAnnonce } from '@/hooks/useAnnonce';
+import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { useFocusFinal } from '@/hooks/useFocusFinal';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
-import { repliDeLaListe } from '@/lib/focus-de-ligne';
+import { cibleVoisine, controleDeLigne, placeDeLaLigne, repliDeLaListe, type PlaceDansLaListe } from '@/lib/focus-de-ligne';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomAffichable } from '@/lib/identite';
 import { echeanceDuReport, type Report } from '@/lib/journee/journee';
@@ -43,7 +45,7 @@ import {
 import { cn } from '@/lib/utils';
 import { ChoixDansUneListe } from './ChoixDansUneListe';
 import { FicheDeTache, PiedDeFicheDeTache } from './FicheDeTache';
-import { LigneDeTache, LISTE_DES_TACHES } from './LigneDeTache';
+import { CASES_DES_TACHES, LigneDeTache, LISTE_DES_TACHES } from './LigneDeTache';
 import { EnvoiDeNouvelleTache, NouvelleTache, type EtatDEnvoi, type Rattachement } from './NouvelleTache';
 import { TableauDeTaches } from './TableauDeTaches';
 
@@ -105,6 +107,8 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
   const comptes = useComptesDesTaches(etat);
   const cocher = useModifierTache();
   const focusDeLaFiche = useFocusFinal(LISTE_DES_TACHES, 'ligne');
+  const demanderLeFocus = useFocusDemande();
+  const { zone: zoneDAnnonce, annoncer } = useAnnonce();
 
   const changer = (suivant: EtatDesTaches) => {
     setEtat(suivant);
@@ -114,13 +118,26 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
   const choisir = (pastille: Pastille) => changer({ ...etat, selection: basculer(etat.selection, pastille) });
   const selection: Selection = etat.selection;
 
+  // P306.04 — la ligne encore là garde sa case ; partie, la case voisine, sinon la pastille active.
+  const caseOuVoisine = (place: PlaceDansLaListe) => () => controleDeLigne(CASES_DES_TACHES, place.id) ?? cibleVoisine(place, LISTE_DES_TACHES);
+
   const basculerFaite = (tache: TacheDeLaPage) => {
+    const place = placeDeLaLigne(CASES_DES_TACHES, tache.id);
+    const terminee = !estFaite(tache);
     setErreur(null);
     setEnCours(tache.id);
     cocher.mutate(
-      { id: tache.id, status: estFaite(tache) ? 'open' : 'done' },
+      { id: tache.id, status: terminee ? 'done' : 'open' },
       {
-        onError: (e) => setErreur(messageErreur(e, t('echecCoche'))),
+        onSuccess: () => {
+          if (!terminee) return demanderLeFocus(caseOuVoisine(place), place.depuis);
+          annoncer(t('annonceFaite'));
+          demanderLeFocus(() => cibleVoisine(place, LISTE_DES_TACHES), place.depuis);
+        },
+        onError: (e) => {
+          setErreur(messageErreur(e, t('echecCoche')));
+          demanderLeFocus(caseOuVoisine(place), place.depuis);
+        },
         onSettled: () => setEnCours(null),
       },
     );
@@ -128,11 +145,14 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
 
   // TCK-2857 — « Reporter » en ligne : la nouvelle échéance, sans ouvrir la fiche.
   const reporter = (tache: TacheDeLaPage, r: Report) => {
+    const place = placeDeLaLigne(CASES_DES_TACHES, tache.id);
     setErreur(null);
     setEnCours(tache.id);
     cocher.mutate(
       { id: tache.id, due_at: echeanceDuReport(r, maintenant) },
       {
+        // Ligne encore là : le menu a déjà rendu le focus à son bouton, qui n'est pas perdu.
+        onSuccess: () => demanderLeFocus(caseOuVoisine(place)),
         onError: (e) => setErreur(messageErreur(e, t('echecCoche'))),
         onSettled: () => setEnCours(null),
       },
@@ -285,6 +305,7 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
 
   return (
     <PagePleineLargeur data-slot="page-des-taches" className="max-md:pb-8">
+      {zoneDAnnonce}
       <DeclarerEnTete
         titre={t('titre')}
         action={<ActionDEnTete libelle={t('nouvelle.titreFeuille')} icone={<Plus className="size-5" aria-hidden />} onClick={() => setNouvelle(true)} primaire />}

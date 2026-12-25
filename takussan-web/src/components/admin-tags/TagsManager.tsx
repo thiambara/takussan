@@ -21,6 +21,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { FormError, FormGlobalError } from '@/components/forms/FormError';
 import { traduireChampsErreurs } from '@/lib/schemas/messages';
 import { cn } from '@/lib/utils';
+import { cibleDeLigne, cibleVoisine, placeDeLaLigne, repliDeLaListe } from '@/lib/focus-de-ligne';
+import { useAnnonce } from '@/hooks/useAnnonce';
+import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { useTraducteurValidation } from '@/hooks/useTraducteurValidation';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import type { Tag } from '@/types/tag';
@@ -40,6 +43,9 @@ import { AMENITY_ICON_KEYS } from '@/app/[locale]/(public)/properties/[slug]/com
 
 /** TCK-1725 — la valeur de l'option « Icône par défaut » : une `SelectItem` ne porte pas de chaîne vide. */
 const SANS_ICONE = '__aucune__';
+
+/** Le nom de la liste, pour le focus (P306.04) : le contrôle d'une ligne est « Renommer ». */
+const LISTE_DES_ETIQUETTES = 'etiquettes';
 
 /** Les deux genres de la liste (TCK-3056, `TagCatalogAdminController::TYPES_PAR_GENRE`). */
 type Genre = 'amenity' | 'label';
@@ -99,6 +105,8 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
   const [fusion, setFusion] = useState<EquipementDeConsole | null>(null);
   const [suppressionGardee, setSuppressionGardee] = useState<EquipementDeConsole | null>(null);
   const [isPending, startTransition] = useTransition();
+  const demanderLeFocus = useFocusDemande(isPending);
+  const { zone: zoneDAnnonce, annoncer } = useAnnonce();
 
   const enListe = tags.filter(estListe);
   const comptes = {
@@ -147,6 +155,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
   };
 
   const supprimer = (tag: EquipementDeConsole) => {
+    const place = placeDeLaLigne(LISTE_DES_ETIQUETTES, tag.id);
     startTransition(async () => {
       const result = await deleteConsoleTagAction(tag.id);
       if (!result.ok) {
@@ -154,6 +163,8 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
         return;
       }
       setTags((prev) => prev.filter((item) => item.id !== tag.id));
+      annoncer(t('annonceSupprimee'));
+      demanderLeFocus(() => cibleVoisine(place), place.depuis);
     });
   };
 
@@ -189,6 +200,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
 
   return (
     <div className="space-y-3">
+      {zoneDAnnonce}
       {globalError ? (
         <FormGlobalError>
           <span className="flex items-center justify-between gap-4">
@@ -207,6 +219,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
             return (
               <Button
                 key={g}
+                {...(actif ? repliDeLaListe(LISTE_DES_ETIQUETTES) : null)}
                 role="tab"
                 aria-selected={actif}
                 type="button"
@@ -341,7 +354,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
                           </div>
                         ) : (
                           <div className="flex justify-end gap-1 whitespace-nowrap">
-                            <Button type="button" variant="ghost" size="sm" className="text-[0.75rem]" aria-label={t('actions.rename', { name: tag.name })} onClick={() => beginEdit(tag)} disabled={isPending}>
+                            <Button {...cibleDeLigne(LISTE_DES_ETIQUETTES, tag.id)} type="button" variant="ghost" size="sm" className="text-[0.75rem]" aria-label={t('actions.rename', { name: tag.name })} onClick={() => beginEdit(tag)} disabled={isPending}>
                               <Pencil className="stroke-2" aria-hidden="true" />
                               <span className="max-md:sr-only">{t('actions.renameShort')}</span>
                             </Button>
@@ -359,7 +372,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
                                 className="text-[0.75rem] text-destructive"
                                 aria-label={t('actions.delete', { name: tag.name })}
                                 onClick={() => demanderSuppression(tag)}
-                                disabled={isPending}
+                                enAttente={isPending}
                               >
                                 <Trash2 className="stroke-2" aria-hidden="true" />
                                 {genre === 'label' ? <span className="max-md:sr-only">{t('actions.deleteShort')}</span> : null}
