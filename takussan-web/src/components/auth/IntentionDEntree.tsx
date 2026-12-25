@@ -101,11 +101,11 @@ export function EnTeteDuBien({ intention, retour }: { readonly intention: Intent
         </span>
       </div>
       <div className="absolute inset-x-4 bottom-3.5 text-primary-foreground">
-        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.1em]">
+        <p className="flex items-center gap-1.5 text-legende font-semibold uppercase tracking-[0.1em]">
           <IconeDuGeste action={intention.action} className="size-3.5" strokeWidth={2} />
           {t(`actions.${intention.action}.titre`)}
         </p>
-        <p className="mt-1 truncate font-display text-[22px] font-semibold leading-tight tracking-[-0.01em]">{intention.bien.titre}</p>
+        <p className="mt-1 truncate font-display text-affiche-22 font-semibold leading-tight tracking-[-0.01em]">{intention.bien.titre}</p>
         {prix || date ? (
           <p className="mt-0.5 truncate text-sm tabular-nums text-primary-foreground/85">{[prix, date].filter(Boolean).join(' · ')}</p>
         ) : null}
@@ -135,7 +135,7 @@ export function BarreDuBien({
         <Photo bien={intention.bien} sizes="36px" />
       </span>
       <div className="ml-2.5 min-w-0 flex-1 leading-tight">
-        <p className="truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-primary">{t(`actions.${intention.action}.titre`)}</p>
+        <p className="truncate text-legende font-semibold uppercase tracking-[0.08em] text-primary">{t(`actions.${intention.action}.titre`)}</p>
         <p className="mt-0.5 truncate text-sm font-semibold">{intention.bien.titre}</p>
       </div>
       <SymboleTakussan className="h-6 w-[34px] flex-none" />
@@ -154,7 +154,7 @@ export function PanneauDuBien({ intention }: { readonly intention: IntentionAffi
       <div className="absolute inset-0 bg-gradient-to-t from-scrim/60 via-scrim/10 to-transparent" aria-hidden="true" />
       <div className="absolute inset-x-6 bottom-6 rounded-2xl bg-card p-5 shadow-[0_18px_40px_-18px_color-mix(in_oklab,var(--shadow-color)_55%,transparent)] lg:inset-x-auto lg:bottom-10 lg:left-10 lg:w-[23.75rem]">
         <p className="text-xs font-semibold uppercase tracking-[0.1em] text-primary">{t(`actions.${intention.action}.titre`)}</p>
-        <p className="mt-2 font-display text-[22px] font-semibold leading-tight tracking-[-0.01em]">{intention.bien.titre}</p>
+        <p className="mt-2 font-display text-affiche-22 font-semibold leading-tight tracking-[-0.01em]">{intention.bien.titre}</p>
         {prix ? <p className="mt-1 font-display text-lg font-semibold tabular-nums text-primary-deep">{prix}</p> : null}
         {date || agence ? (
           <div className="mt-4 space-y-2.5 border-t border-border pt-4 text-sm">
@@ -189,7 +189,7 @@ function CarteDuBien({ intention }: { readonly intention: IntentionAffichee & { 
           <Photo bien={intention.bien} sizes="56px" />
         </span>
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate text-[15px] font-semibold">{intention.bien.titre}</p>
+          <p className="truncate text-corps font-semibold">{intention.bien.titre}</p>
           {prix ? <p className="mt-1 text-sm tabular-nums text-muted-foreground">{prix}</p> : null}
         </div>
       </div>
@@ -219,7 +219,7 @@ export function PanneauDeReprise({
       <div className="mt-4 max-w-[25rem]">
         <CarteDuBien intention={intention} />
       </div>
-      <ol className="mt-8 max-w-[25rem] space-y-4 text-[15px]">
+      <ol className="mt-8 max-w-[25rem] space-y-4 text-corps">
         <li className="flex items-center gap-3">
           <span className="inline-flex size-6 flex-none items-center justify-center rounded-full bg-accent text-accent-foreground">
             <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
