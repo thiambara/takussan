@@ -156,6 +156,16 @@ describe('BookingDetail — trois natures (TCK-2594)', () => {
     expect(texte(document.body)).toMatch(new RegExp(`tient jusqu’au .{0,6}${jour.replace('.', '\\.')}`));
   });
 
+  /** P325.02 (TCK-3759) — le délai de l'agence ferme la demande avant ses 7 jours : la fiche dit la vraie échéance. */
+  it.each([
+    ['un séjour', 'stay', '2026-11-13T17:05:00Z', '13 nov.'],
+    ['une demande sans nature', null, '2026-11-13T17:05:00Z', '13 nov.'],
+    ['un séjour sans échéance servie', 'stay', undefined, '18 nov.'],
+  ])('« Expire le », pour %s en attente', (_cas, kind, response_deadline, jour) => {
+    rendre({ ...SEJOUR, status: 'pending', confirmed_at: null, booking_payments: [], kind, response_deadline });
+    expect(texte(screen.getByText(fr.bookings.detail.expiresAt).parentElement!)).toContain(jour);
+  });
+
   it('Qui : le nom, le numéro, Appeler / WhatsApp / Fiche ; la visite passée sur ce bien', () => {
     rendre(OFFRE);
     const qui = document.querySelector<HTMLElement>('[data-slot="bloc-qui"]')!;

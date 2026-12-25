@@ -319,10 +319,11 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
 
   /**
    * « Expire le » : une demande EN ATTENTE seulement (l'audit le relevait sur une confirmée).
-   * P325.01 (TCK-3757) — une offre expire à la date de l'acheteur ; sans date, à l'échéance réelle (`response_deadline`).
+   * L'échéance réelle (`response_deadline`, P325.02) devance les 7 jours d'`expires_at`, lue seulement à défaut ; une offre
+   * datée par l'acheteur expire à sa date (P325.01), même quand une contre-offre l'attend.
    */
   const expireLe =
-    booking.status === 'pending' ? (nature === 'offer' ? (booking.offer_expires_at ?? booking.response_deadline ?? booking.expires_at) : booking.expires_at) : null;
+    booking.status === 'pending' ? ((nature === 'offer' ? booking.offer_expires_at : null) ?? booking.response_deadline ?? booking.expires_at) : null;
 
   /* ───────────────────────────────────── Les blocs ───────────────────────────────────── */
 
