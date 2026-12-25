@@ -354,7 +354,10 @@ class LeaseDraftAbandonTest extends ApiTestCase
         $this->actingAsApi($this->agent)->getJson("/api/leases/{$this->brouillon->id}")
             ->assertOk()
             ->assertJsonPath('data.abilities.abandon', true)
-            ->assertJsonPath('data.origin_booking', ['id' => $this->candidatureA->id, 'status' => 'confirmed']);
+            ->assertJsonPath('data.origin_booking', ['id' => $this->candidatureA->id, 'status' => 'confirmed', 'customer_reach' => 'sms']);
+        // TCK-3619 — un candidat sans compte ni téléphone valide n'apprendra rien de la fermeture.
+        $this->clientA->update(['phone' => '12']);
+        $this->getJson("/api/leases/{$this->brouillon->id}")->assertOk()->assertJsonPath('data.origin_booking.customer_reach', 'none');
 
         $locataire = User::factory()->create();
         $this->clientA->update(['user_id' => $locataire->id]);

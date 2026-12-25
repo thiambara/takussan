@@ -7,6 +7,7 @@ use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\LeaseType;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Inventory;
 use App\Models\Invoice;
 use App\Models\Lease;
@@ -50,7 +51,7 @@ final class GestesDuBail
         'renew', 'review_rent', 'record_payment', 'add_payment', 'generate_schedule', 'refund_deposit',
         'request_early_termination', 'cancel_early_termination', 'update', 'attach_guarantor', 'abandon',
         'request_signature', 'sign', 'add_document', 'download_contract', 'leave_review', 'give_notice',
-        'rent_review_force', 'mark_property_rented', 'edit_terms',
+        'rent_review_force', 'mark_property_rented', 'mark_property_sold', 'edit_terms',
     ];
 
     public function __construct(private readonly LeasePolicy $policy) {}
@@ -82,6 +83,7 @@ final class GestesDuBail
             'give_notice' => $this->policy->giveNotice($lecteur, $bail),
             'rent_review_force' => $this->peutPasserOutreAuPlafond($lecteur, $bail),
             'mark_property_rented' => $this->peutPasserLeBienLoue($lecteur, $bail),
+            'mark_property_sold' => $this->peutPasserLeBienVendu($lecteur, $bail),
             'edit_terms' => $this->peutModifierLesTermes($lecteur, $bail),
         ];
     }
@@ -230,6 +232,18 @@ final class GestesDuBail
         }
 
         return $bail->property !== null && $lecteur->can('update', $bail->property);
+    }
+
+    /**
+     * TCK-3610 (P300.09, ADR-0148) — « Passer le bien en « Vendu » », proposé dès que la vente est signée et tant que le bien
+     * ne l'est pas, en ligne ou non : le statut ferme aussi les offres déjà reçues. Même droit que « Loué », même geste.
+     */
+    public function peutPasserLeBienVendu(User $lecteur, Lease $bail): bool
+    {
+        return $bail->type === LeaseType::Sale && $bail->status === LeaseStatus::Active
+            && $bail->property !== null
+            && ! in_array($bail->property->status, [PropertyStatus::Sold, PropertyStatus::Archived], true)
+            && $lecteur->can('update', $bail->property);
     }
 
     /* ─────────────── Les prédicats d'état, relus par les services sous leur verrou ─────────────── */

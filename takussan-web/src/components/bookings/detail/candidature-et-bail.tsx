@@ -69,7 +69,8 @@ export function useDepotEnClair(): (booking: Booking) => string | null {
 /**
  * L'acceptation (e7) : « Candidature acceptée · lun. 9 nov. · 09:05 · Mouhamed est prévenu ». Le canal
  * n'est pas dit : l'API prévient par e-mail, et sur le mobile seulement s'il est vérifié (WhatsApp
- * d'abord, le SMS sinon — TCK-2874). Un client sans compte n'est pas prévenu : la phrase se tait.
+ * d'abord, le SMS sinon — TCK-2874). Pour un client sans compte, la phrase se tait : prévenu
+ * par SMS depuis TCK-3619, il ne l'était pas avant, et rien sur la réservation ne le distingue.
  */
 export function BandeauAcceptee({ booking, prenom }: { readonly booking: Booking; readonly prenom: string }) {
   const t = useTranslations('bookings.fiche.acceptee');

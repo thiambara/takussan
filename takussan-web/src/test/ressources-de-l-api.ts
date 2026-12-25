@@ -98,6 +98,8 @@ const reservations: DescriptionDeRessource = {
     'property', 'property_deleted', 'customer', 'visits_on_property', 'last_visit_on_property', 'other_pending_on_property',
     'property_visits_count', 'offer_rank', 'entry_amount', 'dossier', 'has_guarantor', 'guarantors',
     'declared_monthly_income_masked', 'income_to_rent_ratio', 'counter_offer', 'awaiting', 'stage_change', 'abilities',
+    // TCK-3619 — servie avec les gestes, jamais au client lui-même.
+    'customer_reach',
     // TCK-3617 — l'avis au tiers d'une agence suspendue : à la fiche seule.
     'agency_suspension',
   ],

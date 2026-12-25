@@ -137,10 +137,10 @@ final class GestesDeLaReservation
         return self::annulable($booking) && $lecteur->can('cancel', $booking);
     }
 
-    /** Une offre d'achat en attente, au personnel sous `bookings.validate` (`proposeCounterOffer`). */
+    /** Une offre d'achat en attente d'un client avec compte, au personnel sous `bookings.validate` (`proposeCounterOffer`). */
     public function peutContreProposer(User $lecteur, Booking $booking): bool
     {
-        return self::contreProposable($booking) && $lecteur->can('proposeCounterOffer', $booking);
+        return self::contreProposable($booking) && $lecteur->can('proposeCounterOffer', $booking) && self::clientPeutRepondre($booking);
     }
 
     /** Le client, tant que la dernière contre-offre attend sa réponse (`pending`, non échue). */
@@ -430,6 +430,12 @@ final class GestesDeLaReservation
     public static function contreProposable(Booking $booking): bool
     {
         return $booking->kind === BookingKind::Offer && $booking->status === BookingStatus::Pending;
+    }
+
+    /** TCK-3619 — répondre à une contre-offre demande un compte (`booking.counter_offer_customer_without_account`). */
+    public static function clientPeutRepondre(Booking $booking): bool
+    {
+        return AvisAuClientSansCompte::joint($booking) === AvisAuClientSansCompte::COMPTE;
     }
 
     /** Un dossier (pièces, garants) : une candidature ou une offre, encore ouverte. */

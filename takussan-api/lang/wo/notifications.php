@@ -508,6 +508,8 @@ return [
                 // TCK-2874 (ADR-0110 § 7) — wolof en pause : le texte français.
                 'body_link' => 'Votre réservation :reference pour :property a été refusée. Motif : :reason_code',
                 'sms' => 'Takussan : réservation :reference gàntu nañu ko (:property).',
+                // TCK-3619 — à un client sans compte : le motif codé, jamais le message du personnel.
+                'sms_contact' => 'Takussan : réservation :reference refusée (:property). Motif : :contact_reason.',
             ],
             'cancelled' => [
                 'title' => 'Réservation bi neenal nañu ko',
@@ -1031,6 +1033,12 @@ return [
                 'title' => 'Bayle :reference xaatimu na',
                 'body' => 'Ñaari wàll yi xaatim nañu bayle :reference bu :property. Leegi mu ngi dox.',
                 'sms' => 'Takussan : bayle :reference xaatimu na te mu ngi dox.',
+            ],
+            // TCK-3606 — à l'agence : le bail activé recouvre des séjours confirmés.
+            'overlaps_confirmed_stays' => [
+                'title' => 'Bail sur des séjours confirmés : :property',
+                'body' => '{1} Le bail :reference de :property est actif, et :count séjour confirmé tombe sur ses dates, du :start_date au :end_date. Rien n\'a été annulé : à vous de voir avec le voyageur.|[0,*] Le bail :reference de :property est actif, et :count séjours confirmés tombent sur ses dates, le premier du :start_date au :end_date. Rien n\'a été annulé : à vous de voir avec les voyageurs.',
+                'sms' => 'Takussan : le bail :reference tombe sur des séjours confirmés de :property (:start_date).',
             ],
             // TCK-2642 — au bailleur, quand le loyer de son bail est révisé.
             'rent_reviewed_landlord' => [

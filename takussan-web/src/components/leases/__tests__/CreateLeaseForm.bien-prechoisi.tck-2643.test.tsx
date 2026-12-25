@@ -30,6 +30,8 @@ vi.mock('@/context/AuthContext', () => ({ useAuth: () => AUTH }));
 vi.mock('@/lib/queries/leases', async () => ({
   useCreateLease: () => MUTATION,
   useLeasePropertyOptions: () => ({ data: BIENS, isLoading: false }),
+  // TCK-3604 — le bien nommé, relu seul : introuvable ici.
+  useBienNommePourUnBail: () => ({ data: CLIENTS }),
   useLeaseCustomerOptions: () => ({ data: CLIENTS, isLoading: false }),
   // TCK-2643 — les défauts du bien, le locataire lu par son id, et l'envoi à la signature.
   useLeaseDefaults: (await import('@/test/doublure-reglages-de-bail')).reglagesDeBailLus,

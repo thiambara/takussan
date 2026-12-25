@@ -9,6 +9,7 @@ use App\Models\Enums\BookingStatus;
 use App\Models\Enums\CounterOfferStatus;
 use App\Models\Enums\PaymentStatus;
 use App\Models\User;
+use App\Services\Booking\AvisAuClientSansCompte;
 use App\Services\Booking\BookingConditions;
 use App\Services\Booking\BookingCustomerFacts;
 use App\Services\Booking\BookingDossierService;
@@ -210,6 +211,13 @@ class BookingResource extends BaseResource
                 fn (): ?array => AcceptanceStageChange::forBooking($this->resource),
             ),
             'created_at' => $this->iso($this->created_at),
+            // TCK-3619 — par où le client apprend une décision (`account`, `sms`, `none`) : l'écran ne promet que ce
+            // qui part. Avec les gestes seulement (une fiche, jamais une liste), et jamais au client lui-même.
+            'customer_reach' => $this->when(
+                $this->lecteurDesGestes !== null && $this->resource instanceof Booking
+                    && $this->resource->customer?->user_id !== $this->lecteurDesGestes->id,
+                fn (): ?string => AvisAuClientSansCompte::joint($this->resource),
+            ),
             // TCK-2958, TCK-3007 (ADR-0139) — les gestes de CE lecteur, policy ET état compris, une clé par
             // geste (`GestesDeLaReservation`) : la fiche ne refait ni capacité ni statut pour en décider.
             // P257.12 — sur une ligne de liste, « Annuler » seul, et demandé (`include=abilities`).

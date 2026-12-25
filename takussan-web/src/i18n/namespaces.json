@@ -153,9 +153,11 @@
       "privacy"
     ],
     "(dashboard)/app/credits": [
+      "bienLoue",
       "boost",
       "console",
-      "credits"
+      "credits",
+      "demandesOuvertes"
     ],
     "(dashboard)/app/profile": [
       "console",

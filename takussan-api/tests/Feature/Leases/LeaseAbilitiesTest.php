@@ -89,6 +89,7 @@ class LeaseAbilitiesTest extends ApiTestCase
             // TCK-2645 (décision 3) — « Passer outre » le plafond de révision : capacité dédiée.
             'rent_review_force' => false,
             'mark_property_rented' => false,
+            'mark_property_sold' => false,
             // TCK-3578 — les termes ne se modifient que sur un brouillon : ce bail est en cours.
             'edit_terms' => false,
         ], $this->abilitiesOfAgent([Capability::CrmViewAll]));
@@ -121,6 +122,7 @@ class LeaseAbilitiesTest extends ApiTestCase
             // TCK-2645 (décision 3) — « Passer outre » le plafond de révision : capacité dédiée.
             'rent_review_force' => false,
             'mark_property_rented' => false,
+            'mark_property_sold' => false,
             // TCK-3578 — les termes ne se modifient que sur un brouillon : ce bail est en cours.
             'edit_terms' => false,
         ], $this->abilitiesOfAgent([Capability::LeasesRenew, Capability::PaymentsRecord]));
@@ -161,6 +163,7 @@ class LeaseAbilitiesTest extends ApiTestCase
                 'rent_review_force' => false,
                 // TCK-3536 — ce bien n'est pas en ligne : rien à passer « Loué ».
                 'mark_property_rented' => false,
+                'mark_property_sold' => false,
                 // TCK-3578 — les termes ne se modifient que sur un brouillon : ce bail est en cours.
                 'edit_terms' => false,
             ]);

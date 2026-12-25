@@ -65,3 +65,39 @@ it('sans le geste accordé, l’activation ne propose rien', async () => {
   expect(screen.queryByText(T.signalement)).toBeNull();
   expect(screen.queryByRole('dialog')).toBeNull();
 });
+
+/** TCK-3610 (P300.09) — la vente signée propose « Vendu », et montre l'offre et la visite encore ouvertes ; rien n'est coché. */
+it('vente activée : « Vendu » se propose, avec les demandes ouvertes, et ne s’écrit qu’à la confirmation', async () => {
+  vi.mocked(updatePropertyStatusAction).mockClear();
+  let lu = bail({ type: 'sale', sale_price: 45_000_000 });
+  api.sur('GET', '/api/leases/5', () => ({ data: lu }));
+  api.sur('GET', '/api/properties/47/open-requests', {
+    data: {
+      bookings: [{ id: 8, kind: 'offer', name: 'Awa Diop', status: 'pending', gesture: 'reject' }],
+      visits: [{ id: 9, name: 'Moussa Fall', status: 'confirmed', scheduled_at: '2027-01-10T10:00:00Z', preferred_window: null }],
+    },
+  });
+  api.sur('POST', '/api/leases/5/activate', () => {
+    lu = bail({ type: 'sale', status: 'active', can_activate_on_paper: false, abilities: { mark_property_rented: false, mark_property_sold: true } });
+    return { data: lu };
+  });
+  const user = userEvent.setup();
+  rendre(<LeaseDetail leaseId={5} />);
+  await user.upload(await screen.findByLabelText(S.paperLabel), new File(['x'], 'vente.pdf', { type: 'application/pdf' }));
+  expect(screen.queryByText(T.venteSignee.signalement)).toBeNull();
+  await user.click(screen.getByRole('button', { name: S.paperSubmit }));
+
+  const dialogue = await screen.findByRole('dialog', { name: T.sold.titre });
+  const cases = await within(dialogue).findAllByRole('checkbox');
+  expect(cases).toHaveLength(2);
+  cases.forEach((c) => expect(c).not.toBeChecked());
+  expect(updatePropertyStatusAction).not.toHaveBeenCalled();
+  await user.click(within(dialogue).getByRole('button', { name: T.plusTard }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+  expect(screen.getByText(T.venteSignee.signalement)).toBeInTheDocument();
+  expect(screen.queryByText(T.signalement)).toBeNull();
+  await user.click(screen.getByRole('button', { name: T.sold.passer }));
+  await user.click(within(await screen.findByRole('dialog', { name: T.sold.titre })).getByRole('button', { name: T.sold.passer }));
+  await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'sold'));
+});

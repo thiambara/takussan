@@ -206,6 +206,8 @@ class LeaseRenewalService
             // à son activation par signature. Pas de `LeaseActivated` ici (coordination TCK-595).
             if ($childStatus === LeaseStatus::Active) {
                 GenerateLeasePaymentSchedule::dispatch($child->fresh())->afterCommit();
+                // TCK-3606 — comme toute activation : les séjours confirmés sur les nouvelles dates se disent.
+                DB::afterCommit(fn () => app(SejoursSousBail::class)->prevenir($child));
                 // P140.01 (TCK-1788) — sans signature à recueillir, le contrat se fige ici, comme
                 // la voie papier : en dernier, pour qu'aucune étape ne puisse encore refuser après
                 // l'écriture du fichier (M-F). Seulement quand l'enfant a ses termes d'exécution

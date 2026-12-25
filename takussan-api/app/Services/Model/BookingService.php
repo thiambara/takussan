@@ -19,6 +19,7 @@ use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
 use App\Policies\BookingPolicy;
+use App\Services\Booking\AvisAuClientSansCompte;
 use App\Services\Booking\BookingConditions;
 use App\Services\Booking\BookingExpirationService;
 use App\Services\Booking\BookingGuarantorService;
@@ -356,6 +357,8 @@ class BookingService
         $customer = $booking->customer?->user;
         if ($customer) {
             $this->notifyBooking($customer, NotificationCode::BookingConfirmed, $booking);
+        } else {
+            app(AvisAuClientSansCompte::class)->envoyer($booking, NotificationCode::BookingConfirmed);
         }
 
         return $booking;
@@ -406,6 +409,9 @@ class BookingService
                 'reason_code' => $code?->value,
                 'message' => $message,
             ], fn ($v) => $v !== null));
+        } else {
+            // TCK-3619 — sans compte, par SMS : le motif codé, jamais la précision libre du personnel.
+            app(AvisAuClientSansCompte::class)->envoyer($booking, NotificationCode::BookingRejected, $code !== null ? ['contact_reason' => $code->value] : []);
         }
 
         // TCK-596 — un acompte encaissé sur une demande refusée devient une tâche.

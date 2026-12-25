@@ -6154,7 +6154,15 @@
         "ouvrir": "Voir le contrat en entier",
         "incomplet": "L’aperçu s’affiche dès que le bien, le locataire, le début et le loyer sont renseignés.",
         "indisponible": "Aperçu indisponible pour l’instant. Vérifiez les conditions saisies."
-      }
+      },
+      "bienNonRetenu": {
+        "introuvable": "Le bien demandé n’a pas été trouvé. Choisissez-en un autre.",
+        "vendu": "« {bien} » est vendu : il ne peut pas recevoir de bail. Choisissez un autre bien.",
+        "archive": "« {bien} » est archivé : il ne peut pas recevoir de bail. Choisissez un autre bien.",
+        "bailEnCours": "« {bien} » est loué et un bail y est en cours : il n’est pas proposé. Choisissez un autre bien, ou attendez la fin de ce bail."
+      },
+      "dejaVendu": "La vente {reference} de ce bien est déjà signée.",
+      "dejaVenduAide": "Le brouillon peut être créé, mais cette vente ne pourra pas prendre effet tant que l’autre n’est pas annulée."
     },
     "payment": {
       "title": "Enregistrer un paiement",
@@ -6495,6 +6503,10 @@
         "confirmed": "Elle sera annulée, et le candidat prévenu.",
         "pending": "Elle sera refusée, et le candidat prévenu."
       },
+      "fermerAideSansAvis": {
+        "confirmed": "Elle sera annulée. Ce client n'a pas de compte : prévenez-le vous-même.",
+        "pending": "Elle sera refusée. Ce client n'a pas de compte : prévenez-le vous-même."
+      },
       "annuler": "Annuler",
       "confirmer": "Abandonner le brouillon",
       "enCours": "Abandon en cours…",
@@ -6654,6 +6666,11 @@
       "motifsCourts": {
         "rent_late": "Loyer de {mois} en retard"
       }
+    },
+    "sejoursSousLeBail": {
+      "titre": "{count, plural, one {# séjour confirmé tombe sur les dates de ce bail :} other {# séjours confirmés tombent sur les dates de ce bail :}}",
+      "ligne": "{reference}, du {debut} au {fin}",
+      "aide": "Le bail peut prendre effet : aucun séjour ne sera annulé. À vous de voir avec les voyageurs, ou de changer les dates."
     }
   },
   "maintenance": {
@@ -13683,7 +13700,8 @@
           "expired": "Contre-offre expirée"
         },
         "toast": "Contre-offre envoyée à {prenom}",
-        "gesteCourt": "Modifier"
+        "gesteCourt": "Modifier",
+        "sansCompte": "Contre-offre impossible : ce client n'a pas de compte et ne pourrait pas y répondre."
       },
       "nuitsDuBien": {
         "titre": "Nuits du bien · {mois}",
@@ -13767,7 +13785,8 @@
           "relationship_to_tenant": "Ex. : Père, employeur"
         }
       },
-      "bienSupprime": "Ce bien a été supprimé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client."
+      "bienSupprime": "Ce bien a été supprimé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client.",
+      "bienSupprimeSansAvis": "Ce bien a été supprimé : la demande ne peut plus être acceptée. Ce client n'a pas de compte : refusez-la, puis prévenez-le vous-même."
     },
     "feuilles": {
       "paiement": {
@@ -13811,8 +13830,12 @@
           },
           "aide": "Facultatif, sauf pour « Autre ». Le motif lui est transmis avec ce message.",
           "envoyer": "Refuser et prévenir {prenom}",
-          "message": "Message à {prenom}"
-        }
+          "message": "Message à {prenom}",
+          "precision": "Précision",
+          "aideSms": "Facultatif, sauf pour « Autre ». Ce client n'a pas de compte : il reçoit le motif par SMS, pas ce message.",
+          "aideSansAvis": "Facultatif, sauf pour « Autre ». Le motif et cette précision restent sur la réservation."
+        },
+        "clientAPrevenir": "Ce client n'a pas de compte : prévenez-le vous-même."
       },
       "contreOffre": {
         "titre": "{modifier, select, oui {Modifier la contre-offre} other {Contre-proposer}}",
@@ -25235,6 +25258,10 @@
         "rent_reviewed_landlord": {
           "title": "Loyer révisé : {reference}",
           "body": "Le loyer du bail {reference} pour {property} passe de {old} à {new} à partir du {effective_date}."
+        },
+        "overlaps_confirmed_stays": {
+          "title": "Bail sur des séjours confirmés : {property}",
+          "body": "{count, plural, one {Le bail {reference} de {property} est actif, et # séjour confirmé tombe sur ses dates, du {start_date} au {end_date}. Rien n’a été annulé : à vous de voir avec le voyageur.} other {Le bail {reference} de {property} est actif, et # séjours confirmés tombent sur ses dates, le premier du {start_date} au {end_date}. Rien n’a été annulé : à vous de voir avec les voyageurs.}}"
         }
       },
       "impersonation": {
@@ -25514,7 +25541,8 @@
         "proposed": "Examiner"
       },
       "lease": {
-        "signature_requested": "Signer"
+        "signature_requested": "Signer",
+        "overlaps_confirmed_stays": "Résoudre"
       },
       "payout": {
         "awaiting_approval": "Approuver",
@@ -29716,6 +29744,15 @@
       "titre": "Encore ouvert sur ce bien",
       "aide": "Rien n’est refusé ni annulé d’office. Cochez ce que vous voulez clore : chaque personne est prévenue.",
       "echec": "Une demande n’a pas pu être close. Le statut du bien n’a pas changé."
+    },
+    "miseEnAvant": {
+      "jusquAu": "Un bail court sur ce bien jusqu’au {date}.",
+      "sansFin": "Un bail court sur ce bien, sans date de fin.",
+      "aide": "Vous pouvez quand même le mettre en avant, par exemple pour trouver le prochain locataire. Le bail ne rend aucun crédit : seul le passage du bien en « Loué » rend les jours restants d’une Vedette."
+    },
+    "venteSignee": {
+      "signalement": "Vendu par contrat signé, mais pas encore passé en « Vendu »",
+      "explication": "La vente de ce bien est signée. Tant qu’il n’est pas « Vendu », les offres déjà reçues peuvent encore être acceptées, et son annonce reste visible si elle est en ligne."
     }
   },
   "demandesOuvertes": {

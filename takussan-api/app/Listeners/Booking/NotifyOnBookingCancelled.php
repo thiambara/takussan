@@ -4,6 +4,7 @@ namespace App\Listeners\Booking;
 
 use App\Domain\Notifications\NotificationCode;
 use App\Events\Booking\BookingClosed;
+use App\Services\Booking\AvisAuClientSansCompte;
 use App\Services\Booking\BookingNotificationParams;
 use App\Services\Booking\BookingStakeholders;
 use App\Services\Model\NotificationService;
@@ -21,6 +22,7 @@ class NotifyOnBookingCancelled
     public function __construct(
         private readonly BookingStakeholders $stakeholders,
         private readonly NotificationService $notifications,
+        private readonly AvisAuClientSansCompte $sansCompte,
     ) {}
 
     public function handle(BookingClosed $event): void
@@ -38,5 +40,8 @@ class NotifyOnBookingCancelled
             }
             $this->notifications->send($user, $code, BookingNotificationParams::for($booking, $code), BookingNotificationParams::target($booking));
         }
+
+        // TCK-3619 — le client sans compte n'est pas une partie prenante à notifier : le téléphone de sa fiche.
+        $this->sansCompte->envoyer($booking, $code);
     }
 }
