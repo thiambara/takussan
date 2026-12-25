@@ -3855,13 +3855,14 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 
 ### Un rappel de visite manqué ne se rattrape pas
 - Réf : P282.09
-- Statut : validé — le rappel de 24 h se rattrape pendant 3 h au plus après son heure, celui de 1 h jusqu'à 15 minutes avant la visite ; une visite confirmée moins de 24 h avant ne reçoit que celui de 1 h ; jamais deux fois le même ; `SendTaskDueReminders` ne change pas ; tests : passage manqué puis repris dans la borne → un rappel, au-delà → aucun, visite confirmée 5 h avant → celui de 1 h seul
+- Statut : fait · TCK-3652
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/SendPropertyVisitReminders.php`
 - Constat :
   - Reste de P282.04, dont l'isolation est livrée (TCK-3346) : une visite dont la fenêtre de dix minutes est passée ne reçoit plus son rappel (mesuré, P282.04).
 - Piste : rattraper, avec une borne par rappel. Garde : passage manqué, puis passage suivant → un seul rappel.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 169 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé.
+- Mesure (2026-12-25, ffcc086a6, implementeur) : passage repris 21 h avant, puis 15 minutes avant la visite → aucun rappel avant correctif, un seul après ; une minute plus tard, aucun ; confirmée 22 h ou 5 h avant → celui de 1 h seul ; un passage toutes les cinq minutes sur les deux bornes → deux rappels (`RappelDeVisiteRattrapeTest`) ; une visite déplacée moins de 24 h avant suit la même règle ; 91 tests ciblés verts ; sept ablations, toutes rouges.
 
 ## Angle 283 — Réglage d'argent d'une agence changé alors que des pièces sont ouvertes
 
