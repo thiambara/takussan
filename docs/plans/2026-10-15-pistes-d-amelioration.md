@@ -407,7 +407,7 @@ voie d'écriture (angle 13, puis 47).
 | 328 | Clés des types du front absentes de LEUR ressource alors que leur nom existe ailleurs dans l'API (`takussan-web/src/types`, `takussan-web/src/lib/queries`, face à `takussan-api/app/Http/Resources` et aux tableaux rendus par les contrôleurs et les services : reversements, interventions, agences de la console, Radar), hors des réservations, des clients et des clauses du bail de P302.01 à P302.07 : ligne d'écran jamais rendue, repli `??` qui affiche une autre donnée — né de P302.01 et P302.03 | fait |
 | 329 | Refus à code de l'API ramenés à une phrase générique sur les pages sans session (`takussan-web/src/components/share`, `radar-claim`, `lien-d-action`, `publication`, `contact`, alertes de recherche, `takussan-web/src/app/invitations`), hors du paiement par lien de P302.05 : consigne fausse (« réessayez » quand rien ne changera ou qu'il faut attendre), délai, plafond ou issue connus de l'API et tus — né de P302.05 | fait |
 | 330 | Écritures d'API qui remplacent une liste ou un objet entier sans juger la version que l'auteur a lue (capacités d'un rôle, équipements d'un bien, chaîne de modèles IA, portée d'une fonction, membres d'une liste, sous `takussan-api/app/Http/Controllers/Api` et `takussan-api/app/Services`), hors des transitions de statut de l'angle 211, des colonnes JSON montrées en partie de l'angle 214 et des formulaires de P303.01 à P303.08 : ajout ou retrait d'un collègue défait par un second enregistrement, sans refus ni avis, alors que la publication d'un texte de lieu refuse déjà en 409 `place_text.changed` — né de P303.02 et P303.07 | fait |
-| 331 | Gestes offerts à côté d'un formulaire modifié et non enregistré, sur la même page (publier, dépublier, archiver, dupliquer, changer de statut, joindre une pièce, changer d'onglet ou de section, sous `takussan-web/src/components`), hors des textes de lieu de P303.05, du mandat de P303.06 et des navigations de l'angle 316 : saisie perdue par le démontage du formulaire, annonce mise en ligne avec le texte d'avant alors que la correction est à l'écran — né de P303.05 et P303.06 | à faire |
+| 331 | Gestes offerts à côté d'un formulaire modifié et non enregistré, sur la même page (publier, dépublier, archiver, dupliquer, changer de statut, joindre une pièce, changer d'onglet ou de section, sous `takussan-web/src/components`), hors des textes de lieu de P303.05, du mandat de P303.06 et des navigations de l'angle 316 : saisie perdue par le démontage du formulaire, annonce mise en ligne avec le texte d'avant alors que la correction est à l'écran — né de P303.05 et P303.06 | fait |
 | 332 | Deux écrans qui créent le même objet par la même route, dont l'un envoie un corps plus court (panneau, feuille ou geste rapide face au formulaire complet : client, visite, intervention, facture, reversement, demande de réservation, sous `takussan-web/src/components` et `takussan-web/src/lib/queries`), hors du bail repris de P304.01 et des gestes à deux routes de l'angle 310 : champ que le formulaire préremplit et que le raccourci tait, objet né incomplet sans que l'écran le dise, test du raccourci doublé par une réponse réduite — né de P304.01 | à faire |
 | 333 | Valeur de repli affichée ou imprimée (`?? '—'`, `?? 0`, ligne omise, sous `takussan-api/resources/views/pdf`, `takussan-api/app/Http/Resources` et les fiches de `takussan-web/src/components`) face à celle que le service exécute pour la même colonne vide, hors du bail de P304.06 et des PDF figés de l'angle 140 : document ou écran qui dit « aucun » quand une règle par défaut s'applique, ou l'inverse — né de P304.06 | à faire |
 | 334 | Écritures d'API qui reposent un état `active` ou ouvert sans lire celui qu'elles remplacent (`forceFill(['status' => …Active…])`, `materializeOrRestore`, `restore()`, réouvertures, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`, atteintes par une route que l'intéressé peut rejouer), hors des fins d'assistant de P305.01, de l'acceptation d'invitation de P208.02 et des courses de l'angle 211 : suspension, pause, retrait ou refus posé par un tiers défait sans son accord ni trace — né de P305.01 | à faire |
@@ -444,6 +444,8 @@ voie d'écriture (angle 13, puis 47).
 | 365 | Sommes d'argent encore écrites sans lire `currency` hors des tableaux de bord relevés par l'angle 268 (files de l'accueil de la console, `PaymentHistoryTotals`, `OwnerMaintenanceSummaryController`, `ServiceProviderBillStatementController`, `FinanceSummaryService`, `PayoutApprovalRule`, exports et PDF, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`) : devises mêlées dans un total, un seuil ou un relevé — né de P328.04 | à faire |
 | 366 | Numéro hors de `+221` accepté à la saisie par un parcours dont une étape suivante exige un code SMS que l'API n'envoie qu'aux indicatifs de `sms.otp_allowed_country_codes` (`TelephoneJoignable`, `countryAllowed`, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services/Auth` et `takussan-web/src/components`), hors de l'invitation de P329.01 et P329.02 : numéro du profil, téléphone de contact exigé pour publier, assistants d'accueil, numéro secondaire, demande de réservation, compte à créer pour un locataire ou un bailleur de la diaspora ; étape sans issue, ou compte sans moyen d'entrer — né de P329.01 | à faire |
 | 367 | Gestes d'accord qui ne disent pas quelle version la personne a lue (signer un état des lieux remis en brouillon puis renvoyé, approuver un devis ou une facture de prestataire renvoyés après un refus, `InventorySignatureService::sign`, `MaintenanceQuoteWorkflow::approveQuote`, `ServiceProviderBillController`, et les écrans qui les portent), alors que la clôture de la plateforme et le net d'un reversement refusent en 409, hors des listes remplacées de l'angle 330 et des courses de l'angle 211 : montant ou contenu accepté sans avoir été vu, preuve de signature sur un texte que le signataire n'a pas eu à l'écran — né de P330.08 | à faire |
+| 368 | État local d'un écran qui sert plusieurs objets sans être remonté de l'un à l'autre (composant rendu sans `key` quand l'identifiant change, un seul `useState` partagé par toutes les lignes d'une liste, erreur, choix ou case gardés, sous `takussan-web/src/components`), hors du composeur de P331.01, du motif de P331.02 et des dialogues de l'angle 356 : saisie, refus ou choix faits pour un objet et appliqués à un autre — né de P331.01 et P331.02 | à faire |
+| 369 | Pages à plusieurs enregistrements indépendants (blocs qui ont chacun leur bouton « Enregistrer », sous `takussan-web/src/components`), quand l'un réussit et quitte la page, la recharge ou annonce un succès pour tout, hors des contacts sur place de P331.04 et des gestes en plusieurs requêtes de l'angle 350 : bloc voisin perdu ou cru enregistré — né de P331.04 | à faire |
 
 
 ---
@@ -10662,3 +10664,131 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Mesure (2026-12-25, 057bf03b5, mesureur) : relu `reorder()`, `PropertyMediaPanel`, `MediaManager`, `AiRoleController::update()`, `FeatureFlagController::update()`, `ReglagesDuSite` et `upsert()` des brouillons (le contrôleur est à `takussan-api/app/Http/Controllers/WizardDraftController.php`, pas sous `Api/`) ; tests temporaires par HTTP (retirés ; base de test, charge 7 à 10 sur 8 cœurs). Photos : D ajoutée et mise en couverture, puis ordre reçu avec les trois autres seules → 200, D et A portent toutes deux le rang 1. Le constat est à préciser : ici D reste en tête de la liste et de la fiche, elle ne passe pas derrière. À rang égal, `getMedia()` ne départage pas, alors que la carte publique départage par `id` (lu) et prendrait A : la couverture peut dépendre de l'écran. L'autre personne n'obtient pas la sienne non plus : elle met C en tête, C et D ont le rang 1, D reste devant. Une photo seulement ajoutée, en dernier, garde son rang, sans doublon. Chaîne IA et portée d'une fonction, jouées côté API : seconde écriture partie de l'ancienne lecture → 200, le modèle et le rôle ajoutés par la première ont disparu ; l'avertissement du dialogue n'a pas été rejoué. Collecte, vrai écran sous Vitest (test retiré), écriture doublée : fréquence seule changée → le `PATCH` porte aussi les pages et les adresses ; côté API, un `PATCH` de cette forme efface l'adresse et les pages réglées entre-temps, un `PATCH` de la seule fréquence les garde. De plus, si la liste est relue pendant la saisie avec d'autres adresses, le formulaire repart de zéro et la fréquence tapée disparaît sans un mot. Brouillon, joué cette fois : deux `useWizardDraft` ouverts sur la même clé, l'un enregistre un prix, l'autre un titre → le prix et l'étape sont perdus, sans erreur ; de même par HTTP. Le constat tient pour les quatre points. Classement : V7, ranger à la suite ou refuser décide de la couverture gardée ; V6, chaîne, portée et brouillon attendent la règle de P330.08. Seul l'envoi des champs changés de la collecte serait autonome, mais l'entrée n'a qu'un statut. Recommandation : photos, sous verrou, ranger la liste reçue puis celles qu'elle ne nomme pas, rangs refaits de 1 à n, et relire la grille après le geste, le dernier choix de couverture l'emportant ; collecte, n'envoyer que les champs changés et garder la saisie à la relecture ; le brouillon peut rester tel quel, une seule personne étant en cause.
 - Mesure (2026-12-25, 98e254f46, delegue) : relu l'entrée et la `Mesure` du mesureur, `PropertyMediaController::reorder()`, `ReorderPropertyMediaRequest`, `PropertyMediaPanel`, `MediaManager`, `LigneDuSite.tsx`, `AiRoleController::update()`, `FeatureFlagController::update()`, `WizardDraftController::upsert()`, TCK-071, TCK-892 et TCK-2486 ; cherché une décision sur l'ordre des photos, archive comprise ; aucun test lancé → le constat tient à la lecture. TCK-071 écrit que la première photo après un déplacement est la couverture ; rien trouvé pour deux personnes. Un point que la `Mesure` ne dit pas, lu et non joué : chaque geste envoie toute la grille, donc ranger à la suite les photos non nommées ferait perdre la couverture choisie par B même quand A n'a déplacé que la troisième photo ; l'API ne distingue pas ce cas d'un vrai choix de couverture. La règle de P330.08 est écrite dans l'ADR-0153, proposé par la PR #2230, encore ouverte et donc absente de cet arbre. Recommandation : photos, envoyer le geste plutôt que la grille, la photo déplacée et sa nouvelle place, « Couverture » valant la première, sous verrou, rangs refaits de 1 à n, puis grille relue ; une couverture ne change ainsi que si quelqu'un met une photo en tête, et entre deux choix le dernier l'emporte ; la forme `order` reste admise, les photos qu'elle ne nomme pas rangées à la suite ; collecte, n'envoyer que les champs changés et garder la saisie quand la liste est relue ; chaîne IA et portée d'une fonction, rien de plus que l'avertissement de P303.10, ce que l'ADR-0153 prévoit pour un dialogue de réglage ; brouillon, le laisser tel quel, une seule personne étant en cause ; ce qui manque pour trancher : la fusion de l'ADR-0153, et l'accord du porteur sur cette forme pour les photos, qui n'est aucune des deux options de la `Piste`.
 - Mesure (2026-12-25, c9e94e991, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation de l'agent délégué reprise, ADR-0153 étant fusionné ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : quelle photo reste en couverture quand deux personnes l'ont choisie ; V6 : le reste suit la règle de P330.08 ».
+
+## Angle 331 — Gestes offerts à côté d'une saisie non enregistrée
+
+*Exploré le 2026-12-25 sur `pre-dev` 884f79167, par l'explorateur. Tout a été relu par l'explorateur lui-même, sans sous-agent. Les mesures viennent de tests vitest temporaires, un fichier à la fois, retirés ensuite : vrais composants, réseau et actions serveur doublés. Aucun essai au navigateur ; l'API n'a pas été relue. Écartés après lecture : le motif de modération gardé d'un dossier à l'autre (écrit dans TCK-3052), le titre d'une tâche, le fil du client, la fiche du Radar et les gabarits d'avis, qui gardent la saisie ou préviennent.*
+
+### Messagerie : le texte et la pièce préparés pour une conversation passent dans la suivante, note d'équipe comprise
+- Réf : P331.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/messages/ChatView.tsx:263,278-284,387-399,560,623-635`, `takussan-web/src/components/messages/MessagesPage.tsx:469`, `takussan-web/src/components/messages/composeur/PieceJointeDuComposeur.tsx:43-48`
+- Constat :
+  - `MessagesPage` rend `<ChatView conversationId=…>` sans `key`, et un commentaire de `ChatView` dit qu'il survit au changement de fil. La destination « Équipe » et les mentions sont liées au fil ; le texte et la pièce jointe ne le sont pas (lu).
+  - mesuré, note tapée en mode « Équipe » dans le fil 7, puis fil 8 ouvert → le texte est toujours dans le champ, l'interrupteur « Équipe » est revenu à « Fil ». L'envoi part avec `{content: …}` seul, sans `visibility` : la note écrite pour l'équipe devient un message que le client lit, dans une autre conversation.
+  - mesuré, un PDF choisi dans le fil 7 → toujours prêt à partir dans le fil 8.
+  - Le cas est celui du bureau, où la liste reste à côté du fil. Au téléphone et dans le widget, revenir à la liste démonte le fil (lu).
+  - Le test « changer de fil rend « Fil » » de `ChatView.note-d-equipe.tck-2968.test.tsx` ne regarde pas le texte (lu).
+  - Établi comment : lecture, puis deux tests sur `ChatView` rendu au fil 7 puis au fil 8.
+- Piste : lier aussi le texte et la pièce au fil. Garder un brouillon par conversation serait mieux que tout vider : on retrouve sa phrase en revenant. Tests : texte, note et pièce préparés en A, rien en B, tout retrouvé en A.
+
+### Factures d'intervention : le motif de rejet écrit pour une facture se retrouve sous une autre, prêt à partir
+- Réf : P331.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx:71-73,93-124,155`
+- Constat :
+  - Un seul état `reason` sert à toutes les lignes. « Annuler » et le « Rejeter » d'une autre facture changent la ligne ouverte, sans vider le motif (lu).
+  - mesuré, motif tapé sous la facture 501, « Annuler », « Rejeter » sur la 502 → le champ de la 502 porte le motif de la 501, « Confirmer le rejet » est actif, et l'appel part avec `{id: 502, rejection_reason: "Pièce non posée"}`.
+  - Le prestataire lit ce motif sur sa facture (lu, mode `provider` du même tableau).
+  - Établi comment : lecture, puis test sur le tableau en mode agence.
+- Piste : un motif par facture, ou le vider à l'ouverture et à l'annulation. Test : deux factures, le champ de la seconde s'ouvre vide.
+
+### Fiche d'un bien : passer à « Médias », « Aperçu » ou un autre onglet efface toute la modification, sans prévenir
+- Réf : P331.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-dashboard/PropertyDetailTabs.tsx:154,181-196,216-239`, `takussan-web/src/components/property-form/PropertyForm.tsx:340`
+- Constat :
+  - La section « Édition » n'est montée que lorsqu'elle est choisie, et l'onglet se démonte de même (lu). `PropertyForm` n'a que `useAvertissementDepart`, qui ne couvre que la fermeture de la page (lu, voir P294.04).
+  - mesuré, titre corrigé, puis « Médias », puis retour à « Édition » → l'ancien titre est revenu, aucun dialogue. L'onglet « Documents » démonte le formulaire de la même façon.
+  - Ajouter une photo pendant qu'on corrige le texte est un va-et-vient ordinaire.
+  - Établi comment : lecture, puis test sur `PropertyDetailTabs` avec le vrai formulaire.
+- Piste : garder le formulaire monté et caché tant qu'il est modifié, plutôt que de demander. Même remède pour les champs du calendrier (`PropertyCalendarPanel`, lu, non mesuré). Test : corriger, changer de section, revenir, la correction est là.
+
+### Fiche d'un bien : « Enregistrer les modifications » quitte la page et perd les contacts sur place saisis juste dessous
+- Réf : P331.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-form/PropertyForm.tsx:280-330`, `takussan-web/src/components/contact/ContactsSurPlaceDuBien.tsx:32,67-85,96-103`
+- Constat :
+  - La même section porte deux enregistrements : celui du bien, et « Enregistrer les contacts », dont le brouillon est local (lu).
+  - mesuré, un contact « Gardien Moussa » saisi, le titre corrigé, puis « Enregistrer les modifications » → le bien est enregistré, aucun appel pour les contacts, et la page part vers `/app/properties` sans dialogue.
+  - Le message affiché est celui du succès. L'agent ne sait pas que le gardien n'est pas enregistré.
+  - Fermer la page avec le seul contact modifié ne demande rien non plus : ce bloc n'a pas d'avertissement (lu).
+  - Établi comment : lecture, puis test sur la section entière.
+- Piste : enregistrer les contacts modifiés avec le bien, ou ne pas quitter la page tant que ce bloc est modifié. Test : contact saisi, bien enregistré, l'appel des contacts est parti.
+
+### Fiche d'un bien : « Publier » met en ligne le texte d'avant alors que la correction est à l'écran
+- Réf : P331.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx`, `takussan-web/src/components/property-dashboard/useGestesRapides.tsx:122-166`, `takussan-web/src/components/property-form/PropertyForm.tsx:321-325`
+- Constat :
+  - Le menu de l'en-tête reste ouvert à tous ses gestes pendant la modification, et ne sait rien du formulaire (lu).
+  - mesuré, titre corrigé, puis « Publier » → la publication part, aucune mise à jour du bien, le toast dit « Bien publié. », et la correction reste à l'écran sans être en ligne.
+  - mesuré, titre corrigé, puis « Dupliquer » → l'écran part vers la copie sans dialogue : la correction est perdue. La copie se fait depuis le bien enregistré, donc avec l'ancien texte (déduit).
+  - Dans une agence qui modère, enregistrer ensuite la correction peut retirer l'annonce qu'on vient de publier (lu, toast `updatedOffline`).
+  - 🟠 et non 🔴 : publier ce qui est enregistré se défend ; ne pas le dire, non.
+  - Établi comment : lecture, puis test sur l'en-tête et le formulaire rendus ensemble.
+- Piste : quand le formulaire est modifié, proposer « Enregistrer et publier », comme la fiche du Radar qui enregistre d'abord les corrections (`useGestesFiche.ts`). Test : corriger, publier, l'enregistrement précède la publication.
+
+### Rôles de l'agence : choisir un autre rôle efface les changements en cours, sans prévenir
+- Réf : P331.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/admin/roles/AgencyRolesConsole.tsx:144,156-157`, `takussan-web/src/components/admin/roles/AgencyRoleEditor.tsx:109-110`
+- Constat :
+  - L'éditeur est monté avec `key={selected.id}` ; il connaît pourtant ses champs modifiés (lu).
+  - mesuré, nom « Comptable » changé en « Comptable principal », clic sur un autre rôle, puis retour → « Comptable », aucun dialogue. Les capacités cochées suivent le même état (lu, non mesuré).
+  - Établi comment : lecture, puis test sur la console à deux rôles.
+- Piste : demander avant de changer de rôle, avec la garde de `admin-agency/fiche/garde-de-sortie.tsx`. Test : rôle modifié, clic sur un autre, le dialogue s'ouvre et le premier reste choisi.
+
+### Annonces de la plateforme : « Arrêter la diffusion » jette les corrections tapées dans le même tiroir
+- Réf : P331.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/admin/super/annonces/ComposeurDAnnonce.tsx:132-139,205-216`
+- Constat :
+  - « Arrêter la diffusion » et « Enregistrer la correction » sont dans le même pied. L'arrêt réussi ferme le tiroir (lu).
+  - mesuré, titre d'une annonce en diffusion corrigé, puis « Arrêter la diffusion » → un seul geste d'écriture, `POST …/5/deactivate`, sans corps ; le tiroir se ferme, aucun dialogue. Le texte corrigé n'est nulle part.
+  - Arrêter une annonce fausse pour la corriger est justement l'usage attendu.
+  - Établi comment : lecture, puis test sur le composeur. Il n'a aucun test à lui.
+- Piste : après l'arrêt, laisser le tiroir ouvert avec la saisie, ou l'enregistrer en même temps. Test : corriger, arrêter, la correction est encore là.
+
+### Plans de la plateforme : Échap ou un clic sur un autre plan efface la modification en cours
+- Réf : P331.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/admin/super/abonnements/PlansDeLaPlateforme.tsx:102`, `takussan-web/src/components/admin/super/abonnements/PanneauDuPlan.tsx:220-232,305,467`
+- Constat :
+  - Le panneau est monté avec `key={planOuvert?.id}`, et une touche Échap le ferme où que soit le focus (lu).
+  - mesuré, « Pro » changé en « Pro plus », puis Échap → le panneau se ferme, aucun dialogue. Même saisie, puis clic sur le plan « Essai » et retour → « Pro ».
+  - Le panneau porte le prix, la commission et les limites : une dizaine de champs à refaire.
+  - Établi comment : lecture, puis deux tests sur la page des abonnements.
+- Piste : demander avant de fermer ou de changer de plan si un champ est modifié. Test : modifier, Échap, le dialogue s'ouvre.
+
+### Quatre façons de protéger une saisie coexistent, et rien ne dit laquelle un écran doit prendre
+- Réf : P331.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/hooks/useAvertissementDepart.ts`, `takussan-web/src/components/admin-agency/fiche/garde-de-sortie.tsx`, `takussan-web/src/components/admin/super/notification-templates.tsx`, `takussan-web/src/components/admin/super/radar/fiche/useGestesFiche.ts`
+- Constat :
+  - `useAvertissementDepart` ne couvre que la fermeture de la page. `useGardeDeSortie` demande avant de partir, et ne sert qu'à trois écrans : la fiche de l'agence, les réglages de bail, les paramètres de la plateforme (mesuré : `grep -rl useGardeDeSortie`, tests exclus).
+  - Les gabarits d'avis ont leur propre dialogue, et la fiche du Radar enregistre avant chaque geste (lu).
+  - Les écrans de P331.03 à P331.08 n'emploient aucune de ces protections pour les gestes décrits (mesuré par leurs tests).
+  - Établi comment : lecture et `grep`.
+- Piste : écrire la règle dans `takussan-web/CLAUDE.md` : garder la saisie montée d'abord ; sinon demander ; et enregistrer avant un geste qui publie. Remonter `useGardeDeSortie` dans `src/hooks`. Garde : un test par éditeur modifiable, qui change d'objet avec un champ modifié.
+
+### Petites améliorations : modération, état des lieux, collecte du Radar
+- Réf : P331.10
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/admin/super/moderation/DossierDeModeration.tsx:131`, `takussan-web/src/components/admin/super/moderation/FileDeModeration.tsx:246`, `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:117-135`, `takussan-web/src/components/admin/super/radar/collecte/LigneDuSite.tsx:322-333`
+- Constat :
+  - Modération : mesuré, précision tapée, « Suivant » puis « Précédent » → la précision est vide, alors que le motif, lui, est gardé (voulu, TCK-3052).
+  - État des lieux sur le terrain : l'avertissement de fermeture ne tient qu'aux photos en file. Le texte d'une pièce tapé depuis le dernier enregistrement n'en déclenche aucun (lu, non mesuré).
+  - Collecte du Radar : replier la ligne d'un site démonte ses réglages modifiés (lu, non mesuré).
+  - Établi comment : lecture ; test pour la modération seule.
+- Piste : garder la précision par dossier ; étendre l'avertissement de l'état des lieux au texte non enregistré ; replier la ligne sans la démonter.
