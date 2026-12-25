@@ -8821,7 +8821,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'hôte seul dans son espace ne peut plus effacer son compte dès qu'il a encaissé une somme : il se doit un reversement qu'il n'a pas le droit de préparer
 - Réf : P318.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : ce qui retient l'effacement d'un compte, avec une somme encaissée (V1)
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:731-785`, `takussan-api/app/Services/Payout/PiecesNonReversees.php`, `takussan-api/app/Services/Payout/BeneficiaireDuReversement.php`, `takussan-api/lang/fr/account.php:37`
 - Constat :
@@ -8836,10 +8836,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'ADR-0048 (amendement du 2026-10-24) écarte une obligation qui « empêcherait tout hôte d'effacer son compte, alors que c'est un droit » (lu). TCK-2015, qui a créé `payout_due`, visait ce que l'agence doit à un bailleur (lu).
   - Établi comment : lecture ; requête HTTP et appels de service de test.
 - Piste : ne pas compter `payout_due` quand le compte est lui-même le seul à tenir l'agence qui doit : espace `individual`, ou aucun autre personnel actif. Test : les trois cas, effacement accepté ; témoin, un bailleur inscrit reste retenu.
+- Mesure (2026-12-25, 04a117d2d, mesureur) : relu `collectOpenObligations`, `agenciesOwingPayout`, `PiecesNonReversees`, `BeneficiaireDuReversement` et l'ADR-0048 ; test PHP temporaire (retiré ; base de test, avis simulés, charge 4 sur 8 cœurs), bail résilié au nom du seul administrateur, dans trois agences (`individual` avec puis sans profil de bailleur, `standard`) → aucune obligation avant encaissement, `payout_due` après un loyer payé ; `POST /api/payouts` pour lui-même, second facteur actif : 403 `segregation.prepare` ; le même geste par un super-admin : 403 (non mesuré par l'explorateur) ; demande d'effacement refusée. Le constat tient. Limites : le cas du séjour payé et celui d'une somme déjà versée par la plateforme n'ont pas été joués. Classement : V3, le correctif change ce qui retient un effacement, et V1, il écarte une somme encaissée du décompte. Recommandation : ne pas compter `payout_due` quand le compte est administrateur de l'agence qui doit et qu'elle n'a aucun autre personnel actif ; un bailleur sans rôle d'administrateur reste retenu.
 
 ### Le seul administrateur efface son compte alors que son agence doit de l'argent à un bailleur, qui ne peut plus ni le recevoir ni fermer son propre compte
 - Réf : P318.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : l'argent dû à un bailleur par une agence qui ferme, et V3 : retenir ou non l'effacement
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:625-756`, `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:77-102`, `takussan-api/app/Policies/PayoutPolicy.php:20-24`
 - Constat :
@@ -8853,10 +8854,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les reversements de la plateforme à l'agence sont gelés pour toute agence non `active` (lu, `PlatformPayoutService`) : un loyer payé en ligne par la plateforme n'arriverait donc plus à l'agence (déduit, à vérifier).
   - Établi comment : lecture ; requêtes HTTP et appels de service de test.
 - Piste : à trancher (argent, droit à l'effacement). Retenir la demande tant que l'agence qui va fermer garde des pièces à reverser à un tiers, comme elle est déjà retenue pour la succession ; et donner à la plateforme un moyen de solder une agence fermée. Test : la séquence ci-dessus → obligation nommée.
+- Mesure (2026-12-25, 04a117d2d, mesureur) : relu `collectOpenObligations`, `ErasedAgencyAdmin` et `PlatformPayoutService::closePeriod` ; test PHP temporaire (retiré ; base de test, avis simulés, charge 4 sur 8 cœurs), agence `standard`, bailleur inscrit, loyer de 150 000 encaissé et non reversé → aucune obligation pour l'administrateur, effacement exécuté, agence `inactive` ; `POST /api/payouts` par le bailleur 403, par un super-admin 403 (non mesuré par l'explorateur) ; obligations du bailleur `lease` et `payout_due`, et `payout_due` seule une fois le bail clos ; aucun avis au bailleur. Le gel des reversements de la plateforme vers une agence non `active` est lu (`agency_frozen`, `agency_not_active`), pas joué ; le loyer que le bailleur encaisse lui-même après la fermeture n'a pas été rejoué. Le constat tient. Classement : V1, une somme due reste sans personne pour la verser, et V3, la Piste retient un effacement. Recommandation : retenir la demande tant que l'agence qui fermerait doit une pièce à un tiers, et nommer ce tiers dans l'obligation.
 
 ### Une agence ferme avec des baux en cours et plus personne dedans : le loyer remis prend une pénalité, la panne urgente ne part à personne
 - Réf : P318.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : la pénalité d'une agence fermée, et V3 : retenir ou non l'effacement
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:49-51,107-114`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:134-149`, `takussan-api/app/Http/Controllers/Api/MaintenanceRequestController.php:354-363`, `takussan-api/app/Jobs/EscalateUrgentMaintenanceJob.php:77-87`
 - Constat :
@@ -8870,10 +8872,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'ADR-0048 laisse courir les loyers d'une agence `inactive` parce que son back-office reste ouvert (lu). Ici, plus personne ne l'ouvre.
   - Établi comment : lecture ; requêtes HTTP et tâches jouées en test.
 - Piste : à trancher par le porteur : retenir l'effacement tant que l'agence qui fermerait a des baux ou des séjours en cours sans bailleur inscrit ; ou donner à cet état les effets de la suspension (pas de pénalité hors paiement en ligne, contact de l'assistance, panne urgente remontée à la plateforme). Test : la séquence ci-dessus.
+- Mesure (2026-12-25, 04a117d2d, mesureur) : relu `LateFeeCalculator::retenueParUneSuspension` (ne lit que `suspended`), `sendUrgentAlert`, `EscalateUrgentMaintenanceJob` et `AdminsDeLAgence` ; test PHP temporaire (retiré ; base de test, avis simulés, charge 4 sur 8 cœurs), bail actif sur un bien saisi par l'administrateur → aucune obligation, agence `inactive` ; loyer échu ensuite : `mark-paid` par le locataire 403, `ApplyLateFeesJob` pose 7 500 et passe le loyer `late`, le locataire reçoit l'avis de pénalité ; panne urgente 201, `escalated_at` posé deux heures après, aucun avis à personne. Variante du bien saisi par un agent retiré, loyer encaissé : aucune obligation non plus, agence `inactive`. Le préavis et la relance de retard n'ont pas été rejoués. Le constat tient. Classement : V1, le correctif change quand une pénalité s'applique, et V3, l'autre issue retient un effacement. Recommandation : donner à une agence `inactive` sans aucun personnel actif les effets de la suspension sur la pénalité et la panne urgente, sans toucher à une agence `inactive` qui garde du personnel.
 
 ### Le client d'une agence fermée reçoit le rappel d'une visite que personne n'assure, et l'écran le laisse payer l'acompte d'un séjour que personne n'accueille
 - Réf : P318.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : l'acompte d'un séjour dans une agence fermée, et V3 : retenir ou non l'effacement de l'hôte
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/SendPropertyVisitReminders.php:130-155`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:217`, `takussan-api/app/Notifications/BookingExpiredNotification.php:40`, `takussan-api/lang/fr/notifications.php:267-270`
 - Constat :
@@ -8886,10 +8889,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Où arrive l'argent dépend du compte Wave de l'agence (non établi).
   - Établi comment : lecture ; requêtes HTTP et tâches jouées en test.
 - Piste : à trancher (argent). Compter les séjours confirmés à venir parmi ce qui retient l'effacement de l'hôte, ou les annuler avec un avis à l'exécution ; ne plus rappeler une visite que personne n'accompagne, et prévenir le visiteur, comme sous suspension. Test : agence fermée, aucun acompte ouvert, aucun rappel, un avis.
+- Mesure (2026-12-25, 04a117d2d, mesureur) : relu `SendPropertyVisitReminders` (l'avis de remplacement ne lit que `suspended`), `GestesDeLaReservation::peutPayer` et `BookingExpiredNotification` ; test PHP temporaire (retiré ; base de test, avis simulés, charge 4 sur 8 cœurs), Wave simulé, agence `standard` puis `individual`, sans bailleur → effacement accepté malgré un séjour confirmé impayé, agence `inactive` ; visite `confirmed`, `agent_id` vide, le client reçoit `visit.reminder` ; séjour : `pay` vrai, acompte 201, paiement ouvert 200 avec un appel à Wave, annulation 200 ; demande en attente passée `expired`, avec son avis, dont le texte est lu. À préciser : dans ce test l'appel part avec l'intégration Wave de l'agence fermée, donc vers son propre compte. Le cas avec bailleur n'a pas été rejoué. Le constat tient. Classement : V1, le correctif ferme ou annule un paiement, et V3, l'autre issue retient un effacement. Recommandation : refuser l'ouverture de l'acompte et remplacer le rappel par l'avis de visite non assurée quand l'agence n'a plus aucun personnel actif ni bailleur.
 
 ### Personne n'apprend qu'une agence ferme : ni celui qui la ferme, ni le locataire, le bailleur ou l'agent qui y restent
 - Réf : P318.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : des avis et des textes neufs, au départ de l'administrateur et à la fermeture
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:138-170`, `takussan-api/app/Services/Account/ErasedMemberPortfolio.php:54-80`, `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:77-102`, `takussan-web/src/messages/fr.json:3856-3894`, `takussan-api/lang/fr/notifications.php:120-128`, `takussan-web/src/app/(dashboard)/app/layout.tsx:84,107`
 - Constat :
@@ -8900,10 +8904,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Une agence suspendue, elle, prévient ses locataires et ses clients (lu, TCK-3617).
   - Établi comment : lecture ; relevé de tous les avis émis en test. Les écrans sont lus.
 - Piste : dire à P, avant de confirmer, quelle agence fermera et combien de baux, séjours et visites y courent ; prévenir les tiers et le personnel restant à l'exécution, par le chemin de `PrevenirLesTiersDeLaSuspension`. Textes neufs. Test : agence avec locataire et bailleur → un avis chacun.
+- Mesure (2026-12-25, 04a117d2d, mesureur) : relu `requestDeletion`, `ErasedMemberPortfolio::notifyAgencies`, `ErasedAgencyAdmin::settle`, les textes du dialogue (`fr.json`, `deletion`) et du courriel, `app/layout.tsx` ; test PHP temporaire (retiré ; base de test, avis simulés, charge 4 sur 8 cœurs), agence avec bailleur, locataire, agent, et un second administrateur parti pendant le délai → agence `inactive`, deux avis en tout, tous deux à celui qui part (demande, exécution) ; rien au bailleur, au locataire ni à l'agent. Le bail lu par le locataire rend `agency_suspension` nul (joué dans le décor de P318.03). Aucun texte lu ne parle de l'agence. Les écrans n'ont pas été joués, ni ce que lit la fiche du bailleur. Le constat tient. Classement : V7, le correctif est fait d'avis et de textes neufs. Recommandation : une phrase dans le dialogue, « Votre agence {agence} fermera avec votre compte. », et un avis unique au personnel restant, aux bailleurs, aux locataires et aux clients à l'exécution, par un chemin calqué sur `PrevenirLesTiersDeLaSuspension`.
 
 ### La console n'a aucun chemin direct pour rouvrir une agence fermée ainsi, contre l'ADR-0048
 - Réf : P318.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un geste neuf de la console pour rouvrir une agence, à trancher avec P313.02
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Kyc/KycWorkflowService.php:239,333-338`, `takussan-api/app/Http/Controllers/Api/Admin/AgencyModerationController.php:439-441`, `takussan-web/src/components/admin/super/agency-moderation.ts:13-20`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-24, point 4 et « Ce qui ne change pas »)
 - Constat :
@@ -8916,10 +8921,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Rouverte, l'agence n'a toujours pas d'administrateur, et aucune route de la console n'en nomme un (voir P313.02). La fiche rend `primary_admin` nul et `is_verified` vrai (mesuré) ; la liste filtre `inactive`, mais ne compte pas ces agences parmi celles à traiter (mesuré, `meta.counts`).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : à trancher avec P313.02 : un geste de la console qui rouvre une agence `inactive` et lui nomme un administrateur, journalisé ; et l'ADR corrigé pour dire ce que fait le code. Test : agence fermée par effacement → rouverte avec un administrateur, sans avis de suspension.
+- Mesure (2026-12-25, 04a117d2d, mesureur) : relu `KycWorkflowService::verify`, `AgencyModerationController`, `agency-moderation.ts` (`suspend` ou `reinstate` seulement), l'ADR-0048 et la liste des routes `api/admin/agencies` et `api/admin/kyc` ; test PHP temporaire (retiré ; base de test, avis simulés, charge 4 sur 8 cœurs), agence au dossier vérifié fermée par effacement → `verify` 422 `kyc.not_transitionable`, soumission du dossier 403 pour le super-admin et pour le bailleur, `reinstate` 422 `agency.not_suspended` ; suspendre puis réintégrer rend `active`. L'avis aux tiers qu'envoie ce détour est lu (`suspend` lance `PrevenirLesTiersDeLaSuspension`). Le compte des agences à traiter n'a pas été rejoué. Le constat tient, et l'ADR nomme encore `verify`, retiré par TCK-3080. Classement : V7, le correctif est un geste neuf de la console, lié à la nomination d'un administrateur que P313.02 laisse au porteur. Recommandation : un seul geste, « Rouvrir l'agence », avec motif et administrateur à nommer, et l'ADR-0048 corrigé dans le même ticket.
 
 ### Pendant les trente jours du délai, l'agence reste en ligne et prend des visites pour quelqu'un qui s'en va
 - Réf : P318.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce qu'une agence qui va fermer offre encore pendant le délai
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:128-170`
 - Constat :
@@ -8928,10 +8934,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Une visite ou un séjour pris dans ce délai peut tomber après la fermeture (déduit ; voir P318.04).
   - Établi comment : lecture ; requête HTTP de test.
 - Piste : à trancher : retirer du site les biens d'une agence qui va fermer dès la demande, et les remettre si elle est annulée ; ou refuser les seuls rendez-vous posés après la date d'effacement. Test : visite demandée au-delà du terme → refusée.
+- Mesure (2026-12-25, 04a117d2d, mesureur) : relu `requestDeletion` (aucune lecture de l'agence hors obligations) ; test PHP temporaire (retiré ; base de test, avis simulés, charge 4 sur 8 cœurs), deux jours après la demande du seul administrateur → agence `active`, fiche publique 200, visites demandées par un client à 2, 29 et 35 jours : 201 toutes les trois ; les avis `visit.requested` partent au seul administrateur, rien ne le dit au client. Ce que l'entrée déduisait est donc mesuré pour la visite : un créneau posé après la date d'effacement (28 jours restants) est accepté. Le séjour n'a pas été joué. Le constat tient. Classement : V7, retirer les biens ou refuser des créneaux change ce que voit le public, et la Piste laisse deux issues. Recommandation : refuser les seuls rendez-vous et séjours posés après la date d'effacement, sans retirer les biens, car la demande s'annule encore.
 
 ### Une invitation de bailleur s'accepte encore dans une agence fermée, présentée comme vérifiée
 - Réf : P318.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : le sort des invitations d'une agence fermée, révoquées ou en pause
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Models/Invitation.php:262-285`, `takussan-api/app/Services/Invitation/InvitationService.php:984`
 - Constat :
@@ -8940,3 +8947,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le nouveau bailleur entre dans une agence où personne ne peut publier son bien : mesuré, `POST /api/properties/{id}/publish` par un bailleur → 403.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : révoquer à la fermeture les invitations en cours de l'agence, ou les mettre en pause comme sous suspension. Pour une agence `inactive` qui garde un administrateur, ne rien changer. Test : agence fermée → 410 ; agence `inactive` avec administrateur → acceptée.
+- Mesure (2026-12-25, 04a117d2d, mesureur) : relu `Invitation::scopeSuspendue` (émetteur `blocked`, agence `suspended`, ou émetteur écarté pour une invitation d'équipe) et l'ouverture du lien dans `InvitationService` ; test PHP temporaire (retiré ; base de test, avis simulés, charge 4 sur 8 cœurs), invitation de bailleur valable, émetteur effacé, agence `inactive` → aperçu 200 avec `verified` vrai et `inviter` nul, acceptation 200, compte créé, `POST /api/properties/{id}/publish` par ce bailleur 403. Le constat tient. L'ADR-0048 ne met en pause que les invitations d'une agence `suspended` et ne dit rien d'une agence `inactive`. Classement : V7, aucune règle écrite ne tranche, et la Piste laisse deux issues. Recommandation : la pause, déjà en place pour la suspension, étendue à une agence `inactive` sans aucun personnel actif ; elle n'écrit rien et se défait si l'agence rouvre.
