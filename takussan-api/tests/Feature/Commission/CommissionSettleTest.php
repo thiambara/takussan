@@ -5,6 +5,7 @@ namespace Tests\Feature\Commission;
 use App\Models\Agency;
 use App\Models\AppNotification;
 use App\Models\CommissionEntry;
+use App\Models\Enums\Capability;
 use App\Models\Enums\CommissionEntryStatus;
 use App\Models\Lease;
 use App\Models\Profiles\AgentProfile;
@@ -185,5 +186,31 @@ class CommissionSettleTest extends ApiTestCase
             'beneficiary_id' => $this->agent->id, 'entry_ids' => [$line->id], 'payment_method' => 'cash',
         ])->assertForbidden()->assertJsonPath('code', 'two_factor_step_up_required');
         $this->assertSame(CommissionEntryStatus::Due, $line->fresh()->status);
+    }
+
+    /**
+     * TCK-3711 (P311.05) — les trois gestes sont au personnel de l'agence, comme la lecture : un bailleur dont le rôle
+     * porte `payouts.approve` annulait la commission d'un agent sans pouvoir ouvrir la liste.
+     */
+    public function test_un_bailleur_qui_tient_la_capacite_ne_paie_ni_ne_solde_ni_n_annule(): void
+    {
+        $ligne = $this->line($this->agent, 50_000);
+        $bailleur = $this->ownerWith($this->agency, Capability::PayoutsApprove, Capability::PayoutsCreate);
+
+        $this->settle([$ligne], as: $bailleur)->assertForbidden();
+        $this->postJson("/api/commissions/{$ligne->id}/mark-paid", [
+            'paid_at' => '2026-11-10', 'payment_method' => 'wave', 'payment_reference' => 'WAVE-1',
+        ])->assertForbidden();
+        $this->postJson("/api/commissions/{$ligne->id}/cancel", ['reason_code' => 'other', 'reason' => 'Essai'])->assertForbidden();
+        $this->assertSame(CommissionEntryStatus::Due, $ligne->refresh()->status);
+    }
+
+    /** Le personnel qui la tient garde le geste, sans être administrateur. */
+    public function test_un_agent_qui_tient_la_capacite_solde_les_lignes_d_un_collegue(): void
+    {
+        $ligne = $this->line($this->agent, 50_000);
+
+        $this->settle([$ligne], as: $this->agentWith($this->agency, Capability::PayoutsApprove))->assertOk();
+        $this->assertSame(CommissionEntryStatus::Paid, $ligne->refresh()->status);
     }
 }

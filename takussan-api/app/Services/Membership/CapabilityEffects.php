@@ -62,6 +62,7 @@ final class CapabilityEffects
             Capability::MaintenanceClose,
             Capability::MessagingCopilot,
             Capability::PayoutsCreate,
+            Capability::PayoutsApprove,
             Capability::ReportsViewAgency,
             Capability::ReportsExport,
         ],
