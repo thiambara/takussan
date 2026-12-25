@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\AgencyRole;
 use App\Models\Enums\Capability;
 use App\Models\User;
+use App\Services\Membership\MembershipCapabilityResolver;
 
 /**
  * TCK-279 — gate de la console `/app/agency/roles` (ex-`/admin/roles`, ADR-0064).
@@ -34,10 +35,17 @@ class AgencyRolePolicy
         Capability::RolesDeleteCustom,
     ];
 
+    /**
+     * TCK-3715 (P311.10 ; ADR-0016) — sans effet pour qui n'est que PRESTATAIRE de l'agence : il n'y a pas d'espace. Le
+     * personnel et le bailleur les gardent.
+     */
+    private const RESERVEES_AUX_MEMBRES = [Capability::TeamAssignRole, Capability::RolesEditCustom];
+
     public function viewAny(User $user, Agency $agency): bool
     {
         return collect(self::LECTURE)
-            ->contains(fn (Capability $capability): bool => $user->canReadAt($capability, $agency));
+            ->contains(fn (Capability $capability): bool => $user->canReadAt($capability, $agency)
+                && (! in_array($capability, self::RESERVEES_AUX_MEMBRES, true) || $this->estMembre($user, $agency)));
     }
 
     public function view(User $user, AgencyRole $role): bool
@@ -64,7 +72,7 @@ class AgencyRolePolicy
 
         $agency = $role->agency;
 
-        return $agency !== null && $user->canActAt(Capability::RolesEditCustom, $agency);
+        return $agency !== null && $user->canActAt(Capability::RolesEditCustom, $agency) && $this->estMembre($user, $agency);
     }
 
     public function delete(User $user, AgencyRole $role): bool
@@ -106,6 +114,12 @@ class AgencyRolePolicy
      */
     public function viewAssignments(User $user, Agency $agency): bool
     {
-        return $user->canReadAt(Capability::TeamAssignRole, $agency);
+        return $user->canReadAt(Capability::TeamAssignRole, $agency) && $this->estMembre($user, $agency);
+    }
+
+    private function estMembre(User $user, Agency $agency): bool
+    {
+        return $user->agitEnConsole()
+            || app(MembershipCapabilityResolver::class)->isMemberAt($user, (int) $agency->getKey());
     }
 }

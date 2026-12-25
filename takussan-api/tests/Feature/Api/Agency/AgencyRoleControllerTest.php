@@ -6,8 +6,11 @@ use App\Models\Agency;
 use App\Models\AgencyRole;
 use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
+use App\Models\Enums\CollaborationStatus;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\ServiceProviderAgencyCollaboration;
+use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -282,5 +285,34 @@ class AgencyRoleControllerTest extends ApiTestCase
         $this->actingAsApi($this->admin);
 
         $this->apiGet("/api/agencies/{$this->agency->id}/roles/{$foreign->id}")->assertNotFound();
+    }
+
+    /**
+     * TCK-3715 (P311.10) — un prestataire n'a pas d'espace d'agence : son rôle a beau porter ces capacités, il n'invite
+     * personne et ne lit, ne change ni n'attribue les rôles de l'agence.
+     */
+    public function test_un_prestataire_ne_gere_ni_l_equipe_ni_les_roles(): void
+    {
+        $prestataire = User::factory()->create();
+        ServiceProviderAgencyCollaboration::query()->create([
+            'service_provider_profile_id' => ServiceProviderProfile::factory()->create(['user_id' => $prestataire->id])->id,
+            'agency_id' => $this->agency->id,
+            'agency_role_id' => AgencyRole::factory()->ofType(AgencyRoleBaseType::ServiceProvider)
+                ->withCapabilities([Capability::TeamInvite, Capability::TeamAssignRole, Capability::RolesEditCustom])
+                ->create(['agency_id' => $this->agency->id])->id,
+            'status' => CollaborationStatus::Active,
+            'started_at' => now(),
+        ]);
+        $role = AgencyRole::factory()->create(['agency_id' => $this->agency->id, 'name' => 'Agent senior']);
+        $this->actingAsApi($prestataire);
+        $base = "/api/agencies/{$this->agency->id}";
+
+        $this->getJson("{$base}/roles")->assertForbidden();
+        $this->getJson("{$base}/roles/{$role->id}")->assertForbidden();
+        $this->patchJson("{$base}/roles/{$role->id}", ['name' => 'Autre'])->assertForbidden();
+        $this->putJson("{$base}/roles/{$role->id}/capabilities", ['capabilities' => []])->assertForbidden();
+        $this->getJson("{$base}/role-assignments?user_ids[]={$this->admin->id}")->assertForbidden();
+        $this->postJson("{$base}/agents/invite", ['email' => 'neuf@example.test', 'role' => 'agent', 'first_name' => 'Awa', 'last_name' => 'Diop'])->assertForbidden();
+        $this->assertSame('Agent senior', $role->refresh()->name);
     }
 }

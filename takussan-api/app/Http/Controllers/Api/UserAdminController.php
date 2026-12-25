@@ -8,6 +8,7 @@ use App\Models\Agency;
 use App\Models\AgencyRole;
 use App\Models\Enums\Capability;
 use App\Models\User;
+use App\Policies\BasePolicy;
 use App\Services\Membership\AffectationsDeRole;
 use App\Services\Reporting\TeamMemberSummary;
 use App\Support\AgencyKindGuard;
@@ -173,12 +174,12 @@ class UserAdminController extends Controller
         return array_values(array_filter(array_map(fn ($n) => is_string($n) ? trim($n) : '', $noms)));
     }
 
-    /** Les capacités qui ouvrent la section `team` du front (`PAGES_ADMIN`, TCK-1412). */
+    /** Les capacités qui ouvrent la section `team` du front (`PAGES_ADMIN`, TCK-1412), à qui gère l'équipe (TCK-3713). */
     private function tientUneCapaciteDEquipe(User $actor, int $agencyId): bool
     {
         $agency = Agency::query()->find($agencyId);
 
-        return $agency !== null && collect([
+        return $agency !== null && BasePolicy::gereLEquipeDe($actor, $agency) && collect([
             Capability::TeamInvite,
             Capability::TeamAssignRole,
             Capability::TeamSuspend,

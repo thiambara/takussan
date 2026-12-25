@@ -235,6 +235,10 @@ class GesteEtFicheParityTest extends ApiTestCase
         if (isset(self::CAPACITE_EN_PLUS[$modele])) {
             $this->acteurs[self::AGENT_ETENDU] = $this->agentWith($this->a, self::CAPACITE_EN_PLUS[$modele]);
         }
+        // TCK-3713 (P311.09) — le bailleur qui la tient n'agit pas sur ce que sa fiche lui ferme.
+        if ($modele === Invitation::class) {
+            $this->acteurs['bailleur de A avec `team.invite`'] = $this->ownerWith($this->a, Capability::TeamInvite);
+        }
     }
 
     private function poserLesProfilsActifs(): void

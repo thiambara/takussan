@@ -14,6 +14,7 @@ use App\Models\PropertyCollaborator;
 use App\Models\RoleDelegation;
 use App\Models\User;
 use App\Services\Calendar\CalendarFeedService;
+use App\Services\Membership\AdministrateurReserve;
 use App\Services\Membership\AgencyRoleService;
 use App\Services\Membership\ChangementDeRole;
 use App\Services\Membership\MembresJoignables;
@@ -33,6 +34,7 @@ use Illuminate\Support\Facades\DB;
  *  - les deux gardes historiques : l'administrateur principal (`primary_admin_id`) et le dernier
  *    administrateur joignable ({@see MembresJoignables}), compté SOUS VERROU ;
  *  - TCK-3727 — le dernier membre qui gère les rôles, sauf administrateur principal joignable ;
+ *  - TCK-3705 — un administrateur ne se retire que par {@see AdministrateurReserve} ;
  *  - un membre du personnel seulement — `AgentProfile` OU `AgencyAdminProfile` dans l'agence. Un
  *    bailleur seul n'est pas « retiré de l'équipe » : 422 `agency_member.not_staff` ;
  *  - un portefeuille non vide exige une passation, ou `leave_unassigned` ASSUMÉ (422
@@ -63,6 +65,7 @@ class AgencyMemberRemovalService
             abort_code(422, 'agency_member.not_in_agency');
         }
         abort_code_if($member->id === $agency->primary_admin_id, 422, 'agency_member.cannot_remove_primary_admin');
+        AdministrateurReserve::exiger($agency, $member, $actor);
 
         if (! $leaveUnassigned && ! $this->portfolio->isEmpty($agency, $member)) {
             throw (new ApiError(422, 'agency_member.portfolio_not_empty'))->with([

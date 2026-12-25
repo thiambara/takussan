@@ -33,9 +33,8 @@ use Illuminate\Support\Facades\DB;
  *    un profil `inactive` ou `archived` restent tels quels : « réactiver » faisait d'une invitation
  *    non acceptée du personnel actif, sans le consentement de l'invité. Rien à changer → 422 ;
  *  - TCK-3727 — le dernier membre qui gère les rôles ne se suspend pas ({@see MembresJoignables}) ;
- *  - M3 — un profil `agency_admin` ne se suspend (ni ne se réactive) que par un admin actif de
- *    l'agence : `team.suspend` délégué à un rôle d'agent ne permet pas d'écarter les admins
- *    (ADR-0031 §2).
+ *  - M3 — un profil `agency_admin` ne se suspend (ni ne se réactive) que par qui peut écarter un
+ *    administrateur ({@see AdministrateurReserve}, ADR-0031 §2).
  */
 class TeamMemberSuspensionService
 {
@@ -61,16 +60,7 @@ class TeamMemberSuspensionService
     {
         abort_code_if($target->id === $actor->id, 422, 'team.suspension_self');
         abort_code_if((int) $agency->primary_admin_id === $target->id, 422, 'team.suspension_primary_admin');
-
-        $targetIsAdmin = AgencyAdminProfile::query()
-            ->where('user_id', $target->id)
-            ->where('agency_id', $agency->id)
-            ->exists();
-        abort_code_if(
-            $targetIsAdmin && ! $actor->agitEnConsole() && ! $actor->isAgencyAdminAt((int) $agency->id),
-            403,
-            'team.admin_suspension_reserved',
-        );
+        AdministrateurReserve::exiger($agency, $target, $actor, 'team.admin_suspension_reserved');
     }
 
     /** @return array{user_id: int, profiles: list<array{type: string, id: int, status: string}>} */

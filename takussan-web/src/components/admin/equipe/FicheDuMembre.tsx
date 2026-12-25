@@ -71,6 +71,8 @@ interface FicheDuMembreProps {
    * l'administrateur principal (403 `agency_role.own_assignment`). Le taux de commission n'est pas concerné.
    */
   readonly affectationVerrouillee?: boolean;
+  /** TCK-3705 (P311.02) — la personne est administratrice et le lecteur ne peut pas la rétrograder : son profil se lit. */
+  readonly profilVerrouille?: boolean;
   readonly suspension: TeamSuspensionAction | null;
   readonly onSuspension: (membre: AdminAgencyUserRow, action: TeamSuspensionAction) => void;
   readonly onRetirer?: (membre: AdminAgencyUserRow) => void;
@@ -155,6 +157,7 @@ export function FicheDuMembre({
   affectations,
   peutAttribuerLeRole,
   affectationVerrouillee = false,
+  profilVerrouille = false,
   suspension,
   onSuspension,
   onRetirer,
@@ -354,13 +357,17 @@ export function FicheDuMembre({
             </Fragment>
           );
         })}
-        <UserRolesEditor
-          key={membre.id}
-          user={membre}
-          roleCourant={role}
-          disposition="ligne"
-          ligne={{ libelle: t('fiche.typeDeProfil'), detail: t('fiche.typeDeProfilDetail') }}
-        />
+        {profilVerrouille ? (
+          <LigneFiche libelle={t('fiche.typeDeProfil')} valeur={t(`role.${role}`)} />
+        ) : (
+          <UserRolesEditor
+            key={membre.id}
+            user={membre}
+            roleCourant={role}
+            disposition="ligne"
+            ligne={{ libelle: t('fiche.typeDeProfil'), detail: t('fiche.typeDeProfilDetail') }}
+          />
+        )}
       </Carte>
 
       {/* TCK-2928 — maquette `app-equipe`, a, e1 : « Biens suivis » ventilé et « Clients et visites »,
