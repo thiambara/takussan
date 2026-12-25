@@ -7556,7 +7556,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Suppression du compte : un code de secours est brûlé pour une demande refusée à cause d'un bail en cours
 - Réf : P308.04
-- Statut : validé — le code de secours est vérifié sans être retiré, les obligations sont jugées ensuite, et il n'est retiré qu'en dernier, avec le code e-mail ; les obligations ne se montrent toujours pas à qui n'a pas prouvé le second facteur ; tests : bail en cours → 422 `obligations`, le code de secours est toujours là ; bail terminé → même code accepté puis retiré ; code faux → aucune obligation rendue ; spec : ADR-0033 § 5, amendée par la session
+- Statut : fait · TCK-3634
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/Auth/RequestAccountDeletionRequest.php:150-195`, `takussan-api/app/Services/Auth/TwoFactorService.php` (`verifyRecoveryCode`)
 - Constat :
@@ -7569,6 +7569,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : juger les obligations avant le second facteur, une fois la possession prouvée, ou vérifier le code de secours sans le retirer et ne le retirer qu'en dernier. Test : bail en cours → 422, le code de secours est toujours là.
 - Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs), deux codes de secours et un bail en cours comme bailleur → 422 `obligations`, et il ne reste que le second code en base ; bail terminé, même demande → 422 sur `two_factor_code`. Le constat tient en entier ; le code e-mail, lui, est gardé dans ce cas, avec son test (`test_step_up_code_is_not_burnt_when_obligations_block_the_deletion`, lu). Classement : V2, le correctif réordonne une preuve à deux facteurs, comme P213.04. Recommandation : vérifier le code de secours sans le retirer, juger les obligations, puis le retirer en dernier, avec le code e-mail ; juger les obligations avant le second facteur les montrerait à qui n'a que le mot de passe.
 - Mesure (2026-12-25, a40ff7baf, humain) : décision 188 du porteur du 2026-12-25 (« je valide tout »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : ordre du second facteur dans la preuve de suppression du compte ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : reproduit : bail en cours et deux codes de secours → 422 `obligations`, un seul code restant en base → `AccountDeletionStepUpTest`, trois cas (bail en cours puis terminé, code faux sans obligation montrée, code pris entre-temps) ; ablations : retrait dès la vérification → 2 rouges, retrait jugé sans relire la ligne → 1.
 
 ### Un fournisseur de SMS en panne épuise en cinq essais l'heure entière des codes de signature
 - Réf : P308.05
