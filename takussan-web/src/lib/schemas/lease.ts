@@ -133,16 +133,22 @@ export const TERMES_MODIFIABLES = [
   'notice_period_days',
   'early_termination_penalty_months',
   'rent_review_max_pct',
+  // TCK-3624 (P304.09, décision 184) — ces trois-là se figent dès l'envoi en signature.
+  'deposit_amount',
+  'payment_day',
+  'end_date',
 ] as const;
 
-export type TermesDuBail = Record<(typeof TERMES_MODIFIABLES)[number], number | null>;
+type TermeModifiable = (typeof TERMES_MODIFIABLES)[number];
+export type TermesDuBail = Record<Exclude<TermeModifiable, 'end_date'>, number | null> & { end_date: string | null };
 
 /**
  * Aux bornes d'`UpdateLeaseRequest`. Un champ vide n'est admis que s'il l'était au départ : `null` rendrait la main
- * au réglage de l'agence ou au défaut, ce que « vider » ne dit pas ; « aucune » s'écrit 0.
+ * au réglage de l'agence ou au défaut, ce que « vider » ne dit pas ; « aucune » s'écrit 0. La date de fin, elle, se
+ * vide : un bail sans terme est un bail. Elle suit le `debut` du bail, que cette feuille ne change pas.
  */
-export function schemaDesTermes(depart: TermesDuBail): z.ZodType<TermesDuBail> {
-  const terme = (cle: keyof TermesDuBail, message: string, max: number, { min = 0, entier = true } = {}) => {
+export function schemaDesTermes(depart: TermesDuBail, debut: string): z.ZodType<TermesDuBail> {
+  const terme = (cle: Exclude<TermeModifiable, 'end_date'>, message: string, max: number, { min = 0, entier = true } = {}) => {
     const borne = z.number({ error: message }).min(min, message).max(max, message);
     const nombre = entier ? borne.int(message) : borne;
     return z.preprocess((v) => (v === '' || v === undefined ? null : v), depart[cle] === null ? nombre.nullable() : nombre);
@@ -154,6 +160,12 @@ export function schemaDesTermes(depart: TermesDuBail): z.ZodType<TermesDuBail> {
     notice_period_days: terme('notice_period_days', msgValidation('lease.noticePeriodInvalid'), 365, { min: 1 }),
     early_termination_penalty_months: terme('early_termination_penalty_months', msgValidation('lease.earlyTerminationInvalid'), 12),
     rent_review_max_pct: terme('rent_review_max_pct', msgValidation('lease.rentReviewCapInvalid'), 100, { entier: false }),
+    deposit_amount: terme('deposit_amount', msgValidation('lease.depositNonNegative'), Number.MAX_SAFE_INTEGER, { entier: false }),
+    payment_day: terme('payment_day', msgValidation('lease.paymentDayInvalid'), 28, { min: 1 }),
+    end_date: z.preprocess(
+      (v) => (v === '' || v === undefined ? null : v),
+      isoDate.refine((fin) => fin > debut, msgValidation('common.endDateAfterStart')).nullable(),
+    ),
   });
 }
 

@@ -533,6 +533,14 @@ class Lease extends AbstractModel implements HasMedia
     ];
 
     /**
+     * TCK-3624 — des termes imprimés, ceux que `PATCH /api/leases/{lease}` ne change que sur un brouillon ; les autres
+     * se changent encore pendant la signature, en défigeant le contrat.
+     *
+     * @var list<string>
+     */
+    public const DRAFT_ONLY_TERMS = ['payment_day', 'deposit_amount', 'end_date'];
+
+    /**
      * Les colonnes remplissables que le contrat n'imprime PAS, chacune pour une raison. Avec
      * {@see self::CONTRACT_PRINTED_TERMS}, elles couvrent `$fillable` exactement : une colonne neuve
      * doit choisir son camp (`LeaseContractTermsTest`).

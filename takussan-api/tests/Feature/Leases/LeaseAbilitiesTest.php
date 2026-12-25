@@ -305,10 +305,10 @@ class LeaseAbilitiesTest extends ApiTestCase
     }
 
     /**
-     * TCK-3578 (P304.03) — « Modifier les termes » : un brouillon de location, à qui peut déjà modifier le bail ;
-     * plus après l'envoi en signature, jamais au locataire, ni sur une vente, qui n'a aucun de ces termes.
+     * TCK-3578 (P304.03) — « Modifier les termes » : un brouillon, à qui peut déjà modifier le bail ; plus après
+     * l'envoi en signature, jamais au locataire. Une vente a une caution et un jour de paiement (TCK-3624).
      */
-    public function test_les_termes_se_modifient_sur_un_brouillon_de_location_par_qui_gere_le_bail(): void
+    public function test_les_termes_se_modifient_sur_un_brouillon_par_qui_gere_le_bail(): void
     {
         $agency = Agency::factory()->create();
         $tenantUser = User::factory()->create();
@@ -341,6 +341,6 @@ class LeaseAbilitiesTest extends ApiTestCase
         $this->assertFalse($offre($admin), 'envoyé en signature');
 
         $draft->update(['status' => LeaseStatus::Draft, 'type' => LeaseType::Sale]);
-        $this->assertFalse($offre($admin), 'une vente');
+        $this->assertTrue($offre($admin), 'une vente');
     }
 }

@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
@@ -230,6 +231,56 @@ class LeaseContractTermsTest extends TestCase
 
         $this->patchJson("/api/leases/{$lease->id}", ['late_fee_percent' => 7])->assertOk();
         $this->assertEquals(7, (float) $lease->fresh()->late_fee_percent);
+    }
+
+    /** TCK-3624 (P304.09) — ces trois termes se corrigent sur un brouillon, et le contrat imprime la correction. */
+    public function test_the_deposit_payment_day_and_end_date_of_a_draft_are_written_and_printed(): void
+    {
+        $lease = $this->lease(['start_date' => '2026-01-01', 'end_date' => '2026-12-31', 'deposit_amount' => 100_000, 'payment_day' => 1]);
+        Sanctum::actingAs($lease->landlord);
+
+        $this->patchJson("/api/leases/{$lease->id}", ['payment_day' => 12])->assertOk()->assertJsonPath('data.payment_day', 12);
+        $this->patchJson("/api/leases/{$lease->id}", ['deposit_amount' => 777_000])->assertOk()->assertJsonPath('data.deposit_amount', 777_000);
+        $this->patchJson("/api/leases/{$lease->id}", ['end_date' => '2028-03-17'])->assertOk()->assertJsonPath('data.end_date', '2028-03-17');
+
+        $fresh = $lease->fresh();
+        $this->assertSame('12', $this->printedPaymentDay($fresh));
+        $contract = str_replace(["\u{202F}", "\u{00A0}", '&nbsp;'], ' ', $this->render($fresh));
+        $this->assertStringContainsString('777 000', $contract);
+        $this->assertStringContainsString('17/03/2028', $contract);
+
+        // Vidée, la date de fin rend un bail sans terme.
+        $this->patchJson("/api/leases/{$lease->id}", ['end_date' => null])->assertOk()->assertJsonPath('data.end_date', null);
+    }
+
+    #[TestWith(['payment_day', 12])]
+    #[TestWith(['deposit_amount', 777_000])]
+    #[TestWith(['end_date', '2028-03-17'])]
+    #[TestWith(['end_date', null])]
+    public function test_these_terms_are_locked_once_the_lease_is_sent_for_signature(string $term, int|string|null $value): void
+    {
+        $lease = $this->lease(['start_date' => '2026-01-01', 'end_date' => '2026-12-31', 'status' => LeaseStatus::PendingSignature]);
+        Sanctum::actingAs($lease->landlord);
+        $before = $lease->fresh()->getRawOriginal($term);
+
+        $this->patchJson("/api/leases/{$lease->id}", [$term => $value])
+            ->assertStatus(422)->assertJsonPath('code', 'lease.terms_locked');
+        $this->assertSame($before, $lease->fresh()->getRawOriginal($term));
+    }
+
+    #[TestWith(['end_date', '2025-12-31'])]
+    #[TestWith(['end_date', '2026-01-01'])]
+    #[TestWith(['end_date', '31/12/2027'])]
+    #[TestWith(['payment_day', 29])]
+    #[TestWith(['payment_day', 0])]
+    #[TestWith(['deposit_amount', -1])]
+    public function test_a_draft_term_keeps_the_bounds_of_the_creation(string $term, int|string $value): void
+    {
+        $lease = $this->lease(['start_date' => '2026-01-01', 'end_date' => '2026-12-31']);
+        Sanctum::actingAs($lease->landlord);
+
+        $this->patchJson("/api/leases/{$lease->id}", [$term => $value])
+            ->assertStatus(422)->assertJsonValidationErrors($term);
     }
 
     // ── VERIF-596 passe 2 (N1) — les termes exécutés hors colonne sont figés avec le contrat ───────

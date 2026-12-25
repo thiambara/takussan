@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { FormAmountInput } from '@/components/forms/FormAmountInput';
+import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import { FormInput } from '@/components/forms/FormInput';
 import { Button } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
@@ -21,6 +22,9 @@ export function termesDuBail(lease: LeaseWithRelations): TermesDuBail {
     notice_period_days: lease.notice_period_days ?? null,
     early_termination_penalty_months: lease.early_termination_penalty_months ?? null,
     rent_review_max_pct: lease.rent_review_cap_pct ?? null,
+    deposit_amount: lease.deposit_amount ?? null,
+    payment_day: lease.payment_day ?? null,
+    end_date: lease.end_date ?? null,
   };
 }
 
@@ -36,7 +40,7 @@ interface FeuilleDesTermesProps {
 
 /**
  * TCK-3578 (P304.03) — « Modifier les termes » d'un bail en brouillon : les termes imprimés au contrat que
- * `PATCH /api/leases/{id}` admet. Ni la caution, ni le jour de paiement, ni la date de fin (décision 184, en attente).
+ * `PATCH /api/leases/{id}` admet, caution, jour de paiement et date de fin compris (TCK-3624, décision 184). Une vente n'a que ces trois-là.
  *
  * ⚠ Montée à l'ouverture : les valeurs de départ sont celles lues à cet instant.
  */
@@ -47,7 +51,7 @@ export function FeuilleDesTermes({ lease, onFermer }: FeuilleDesTermesProps) {
   const idFormulaire = useId();
   const modifier = useModifierLesTermes(lease.id);
   const [depart] = useState(() => termesDuBail(lease));
-  const [schema] = useState(() => schemaDesTermes(depart));
+  const [schema] = useState(() => schemaDesTermes(depart, lease.start_date));
 
   const { form, handleSubmit, isSubmitting, globalError } = useApiForm<TermesDuBail, boolean>({
     schema,
@@ -64,6 +68,7 @@ export function FeuilleDesTermes({ lease, onFermer }: FeuilleDesTermesProps) {
     },
   });
 
+  const estUneVente = lease.type === 'sale';
   const devise = lease.currency;
   const symbole = ['XOF', 'XAF'].includes(devise.toUpperCase()) ? 'F' : devise;
   const unite = (texte: string) => (
@@ -92,27 +97,43 @@ export function FeuilleDesTermes({ lease, onFermer }: FeuilleDesTermesProps) {
       }
     >
       <form id={idFormulaire} noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4" data-testid="feuille-des-termes">
-        <p className="text-ui text-muted-foreground">{t('aide')}</p>
-        <FormAmountInput<TermesDuBail>
-          control={form.control}
-          name="monthly_charges"
-          label={tForm('charges')}
-          currency={devise}
-          unite={tForm('unites.parMois', { symbole })}
-        />
+        {estUneVente ? null : <p className="text-ui text-muted-foreground">{t('aide')}</p>}
         <div className="grid grid-cols-2 items-end gap-4">
-          <FormInput<TermesDuBail> control={form.control} name="late_fee_percent" profil="decimal" label={t('penalite')} trailing={unite('%')} />
-          <FormInput<TermesDuBail> control={form.control} name="late_fee_grace_days" profil="entier" label={t('delai')} trailing={unite(tForm('unites.jours'))} />
-          <FormInput<TermesDuBail> control={form.control} name="notice_period_days" profil="entier" label={tForm('preavis.titre')} trailing={unite(tForm('unites.jours'))} />
-          <FormInput<TermesDuBail>
+          <FormAmountInput<TermesDuBail>
             control={form.control}
-            name="early_termination_penalty_months"
-            profil="entier"
-            label={tForm('indemnite.titre')}
-            trailing={unite(tForm('unites.mois'))}
+            name="deposit_amount"
+            label={tForm('deposit')}
+            currency={devise}
+            unite={symbole}
+            containerClassName="col-span-2"
           />
-          <FormInput<TermesDuBail> control={form.control} name="rent_review_max_pct" profil="decimal" label={t('plafond')} trailing={unite('%')} />
+          <FormInput<TermesDuBail> control={form.control} name="payment_day" profil="entier" label={tForm('paymentDay')} />
+          <FormDatePicker<TermesDuBail> control={form.control} name="end_date" label={tForm('fin')} min={lease.start_date} formatAffiche="d MMM yyyy" />
         </div>
+        {estUneVente ? null : (
+          <>
+            <FormAmountInput<TermesDuBail>
+              control={form.control}
+              name="monthly_charges"
+              label={tForm('charges')}
+              currency={devise}
+              unite={tForm('unites.parMois', { symbole })}
+            />
+            <div className="grid grid-cols-2 items-end gap-4">
+              <FormInput<TermesDuBail> control={form.control} name="late_fee_percent" profil="decimal" label={t('penalite')} trailing={unite('%')} />
+              <FormInput<TermesDuBail> control={form.control} name="late_fee_grace_days" profil="entier" label={t('delai')} trailing={unite(tForm('unites.jours'))} />
+              <FormInput<TermesDuBail> control={form.control} name="notice_period_days" profil="entier" label={tForm('preavis.titre')} trailing={unite(tForm('unites.jours'))} />
+              <FormInput<TermesDuBail>
+                control={form.control}
+                name="early_termination_penalty_months"
+                profil="entier"
+                label={tForm('indemnite.titre')}
+                trailing={unite(tForm('unites.mois'))}
+              />
+              <FormInput<TermesDuBail> control={form.control} name="rent_review_max_pct" profil="decimal" label={t('plafond')} trailing={unite('%')} />
+            </div>
+          </>
+        )}
         {globalError ? (
           <p role="alert" className="text-sm text-destructive">
             {globalError}
