@@ -7876,7 +7876,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### `POST /api/leases/{l}/terminate` résilie un bail sans la capacité de résilier, sans préavis et sans prévenir personne
 - Réf : P310.07
-- Statut : validé — la route `POST /api/leases/{l}/terminate` et `LeaseService::terminate` sont retirés, sans appelant ; la résiliation anticipée formelle reste la seule voie ; tests : la route n'existe plus, le départ anticipé est inchangé ; spec : ADR-0042, amendée par la session
+- Statut : fait · TCK-3698
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/Api/TerminateLeaseRequest.php:31-34`, `takussan-api/app/Policies/LeasePolicy.php:99-114,226-245`, `takussan-api/app/Services/Model/LeaseService.php:795-855`, `takussan-api/app/Services/Lease/EarlyTerminationService.php`, `takussan-api/routes/api/leases.php:39,52-59`
 - Constat :
@@ -7889,6 +7889,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : la retirer, comme le demandait P13.08 ; ou, si la résiliation immédiate doit exister, exiger `leases.terminate`, un motif, un avis aux deux parties et une ligne de journal. Test : le même agent refusé par les deux portes.
 - Mesure (2026-12-25, 041a15e5d, mesureur) : relu `TerminateLeaseRequest` (`update` du bail), `LeasePolicy::update` et `requestEarlyTermination` (`leases.terminate` pour le personnel), `LeaseService::terminate` (indemnité, échéances annulées, aucun avis) ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis et disques simulés, charge 6 à 10 sur 8 cœurs), bail actif à 100 000, préavis de 60 jours, agent sans `leases.terminate` → `early-termination` 403, bail `active` ; `terminate` 200, bail `terminated`, pénalité de 200 000 ; par l'administrateur, `early-termination` 201, deux avis, `lease_early_termination_requested` au journal ; `terminate` 200, aucun avis, journal `updated` et `created` seuls. Aucun appelant sous `takussan-web/src`. Le constat tient en entier. Classement : V1 et V2, le geste écrit une indemnité et son autorisation change ; l'ADR-0042 cite la résiliation immédiate parmi les voies de résiliation, et le retrait de `terminate` est le reste laissé par P13.08. Recommandation : retirer la route et son service, puisque rien ne l'appelle, et corriger l'ADR-0042 ; à défaut, juger `requestEarlyTermination` sans la branche du locataire, exiger un motif et prévenir les deux parties.
 - Mesure (2026-12-25, 432879f25, humain) : décision 201 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : une résiliation qui pose une indemnité ; retirer la route, ou la mettre à la règle du départ anticipé ».
+- Mesure (2026-12-25, 72f6ff1d5, implementeur) : `RoutesEnDoubleRetireesTest` rouge tant que la route est servie (`leases.terminate`) ; route, méthode, requête, service et codes retirés → vert, les trois routes de `early-termination` restent ; les règles jugées par l'ancienne porte (indemnité figée, ligne verrouillée, loyers et caution annulés, second facteur) passent par la voie formelle : 19 classes ciblées vertes, 307 tests
 
 ### Refuser un avis par `POST /api/reviews/{r}/reject` ne demande aucun motif et ne dit pas qui a refusé
 - Réf : P310.08
