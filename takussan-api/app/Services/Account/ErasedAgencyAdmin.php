@@ -74,7 +74,8 @@ class ErasedAgencyAdmin
 
     /**
      * À l'exécution, AVANT la fin des profils du compte. Une succession encore due à cette date
-     * (un autre admin retiré pendant le délai de grâce) ne bloque plus rien : elle est journalisée.
+     * (l'autre admin parti pendant le délai de grâce) ne retarde pas l'effacement : l'agence, sans plus
+     * aucun administrateur, passe `inactive` (P313.04, TCK-3659 ; ADR-0048, même amendement, point 4).
      */
     public function settle(User $user): void
     {
@@ -87,10 +88,10 @@ class ErasedAgencyAdmin
             }
             $previous = ['status' => $agency->status?->value, 'primary_admin_id' => $agency->primary_admin_id];
 
-            if ($step['outcome'] === self::DEACTIVATE) {
-                $this->deactivate($agency);
-            } elseif ($step['outcome'] === self::TRANSFER) {
+            if ($step['outcome'] === self::TRANSFER) {
                 $agency->forceFill(['primary_admin_id' => $step['successor']])->save();
+            } else {
+                $this->deactivate($agency);
             }
 
             activity('Agency')

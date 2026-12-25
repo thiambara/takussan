@@ -3,6 +3,7 @@
 namespace Tests\Feature\Account;
 
 use App\Models\AccountDeletionRequest;
+use App\Models\Activity;
 use App\Models\Agency;
 use App\Models\Enums\AgencyKind;
 use App\Models\Enums\AgencyStatus;
@@ -14,7 +15,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
-use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 use Tests\Support\FabriqueDemandesEtVisites;
@@ -49,6 +49,11 @@ class EffacementAdminDAgenceTest extends ApiTestCase
     private function effacer(User $user): void
     {
         app(AccountDeletionService::class)->requestDeletion($user);
+        $this->executer($user);
+    }
+
+    private function executer(User $user): void
+    {
         $request = AccountDeletionRequest::query()->where('user_id', $user->id)->sole();
         $request->forceFill(['scheduled_for' => now()->subMinute()])->save();
         app(AccountDeletionService::class)->executeDeletion($request->fresh());
@@ -142,8 +147,7 @@ class EffacementAdminDAgenceTest extends ApiTestCase
 
         $this->assertSame(AgencyStatus::Suspended, $agence->fresh()->status);
         if ($bailleur !== null) {
-            Sanctum::actingAs($bailleur);
-            $this->postJson('/api/properties', [])->assertStatus(423)->assertJsonPath('code', 'agency.suspended');
+            $this->actingAsApi($bailleur)->postJson('/api/properties', [])->assertStatus(423)->assertJsonPath('code', 'agency.suspended');
         }
     }
 
@@ -162,6 +166,58 @@ class EffacementAdminDAgenceTest extends ApiTestCase
         app(ErasedAgencyAdmin::class)->settle($admin);
 
         $this->assertTrue($suspendue);
+        $this->assertSame(AgencyStatus::Suspended, $agence->fresh()->status);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function departsPendantLaGrace(): iterable
+    {
+        yield 'l’autre administrateur perd son profil' => ['profil'];
+        yield 'celui qui part retire l’autre' => ['retrait'];
+        yield 'les deux effacent leur compte' => ['effacement'];
+    }
+
+    /** P313.04 (TCK-3659, ADR-0048, amendement du 2026-10-24, point 4) — du personnel, plus aucun administrateur. */
+    #[DataProvider('departsPendantLaGrace')]
+    public function test_l_autre_admin_parti_pendant_la_grace_ferme_l_agence(string $depart): void
+    {
+        $agence = $this->agenceDe($admin);
+        $autre = $this->personnel($agence, 'agency_admin');
+        $this->personnel($agence);
+        $suppressions = app(AccountDeletionService::class);
+        $suppressions->requestDeletion($admin);
+
+        if ($depart === 'profil') {
+            $autre->agencyAdminProfiles()->delete();
+        } elseif ($depart === 'retrait') {
+            // Le retrait d'un membre est protégé par le second facteur (`ProtectedActions`).
+            $admin->forceFill(['two_factor_enabled' => true, 'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET])->save();
+            $this->actingAsApi($admin->fresh())->deleteJson("/api/agencies/{$agence->id}/members/{$autre->id}")->assertOk();
+        } else {
+            $suppressions->requestDeletion($autre);
+            $this->executer($autre);
+        }
+        $this->assertSame(AgencyStatus::Active, $agence->fresh()->status);
+        $this->executer($admin);
+
+        $this->assertSoftDeleted('users', ['id' => $admin->id]);
+        $this->assertSame(AgencyStatus::Inactive, $agence->fresh()->status);
+        $this->assertSame('succession', Activity::query()->where('event', 'agency.admin_erased')
+            ->where('subject_id', $agence->id)->latest('id')->firstOrFail()->properties['outcome']);
+    }
+
+    /** P313.04 (TCK-3659) — le point 4 suit le point 1 : une agence suspendue le reste. */
+    public function test_l_autre_admin_parti_pendant_la_grace_laisse_suspendue_une_agence_suspendue(): void
+    {
+        $agence = $this->agenceDe($admin);
+        $autre = $this->personnel($agence, 'agency_admin');
+        $this->personnel($agence);
+        app(AccountDeletionService::class)->requestDeletion($admin);
+        $autre->agencyAdminProfiles()->delete();
+        $agence->forceFill(['status' => AgencyStatus::Suspended])->save();
+
+        $this->executer($admin);
+
         $this->assertSame(AgencyStatus::Suspended, $agence->fresh()->status);
     }
 }
