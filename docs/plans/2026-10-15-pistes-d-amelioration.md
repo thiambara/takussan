@@ -408,7 +408,7 @@ voie d'écriture (angle 13, puis 47).
 | 329 | Refus à code de l'API ramenés à une phrase générique sur les pages sans session (`takussan-web/src/components/share`, `radar-claim`, `lien-d-action`, `publication`, `contact`, alertes de recherche, `takussan-web/src/app/invitations`), hors du paiement par lien de P302.05 : consigne fausse (« réessayez » quand rien ne changera ou qu'il faut attendre), délai, plafond ou issue connus de l'API et tus — né de P302.05 | fait |
 | 330 | Écritures d'API qui remplacent une liste ou un objet entier sans juger la version que l'auteur a lue (capacités d'un rôle, équipements d'un bien, chaîne de modèles IA, portée d'une fonction, membres d'une liste, sous `takussan-api/app/Http/Controllers/Api` et `takussan-api/app/Services`), hors des transitions de statut de l'angle 211, des colonnes JSON montrées en partie de l'angle 214 et des formulaires de P303.01 à P303.08 : ajout ou retrait d'un collègue défait par un second enregistrement, sans refus ni avis, alors que la publication d'un texte de lieu refuse déjà en 409 `place_text.changed` — né de P303.02 et P303.07 | fait |
 | 331 | Gestes offerts à côté d'un formulaire modifié et non enregistré, sur la même page (publier, dépublier, archiver, dupliquer, changer de statut, joindre une pièce, changer d'onglet ou de section, sous `takussan-web/src/components`), hors des textes de lieu de P303.05, du mandat de P303.06 et des navigations de l'angle 316 : saisie perdue par le démontage du formulaire, annonce mise en ligne avec le texte d'avant alors que la correction est à l'écran — né de P303.05 et P303.06 | fait |
-| 332 | Deux écrans qui créent le même objet par la même route, dont l'un envoie un corps plus court (panneau, feuille ou geste rapide face au formulaire complet : client, visite, intervention, facture, reversement, demande de réservation, sous `takussan-web/src/components` et `takussan-web/src/lib/queries`), hors du bail repris de P304.01 et des gestes à deux routes de l'angle 310 : champ que le formulaire préremplit et que le raccourci tait, objet né incomplet sans que l'écran le dise, test du raccourci doublé par une réponse réduite — né de P304.01 | à faire |
+| 332 | Deux écrans qui créent le même objet par la même route, dont l'un envoie un corps plus court (panneau, feuille ou geste rapide face au formulaire complet : client, visite, intervention, facture, reversement, demande de réservation, sous `takussan-web/src/components` et `takussan-web/src/lib/queries`), hors du bail repris de P304.01 et des gestes à deux routes de l'angle 310 : champ que le formulaire préremplit et que le raccourci tait, objet né incomplet sans que l'écran le dise, test du raccourci doublé par une réponse réduite — né de P304.01 | fait |
 | 333 | Valeur de repli affichée ou imprimée (`?? '—'`, `?? 0`, ligne omise, sous `takussan-api/resources/views/pdf`, `takussan-api/app/Http/Resources` et les fiches de `takussan-web/src/components`) face à celle que le service exécute pour la même colonne vide, hors du bail de P304.06 et des PDF figés de l'angle 140 : document ou écran qui dit « aucun » quand une règle par défaut s'applique, ou l'inverse — né de P304.06 | à faire |
 | 334 | Écritures d'API qui reposent un état `active` ou ouvert sans lire celui qu'elles remplacent (`forceFill(['status' => …Active…])`, `materializeOrRestore`, `restore()`, réouvertures, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`, atteintes par une route que l'intéressé peut rejouer), hors des fins d'assistant de P305.01, de l'acceptation d'invitation de P208.02 et des courses de l'angle 211 : suspension, pause, retrait ou refus posé par un tiers défait sans son accord ni trace — né de P305.01 | à faire |
 | 335 | Écrans communs de `/app` ouverts par un prestataire, dont le profil n'a pas d'agence (`agency_id` et `agency` nuls dans `GET /api/me/profiles`) : sommaire du profil, sélecteur d'espace, réglages, notifications, messagerie, abonnement (`takussan-web/src/components/profile`, `takussan-web/src/components/layout`, `takussan-web/src/lib/profil`, `takussan-web/src/lib/access`), hors du statut tu de P305.02 et des écrans d'intervention : espace dit absent, agence jamais nommée, réglage ou lecture qui suppose une agence — né de P305.02 | à faire |
@@ -446,6 +446,8 @@ voie d'écriture (angle 13, puis 47).
 | 367 | Gestes d'accord qui ne disent pas quelle version la personne a lue (signer un état des lieux remis en brouillon puis renvoyé, approuver un devis ou une facture de prestataire renvoyés après un refus, `InventorySignatureService::sign`, `MaintenanceQuoteWorkflow::approveQuote`, `ServiceProviderBillController`, et les écrans qui les portent), alors que la clôture de la plateforme et le net d'un reversement refusent en 409, hors des listes remplacées de l'angle 330 et des courses de l'angle 211 : montant ou contenu accepté sans avoir été vu, preuve de signature sur un texte que le signataire n'a pas eu à l'écran — né de P330.08 | à faire |
 | 368 | État local d'un écran qui sert plusieurs objets sans être remonté de l'un à l'autre (composant rendu sans `key` quand l'identifiant change, un seul `useState` partagé par toutes les lignes d'une liste, erreur, choix ou case gardés, sous `takussan-web/src/components`), hors du composeur de P331.01, du motif de P331.02 et des dialogues de l'angle 356 : saisie, refus ou choix faits pour un objet et appliqués à un autre — né de P331.01 et P331.02 | à faire |
 | 369 | Pages à plusieurs enregistrements indépendants (blocs qui ont chacun leur bouton « Enregistrer », sous `takussan-web/src/components`), quand l'un réussit et quitte la page, la recharge ou annonce un succès pour tout, hors des contacts sur place de P331.04 et des gestes en plusieurs requêtes de l'angle 350 : bloc voisin perdu ou cru enregistré — né de P331.04 | à faire |
+| 370 | Objets qui naissent sans responsable (agent, référent ou assigné vide : visite, demande de contact, intervention, client, conversation, créés par `takussan-api/app/Http/Controllers/Api` et `takussan-api/app/Services`), face aux lecteurs qui ne regardent que « les miens » (`whereNotNull`, `where('agent_id', …)`, `filter[…]=me`, travaux de rappel de `takussan-api/app/Jobs`), hors des tâches de P332.01 : objet que personne ne voit en attente, rappel jamais envoyé, portefeuille transmis incomplet — né de P332.01 | à faire |
+| 371 | Champs que l'API accepte à la création et remplit d'un défaut quand ils manquent, sans qu'aucun écran les envoie (règles de `takussan-api/app/Http/Requests` et constantes `DEFAULT_*` de `takussan-api/app/Services`, face aux corps composés par `takussan-web/src`), hors de la candidature de P332.05, des replis affichés de l'angle 333 et des valeurs envoyées d'office de l'angle 347 : règle décidée que personne ne peut choisir, défaut montré comme une réponse, colonne toujours vide — né de P332.05 | à faire |
 
 
 ---
@@ -10832,3 +10834,132 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : garder la précision par dossier ; étendre l'avertissement de l'état des lieux au texte non enregistré ; replier la ligne sans la démonter.
 - Mesure (2026-12-25, b7e4acc40, mesureur) : relu les quatre fichiers, TCK-3052, TCK-2647 et TCK-755 ; trois tests vitest temporaires (retirés ; vrais composants, réseau doublé ; charge 12 à 16 sur 8 cœurs, tous verts) → les trois points tiennent. Modération : « Autre motif » et une précision tapés, « Suivant » puis « Précédent » : motif gardé, précision vide, aucun dialogue ; le code dit que la précision « ne voyage pas » vers un autre dossier, rien ne dit ce qu'elle devient au retour. État des lieux, au téléphone et au bureau : « Fissure au plafond » tapé sur un élément abîmé, `beforeunload` n'est pas retenu, aucun `PATCH` n'est parti, et l'écran remonté n'a plus le texte ; au bureau, passer à une autre pièce par la liste n'enregistre rien non plus, mais la saisie est là au retour. TCK-2647 n'a écrit l'avertissement que pour les photos. Collecte : fréquence 360 changée en 720 et une adresse ajoutée, ligne repliée puis dépliée : 360 et adresses vides, aucun dialogue, aucune écriture, `beforeunload` non retenu. Classement : V7, garder une précision par dossier ou des réglages repliés mais modifiés change ce que l'écran montre, et aucune règle ne le dit (P331.09) ; seul l'avertissement de l'état des lieux suit un usage écrit (TCK-755), et une entrée n'a qu'un statut. Recommandation : garder la précision par dossier, en mémoire de la page, sans la porter à un autre dossier ; retenir la fermeture de l'état des lieux dès que les pièces diffèrent du dernier enregistrement, comparaison que l'écran fait déjà pour les photos ; replier la ligne d'un site sans la démonter, avec un repère « modifié » sur la ligne repliée.
 - Mesure (2026-12-25, a8371815a, delegue) : relu `DossierDeModeration.tsx`, `FileDeModeration.tsx`, `LotDeModeration.tsx`, `charge()` et `motifComplet()`, `ParcoursDeTerrain.tsx`, `useAvertissementDepart.ts`, `LigneDuSite.tsx`, TCK-3052, TCK-2647, TCK-755 et TCK-3067 ; cherché `porteur (` sur une saisie perdue, archive comprise ; aucun test lancé → les trois points tiennent à la lecture, aucune décision contraire trouvée. Trois points que la `Mesure` ne dit pas : le dossier de modération est monté avec sa clé, donc la précision doit vivre dans la file, et une précision non vide s'affiche déjà quel que soit le motif, donc rien ne partirait sans être vu au bureau ; la comparaison de l'état des lieux se fait sur une référence, que seul un enregistrement réussi met à jour ; les réglages d'un site portent une clé faite des valeurs enregistrées, donc les garder montés ne montre pas de valeur périmée. Délégation : V7, chaque écran garde une saisie qu'il jetait, sans texte ni geste neuf ; l'avertissement de fermeture sur une saisie modifiée est la décision du porteur de TCK-755, la précision qui ne va pas à un autre dossier est la règle déjà écrite dans le code, et garder la section montée suit la décision de P331.03 (déléguée, elle aussi) ; rien ici n'attend l'ADR de P331.09, et cela se défait en un commit.
+
+## Angle 332 — Deux écrans qui créent le même objet, dont l'un envoie un corps plus court
+
+*Exploré le 2026-12-25 sur `pre-dev` d2bbf8684, par l'explorateur. Tout a été relu et mesuré par l'explorateur, sans sous-agent. Mesures : tests temporaires retirés depuis (PHPUnit sur la base de test, Vitest avec réponses simulées), charge entre 4,6 et 12 sur 8 cœurs. Limites : rien n'a été joué dans un navigateur, et aucune donnée réelle n'a été comptée ; les alertes de recherche n'ont pas pu être mesurées, l'index de test Meilisearch n'existant pas. Les dialogues uniques ouverts depuis plusieurs endroits (facture, reversement, encaissement, indisponibilité) ne sont pas des doublons et sont écartés.*
+
+### Une tâche qu'un agent se donne naît sans assigné : ni rappel, ni « Aujourd'hui », ni tableau de bord, ni vue d'équipe
+- Réf : P332.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/taches/NouvelleTache.tsx:100,111`, `takussan-web/src/lib/queries/taches.ts:151-178`, `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:283-290`, `takussan-web/src/components/visits/compte-rendu/SuiteDeLaVisite.tsx:310-314,349-356`, `takussan-web/src/components/crm/CustomerTasksPanel.tsx:57-80`, `takussan-web/src/components/customer-dashboard/fiche/FilDuClient.tsx:321-357`, `takussan-api/app/Http/Controllers/Api/TaskController.php:82-116`, `takussan-api/app/Jobs/SendTaskDueReminders.php:74,95`, `takussan-web/src/lib/queries/journee.ts:60-73`
+- Constat :
+  - « Nouvelle tâche » affiche « Assignée à : Moi », puis envoie `null` quand l'assigné est la personne elle-même ; le module de requêtes retire alors la clé (lu). Les gestes plus courts (relance après une visite, fiche client, fil du client) n'envoient jamais d'assigné (lu).
+  - L'API ne remplit que `created_by_id` et laisse `assigned_to_id` vide (lu). TCK-083 (l. 87) écrit pourtant « `assigned_to_id = creator par défaut` ».
+  - mesuré, une tâche échue aujourd'hui, créée par `POST /api/tasks` avec le corps de l'écran, face à un témoin qui porte `assigned_to_id` = moi : `filter[assigned_to]=me&filter[due]=overdue,today`, la lecture d'« Aujourd'hui » → 0 contre 1 ; `tasks.open` et `tasks.today` du tableau de bord → 0 et 0 contre 1 et 1 ; vue d'équipe de l'admin (`filter[team]=1`) → 0 contre 1.
+  - mesuré, échéance à 24 h, `SendTaskDueReminders` → 0 rappel contre 1. Échéance passée, `team-performance` → 0 tâche en retard au total contre 1.
+  - `GET /api/tasks` nu la rend dans les deux cas (mesuré : 1 et 1) : la personne la voit dans « Tâches », d'où un défaut discret.
+  - Le commentaire de `SuiteDeLaVisite.tsx:310-314` dit que cette tâche est « la seule mécanique qui fait paraître une relance dans « Aujourd'hui » ». Elle n'y paraît pas comme tâche. Une fois en retard, elle compte encore le client parmi ceux à relancer, par `CustomerFollowUpQuery`, qui ne lit pas l'assigné (lu, non mesuré).
+  - Autres lecteurs de l'assigné : l'agenda « les miens » (`CalendarEventCollector.php:383-385`) et la reprise du portefeuille d'un agent qui part (`AgentPortfolio.php:88-91`) : ses tâches ne seraient pas transmises (lu, à vérifier).
+  - `filter[assigned_to]=me` vient de P167.04 (TCK-1733), qui a corrigé la lecture sans regarder la création.
+  - Établi comment : test PHPUnit temporaire, mêmes étapes avec et sans `assigned_to_id` ; lecture des cinq écrans.
+- Piste : que `TaskController::store` assigne le créateur quand le corps ne nomme personne et que le créateur est du personnel de l'agence ; à décider : les tâches déjà nées sans assigné (reprise par migration, ou non). Garde : un test d'API qui crée la tâche avec le corps réel de l'écran et la cherche dans « Aujourd'hui », le tableau de bord et les rappels.
+
+### « Nouvelle intervention » est impossible sur un bien sans bail en cours, et l'écran dit à l'agence de contacter son agence
+- Réf : P332.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/maintenance/MaintenanceNewLauncher.tsx:14-30,37-75,92-100`, `takussan-api/app/Policies/MaintenanceRequestPolicy.php:91-105`
+- Constat :
+  - Le lanceur ne propose que les biens des baux en cours (`useAllOngoingLeases`, lu), alors que le bouton est offert au personnel et au bailleur dès qu'ils ont un bien (lu).
+  - mesuré, `POST /api/maintenance-requests` sur un bien vacant : 201 pour l'agent, 201 pour le bailleur. L'API ne pose pas cette limite.
+  - mesuré, `?property=44` sans aucun bail : « Vous n'avez aucun bail actif », « Pour signaler un problème, contactez votre agence. », sans formulaire, y compris pour l'agence elle-même.
+  - mesuré, `?property=44` quand d'autres biens sont loués : sélecteur vide, pas de formulaire, aucune explication.
+  - `?lease=` est documenté dans les props et n'est jamais lu (lu).
+  - P171.01 (TCK-1745) n'a traité que la troncature de la liste des baux ; P284.03, la perte de saisie. Aucune des deux ne traite le bien sans bail.
+  - Établi comment : test PHPUnit et test Vitest temporaires.
+- Piste : pour le personnel et le bailleur, choisir parmi les biens (recherche côté serveur) et non parmi les baux ; garder la liste des baux au locataire, et un état vide propre à chacun. Garde : un test du lanceur avec `?property=` d'un bien vacant.
+
+### Un garant ajouté sans revenu est enregistré avec un revenu de 0, que la fiche présente ensuite comme un revenu connu
+- Réf : P332.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/leases/fiche/FeuilleDesGarants.tsx:53,193,282,325,390`, `takussan-web/src/components/bookings/detail/garants.tsx:121-150`
+- Constat :
+  - La feuille d'ajout du bail monte `monthly_income: 0`, celle de la modification `''` (lu).
+  - mesuré, ajout avec le seul nom : le corps porte `monthly_income: 0`.
+  - mesuré côté API : 0 est stocké et rend `monthly_income_masked: "••••"` ; la clé absente rend `null`. La modification affiche alors l'aide « revenu gardé » pour une valeur que personne n'a donnée (lu, l. 325).
+  - La feuille des garants d'une réservation crée le même garant sans demander ni revenu, ni pièce, ni adresse, et prend le téléphone dans un champ simple, pas dans `PhoneInput` (lu).
+  - Établi comment : test Vitest sur la feuille, test PHPUnit sur la route.
+- Piste : monter l'ajout à vide, comme la modification ; décider des zéros déjà stockés. Garde : un test qui ajoute un garant sans revenu et vérifie que la clé ne part pas.
+
+### Le locataire créé depuis le bail peut n'avoir ni téléphone ni e-mail, ce que le formulaire client refuse, et l'écran ne le dit pas
+- Réf : P332.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/leases/creation/CreationRapideDuLocataire.tsx:59-75`, `takussan-web/src/lib/schemas/customer.ts:110-117`, `takussan-api/app/Services/Crm/CustomerInvitationService.php:44`
+- Constat :
+  - La création rapide n'exige que prénom et nom (lu) ; le formulaire complet exige un e-mail ou un téléphone (lu).
+  - mesuré : avec les seuls noms, l'action part avec `phone: null` ; les mêmes valeurs sont refusées par `customerFormSchema` (`customer.emailOrPhone`).
+  - mesuré, API : `POST /api/customers` → 201 ; puis `POST /api/customers/{id}/invite` → 422 `customer.invite_no_contact` ; une visite planifiée pour cette fiche → 201 avec `channels: []` et `sms: null`.
+  - Le locataire d'un bail ne reçoit donc ni invitation ni avis, et rien à l'écran ne l'annonce. Le formulaire complet refusera ensuite d'enregistrer sa fiche sans contact (lu).
+  - TCK-2643 (l. 67) dit « création rapide (nom et téléphone) » ; son test (`CreateLeaseForm.creation.tck-2643.test.tsx:467-478`) fixe pourtant `phone: null` comme un cas normal.
+  - Établi comment : test Vitest et test PHPUnit temporaires.
+- Piste : au choix du porteur, exiger un téléphone ou un e-mail comme le formulaire complet, ou accepter et le dire (« sans téléphone, il ne pourra pas être invité »). Garde : un test qui soumet les mêmes valeurs aux deux formulaires.
+
+### Une candidature saisie par l'agence porte « 12 mois, renouvelable » sans que personne l'ait demandé, et le bail en tire sa date de fin
+- Réf : P332.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/lib/reservations/saisie-de-demande.ts:61-85`, `takussan-web/src/components/bookings/SaisirUneDemande.tsx:181`, `takussan-api/app/Services/Booking/BookingConditions.php:32,41,81-90`, `takussan-web/src/components/bookings/BookingDetail.tsx:432-433`, `takussan-web/src/lib/reservations/candidature.ts:140`, `takussan-api/app/Services/Model/LeaseService.php:289-294`
+- Constat :
+  - L'API accepte `term_months`, `renewable` et `declared_monthly_income` (lu) ; aucun écran n'envoie aucun des trois (mesuré : `grep` sous `takussan-web/src`, seules des lectures).
+  - mesuré, candidature créée sans eux : `term_months` 12, `renewable` vrai, revenu déclaré masqué `null`.
+  - La fiche affiche la durée et le caractère renouvelable comme une condition de la demande (lu), et le bail repris calcule sa fin dessus (lu, des deux côtés).
+  - ADR-0110 § 1 a décidé le défaut de 12 mois ; il parle de « durée proposée ». Le défaut n'est pas en cause : c'est le champ manquant, et la valeur montrée sans dire qu'elle est un défaut.
+  - Le revenu déclaré du § 4 n'est donc jamais rempli.
+  - Établi comment : test PHPUnit temporaire et `grep`.
+- Piste : demander la durée (12 préremplis), le renouvellement et le revenu dans la saisie de l'agence, ou marquer la durée « par défaut » sur la fiche. Garde : un test qui compare les clés de `APPLICATION_INPUT` à celles que l'écran envoie.
+
+### Une visite proposée depuis un fil de messages ne dit pas qu'aucun avis n'est parti, alors que l'écran de planification le dit
+- Réf : P332.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/messages/poser/PoserDansLeFil.tsx:153,171-215`, `takussan-web/src/components/visits/PlanifierUneVisite.tsx:690-692`, `takussan-web/src/lib/queries/visits.ts:323-330`
+- Constat :
+  - Les deux écrans appellent la même route. Le formulaire complet lit `notification` et prévient quand ni SMS ni e-mail n'est parti (lu).
+  - mesuré, réponse avec `channels: []` et `sms: null` : la feuille du fil se ferme sans un mot, alors que son texte annonce une visite « confirmée au client ». La carte posée dans le fil reste visible du client s'il a un compte (lu).
+  - Le corps ne porte ni type de visite ni note (mesuré : `property_id`, `customer_id`, `scheduled_at`), et la feuille ne les propose pas.
+  - Après la création, elle ne relit que `['visits','list']` (mesuré) ; `usePlanVisit` relit aussi l'agenda et la fiche du client (lu).
+  - à vérifier : dans le cas « hors agence » (l. 206), l'écran dit que la visite n'est pas proposée, mais la visite vient d'être créée et rien ne l'annule (lu).
+  - Établi comment : test Vitest temporaire, réseau simulé.
+- Piste : faire passer la feuille par `usePlanVisit`, et reprendre le message du formulaire complet. Garde : un test de la feuille avec une réponse sans canal.
+
+### L'heure d'une visite proposée depuis un fil est lue au fuseau du navigateur, et les créneaux libres n'y sont pas montrés
+- Réf : P332.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/messages/poser/PoserDansLeFil.tsx:14,177,201`, `takussan-web/src/lib/maintenance/mes-demandes.ts:100-101`, `takussan-web/src/components/visits/PlanifierUneVisite.tsx:231-232,275`
+- Constat :
+  - La feuille du fil convertit la saisie par `new Date(valeur)`, donc au fuseau du poste ; le formulaire complet la convertit par `instantADakar` (lu).
+  - Un agent ou un bailleur en déplacement à Paris qui tape 15:00 poserait une visite à 14:00 ou 13:00 à Dakar (déduit de la lecture, à vérifier sous un autre fuseau).
+  - Le formulaire complet montre les créneaux libres du bien (`useCreneauxDeVisite`) ; la feuille du fil n'offre qu'un champ libre (lu) : la personne n'apprend un conflit qu'au refus.
+  - `lireLesCreneaux` sert aussi aux créneaux d'une demande de maintenance (lu) : même lecture de l'heure.
+  - Établi comment : lu, non joué.
+- Piste : une seule conversion, `instantADakar`, et la liste des créneaux du bien choisi. Garde : un test de la feuille joué avec `TZ=Europe/Paris`.
+
+### Une alerte créée depuis le profil ne dit pas si l'on cherche à louer ou à acheter
+- Réf : P332.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/profile/SearchPreferencesForm.tsx:103-130,183-199`, `takussan-api/app/Support/SavedSearchCriteria.php:36-40,74`
+- Constat :
+  - Le formulaire du profil ne compose que `type`, `cities` et `price_max` (lu). La recherche enregistre aussi `contract_type`, que l'API connaît (lu).
+  - Une alerte neuve « appartement, Dakar, 500 000 au plus » n'exprime pas la location ; un budget d'achat laisse passer tous les loyers. Rien à l'écran ne le signale (lu).
+  - à vérifier : les biens réellement envoyés, non mesurés faute d'index de test.
+  - Les critères déjà posés sur une alerte existante sont conservés (lu, l. 112) : seule la création est en cause, hors de l'entrée d'archive sur ces mêmes critères (`angles-100-199.md`, l. 6506).
+  - Établi comment : lu.
+- Piste : ajouter « Louer / Acheter » au formulaire. Garde : un test qui crée une alerte neuve et exige `contract_type`.
+
+### Petites améliorations
+- Réf : P332.09
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/lib/queries/agent-crm.ts:337`, `takussan-web/src/lib/queries/conversations.ts:829-835`, `takussan-web/src/lib/queries/customer-gestures.ts:20-35`, `takussan-web/src/lib/queries/taches.ts:151-178`, `takussan-web/src/components/crm/CustomerTasksPanel.tsx:57`, `takussan-web/src/components/customer-dashboard/fiche/FilDuClient.tsx:321`
+- Constat :
+  - `createTask` d'`agent-crm.ts` n'a aucun appelant (`grep`).
+  - Consigner un contact depuis une conversation ne relit pas le fil du client, quand le même geste depuis la fiche le relit (lu).
+  - « Nouvelle tâche » ne relit pas les tâches de la fiche client ; la fiche et le fil ne relisent ni la liste des tâches ni l'agenda (lu). La donnée reste périmée jusqu'à la relecture suivante.
+  - Établi comment : lu et `grep`.
+- Piste : retirer la fonction morte ; une seule mutation « créer une tâche » qui porte toutes les relectures, et la même règle pour le contact consigné.
