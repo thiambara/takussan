@@ -7,6 +7,7 @@ use App\Models\Integration;
 use App\Services\Payments\Dto\CheckoutSession;
 use App\Services\Payments\Dto\PaymentEvent;
 use App\Services\Payments\Dto\PaymentStatus;
+use App\Services\Payments\PaymentDates;
 use App\Services\Webhooks\CorpsDeWebhook;
 use App\Support\Logging\ProviderResponseContext;
 use App\Support\Logging\SafeExceptionContext;
@@ -128,7 +129,10 @@ class WaveDriver implements PaymentDriverContract
             default => PaymentStatus::PENDING,
         };
 
-        return new PaymentStatus($status, $externalId, is_array($data) ? $data : []);
+        // `when_completed` date aussi une session EXPIRÉE (docs.wave.com/checkout) : lu sur un succès seulement.
+        $providerAt = $status === PaymentStatus::SUCCESS ? PaymentDates::providerInstant($data['when_completed'] ?? null) : null;
+
+        return new PaymentStatus($status, $externalId, is_array($data) ? $data : [], $providerAt);
     }
 
     public function handleWebhook(Request $request): PaymentEvent
@@ -168,7 +172,7 @@ class WaveDriver implements PaymentDriverContract
             'amount' => $session['amount'] ?? null,
             'currency' => $session['currency'] ?? null,
             'event' => $eventType,
-        ]);
+        ] + PaymentDates::reported($type === PaymentEvent::TYPE_PAID ? PaymentDates::providerInstant($session['when_completed'] ?? null) : null));
     }
 
     protected function verifySignature(string $rawBody, string $signature, string $secret): void

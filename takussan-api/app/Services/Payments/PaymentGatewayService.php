@@ -8,6 +8,7 @@ use App\Domain\Notifications\NotificationTarget;
 use App\Events\Payments\LeasePaymentRefunded;
 use App\Events\Payments\LeasePaymentSettledOnline;
 use App\Exceptions\ApiError;
+use App\Jobs\Accounting\RematchAfterManualSettlementJob;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\BookingPayment;
@@ -41,6 +42,8 @@ use App\Services\Payout\PayoutClawbacks;
 use App\Services\Webhooks\CorpsDeWebhookIllisible;
 use App\Services\Webhooks\WebhookJournal;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -547,10 +550,16 @@ class PaymentGatewayService
         // été lu avant, et un renouvellement a pu annuler l'échéance pendant la latence du
         // fournisseur. Jugé sur l'instance périmée, le règlement réécrivait `paid` sur une échéance
         // annulée au lieu de la marquer doublon. Même règle que `paymentsForEvent` et `markPaid`.
-        DB::transaction(function () use ($payment, $status, $transactionId): void {
+        DB::transaction(function () use ($payment, $status, $transactionId, $provider, $integration): void {
             $locked = $payment->newQuery()->whereKey($payment->getKey())->lockForUpdate()->first();
             if ($locked !== null) {
-                $this->applyStatusToPayment($locked, $status->status, [], $transactionId);
+                $this->applyStatusToPayment(
+                    $locked,
+                    $status->status,
+                    PaymentDates::reported($status->providerAt),
+                    $transactionId,
+                    firstReceivedAt: PaymentDates::firstReceivedAt($provider->value, PaymentEvent::TYPE_PAID, $transactionId, WebhookAuthority::of($integration)),
+                );
             }
         });
 
@@ -677,7 +686,7 @@ class PaymentGatewayService
             array_merge($driver->extractFees($attributes), [
                 'lemon_squeezy_event' => $eventName,
                 'custom_data' => $attributes['first_order_item']['custom_data'] ?? $payload['meta']['custom_data'] ?? [],
-            ]),
+            ], PaymentDates::reported(LemonSqueezyDriver::providerAt($type, $attributes))),
             authority: WebhookAuthority::platform($platform),
         );
 
@@ -721,6 +730,7 @@ class PaymentGatewayService
                 return 0;
             }
 
+            $firstReceivedAt = PaymentDates::firstReceivedAt($event->provider, $event->type, $event->transactionId, $event->authority);
             foreach ($candidates as $payment) {
                 if ($this->isAlreadyProcessed($payment, $event)) {
                     continue;
@@ -732,6 +742,7 @@ class PaymentGatewayService
                     $event->metadata,
                     $event->transactionId,
                     $this->customDataCheckouts[spl_object_id($payment)] ?? null,
+                    $firstReceivedAt,
                 );
                 $this->markAsProcessed($payment, $event);
             }
@@ -759,10 +770,19 @@ class PaymentGatewayService
      * @param  string|null  $customDataCheckout  TCK-606 — le checkout qui relie au payable une commande
      *                                           appariée par `custom_data` : son montant figé et sa
      *                                           devise font foi, sans saut
+     * @param  CarbonInterface|null  $firstReceivedAt  {@see PaymentDates::firstReceivedAt()}, maintenant à défaut
      */
-    protected function applyStatusToPayment(Model $payment, string $providerStatus, array $metadata = [], ?string $transactionId = null, ?string $customDataCheckout = null): void
+    protected function applyStatusToPayment(Model $payment, string $providerStatus, array $metadata = [], ?string $transactionId = null, ?string $customDataCheckout = null, ?CarbonInterface $firstReceivedAt = null): void
     {
         $existingMeta = is_array($payment->metadata ?? null) ? $payment->metadata : [];
+
+        // ADR-0039, amendement du 2026-12-25 — la date que porte ce paiement ou ce remboursement, jamais celle du traitement.
+        $providerAt = is_string($metadata['provider_at'] ?? null) ? $metadata['provider_at'] : null;
+        $at = PaymentDates::effective($providerAt, $this->checkoutOpenedAt($existingMeta, $customDataCheckout ?? $transactionId), $firstReceivedAt ?? now());
+        if (in_array($providerStatus, [PaymentDriverStatus::SUCCESS, PaymentDriverStatus::REFUNDED], true)) {
+            $type = $providerStatus === PaymentDriverStatus::SUCCESS ? PaymentEvent::TYPE_PAID : PaymentEvent::TYPE_REFUNDED;
+            $existingMeta = PaymentDates::trace($existingMeta, $type, $transactionId, $providerAt);
+        }
 
         $current = $this->currentPaymentStatus($payment);
         // P206.04 — la part de pénalité rendue compte au remboursement : le constaté le porte entier.
@@ -773,7 +793,7 @@ class PaymentGatewayService
         // passe ni par la matrice des statuts, ni par `settled_by`, ni par le remboursement du loyer
         // (le repli de `isSettledBy` sur `gateway_events` le prendrait pour le règlement du loyer).
         if ($payment instanceof LeasePayment && $this->isLateFeeAloneTransaction($existingMeta, $transactionId)) {
-            $this->applyLateFeeAloneStatus($payment, $providerStatus, $metadata, (string) $transactionId, $existingMeta);
+            $this->applyLateFeeAloneStatus($payment, $providerStatus, $metadata, (string) $transactionId, $existingMeta, $at);
 
             return;
         }
@@ -840,7 +860,7 @@ class PaymentGatewayService
                 // CHECKOUT ; un réglage d'agence changé depuis ne décide rien ici.
                 if ($payment instanceof LeasePayment && $initiation['late_fee_included'] === true) {
                     if ($payment->late_fee_paid_at === null) {
-                        $payment->late_fee_paid_at = now();
+                        $payment->late_fee_paid_at = $at;
                     } else {
                         // Passe 2 (observation retenue) — la pénalité de ce checkout a été réglée
                         // ENTRE-TEMPS à l'agence (session du fournisseur plus longue que la fenêtre de
@@ -875,7 +895,12 @@ class PaymentGatewayService
                 // ADR-0020 — la suite tourne sur le moteur de la production. La garde reste
                 // nécessaire, c'est sa JUSTIFICATION qui a changé.)
                 if ($this->hasColumn($payment, 'paid_at')) {
-                    $payment->paid_at ??= now();
+                    $payment->paid_at ??= $at;
+                }
+                // La quittance du lien et le résumé du lundi courent depuis l'enregistrement (TCK-1342, TCK-3623) : une date
+                // vraie mais ancienne fermerait le premier trop tôt et sortirait le loyer du second.
+                if ($payment instanceof LeasePayment) {
+                    $payment->marked_paid_at ??= now();
                 }
                 break;
             case PaymentDriverStatus::FAILED:
@@ -936,7 +961,7 @@ class PaymentGatewayService
                             'transaction_id' => $transactionId,
                             'amount' => $metadata['amount'] ?? null,
                             'currency' => $metadata['currency'] ?? null,
-                            'at' => now()->toIso8601String(),
+                            'at' => $at->toIso8601String(),
                         ]],
                     );
                     $existingMeta['gateway'] = $gateway;
@@ -956,7 +981,10 @@ class PaymentGatewayService
                 }
         }
 
+        $refundedAt = $at;
         if ($providerStatus === PaymentDriverStatus::SUCCESS) {
+            // P315.06 — le remboursement qui attendait ce `paid` garde sa propre date.
+            $refundedAt = $this->pendingRefundAt($existingMeta['gateway']['pending_refund'] ?? null, $transactionId) ?? $at;
             $existingMeta = $this->applyPendingRefund($payment, $existingMeta, $transactionId);
         }
 
@@ -975,13 +1003,13 @@ class PaymentGatewayService
                 + ($payment instanceof LeasePayment ? (float) ($payment->late_fee_refund_amount ?? 0) : 0.0)
                 - $refundedBefore;
             if ($refundedPart > 0) {
-                app(ObservedRefundPayout::class)->record($payment, $refundedPart, now());
+                app(ObservedRefundPayout::class)->record($payment, $refundedPart, $refundedAt);
                 // TCK-2151 (ADR-0039, amendement du 2026-10-24, point 2) — quel que soit l'encaisseur :
                 // la part déjà reversée au bailleur donne une reprise, imputée au reversement suivant.
-                app(PayoutClawbacks::class)->recordRefund($payment, $refundedPart, now());
+                app(PayoutClawbacks::class)->recordRefund($payment, $refundedPart, $refundedAt);
                 // TCK-2320 (P39.07) — une ligne d'un reversement de la plateforme déjà versé est
                 // signalée, sans montant ; le locataire et le bailleur sont avertis du remboursement.
-                app(PlatformPayoutRefundSignal::class)->record($payment, now());
+                app(PlatformPayoutRefundSignal::class)->record($payment, $refundedAt);
                 if ($payment instanceof LeasePayment) {
                     event(new LeasePaymentRefunded((int) $payment->getKey(), $refundedPart));
                 }
@@ -997,6 +1025,12 @@ class PaymentGatewayService
             }
         }
 
+        // TCK-3739 (P315.04) — un relevé déjà importé porte peut-être son crédit : proposé, jamais confirmé d'office.
+        if (($payment instanceof LeasePayment || $payment instanceof BookingPayment)
+            && $current !== PaymentStatus::Paid && $this->currentPaymentStatus($payment) === PaymentStatus::Paid) {
+            RematchAfterManualSettlementJob::pour($payment);
+        }
+
         // TCK-602 (ADR-0051 §2) — UNE quittance par échéance : l'événement part à la seule
         // transition vers `paid` (webhook, rejeu ou `verify()`), jamais sur un événement rejoué
         // d'une échéance déjà soldée. Distribué après la validation de la transaction.
@@ -1009,6 +1043,36 @@ class PaymentGatewayService
         if ($payment instanceof Invoice && $this->currentPaymentStatus($payment) === PaymentStatus::Paid) {
             app(InvoiceNumberAllocator::class)->allocate($payment);
         }
+    }
+
+    /**
+     * L'ouverture du checkout de cette transaction : son entrée de l'historique, sinon le checkout courant s'il est le sien.
+     *
+     * @param  array<string,mixed>  $meta
+     */
+    private function checkoutOpenedAt(array $meta, ?string $transactionId): ?string
+    {
+        $gateway = is_array($meta['gateway'] ?? null) ? $meta['gateway'] : [];
+        foreach ([...(is_array($gateway['transactions'] ?? null) ? $gateway['transactions'] : []), $gateway] as $entry) {
+            if ($transactionId !== null && is_array($entry) && ($entry['transaction_id'] ?? null) === $transactionId && is_string($entry['initiated_at'] ?? null)) {
+                return $entry['initiated_at'];
+            }
+        }
+
+        return null;
+    }
+
+    /** La date du remboursement de CETTE transaction reçu avant son `paid` ; la dernière, celle que l'on applique. */
+    protected function pendingRefundAt(mixed $pending, ?string $transactionId): ?CarbonImmutable
+    {
+        $at = null;
+        foreach (is_array($pending) ? $pending : [] as $entry) {
+            if ($transactionId !== null && ($entry['transaction_id'] ?? null) === $transactionId && is_string($entry['at'] ?? null)) {
+                $at = CarbonImmutable::parse($entry['at']);
+            }
+        }
+
+        return $at;
     }
 
     /**
