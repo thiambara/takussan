@@ -77,6 +77,8 @@ const PARAMS_NOMMES: Readonly<Record<string, readonly string[]>> = {
   // le créneau seul, sans « Pour joindre le visiteur : — ».
   'visit.requested': ['contact'],
   'visit.requested_window': ['contact'],
+  // TCK-3753 — un bail renouvelé sans date de fin.
+  'lease.renewed_landlord': ['end_date'],
 };
 
 function nomAbsent(code: string, params: AppNotification['params']): boolean {

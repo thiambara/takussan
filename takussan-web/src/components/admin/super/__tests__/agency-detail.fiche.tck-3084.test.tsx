@@ -459,3 +459,71 @@ describe('Fiche d’agence — le titre de la page (generateMetadata)', () => {
     expect((await pageServeur.generateMetadata({ params })).title).toBe('Agence · Console Takussan');
   });
 });
+
+/** TCK-3738 (P318.06) — l'agence fermée se rouvre, puis reçoit un administrateur. */
+describe('agence fermée : la rouvrir, puis lui nommer un administrateur', () => {
+  const ouvrirLeMenu = async (agence: object, gestes = SUPER_ADMIN) => {
+    api.sur('GET', '/api/admin/agencies/1', { data: { ...AGENCE, ...agence } });
+    const user = userEvent.setup();
+    monter(gestes);
+    await user.click(await screen.findByTestId('menu-de-l-agence'));
+    return user;
+  };
+
+  it('fermée et vérifiée : « Rouvrir l’agence » demande la phrase et un motif', async () => {
+    api.sur('POST', '/api/admin/agencies/1/reopen', { data: null });
+    const user = await ouvrirLeMenu({ status: 'inactive', is_verified: true, without_administrator: true });
+    expect(screen.queryByRole('menuitem', { name: /Nommer/ })).toBeNull();
+    await user.click(await screen.findByRole('menuitem', { name: /Rouvrir l’agence/ }));
+    await user.type(screen.getByTestId('confirm-action-input'), 'ROUVRIR');
+    await user.type(screen.getByLabelText('Motif (gardé au journal)'), 'Reprise.');
+    await user.click(screen.getByTestId('confirm-action-submit'));
+    await waitFor(() => expect(api.appels('/api/admin/agencies/1/reopen')).toHaveLength(1));
+    expect(api.appels('/api/admin/agencies/1/reopen')[0].corps).toEqual({ reason: 'Reprise.' });
+  });
+
+  it('fermée et non vérifiée : aucun « Rouvrir »', async () => {
+    await ouvrirLeMenu({ status: 'inactive', is_verified: false });
+    await screen.findByRole('menuitem', { name: /Suspendre/ });
+    expect(screen.queryByRole('menuitem', { name: /Rouvrir/ })).toBeNull();
+  });
+
+  it('active, avec un administrateur : aucun « Nommer »', async () => {
+    await ouvrirLeMenu({ without_administrator: false });
+    await screen.findByRole('menuitem', { name: /Suspendre/ });
+    expect(screen.queryByRole('menuitem', { name: /Nommer/ })).toBeNull();
+  });
+
+  it('sans administrateur : nommer un membre', async () => {
+    api.sur('POST', '/api/admin/agencies/1/administrator', { data: { outcome: 'named', user_id: 5 } });
+    const user = await ouvrirLeMenu({ without_administrator: true });
+    await user.click(await screen.findByRole('menuitem', { name: /Nommer un administrateur/ }));
+    await user.type(screen.getByTestId('confirm-action-reason'), 'Reprise.');
+    expect(screen.getByTestId('confirm-action-submit')).toBeDisabled();
+    await user.click(screen.getByTestId('nommer-qui'));
+    await user.click(await screen.findByRole('option', { name: 'Awa Ndiaye' }));
+    await user.click(screen.getByTestId('confirm-action-submit'));
+    await waitFor(() => expect(screen.queryByTestId('confirm-action-submit')).toBeNull());
+    expect(api.appels('/api/admin/agencies/1/administrator')).toHaveLength(1);
+    expect(api.appels('/api/admin/agencies/1/administrator')[0].corps).toEqual({ reason: 'Reprise.', user_id: 5 });
+  });
+
+  it('sans administrateur : inviter une personne du dehors', async () => {
+    api.sur('POST', '/api/admin/agencies/1/administrator', { data: { outcome: 'invited', user_id: null } });
+    const user = await ouvrirLeMenu({ without_administrator: true });
+    await user.click(await screen.findByRole('menuitem', { name: /Nommer un administrateur/ }));
+    await user.click(screen.getByTestId('nommer-qui'));
+    await user.click(await screen.findByRole('option', { name: 'Une autre personne, par e-mail' }));
+    await user.type(screen.getByLabelText('Prénom'), 'Fatou');
+    await user.type(screen.getByLabelText('Nom'), 'Sarr');
+    await user.type(screen.getByTestId('confirm-action-reason'), 'Reprise.');
+    expect(screen.getByTestId('confirm-action-submit')).toBeDisabled();
+    await user.type(screen.getByLabelText('E-mail'), 'fatou@example.test');
+    await user.click(screen.getByTestId('confirm-action-submit'));
+    await waitFor(() => expect(screen.queryByTestId('confirm-action-submit')).toBeNull());
+    expect(api.appels('/api/admin/agencies/1/administrator')).toHaveLength(1);
+    expect(api.appels('/api/admin/agencies/1/administrator')[0].corps).toEqual({
+      reason: 'Reprise.', first_name: 'Fatou', last_name: 'Sarr', email: 'fatou@example.test',
+    });
+  });
+});

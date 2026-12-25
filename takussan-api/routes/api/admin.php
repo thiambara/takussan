@@ -117,6 +117,11 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
             ->name('admin.agencies.suspend');
         Route::post('{agency}/reinstate', [AgencyModerationController::class, 'reinstate'])
             ->name('admin.agencies.reinstate');
+        // TCK-3738 (P318.06) — rouvrir une agence fermée, puis lui donner un administrateur (`super_admin`, refus par défaut).
+        Route::post('{agency}/reopen', [AgencyModerationController::class, 'reopen'])
+            ->name('admin.agencies.reopen');
+        Route::post('{agency}/administrator', [AgencyModerationController::class, 'administrator'])
+            ->name('admin.agencies.administrator');
         // TCK-3080 — `unverify` retirée : retirer la vérification hors échéance passe par `admin/kyc/{dossier}/reopen` (TCK-3714).
     });
 

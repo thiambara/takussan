@@ -30,6 +30,7 @@ use App\Services\Maintenance\MaintenanceJournal;
 use App\Services\Maintenance\MaintenanceQueue;
 use App\Services\Maintenance\MaintenanceStateMachine;
 use App\Services\Maintenance\OwnerApprovalThreshold;
+use App\Services\Maintenance\UrgenceSansPersonnel;
 use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Model\MaintenanceRequestService;
 use App\Services\Model\NotificationService;
@@ -325,6 +326,7 @@ class MaintenanceRequestController extends Controller
                     $locked,
                     $assigneeId !== null ? User::query()->findOrFail($assigneeId) : null,
                     $request->user(),
+                    keepSchedule: $scheduleChanged,
                 );
             }
 
@@ -360,6 +362,10 @@ class MaintenanceRequestController extends Controller
         if ($notifiables->isNotEmpty()) {
             Notification::send($notifiables, new UrgentMaintenanceCreatedNotification($mr, becameUrgent: $becameUrgent));
         }
+
+        // TCK-3730 (P318.03) — plus personne dans l'agence fermée : l'assistance Takussan.
+        UrgenceSansPersonnel::assistance($property?->agency, $mr)
+            ?->notify(new UrgentMaintenanceCreatedNotification($mr, becameUrgent: $becameUrgent));
     }
 
     public function updateStatus(UpdateStatusMaintenanceRequestRequest $request, MaintenanceRequest $maintenanceRequest): JsonResponse

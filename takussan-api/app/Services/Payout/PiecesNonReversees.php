@@ -2,7 +2,10 @@
 
 namespace App\Services\Payout;
 
+use App\Models\Booking;
+use App\Models\Lease;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 /**
  * TCK-2015 (P175.03), extrait par TCK-2753 (ADR-0108 § 3) — les pièces reversables qu'une agence
@@ -15,7 +18,7 @@ use App\Models\User;
  * un créancier de l'agence, le bailleur de tout statut le reste (TCK-997, P232.05, P232.07).
  *
  * Deux lecteurs, une seule règle : l'effacement d'un compte (`AccountDeletionService`, les agences
- * qui lui doivent un reversement) et le départ d'un bailleur (`OwnerDeparture`, `unpaid_out_pieces`).
+ * qui lui doivent un reversement, et les tiers à qui doit l'agence qu'il ferme) et le départ d'un bailleur (`OwnerDeparture`, `unpaid_out_pieces`).
  */
 final class PiecesNonReversees
 {
@@ -39,5 +42,29 @@ final class PiecesNonReversees
         return BeneficiaireDuReversement::est($beneficiaire, $agencyId)
             && ($this->calculator->leasePayments($agencyId, (int) $beneficiaire->id)->exists()
                 || $this->calculator->bookingPayments($agencyId, (int) $beneficiaire->id)->exists());
+    }
+
+    /**
+     * TCK-3728 (P318.02) — les tiers à qui l'agence doit au moins une pièce : bailleurs des baux et titulaires des biens
+     * séjournés, hors `$sauf`, qui y sont bénéficiaires d'un reversement.
+     *
+     * @return Collection<int, User>
+     */
+    public function creanciers(int $agencyId, int $sauf): Collection
+    {
+        $titulaires = Lease::query()->where('agency_id', $agencyId)->distinct()->pluck('landlord_id')
+            ->merge(Booking::query()->join('properties', 'properties.id', '=', 'bookings.property_id')
+                ->where('bookings.agency_id', $agencyId)->distinct()->pluck('properties.user_id'))
+            ->filter()->map(fn ($id): int => (int) $id)->unique()->reject(fn (int $id): bool => $id === $sauf)->values()->all();
+        if ($titulaires === []) {
+            return collect();
+        }
+
+        $dus = $this->calculator->leasePayments($agencyId, $titulaires)->reorder()->select('leases.landlord_id')->distinct()->toBase()->pluck('landlord_id')
+            ->merge($this->calculator->bookingPayments($agencyId, $titulaires)->reorder()->select('properties.user_id')->distinct()->toBase()->pluck('user_id'));
+
+        return User::query()->whereIn('id', $dus->unique())->orderBy('id')->get()
+            ->filter(fn (User $tiers): bool => BeneficiaireDuReversement::est($tiers, $agencyId))
+            ->values();
     }
 }

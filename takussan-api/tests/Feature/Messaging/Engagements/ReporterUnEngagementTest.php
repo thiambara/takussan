@@ -2,13 +2,16 @@
 
 namespace Tests\Feature\Messaging\Engagements;
 
+use App\Models\AppNotification;
 use App\Models\Commitment;
 use App\Models\Enums\CommitmentStatus;
 use App\Models\Enums\MessageType;
 use App\Models\Message;
 use App\Models\User;
+use App\Notifications\CodedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\MaintenanceActors;
@@ -19,6 +22,8 @@ use Tests\TestCase;
  * TCK-2970 (ADR-0130 §§ 3 et 4, AC6) — reporter (ou renommer) un engagement `open`, en retard compris : le
  * porteur ou le personnel. Une nouvelle échéance écrit `commitment.rescheduled` (`data.due_at`) et fait
  * tomber les marqueurs du signal ; `overdue_at`, l'historique du retard, ne tombe jamais.
+ *
+ * TCK-3755 (P321.08, ADR-0130 § 4 amendé) — reporté ou annulé par une personne, il se dit au bénéficiaire hors du fil.
  */
 class ReporterUnEngagementTest extends TestCase
 {
@@ -158,5 +163,56 @@ class ReporterUnEngagementTest extends TestCase
         $this->reporter($engagement, $this->locataire, ['due_at' => self::iso(now()->addDays(4))])->assertOk();
 
         $this->assertNull($engagement->refresh()->overdue_at);
+    }
+
+    /** TCK-3755 (P321.08) — le bénéficiaire attend ce qui est promis : la nouvelle date lui est dite, sans non-lu. */
+    public function test_le_report_se_dit_au_beneficiaire_jamais_a_son_auteur(): void
+    {
+        Notification::fake();
+        $engagement = $this->ouvert(['title' => 'Repasser jeudi']);
+        $nouvelle = now()->addDays(6)->startOfMinute();
+
+        $this->reporter($engagement, $this->locataire, ['due_at' => self::iso($nouvelle)])->assertOk();
+
+        $avis = AppNotification::query()->sole();
+        $this->assertSame([$this->voisin->id, 'commitment.rescheduled'], [$avis->user_id, $avis->code]);
+        $this->assertSame(['due_at' => $nouvelle->copy()->utc()->toIso8601String(), 'title' => 'Repasser jeudi'], collect($avis->params)->sortKeys()->all());
+        $this->assertSame(['conversation', $this->fil->id], [$avis->target['kind'], $avis->target['id']]);
+        Notification::assertSentTo($this->voisin, CodedNotification::class, fn (CodedNotification $n, array $canaux) => $canaux === ['mail']);
+
+        Sanctum::actingAs($this->voisin);
+        $this->assertSame(0, collect($this->getJson('/api/conversations')->assertOk()->json('data'))->firstWhere('id', $this->fil->id)['unread_count']);
+    }
+
+    /** Ni un titre seul, ni la même échéance, ni un engagement sans bénéficiaire, ni un bénéficiaire parti du fil. */
+    public function test_ce_qui_ne_regarde_pas_un_beneficiaire_n_envoie_aucun_avis(): void
+    {
+        $engagement = $this->ouvert();
+        $this->reporter($engagement, $this->locataire, ['title' => 'Repasser vendredi'])->assertOk();
+        $this->reporter($engagement, $this->locataire, ['due_at' => self::iso($engagement->due_at)])->assertOk();
+        $this->reporter($this->ouvert(['beneficiary_id' => null]), $this->locataire, ['due_at' => self::iso(now()->addDays(5))])->assertOk();
+        $this->fil->participants()->updateExistingPivot($this->voisin->id, ['left_at' => now()]);
+        $this->reporter($engagement, $this->locataire, ['due_at' => self::iso(now()->addDays(5))])->assertOk();
+
+        $this->assertSame(0, AppNotification::query()->count());
+    }
+
+    /** Le personnel peut être le bénéficiaire et reporter lui-même : son propre geste ne lui est pas annoncé. */
+    public function test_le_beneficiaire_qui_reporte_n_est_pas_avise(): void
+    {
+        $this->reporter($this->ouvert(['beneficiary_id' => $this->agent->id]), $this->agent, ['due_at' => self::iso(now()->addDays(5))])->assertOk();
+
+        $this->assertSame(0, AppNotification::query()->count());
+    }
+
+    public function test_l_annulation_par_une_personne_se_dit_au_beneficiaire(): void
+    {
+        $engagement = $this->ouvert(['title' => 'Repasser jeudi', 'created_by_id' => $this->locataire->id]);
+
+        Sanctum::actingAs($this->locataire);
+        $this->postJson("/api/commitments/{$engagement->id}/cancel")->assertOk();
+
+        $avis = AppNotification::query()->sole();
+        $this->assertSame([$this->voisin->id, 'commitment.cancelled', ['title' => 'Repasser jeudi']], [$avis->user_id, $avis->code, $avis->params]);
     }
 }

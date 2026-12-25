@@ -19,6 +19,8 @@ use App\Listeners\Permissions\NotifyDelegationActivated;
 use App\Models\Agency;
 use App\Models\AppNotification;
 use App\Models\BankStatement;
+use App\Models\Commitment;
+use App\Models\Conversation;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Enums\AgencyStatus;
@@ -27,6 +29,7 @@ use App\Models\Enums\BookingStatus;
 use App\Models\Enums\KycDossierStatus;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\MaintenanceStatus;
+use App\Models\Enums\ParticipantRole;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\TaskStatus;
 use App\Models\Enums\VisitStatus;
@@ -36,6 +39,8 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\PropertyCalendarFeed;
 use App\Models\PropertyVisit;
 use App\Models\RoleDelegation;
@@ -46,9 +51,12 @@ use App\Services\Booking\BookingCounterOfferService;
 use App\Services\Booking\PropertyCalendarSyncService;
 use App\Services\Documents\DocumentExpiryReminder;
 use App\Services\Kyc\KycExpiryService;
+use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\RentReviewService;
+use App\Services\Messaging\AvisDEngagement;
 use App\Services\Model\BookingService;
 use App\Services\Model\LeaseService;
+use App\Services\Model\MaintenanceRequestService;
 use App\Services\Visit\VisitNotifier;
 use App\Support\Http\DnsResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -101,6 +109,8 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::MaintenanceStepAssignedScheduled,
         NotificationCode::MaintenanceStepInProgressScheduled,
         NotificationCode::MaintenanceScheduleChanged,
+        // TCK-3749 — le passage tombé avec le prestataire.
+        NotificationCode::MaintenanceScheduleDropped,
         NotificationCode::PropertyCalendarConflict,
         // TCK-3606 — le bail activé sur des séjours confirmés.
         NotificationCode::LeaseOverlapsConfirmedStays,
@@ -108,6 +118,8 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::AgencyMemberDeletionRequested,
         // TCK-2642 — l'avis de révision au bailleur.
         NotificationCode::LeaseRentReviewedLandlord,
+        // TCK-3753 — l'avis de renouvellement au bailleur.
+        NotificationCode::LeaseRenewedLandlord,
         // TCK-2783 — le rappel d'expiration d'une pièce.
         NotificationCode::DocumentExpiringSoon,
         // TCK-2849 — la visite confirmée par le bailleur, à l'agent.
@@ -116,10 +128,14 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::VisitNoShow,
         // TCK-3603 — l'avis de l'agence suspendue, à la place du rappel.
         NotificationCode::VisitAgencySuspended,
+        // TCK-3732 — celui de l'agence fermée, sans personnel ni bailleur.
+        NotificationCode::VisitAgencyClosed,
         // TCK-2873 — la contre-offre au client (`valid_until`, un JOUR).
         NotificationCode::BookingCounterOfferReceived,
         // TCK-3535 — l'échéancier émis après l'activation, au locataire.
         NotificationCode::LeasePaymentScheduleIssued,
+        // TCK-3755 — l'engagement reporté, au bénéficiaire.
+        NotificationCode::CommitmentRescheduled,
     ];
 
     protected function setUp(): void
@@ -201,12 +217,20 @@ class FormeDesDatesDeNotificationTest extends TestCase
         app()->call([new SendPropertyVisitReminders, 'handle']);
         $this->property->agency->forceFill(['status' => AgencyStatus::Suspended])->save(); // TCK-3603
         app()->call([new SendPropertyVisitReminders, 'handle']);
+        // TCK-3732 — fermée, sans personnel ni bailleur ; un seul de ces deux avis part par créneau.
+        $visit->fresh()->forceFill(['metadata' => []])->save();
+        $agence = $this->property->agency;
+        foreach ([AgencyAdminProfile::class, AgentProfile::class, OwnerProfile::class] as $profil) {
+            $profil::query()->where('agency_id', $agence->id)->delete();
+        }
+        $agence->forceFill(['status' => AgencyStatus::Inactive])->save();
+        app()->call([new SendPropertyVisitReminders, 'handle']);
 
         foreach ([NotificationCode::VisitRequested, NotificationCode::VisitConfirmed, NotificationCode::VisitRescheduled,
             NotificationCode::VisitCancelled, NotificationCode::VisitReminder,
             NotificationCode::VisitRescheduledByVisitor, NotificationCode::VisitCancelledByVisitor,
             NotificationCode::VisitConfirmedByOwner /* TCK-2849 */, NotificationCode::VisitNoShow /* TCK-2871 */,
-            NotificationCode::VisitAgencySuspended /* TCK-3603 */] as $code) {
+            NotificationCode::VisitAgencySuspended /* TCK-3603 */, NotificationCode::VisitAgencyClosed /* TCK-3732 */] as $code) {
             $this->assertFormes($code);
         }
     }
@@ -320,6 +344,11 @@ class FormeDesDatesDeNotificationTest extends TestCase
         app(NotifyMaintenanceParticipants::class)->handleScheduleChanged(new MaintenanceScheduleChanged($request, $this->agent));
 
         $this->assertFormes(NotificationCode::MaintenanceScheduleChanged);
+
+        // TCK-3749 — retiré sans remplaçant, par le chemin réel de l'agence.
+        $request->forceFill(['assigned_to' => $this->agent->id])->save();
+        app(MaintenanceRequestService::class)->assign($request, null, $this->agent);
+        $this->assertFormes(NotificationCode::MaintenanceScheduleDropped);
     }
 
     public function test_le_conflit_de_calendrier(): void
@@ -407,6 +436,20 @@ class FormeDesDatesDeNotificationTest extends TestCase
         $this->assertFormes(NotificationCode::LeaseRentReviewedLandlord);
     }
 
+    /** TCK-3753 — le renouvellement sans signature : `start_date` et `end_date` en date. */
+    public function test_le_renouvellement_au_bailleur(): void
+    {
+        $lease = Lease::factory()->active()->create([
+            'landlord_id' => User::factory()->create()->id,
+            'start_date' => now()->subYear()->toDateString(),
+            'end_date' => now()->addMonth()->toDateString(),
+        ]);
+
+        app(LeaseRenewalService::class)->renew($lease, ['end_date' => now()->addYear()->toDateString()], User::factory()->create());
+
+        $this->assertFormes(NotificationCode::LeaseRenewedLandlord);
+    }
+
     /** TCK-2873 — la contre-offre sur une offre d'achat : `valid_until` est un jour. */
     public function test_la_contre_offre_au_client(): void
     {
@@ -427,6 +470,20 @@ class FormeDesDatesDeNotificationTest extends TestCase
         app(LeaseService::class)->generateSchedule($lease);
 
         $this->assertFormes(NotificationCode::LeasePaymentScheduleIssued);
+    }
+
+    /** TCK-3755 — l'engagement reporté : `due_at` est un instant. */
+    public function test_l_engagement_reporte_au_beneficiaire(): void
+    {
+        $fil = Conversation::factory()->create();
+        $fil->participants()->attach($this->client->id, ['role' => ParticipantRole::Member->value, 'joined_at' => now()]);
+        $engagement = Commitment::factory()->create([
+            'conversation_id' => $fil->id, 'beneficiary_id' => $this->client->id, 'due_at' => now()->addDays(4),
+        ]);
+
+        app(AvisDEngagement::class)->reporte($engagement, $this->agent);
+
+        $this->assertFormes(NotificationCode::CommitmentRescheduled);
     }
 
     public function test_chaque_code_date_du_catalogue_est_eprouve_ici(): void

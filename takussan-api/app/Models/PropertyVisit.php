@@ -40,7 +40,7 @@ class PropertyVisit extends AbstractModel
      */
     public const REMINDER_MARKERS = ['reminder_24h_sent_at', 'reminder_1h_sent_at'];
 
-    /** TCK-3603 (P295.07) — l'avis « l'agence est suspendue », parti une fois à la place des rappels de ce créneau. */
+    /** TCK-3603 (P295.07) — l'avis « l'agence est suspendue » (ou fermée, TCK-3732), parti une fois à la place des rappels de ce créneau. */
     public const AGENCY_SUSPENDED_MARKER = 'agency_suspended_sent_at';
 
     /** TCK-3652 (P282.09) — quand l'heure d'une visite déjà confirmée a été déplacée : lu par {@see self::creneauFixeLe()}. */

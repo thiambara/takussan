@@ -59,8 +59,11 @@ class MaintenanceStatusChanged implements ShouldDispatchAfterCommit
 
     public const CAUSE_AUTO_CLOSED = 'auto_closed';
 
+    /** TCK-3749 — la clé du contexte qui porte le passage tombé avec le prestataire (un instant ISO 8601). */
+    public const PREVIOUS_SCHEDULED_AT = 'previous_scheduled_at';
+
     /**
-     * @param  array<string, mixed>  $context  `previous_assignee_id`, `reason`, `comment`…
+     * @param  array<string, mixed>  $context  `previous_assignee_id`, `previous_scheduled_at`, `reason`, `comment`…
      */
     public function __construct(
         public MaintenanceRequest $maintenanceRequest,

@@ -51,6 +51,8 @@ interface ConfirmActionDialogProps {
   reason?: { label: string; maxLength?: number; minLength?: number };
   /** TCK-3084 — ce qui va se passer, rendu sous la description (« Ce qui se passe à la clôture »). */
   recapitulatif?: ReactNode;
+  /** TCK-3738 — la saisie de `recapitulatif` est complète : `false` laisse le bouton inactif. */
+  pret?: boolean;
   /** L'échec de l'API, affiché DANS la modale : la fermer l'aurait fait disparaître sans un mot. */
   error?: unknown;
   onConfirm: (reason: string) => void;
@@ -74,6 +76,7 @@ export function ConfirmActionDialog({
   pending = false,
   reason,
   recapitulatif, // TCK-3084
+  pret = true,
   error,
   onConfirm,
   finalFocus,
@@ -85,7 +88,7 @@ export function ConfirmActionDialog({
   const [motif, setMotif] = useState('');
   const inputId = useId();
   const reasonId = useId();
-  const enabled = (confirmPhrase === undefined || typed.trim() === confirmPhrase) && (!reason || motif.trim().length >= Math.max(1, reason.minLength ?? 1)); // TCK-3084 — minLength
+  const enabled = pret && (confirmPhrase === undefined || typed.trim() === confirmPhrase) && (!reason || motif.trim().length >= Math.max(1, reason.minLength ?? 1)); // TCK-3084 — minLength
 
   return (
     <Dialog
@@ -147,7 +150,7 @@ export function ConfirmActionDialog({
             {obligationsDe(error).length > 0 ? (
               <ul className="mt-2 list-disc space-y-1 ps-5">
                 {obligationsDe(error).map((o) => (
-                  <li key={`${o.type}-${o.id}`}>{o.label}</li>
+                  <li key={`${o.type}-${o.id}-${o.label}`}>{o.label}</li>
                 ))}
               </ul>
             ) : null}

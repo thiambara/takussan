@@ -5,7 +5,9 @@ namespace App\Jobs;
 use App\Models\Enums\MaintenancePriority;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\MaintenanceRequest;
+use App\Models\User;
 use App\Notifications\UrgentMaintenanceCreatedNotification;
+use App\Services\Maintenance\UrgenceSansPersonnel;
 use App\Services\Membership\AdminsDeLAgence;
 use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -78,7 +80,10 @@ class EscalateUrgentMaintenanceJob implements ShouldQueue
             $agency = $mr->property?->agency;
             $destinataires = AdminsDeLAgence::principalSinonDestinataires($agency);
 
-            if ($destinataires->isEmpty()) {
+            // TCK-3730 (P318.03) — plus personne dans l'agence fermée : l'assistance Takussan.
+            $assistance = UrgenceSansPersonnel::assistance($agency, $mr);
+
+            if ($destinataires->isEmpty() && $assistance === null) {
                 $aRendre = false;
                 Log::warning('Escalade d\'intervention urgente sans destinataire joignable', [
                     'maintenance_request_id' => $mr->id,
@@ -86,9 +91,9 @@ class EscalateUrgentMaintenanceJob implements ShouldQueue
                 ]);
             }
 
-            foreach ($destinataires as $destinataire) {
+            foreach ([...$destinataires, ...array_filter([$assistance])] as $destinataire) {
                 $parti = $echecs->isoler(
-                    ['maintenance_request_id' => (int) $mr->id, 'user_id' => (int) $destinataire->id],
+                    ['maintenance_request_id' => (int) $mr->id, 'user_id' => $destinataire instanceof User ? (int) $destinataire->id : 'assistance'],
                     fn () => Notification::send($destinataire, new UrgentMaintenanceCreatedNotification($mr, isEscalation: true)),
                 );
                 $aRendre = $aRendre && ! $parti;

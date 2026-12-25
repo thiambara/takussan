@@ -123,7 +123,7 @@ class InventoryGestesTest extends TestCase
         Inventory::query()->whereKey($etat->id)->update(['status' => InventoryStatus::Disputed->value]);
 
         try {
-            app(InventoryService::class)->submit($perime);
+            app(InventoryService::class)->submit($perime, $this->locataire);
             $this->fail('Un état des lieux contesté ne s\'envoie pas en signature.');
         } catch (ApiError $e) {
             $this->assertSame(422, $e->getStatusCode());

@@ -27,7 +27,8 @@ use Illuminate\Database\Eloquent\Builder;
  *
  * **Le journal ne révèle rien que le lecteur ne lit pas déjà.** Une entrée n'écrit que `from` et
  * `to` (deux statuts, que la fiche montre), plus `reason` pour une annulation (TCK-2917 : le
- * `cancellation_reason` que la fiche montre aussi) ; jamais le contexte de l'événement — motif d'un refus,
+ * `cancellation_reason` que la fiche montre aussi) et l'ancien passage prévu quand il tombe avec le
+ * prestataire (TCK-3749 : la fiche le montrait) ; jamais le contexte de l'événement — motif d'un refus,
  * commentaire d'une contestation, montant d'un devis. La ressource ne sert de toute façon que des
  * champs nommés ({@see MaintenanceJournalEntryResource}).
  *
@@ -58,16 +59,20 @@ class MaintenanceJournal
      * TCK-2917 (ADR-0118 § 1) — `reason` : le motif d'une annulation, celui que la fiche montre
      * (`cancellation_reason`) ; écrit seulement s'il est non nul.
      *
-     * @param  array{from?: ?string, to?: ?string, reason?: ?string}  $properties
+     * TCK-3749 — `previous_scheduled_at` : le passage prévu que le retrait du prestataire a vidé, de même.
+     *
+     * @param  array{from?: ?string, to?: ?string, reason?: ?string, previous_scheduled_at?: ?string}  $properties
      */
     public function record(MaintenanceRequest $mr, string $event, ?User $actor, array $properties = []): void
     {
         $logger = activity(self::LOG)->performedOn($mr)->event($event);
         $logger = $actor !== null ? $logger->causedBy($actor) : $logger->causedByAnonymous();
 
-        $kept = array_intersect_key($properties, array_flip(['from', 'to', 'reason']));
-        if (($kept['reason'] ?? null) === null) {
-            unset($kept['reason']);
+        $kept = array_intersect_key($properties, array_flip(['from', 'to', 'reason', 'previous_scheduled_at']));
+        foreach (['reason', 'previous_scheduled_at'] as $facultatif) {
+            if (($kept[$facultatif] ?? null) === null) {
+                unset($kept[$facultatif]);
+            }
         }
 
         $logger->withProperties($kept)->log($event);
