@@ -10,7 +10,7 @@ import { PageDeConsole, RecapitulatifDuGeste, usePeutAgir } from '@/components/a
 import { StatusBadge } from '@/components/console/StatusBadge';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { EmptyState } from '@/components/feedback';
-import { VersionChangeeAilleurs } from '@/components/forms';
+import { VersionChangeeAilleurs } from '@/components/forms/VersionChangeeAilleurs';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';

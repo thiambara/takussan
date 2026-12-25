@@ -9,7 +9,7 @@ import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { StatusBadge, type StatusTone } from '@/components/console/StatusBadge';
 import { EchecDeLecture } from '@/components/feedback/EchecDeLecture';
-import { VersionChangeeAilleurs } from '@/components/forms';
+import { VersionChangeeAilleurs } from '@/components/forms/VersionChangeeAilleurs';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';

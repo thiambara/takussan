@@ -23,7 +23,7 @@ export function VersionChangeeAilleurs({ version, onRepartir, champId }: Version
       <p className="break-words">{t('versionChangee', { version: version.trim() === '' ? t('vide') : version })}</p>
       <button
         type="button"
-        className="inline-flex min-h-11 items-center rounded-sm font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring md:min-h-6"
+        className="inline-flex min-h-11 items-center rounded-sm font-medium text-primary-deep outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring md:min-h-6"
         onClick={() => {
           onRepartir();
           document.getElementById(champId)?.focus();
