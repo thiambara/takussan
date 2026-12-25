@@ -49,6 +49,17 @@ describe('<EtapeDuNumero> (TCK-2613)', () => {
     expect(screen.getByRole('button', { name: 'Recevoir le code' })).toBeEnabled();
   });
 
+  it('P305.09 — un numéro étranger se montre entier, sans l’indicatif du Sénégal devant', () => {
+    monter('+33612345678');
+    expect(screen.getByText('+33612345678')).toBeInTheDocument();
+    expect(screen.queryByText('+221')).not.toBeInTheDocument();
+  });
+
+  it('P305.09 — un numéro sénégalais garde son indicatif', () => {
+    monter();
+    expect(screen.getByText('+221')).toBeInTheDocument();
+  });
+
   it('AC2 — un 429 laisse sous le champ « trop d’envois », avec son délai, encore là 10 s plus tard', async () => {
     vi.useFakeTimers();
     phoneSendOtpAction.mockResolvedValue({ ok: false, message: 'Trop de tentatives.', attente: 120 });

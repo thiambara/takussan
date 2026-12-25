@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { phoneSendOtpAction, phoneVerifyOtpAction } from '@/app/actions/security';
-import { formaterTelephone, numeroComposable } from '@/lib/phone';
+import { INDICATIF_PAR_DEFAUT, decomposerTelephone, formaterTelephone, numeroComposable } from '@/lib/phone';
 import { cn } from '@/lib/utils';
 
 import { TitreDInvite, numeroMasqueDInvite } from './pieces';
@@ -140,6 +140,7 @@ export function EtapeDuNumero({ numero, onNumero, agence, onVerifie, panneau }: 
     setErreurDuCode(null);
   }
 
+  const etranger = decomposerTelephone(numero, INDICATIF_PAR_DEFAUT).international;
   const idErreur = `${ID}-erreur`;
   const fort = (morceaux: ReactNode) => <span className="font-semibold tabular-nums">{morceaux}</span>;
 
@@ -184,7 +185,10 @@ export function EtapeDuNumero({ numero, onNumero, agence, onVerifie, panneau }: 
                   erreurDEnvoi ? 'border-destructive' : 'border-border',
                 )}
               >
-                <span className="flex h-full items-center border-r border-border px-3 text-muted-foreground tabular-nums">+221</span>
+                {/* P305.09 (TCK-3599) — un numéro étranger se montre entier, sans préfixe, comme dans `PhoneInput`. */}
+                {etranger ? null : (
+                  <span className="flex h-full items-center border-r border-border px-3 text-muted-foreground tabular-nums">{INDICATIF_PAR_DEFAUT}</span>
+                )}
                 <span aria-labelledby={`${ID}-libelle`} className="min-w-0 flex-1 truncate px-3 tabular-nums">
                   {formaterTelephone(numero).replace(/^\+221 /, '')}
                 </span>
