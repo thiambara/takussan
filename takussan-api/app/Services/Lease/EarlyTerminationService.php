@@ -82,8 +82,8 @@ class EarlyTerminationService
                 ])->status(422);
             }
 
-            // Caller hits a normal end-of-contract; redirect them to the
-            // standard `terminate` flow where no penalty applies.
+            // Caller hits a normal end-of-contract: the lease expires by itself,
+            // no penalty applies.
             if ($lease->end_date && $effective->gte(Carbon::parse($lease->end_date))) {
                 throw ValidationException::withMessages([
                     'effective_date' => [__('messages.lease_early_termination_after_end_date')],

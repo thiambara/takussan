@@ -70,6 +70,12 @@ class MaintenanceRequestService
 
             $this->assertTransition($current, $to);
 
+            // TCK-3700 (P310.09) — la relecture du coût de {@see self::complete()} : terminer par le statut
+            // figeait, et facturait, un coût au-delà du plafond que le bailleur n'a pas accordé.
+            if ($to === MaintenanceStatus::Completed && $actor !== null) {
+                app(OwnerApprovalThreshold::class)->assertActualCostAgreed($fresh, $fresh->actual_cost, $actor->id);
+            }
+
             $fresh->status = $to;
 
             if ($to === MaintenanceStatus::InProgress && $fresh->started_at === null) {

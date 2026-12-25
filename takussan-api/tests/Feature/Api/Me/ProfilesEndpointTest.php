@@ -129,7 +129,7 @@ class ProfilesEndpointTest extends TestCase
 
     /**
      * TCK-2479 — l'ORDRE de l'auto-bascule (une agence, aucun signal) : le premier profil actif de
-     * `HasProfiles::profiles()`, bailleur puis agent puis admin. Le menu de `/app` retient le même
+     * `HasProfiles::profiles()`, agent puis admin puis bailleur (TCK-3692 : le personnel d'abord). Le menu de `/app` retient le même
      * type sans profil actif lisible (`takussan-web/src/lib/navigation/personas.ts`,
      * `TYPE_DOMINANT`) : si cet ordre change, le front doit changer avec lui.
      *
@@ -138,10 +138,10 @@ class ProfilesEndpointTest extends TestCase
     public static function combinaisons(): array
     {
         return [
-            'admin + bailleur' => [['agency_admin', 'owner'], 'owner'],
+            'admin + bailleur' => [['agency_admin', 'owner'], 'agency_admin'],
             'admin + agent' => [['agency_admin', 'agent'], 'agent'],
-            'agent + bailleur' => [['agent', 'owner'], 'owner'],
-            'admin + agent + bailleur' => [['agency_admin', 'agent', 'owner'], 'owner'],
+            'agent + bailleur' => [['agent', 'owner'], 'agent'],
+            'admin + agent + bailleur' => [['agency_admin', 'agent', 'owner'], 'agent'],
         ];
     }
 
@@ -447,16 +447,16 @@ class ProfilesEndpointTest extends TestCase
         $bailleur = OwnerProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $agence->id]);
         $agent = AgentProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $agence->id]);
 
-        // L'auto-bascule prend le bailleur (TCK-2479).
-        $this->seConnecter($user)->getJson('/api/auth/me')->assertJsonPath('active_profile_id', "owner:{$bailleur->id}");
+        // L'auto-bascule prend l'agent (TCK-2479, TCK-3692).
+        $this->seConnecter($user)->getJson('/api/auth/me')->assertJsonPath('active_profile_id', "agent:{$agent->id}");
 
-        $this->patchJson('/api/me/active-profile', ['profile_id' => "agent:{$agent->id}"])->assertOk();
+        $this->patchJson('/api/me/active-profile', ['profile_id' => "owner:{$bailleur->id}"])->assertOk();
         $this->seDeconnecter();
 
         $this->seConnecter($user)->getJson('/api/auth/me')
             ->assertOk()
             ->assertJsonPath('agency_id', $agence->id)
-            ->assertJsonPath('active_profile_id', "agent:{$agent->id}");
+            ->assertJsonPath('active_profile_id', "owner:{$bailleur->id}");
     }
 
     /** ADR-0004, amendement du 2026-11-10, point 7 (ADR-0055) : la consultation ne lit ni n'écrit l'espace retenu. */

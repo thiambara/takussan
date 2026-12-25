@@ -144,7 +144,7 @@ class PropertyDomainValidationTest extends ApiTestCase
         $this->adminDeLAgence();
         $lease = Lease::factory()->create(['property_id' => $this->bien()->id, 'agency_id' => $this->agency->id]);
 
-        $this->apiPost("/api/leases/{$lease->id}/terminate", ['reason' => ['pas', 'une', 'chaîne']])
+        $this->apiPost("/api/leases/{$lease->id}/early-termination", ['effective_date' => now()->addDays(45)->toDateString(), 'reason' => ['pas', 'une', 'chaîne']])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['reason']);
     }

@@ -7,8 +7,8 @@ use App\Http\Controllers\Api\Admin\PropertyModerationController;
 use App\Http\Controllers\Api\Admin\SuperAdminInvitationController;
 use App\Http\Controllers\Api\Admin\UserLifecycleController;
 use App\Http\Controllers\Api\AgentProfileController;
-use App\Http\Controllers\Api\LeaseController;
 use App\Http\Controllers\Api\LeaseDepositRefundController;
+use App\Http\Controllers\Api\LeaseEarlyTerminationController;
 use App\Http\Controllers\Api\Me\PayoutMethodController as MePayoutMethodController;
 use App\Http\Controllers\Api\PayoutController;
 use App\Http\Controllers\Api\PayoutMethodController;
@@ -239,7 +239,7 @@ class ProtectedActionsCoverageTest extends TestCase
         $this->assertGreaterThan(100, count(ProtectedActions::PLATFORM_ANY_ROUTE_EXEMPT));
         $this->assertSame([], $this->routesPlateformeNonRangees());
         $this->assertTrue(ProtectedActions::requiresPlatformTwoFactor(ReviewController::class.'@reply'));
-        $this->assertTrue(ProtectedActions::requiresAgencyTwoFactor(LeaseController::class.'@terminate'));
+        $this->assertTrue(ProtectedActions::requiresAgencyTwoFactor(LeaseEarlyTerminationController::class.'@store'));
     }
 
     /** TCK-609 AC5 — l'ablation rendue permanente : une route mutante factice, rangée nulle part, rougit. */

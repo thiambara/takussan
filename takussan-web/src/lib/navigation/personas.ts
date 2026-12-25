@@ -32,14 +32,14 @@ export type Persona = (typeof PERSONAS)[number];
  * TCK-2479 — c'est l'ordre de l'auto-bascule de l'API, PAS celui de `RANG` (`lib/roles.ts`) :
  * `ResolveActiveProfile` (`takussan-api/app/Http/Middleware/ResolveActiveProfile.php:150`) lie le
  * premier profil actif de `HasProfiles::profiles()`
- * (`takussan-api/app/Models/Concerns/HasProfiles.php:118`) — bailleurs, agents, admins, puis
- * prestataire. Avant, l'admin passait d'abord : un compte admin ET bailleur d'une agence standard
+ * (`takussan-api/app/Models/Concerns/HasProfiles.php:118`) — agents, admins, bailleurs, puis
+ * prestataire : le personnel d'abord depuis TCK-3692 (ADR-0031, amendement du 2026-12-25). Avant TCK-2479, l'admin passait d'abord : un compte admin ET bailleur d'une agence standard
  * avait le menu `admin-agence` quand l'API jugeait chaque requête sous `owner:N` (mesuré le
  * 2026-11-05). L'ordre de l'API est figé par
  * `ProfilesEndpointTest::test_l_auto_bascule_retient_le_premier_type_dans_l_ordre_de_profiles`, et
  * le PHP renvoie ici. L'hôte (agence `individual`, admin + bailleur) reste `hote` dans les deux ordres.
  */
-const TYPE_DOMINANT: readonly ProfileType[] = ['owner', 'agent', 'agency_admin', 'service_provider'];
+const TYPE_DOMINANT: readonly ProfileType[] = ['agent', 'agency_admin', 'owner', 'service_provider'];
 
 /**
  * TCK-2621 — le profil d'après lequel la coque choisit son persona : le cookie `active_profile_id` s'il
@@ -78,7 +78,7 @@ export interface ContexteDePersona {
  * aussi bailleur y porte les deux.
  *
  * Un profil actif absent de `roles` (cookie périmé, profil suspendu) ne décide de rien : on retombe
- * sur `TYPE_DOMINANT`, l'ordre de l'auto-bascule de l'API (bailleur d'abord). Ce commentaire disait
+ * sur `TYPE_DOMINANT`, l'ordre de l'auto-bascule de l'API (le personnel d'abord). Ce commentaire disait
  * « l'auto-bascule de l'API retient d'abord `agency_admin` » : c'était faux (TCK-2479).
  *
  * ⚠ Un compte de PLUSIEURS agences n'a pas d'auto-bascule côté API (aucun profil lié) : le repli

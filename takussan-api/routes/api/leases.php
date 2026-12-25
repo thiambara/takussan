@@ -36,7 +36,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('leases/{lease}/signature', [LeaseSignatureController::class, 'sign'])
         ->middleware('throttle:lease-signature')
         ->name('leases.signature.sign');
-    Route::post('leases/{lease}/terminate', [LeaseController::class, 'terminate'])->name('leases.terminate');
     // TCK-089 — replaces the legacy `LeaseController@renew` (TCK-027) which
     // did not enforce no-active-child / max-chain / tenant-immutable / event.
     Route::post('leases/{lease}/renew', [LeaseRenewalController::class, 'store'])->name('leases.renew');
@@ -49,11 +48,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('leases/{lease}/deposit-refund', [LeaseDepositRefundController::class, 'store'])->name('leases.deposit-refund.store');
     Route::get('leases/{lease}/deposit-refund', [LeaseDepositRefundController::class, 'show'])->name('leases.deposit-refund.show');
 
-    // TCK-090 — early termination workflow. The legacy `LeaseController@terminate`
-    // is preserved for instant terminations of `pending_signature`/`active`
-    // leases without notice (e.g. force-majeure path); this set of routes
-    // implements the formal request → cancel → confirm flow with notice
-    // period and penalty invoice.
+    // TCK-090 — early termination workflow : request → cancel → confirm, with notice period and
+    // penalty invoice. TCK-3698 (ADR-0042, amendement du 2026-12-25) — la seule voie de résiliation.
     Route::post('leases/{lease}/early-termination', [LeaseEarlyTerminationController::class, 'store'])->name('leases.early-termination.store');
     Route::delete('leases/{lease}/early-termination', [LeaseEarlyTerminationController::class, 'destroy'])->name('leases.early-termination.destroy');
     Route::post('leases/{lease}/early-termination/confirm', [LeaseEarlyTerminationController::class, 'confirm'])->name('leases.early-termination.confirm');

@@ -57,11 +57,11 @@ describe('TCK-2628 — la persona de « Rapports » est celle de la coque', () =
     expect((await lireLeContexteDesRapports()).persona).toBe('hote');
   });
 
-  it('le profil actif décide : admin et bailleur — bailleur par défaut (ordre de l’API), admin sous son profil', async () => {
+  it('le profil actif décide : admin et bailleur — admin par défaut (ordre de l’API, le personnel d’abord : TCK-3692), bailleur sous son profil', async () => {
     etat.user = { id: 1, roles: ['customer', 'agency_admin', 'owner'], agency_id: 7 };
-    expect((await lireLeContexteDesRapports()).persona).toBe('bailleur');
-    etat.cookie = 'agency_admin:7';
     expect((await lireLeContexteDesRapports()).persona).toBe('admin-agence');
+    etat.cookie = 'owner:7';
+    expect((await lireLeContexteDesRapports()).persona).toBe('bailleur');
   });
 
   it('les modules masqués de l’agence du profil actif', async () => {

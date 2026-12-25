@@ -21,8 +21,7 @@ use Illuminate\Http\JsonResponse;
  * Sémantique du PUT :
  *   - super_admin → refusé (422) : TCK-600 (ADR-0047 §4), la cooptation est le seul
  *     chemin d'octroi d'un PlatformProfile.
- *   - agency_admin / agent / owner → dans l'agence du user, supprime les
- *     profils agence-scopés concurrents et matérialise le profil cible.
+ *   - agency_admin / agent / owner → dans l'agence du user, par {@see ChangementDeRole}.
  *   - tenant / customer / service_provider → refusés (422) : TCK-2372 (P249.01). Le PUT ne
  *     crée pas de profil pour eux et rendait 200 sans rien changer ; ils s'obtiennent par leurs
  *     flux dédiés (invitation, réservation, bail).

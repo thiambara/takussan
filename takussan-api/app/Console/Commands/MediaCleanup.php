@@ -82,8 +82,7 @@ class MediaCleanup extends Command
     }
 
     /**
-     * Les collections de preuve, au sens de TCK-596 (ADR-0042 §1) que tient
-     * `MediaController::isLockedEvidence()` pour la route de suppression : le contrat de bail
+     * Les collections de preuve, au sens de TCK-596 (ADR-0042 §1) : le contrat de bail
      * figé, et les photos d'un état des lieux sorti du brouillon. Elles ne partent jamais avec
      * leur modèle supprimé en douceur.
      */
