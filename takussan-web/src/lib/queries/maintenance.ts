@@ -10,6 +10,7 @@
  * consistent with the rest of the app.
  */
 
+import type { AgencySuspension } from '@/types/agency-suspension';
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -114,6 +115,8 @@ function toSpatieParams(
 export type MaintenanceListResponse = PaginatedResponse<MaintenanceRequest> & {
   readonly meta: PaginatedResponse<MaintenanceRequest>['meta'] & {
     readonly abilities?: { readonly can_create: boolean };
+    /** TCK-3617 — pourquoi une panne ne se signale plus, et l'assistance à joindre. */
+    readonly agency_suspension?: AgencySuspension | null;
   };
 };
 

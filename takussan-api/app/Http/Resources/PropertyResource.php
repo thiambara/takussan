@@ -329,7 +329,7 @@ class PropertyResource extends BaseResource
             'abilities' => $this->when(
                 // TCK-2964 — ou la carte du fil (`avecGestes()`), pour un lecteur connecté.
                 ($isDetail || $this->gestes || $gestesDuBien !== null) && $appelantConnu,
-                fn (): array => ! $isDetail && ! $this->gestes ? $gestesDuBien : [
+                fn (): array => $this->droits(! $isDetail && ! $this->gestes ? $gestesDuBien : [
                     ...($gestesDuBien ?? []),
                     'transfer_owner' => $request->user()->can('transferOwner', $this->resource)
                         && ! TitulaireALaSaisie::tenuParUnBailleur($this->resource),
@@ -337,7 +337,7 @@ class PropertyResource extends BaseResource
                     // personnel, ni bailleur — `PropertyPolicy::view` les retient), donc parce qu'il est
                     // publié. Ceux-là planifient, ils ne demandent pas (`StorePropertyVisitRequest`).
                     'request_visit' => ! $request->user()->can('view', $this->resource),
-                ],
+                ]),
             ),
             // TCK-1000 (P15.06, Q2) — « En attente de <nom> » : le bailleur invité pour qui le bien a
             // été saisi, lu par le personnel de l'agence du bien seulement (jamais un autre bailleur).

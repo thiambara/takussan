@@ -288,6 +288,8 @@ enum NotificationCode: string
     /** Aux admins de l'agence (ADR-0048). */
     case AgencySuspended = 'agency.suspended';
     case AgencyReinstated = 'agency.reinstated';
+    /** TCK-3617 (P295.05) — au locataire, au demandeur ou au visiteur : l'agence qui gère son dossier est suspendue. Sans motif. */
+    case AgencySuspendedForClient = 'agency.suspended_for_client';
     /** TCK-2164 (P204.01) — aux admins de l'agence : un membre du personnel a demandé l'effacement de son compte. */
     case AgencyMemberDeletionRequested = 'agency.member_deletion_requested';
     /** Au compte bloqué ou réactivé depuis la console. */
@@ -437,7 +439,7 @@ enum NotificationCode: string
             self::AccountTwoFactorReminder /* TCK-2926 */ => NotificationType::System,
             // TCK-2609
             self::InvitationRenewalRequested => NotificationType::System,
-            self::ImpersonationEnded, self::AgencySuspended, self::AgencyReinstated,
+            self::ImpersonationEnded, self::AgencySuspended, self::AgencyReinstated, self::AgencySuspendedForClient /* TCK-3617 */,
             self::AccountBlocked, self::AccountReactivated, self::PropertyUnpublishedContactErased,
             self::PlatformOperatorRevoked, self::PlatformOperatorLevelChanged, self::AgencyMemberDeletionRequested => NotificationType::System,
             self::ProspectMatchDigest => NotificationType::System,
@@ -547,7 +549,7 @@ enum NotificationCode: string
             // TCK-2926 — un avis de sécurité, borné à un par 24 h et par membre : non désactivable.
             self::AccountTwoFactorReminder => null,
             // TCK-600 — avis de la plateforme sur le compte ou l'agence : non désactivables.
-            self::ImpersonationEnded, self::AgencySuspended, self::AgencyReinstated,
+            self::ImpersonationEnded, self::AgencySuspended, self::AgencyReinstated, self::AgencySuspendedForClient /* TCK-3617 */,
             self::AccountBlocked, self::AccountReactivated, self::PropertyUnpublishedContactErased,
             self::PlatformOperatorRevoked => null,
             self::PlatformOperatorLevelChanged => null,
@@ -700,6 +702,7 @@ enum NotificationCode: string
             // TCK-600 — le motif est la saisie d'un opérateur, jamais une phrase de l'API.
             self::ImpersonationEnded => ['operator' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT, 'started_at' => self::PARAM_DATETIME, 'ended_at' => self::PARAM_DATETIME],
             self::AgencySuspended, self::AgencyReinstated => ['agency' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT],
+            self::AgencySuspendedForClient => ['agency' => self::PARAM_TEXT],
             self::AccountBlocked, self::AccountReactivated => ['reason' => self::PARAM_TEXT],
             self::PropertyUnpublishedContactErased => ['property' => self::PARAM_TEXT, 'reference' => self::PARAM_TEXT, 'url' => self::PARAM_URL],
             self::AgencyMemberDeletionRequested => [
@@ -925,6 +928,7 @@ enum NotificationCode: string
             self::AccountPhoneChanged,
             self::VisitConfirmed, self::VisitRescheduled, self::VisitCancelled, self::VisitCancelledWindow,
             self::VisitAgencySuspended /* TCK-3603 : transactionnel, sa visite n'est pas assurée */,
+            self::AgencySuspendedForClient /* TCK-3617 : transactionnel, son dossier est figé */,
             self::VisitNoShow /* TCK-2871 : transactionnel, la suite de sa visite */,
             self::LeadAcknowledged => true,
             // TCK-2579 — transactionnel : une demande enregistrée en son nom, qu'il peut annuler.

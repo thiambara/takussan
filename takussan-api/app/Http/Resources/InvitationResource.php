@@ -49,10 +49,10 @@ class InvitationResource extends BaseResource
             'abilities' => $this->when(
                 $request->user() !== null && $this->porteCeQueLaRegleLit()
                     && $this->resource->getAttribute('invitable_type') === (new Customer)->getMorphClass(),
-                fn (): array => [
+                fn (): array => $this->droits([
                     'resend' => $request->user()->can('resend', $this->resource),
                     'revoke' => $request->user()->can('revoke', $this->resource),
-                ],
+                ]),
             ),
             // P181.05 (TCK-2221) — `metadata` n'est pas rendu : il porte des clés internes que
             // l'API relit (`level`, `from_maintenance_request_id`, `deep_link_consumed_at`,

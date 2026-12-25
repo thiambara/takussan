@@ -319,6 +319,12 @@ return [
                 'body' => 'L\'agence :agency est suspendue par la plateforme. Motif : :reason. Ses annonces ne sont plus publiées et son espace est en lecture seule.',
                 'sms' => 'Takussan : l\'agence :agency est suspendue. Ses annonces sont retirées du site.',
             ],
+            // TCK-3617 (P295.05) — au tiers : ce qui lui reste possible, jamais le motif.
+            'suspended_for_client' => [
+                'title' => 'Agence suspendue : :agency',
+                'body' => "L'agence :agency, qui gère votre dossier, est suspendue sur Takussan. Vous pouvez toujours le consulter, payer en ligne ce qui est dû, annuler votre visite ou votre réservation et donner votre préavis.",
+                'sms' => "Takussan : l'agence :agency est suspendue. Votre dossier reste consultable.",
+            ],
             'reinstated' => [
                 'title' => 'Suspension levée : :agency',
                 'body' => 'La suspension de l\'agence :agency est levée. Motif : :reason. Ses annonces publiques sont de nouveau visibles.',

@@ -661,9 +661,9 @@ export type NotificationTemplatePreviewResponse = {
 };
 
 /** TCK-600 — le catalogue se réduit aux clés qu'un code lit : `format.*` et `transaction.*` sont partis. */
-export type PlatformSettingCategory = 'currency' | 'limits' | 'boost' | 'rentals' | 'crm' | 'radar' | 'ai'; // TCK-2979
+export type PlatformSettingCategory = 'currency' | 'limits' | 'boost' | 'rentals' | 'crm' | 'radar' | 'ai' | 'support'; // TCK-2979, TCK-3617
 /** TCK-651 (ADR-0065) — `boolean`, `decimal` et `integer_list` servent les réglages métier `rentals`. */
-export type PlatformSettingType = 'select' | 'multi_select' | 'integer' | 'decimal' | 'boolean' | 'integer_list';
+export type PlatformSettingType = 'select' | 'multi_select' | 'integer' | 'decimal' | 'boolean' | 'integer_list' | 'text';
 export type PlatformSettingValue = string | number | boolean | null | string[] | number[];
 
 export type PlatformSetting = {

@@ -88,7 +88,7 @@ class LeasePaymentResource extends BaseResource
                 fn (): ?string => $this->iso($this->activeLink?->last_accessed_at),
             ),
             // TCK-2958 — les gestes de CE lecteur, jugés comme leurs routes les jugent.
-            'abilities' => $this->when($this->lecteurDesGestes !== null && $this->resource instanceof LeasePayment, fn (): array => $this->gestes($this->lecteurDesGestes, $du)),
+            'abilities' => $this->when($this->lecteurDesGestes !== null && $this->resource instanceof LeasePayment, fn (): array => $this->droits($this->gestes($this->lecteurDesGestes, $du), lecteur: $this->lecteurDesGestes)),
         ];
     }
 

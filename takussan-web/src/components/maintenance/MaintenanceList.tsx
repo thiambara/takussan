@@ -1,5 +1,6 @@
 'use client';
 
+import { AvisDAgenceSuspendue } from '@/components/agency/AvisDAgenceSuspendue';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -160,6 +161,8 @@ export function MaintenanceList({ urgencesAPart = true }: MaintenanceListProps =
           </div>
         ) : null}
       </div>
+
+      <AvisDAgenceSuspendue suspension={query.data?.meta.agency_suspension} />
 
       <QueryBoundary query={query}>
         {(data) => {

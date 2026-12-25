@@ -266,6 +266,8 @@ final class NotificationClassification
         'impersonation.ended' => [self::S, false],
         'agency.suspended' => [self::S, false],
         'agency.reinstated' => [self::S, false],
+        // TCK-3617 — une information au tiers : rien ne lui est demandé.
+        'agency.suspended_for_client' => [self::S, false],
         // Le portefeuille du partant est à réattribuer.
         'agency.member_deletion_requested' => [self::S, true],
         'account.blocked' => [self::S, false],

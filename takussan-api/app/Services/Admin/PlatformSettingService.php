@@ -249,6 +249,7 @@ class PlatformSettingService
             default => match (EditablePlatformSettings::get($key)['type']) {
                 'integer' => (int) $value,
                 'decimal' => $value === null || $value === '' ? null : (float) $value,
+                'text' => is_string($value) && trim($value) !== '' ? trim($value) : null,
                 'boolean' => filter_var($value, FILTER_VALIDATE_BOOL),
                 'integer_list' => collect($value)->map(fn ($v) => (int) $v)->unique()->sort()->values()->all(),
                 default => $value,

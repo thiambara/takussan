@@ -1,3 +1,4 @@
+import type { AgencySuspension } from '@/types/agency-suspension';
 /**
  * Booking types.
  * Aligned with `docs/models-spec.md#5-booking` and `#6-bookingpayment`.
@@ -152,6 +153,8 @@ export type Booking = {
    * (`include=abilities`, TCK-3135) : les autres clés sont absentes. Absent, aucun geste.
    */
   abilities?: Pick<BookingAbilities, 'cancel'> & Partial<BookingAbilities>;
+  /** TCK-3617 — l'agence du bien est suspendue, dit au client. Détail seulement. */
+  agency_suspension?: AgencySuspension | null;
   // ── TCK-2875 — les clés de TCK-2870, 2872 et 2893 (ADR-0110), lues par la fiche et la liste ──
   /**
    * TCK-2870 — la dernière visite terminée de ce client sur ce bien : son jour et le verdict de son

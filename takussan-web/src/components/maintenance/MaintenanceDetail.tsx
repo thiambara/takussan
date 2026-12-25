@@ -1,5 +1,6 @@
 'use client';
 
+import { AvisDAgenceSuspendue } from '@/components/agency/AvisDAgenceSuspendue';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
@@ -133,6 +134,7 @@ function MaintenanceDetailBody({ request }: { readonly request: MaintenanceReque
 
       <MaintenanceResolutionResponse request={request} />
 
+      <AvisDAgenceSuspendue suspension={request.agency_suspension} />
       <StatusActions request={request} onComplete={() => setCompleteOpen(true)} />
 
       {completeOpen && abilities?.can_complete ? (

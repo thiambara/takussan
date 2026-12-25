@@ -47,7 +47,7 @@ type Draft = Record<string, SettingValue>;
  */
 
 // TCK-2979 — `ai` : le plafond IA du jour par agence. L'ordre des sept catégories est gardé (audit § 7, « à garder »).
-export const categoryOrder: PlatformSettingCategory[] = ['currency', 'limits', 'boost', 'rentals', 'crm', 'radar', 'ai'];
+export const categoryOrder: PlatformSettingCategory[] = ['currency', 'limits', 'boost', 'rentals', 'crm', 'radar', 'ai', 'support'];
 
 /** TCK-292 — la donnée porte la CLÉ, le rendu la résout : la clé de chaque catégorie est la catégorie elle-même. */
 export const CATEGORY_TITLE_NAMESPACE = 'superAdmin.platformSettings.categories' as const;
@@ -66,6 +66,8 @@ export function valeurNormalisee(setting: PlatformSetting, value: SettingValue):
   if (setting.type === 'integer' && typeof value === 'string') {
     return /^\s*-?\d+\s*$/.test(value) ? Number(value) : value;
   }
+  // TCK-3617 — un texte vide d'une clé qui l'admet : rien n'est réglé.
+  if (setting.type === 'text') return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
   if (setting.type === 'decimal') {
     if (value === null || value === undefined || value === '') return setting.nullable ? null : value;
     if (typeof value === 'string') {
@@ -121,6 +123,7 @@ export function useValeurLisible() {
   return (setting: PlatformSetting, brute: SettingValue): string => {
     const value = valeurNormalisee(setting, brute);
     if (value === null || value === undefined || value === '') {
+      if (setting.type === 'text') return t('valeurs.nonRenseigne');
       return setting.nullable ? t('valeurs.aucunPlafond') : t('valeurs.vide');
     }
     // TCK-2525 — une option sans libellé (un code de devise) reste telle quelle.
@@ -456,6 +459,10 @@ export function SettingField({
           />
         ) : null}
         {setting.key === CLE_DU_PLAFOND_IA_PAR_AGENCE ? <EquivalentXofDuPlafondIa valeur={value} /> : null}
+
+        {setting.type === 'text' ? (
+          <Input id={setting.key} placeholder={t('valeurs.nonRenseigne')} value={String(value ?? '')} onChange={(event) => onChange(event.target.value)} />
+        ) : null}
 
         {setting.type === 'boolean' ? (
           <div className="flex h-controle items-center gap-3">

@@ -16,6 +16,7 @@ use App\Services\Messaging\EquipeDuFil;
 use App\Services\Messaging\EvenementsDuFil;
 use App\Services\Messaging\NonLus;
 use App\Services\Messaging\SujetsDuFil;
+use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
@@ -330,7 +331,9 @@ class LiensDAction
         $objet = SujetsDuFil::resoudre($lien->subject_type, (int) $lien->subject_id);
         $supprime = $objet !== null && in_array(SoftDeletes::class, class_uses_recursive($objet), true) && $objet->trashed();
         abort_code_if($objet === null || $supprime, 410, 'action_link.'.ActionLink::ETAT_REVOQUE);
-        abort_code_if(app(TempsDeSuspension::class)->estSuspendue(app(AgenceDeLObjet::class)->pour($objet)), 423, 'agency.suspended');
+        $agence = app(AgenceDeLObjet::class)->pour($objet);
+        // Le porteur d'un lien n'a pas ouvert de session : toujours un tiers.
+        throw_if(app(TempsDeSuspension::class)->estSuspendue($agence), DroitsSousSuspension::refus(null, $agence));
 
         return $objet;
     }

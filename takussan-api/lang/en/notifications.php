@@ -314,6 +314,12 @@ return [
                 'body' => 'The agency :agency has been suspended by the platform. Reason: :reason. Its listings are no longer published and its workspace is read-only.',
                 'sms' => 'Takussan: the agency :agency is suspended. Its listings are removed from the site.',
             ],
+            // TCK-3617 (P295.05) — au tiers : ce qui lui reste possible, jamais le motif.
+            'suspended_for_client' => [
+                'title' => 'Agency suspended: :agency',
+                'body' => 'The agency :agency, which handles your file, is suspended on Takussan. You can still view it, pay online what is due, cancel your visit or booking, and give your notice.',
+                'sms' => 'Takussan: the agency :agency is suspended. Your file can still be viewed.',
+            ],
             'reinstated' => [
                 'title' => 'Suspension lifted: :agency',
                 'body' => 'The suspension of the agency :agency has been lifted. Reason: :reason. Its public listings are visible again.',

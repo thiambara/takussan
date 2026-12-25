@@ -8,6 +8,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Services\Agency\AgenceDeLObjet;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Support\Security\DroitsSousSuspension;
 use App\Support\Security\GestesDeLaPersonne;
 use Closure;
 use Illuminate\Http\Request;
@@ -50,9 +51,10 @@ class EnsureAgencyWritable
         }
 
         $agences = $this->agencesJugees($request, $user);
-        if ($agences !== []
-            && Agency::query()->whereKey($agences)->where('status', AgencyStatus::Suspended)->exists()) {
-            abort_code(423, 'agency.suspended');
+        $suspendue = $agences === [] ? null
+            : Agency::query()->whereKey($agences)->where('status', AgencyStatus::Suspended)->value('id');
+        if ($suspendue !== null) {
+            throw DroitsSousSuspension::refus($user, (int) $suspendue);
         }
 
         return $next($request);
