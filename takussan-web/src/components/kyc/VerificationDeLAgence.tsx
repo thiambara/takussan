@@ -257,7 +257,8 @@ function EncartDEtat({
         <div className="min-w-0 flex-1">
           <h3 className="font-display text-titre-court font-semibold tracking-titre">{titre}</h3>
           <p className="mt-1 text-sm text-encre-douce">{texte}</p>
-          {etat === 'refusee' && dossier.rejection_reason ? (
+          {/* TCK-3714 — un dossier rouvert par la plateforme (`pending`) porte aussi son motif. */}
+          {(etat === 'refusee' || dossier.status === 'pending') && dossier.rejection_reason ? (
             <p className="mt-2.5 rounded-lg bg-card px-3 py-2 text-sm font-medium">« {dossier.rejection_reason} »</p>
           ) : null}
           {etat === 'verifiee' && dossier.expires_at ? (

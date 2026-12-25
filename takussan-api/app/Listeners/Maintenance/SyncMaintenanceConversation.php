@@ -82,7 +82,7 @@ class SyncMaintenanceConversation
      */
     private function gesteAttendu(Conversation $conversation, MaintenanceRequest $mr, string $cause): array
     {
-        if (! in_array($cause, [MaintenanceStatusChanged::CAUSE_QUOTE_SUBMITTED, MaintenanceStatusChanged::CAUSE_QUOTE_AWAITING_OWNER], true)) {
+        if (! in_array($cause, [MaintenanceStatusChanged::CAUSE_QUOTE_SUBMITTED, MaintenanceStatusChanged::CAUSE_QUOTE_AWAITING_OWNER, MaintenanceStatusChanged::CAUSE_QUOTE_REOPENED], true)) {
             return [];
         }
 

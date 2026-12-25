@@ -6,6 +6,7 @@ use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\Commissions\CancelCommissionRequest;
 use App\Http\Requests\Api\Commissions\CommissionSummaryRequest;
 use App\Http\Requests\Api\Commissions\MarkCommissionPaidRequest;
+use App\Http\Requests\Api\Commissions\ReopenCommissionRequest;
 use App\Http\Requests\Api\Commissions\SettleCommissionsRequest;
 use App\Http\Resources\CommissionEntryResource;
 use App\Models\Agency;
@@ -81,6 +82,16 @@ class CommissionEntryController extends Controller
     public function cancel(CancelCommissionRequest $request, CommissionEntry $commissionEntry): JsonResponse
     {
         $entry = $this->ledger->cancel($commissionEntry, $request->user(), $request->validated());
+
+        return $this->json(['data' => CommissionEntryResource::make($entry)->resolve($request)]);
+    }
+
+    /** TCK-3710 (P314.08) — « Remettre à payer » une ligne payée ou annulée ; le bénéficiaire en est avisé, motif compris. */
+    public function reopen(ReopenCommissionRequest $request, CommissionEntry $commissionEntry): JsonResponse
+    {
+        $reason = $request->string('reason')->trim()->toString();
+        $entry = $this->ledger->reopen($commissionEntry, $request->user(), $reason);
+        $this->ledger->notifyReopened($entry, $reason);
 
         return $this->json(['data' => CommissionEntryResource::make($entry)->resolve($request)]);
     }

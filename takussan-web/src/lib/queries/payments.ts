@@ -630,6 +630,18 @@ export function useRejectServiceProviderBill() {
   );
 }
 
+/** TCK-3704 (P314.03) — corriger « Refacturer au bailleur » après la validation, tant qu'aucun reversement ne l'impute. */
+export function useRechargeServiceProviderBill() {
+  return useApiMutation<ApiResponse<ServiceProviderBill>, { id: number; rechargeable_to_landlord: boolean }>(
+    {
+      path: ({ id }) => cheminApi`/api/service-provider-bills/${id}/recharge`,
+      method: 'POST',
+      body: ({ rechargeable_to_landlord }) => ({ rechargeable_to_landlord }),
+    },
+    { invalidate: [['service-provider-bills'], ['payouts']] },
+  );
+}
+
 /** Crée le reversement au prestataire (soumis au seuil des quatre yeux), sans le marquer payé. */
 export function usePayServiceProviderBill() {
   return useApiMutation<ApiResponse<Payout>, { id: number }>(

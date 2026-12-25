@@ -209,6 +209,8 @@ export type KycDossier = {
   submitted_at: string | null;
   reviewed_at: string | null;
   reviewed_by: number | null;
+  /** TCK-3708 — l'opérateur qui a décidé : servi à la console seule. */
+  reviewer?: { id: number; name: string } | null;
   rejection_reason: string | null;
   metadata: Record<string, unknown>;
   documents: KycDocument[];

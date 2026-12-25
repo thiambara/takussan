@@ -213,6 +213,8 @@ return [
         'unsafe_url' => 'This calendar link cannot be imported: it must use HTTPS and point to a public service.',
     ],
     'commission' => [
+        // TCK-3710 (P314.08) — remettre à payer une ligne déjà due.
+        'already_due' => 'This commission is already owed.',
         'not_due' => 'Only a commission that is due can be marked paid or cancelled.',
         // TCK-2661 — le solde groupé et la date du paiement.
         'settle_mismatch' => 'These commissions cannot be settled together: they must all belong to the same beneficiary, in your agency.',
@@ -462,6 +464,7 @@ return [
         'document_file_missing' => 'This document\'s file cannot be found.',
         'documents_missing' => 'Missing KYC documents: :missing.',
         'locked' => 'A verified KYC file is locked.',
+        'not_reopenable' => 'Only a verified KYC file can be reopened.',
         'not_transitionable' => 'Only a submitted KYC file can be reviewed.',
         'unknown_document_type' => 'Unknown KYC document type.',
         // TCK-3080 — « Prévenir l'agence » d'une échéance KYC, à la main.
@@ -575,6 +578,7 @@ return [
         'not_awaiting_owner' => 'This maintenance request is not awaiting the owner\'s decision: there is nothing to remind them of.',
         'owner_reminder_too_soon' => 'The owner was reminded less than 24 hours ago. You can remind them again from :available_at.',
         'owner_unavailable' => 'The owner of this property has left, is suspended or cannot be reached: they cannot be reminded.',
+        'works_started' => 'The works have started: the quote decision can no longer be reopened.',
     ],
     'media' => [
         'file_rejected' => 'This file cannot be added: check its size and format.',
@@ -880,11 +884,17 @@ return [
         'prepare' => 'The payee of a payout cannot prepare it.',
     ],
     'service_provider_bill' => [
+        // TCK-3704 (P314.03).
+        'already_imputed' => 'This invoice is already deducted from a landlord payout: its recharge can no longer change.',
         'already_in_payout' => 'This maintenance bill is already in an ongoing payout.',
+        // TCK-3706 (P314.01) — renvoyer une facture rejetée.
+        'already_settled' => 'This invoice is already paid or deducted from a landlord payout: it cannot be sent again.',
         // TCK-2911 (ADR-0120 § 1) — « Facturer » depuis le brouillon seulement.
         'not_draft' => 'This maintenance bill has already been sent.',
         'not_payable' => 'Only a validated maintenance bill can be paid.',
         'not_pending' => 'This maintenance bill is no longer awaiting validation.',
+        'recharge_not_validated' => 'Recharging to the landlord is chosen at validation, then corrected on a validated or paid invoice.',
+        'replaced' => 'Another invoice was created for this job: this one can no longer be sent again.',
         'request_not_completed' => 'The work on this maintenance request is not delivered (contested, resumed or cancelled): its bill cannot be validated, paid or recharged.',
     ],
     'session' => [

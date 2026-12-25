@@ -33,6 +33,7 @@ vi.mock('@/lib/queries/payments', () => ({
   useValidateServiceProviderBill: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useRejectServiceProviderBill: () => ({ mutateAsync: vi.fn(), isPending: false }),
   usePayServiceProviderBill: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRechargeServiceProviderBill: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 function facture(id: number) {

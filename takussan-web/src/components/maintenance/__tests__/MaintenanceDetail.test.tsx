@@ -27,6 +27,7 @@ vi.mock('@/lib/queries/maintenance', async () => {
     useMaintenanceRequest: () => maintenanceQuery,
     useRequestMaintenanceQuote: () => mutation,
     useApproveMaintenanceQuote: () => mutation,
+    useReopenMaintenanceQuote: () => mutation,
     useStartMaintenance: () => mutation,
     useSubmitMaintenanceQuote: () => mutation,
     useRejectMaintenanceQuote: () => mutation,

@@ -804,6 +804,12 @@ return [
                 'body' => 'Your KYC file was rejected: :reason',
                 'sms' => 'Takussan: your KYC file was rejected.',
             ],
+            // TCK-3714
+            'reopened' => [
+                'title' => 'Agency KYC to correct',
+                'body' => 'Your agency\'s verification has been withdrawn. Correct your KYC file, then submit it again. Reason: :reason',
+                'sms' => 'Takussan: your agency\'s verification has been withdrawn.',
+            ],
         ],
         'role_delegation' => [
             'activated' => [
@@ -1010,6 +1016,12 @@ return [
                 'body' => 'Your quote for the job ":request" was rejected. Reason: :reason',
                 'sms' => 'Takussan: quote rejected for ":request".',
             ],
+            // TCK-3712 — au prestataire : la décision est reprise.
+            'reopened' => [
+                'title' => 'Decision reopened: :request',
+                'body' => 'The decision on your quote for the job ":request" has been reopened: it awaits a new decision. Do not start the works.',
+                'sms' => 'Takussan: quote decision reopened for ":request".',
+            ],
             'awaiting_owner' => [
                 'title' => 'Your approval is required: :request',
                 'body' => 'A quote of :amount for ":request" exceeds the works ceiling agreed with your agency. Approve or reject it.',
@@ -1134,6 +1146,12 @@ return [
                 'body' => '{1} Your commission of :amount has been paid.|[0,*] :count of your commissions have been paid, totalling :amount.',
                 'sms' => '{1} Takussan: your commission of :amount has been paid.|[0,*] Takussan: :count commissions paid (:amount).',
             ],
+            // TCK-3710 (P314.08)
+            'reopened' => [
+                'title' => 'Commission to be paid again',
+                'body' => 'The agency has marked your commission of :amount as owed again. Reason: :reason.',
+                'sms' => 'Takussan: your commission of :amount is owed again.',
+            ],
         ],
         // TCK-594 (ADR-0039) — les sorties d'argent.
         'payout' => [
@@ -1187,6 +1205,12 @@ return [
                 'title' => 'Maintenance bill kept: :reference',
                 'body' => 'The maintenance request “:request” was contested or cancelled, but its bill :reference for :amount is already paid, recharged to the landlord or being paid: it is not cancelled. Check it and settle it manually.',
                 'sms' => 'Takussan: bill :reference kept, maintenance contested or cancelled. To be settled.',
+            ],
+            // TCK-3706 (P314.01) — au prestataire.
+            'rejected' => [
+                'title' => 'Invoice rejected: :reference',
+                'body' => 'Your invoice :reference of :amount for the job ":request" was rejected. Reason: :reason. Correct it and send it again from your jobs.',
+                'sms' => 'Takussan: invoice :reference rejected. Correct it and send it again.',
             ],
         ],
         // TCK-2985 (ADR-0132 § 6) — le résumé du lundi du bailleur.

@@ -235,6 +235,11 @@ describe('les états du dossier', () => {
     await waitFor(() => expect(kyc.submitAgencyKyc).toHaveBeenCalledWith(1));
   });
 
+  it('TCK-3714 — rouvert par la plateforme (`pending` avec un motif) : le motif se lit', async () => {
+    monter(dossier({ rejection_reason: 'RCCM d’une autre société', documents: TROIS }));
+    expect(await screen.findByText('« RCCM d’une autre société »')).toBeInTheDocument();
+  });
+
   it('refusée : le motif d’abord ; « Corriger » ouvre l’envoi de chaque pièce', async () => {
     const user = userEvent.setup();
     Element.prototype.scrollIntoView = vi.fn();

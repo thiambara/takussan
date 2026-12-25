@@ -36,10 +36,10 @@ final class CodesDuFil
     private const LOYER_ATTENDU = ['lease_payment.due_soon', 'lease_payment.overdue', 'lease_payment.reminded'];
 
     /** TCK-2967 — un devis qui attend sa décision : clos quand il est approuvé ou refusé. */
-    private const DEVIS_EN_ATTENTE = ['maintenance.quote_submitted', 'maintenance.quote_awaiting_owner'];
+    private const DEVIS_EN_ATTENTE = ['maintenance.quote_submitted', 'maintenance.quote_awaiting_owner', 'maintenance.quote_reopened'];
 
     /** TCK-2967 — tout geste attendu d'une intervention, clos quand le travail est fait, confirmé ou clos d'office. */
-    private const GESTES_D_INTERVENTION = ['maintenance.slot_requested', 'maintenance.quote_submitted', 'maintenance.quote_awaiting_owner'];
+    private const GESTES_D_INTERVENTION = ['maintenance.slot_requested', ...self::DEVIS_EN_ATTENTE];
 
     /**
      * TCK-2969 (ADR-0130 § 2) — ce qu'un engagement attend de son porteur : clos par le report, le « tenu » et
@@ -79,8 +79,10 @@ final class CodesDuFil
         'maintenance.quote_requested' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION],
         'maintenance.quote_submitted' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'attend' => true],
         'maintenance.quote_approved' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'eteint' => self::DEVIS_EN_ATTENTE],
-        'maintenance.quote_awaiting_owner' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'attend' => true, 'eteint' => ['maintenance.quote_submitted']],
+        'maintenance.quote_awaiting_owner' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'attend' => true, 'eteint' => ['maintenance.quote_submitted', 'maintenance.quote_reopened']],
         'maintenance.quote_rejected' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'eteint' => self::DEVIS_EN_ATTENTE],
+        // TCK-3712 — la décision reprise : le devis attend de nouveau.
+        'maintenance.quote_reopened' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'attend' => true],
         'maintenance.completed' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'eteint' => self::GESTES_D_INTERVENTION],
         'maintenance.confirmed' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'eteint' => self::GESTES_D_INTERVENTION],
         'maintenance.contested' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION],

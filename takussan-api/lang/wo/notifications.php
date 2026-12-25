@@ -805,6 +805,12 @@ return [
                 'body' => 'Sa dossier KYC gàntu nañu ko : :reason',
                 'sms' => 'Takussan : sa dossier KYC gàntu nañu ko.',
             ],
+            // TCK-3714
+            'reopened' => [
+                'title' => 'KYC d\'agence à corriger',
+                'body' => 'La vérification de votre agence est retirée. Corrigez votre dossier KYC, puis soumettez-le de nouveau. Motif : :reason',
+                'sms' => 'Takussan : la vérification de votre agence est retirée.',
+            ],
         ],
         'role_delegation' => [
             'activated' => [
@@ -1011,6 +1017,12 @@ return [
                 'body' => 'Sa devis ngir liggéey bi « :request » gàntu nañu ko. Lu tax : :reason',
                 'sms' => 'Takussan : devis ngir « :request » gàntu nañu ko.',
             ],
+            // TCK-3712 — au prestataire : la décision est reprise.
+            'reopened' => [
+                'title' => 'Décision reprise : :request',
+                'body' => 'La décision sur votre devis pour l\'intervention « :request » est reprise : il attend une nouvelle décision. Ne commencez pas les travaux.',
+                'sms' => 'Takussan : décision reprise sur le devis de « :request ».',
+            ],
             'awaiting_owner' => [
                 'title' => 'Sa ndigal la ñuy xaar : :request',
                 'body' => 'Benn devis bu :amount ngir « :request » ëpp na plafond bi nga déggoo ak sa agence. Nangu ko walla bañ ko.',
@@ -1135,6 +1147,12 @@ return [
                 'body' => '{1} Votre commission de :amount vous a été payée.|[0,*] :count de vos commissions vous ont été payées, pour un total de :amount.',
                 'sms' => '{1} Takussan : votre commission de :amount a été payée.|[0,*] Takussan : :count commissions payées (:amount).',
             ],
+            // TCK-3710 (P314.08)
+            'reopened' => [
+                'title' => 'Commission remise à payer',
+                'body' => 'Votre commission de :amount est remise à payer par l\'agence. Motif : :reason.',
+                'sms' => 'Takussan : votre commission de :amount est remise à payer.',
+            ],
         ],
         // TCK-594 (ADR-0039) — les sorties d'argent.
         'payout' => [
@@ -1188,6 +1206,12 @@ return [
                 'title' => 'Facture d\'intervention maintenue : :reference',
                 'body' => 'L\'intervention « :request » a été contestée ou annulée, mais sa facture :reference de :amount est déjà payée, refacturée au bailleur ou en cours de paiement : elle n\'est pas annulée. Vérifiez-la et régularisez-la à la main.',
                 'sms' => 'Takussan : facture :reference maintenue, intervention contestée ou annulée. À régulariser.',
+            ],
+            // TCK-3706 (P314.01) — au prestataire.
+            'rejected' => [
+                'title' => 'Facture rejetée : :reference',
+                'body' => 'Votre facture :reference de :amount pour l\'intervention « :request » a été rejetée. Motif : :reason. Corrigez-la et renvoyez-la depuis vos interventions.',
+                'sms' => 'Takussan : facture :reference rejetée. Corrigez-la et renvoyez-la.',
             ],
         ],
         // TCK-2985 (ADR-0132 § 6) — le résumé du lundi du bailleur.

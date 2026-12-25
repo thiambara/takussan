@@ -15,6 +15,7 @@ export const CLES_DU_JOURNAL = [
   'status_quote_awaiting_owner',
   'status_quote_approved',
   'status_quote_rejected',
+  'status_quote_reopened',
   'status_completed',
   'status_confirmed',
   'status_contested',

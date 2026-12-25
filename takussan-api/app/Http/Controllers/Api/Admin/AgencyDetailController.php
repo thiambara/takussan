@@ -321,6 +321,7 @@ class AgencyDetailController extends Controller
         'kyc_submitted' => 'kyc',
         'kyc_verified' => 'all',
         'kyc_rejected' => 'kyc',
+        'kyc_reopened' => 'kyc',
         'kyc_expired' => 'all',
         'super_admin_kyc_reminded' => 'kyc',
         // Passages en agence.

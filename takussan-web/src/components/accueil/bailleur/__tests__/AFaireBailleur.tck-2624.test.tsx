@@ -286,6 +286,7 @@ describe('AC5 — valider un devis sans quitter l’accueil', () => {
     const feuille = await screen.findByRole('dialog');
     expect(await within(feuille).findByText('Chauffe-eau 100 L')).toBeTruthy();
     fireEvent.click(await within(feuille).findByRole('button', { name: /^Approuver 85\s000\sF CFA$/u }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Confirmer : / }));
 
     await waitFor(() => expect(gestes().map((g) => `${g.methode} ${g.chemin}`)).toEqual(['POST /api/maintenance-requests/71/quote/approve']));
     await waitFor(() => expect(screen.queryByText('Remplacement d’un chauffe-eau', { exact: false })).toBeNull());
@@ -320,6 +321,7 @@ describe('AC5 — valider un devis sans quitter l’accueil', () => {
     await waitFor(() => expect(within(telephone()).getByRole('button', { name: 'Valider' })).toBeTruthy());
     fireEvent.click(within(telephone()).getByRole('button', { name: 'Valider' }));
     fireEvent.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: /^Approuver 85\s000\sF CFA$/u }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Confirmer : / }));
     await waitFor(() => expect(within(telephone()).queryByRole('button', { name: 'Valider' })).toBeNull());
     expect(within(telephone()).getAllByRole('link', { name: 'Voir le devis' })[0]!.getAttribute('href')).toBe('/app/maintenance/71');
   });

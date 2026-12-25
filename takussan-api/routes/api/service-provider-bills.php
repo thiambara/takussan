@@ -23,6 +23,9 @@ Route::middleware('auth:sanctum')->group(function () {
         ->name('service-provider-bills.reject');
     Route::post('service-provider-bills/{serviceProviderBill}/pay', [ServiceProviderBillController::class, 'pay'])
         ->name('service-provider-bills.pay');
+    // TCK-3704 (P314.03) — corriger « Refacturer au bailleur » après la validation.
+    Route::post('service-provider-bills/{serviceProviderBill}/recharge', [ServiceProviderBillController::class, 'recharge'])
+        ->name('service-provider-bills.recharge');
     // TCK-2911 (ADR-0120 § 1) — « Facturer » : le prestataire envoie son brouillon.
     Route::post('service-provider-bills/{serviceProviderBill}/submit', [ServiceProviderBillController::class, 'submit'])
         ->name('service-provider-bills.submit');
