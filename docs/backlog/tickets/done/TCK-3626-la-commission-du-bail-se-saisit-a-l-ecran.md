@@ -3,7 +3,7 @@ id: TCK-3626
 title: "La commission d'un bail se saisit à la création et sur un brouillon"
 status: done
 phase: P1
-family: web
+family: front
 estimate: M
 wave: null
 created: 2026-12-25

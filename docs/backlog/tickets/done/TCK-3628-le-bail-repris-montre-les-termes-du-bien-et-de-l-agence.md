@@ -3,7 +3,7 @@ id: TCK-3628
 title: "Le panneau « Nouveau bail » d'une candidature montre et envoie les termes du bien et de l'agence"
 status: done
 phase: P1
-family: web
+family: front
 estimate: S
 wave: null
 created: 2026-12-25
@@ -59,3 +59,4 @@ Réf : **P304.01** du fichier de pistes. Le panneau « Nouveau bail · repris de
 
 - Les valeurs de départ sont celles lues au montage : une relecture au retour sur l'onglet ne réécrit pas la saisie.
 - Ablations, toutes rouges : les termes retirés du corps, le tri des termes absents.
+- Le panneau emprunte des textes de l'espace `lease` : la page des demandes ne le servait pas, et les libellés s'y seraient affichés en clés brutes. `check:i18n-namespaces` l'a vu, aucun test ne le pouvait ; l'espace est déclaré dans `src/i18n/namespaces.json`.
