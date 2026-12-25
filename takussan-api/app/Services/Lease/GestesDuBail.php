@@ -340,10 +340,25 @@ final class GestesDuBail
             && in_array($echeance->status, [PaymentStatus::Pending, PaymentStatus::Late, PaymentStatus::PartiallyPaid], true);
     }
 
-    /** `LeaseService::generateSchedule` — `lease.not_active_schedule` : l'échéancier d'un bail actif. */
+    /**
+     * `LeaseService::generateSchedule` — `lease.not_active_schedule` : l'échéancier d'un bail actif. TCK-3770 (P326.01,
+     * ADR-0151 § 1) — une vente n'a pas de loyer : son échéancier est l'échéance de son acompte, tant qu'elle manque.
+     */
     public static function echeancierGenerable(Lease $bail): bool
     {
-        return $bail->status === LeaseStatus::Active;
+        return $bail->status === LeaseStatus::Active
+            && ($bail->type !== LeaseType::Sale || self::cautionAEmettre($bail));
+    }
+
+    /** L'échéance `deposit` manque : caution (ou acompte) prévue, hors renouvellement, sans échéance non annulée. */
+    public static function cautionAEmettre(Lease $bail): bool
+    {
+        return (float) ($bail->deposit_amount ?? 0) > 0
+            && $bail->renewed_from_lease_id === null
+            && ! $bail->payments()
+                ->where('payment_type', LeasePaymentType::Deposit->value)
+                ->where('status', '!=', PaymentStatus::Cancelled->value)
+                ->exists();
     }
 
     /** `LeaseService::abandonDraft` — `lease.not_draft_abandon`. */
