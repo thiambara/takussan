@@ -7959,7 +7959,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bailleur qui tient « déléguer un rôle » crée des délégations qui ne donnent rien au délégué
 - Réf : P311.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3645
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/RoleDelegationPolicy.php:56-86`, `takussan-api/app/Services/Permissions/RoleDelegationService.php`, `takussan-api/app/Models/RoleDelegation.php`
 - Constat :
@@ -7969,6 +7969,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : juger à la création la condition que juge la mise en vigueur, par le même prédicat. Test : tout auteur admis par la policy produit une délégation en vigueur.
 - Mesure (2026-12-25, d81d040c4, mesureur) : relu `RoleDelegationPolicy` (`create` rend `viewAny` : agence active et capacité en propre), `RoleDelegation::scopeEnVigueur` et `scopeAuteurEnPoste` (l'auteur a un profil actif d'agent ou d'administrateur) et l'ADR-0031, amendement du 2026-12-23, point 1 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs) → bailleur avec `team.delegate_role` et `properties.publish`, délégation de `agent` puis de `owner` : 201, statut `active`, hors de `enVigueur()`, et le délégué ne tient pas `properties.publish` ; témoin, un agent qui tient les mêmes capacités : 201, en vigueur, et le délégué d'`agent` la tient. Même résultat inerte pour un administrateur principal qui n'a qu'un profil de bailleur. Le constat tient en entier. Classement : A1, l'ADR dit de qui une délégation peut venir, « administrateur principal compris », et refuser une délégation sans effet ne retire rien à personne. Correctif attendu : `create`, et le droit d'agir du remplaçant dans `updateAbsence`, exigent en plus de l'auteur la condition de `scopeAuteurEnPoste`, écrite une fois ; lire et révoquer restent sur `viewAny` ; `team.delegate_role` rejoint les capacités sans effet pour `owner` dans `CapabilityEffects`. Dans `RoleDelegationTest`, l'administrateur principal n'a qu'un profil de bailleur : lui donner celui d'administrateur.
+- Mesure (2026-12-25, 1412f110b, implementeur) : test HTTP avant correctif, bailleur au rôle personnalisé qui porte `team.delegate_role` → délégation 201, et de même pour l'absence qui donne le droit d'agir → `create` et `updateAbsence` exigent la condition de la mise en vigueur (`RoleDelegation::peutVenirDe`) ; dix classes de délégation, d'absence et de capacités : 135 verts ; ablations : 3 rouges, puis 1.
 
 ### Un bailleur qui tient « modifier l'agence » crée et supprime des alertes et des indicateurs qu'il ne peut pas lire
 - Réf : P311.07
