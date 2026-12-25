@@ -35,10 +35,21 @@ export function demandeSansBien(b: Pick<Booking, 'status' | 'property_deleted'>)
 }
 
 /**
+ * TCK-3769 — la contre-offre ne s'accepte plus, elle se décline : le bien est supprimé, vendu ou archivé
+ * (`GestesDeLaReservation::bienRetire()` à l'API).
+ */
+export function contreOffreSansBien(b: Pick<Booking, 'status' | 'property_deleted' | 'property'>): boolean {
+  return demandeSansBien(b) || b.property?.status === 'sold' || b.property?.status === 'archived';
+}
+
+/**
  * TCK-3245 — le refus de l'API tel que le CLIENT le lit (clé sous `bookings.client` et `payments.gateway`) : le message de l'API
  * s'adresse à l'agence (« Refusez-la pour prévenir le client »).
  */
-export const REFUS_DITS_AU_CLIENT: Readonly<Record<string, string>> = { 'booking.property_deleted': 'bienSupprime' };
+export const REFUS_DITS_AU_CLIENT: Readonly<Record<string, string>> = {
+  'booking.property_deleted': 'bienSupprime',
+  'booking.property_unavailable': 'bienSupprime',
+};
 
 /** La contre-offre qui attend la réponse du client (même règle que la fiche, TCK-2876). */
 export function contreOffreARepondre(b: Booking): BookingCounterOffer | null {

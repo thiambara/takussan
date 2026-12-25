@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { updatePropertyStatusAction } from '@/app/actions/dashboard-properties';
+import { changePropertyStatusAction } from '@/app/actions/publish-property';
 import fr from '@/messages/fr.json';
 import { doublerLApi } from '@/test/api-simulee';
 import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
@@ -13,6 +14,7 @@ import { CarteAnnonce } from '../CarteAnnonce';
 import { CarteGestion } from '../GestionDuBien';
 import { SignalementLoueEncoreEnLigne } from '../LoueEncoreEnLigne';
 import { PasserLeBienDialog } from '../PasserLeBienDialog';
+import { PropertyRowActions } from '../PropertyRowActions';
 
 /** TCK-3536 (P300.01) — un bien loué et encore en ligne se signale, avec le geste ; rien ne change sans lui. */
 vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
@@ -22,6 +24,7 @@ vi.mock('@/app/actions/dashboard-properties', () => ({
   updatePropertyStatusAction: vi.fn(async () => ({ ok: true })),
   updatePropertyVisibilityAction: vi.fn(),
 }));
+vi.mock('@/app/actions/publish-property', () => ({ publishPropertyAction: vi.fn(), changePropertyStatusAction: vi.fn() }));
 vi.mock('@/components/ui/toast', async (original) => ({
   ...(await original<typeof import('@/components/ui/toast')>()),
   useToast: () => ({ add: vi.fn() }),
@@ -43,6 +46,7 @@ const AUJOURDHUI = new Date('2026-12-24T12:00:00Z');
 beforeEach(() => {
   ouvertes = { bookings: [], visits: [] };
   api.sur('GET', '/api/properties/47/open-requests', () => ({ data: ouvertes }));
+  vi.mocked(changePropertyStatusAction).mockReset().mockResolvedValue({ ok: true, data: { id: 47 } } as never);
   vi.mocked(updatePropertyStatusAction).mockClear().mockResolvedValue({ ok: true } as never);
 });
 
@@ -149,5 +153,84 @@ describe('les demandes encore ouvertes', () => {
     expect(await within(dialogue).findByText('Déjà annulée.')).toBeInTheDocument();
     expect(within(dialogue).getByText(T.demandes.echec)).toBeInTheDocument();
     expect(updatePropertyStatusAction).not.toHaveBeenCalled();
+  });
+
+  // TCK-3775 (P327.04) — les séjours : en attente, une case ; confirmé, un lien vers sa fiche.
+  const SEJOUR = { id: 41, kind: 'stay', name: 'Moussa Fall', status: 'pending', gesture: 'reject', start_date: '2027-01-10', end_date: '2027-01-12' };
+  const SEJOUR_CONFIRME = { ...SEJOUR, id: 42, name: 'Aïda Sy', status: 'confirmed', gesture: null };
+
+  it('un séjour en attente se refuse d’ici ; un séjour confirmé se lit, avec le lien de sa fiche et sans case', async () => {
+    ouvertes = { bookings: [SEJOUR, SEJOUR_CONFIRME], visits: [] };
+    api.sur('POST', '/api/bookings/41/reject', { data: {} });
+    const user = userEvent.setup();
+    rendre(<PasserLeBienDialog propertyId={47} title="Studio à Ouakam" statut="archived" open onOpenChange={() => {}} />);
+    const dialogue = await screen.findByRole('dialog', { name: T.archived.titre });
+    expect(await within(dialogue).findByText('Séjour de Aïda Sy')).toBeInTheDocument();
+    expect(within(dialogue).getAllByText(/du 10 janv\.? au 12 janv\.?/)).toHaveLength(2);
+    expect(within(dialogue).getAllByRole('checkbox')).toHaveLength(1);
+    expect(within(dialogue).getByRole('link', { name: fr.demandesOuvertes.voir })).toHaveAttribute('href', '/app/bookings/42');
+    expect(within(dialogue).getByText(T.demandes.aideSejours)).toBeInTheDocument();
+
+    await user.click(within(dialogue).getByRole('checkbox', { name: /Moussa Fall/ }));
+    await user.click(within(dialogue).getByRole('button', { name: T.archived.passer }));
+    await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'archived', null));
+    expect(clotures()).toEqual(['/api/bookings/41/reject']);
+  });
+
+  it('seul un séjour confirmé reste : rien à cocher, et l’aide ne propose pas de cocher', async () => {
+    ouvertes = { bookings: [SEJOUR_CONFIRME], visits: [] };
+    rendre(<PasserLeBienDialog propertyId={47} title="Studio à Ouakam" statut="sold" open onOpenChange={() => {}} />);
+    const dialogue = await screen.findByRole('dialog', { name: T.sold.titre });
+    expect(await within(dialogue).findByText('Séjour de Aïda Sy')).toBeInTheDocument();
+    expect(within(dialogue).queryByRole('checkbox')).toBeNull();
+    expect(within(dialogue).queryByText(T.demandes.aide)).toBeNull();
+  });
+
+  // TCK-3777 (P327.10) — « Vendu » annule les engagements des conversations, « Loué » non : seul le premier le dit.
+  it.each([
+    ['sold', true],
+    ['rented', false],
+  ] as const)('dialogue « %s » : la phrase sur les engagements y est (%s)', async (statut, dite) => {
+    ouvertes = { bookings: [{ ...SEJOUR, kind: 'offer' }], visits: [] };
+    rendre(<PasserLeBienDialog propertyId={47} title="Studio à Ouakam" statut={statut} open onOpenChange={() => {}} />);
+    const dialogue = await screen.findByRole('dialog', { name: T[statut].titre });
+    const phrase = within(dialogue).queryByText(/S’il reste des engagements en cours sur ce bien dans vos conversations, ils seront annulés\./);
+    expect(phrase !== null).toBe(dite);
+    expect(await within(dialogue).findByText(/^Rien de cette liste n’est refusé ni annulé d’office\./)).toBeInTheDocument();
+  });
+
+  describe.each([
+    ['En maintenance', 'under_maintenance'],
+    ['Indisponible', 'unavailable'],
+  ] as const)('« %s » depuis le menu', (nom, statut) => {
+    const choisir = async () => {
+      const user = userEvent.setup();
+      rendre(<PropertyRowActions property={bien()} />);
+      await user.click(screen.getByRole('button', { name: /Plus d’actions/ }));
+      await user.click(await screen.findByRole('menuitem', { name: nom }));
+    };
+
+    it('rien d’ouvert : le geste part directement', async () => {
+      await choisir();
+      await waitFor(() => expect(changePropertyStatusAction).toHaveBeenCalledWith(47, statut, { acceptTerms: false }, null));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('un séjour à venir : le dialogue le montre d’abord, et rien ne part', async () => {
+      ouvertes = { bookings: [SEJOUR_CONFIRME], visits: [] };
+      await choisir();
+      const dialogue = await screen.findByRole('dialog', { name: T[statut].titre });
+      expect(await within(dialogue).findByText('Séjour de Aïda Sy')).toBeInTheDocument();
+      await api.auRepos();
+      expect(changePropertyStatusAction).not.toHaveBeenCalled();
+      expect(updatePropertyStatusAction).not.toHaveBeenCalled();
+    });
+
+    it('la lecture échoue : le dialogue le dit, et rien ne part', async () => {
+      api.refuser('GET', '/api/properties/47/open-requests', 500, { message: 'x' });
+      await choisir();
+      expect(await screen.findByRole('dialog', { name: T[statut].titre })).toBeInTheDocument();
+      expect(changePropertyStatusAction).not.toHaveBeenCalled();
+    });
   });
 });

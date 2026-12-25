@@ -47,7 +47,8 @@ class LeaseSignatureService
         private readonly LeaseService $leases,
     ) {}
 
-    public function request(Lease $lease, User $by): Lease
+    /** @param  array<string, mixed>  $reprise  ce qu'un bail déjà commencé déclare réglé ({@see RepriseDuBail::poser()}) */
+    public function request(Lease $lease, User $by, array $reprise = []): Lease
     {
         // VERIF-596 passe 4 (M-R) — le rendu part d'une lecture de la base, pas du modèle de
         // l'appelant : c'est elle que la ligne verrouillée doit encore valoir au moment de figer.
@@ -55,6 +56,7 @@ class LeaseSignatureService
         abort_code_unless(GestesDuBail::signatureDemandable($lease), 422, 'lease_signature.not_requestable');
         // TCK-3255 — avant le rendu, qui imprime le bien ; rejugé sous le verrou du bien plus bas.
         abort_code_unless(GestesDuBail::bienEnPlace($lease), 422, 'lease_signature.property_deleted');
+        self::refuserUnBienFerme($lease);
 
         $lease->loadMissing(['property.address', 'tenant.user', 'landlord', 'agency', 'guarantors']);
         // ADR-0042 §5 — la v1 exige un compte au locataire ; sinon, la voie papier.
@@ -78,17 +80,19 @@ class LeaseSignatureService
         $bytes = $this->renderContract($lease, $printed);
         $sha = hash('sha256', $bytes);
 
-        $fresh = DB::transaction(function () use ($lease, $bytes, $sha, $terms, $by): Lease {
+        $fresh = DB::transaction(function () use ($lease, $bytes, $sha, $terms, $by, $reprise): Lease {
             // TCK-2734 (décision 7) — le bien avant le bail : l'envoi écrit aussi les candidatures du bien.
             $locked = LeaseService::verrouillerLeBienPuisLeBail($lease);
             abort_code_unless(GestesDuBail::signatureDemandable($locked), 422, 'lease_signature.not_requestable');
             abort_code_unless(GestesDuBail::bienEnPlace($locked), 422, 'lease_signature.property_deleted');
+            self::refuserUnBienFerme($locked);
             // VERIF-596 passe 4 (M-R, ADR-0042 §1) — le PDF est rendu HORS verrou (en production, un
             // aller-retour réseau) : une écriture validée pendant le rendu (`PATCH` d'un terme, garant)
             // ferait figer un contrat qui n'imprime plus ce que le bail exécute. Sous le verrou, la
             // ligne doit encore être celle qui a été rendue ; sinon rien n'est figé, le client relance.
             abort_code_unless($this->rendersAs($lease, $locked), 409, 'lease_signature.terms_changed');
 
+            RepriseDuBail::poser($locked, $reprise, $by);
             $locked->forceFill($terms + [
                 'status' => LeaseStatus::PendingSignature,
                 'contract_sha256' => $sha,
@@ -234,8 +238,10 @@ class LeaseSignatureService
      * ADR-0042 §6 — la voie hors plateforme : le contrat signé sur papier, numérisé, fait foi. Une
      * preuve `paper` par partie, avec l'auteur de l'enregistrement. Accepte `draft` et
      * `pending_signature` (fin de l'impasse du renouvellement).
+     *
+     * @param  array<string, mixed>  $reprise  ce qu'un bail déjà commencé déclare réglé ({@see RepriseDuBail::poser()})
      */
-    public function signOnPaper(Lease $lease, UploadedFile $contract, User $by): Lease
+    public function signOnPaper(Lease $lease, UploadedFile $contract, User $by, array $reprise = []): Lease
     {
         // VERIF-596 M1 — revérifié ici comme pour la voie par code : la preuve `paper` du bailleur
         // n'est enregistrée que par qui peut signer pour lui (super-admin exclu, `Gate::before`).
@@ -243,7 +249,7 @@ class LeaseSignatureService
 
         $sha = hash_file('sha256', $contract->getRealPath());
 
-        return DB::transaction(function () use ($lease, $contract, $sha, $by): Lease {
+        return DB::transaction(function () use ($lease, $contract, $sha, $by, $reprise): Lease {
             // TCK-2734 (décision 7) — le bien avant le bail, comme l'envoi en signature.
             $locked = LeaseService::verrouillerLeBienPuisLeBail($lease);
             abort_code_unless(
@@ -258,6 +264,7 @@ class LeaseSignatureService
             // logique (le bail part). Un bail déjà envoyé n'a plus rien d'ouvert d'avant l'envoi.
             $this->leases->cloreLesCandidaturesDuBien($locked, $by);
 
+            RepriseDuBail::poser($locked, $reprise, $by);
             $locked->forceFill($this->executionTerms($locked) + ['contract_sha256' => $sha])->save();
 
             foreach (LeaseSignature::ROLES as $role) {
@@ -379,6 +386,12 @@ class LeaseSignatureService
 
         return $rendered->guarantors->pluck('id')->sort()->values()->all()
             === $locked->guarantors()->pluck('guarantors.id')->sort()->values()->all();
+    }
+
+    /** TCK-3783 (P327.09) — un brouillon sur un bien archivé, ou une location sur un bien vendu ({@see GestesDuBail::refusDeConclure()}). */
+    private static function refuserUnBienFerme(Lease $lease): void
+    {
+        abort_code_if(GestesDuBail::refusDeConclure($lease) !== null, 422, GestesDuBail::BIEN_FERME);
     }
 
     private function assertAwaiting(Lease $lease, string $role): void

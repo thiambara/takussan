@@ -195,7 +195,8 @@ export function schemaDesTermes(depart: TermesDuBail, debut: string): z.ZodType<
 export const leasePaymentSchema = z.object({
   payment_id: z.string().regex(/^\d+$/, msgValidation('lease.installmentRequired')),
   payment_method: z.enum(['cash', 'bank_transfer', 'mobile_money', 'check', 'card']),
-  paid_at: isoDate.optional().or(z.literal('').transform(() => undefined)),
+  // P324.05 (TCK-3760) — préremplie au jour même, vide pour une échéance ancienne : jamais supposée en silence.
+  paid_at: isoDate,
   reference_number: z
     .string()
     .trim()

@@ -13,7 +13,7 @@ import type { PaymentHistoryResponse } from './payments';
  * Takussan n'envoie rien : l'écran ouvre WhatsApp ou l'appel sur le téléphone de l'agence, et
  * `POST …/reminders {channel}` NOTE le fait. La lecture (`GET …/reminders`) fusionne les relances
  * notées (`manual`, avec leur auteur) et les rappels automatiques du job (`automatic`, sans canal ni
- * auteur, `milestone` : `due_soon`, `overdue_1`, `overdue_7`…), de la plus récente à la plus ancienne.
+ * auteur, `milestone` : `due_soon`, `overdue_1`, `overdue_7`, `signed_7`…), de la plus récente à la plus ancienne.
  */
 export type CanalDeRelance = 'whatsapp' | 'call';
 

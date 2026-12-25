@@ -57,7 +57,10 @@ import type { Booking } from '@/types/booking';
 // TCK-2878 — ce que le bail reprend d'une candidature (loyer, caution, terme).
 import { candidatureClose, termesDuBailRepris } from '@/lib/reservations/candidature';
 import type { CustomerListItem } from '@/types/customer';
-import type { LeaseDefaults, SourceDuDefaut } from '@/types/lease';
+import type { DeclarationDeReprise as Declaration, LeaseDefaults, SourceDuDefaut } from '@/types/lease';
+import { aujourdhuiADakar } from './fiche/CartesDuBail';
+import { DeclarationDeReprise, useDeclarationDeReprise } from './reprise/DeclarationDeReprise';
+import { questionALaCreation, SANS_REPONSE } from './reprise/question';
 import type { PropertyListItem } from '@/types/property';
 import { CreationRapideDuLocataire, type LocataireRetenu } from './creation/CreationRapideDuLocataire';
 import { VisitesAvantSignature } from '@/components/demandes/VisitesAvantSignature';
@@ -452,6 +455,9 @@ function FormulaireDuBail({
   // TCK-3626 — l'API ne rend le taux qu'à qui fixe la commission du bail (`LeaseService::maySetCommissionTerms`).
   const [fixeLaCommission, setFixeLaCommission] = useState(false);
 
+  // TCK-3756 (ADR-0152) — ce qui était réglé avant Takussan, lu à l'envoi ; seul l'envoi en signature l'exige.
+  const declaration = useRef<Declaration | null>(null);
+
   const { form, handleSubmit, isSubmitting, globalError } = useApiForm<CreateLeaseFormValues, Envoi>({
     schema: fixeLaCommission ? createLeaseSchemaDuPersonnel : createLeaseSchema,
     defaultValues: {
@@ -483,7 +489,7 @@ function FormulaireDuBail({
       // « Envoyer à la signature » = le brouillon, PUIS la demande de signature. Un échec de la
       // seconde laisse le brouillon : il ne se recrée jamais (aucun second POST).
       try {
-        await demanderLaSignature.mutateAsync({ leaseId: id });
+        await demanderLaSignature.mutateAsync({ leaseId: id, ...(declaration.current ? { reprise: declaration.current } : {}) });
         return { id, echec: null };
       } catch (erreur) {
         return { id, echec: messageErreurApi(erreur, tRacine, t('signature.echecInconnu')) };
@@ -585,6 +591,8 @@ function FormulaireDuBail({
     ],
   });
   const isSale = type === 'sale';
+  const questionDeReprise = questionALaCreation({ debut, fin, caution, vente: isSale, aujourdhui: aujourdhuiADakar() });
+  const reprise = useDeclarationDeReprise(questionDeReprise, SANS_REPONSE);
 
   const properties = useMemo(() => {
     // TCK-2643 — les biens VACANTS d'abord (TCK-2637), dans l'ordre du titre.
@@ -906,6 +914,16 @@ function FormulaireDuBail({
   };
 
   const envoyer = async (event: React.FormEvent<HTMLFormElement>) => {
+    declaration.current = null;
+    if (intention.current === 'signature') {
+      const lue = reprise.lire();
+      if (!lue) {
+        event.preventDefault();
+        setEtape(2);
+        return;
+      }
+      if (lue.rent_settled_until !== undefined) declaration.current = lue;
+    }
     await handleSubmit(event);
     // Une erreur (du schéma ou d'un 422) ramène, au téléphone, à l'étape qui porte le champ.
     const erreurs = form.formState.errors;
@@ -1201,6 +1219,7 @@ function FormulaireDuBail({
                   </div>
                 )}
               </div>
+              <DeclarationDeReprise question={questionDeReprise} form={reprise.form} currency={devise} loyer={loyer || null} />
               {bauxQuiOccupent.length > 0 ? (
                 <div role="status" className="space-y-1 rounded-xl border border-border bg-card p-3 text-sm text-foreground">
                   {bauxQuiOccupent.map((b) => (

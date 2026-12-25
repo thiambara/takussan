@@ -21,6 +21,8 @@ import {
 import type { Locale } from '@/i18n/config';
 import type { Lease, LeaseSignature, LeaseSignatureRole } from '@/types/lease';
 import { CodeDePreproduction } from '@/components/auth/CodeDePreproduction';
+import { DeclarationDeReprise, useDeclarationDeReprise } from './reprise/DeclarationDeReprise';
+import { saisieDuBail } from './reprise/question';
 import { VisitesDuBienDuBail } from './VisitesDuBienDuBail';
 import { codeApercu } from '@/lib/otp-preview';
 
@@ -49,6 +51,9 @@ export function LeaseSignaturePanel({ lease, onActive }: LeaseSignaturePanelProp
 
   const requestSignature = useRequestLeaseSignature(lease.id);
   const activateOnPaper = useActivateLease(lease.id);
+  // TCK-3756 (ADR-0152) — un bail déjà commencé dit ce qui était réglé, avant l'un ou l'autre geste.
+  const question = lease.settlement_question ?? null;
+  const reprise = useDeclarationDeReprise(question, saisieDuBail(lease));
 
   if (lease.status !== 'draft' && lease.status !== 'pending_signature') return null;
 
@@ -63,8 +68,10 @@ export function LeaseSignaturePanel({ lease, onActive }: LeaseSignaturePanelProp
 
   async function handleRequest() {
     setError(null);
+    const declaration = reprise.lire();
+    if (!declaration) return;
     try {
-      await requestSignature.mutateAsync();
+      await requestSignature.mutateAsync(declaration.rent_settled_until !== undefined ? declaration : undefined);
       toast.add({ title: t('requestedToast'), type: 'success' });
     } catch (e) {
       onError(e);
@@ -83,7 +90,7 @@ export function LeaseSignaturePanel({ lease, onActive }: LeaseSignaturePanelProp
             {t('title')}
           </h2>
           <p className="max-w-prose text-pretty text-sm text-muted-foreground">
-            {frozen ? t('frozenDescription') : t('notFrozenDescription')}
+            {frozen ? t('frozenDescription') : t(lease.conclusion_refusal ? 'bienFerme' : 'notFrozenDescription')}
           </p>
         </div>
         {frozen && (
@@ -143,6 +150,7 @@ export function LeaseSignaturePanel({ lease, onActive }: LeaseSignaturePanelProp
       {(canManage || canPaper) && (
         <div className="mt-4 space-y-3 empty:hidden">
           <VisitesDuBienDuBail propertyId={lease.property_id} leaseId={lease.id} />
+          <DeclarationDeReprise question={question} form={reprise.form} currency={lease.currency} />
         </div>
       )}
 
@@ -158,8 +166,10 @@ export function LeaseSignaturePanel({ lease, onActive }: LeaseSignaturePanelProp
               pending={activateOnPaper.isPending}
               onSubmit={async (file) => {
                 setError(null);
+                const declaration = reprise.lire();
+                if (!declaration) return;
                 try {
-                  await activateOnPaper.mutateAsync({ contract: file });
+                  await activateOnPaper.mutateAsync({ contract: file, ...declaration });
                   toast.add({ title: t('activatedToast'), type: 'success' });
                   onActive?.();
                 } catch (e) {

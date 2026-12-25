@@ -12,6 +12,7 @@ use App\Policies\PropertyVisitPolicy;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Media\PublicPhotoUrl;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Property\EtatPublicDuBien;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Visit\GestesDeLaVisite;
 use App\Services\Visit\ProprietaireHorsConsole;
@@ -200,6 +201,8 @@ class PropertyVisitResource extends BaseResource
                 'agency_id' => VisitReadContext::for($request, $this->resource)['agency_id'] ?? null,
                 ...($this->adresseLisible($request) ? ['address' => self::adresse($this->property)] : []),
             ]),
+            // TCK-3781 — la fiche ne lie pas une page publique qui rend 404. Au détail seul : jamais une requête par ligne.
+            'property_has_public_page' => $this->when($this->isDetailRequest($request), fn (): bool => app(EtatPublicDuBien::class)->aUnePage($this->property)),
             // TCK-2585 — le visiteur tel que la carte le montre : la fiche, à défaut le compte, à défaut
             // le nom saisi ; « 1re visite » ou « revient » (`visits_on_property`, celle-ci comprise).
             // Masqué comme `visitor_name` : `null` quand la fiche n'est pas lisible.

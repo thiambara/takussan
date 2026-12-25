@@ -158,6 +158,7 @@ export type GesteSecondaire =
   | 'document'
   | 'restituer'
   | 'generer'
+  | 'loyersManquants'
   | 'preavis'
   | 'resilier'
   | 'annulerLaVente'
@@ -195,7 +196,7 @@ export function abandonEmpeche(lease: LeaseWithRelations, paiements: readonly Le
 
 /**
  * Les gestes de « ⋯ » (téléphone) et de la carte « Actions » (bureau), dans l'ordre du ticket :
- * Modifier les termes (un brouillon, TCK-3578), Réviser, Renouveler, Ajouter un document, Restituer la caution, Générer l'échéancier, puis le préavis
+ * Modifier les termes (un brouillon, TCK-3578), Réviser, Renouveler, Ajouter un document, Restituer la caution, Générer l'échéancier, Émettre des loyers manquants, puis le préavis
  * ou la résiliation, dernier et séparé — sur un brouillon, l'abandon (TCK-2764) tient cette place.
  *
  * TCK-3011 — chacun sur sa clé, que l'API juge avec l'état du bail : la fonction ne choisit que l'ordre,
@@ -211,6 +212,8 @@ export function gestesSecondaires(lease: LeaseWithRelations): GesteSecondaire[] 
   if (a.add_document) gestes.push('document');
   if (a.refund_deposit) gestes.push('restituer');
   if (a.generate_schedule) gestes.push('generer');
+  // TCK-3758 — les mois signalés sans loyer.
+  if (a.issue_missing_rents) gestes.push('loyersManquants');
   if (a.request_early_termination) gestes.push(lease.type === 'sale' ? 'annulerLaVente' : estLeLocataireDuBail(lease) ? 'preavis' : 'resilier');
   if (a.abandon) gestes.push('abandonner');
   return gestes;

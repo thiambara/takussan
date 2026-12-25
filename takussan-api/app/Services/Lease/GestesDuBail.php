@@ -13,6 +13,7 @@ use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\LeaseSignature;
+use App\Models\Property;
 use App\Models\User;
 use App\Policies\LeasePolicy;
 use App\Services\Model\LeasePaymentService;
@@ -52,7 +53,10 @@ final class GestesDuBail
         'request_early_termination', 'cancel_early_termination', 'update', 'attach_guarantor', 'abandon',
         'request_signature', 'sign', 'add_document', 'download_contract', 'leave_review', 'give_notice',
         'rent_review_force', 'mark_property_rented', 'mark_property_sold', 'edit_terms',
+        'issue_missing_rents',
     ];
+
+    public const BIEN_FERME = 'lease.property_closed';
 
     public function __construct(private readonly LeasePolicy $policy) {}
 
@@ -85,6 +89,7 @@ final class GestesDuBail
             'mark_property_rented' => $this->peutPasserLeBienLoue($lecteur, $bail),
             'mark_property_sold' => $this->peutPasserLeBienVendu($lecteur, $bail),
             'edit_terms' => $this->peutModifierLesTermes($lecteur, $bail),
+            'issue_missing_rents' => $lecteur->can('recordPayment', $bail) && LoyersManquants::mois($bail) !== [],
         ];
     }
 
@@ -113,7 +118,7 @@ final class GestesDuBail
     /** Générer l'échéancier (`LeaseService::generateSchedule`) : un bail actif dont aucun loyer n'est émis. */
     public function peutGenererLEcheancier(User $lecteur, Lease $bail): bool
     {
-        return self::echeancierGenerable($bail) && $lecteur->can('recordPayment', $bail) && ! self::echeancierEmis($bail);
+        return self::echeancierGenerable($bail) && $lecteur->can('recordPayment', $bail) && ! self::echeancierEmis($bail) && ! RepriseDuBail::toutRegle($bail);
     }
 
     /**
@@ -192,7 +197,7 @@ final class GestesDuBail
     /** Envoyer (ou renvoyer) en signature (`LeaseSignatureService::request`) : un brouillon ou un bail qui l'attend. */
     public function peutDemanderLaSignature(User $lecteur, Lease $bail): bool
     {
-        return self::signatureDemandable($bail) && self::bienEnPlace($bail) && $lecteur->can('requestSignature', $bail);
+        return self::signatureDemandable($bail) && self::bienEnPlace($bail) && self::refusDeConclure($bail) === null && $lecteur->can('requestSignature', $bail);
     }
 
     /**
@@ -356,11 +361,12 @@ final class GestesDuBail
             && ($bail->type !== LeaseType::Sale || self::cautionAEmettre($bail));
     }
 
-    /** L'échéance `deposit` manque : caution (ou acompte) prévue, hors renouvellement, sans échéance non annulée. */
+    /** L'échéance `deposit` manque : caution (ou acompte) prévue, hors renouvellement, non déclarée versée avant Takussan (ADR-0152), sans échéance non annulée. */
     public static function cautionAEmettre(Lease $bail): bool
     {
         return (float) ($bail->deposit_amount ?? 0) > 0
             && $bail->renewed_from_lease_id === null
+            && ! $bail->deposit_settled
             && ! $bail->payments()
                 ->where('payment_type', LeasePaymentType::Deposit->value)
                 ->where('status', '!=', PaymentStatus::Cancelled->value)
@@ -441,6 +447,25 @@ final class GestesDuBail
     public static function signableSurPapier(Lease $bail): bool
     {
         return ! self::brouillon($bail) || self::bienEnPlace($bail);
+    }
+
+    /**
+     * TCK-3783 (P327.09) — un bien archivé ne reçoit plus de contrat, un bien vendu plus de location ; la vente, que « Vendu »
+     * peut précéder, passe. Jugé à la création (`LeaseService`), puis sur le brouillon ({@see self::refusDeConclure()}).
+     */
+    public static function bienFerme(Property $bien, ?LeaseType $type): bool
+    {
+        return $bien->status === PropertyStatus::Archived || ($bien->status === PropertyStatus::Sold && $type !== LeaseType::Sale);
+    }
+
+    /**
+     * TCK-3783 — le code qui refuse d'envoyer, de signer sur papier ou d'activer ce brouillon, ou `null`. Un contrat déjà en
+     * signature va à son terme, un renouvellement passe ; un bien supprimé a son propre refus ({@see self::bienEnPlace()}).
+     */
+    public static function refusDeConclure(Lease $bail): ?string
+    {
+        return self::brouillon($bail) && $bail->renewed_from_lease_id === null
+            && $bail->property !== null && self::bienFerme($bail->property, $bail->type) ? self::BIEN_FERME : null;
     }
 
     /** TCK-607 — le compte des garants : la relation chargée, le `withCount`, sinon une requête. */

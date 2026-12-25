@@ -149,6 +149,7 @@ class FormeDesDatesDeNotificationTest extends TestCase
     public function test_les_echeances_de_loyer(): void
     {
         $lease = Lease::factory()->active()->create([
+            'signed_at' => now()->subYear(),
             'tenant_id' => Customer::factory()->create(['user_id' => User::factory()->create()->id])->id,
         ]);
         foreach ([now()->addDays(3), now()->subDay()] as $due) {

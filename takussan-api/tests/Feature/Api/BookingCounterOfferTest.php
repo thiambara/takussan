@@ -15,6 +15,7 @@ use App\Models\Enums\BookingStatus;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\CounterOfferStatus;
 use App\Models\Enums\Currency;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\RentPeriod;
 use App\Models\Property;
 use App\Models\User;
@@ -22,9 +23,11 @@ use App\Services\Booking\BookingExpirationService;
 use App\Services\Notifications\NotificationRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
@@ -488,5 +491,73 @@ class BookingCounterOfferTest extends TestCase
             ->assertJsonPath('data.0.response_deadline', '2026-11-18T23:59:59+00:00');
         $this->getJson("/api/bookings?fields[bookings]={$champs}")->assertOk()
             ->assertJsonPath('data.0.response_deadline', null);
+    }
+
+    /**
+     * TCK-3769 (P327.01) — sur un bien vendu ou archivé, l'agence ne contre-propose plus : le client recevrait un avis
+     * pour une offre que personne ne peut accepter.
+     */
+    #[DataProvider('statutsRetires')]
+    public function test_aucune_contre_offre_ne_part_sur_un_bien_vendu_ou_archive(PropertyStatus $statut): void
+    {
+        $booking = $this->offer();
+        $droit = function () use ($booking): bool {
+            Sanctum::actingAs($this->agent);
+
+            return $this->getJson("/api/bookings/{$booking->id}")->assertOk()->json('data.abilities.counter_offer');
+        };
+        $this->assertTrue($droit());
+
+        $this->sale->update(['status' => $statut]);
+        $this->assertFalse($droit());
+        $this->propose($booking)->assertStatus(422)->assertJsonPath('code', 'booking.property_unavailable');
+        $this->assertSame(0, BookingCounterOffer::query()->count());
+        $this->assertCount(0, $this->notifications($this->client, NotificationCode::BookingCounterOfferReceived));
+
+        // Les autres statuts ne changent rien.
+        $this->sale->update(['status' => PropertyStatus::Unavailable]);
+        $this->assertTrue($droit());
+        $this->propose($booking)->assertCreated();
+    }
+
+    /** TCK-3769 — partie avant que le bien soit retiré, la contre-offre ne s'accepte plus et se décline toujours. */
+    #[DataProvider('statutsRetires')]
+    public function test_la_contre_offre_deja_partie_se_decline_sans_s_accepter(PropertyStatus $statut): void
+    {
+        $booking = $this->offer();
+        $id = $this->propose($booking)->assertCreated()->json('data.counter_offer.id');
+        $this->sale->update(['status' => $statut]);
+
+        Sanctum::actingAs($this->client);
+        $this->getJson("/api/bookings/{$booking->id}")->assertOk()
+            ->assertJsonPath('data.abilities.answer_counter_offer', true)
+            ->assertJsonPath('data.property.status', $statut->value);
+        // La carte de « Mes réservations » lit le même statut, demandé dans ses champs.
+        $this->getJson('/api/bookings?include=property&fields[bookings]=id,property_id,agency_id&fields[properties]=id,title,status')->assertOk()
+            ->assertJsonPath('data.0.property.status', $statut->value);
+
+        $this->answer($booking, $id, 'accept')->assertStatus(422)->assertJsonPath('code', 'booking.property_unavailable');
+        $this->assertSame(CounterOfferStatus::Pending, BookingCounterOffer::query()->sole()->status);
+        $this->answer($booking, $id, 'decline')->assertOk();
+    }
+
+    /** TCK-3769 — le verrou du bien se prend avant celui de la réservation, comme à l'acceptation : une vente concurrente attend. */
+    public function test_contre_proposer_verrouille_le_bien_puis_la_reservation(): void
+    {
+        $booking = $this->offer();
+        $verrous = [];
+        DB::listen(function ($q) use (&$verrous): void {
+            if (str_contains($q->sql, 'for update') && preg_match('/from "(properties|bookings)"/', $q->sql, $m) === 1) {
+                $verrous[] = $m[1];
+            }
+        });
+        $this->propose($booking)->assertCreated();
+        $this->assertSame(['properties', 'bookings'], array_slice($verrous, 0, 2));
+    }
+
+    /** @return array<string, array{PropertyStatus}> */
+    public static function statutsRetires(): array
+    {
+        return ['vendu' => [PropertyStatus::Sold], 'archivé' => [PropertyStatus::Archived]];
     }
 }

@@ -273,7 +273,7 @@ describe('Loyer — une carte, plusieurs lectures', () => {
   });
 
   it('le personnel : « Encaisser à la main » poste sur l’échéance avec son moyen ; ni payer ni « Relancer »', async () => {
-    monter(evenement('lease_payment', 'lease_payment.overdue', { ...ECHEANCE, abilities: { pay: false, remind: true, record_payment: true } }));
+    monter(evenement('lease_payment', 'lease_payment.overdue', { ...ECHEANCE, due_date: '2099-12-05', abilities: { pay: false, remind: true, record_payment: true } }));
 
     expect(screen.queryByRole('link', { name: 'Payer' })).toBeNull();
     expect(screen.queryByText(/Relancer/)).toBeNull();
@@ -283,6 +283,26 @@ describe('Loyer — une carte, plusieurs lectures', () => {
 
     await waitFor(() => expect(cheminsAppeles()).toEqual(['/api/lease-payments/31/mark-paid']));
     expect(apiRequest.mock.calls[0]![1]).toMatchObject({ method: 'POST', body: { payment_method: 'bank_transfer' } });
+  });
+
+  it('« Encaisser à la main » : le jour même pour une échéance du mois, une date à saisir pour une ancienne (P324.05, TCK-3760)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T10:00:00Z') });
+    try {
+      const record_payment = { abilities: { pay: false, remind: false, record_payment: true } };
+      const { unmount } = monter(evenement('lease_payment', 'lease_payment.overdue', { ...ECHEANCE, ...record_payment }));
+      fireEvent.click(screen.getByRole('button', { name: 'Encaisser à la main' }));
+      expect(await screen.findByLabelText('Date de l’encaissement')).toHaveTextContent('20');
+      unmount();
+
+      monter(evenement('lease_payment', 'lease_payment.overdue', { ...ECHEANCE, due_date: '2026-10-05', ...record_payment }));
+      fireEvent.click(screen.getByRole('button', { name: 'Encaisser à la main' }));
+      expect(await screen.findByText(/plus d’un mois/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Encaisser' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Indiquez la date de l’encaissement.');
+      expect(apiRequest).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('payée : l’état est fait, sans geste', () => {

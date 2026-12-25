@@ -13,6 +13,7 @@ use App\Models\NotificationPreference;
 use App\Models\OwnerWeeklyDigest;
 use App\Models\User;
 use App\Notifications\OwnerWeeklyDigestNotification;
+use App\Services\Dashboard\CollectedPayments;
 use App\Services\Notifications\NotificationRenderer;
 use App\Services\Notifications\PreferenceResolver;
 use App\Services\Payout\PayoutCalculator;
@@ -189,6 +190,8 @@ final class ResumeDuLundi
         $paiements = fn () => DB::table('lease_payments')
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
             ->whereIn('leases.property_id', $biens)
+            // P324.07 (TCK-3762) — des loyers et leurs suites, encaissés comme en retard : une caution est détenue, pas reçue.
+            ->whereIn('lease_payments.payment_type', CollectedPayments::leaseIncomeTypeValues())
             ->whereNull('lease_payments.deleted_at')
             ->whereNull('leases.deleted_at');
 

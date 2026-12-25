@@ -524,7 +524,11 @@ return [
         'renewal_owner_departed' => 'This lease\'s owner has left the agency, or their access is suspended: the lease can no longer be renewed in their name.',
         // TCK-3778 (P326.05, ADR-0151).
         'sale_not_renewable' => 'A sale cannot be renewed. To correct it, cancel it, then create a new contract.',
+        // ADR-0152 § 5 (TCK-3758)
+        'month_not_missing' => 'One of these months is not reported without rent, or its rent has just been issued: reload the lease.',
         'schedule_exists' => 'The payment schedule has already been generated.',
+        // ADR-0152 (TCK-3756)
+        'settled_month_out_of_range' => 'The last settled month must be between :from and :to, as YYYY-MM, or “none” if there is none.',
         'terms_locked' => 'These terms can no longer be changed once the lease has been sent for signature or signed: draw up an amendment or a new lease.',
         // TCK-3622 (P304.07)
         'rent_required' => 'Enter a monthly rent above 0.',
@@ -536,6 +540,8 @@ return [
         'tenant_unavailable' => 'This customer record does not belong to the property\'s agency, or you do not have access to it.',
         'tenant_not_booking_customer' => 'The tenant of a lease created from a booking is the customer of that booking.',
         'booking_closed' => 'This application is closed (cancelled, rejected or expired): the lease can be created without it.',
+        // TCK-3783 (P327.09)
+        'property_closed' => 'This property is archived or sold: this contract cannot be concluded. Put the property back online first.',
     ],
     'lease_signature' => [
         'already_signed' => 'You have already signed this contract.',
@@ -811,7 +817,7 @@ return [
         'collaborator_exists' => 'This collaborator is already added to this property.',
         'commission_share_forbidden' => 'Only agency staff allowed to open leases can set a collaborator\'s commission share.',
         'collaborator_not_found' => 'This collaborator is not part of this property.',
-        'has_open_lease' => 'This property has an active lease or one awaiting signature: it cannot be deleted.',
+        'has_open_lease' => 'This property has an active lease or one awaiting signature: it cannot be deleted, nor archived if it is a rental.',
         'has_confirmed_booking' => 'This property has a confirmed booking: cancel it before deleting the property.',
         'has_upcoming_visit' => 'This property has an upcoming visit: cancel it before deleting the property.',
         'mandate_not_duplicable' => 'This property is published under mandate: it cannot be duplicated.',

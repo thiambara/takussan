@@ -8,7 +8,6 @@ import { Loader2 } from 'lucide-react';
 import {
   deletePropertyAction,
   duplicatePropertyAction,
-  updatePropertyStatusAction,
   updatePropertyVisibilityAction,
 } from '@/app/actions/dashboard-properties';
 import { usePublicationAvecCoordonnees } from '@/components/contact/PublicationAvecCoordonnees';
@@ -28,7 +27,8 @@ import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { pendantLeGeste, useGesteEnVol } from '@/lib/biens/gestes-en-vol';
 
 import { DemandesEnAttenteDuBien } from './DemandesEnAttenteDuBien';
-import { PasserLeBienDialog, type StatutPris } from './PasserLeBienDialog';
+import { PasserLeBienDialog, type StatutQuiRetire } from './PasserLeBienDialog';
+import { SondeDesDemandes } from './SondeDesDemandes';
 
 /** Les gestes qui retirent le bien du site : ils se confirment avant de partir. */
 export type GesteAConfirmer = 'archive' | 'unpublish';
@@ -56,7 +56,9 @@ interface Options {
  *   dépublier — P287.06) y dit son échec, et ne le ferme qu'au succès.
  * - (b) **Archiver et Dépublier se confirment** dans un dialogue qui nomme le bien et l'effet
  *   (« ne sera plus visible sur le site ») ; Dupliquer et les autres statuts restent en un geste,
- *   confirmé par un toast. TCK-3542 — « Loué » et « Vendu » se confirment dans `PasserLeBienDialog`.
+ *   confirmé par un toast. TCK-3542, TCK-3775 — « Loué », « Vendu » et « Archiver » se confirment dans
+ *   `PasserLeBienDialog`, qui montre ce qui reste ouvert ; « Indisponible » et « En maintenance » n'y passent que
+ *   s'il y a quelque chose à montrer (`SondeDesDemandes`).
  */
 export function useGestesRapides(
   property: { readonly id: number; readonly title: string; readonly status?: string | null },
@@ -86,19 +88,22 @@ export function useGestesRapides(
   // L'erreur de la suppression : elle se dit DANS son dialogue.
   const [erreurDeSuppression, setErreurDeSuppression] = useState<string | null>(null);
   const [suppressionOuverte, setSuppressionOuverte] = useState(false);
-  // Le geste reste posé pendant que le dialogue se referme : son titre ne bascule pas à la sortie.
-  const [aConfirmer, setAConfirmer] = useState<GesteAConfirmer>('unpublish');
   const [confirmationOuverte, setConfirmationOuverte] = useState(false);
   const [erreurDeConfirmation, setErreurDeConfirmation] = useState<string | null>(null);
 
   // TCK-3542 (P300.08) — « Loué » et « Vendu » montrent d'abord les demandes encore ouvertes du bien.
-  const [statutPris, setStatutPris] = useState<StatutPris>('rented');
+  const [statutPris, setStatutPris] = useState<StatutQuiRetire>('rented');
   const [statutPrisOuvert, setStatutPrisOuvert] = useState(false);
+  const [aSonder, setASonder] = useState<StatutQuiRetire | null>(null);
+  const ouvrirLeStatut = (statut: StatutQuiRetire) => {
+    setStatutPris(statut);
+    setStatutPrisOuvert(true);
+  };
 
   const signalerEchec = (message: string) => toast.add({ title: message, type: 'error' });
   const signalerSucces = (message: string) => toast.add({ title: message, type: 'success' });
 
-  /** Archiver ou dépublier, depuis son dialogue : il se ferme au succès, et dit l'échec sur place (P287.06). */
+  /** Dépublier, depuis son dialogue : il se ferme au succès, et dit l'échec sur place (P287.06). */
   const lancer = (fn: () => Promise<ResultatDAction>, succes: string) => {
     setErreurDeConfirmation(null);
     startTransition(async () => {
@@ -140,15 +145,9 @@ export function useGestesRapides(
   // Contre-vérification de f02583f76 — le registre par bien survit au démontage du menu (la feuille
   // « ⋯ » de la fiche au téléphone) : la fiche remontée retrouve le geste en vol.
   const enVolAilleurs = useGesteEnVol(property.id);
-  const enVol = pending || publication.enCours || enVolAilleurs;
+  const enVol = pending || publication.enCours || enVolAilleurs || aSonder !== null;
 
-  const confirmer = () => {
-    if (aConfirmer === 'unpublish') {
-      lancer(() => updatePropertyVisibilityAction(property.id, 'private', espaceDeLOnglet()), t('unpublished'));
-    } else {
-      lancer(() => updatePropertyStatusAction(property.id, 'archived', espaceDeLOnglet()), t('archived'));
-    }
-  };
+  const confirmer = () => lancer(() => updatePropertyVisibilityAction(property.id, 'private', espaceDeLOnglet()), t('unpublished'));
 
   const dupliquer = () => {
     startTransition(async () => {
@@ -199,12 +198,22 @@ export function useGestesRapides(
     <>
       {publication.dialogue}
       <PasserLeBienDialog propertyId={property.id} title={property.title} statut={statutPris} open={statutPrisOuvert} onOpenChange={setStatutPrisOuvert} />
+      {aSonder === null ? null : (
+        <SondeDesDemandes
+          propertyId={property.id}
+          onLu={(aMontrer) => {
+            setASonder(null);
+            if (aMontrer) ouvrirLeStatut(aSonder);
+            else publication.changerStatut(aSonder);
+          }}
+        />
+      )}
       <Dialog open={confirmationOuverte} onOpenChange={changerLaConfirmation}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{aConfirmer === 'archive' ? t('archiveTitle') : t('unpublishTitle')}</DialogTitle>
+            <DialogTitle>{t('unpublishTitle')}</DialogTitle>
             <DialogDescription>
-              {t.rich(aConfirmer === 'archive' ? 'archiveBody' : 'unpublishBody', {
+              {t.rich('unpublishBody', {
                 title: property.title,
                 b: (chunks) => <strong>{chunks}</strong>,
               })}
@@ -217,7 +226,7 @@ export function useGestesRapides(
             </Button>
             <Button onClick={confirmer} enAttente={enVol}>
               {enVol ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-              {aConfirmer === 'archive' ? t('archive') : t('unpublish')}
+              {t('unpublish')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -259,16 +268,19 @@ export function useGestesRapides(
     changerStatut: (status) => {
       if (status === property.status) return;
       if (status === 'rented' || status === 'sold') {
-        setStatutPris(status);
-        setStatutPrisOuvert(true);
+        ouvrirLeStatut(status);
+        return;
+      }
+      if (status === 'unavailable' || status === 'under_maintenance') {
+        setASonder(status);
         return;
       }
       publication.changerStatut(status);
     },
     dupliquer,
     demanderConfirmation: (geste) => {
-      setAConfirmer(geste);
-      setConfirmationOuverte(true);
+      if (geste === 'archive') ouvrirLeStatut('archived');
+      else setConfirmationOuverte(true);
     },
     demanderSuppression: () => {
       setErreurDeSuppression(null);

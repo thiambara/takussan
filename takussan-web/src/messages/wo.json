@@ -2543,6 +2543,7 @@
         "forbidden": "amoo sañ-sañu soppi ko",
         "unchanged": "noppi na ci nekkin boobu",
         "already_archived": "dencees na ko ba noppi",
+        "has_open_lease": "une location y est en cours ou en signature",
         "invalid_target": "ajaŋ bii manul a topp kër gii (bokkul ci liggéeykati ajaas bi, walla mi ngi bokk kër gi)",
         "invalid_status": "du ci jaay, du ci wone : amul lu ñuy far",
         "other": "gàntu nañu ko"
@@ -3126,8 +3127,11 @@
           "check": "Chèque",
           "mobile_money": "Mobile money"
         },
-        "texte": "L’échéance sera réglée aujourd’hui pour {montant}.",
-        "titre": "Encaisser à la main"
+        "texte": "L’échéance sera réglée pour {montant}, à la date ci-dessous.",
+        "titre": "Encaisser à la main",
+        "date": "Date de l’encaissement",
+        "dateRequise": "Indiquez la date de l’encaissement.",
+        "dateAncienne": "Cette échéance a plus d’un mois : indiquez le jour où l’argent a été reçu."
       },
       "etatDesLieux": {
         "aSigner": "À signer",
@@ -5006,7 +5010,8 @@
         "card": "Kart bank"
       },
       "installment": "Bisu fey",
-      "noInstallment": "Amul bes bu ñu feyul ci luwé bii."
+      "noInstallment": "Amul bes bu ñu feyul ci luwé bii.",
+      "oldInstallment": "Cette échéance a plus d’un mois : indiquez le jour où l’argent a été reçu."
     },
     "guarantor": {
       "title": "Garant yi",
@@ -5061,6 +5066,7 @@
     "signature": {
       "title": "Xaatim bayle bi",
       "notFrozenDescription": "Kontraa bi taxawagul. Laajal xaatim bi : kontraa bi dina taxaw, te ku nekk ci wàll yi dina ko xaatim ak kood bu mu jot ci SMS walla ci e-mail.",
+      "bienFerme": "Ce bien est archivé ou vendu : le contrat ne peut ni partir en signature, ni être activé. Remettez d’abord le bien en ligne.",
       "frozenDescription": "Kontraa bi taxaw na. Ku nekk ci wàll yi dina ko jàng, te xaatim ko ak kood am. Xaatim bu ñaareel bi mooy taal bayle bi. Bu ñu soppee bayle bi, xaatim yi ñuy xaar dañuy neen.",
       "readContract": "Jàngal kontraa bi ñuy xaatim",
       "roles": {
@@ -5135,7 +5141,8 @@
         "restituee": "Restituée le {date}",
         "encaissee": "Encaissée le {date}",
         "aEncaisser": "À encaisser",
-        "reprise": "Reprise du bail précédent"
+        "reprise": "Reprise du bail précédent",
+        "verseeAvant": "Versée avant Takussan"
       },
       "termes": {
         "titre": "Modifier les termes",
@@ -5212,7 +5219,8 @@
         "annulerLaVente": "Annuler la vente",
         "annulerLAchat": "Pour annuler cet achat, écrivez à l’agence.",
         "ecrire": "Écrire",
-        "messageA": "Message à {nom}"
+        "messageA": "Message à {nom}",
+        "loyersManquants": "Émettre des loyers manquants"
       },
       "dossier": {
         "titre": "Le dossier",
@@ -5319,6 +5327,14 @@
         "commercial_rent": "Commercial",
         "seasonal_rent": "Saisonnier",
         "sale": "Vente"
+      },
+      "loyersManquants": {
+        "titre": "Émettre des loyers manquants",
+        "aide": "Aucun loyer n’a été émis pour ces mois. Cochez ceux qui sont dus : chacun est écrit au loyer en vigueur ce mois-là, à payer à partir d’aujourd’hui. Le locataire est prévenu.",
+        "mois": "Mois sans loyer",
+        "emettre": "{n, plural, =0 {Émettre} one {Émettre # loyer} other {Émettre # loyers}}",
+        "enCours": "Émission…",
+        "emis": "{n, plural, one {# loyer émis} other {# loyers émis}}"
       }
     },
     "abandon": {
@@ -5503,6 +5519,22 @@
       "titre": "{count, plural, one {# séjour confirmé tombe sur les dates de ce bail :} other {# séjours confirmés tombent sur les dates de ce bail :}}",
       "ligne": "{reference}, du {debut} au {fin}",
       "aide": "Le bail peut prendre effet : aucun séjour ne sera annulé. À vous de voir avec les voyageurs, ou de changer les dates."
+    },
+    "reprise": {
+      "titre": "Ce bail a déjà commencé",
+      "aide": "Dites ce qui était réglé avant Takussan. Les mois réglés n’auront pas d’échéance : ni retard, ni relance, ni reversement.",
+      "loyers": "Loyers réglés jusqu’à",
+      "choisir": "Choisir un mois",
+      "aucun": "Aucun mois",
+      "dAvance": "{mois} (payé d’avance)",
+      "caution": "La caution est-elle déjà versée ?",
+      "cautionOui": "Oui, elle est détenue",
+      "cautionNon": "Non, elle reste à encaisser",
+      "loyerDAlors": "Loyer mensuel des mois en retard",
+      "loyerDAlorsAide": "{mois, plural, one {# mois avant ce mois-ci reste dû.} other {# mois avant ce mois-ci restent dus.}} Corrigez le montant si le loyer était différent à l’époque.",
+      "requis": "Choisissez une réponse.",
+      "montantRequis": "Indiquez un loyer supérieur à 0.",
+      "regleJusquA": "Loyers réglés avant Takussan jusqu’à {mois}"
     }
   },
   "maintenance": {
@@ -9315,6 +9347,7 @@
           "jalon": {
             "avant": "avant l’échéance",
             "apres": "{count} j après l’échéance",
+            "apresSignature": "{count} j après la signature du bail",
             "inconnu": "envoi automatique"
           },
           "anciennete": "Ancienneté du dû"
@@ -21015,6 +21048,7 @@
         "codes": {
           "property": {
             "already_archived": "déjà archivé",
+            "has_open_lease": "une location y est en cours ou en signature",
             "not_found": "introuvable",
             "forbidden": "non autorisé"
           },
@@ -24993,6 +25027,10 @@
         "schedule_issued": {
           "title": "Votre échéancier est disponible",
           "body": "L’échéancier de votre bail pour {property} est émis. Premier paiement : {amount}, dû le {due_date}."
+        },
+        "deposit_received_landlord": {
+          "title": "Caution reçue : {property}",
+          "body": "{tenant} a versé la caution de {amount} pour {property}. Elle est détenue jusqu’à la fin du bail : elle n’est pas un loyer et ne vous est pas reversée."
         }
       },
       "payment": {
@@ -25483,7 +25521,7 @@
         },
         "schedule_gap": {
           "title": "{count, plural, one {Un mois sans loyer : bail {reference}} other {# mois sans loyer : bail {reference}}}",
-          "body": "{count, plural, one {Aucun loyer n’a été émis en {from} pour le bail {reference} ({property}). Il n’est pas créé d’office : saisissez-le s’il est dû.} other {Aucun loyer n’a été émis pour # mois du bail {reference} ({property}), entre {from} et {to}. Ils ne sont pas créés d’office : saisissez ceux qui sont dus.}}"
+          "body": "{count, plural, one {Aucun loyer n’a été émis en {from} pour le bail {reference} ({property}). Il n’est pas créé d’office : émettez-le depuis la fiche du bail s’il est dû.} other {Aucun loyer n’a été émis pour # mois du bail {reference} ({property}), entre {from} et {to}. Ils ne sont pas créés d’office : émettez ceux qui sont dus depuis la fiche du bail.}}"
         },
         "rent_reviewed_landlord": {
           "title": "Loyer révisé : {reference}",
@@ -25758,7 +25796,8 @@
         "lease_payment": {
           "overdue_landlord": "Loyers impayés",
           "received_landlord": "Loyers reçus",
-          "settled_online": "Paiements reçus"
+          "settled_online": "Paiements reçus",
+          "deposit_received_landlord": "Cautions reçues"
         },
         "message": {
           "received": "Nouveaux messages"
@@ -28680,7 +28719,11 @@
       "bulkAria": "Aksioŋ yu booloo",
       "bulkSelected": "{count, plural, other {# kër yu tànn}}",
       "bulkArchive": "Denc",
+      "bulkArchiveTitle": "{count, plural, one {Archiver ce bien ?} other {Archiver ces biens ?}}",
+      "bulkArchiveBody": "{count, plural, one {# bien sera archivé et ne sera plus visible sur le site.} other {# biens seront archivés et ne seront plus visibles sur le site.}}",
       "bulkUnpublish": "Dindi ci génn gi",
+      "bulkUnpublishTitle": "{count, plural, one {Dépublier ce bien ?} other {Dépublier ces biens ?}}",
+      "bulkUnpublishBody": "{count, plural, one {# bien ne sera plus visible sur le site.} other {# biens ne seront plus visibles sur le site.}}",
       "bulkReassignPlaceholder": "Ajaŋ bi ko topp…",
       "bulkAssign": "Soppi ajaŋ bi ko topp",
       "bulkClear": "Dindi tànneef yépp",
@@ -28777,8 +28820,6 @@
       "archived": "Denc nañu kër gi.",
       "duplicateFailed": "Mënunu ko defaraat.",
       "duplicated": "Bien dupliqué.",
-      "archiveTitle": "Archiver ce bien ?",
-      "archiveBody": "Le bien <b>{title}</b> sera archivé et ne sera plus visible sur le site.",
       "unpublishTitle": "Dépublier ce bien ?",
       "unpublishBody": "Le bien <b>{title}</b> ne sera plus visible sur le site. Vous pourrez le republier depuis ce menu.",
       "deleteFailed": "Mënunu ko far.",
@@ -30050,6 +30091,7 @@
     "passer": "Passer le bien en « Loué »",
     "passerPour": "Passer « {title} » en « Loué »",
     "plusTard": "Plus tard",
+    "annuler": "Annuler",
     "echec": "Le statut du bien n’a pas pu être changé.",
     "rented": {
       "titre": "Passer ce bien en « Loué » ?",
@@ -30059,13 +30101,32 @@
     },
     "sold": {
       "titre": "Passer ce bien en « Vendu » ?",
-      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site. Les personnes qui l’ont en favori seront prévenues. S’il est en Vedette, les jours pleins restants vous sont rendus en crédits.",
+      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site. Les personnes qui l’ont en favori seront prévenues. S’il est en Vedette, les jours pleins restants vous sont rendus en crédits. S’il reste des engagements en cours sur ce bien dans vos conversations, ils seront annulés.",
       "passer": "Passer le bien en « Vendu »",
       "fait": "Le bien est passé en « Vendu »."
     },
+    "archived": {
+      "titre": "Archiver ce bien ?",
+      "corps": "Le bien <b>{title}</b> sera archivé et ne sera plus visible sur le site.",
+      "passer": "Archiver",
+      "fait": "Bien archivé."
+    },
+    "unavailable": {
+      "titre": "Passer ce bien en « Indisponible » ?",
+      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site.",
+      "passer": "Passer le bien en « Indisponible »",
+      "fait": "Le bien est passé en « Indisponible »."
+    },
+    "under_maintenance": {
+      "titre": "Passer ce bien en « En maintenance » ?",
+      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site.",
+      "passer": "Passer le bien en « En maintenance »",
+      "fait": "Le bien est passé en « En maintenance »."
+    },
     "demandes": {
       "titre": "Encore ouvert sur ce bien",
-      "aide": "Rien n’est refusé ni annulé d’office. Cochez ce que vous voulez clore : chaque personne est prévenue.",
+      "aide": "Rien de cette liste n’est refusé ni annulé d’office. Cochez ce que vous voulez clore : chaque personne est prévenue.",
+      "aideSejours": "Un séjour confirmé s’annule depuis sa fiche.",
       "echec": "Une demande n’a pas pu être close. Le statut du bien n’a pas changé."
     },
     "miseEnAvant": {
@@ -30089,9 +30150,11 @@
     "ligne": {
       "visite": "Visite de {nom}",
       "application": "Candidature de {nom}",
-      "offer": "Offre de {nom}"
+      "offer": "Offre de {nom}",
+      "stay": "Séjour de {nom}"
     },
     "sansNom": "une personne sans nom",
+    "voir": "Voir la réservation",
     "statut": {
       "scheduled": "À confirmer",
       "confirmed": "Confirmée",
@@ -30100,6 +30163,7 @@
     },
     "quandHeure": "{jour} à {heure}",
     "quandTranche": "{jour}, {tranche}",
+    "quandSejour": "du {debut} au {fin}",
     "tranches": {
       "morning": "le matin",
       "afternoon": "l’après-midi",

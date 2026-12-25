@@ -5,6 +5,7 @@ namespace App\Services\Property;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Booking;
 use App\Models\Enums\BookingKind;
+use App\Models\Enums\BookingStatus;
 use App\Models\Property;
 use App\Models\PropertyVisit;
 use App\Models\User;
@@ -49,9 +50,12 @@ final class DemandesOuvertes
     /**
      * TCK-3542 (P300.08) — les candidatures et les offres encore ouvertes du bien que le lecteur peut clore, la plus
      * ancienne d'abord : `reject` pour une demande en attente qu'il peut refuser, sinon `cancel`
-     * ({@see GestesDeLaReservation}) ; aucune des deux : la ligne n'est pas rendue. Un séjour n'en est pas une.
+     * ({@see GestesDeLaReservation}) ; aucune des deux : la ligne n'est pas rendue.
      *
-     * @return list<array{id: int, kind: string, name: ?string, status: string, gesture: string}>
+     * TCK-3775 (P327.04) — et les séjours non terminés, avec leurs dates : en attente, `reject` ; confirmé, sans geste
+     * (`gesture` nul), à qui lit la réservation. L'annuler ouvre un remboursement : cela se fait sur sa fiche.
+     *
+     * @return list<array{id: int, kind: string, name: ?string, status: string, gesture: ?string, start_date: ?string, end_date: ?string}>
      */
     public function reservations(Property $bien, User $lecteur): array
     {
@@ -59,25 +63,31 @@ final class DemandesOuvertes
 
         return Booking::query()
             ->where('property_id', $bien->id)
-            ->whereIn('kind', [BookingKind::Application->value, BookingKind::Offer->value])
-            ->whereIn('status', GestesDeLaReservation::STATUTS_DU_DOSSIER_OUVERT)
+            ->whereIn('status', [BookingStatus::Pending->value, BookingStatus::Confirmed->value])
+            // Le jour du départ, un séjour n'est pas encore terminé (`annulable()`, TCK-1301).
+            ->where(fn ($q) => $q->whereIn('kind', [BookingKind::Application->value, BookingKind::Offer->value])
+                ->orWhere(fn ($q) => $q->where('kind', BookingKind::Stay->value)
+                    ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', now()->toDateString()))))
             ->with('customer')
             ->orderBy('id')
             ->get()
             ->each(fn (Booking $demande) => $demande->setRelation('property', $bien))
             ->map(function (Booking $demande) use ($gestes, $lecteur): ?array {
+                $sejour = $demande->kind === BookingKind::Stay;
                 $geste = match (true) {
                     $gestes->peutRefuser($lecteur, $demande) => 'reject',
-                    $gestes->peutAnnuler($lecteur, $demande) => 'cancel',
+                    ! $sejour && $gestes->peutAnnuler($lecteur, $demande) => 'cancel',
                     default => null,
                 };
 
-                return $geste === null ? null : [
+                return $geste === null && ! ($sejour && $lecteur->can('view', $demande)) ? null : [
                     'id' => (int) $demande->id,
                     'kind' => $demande->kind->value,
                     'name' => self::premierNom($demande->customer?->full_name),
                     'status' => $demande->status->value,
                     'gesture' => $geste,
+                    'start_date' => $sejour ? BaseResource::calendarDateOnWire($demande->start_date) : null,
+                    'end_date' => $sejour ? BaseResource::calendarDateOnWire($demande->end_date) : null,
                 ];
             })
             ->filter()->values()->all();

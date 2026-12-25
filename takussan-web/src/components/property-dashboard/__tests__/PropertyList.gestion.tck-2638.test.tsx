@@ -201,6 +201,7 @@ describe('PropertyList — carte du mode Gestion (téléphone)', () => {
     const barre = within(screen.getByRole('region', { name: /actions groupées/i }));
     expect(barre.getByText(/2/)).toBeInTheDocument();
     await userEvent.click(barre.getByRole('button', { name: /Archiver/ }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Archiver' }));
     await waitFor(() => expect(m.bulkArchive).toHaveBeenCalledWith([1, 6], null));
   });
 });

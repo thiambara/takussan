@@ -524,7 +524,11 @@ return [
         'renewal_owner_departed' => 'Le propriétaire de ce bail a quitté l\'agence, ou son accès est suspendu : le bail ne se renouvelle plus à son nom.',
         // TCK-3778 (P326.05, ADR-0151).
         'sale_not_renewable' => 'Une vente ne se renouvelle pas. Pour la corriger, annulez-la, puis refaites un contrat.',
+        // ADR-0152 § 5 (TCK-3758)
+        'month_not_missing' => 'L\'un de ces mois n\'est pas signalé sans loyer, ou son loyer vient d\'être émis : relisez le bail.',
         'schedule_exists' => 'L\'échéancier a déjà été généré.',
+        // ADR-0152 (TCK-3756)
+        'settled_month_out_of_range' => 'Le dernier mois réglé doit être compris entre :from et :to, au format AAAA-MM, ou « none » si aucun ne l\'est.',
         'terms_locked' => 'Ces conditions ne se modifient plus une fois le bail envoyé à la signature ou signé : établissez un avenant ou un nouveau bail.',
         // TCK-3622 (P304.07)
         'rent_required' => 'Indiquez un loyer mensuel supérieur à 0.',
@@ -536,6 +540,8 @@ return [
         'tenant_unavailable' => 'Cette fiche client n\'appartient pas à l\'agence du bien, ou vous n\'y avez pas accès.',
         'tenant_not_booking_customer' => "Le locataire d'un bail tiré d'une réservation est le client de cette réservation.",
         'booking_closed' => 'Cette candidature est close (annulée, refusée ou expirée) : le bail peut se créer sans elle.',
+        // TCK-3783 (P327.09)
+        'property_closed' => 'Ce bien est archivé ou vendu : ce contrat ne peut pas être conclu. Remettez d\'abord le bien en ligne.',
     ],
     'lease_signature' => [
         'already_signed' => 'Vous avez déjà signé ce contrat.',
@@ -811,7 +817,7 @@ return [
         'collaborator_exists' => 'Ce collaborateur est déjà ajouté à ce bien.',
         'commission_share_forbidden' => 'Seul le personnel de l\'agence autorisé à ouvrir des baux fixe la part de commission d\'un collaborateur.',
         'collaborator_not_found' => 'Ce collaborateur ne fait pas partie de ce bien.',
-        'has_open_lease' => 'Ce bien porte un bail en cours ou en signature : il ne peut pas être supprimé.',
+        'has_open_lease' => 'Ce bien porte un bail en cours ou en signature : il ne peut pas être supprimé, ni archivé s\'il s\'agit d\'une location.',
         'has_confirmed_booking' => 'Ce bien porte une réservation confirmée : annulez-la avant de supprimer le bien.',
         'has_upcoming_visit' => 'Ce bien porte une visite à venir : annulez-la avant de supprimer le bien.',
         'mandate_not_duplicable' => 'Ce bien est publié sous mandat : il ne peut pas être copié.',

@@ -3819,6 +3819,7 @@
         "forbidden": "you are not allowed to change it",
         "unchanged": "already in that state",
         "already_archived": "already archived",
+        "has_open_lease": "it has an active rental lease or one awaiting signature",
         "invalid_target": "this agent cannot be responsible for it (not active staff of the agency, or co-owner of the property)",
         "invalid_status": "it is neither available nor published: nothing to unpublish",
         "other": "refused"
@@ -4402,8 +4403,11 @@
           "check": "Cheque",
           "mobile_money": "Mobile money"
         },
-        "texte": "The payment will be settled today for {montant}.",
-        "titre": "Record a payment"
+        "texte": "The instalment will be settled for {montant}, on the date below.",
+        "titre": "Record a payment",
+        "date": "Date received",
+        "dateRequise": "Enter the date the money was received.",
+        "dateAncienne": "This instalment is more than a month old: enter the day the money was received."
       },
       "etatDesLieux": {
         "aSigner": "To sign",
@@ -6282,7 +6286,8 @@
         "card": "Bank card"
       },
       "installment": "Instalment",
-      "noInstallment": "No pending instalment on this lease."
+      "noInstallment": "No pending instalment on this lease.",
+      "oldInstallment": "This instalment is more than a month old: enter the day the money was received."
     },
     "guarantor": {
       "title": "Guarantors",
@@ -6337,6 +6342,7 @@
     "signature": {
       "title": "Lease signature",
       "notFrozenDescription": "The contract is not frozen yet. Request the signature: the contract is then locked, and each party signs it with a code received by SMS or e-mail.",
+      "bienFerme": "This property is archived or sold: the contract can neither be sent for signature nor activated. Put the property back online first.",
       "frozenDescription": "The contract is frozen. Each party reads it, then signs it with their code. The second signature activates the lease. Any change to the lease cancels pending signatures.",
       "readContract": "Read the contract to sign",
       "roles": {
@@ -6411,7 +6417,8 @@
         "restituee": "Returned on {date}",
         "encaissee": "Collected on {date}",
         "aEncaisser": "To be collected",
-        "reprise": "Carried over from the previous lease"
+        "reprise": "Carried over from the previous lease",
+        "verseeAvant": "Paid before Takussan"
       },
       "termes": {
         "titre": "Edit the terms",
@@ -6488,7 +6495,8 @@
         "annulerLaVente": "Cancel the sale",
         "annulerLAchat": "To cancel this purchase, write to the agency.",
         "ecrire": "Write",
-        "messageA": "Message to {nom}"
+        "messageA": "Message to {nom}",
+        "loyersManquants": "Issue missing rents"
       },
       "dossier": {
         "titre": "The file",
@@ -6595,6 +6603,14 @@
         "commercial_rent": "Commercial",
         "seasonal_rent": "Seasonal",
         "sale": "Sale"
+      },
+      "loyersManquants": {
+        "titre": "Issue missing rents",
+        "aide": "No rent was issued for these months. Tick the ones that are due: each is written at the rent in force that month, payable from today. The tenant is notified.",
+        "mois": "Months without rent",
+        "emettre": "{n, plural, =0 {Issue} one {Issue # rent} other {Issue # rents}}",
+        "enCours": "Issuing…",
+        "emis": "{n, plural, one {# rent issued} other {# rents issued}}"
       }
     },
     "abandon": {
@@ -6779,6 +6795,22 @@
       "titre": "{count, plural, one {# confirmed stay falls on this lease’s dates:} other {# confirmed stays fall on this lease’s dates:}}",
       "ligne": "{reference}, from {debut} to {fin}",
       "aide": "The lease can still take effect: no stay will be cancelled. Contact the guests, or change the dates."
+    },
+    "reprise": {
+      "titre": "This lease has already started",
+      "aide": "Tell us what was settled before Takussan. Settled months get no instalment: no arrears, no reminder, no payout.",
+      "loyers": "Rent settled up to",
+      "choisir": "Choose a month",
+      "aucun": "No month",
+      "dAvance": "{mois} (paid in advance)",
+      "caution": "Has the deposit already been paid?",
+      "cautionOui": "Yes, it is being held",
+      "cautionNon": "No, it is still to be collected",
+      "loyerDAlors": "Monthly rent for the overdue months",
+      "loyerDAlorsAide": "{mois, plural, one {# month before this one is still due.} other {# months before this one are still due.}} Correct the amount if the rent was different at the time.",
+      "requis": "Choose an answer.",
+      "montantRequis": "Enter a rent above 0.",
+      "regleJusquA": "Rent settled before Takussan up to {mois}"
     }
   },
   "maintenance": {
@@ -10591,6 +10623,7 @@
           "jalon": {
             "avant": "before the due date",
             "apres": "{count} d after the due date",
+            "apresSignature": "{count} d after the lease was signed",
             "inconnu": "automatic send"
           },
           "anciennete": "Amount due by age"
@@ -21609,6 +21642,7 @@
         "codes": {
           "property": {
             "already_archived": "already archived",
+            "has_open_lease": "it has an active rental lease or one awaiting signature",
             "not_found": "not found",
             "forbidden": "not allowed"
           },
@@ -24993,6 +25027,10 @@
         "schedule_issued": {
           "title": "Your payment schedule is available",
           "body": "The payment schedule for your lease of {property} has been issued. First payment: {amount}, due on {due_date}."
+        },
+        "deposit_received_landlord": {
+          "title": "Deposit received: {property}",
+          "body": "{tenant} paid the {amount} deposit for {property}. It is held until the end of the lease: it is not rent and is not paid out to you."
         }
       },
       "payment": {
@@ -25483,7 +25521,7 @@
         },
         "schedule_gap": {
           "title": "{count, plural, one {One month without rent: lease {reference}} other {# months without rent: lease {reference}}}",
-          "body": "{count, plural, one {No rent was issued in {from} for lease {reference} ({property}). It is not created automatically: record it if it is due.} other {No rent was issued for # months of lease {reference} ({property}), between {from} and {to}. They are not created automatically: record those that are due.}}"
+          "body": "{count, plural, one {No rent was issued in {from} for lease {reference} ({property}). It is not created automatically: issue it from the lease page if it is due.} other {No rent was issued for # months of lease {reference} ({property}), between {from} and {to}. They are not created automatically: issue those that are due from the lease page.}}"
         },
         "rent_reviewed_landlord": {
           "title": "Rent reviewed: {reference}",
@@ -25758,7 +25796,8 @@
         "lease_payment": {
           "overdue_landlord": "Unpaid rents",
           "received_landlord": "Rents received",
-          "settled_online": "Payments received"
+          "settled_online": "Payments received",
+          "deposit_received_landlord": "Deposits received"
         },
         "message": {
           "received": "New messages"
@@ -28680,7 +28719,11 @@
       "bulkAria": "Bulk actions",
       "bulkSelected": "{count, plural, =1 {# property selected} other {# properties selected}}",
       "bulkArchive": "Archive",
+      "bulkArchiveTitle": "{count, plural, one {Archive this property?} other {Archive these properties?}}",
+      "bulkArchiveBody": "{count, plural, one {# property will be archived and will no longer be visible on the site.} other {# properties will be archived and will no longer be visible on the site.}}",
       "bulkUnpublish": "Unpublish",
+      "bulkUnpublishTitle": "{count, plural, one {Unpublish this property?} other {Unpublish these properties?}}",
+      "bulkUnpublishBody": "{count, plural, one {# property will no longer be visible on the site.} other {# properties will no longer be visible on the site.}}",
       "bulkReassignPlaceholder": "Responsible agent…",
       "bulkAssign": "Change responsible agent",
       "bulkClear": "Clear selection",
@@ -28777,8 +28820,6 @@
       "archived": "Property archived.",
       "duplicateFailed": "Duplication failed.",
       "duplicated": "Property duplicated.",
-      "archiveTitle": "Archive this property?",
-      "archiveBody": "<b>{title}</b> will be archived and will no longer be visible on the site.",
       "unpublishTitle": "Unpublish this property?",
       "unpublishBody": "<b>{title}</b> will no longer be visible on the site. You can publish it again from this menu.",
       "deleteFailed": "Deletion failed.",
@@ -30050,6 +30091,7 @@
     "passer": "Mark property as “Rented”",
     "passerPour": "Mark “{title}” as “Rented”",
     "plusTard": "Later",
+    "annuler": "Cancel",
     "echec": "The property status could not be changed.",
     "rented": {
       "titre": "Mark this property as “Rented”?",
@@ -30059,13 +30101,32 @@
     },
     "sold": {
       "titre": "Mark this property as “Sold”?",
-      "corps": "<b>{title}</b> will no longer be visible on the site. People who saved it as a favorite will be notified. If it is Featured, the remaining full days are returned to you as credits.",
+      "corps": "<b>{title}</b> will no longer be visible on the site. People who saved it as a favorite will be notified. If it is Featured, the remaining full days are returned to you as credits. Any commitments still open on this property in your conversations will be cancelled.",
       "passer": "Mark property as “Sold”",
       "fait": "The property is now marked as “Sold”."
     },
+    "archived": {
+      "titre": "Archive this property?",
+      "corps": "<b>{title}</b> will be archived and will no longer be visible on the site.",
+      "passer": "Archive",
+      "fait": "Property archived."
+    },
+    "unavailable": {
+      "titre": "Mark this property as “Unavailable”?",
+      "corps": "<b>{title}</b> will no longer be visible on the site.",
+      "passer": "Mark property as “Unavailable”",
+      "fait": "The property is now marked as “Unavailable”."
+    },
+    "under_maintenance": {
+      "titre": "Mark this property as “Under maintenance”?",
+      "corps": "<b>{title}</b> will no longer be visible on the site.",
+      "passer": "Mark property as “Under maintenance”",
+      "fait": "The property is now marked as “Under maintenance”."
+    },
     "demandes": {
       "titre": "Still open on this property",
-      "aide": "Nothing is declined or cancelled automatically. Tick what you want to close: each person is notified.",
+      "aide": "Nothing in this list is declined or cancelled automatically. Tick what you want to close: each person is notified.",
+      "aideSejours": "A confirmed stay is cancelled from its own page.",
       "echec": "One request could not be closed. The property status has not changed."
     },
     "miseEnAvant": {
@@ -30089,9 +30150,11 @@
     "ligne": {
       "visite": "Viewing with {nom}",
       "application": "Application from {nom}",
-      "offer": "Offer from {nom}"
+      "offer": "Offer from {nom}",
+      "stay": "Stay for {nom}"
     },
     "sansNom": "an unnamed person",
+    "voir": "View booking",
     "statut": {
       "scheduled": "To confirm",
       "confirmed": "Confirmed",
@@ -30100,6 +30163,7 @@
     },
     "quandHeure": "{jour} at {heure}",
     "quandTranche": "{jour}, {tranche}",
+    "quandSejour": "{debut} to {fin}",
     "tranches": {
       "morning": "in the morning",
       "afternoon": "in the afternoon",

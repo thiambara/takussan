@@ -60,7 +60,6 @@ class DemandesOuvertesTest extends ApiTestCase
         $acceptee = $this->demande(BookingKind::Application, BookingStatus::Confirmed, 'Ibou');
         $offre = $this->demande(BookingKind::Offer, BookingStatus::Pending, 'Fatou');
         $this->demande(BookingKind::Application, BookingStatus::Rejected);
-        $this->demande(BookingKind::Stay, BookingStatus::Pending);
         $this->demande(BookingKind::Application, BookingStatus::Pending, 'Moussa', Property::factory()->published()->create(['agency_id' => $this->agence->id]));
         $visite = PropertyVisit::factory()->create([
             'property_id' => $this->bien->id, 'agent_id' => $this->admin->id, 'status' => VisitStatus::Confirmed, 'scheduled_at' => now()->addDays(3),
@@ -71,9 +70,9 @@ class DemandesOuvertesTest extends ApiTestCase
 
         $lu = $lire();
         $this->assertSame([
-            ['id' => $attente->id, 'kind' => 'application', 'name' => 'Awa Ndiaye', 'status' => 'pending', 'gesture' => 'reject'],
-            ['id' => $acceptee->id, 'kind' => 'application', 'name' => 'Ibou Ndiaye', 'status' => 'confirmed', 'gesture' => 'cancel'],
-            ['id' => $offre->id, 'kind' => 'offer', 'name' => 'Fatou Ndiaye', 'status' => 'pending', 'gesture' => 'reject'],
+            ['id' => $attente->id, 'kind' => 'application', 'name' => 'Awa Ndiaye', 'status' => 'pending', 'gesture' => 'reject', 'start_date' => null, 'end_date' => null],
+            ['id' => $acceptee->id, 'kind' => 'application', 'name' => 'Ibou Ndiaye', 'status' => 'confirmed', 'gesture' => 'cancel', 'start_date' => null, 'end_date' => null],
+            ['id' => $offre->id, 'kind' => 'offer', 'name' => 'Fatou Ndiaye', 'status' => 'pending', 'gesture' => 'reject', 'start_date' => null, 'end_date' => null],
         ], $lu['bookings']);
         $this->assertSame([$visite->id], array_column($lu['visits'], 'id'));
 
@@ -84,6 +83,36 @@ class DemandesOuvertesTest extends ApiTestCase
         $this->postJson("/api/bookings/{$acceptee->id}/cancel")->assertOk();
         $this->assertSame([$offre->id], array_column($lire()['bookings'], 'id'));
         $this->assertSame(BookingStatus::Pending, $offre->refresh()->status);
+    }
+
+    /**
+     * TCK-3775 (P327.04) — les séjours aussi, avec leurs dates : en attente, il se refuse d'ici ; confirmé, il se lit
+     * seulement, l'annuler ouvrant un remboursement. Terminé ou clos, il n'est plus là.
+     */
+    public function test_les_sejours_non_termines_se_lisent_avec_leurs_dates(): void
+    {
+        $sejour = function (BookingStatus $statut, int $debut, int $fin): Booking {
+            $b = $this->demande(BookingKind::Stay, $statut);
+            $b->update(['start_date' => now()->addDays($debut)->toDateString(), 'end_date' => now()->addDays($fin)->toDateString()]);
+
+            return $b;
+        };
+        $attente = $sejour(BookingStatus::Pending, 10, 12);
+        $confirme = $sejour(BookingStatus::Confirmed, 20, 25);
+        $dernierJour = $sejour(BookingStatus::Confirmed, -3, 0);
+        $sejour(BookingStatus::Confirmed, -5, -1);
+        $sejour(BookingStatus::Cancelled, 30, 32);
+
+        $lu = $this->actingAsApi($this->admin)->getJson("/api/properties/{$this->bien->id}/open-requests")->assertOk()->json('data.bookings');
+        $jour = fn (int $n): string => now()->addDays($n)->toDateString();
+        $this->assertSame([
+            ['id' => $attente->id, 'kind' => 'stay', 'name' => 'Awa Ndiaye', 'status' => 'pending', 'gesture' => 'reject', 'start_date' => $jour(10), 'end_date' => $jour(12)],
+            ['id' => $confirme->id, 'kind' => 'stay', 'name' => 'Awa Ndiaye', 'status' => 'confirmed', 'gesture' => null, 'start_date' => $jour(20), 'end_date' => $jour(25)],
+            ['id' => $dernierJour->id, 'kind' => 'stay', 'name' => 'Awa Ndiaye', 'status' => 'confirmed', 'gesture' => null, 'start_date' => $jour(-3), 'end_date' => $jour(0)],
+        ], $lu);
+
+        // Qui ne lit pas la réservation n'en reçoit pas la ligne.
+        $this->assertSame([], app(DemandesOuvertes::class)->reservations($this->bien, User::factory()->create()));
     }
 
     public function test_seul_qui_modifie_le_bien_les_lit(): void

@@ -202,6 +202,7 @@ return [
     // TCK-265 — one-shot welcome notification fired on Lease.activated.
     'tenant_welcome' => [
         'subject' => 'Welcome home — lease :reference',
+        'subject_deja_en_place' => 'Your lease :reference is active',
         'greeting' => 'Hello,',
         'intro' => 'Your lease :reference is now active.',
         'body' => 'Track your upcoming payments, request maintenance and access your documents from your tenant space.',
@@ -438,6 +439,11 @@ return [
                 'title' => 'Rent received: :property',
                 'body' => ':tenant paid :amount for :property.',
                 'sms' => 'Takussan: :tenant paid :amount (:property).',
+            ],
+            'deposit_received_landlord' => [
+                'title' => 'Deposit received: :property',
+                'body' => ':tenant paid the :amount deposit for :property. It is held until the end of the lease: it is not rent and is not paid out to you.',
+                'sms' => 'Takussan: :amount deposit received from :tenant (:property), held until the end of the lease.',
             ],
             'settled_online' => [
                 'title' => 'Payment received: :property',
@@ -1157,7 +1163,7 @@ return [
             // TCK-3627 (P299.03) — à l'agence, une fois par mois manquant.
             'schedule_gap' => [
                 'title' => '{1} One month without rent: lease :reference|[0,*] :count months without rent: lease :reference',
-                'body' => '{1} No rent was issued in :from for lease :reference (:property). It is not created automatically: record it if it is due.|[0,*] No rent was issued for :count months of lease :reference (:property), between :from and :to. They are not created automatically: record those that are due.',
+                'body' => '{1} No rent was issued in :from for lease :reference (:property). It is not created automatically: issue it from the lease page if it is due.|[0,*] No rent was issued for :count months of lease :reference (:property), between :from and :to. They are not created automatically: issue those that are due from the lease page.',
                 'sms' => '{1} Takussan: no rent issued in :from for lease :reference.|[0,*] Takussan: :count months without rent issued for lease :reference, between :from and :to.',
             ],
         ],

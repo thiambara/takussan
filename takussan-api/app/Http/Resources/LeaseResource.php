@@ -16,10 +16,13 @@ use App\Services\Lease\GestesDuBail;
 use App\Services\Lease\LandlordSignatory;
 use App\Services\Lease\LeaseDefaults;
 use App\Services\Lease\LeaseSignatureService;
+use App\Services\Lease\LoyersManquants;
 use App\Services\Lease\RentReviewSchedule;
 use App\Services\Lease\RentReviewService;
+use App\Services\Lease\RepriseDuBail;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\MissingValue;
+use Illuminate\Support\Arr;
 
 class LeaseResource extends BaseResource
 {
@@ -177,12 +180,15 @@ class LeaseResource extends BaseResource
                 ])
                 ->all()),
             'can_sign_as' => $this->when($this->viewer !== null, fn (): array => $this->droits(['roles' => LeaseSignatureService::rolesFor($this->viewer, $this->resource)], lecteur: $this->viewer)['roles']),
-            'can_request_signature' => $this->when($this->viewer !== null, fn (): bool => $this->droits(['oui' => GestesDuBail::bienEnPlace($this->resource)
+            'can_request_signature' => $this->when($this->viewer !== null, fn (): bool => $this->droits(['oui' => GestesDuBail::bienEnPlace($this->resource) && GestesDuBail::refusDeConclure($this->resource) === null
                 && $this->viewer->can('requestSignature', $this->resource)])['oui']),
             // VERIF-596 M1 — la voie papier : gestionnaire ET signataire possible pour le bailleur.
-            'can_activate_on_paper' => $this->when($this->viewer !== null, fn (): bool => $this->droits(['oui' => GestesDuBail::signableSurPapier($this->resource)
+            'can_activate_on_paper' => $this->when($this->viewer !== null, fn (): bool => $this->droits(['oui' => GestesDuBail::signableSurPapier($this->resource) && GestesDuBail::refusDeConclure($this->resource) === null
                 && $this->viewer->can('update', $this->resource)
                 && LandlordSignatory::allows($this->viewer, $this->resource)])['oui']),
+            // TCK-3783 (P327.09) — ce qui empêche de conclure ce brouillon (`lease.property_closed`), dit à qui le gère.
+            'conclusion_refusal' => $this->when($this->viewer !== null && $this->viewer->can('update', $this->resource),
+                fn (): ?string => GestesDuBail::refusDeConclure($this->resource)),
             // P152.02, TCK-3011 (ADR-0139) — chaque geste que l'API accepterait maintenant pour ce lecteur,
             // policy ET état compris ({@see GestesDuBail}) : la fiche n'y ajoute plus le statut.
             'abilities' => $this->when($this->viewer !== null, fn (): array => $this->droits(app(GestesDuBail::class)->pour($this->viewer, $this->resource), lecteur: $this->viewer)),
@@ -210,6 +216,28 @@ class LeaseResource extends BaseResource
             // (bail terminé, vente, plafond figé à 0 %). Sur le détail seul : une requête par bail.
             'next_revision_date' => $this->when($this->viewer !== null && $this->resource instanceof Lease,
                 fn (): ?string => $this->calendarDate(RentReviewSchedule::nextRevisionDate($this->resource))),
+            // ADR-0152 (TCK-3756) — ce que l'agence a déclaré réglé avant Takussan, et la question à lui poser avant de faire
+            // signer un bail déjà commencé (`null` : rien à demander).
+            'settlement' => $this->when($this->viewer !== null, fn (): ?array => $this->settlement_declared_at === null ? null : [
+                'rent_settled_until' => $this->calendarDate($this->rent_settled_until),
+                'deposit_settled' => (bool) $this->deposit_settled,
+                'arrears_rent' => $this->arrears_rent !== null ? (float) $this->arrears_rent : null,
+                'declared_at' => $this->iso($this->settlement_declared_at),
+            ]),
+            'settlement_question' => $this->when($this->viewer !== null, fn (): ?array => RepriseDuBail::demandee($this->resource) ? [
+                'months' => RepriseDuBail::moisPossibles($this->resource),
+                'deposit' => RepriseDuBail::cautionDemandee($this->resource),
+                'declared' => RepriseDuBail::dejaDeclaree($this->resource),
+            ] : null),
+            // ADR-0152 § 7 (TCK-3766) — pas de fenêtre de bienvenue. Dérivé de trois colonnes : une liste bornée qui ne les demande
+            // pas toutes ne porte pas la clé, plutôt qu'une réponse fausse.
+            'tenant_already_housed' => $this->when(
+                Arr::has($this->resource->getAttributes(), ['start_date', 'signed_at', 'rent_settled_until']),
+                fn (): bool => RepriseDuBail::dejaDansLesLieux($this->resource),
+            ),
+            // ADR-0152 § 5 (TCK-3758) — les mois signalés sans loyer, à qui peut les émettre.
+            'missing_rent_months' => $this->when($this->viewer !== null && $this->viewer->can('recordPayment', $this->resource),
+                fn (): array => LoyersManquants::mois($this->resource)),
             'created_at' => $this->iso($this->created_at),
         ];
 

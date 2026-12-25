@@ -154,3 +154,13 @@ describe('la pénalité de retard dans la carte Loyer (TCK-3578, P304.03)', () =
     expect(ligne({})).toBe('');
   });
 });
+
+describe('un bail repris (ADR-0152, TCK-3756)', () => {
+  const settlement = { rent_settled_until: '2026-11-01', deposit_settled: true, arrears_rent: null, declared_at: '2026-12-10T10:00:00Z' };
+
+  it('la caution déclarée versée se dit détenue, et les loyers réglés avant Takussan se disent', () => {
+    render(withIntl(<><CarteCaution lease={bail({ settlement, signed_at: '2026-12-10T10:00:00Z' })} paiements={[]} /><CarteLoyer lease={bail({ settlement })} paiements={[]} /></>));
+    expect(screen.getByText('Versée avant Takussan')).toBeInTheDocument();
+    expect(screen.getByText('Loyers réglés avant Takussan jusqu’à novembre 2026')).toBeInTheDocument();
+  });
+});

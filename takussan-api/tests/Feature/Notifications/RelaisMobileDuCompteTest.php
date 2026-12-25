@@ -48,7 +48,7 @@ class RelaisMobileDuCompteTest extends TestCase
         Carbon::setTestNow('2026-09-30 08:00:00');
         $user = User::factory()->create(['preferred_language' => 'fr', 'phone_verified_at' => $verifie]);
         $tenant = Customer::factory()->create(['user_id' => $user->id, 'phone' => '+221 77 123 45 67']);
-        $lease = Lease::factory()->active()->create(['tenant_id' => $tenant->id]);
+        $lease = Lease::factory()->active()->create(['tenant_id' => $tenant->id, 'signed_at' => now()->subYear()]);
 
         return LeasePayment::factory()->create([
             'lease_id' => $lease->id,

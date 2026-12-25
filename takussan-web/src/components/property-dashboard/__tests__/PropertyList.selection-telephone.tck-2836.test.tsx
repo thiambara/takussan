@@ -144,6 +144,7 @@ describe('TCK-2836 — au téléphone, la barre d’actions groupées prend la p
     await cocher(user, 'Studio Mermoz');
     const barre = screen.getByRole('region', { name: 'Actions groupées' });
     await user.click(within(barre).getByRole('button', { name: /Archiver/ }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Archiver' }));
     // La sélection est vide (le lot a tout traité), le bilan est lu dans la barre…
     expect(await within(barre).findByRole('status')).toBeInTheDocument();
     expect(within(barre).queryByText('2 biens sélectionnés')).toBeNull();

@@ -42,6 +42,9 @@ class UnSeulBailEnCoursTest extends TestCase
     use RefreshDatabase;
     use ReleveSqlParTransaction;
 
+    /** ADR-0152 — la réponse qu'un bail déjà commencé exige, sans mois réglé ni caution versée. */
+    private const RIEN_DE_REGLE = ['rent_settled_until' => 'none', 'deposit_settled' => '0'];
+
     private Agency $agence;
 
     private User $bailleur;
@@ -83,7 +86,7 @@ class UnSeulBailEnCoursTest extends TestCase
 
     private function activer(Lease $bail): TestResponse
     {
-        return $this->post("/api/leases/{$bail->id}/activate", ['contract' => UploadedFile::fake()->create('bail.pdf', 20, 'application/pdf')], ['Accept' => 'application/json']);
+        return $this->post("/api/leases/{$bail->id}/activate", ['contract' => UploadedFile::fake()->create('bail.pdf', 20, 'application/pdf'), ...self::RIEN_DE_REGLE], ['Accept' => 'application/json']);
     }
 
     /** @param  array<string, mixed>  $enCours */
@@ -173,7 +176,7 @@ class UnSeulBailEnCoursTest extends TestCase
     {
         $bail = $this->bail('2026-10-01', '2027-09-30');
         $locataire = $bail->tenant->user;
-        $this->postJson("/api/leases/{$bail->id}/signature-request")->assertOk();
+        $this->postJson("/api/leases/{$bail->id}/signature-request", self::RIEN_DE_REGLE)->assertOk();
         $signer = function (User $qui, string $role) use ($bail): TestResponse {
             Sanctum::actingAs($qui);
             $code = app(LeaseSignatureOtpService::class)->issue($bail->fresh(), $qui, $role, 'mail', 'x');
@@ -242,7 +245,7 @@ class UnSeulBailEnCoursTest extends TestCase
     {
         $this->bail('2026-10-01', '2027-09-30', ['status' => LeaseStatus::Active]);
         $bail = $this->bail('2026-10-01', '2027-09-30');
-        $this->postJson("/api/leases/{$bail->id}/signature-request")->assertOk();
+        $this->postJson("/api/leases/{$bail->id}/signature-request", self::RIEN_DE_REGLE)->assertOk();
 
         $this->envoyerLeCode($bail)->assertStatus(202);
         $code = Notification::sent($this->bailleur, LeaseSignatureCodeNotification::class)->last()->code;
@@ -262,7 +265,7 @@ class UnSeulBailEnCoursTest extends TestCase
         $bail = $this->bail(now()->addMonth()->toDateString(), now()->addYear()->toDateString(), [
             'status' => LeaseStatus::PendingSignature, 'renewed_from_lease_id' => $parent->id, 'tenant_id' => $parent->tenant_id,
         ]);
-        $this->postJson("/api/leases/{$bail->id}/signature-request")->assertOk();
+        $this->postJson("/api/leases/{$bail->id}/signature-request", self::RIEN_DE_REGLE)->assertOk();
         LeaseSignature::query()->create([
             'lease_id' => $bail->id, 'role' => LeaseSignature::ROLE_TENANT, 'method' => LeaseSignature::METHOD_OTP,
             'user_id' => $bail->tenant->user_id, 'document_sha256' => $bail->fresh()->contract_sha256, 'signed_at' => now(),

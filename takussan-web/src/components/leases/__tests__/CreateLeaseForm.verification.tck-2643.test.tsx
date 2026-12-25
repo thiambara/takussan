@@ -199,7 +199,7 @@ describe('CreateLeaseForm — changer de bien (TCK-2643, r1)', () => {
     expect(espaces(valeur(/^Caution/))).toBe('0');
     expect(valeur(/^Charges/)).toBe('');
 
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
     await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
     const corps = CREATION.mutateAsync.mock.calls[0]![0] as Record<string, unknown>;
@@ -242,7 +242,7 @@ describe('CreateLeaseForm — changer de bien (TCK-2643, r1)', () => {
       expect(espaces(valeur(/^Caution/))).toBe('0');
       expect(valeur(/^Charges/)).toBe('');
       expect(valeur(/^Loyer/)).toBe('0');
-      await user.type(screen.getByLabelText('Début'), '2026-12-01');
+      await user.type(screen.getByLabelText('Début'), '2098-12-01');
       await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
       await new Promise((res) => setTimeout(res, 100));
       // Sans loyer, rien ne part — et surtout pas la caution du bien d'avant.
@@ -336,7 +336,7 @@ describe('CreateLeaseForm — un seul envoi (TCK-2643, r3)', () => {
     const user = userEvent.setup();
     render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
     await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
 
     const bouton = screen.getByRole('button', { name: 'Créer le brouillon' });
     fireEvent.click(bouton);
@@ -355,7 +355,7 @@ describe('CreateLeaseForm — un seul envoi (TCK-2643, r3)', () => {
     const user = userEvent.setup();
     render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
     await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
 
     const bouton = screen.getByRole('button', { name: 'Envoyer à la signature' });
     fireEvent.click(bouton);

@@ -44,6 +44,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('leases/{lease}/renew', [LeaseRenewalController::class, 'store'])->name('leases.renew');
     Route::get('leases/{lease}/chain', [LeaseChainController::class, 'index'])->name('leases.chain');
     Route::post('leases/{lease}/payments/generate-schedule', [LeaseController::class, 'generateSchedule'])->name('leases.payments.generate-schedule');
+    // ADR-0152 § 5 (TCK-3758) — les loyers des mois signalés sans loyer, choisis par l'agence.
+    Route::post('leases/{lease}/missing-rents', [LeaseController::class, 'issueMissingRents'])->name('leases.missing-rents.store');
 
     // TCK-088 — caution refund. Replaces the legacy `/refund-deposit`
     // endpoint (TCK-027) which only handled a single full refund without

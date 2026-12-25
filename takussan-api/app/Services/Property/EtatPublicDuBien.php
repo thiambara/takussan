@@ -80,6 +80,12 @@ final class EtatPublicDuBien
         return ['property' => $property, 'state' => $state, 'gone' => $this->parti($state, $property)];
     }
 
+    /** TCK-3781 (P327.07) — la page publique s'ouvre-t-elle ? Lit la base : pour une fiche, jamais pour une ligne de liste. */
+    public function aUnePage(?Property $property): bool
+    {
+        return $property?->slug !== null && $this->pour($property->slug) !== null;
+    }
+
     private function parti(string $state, Property $property): bool
     {
         return $state !== 'available'

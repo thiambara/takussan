@@ -217,6 +217,6 @@ class BookingController extends Controller
 
         // TCK-2958 — et les gestes du lecteur (`abilities`), que la carte du fil relit aussi.
         // TCK-3007 — `abilities.refund` remplace `can_refund` (TCK-596), dont la fiche était le seul lecteur.
-        return BookingResource::make($booking)->avecGestes($request->user())->resolve($request);
+        return BookingResource::make($booking)->avecGestes($request->user())->avecPagePublique()->resolve($request);
     }
 }

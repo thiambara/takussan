@@ -13,7 +13,8 @@ import { withIntl } from '@/test/intl';
 import type { PaginatedResponse } from '@/types/api';
 import type { PropertyListItem } from '@/types/property';
 
-const { refresh, bulkUnpublish, canPublish } = vi.hoisted(() => ({
+const { refresh, bulkUnpublish, canPublish, bulkArchive } = vi.hoisted(() => ({
+  bulkArchive: vi.fn(),
   refresh: vi.fn(),
   bulkUnpublish: vi.fn(),
   canPublish: { value: true },
@@ -42,7 +43,7 @@ vi.mock('@/app/actions/dashboard-properties', () => ({
   updatePropertyStatusAction: vi.fn(),
   updatePropertyVisibilityAction: vi.fn(),
   bulkAssignPropertiesAction: vi.fn(),
-  bulkArchivePropertiesAction: vi.fn(),
+  bulkArchivePropertiesAction: bulkArchive,
   bulkUnpublishPropertiesAction: bulkUnpublish,
 }));
 
@@ -94,6 +95,7 @@ describe('PropertyList — actions en masse (AC28)', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Sélectionner tous les biens' }));
     const barre = screen.getByRole('region', { name: 'Actions groupées' });
     await user.click(within(barre).getByRole('button', { name: /Dépublier/ }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Dépublier' }));
 
     await waitFor(() => expect(bulkUnpublish).toHaveBeenCalledWith([1, 2, 3, 4, 5], null));
     const bilan = await within(barre).findByRole('status');
@@ -119,9 +121,22 @@ describe('PropertyList — actions en masse (AC28)', () => {
     await user.click(screen.getAllByRole('checkbox', { name: 'Sélectionner Bien 3' })[0]);
     const barre = screen.getByRole('region', { name: 'Actions groupées' });
     await user.click(within(barre).getByRole('button', { name: /Dépublier/ }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Dépublier' }));
 
     const bilan = await within(barre).findByRole('status');
     expect(bilan).toHaveTextContent('Bien 3 : il n’est ni disponible ni publié : rien à dépublier');
+  });
+
+  it('motive le refus d’un bien sous location (TCK-3771, `has_open_lease`)', async () => {
+    bulkArchive.mockResolvedValueOnce({ ok: true, data: { updated: 0, updated_ids: [], failed: [{ id: 3, reason: 'has_open_lease' }] } });
+    const user = userEvent.setup();
+    render(withIntl(<PropertyList page={page} />));
+    await user.click(screen.getAllByRole('checkbox', { name: 'Sélectionner Bien 3' })[0]);
+    const barre = screen.getByRole('region', { name: 'Actions groupées' });
+    await user.click(within(barre).getByRole('button', { name: /Archiver/ }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Archiver' }));
+
+    expect(await within(barre).findByRole('status')).toHaveTextContent('Bien 3 : une location y est en cours ou en signature');
   });
 
   it('ne propose pas « Dépublier » sans properties.publish (TCK-587, comme à l’unité)', async () => {
@@ -136,5 +151,49 @@ describe('PropertyList — actions en masse (AC28)', () => {
     } finally {
       canPublish.value = true;
     }
+  });
+
+  /** TCK-3773 (P327.03) — le lot se confirme comme le geste à l'unité : rien ne part au premier clic. */
+  describe.each([
+    ['Archiver', bulkArchive, 'Archiver ces biens ?', '2 biens seront archivés et ne seront plus visibles sur le site.'],
+    ['Dépublier', bulkUnpublish, 'Dépublier ces biens ?', '2 biens ne seront plus visibles sur le site.'],
+  ])('« %s » se confirme', (nom, action, titre, corps) => {
+    async function ouvrir(ids: number[]) {
+      action.mockReset();
+      const user = userEvent.setup();
+      render(withIntl(<PropertyList page={page} />));
+      for (const id of ids) await user.click(screen.getAllByRole('checkbox', { name: `Sélectionner Bien ${id}` })[0]);
+      await user.click(within(screen.getByRole('region', { name: 'Actions groupées' })).getByRole('button', { name: nom }));
+      return { user, dialogue: await screen.findByRole('dialog') };
+    }
+
+    it('aucune requête avant la confirmation, une seule après', async () => {
+      const { user, dialogue } = await ouvrir([1, 2]);
+      action.mockResolvedValueOnce({ ok: true, data: { updated: 2, updated_ids: [1, 2], failed: [] } });
+      expect(within(dialogue).getByText(titre)).toBeInTheDocument();
+      expect(within(dialogue).getByText(corps)).toBeInTheDocument();
+      expect(action).not.toHaveBeenCalled();
+
+      await user.click(within(dialogue).getByRole('button', { name: nom }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(action).toHaveBeenCalledTimes(1);
+      expect(action).toHaveBeenCalledWith([1, 2], null);
+    });
+
+    it('annuler n’envoie rien et garde la sélection', async () => {
+      const { user, dialogue } = await ouvrir([1, 2]);
+      await user.click(within(dialogue).getByRole('button', { name: 'Annuler' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(action).not.toHaveBeenCalled();
+      expect(screen.getByText('2 biens sélectionnés')).toBeInTheDocument();
+    });
+
+    it('un échec du lot se dit dans le dialogue, qui reste ouvert', async () => {
+      const { user, dialogue } = await ouvrir([1]);
+      action.mockResolvedValueOnce({ ok: false, message: 'Serveur injoignable.' });
+      await user.click(within(dialogue).getByRole('button', { name: nom }));
+      expect(await within(dialogue).findByText('Serveur injoignable.')).toBeInTheDocument();
+      expect(screen.getAllByText('Serveur injoignable.')).toHaveLength(1);
+    });
   });
 });

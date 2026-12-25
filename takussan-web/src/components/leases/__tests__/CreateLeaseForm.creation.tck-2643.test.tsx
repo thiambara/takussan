@@ -200,7 +200,7 @@ describe('CreateLeaseForm — préremplissage depuis le bien (TCK-2643)', () => 
     render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
     await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
 
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await sansCommission(user);
     await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
 
@@ -232,7 +232,7 @@ describe('CreateLeaseForm — préremplissage depuis le bien (TCK-2643)', () => 
     expect(screen.getByLabelText('Fréquence')).toBeInTheDocument();
     expect(screen.getAllByText('Les garants pourront être ajoutés sur la fiche du bail une fois le brouillon créé.').length).toBeGreaterThan(0);
 
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await sansCommission(user);
     await user.type(screen.getByLabelText('Conditions générales'), 'Usage d’habitation');
     await user.type(screen.getByLabelText('Conditions particulières'), 'Peinture à la charge du bailleur');
@@ -258,7 +258,7 @@ describe('CreateLeaseForm — préremplissage depuis le bien (TCK-2643)', () => 
       expect(document.body).toHaveTextContent(/€/);
       expect(document.body).not.toHaveTextContent(/670.000.F/);
 
-      await user.type(screen.getByLabelText('Début'), '2026-12-01');
+      await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await sansCommission(user);
       await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
       await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
@@ -286,7 +286,7 @@ describe('CreateLeaseForm — « Envoyer à la signature » (TCK-2643, AC4)', ()
     render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
     await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
 
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await sansCommission(user);
     await user.click(screen.getByRole('button', { name: 'Envoyer à la signature' }));
 
@@ -306,7 +306,7 @@ describe('CreateLeaseForm — « Envoyer à la signature » (TCK-2643, AC4)', ()
     const avis = 'L’envoi en signature clôturera 1 autre candidature en cours sur ce bien.';
     expect(screen.getByText(avis)).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await sansCommission(user);
     await user.click(screen.getByRole('button', { name: 'Envoyer à la signature' }));
 
@@ -343,7 +343,7 @@ describe('CreateLeaseForm — vente et réservation (TCK-2643)', () => {
     expect(screen.queryByLabelText(/^Loyer/)).toBeNull();
     expect(screen.queryByText('Pénalité de retard')).toBeNull();
 
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
 
     await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
@@ -367,7 +367,7 @@ describe('CreateLeaseForm — vente et réservation (TCK-2643)', () => {
 
 describe('CreateLeaseForm — la commission de l’agence (TCK-3626, P304.04)', () => {
   const envoyerLeBrouillon = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
   };
 
@@ -529,5 +529,34 @@ describe('CreateLeaseForm — les étapes du téléphone (TCK-2643)', () => {
   it('venu de la fiche du bien et d’un client, on entre aux conditions', () => {
     render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
     expect(etapeCourante()).toBe('3Conditions');
+  });
+});
+
+describe('CreateLeaseForm — un début déjà passé (ADR-0152, TCK-3756)', () => {
+  it('l’envoi en signature attend ce qui était réglé, puis l’envoie avec la demande', async () => {
+    const user = userEvent.setup();
+    render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
+    await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
+    await user.type(screen.getByLabelText('Début'), '2026-06-01');
+    const envoyer = screen.getAllByRole('button', { name: 'Envoyer à la signature' })[0]!;
+
+    await user.click(envoyer);
+    expect(await screen.findAllByText('Choisissez une réponse.')).toHaveLength(2);
+    expect(CREATION.mutateAsync).not.toHaveBeenCalled();
+
+    await user.click(screen.getByLabelText(/^Loyers réglés jusqu’à/));
+    await user.click(await screen.findByRole('option', { name: 'Aucun mois' }));
+    await user.click(screen.getByRole('radio', { name: 'Oui, elle est détenue' }));
+    // Le loyer d'alors est proposé au loyer du bail.
+    expect(espaces(valeur(/^Loyer mensuel des mois en retard/))).toBe('670 000');
+    await sansCommission(user);
+    await user.click(envoyer);
+
+    await waitFor(() =>
+      expect(SIGNATURE.mutateAsync).toHaveBeenCalledWith({
+        leaseId: 1,
+        reprise: { rent_settled_until: 'none', deposit_settled: true, arrears_rent: 670_000 },
+      }),
+    );
   });
 });

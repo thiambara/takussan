@@ -133,6 +133,8 @@ class DateInventoryByValueTest extends TestCase
             .'pose (TCK-2870) : un ENTIER (`(int)`), jamais une date.',
         'App\Http\Resources\BookingResource::other_pending_on_property' => '`when()` sur un compte que seul '
             .'`BookingCustomerFacts::prime()` pose (TCK-2870) : un ENTIER (`(int)`), jamais une date.',
+        'App\Http\Resources\BookingResource::property_has_public_page' => '`when()` sur `avecPagePublique()`, posé par la seule '
+            .'fiche (TCK-3781) : un BOOLÉEN, jamais une date. `PagePubliqueDuBienTest`.',
         'App\Http\Resources\BookingResource::property_visits_count' => '`when()` sur un compte que seul '
             .'`BookingCustomerFacts::prime()` pose (TCK-2870) : un ENTIER (`(int)`), jamais une date.',
         // TCK-2874
@@ -273,11 +275,15 @@ class DateInventoryByValueTest extends TestCase
             .'que seuls `LeaseController::show` et `LeaseSignatureController` appellent (TCK-596 §4B) : un booléen, jamais une date.',
         'App\Http\Resources\LeaseResource::can_sign_as' => '`when()` sur le même lecteur (TCK-596 §4B) : une liste de rôles '
             .'(`tenant`, `landlord`), jamais une date.',
+        'App\Http\Resources\LeaseResource::conclusion_refusal' => '`when()` sur le lecteur qui gère le bail (TCK-3783) : un '
+            .'CODE de refus ou `null`, jamais une date. `BailSurUnBienFermeTest`.',
         'App\Http\Resources\LeaseResource::early_termination_penalty_months' => '`when()` sur le même lecteur posé par '
             .'`forViewer()` (P98.05, TCK-1166) : un nombre de mois ENTIER (`penaltyMonthsFor(): int`), jamais une date.',
         // TCK-2764 r1 (2881df543) — déclarée ici par back-4 (TCK-2648) : la garde rougissait sur HEAD sans elle.
         'App\Http\Resources\LeaseResource::has_inventory' => '`when()` sur le lecteur d\'`origin_booking` (qui peut '
             .'abandonner le brouillon) : un booléen, jamais une date.',
+        'App\Http\Resources\LeaseResource::missing_rent_months' => '`when()` sur le même lecteur posé par `forViewer()` '
+            .'(TCK-3758) : une liste de mois `AAAA-MM`, jamais une date ; sa forme est gardée par `ExtendOpenEndedSchedulesJobTest`.',
         // TCK-2906 — une DATE, comme `sponsored_until` : sa forme est gardée ailleurs.
         'App\Http\Resources\LeaseResource::next_revision_date' => '`when()` sur le lecteur posé par `forViewer()` (TCK-2906), '
             .'que seul `LeaseController::show` appelle. C\'EST une date de calendrier (`RentReviewSchedule::nextRevisionDate()`), '
@@ -288,6 +294,12 @@ class DateInventoryByValueTest extends TestCase
             .'`BookingStatus`, ou `null` ; jamais une date.',
         'App\Http\Resources\LeaseResource::rent_review_cap_pct' => '`when()` sur le même lecteur posé par `forViewer()` '
             .'(TCK-2642) : un pourcentage (`RentReviewService::maxPctFor(): float`), jamais une date.',
+        // TCK-3756 — deux DATES, dont la forme est gardée ailleurs.
+        'App\Http\Resources\LeaseResource::settlement' => '`when()` sur le même lecteur posé par `forViewer()` : '
+            .'`rent_settled_until` par `$this->calendarDate()` et `declared_at` par `$this->iso()`, que garde '
+            .'`scripts/check-resource-date-format.mjs`, ou `null`.',
+        'App\Http\Resources\LeaseResource::settlement_question' => '`when()` sur le même lecteur (TCK-3756) : deux mois `AAAA-MM` '
+            .'et deux booléens, ou `null`, jamais une date.',
         'App\Http\Resources\LeaseResource::special_conditions' => '`when()` sur le même lecteur posé par `forViewer()` '
             .'(TCK-3552) : le texte des conditions particulières, ou `null`, jamais une date.',
         'App\Http\Resources\LeaseResource::terms' => '`when()` sur le même lecteur posé par `forViewer()` '
@@ -337,6 +349,8 @@ class DateInventoryByValueTest extends TestCase
         // TCK-2849 — sur la visite de la route, ou nommée dans `fields[property_visits]` : un `bool`.
         'App\Http\Resources\PropertyVisitResource::can_confirm' => '`when()` sur la visite de la route ou sur demande '
             .'(`fields[property_visits]=…,can_confirm`, TCK-2849) : un booléen (`peutConfirmer`), jamais une date.',
+        'App\Http\Resources\PropertyVisitResource::property_has_public_page' => '`when()` sur la seule visite de la route '
+            .'(TCK-3781) : un BOOLÉEN, jamais une date. `PagePubliqueDuBienTest`.',
         'App\Http\Resources\ReviewResource::decided_by' => '`when()` sur le personnel de l\'agence de l\'avis (TCK-3708) : '
             .'un identifiant ENTIER et un nom (`Decideur::nom()`), jamais une date.',
         'App\Http\Resources\ReviewResource::reported_count' => '`when(viewReports)` (TCK-2722) : même lecteur que '

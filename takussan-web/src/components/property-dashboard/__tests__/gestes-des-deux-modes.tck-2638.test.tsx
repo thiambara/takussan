@@ -37,6 +37,11 @@ const m = vi.hoisted(() => ({
 }));
 
 // TCK-3245 — les demandes en attente se lisent à l'ouverture du dialogue : leur propre fichier les éprouve.
+// TCK-3775 — ce qui reste ouvert sur le bien : rien ici ; `LoueEncoreEnLigne.test` éprouve la liste.
+vi.mock('@/lib/queries/demandes-ouvertes', () => ({
+  useDemandesOuvertesDuBien: () => ({ data: { data: { bookings: [], visits: [] } }, isLoading: false, isFetching: false, isError: false }),
+  useCloreUneDemande: () => ({ mutateAsync: vi.fn() }),
+}));
 vi.mock('../DemandesEnAttenteDuBien', () => ({ DemandesEnAttenteDuBien: () => null }));
 // TCK-3542 — le dialogue « Loué / Vendu » lit les demandes ouvertes du bien : `LoueEncoreEnLigne.test` l'éprouve.
 vi.mock('../PasserLeBienDialog', () => ({
@@ -220,14 +225,12 @@ describe.each(DISPOSITIONS)('AC5 — $nom : le menu « ⋯ » d’une ligne', ({
     await waitFor(() => expect(m.visibilite).toHaveBeenCalledWith(1, 'private', null));
   });
 
-  it('Archiver se confirme, puis archive', async () => {
+  it('Archiver ouvre le dialogue des demandes ouvertes ; rien ne part (TCK-3775)', async () => {
     rendre(mode);
     const menu = await ouvrirLeMenu(portee());
     await userEvent.click(menu.getByRole('menuitem', { name: /Archiver/ }));
-    const dialogue = within(await screen.findByRole('dialog'));
+    expect(await screen.findByText('dialogue 1 archived')).toBeInTheDocument();
     expect(m.statut).not.toHaveBeenCalled();
-    await userEvent.click(dialogue.getByRole('button', { name: 'Archiver' }));
-    await waitFor(() => expect(m.statut).toHaveBeenCalledWith(1, 'archived', null));
   });
 
   it('Supprimer se confirme, en disant que c’est irréversible', async () => {
@@ -260,6 +263,7 @@ describe.each(DISPOSITIONS)('AC5 — $nom : les actions groupées sur deux biens
     rendre(mode);
     const barre = await selectionnerDeux();
     await userEvent.click(barre.getByRole('button', { name: 'Archiver' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Archiver' }));
     await waitFor(() => expect(m.bulkArchive).toHaveBeenCalledWith([1, 6], null));
     const bilan = await screen.findByTestId('bulk-failures');
     expect(within(bilan).getByText(/Appartement 6/)).toBeInTheDocument();
@@ -270,6 +274,7 @@ describe.each(DISPOSITIONS)('AC5 — $nom : les actions groupées sur deux biens
     rendre(mode);
     const barre = await selectionnerDeux();
     await userEvent.click(barre.getByRole('button', { name: 'Dépublier' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Dépublier' }));
     await waitFor(() => expect(m.bulkUnpublish).toHaveBeenCalledWith([1, 6], null));
   });
 

@@ -46,6 +46,9 @@ use Throwable;
  *     bail sans pénalité n'était jamais relancé, et un bail à délai de grâce manquait J+1.
  *     J-3 sur `due_date = today + 3` ; retard sur `due_date ∈ {today - 1, today - 7}`. Un jalon
  *     manqué se rattrape pendant `CATCH_UP_DAYS` jours (TCK-739).
+ *     P324.08 (ADR-0152 § 6, TCK-3764) — un loyer échu AVANT le jour de la signature n'a ni J+1 ni J+7 : le locataire
+ *     ne pouvait pas le payer à temps. Le dernier d'entre eux se relance une fois, `AFTER_SIGNATURE_DAYS` jours après
+ *     la signature ; les plus anciens restent sans relance automatique.
  *   · **Montant.** Le solde (`remaining_amount`), pas `amount` — une échéance partiellement
  *     payée annonçait la somme entière. Au locataire, ce que son lien encaisse
  *     (`PaymentGatewayService::amountDue()`, pénalité comprise si l'agence l'encaisse en ligne —
@@ -83,6 +86,14 @@ class SendLeasePaymentReminders implements ShouldQueue
      * de jours après, une seule fois grâce à son marqueur. Au-delà, il est perdu.
      */
     public const CATCH_UP_DAYS = 3;
+
+    /** ADR-0152 § 6 — le seul jalon d'un loyer échu avant la signature, compté depuis elle. */
+    public const AFTER_SIGNATURE_DAYS = 7;
+
+    public const AFTER_SIGNATURE_MILESTONE = 'signed_'.self::AFTER_SIGNATURE_DAYS;
+
+    /** Échue avant le jour de la signature du bail. Nul (bail sans signature datée) : non. */
+    private const ECHUE_AVANT_LA_SIGNATURE_SQL = 'lease_payments.due_date < CAST(leases.signed_at AS date)';
 
     private ?Throwable $premierEchec = null;
 
@@ -123,8 +134,9 @@ class SendLeasePaymentReminders implements ShouldQueue
          * @var array<string, array{agent: User, agency: int, count: int, total: float, currency: ?Currency}> $digests
          */
         $digests = [];
-        foreach (self::OVERDUE_DAYS as $offset) {
-            foreach ($this->claim(now()->subDays($offset), "overdue_{$offset}") as $dues) {
+        foreach ([...self::OVERDUE_DAYS, null] as $offset) {
+            $retards = $offset === null ? $this->claimAfterSignature() : $this->claim(now()->subDays($offset), "overdue_{$offset}");
+            foreach ($retards as $dues) {
                 $payment = $dues[0];
                 $days = (int) $payment->due_date->diffInDays(now(), true);
                 $lease = $payment->lease;
@@ -248,6 +260,8 @@ class SendLeasePaymentReminders implements ShouldQueue
      * Les échéances ouvertes dont le jalon tombait aujourd'hui (`$dueDate`) ou dans les
      * `CATCH_UP_DAYS` jours précédents (TCK-739), et pas encore relancées pour ce jalon.
      *
+     * ADR-0152 § 6 (TCK-3764) — au jalon de retard, jamais une échéance d'avant la signature ({@see claimAfterSignature()}).
+     *
      * TCK-740 (P05.03) — rendues UNE À UNE, chacune réservée sous verrou de ligne juste avant
      * d'être rendue : deux passages concurrents ne relancent pas deux fois la même échéance, et
      * un envoi qui lève ne laisse pas marquées, sans envoi, celles qui le suivent.
@@ -260,10 +274,46 @@ class SendLeasePaymentReminders implements ShouldQueue
      */
     private function claim(CarbonInterface $dueDate, string $milestone): \Generator
     {
-        $key = "reminder_{$milestone}_sent_at";
-        $candidates = $this->isoler([], fn () => self::remindable()
+        return $this->reserver(self::remindable()
             ->whereDate('due_date', '<=', $dueDate->toDateString())
             ->whereDate('due_date', '>=', $dueDate->copy()->subDays(self::CATCH_UP_DAYS)->toDateString())
+            ->when($milestone !== 'due_soon', fn (Builder $q) => $q
+                ->whereDoesntHave('lease', fn (Builder $bail) => $bail->whereRaw(self::ECHUE_AVANT_LA_SIGNATURE_SQL))), $milestone);
+    }
+
+    /**
+     * ADR-0152 § 6 (P324.08, TCK-3764) — la dernière échéance d'avant la signature (le loyer et ses charges de même date), si
+     * elle est encore ouverte, une fois, sept jours après la signature. Payée, elle ne laisse pas sa place à une plus ancienne.
+     *
+     * @return \Generator<int, non-empty-list<LeasePayment>>
+     */
+    private function claimAfterSignature(): \Generator
+    {
+        $jour = now()->subDays(self::AFTER_SIGNATURE_DAYS);
+        $derniere = LeasePayment::query()->from('lease_payments as d')
+            ->selectRaw('MAX(d.due_date)')
+            ->whereColumn('d.lease_id', 'leases.id')
+            ->whereIn('d.payment_type', [LeasePaymentType::Rent->value, LeasePaymentType::Charges->value])
+            ->where('d.status', '!=', PaymentStatus::Cancelled->value)
+            ->whereNull('d.deleted_at')
+            ->whereRaw('d.due_date < CAST(leases.signed_at AS date)')
+            ->withoutGlobalScopes();
+
+        return $this->reserver(self::remindable()
+            ->whereHas('lease', fn (Builder $bail) => $bail
+                ->whereDate('signed_at', '<=', $jour->toDateString())
+                ->whereDate('signed_at', '>=', $jour->copy()->subDays(self::CATCH_UP_DAYS)->toDateString())
+                ->where('lease_payments.due_date', '=', $derniere)), self::AFTER_SIGNATURE_MILESTONE);
+    }
+
+    /**
+     * @param  Builder<LeasePayment>  $echeances
+     * @return \Generator<int, non-empty-list<LeasePayment>>
+     */
+    private function reserver(Builder $echeances, string $milestone): \Generator
+    {
+        $key = "reminder_{$milestone}_sent_at";
+        $candidates = $this->isoler([], fn () => $echeances
             ->with([
                 'lease.tenant.user',
                 'lease.landlord',
