@@ -3,7 +3,7 @@ id: TCK-3742
 title: "Un paiement arrivé sur une réservation close ou une facture déjà réglée se suit jusqu'à son remboursement"
 status: done
 phase: P1
-family: api
+family: bug
 estimate: M
 wave: null
 created: 2026-12-25

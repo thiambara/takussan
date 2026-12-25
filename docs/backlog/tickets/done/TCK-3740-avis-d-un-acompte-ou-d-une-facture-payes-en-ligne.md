@@ -3,7 +3,7 @@ id: TCK-3740
 title: "Un acompte ou une facture payés en ligne préviennent le client et ceux qui les suivent"
 status: done
 phase: P1
-family: api
+family: bug
 estimate: M
 wave: null
 created: 2026-12-25

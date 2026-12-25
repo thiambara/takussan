@@ -3,7 +3,7 @@ id: TCK-3750
 title: "Une facture dit quand et comment elle a été réglée, et son PDF parle français"
 status: done
 phase: P1
-family: api
+family: bug
 estimate: S
 wave: null
 created: 2026-12-25

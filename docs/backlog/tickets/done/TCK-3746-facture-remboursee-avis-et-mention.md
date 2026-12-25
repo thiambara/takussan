@@ -3,7 +3,7 @@ id: TCK-3746
 title: "Une facture remboursée par le fournisseur prévient l'agence et le dit sur sa fiche"
 status: done
 phase: P1
-family: api
+family: bug
 estimate: S
 wave: null
 created: 2026-12-25

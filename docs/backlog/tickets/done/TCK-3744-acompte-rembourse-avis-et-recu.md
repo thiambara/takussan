@@ -3,7 +3,7 @@ id: TCK-3744
 title: "Un acompte remboursé prévient le client et le bailleur, et garde son reçu"
 status: done
 phase: P1
-family: api
+family: bug
 estimate: S
 wave: null
 created: 2026-12-25

@@ -3,7 +3,7 @@ id: TCK-3748
 title: "L'avoir d'une facture payée puis entièrement remboursée se propose par un geste"
 status: done
 phase: P1
-family: api
+family: bug
 estimate: S
 wave: null
 created: 2026-12-25
