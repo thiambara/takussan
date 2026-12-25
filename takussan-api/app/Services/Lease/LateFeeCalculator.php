@@ -12,6 +12,8 @@ use App\Models\LeasePayment;
 use App\Models\Setting;
 use App\Services\Admin\PlatformSettingService;
 use App\Services\Admin\TempsDeMaintenance;
+use App\Services\Agency\TempsDeSuspension;
+use App\Services\Payments\PaymentGatewayService;
 use App\Support\ScopedSetting;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -24,6 +26,7 @@ use Illuminate\Support\Facades\DB;
  * Per-lease config drives the rate and grace window:
  *   - `Lease.late_fee_percent`     null/0  → no penalty
  *   - `Lease.late_fee_grace_days`  null    → 0 days grace ; prolongé par une maintenance (TCK-3488)
+ *     ou par une suspension de l'agence, si l'échéance ne se paie pas en ligne (TCK-3613)
  *
  * The basis is the **remaining amount** (`amount - paid_amount`) — partial
  * payments only attract a penalty on what is still owed.
@@ -116,7 +119,37 @@ class LateFeeCalculator
         $now = $now ? Carbon::instance($now) : now();
 
         // TCK-3488 (P294.05, ADR-0147) — la fenêtre de maintenance qui a couvert le dernier soir rend un jour de grâce.
-        return $now->greaterThan(app(TempsDeMaintenance::class)->graceProlongee($this->finDeGrace($payment), $now));
+        $fin = $this->finDeGrace($payment);
+
+        return $now->greaterThan(app(TempsDeMaintenance::class)->graceProlongee($fin, $now))
+            && ! $this->retenueParUneSuspension($payment, $fin, $now);
+    }
+
+    /**
+     * TCK-3613 (P295.02 ; ADR-0048, amendement du 2026-12-25) — l'agence suspendue n'encaisse pas : une échéance qui ne se
+     * paie pas en ligne ne porte aucune pénalité tant qu'elle l'est, et sa grâce est ensuite repoussée de la durée de la
+     * suspension. Payable en ligne, elle garde ses règles : le locataire pouvait payer.
+     */
+    private function retenueParUneSuspension(LeasePayment $payment, Carbon $fin, CarbonInterface $now): bool
+    {
+        $agence = $payment->lease?->agency_id;
+        if ($agence === null || $this->payableEnLigne($payment)) {
+            return false;
+        }
+        $suspension = app(TempsDeSuspension::class);
+        if ($suspension->estSuspendue((int) $agence)) {
+            return true;
+        }
+        $rendue = $suspension->echeanceRendue((int) $agence, Carbon::parse($payment->due_date), $fin);
+
+        return $now <= app(TempsDeMaintenance::class)->graceProlongee($rendue, $now);
+    }
+
+    private function payableEnLigne(LeasePayment $payment): bool
+    {
+        $passerelle = app(PaymentGatewayService::class);
+
+        return $passerelle->isPayable($payment) && $passerelle->availableProviders($payment) !== [];
     }
 
     /**
