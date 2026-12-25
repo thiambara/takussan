@@ -7484,7 +7484,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Entrée par téléphone : un seul code d'application faux brûle le code SMS, et l'écran n'offre plus aucune issue
 - Réf : P308.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : ordre entre le code SMS et le second facteur à la connexion
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Auth/PhoneLoginService.php:164-199`, `takussan-web/src/components/auth/useEntreeParTelephone.ts:75-100,130-190`, `takussan-web/src/components/auth/ConnexionParTelephone.tsx` (étape `double-facteur`), `takussan-web/src/app/invitations/accept/useEntreeParInvitation.ts:165-235`
 - Constat :
@@ -7496,10 +7496,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les tests s'arrêtent avant : `test_un_totp_faux_ne_connecte_pas` ne rejoue pas le code, et les tests d'écran ne jouent que le facteur juste (lu).
   - Établi comment : lecture ; test HTTP ; test d'écran.
 - Piste : ne consommer le code SMS qu'une fois le facteur accepté, comme le défi OAuth, qui se remet après un facteur faux ; borner les essais par le compteur du code ou le verrou du numéro, déjà en place. Au front, lire `requires_2fa` d'un 401, et offrir le renvoi du code à cette étape. Tests : TOTP faux puis juste, même code → session ouverte ; cinq facteurs faux → code mort ; écran sur un vrai `ApiError(401)`.
+- Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs), compte à deux facteurs → code SMS seul 200 `requires_2fa`, TOTP faux 401, TOTP juste avec le même code SMS 422 `phone_code_invalid` ; un renvoi est accepté aussitôt (202, second SMS parti), mais aucun écran ne le propose à cette étape ; tests d'écran temporaires (retirés), avec un vrai `ApiError(401)` puis 422 → connexion : « Une erreur est survenue. Réessayez dans un instant. », puis « Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau. », seuls boutons « Vérifier » et « Utiliser un code de récupération » ; invitation, jouée cette fois : mêmes deux temps, mêmes deux boutons. Le constat tient en entier. À savoir : ADR-0033 borne la vérification à 4 essais par numéro en 15 min, donc un test « cinq facteurs faux » par la route rencontre ce limiteur d'abord. Classement : V2, le correctif change le moment où un code de connexion est consommé face au second facteur, comme P213.04. Recommandation : la `Piste` ; la lecture du 401 à l'écran peut se valider avec elle.
 
 ### Bail : la seconde signature consomme le code, puis est refusée parce que le bien est déjà loué
 - Réf : P308.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : ordre entre la vérification et la consommation d'un code de signature
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:117-163,166-208`, `takussan-api/app/Services/Model/LeaseService.php:517-535`, `takussan-api/app/Services/Lease/BauxEnCours.php` (`refuserUnSecond`), `takussan-api/app/Services/Lease/LeaseRenewalService.php:250-269`
 - Constat :
@@ -7508,10 +7509,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Rien ne prévient avant l'envoi : l'empêchement existait déjà quand le code est parti (mesuré). Chaque tour coûte un code et compte un essai faux vers le verrou de 15 minutes (lu).
   - Établi comment : lecture ; test HTTP.
 - Piste : juger ce qui refuserait l'activation avant d'essayer le code, comme l'état des lieux lit ses photos d'abord, et avant de l'envoyer quand l'autre partie a déjà signé. Ou séparer « vérifier » et « consommer » dans `SignatureOtpService`, et consommer après le commit. Test : refus 409, l'obstacle levé, le même code signe.
+- Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs), locataire signé, puis autre bail en cours sur le bien → envoi du code au bailleur 202, l'obstacle étant déjà là ; signature 409 `lease.property_already_leased` ; obstacle levé, même code 422 `lease_signature.invalid_code` ; renvoi 429 `lease_signature.resend_too_soon`. Le constat tient ; les deux autres refus de l'activation (bail d'origine, échéance réglée) sont lus, non joués, et passent dans la même transaction. Classement : V2, il touche l'ordre dans lequel une preuve de signature est vérifiée et consommée (ADR-0042 : « un code juste est consommé »), et refuser dès l'envoi serait un comportement neuf. Recommandation : juger l'obstacle sous le verrou, avant d'essayer le code, comme l'état des lieux depuis P289.02, et le rejuger à l'activation ; le refus avant l'envoi en second.
 
 ### Réclamation d'annonces : une annonce partie entre-temps fait perdre le code, et l'écran dit ensuite que le code est faux
 - Réf : P308.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : même ordre, sur le code qui ouvre une session
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Radar/RadarClaims.php:258-286,300-330`, `takussan-web/src/components/radar-claim/RadarClaimReception.tsx:516-560`
 - Constat :
@@ -7521,10 +7523,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le renvoi reste offert, mais son compte à rebours peut courir encore (lu).
   - Établi comment : lecture ; test HTTP, l'annonce modifiée au début de la transaction.
 - Piste : la même que P308.02 : vérifier le code en tête, ne le consommer qu'après le commit. Test : ce scénario, le même code accepté au second essai.
+- Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs), deux annonces retenues, l'une passée à `published` au début de la transaction → 409 `radar.claim.listing_unavailable`, aucun compte pour ce numéro ; même code avec la seule annonce restante → 422 `phone_code_invalid`. Le constat tient, pour la course seule ; les autres refus sous verrou (lien révoqué, espace inactif, support) sont lus, dans la même transaction, non joués avec un second essai. Classement : V2, ce code ouvre une session et vérifie un numéro ; différer sa consommation après le commit demande de garder l'usage unique face à deux confirmations simultanées. Recommandation : à traiter avec P308.01, qui touche le même `PhoneLoginService::authenticate`.
 
 ### Suppression du compte : un code de secours est brûlé pour une demande refusée à cause d'un bail en cours
 - Réf : P308.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : ordre du second facteur dans la preuve de suppression du compte
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/Auth/RequestAccountDeletionRequest.php:150-195`, `takussan-api/app/Services/Auth/TwoFactorService.php` (`verifyRecoveryCode`)
 - Constat :
@@ -7535,10 +7538,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le TOTP suit le même ordre, mais un neuf paraît 30 s plus tard (lu).
   - Établi comment : lecture ; test HTTP.
 - Piste : juger les obligations avant le second facteur, une fois la possession prouvée, ou vérifier le code de secours sans le retirer et ne le retirer qu'en dernier. Test : bail en cours → 422, le code de secours est toujours là.
+- Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs), deux codes de secours et un bail en cours comme bailleur → 422 `obligations`, et il ne reste que le second code en base ; bail terminé, même demande → 422 sur `two_factor_code`. Le constat tient en entier ; le code e-mail, lui, est gardé dans ce cas, avec son test (`test_step_up_code_is_not_burnt_when_obligations_block_the_deletion`, lu). Classement : V2, le correctif réordonne une preuve à deux facteurs, comme P213.04. Recommandation : vérifier le code de secours sans le retirer, juger les obligations, puis le retirer en dernier, avec le code e-mail ; juger les obligations avant le second facteur les montrerait à qui n'a que le mot de passe.
 
 ### Un fournisseur de SMS en panne épuise en cinq essais l'heure entière des codes de signature
 - Réf : P308.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 et V7 : borne des SMS de sécurité, et refus neuf avec son délai
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Notifications/Channels/SmsChannel.php:82-84,214-234`, `takussan-api/config/sms.php:116-118`, `takussan-api/app/Services/Lease/LeaseSignatureService.php:148-161`, `takussan-api/app/Services/Inventory/InventorySignatureService.php` (`sendOnsiteCode`)
 - Constat :
@@ -7548,10 +7552,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La réponse serait la même dans les deux cas, 503 « SMS non parti », sans dire qu'il faut attendre une heure (lu, non joué par la route).
   - Établi comment : lecture ; test sur le canal avec un routeur qui refuse.
 - Piste : rendre l'essai quand tous les fournisseurs refusent franchement, et le garder sur un échec ambigu, comme le fait déjà le reste du code ; dire la borne par un refus codé avec son délai. Test : cinq refus francs, le sixième part.
+- Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs), joué cette fois par la route du bail → cinq envois refusés par le fournisseur : cinq 503 `lease_signature.sms_not_sent` ; fournisseur rétabli, sixième essai : même 503, et le fournisseur n'est pas appelé (cinq appels en tout) ; 61 minutes plus tard : 202. Le message dit « réessayez dans une minute » alors qu'il faut attendre l'heure. Le constat tient ; la voie de l'état des lieux sur place est lue, de même forme, non jouée. Classement : V2, cette borne limite aussi les SMS de sécurité et l'assouplir est un choix de protection ; V7, le refus codé avec son délai est un texte neuf. Recommandation : rendre l'essai quand tous les fournisseurs refusent franchement, le garder sur un échec ambigu ; cette part va dans le sens de TCK-1337 (« en redemander un aussitôt »).
 
 ### Numéro vérifié remplacé par l'API : si le SMS au nouveau numéro ne part pas, l'ancien titulaire n'est jamais prévenu
 - Réf : P308.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : remplacement d'un numéro vérifié, sa preuve et son avis
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Auth/PhoneVerificationController.php:64-119`, `takussan-api/app/Services/Auth/PhoneChangeGuard.php:67-83,113-120`
 - Constat :
@@ -7562,10 +7567,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Portée : aucun écran n'envoie de preuve par `send-otp`, le profil passe par `PUT /api/auth/profile`, qui prévient dès l'écriture, et son champ e-mail vérifié est en lecture seule (lu). Les cas de cette entrée demandent donc un appel direct.
   - Établi comment : lecture ; tests HTTP.
 - Piste : prévenir dès que le numéro est écrit, ou ne l'écrire que si l'envoi a réussi ; juger délai, quota et adresse avant la preuve, qui reste la dernière vérification, sans rien révéler de plus à qui ne l'a pas. Tests : 503 puis réussite → un avis à l'ancien numéro, un seul ; 429 → la preuve sert encore.
+- Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs) → plafond du jour atteint : 503 `sms_capacity_reached`, numéro déjà remplacé et non vérifié ; second essai, sans preuve : 200, ni SMS à l'ancien numéro ni avis au compte. Même suite avec un fournisseur en panne au lieu du plafond (503 `phone.sms_undelivered`, puis 200, ni SMS ni avis), cas que le constat ne jouait pas. Quota du nouveau numéro épuisé avec un code à l'ancien : 429 `phone.send_limit_day`, puis le même code avec un autre numéro : 403 `phone.change_requires_proof`. Le cas de `PUT /api/auth/profile` et la portée à l'écran sont lus, non joués. Le constat tient pour ce qui est joué. Classement : V2, preuve et avis d'un identifiant de connexion ; TCK-2197 a gardé exprès le numéro écrit sur ce 503, le changer revient au porteur. Recommandation : garder l'écriture et prévenir une fois, dès qu'elle a lieu, même si le SMS échoue.
 
 ### Petites améliorations : code d'accueil consommé avant la transaction, plafonds comptés pour des SMS non partis
 - Réf : P308.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : moment où le code d'accueil est consommé, et plafond anti-abus
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Onboarding/OwnerOnboardingService.php:54`, `takussan-api/app/Services/Onboarding/AgentOnboardingService.php:52`, `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:84`, `takussan-api/app/Services/Onboarding/HostIndividualOnboardingService.php:84`, `takussan-api/app/Services/Invitation/InvitationService.php:248,708,773-790`, `takussan-api/app/Services/Auth/PhoneVerificationService.php:499-517`
 - Constat :
@@ -7574,3 +7580,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le plafond global des codes, 2 000 par jour, compte aussi ceux qu'aucun fournisseur n'a acceptés : une longue panne l'use sans un SMS (lu, non joué).
   - Établi comment : lecture.
 - Piste : consommer le code après la transaction de l'assistant ; réserver la place de l'invitation une fois la relance acceptée ; pour le plafond global, rendre la place sur un refus franc, ou écrire qu'il compte les tentatives.
+- Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes, la fin des quatre assistants comprise ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs) → assistant de l'hôte particulier, panne provoquée une fois à la création de l'agence : 500, puis 422 sur `phone_otp.code` avec le même code (les trois autres : lus, même ordre) ; relance d'une invitation révoquée entre la lecture et le verrou : 422, compteur de l'agence passé de 1 à 2 sans SMS parti ; code refusé par le fournisseur : plafond global passé de 0 à 1. Les trois points tiennent, et les deux « non joués » le sont. Classement : V2, le premier déplace la consommation d'un code de vérification du numéro et le troisième touche une borne anti-abus d'ADR-0033 ; le deuxième, seul, serait sans choix. Recommandation : prendre les deux premiers ; pour le plafond global, écrire qu'il compte les tentatives plutôt que le relâcher.
