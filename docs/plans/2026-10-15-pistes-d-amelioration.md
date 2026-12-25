@@ -6847,7 +6847,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un plan changé par un collègue pendant qu'on le lit se présente comme « modifié », avec l'ancien prix prêt à partir
 - Réf : P303.03
-- Statut : validé — plan d'abonnement : un champ non touché suit la version relue, un champ touché garde la saisie avec la ligne « Reprendre cette valeur » de P303.09, et seules les clés modifiées partent ; tests : plan relu avec un autre prix, sans saisie → aucun « modifié » et « Enregistrer… » inactif ; nom seul changé → ni prix ni autre clé dans le corps
+- Statut : fait · TCK-3631
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/abonnements/PanneauDuPlan.tsx:150-170,190,197-198,464`, `takussan-web/src/components/admin/super/abonnements/PlansDeLaPlateforme.tsx:102`
 - Constat :
@@ -6858,6 +6858,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : la même que P303.01, avec la même brique. Garde : plan relu avec un autre prix, sans saisie → « Enregistrer… » reste inactif.
 - Mesure (2026-12-24, 426559a81, mesureur) : test Vitest temporaire (retiré ; vrai composant, API simulée au niveau de `fetch`, relecture par `refetchQueries`, non par un retour sur l'onglet ; charge 5 à 7 sur 8 cœurs) → prix passé de 50 000 à 65 000 par un autre, sans saisie : « 65 000 F par mois · modifié », champ à 50 000, « Enregistrer… » actif. L'envoi, non joué par le constat, l'a été : nom seul changé, le récapitulatif montre « avant 65 000, après 50 000 », puis `PATCH {"label":"Pro +","monthly_price_xof":50000}`. Témoin, relecture identique : bouton inactif. Le constat tient en entier. Classement : V1, le correctif décide si un prix d'abonnement et une commission partent dans l'écriture ; la règle est pourtant écrite (TCK-3046 : « `PATCH` = ce qui change seul ») et l'option de la `Piste` est unique, il ne manque que l'accord.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 177 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : le corps envoyé porte le prix d'un abonnement ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : panneau ouvert, prix passé de 50 000 à 65 000 par un autre, relecture par `refetchQueries` → champ resté à 50 000, « modifié », et nom seul changé : le `PATCH` portait aussi le prix et un quota ; 4 tests neufs rouges. Le panneau prend la brique de P303.09 → `abonnements.test.tsx` 30 verts, test commun vert ; ablation de la comparaison par valeur : 1 rouge.
 
 ### Corriger la description d'un bien renvoie aussi son prix d'avant, même si un collègue vient de le changer
 - Réf : P303.04
