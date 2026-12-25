@@ -57,8 +57,8 @@ function delai(secondes: number): string {
  * ou par une première demande dont la réponse s'est perdue. Pour cette étape, c'est fait. (Un autre numéro que celui
  * du compte est refusé autrement : il demande la preuve de l'ancien.)
  */
-function dejaVerifie(refus: { readonly code?: string }): boolean {
-  return refus.code === 'phone.already_verified';
+function dejaVerifie(refus: object): boolean {
+  return 'code' in refus && refus.code === 'phone.already_verified';
 }
 
 export function EtapeDuNumero({ numero, onNumero, agence, onVerifie, panneau }: EtapeDuNumeroProps) {
