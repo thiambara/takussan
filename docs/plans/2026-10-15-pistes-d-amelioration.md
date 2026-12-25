@@ -10304,7 +10304,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La liste des agences de la console écrit 1 000 € « 1 000 F », et tait les autres devises de l'agence
 - Réf : P328.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3794
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/AgencyModerationController.php:223-233`, `takussan-api/app/Http/Resources/Api/Admin/AgencyResource.php`, `takussan-web/src/types/super-admin.ts:27-30`, `takussan-web/src/components/admin/super/agences/ListeDesAgences.tsx:314-317`, `takussan-web/src/lib/format/par-devise.ts:89-95`
 - Constat :
@@ -10316,6 +10316,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, test temporaire par HTTP, puis rendu temporaire de la liste.
 - Piste : rendre `currency` dans la ligne ; la rendre obligatoire dans le type ; l'exiger dans le test cité, et un test de la liste avec deux devises.
 - Mesure (2026-12-25, a811a43d5, mesureur) : relu `lignes()`, `Admin\AgencyResource`, le type `AdminAgency` et `montantsLus()` ; test temporaire par HTTP (retiré ; pièces posées par fabrique, base de test, charge 3 à 6 sur 8 cœurs), agence en EUR, 2 000 € et 50 000 F encaissés, puis agence en XOF, 700 € encaissés → `GET /api/admin/agencies` rend `revenue_30d` « 2000.00 » et « 0.00 », `other_currencies` juste, aucune `currency` ; rendu temporaire sous Vitest avec la réponse mesurée (retiré) → « 2 000 F » et « 0 F », l'autre devise tue dans les deux cas. Le point « lu » sur l'agence en francs est donc mesuré. La même ligne avec `currency: EUR` ajoutée se lit « 2 000,00 € + 50 000 F » : l'écran n'a rien d'autre à changer. Le constat tient en entier. Classement : A1, la forme est écrite : décision du porteur recopiée dans TCK-3242 et TCK-3246 (la liste des agences de la console y est nommée, « deux devises donnent deux montants »), et le commentaire du type annonce déjà `currency` ; aucun calcul ne change. Correctif : ajouter `currency` (celle de l'agence) à la ligne de `lignes()`, corriger le type pour la liste, l'exiger dans `TableauxDeBordEnPlusieursDevisesTest` et tester la cellule avec deux devises.
+- Mesure (2026-12-25, acf30c4e4, implementeur) : test par HTTP avant correctif : `GET /api/admin/agencies` ne rend pas `currency`, agence en francs comme en euros (2 rouges). → clé servie par `lignes()` et obligatoire dans `AdminAgency` ; `TableauxDeBordEnPlusieursDevisesTest` et `AgencyModerationTest`, 15 verts ; la cellule à deux devises a son test, vert dès avant puisque l'écran savait déjà lire la clé.
 
 ### L'accueil de la console tait l'argent encaissé dans une autre devise que le franc
 - Réf : P328.02
