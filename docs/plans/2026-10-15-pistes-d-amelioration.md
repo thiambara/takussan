@@ -9681,7 +9681,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'avis « mois sans loyer » demande à l'agence de saisir les loyers manquants, et l'API refuse cette saisie
 - Réf : P324.02
-- Statut : validé — depuis la fiche du bail, l'agence émet les loyers des seuls mois signalés qu'elle choisit, au loyer en vigueur ce mois-là, sous le verrou du bail et une fois par mois ; `store` reste fermé aux loyers ; un mois déclaré réglé (P324.01) n'est jamais signalé ; tests : mois signalé → émis une seule fois, au loyer d'alors ; mois non signalé → refus ; textes en `fr` et `en`, texte français en `wo` ; spec : ADR-0152, écrite par la session
+- Statut : fait · TCK-3758
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/lang/fr/notifications.php:1055-1059`, `takussan-api/app/Services/Lease/ProlongationDeLEcheancier.php:184-207`, `takussan-api/app/Http/Controllers/Api/LeasePaymentController.php:75-79`, `takussan-api/app/Services/Model/LeaseService.php:623-640`
 - Constat :
@@ -9695,6 +9695,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : un geste qui émet les loyers des seuls mois signalés, aux termes du bail, depuis l'avis ou la fiche ; ou, à défaut, retirer la consigne. Pour un bail repris, voir P324.01. Test : mois signalé → l'agence l'émet, une seule fois.
 - Mesure (2026-12-25, 5ff0be301, mesureur) : relu `ProlongationDeLEcheancier` (`tracerLeTrou`, `signaler`), `LeasePaymentController::store()`, les textes `schedule_gap` de l'API et du front, et TCK-1920 ; test temporaire (retiré ; activation papier et gestes par HTTP, base de test, avis simulés, charge 7 à 10 sur 8 cœurs), bail sans fin du 1er juin 2024 activé le 10 décembre 2026, puis `ExtendOpenEndedSchedulesJob` le 11 à 3 h 20 → 12 loyers de juin 2024 à mai 2025, puis décembre 2026 et la suite ; avis `lease.schedule_gap` à l'administrateur, 18 mois, de 2025-06 à 2026-11 ; loyer de juin 2025 posé → 422 `lease_payment.type_from_schedule` ; nouvelle génération → 422 `lease.schedule_exists`. Le front n'écrit aucune échéance sur `/api/leases/{id}/payments` (`grep`). Le constat tient. Classement : V1, le geste demandé écrit des loyers dus, et la route a été fermée aux loyers par une décision du porteur (TCK-1920). Recommandation : un geste de l'agence, depuis la fiche du bail, qui émet les loyers des seuls mois signalés qu'elle choisit, au loyer en vigueur ce mois-là, sous le verrou du bail et une seule fois par mois ; `store` reste fermé aux loyers.
 - Mesure (2026-12-25, 8369b7f14, humain) : décision 252 du porteur du 2026-12-25 (« je valide tes recommandations sur les piste »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : émettre après coup les loyers des mois signalés, ou retirer la consigne ».
+- Mesure (2026-12-25, 98eecbf26, implementeur) : aucune route n'émettait un mois signalé (`store` refuse le type loyer, rejoué dans le test) → `ExtendOpenEndedSchedulesJobTest` : un mois signalé s'émet une seule fois, au loyer d'alors ; un mois non signalé, ou un lot qui en contient un, est refusé sans rien écrire ; un mois déclaré réglé n'est ni signalé ni émis. Ablations : loyer d'alors retiré, 1 rouge ; refus retiré, 2 rouges.
 
 ### Les loyers d'avant Takussan, une fois enregistrés, sont dits à reverser au bailleur, qui a pu déjà les toucher
 - Réf : P324.03
