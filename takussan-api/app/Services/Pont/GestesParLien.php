@@ -2,6 +2,7 @@
 
 namespace App\Services\Pont;
 
+use App\Exceptions\ApiError;
 use App\Http\Requests\InventorySignRequest;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Enums\MaintenanceStatus;
@@ -275,16 +276,29 @@ final class GestesParLien
         $code = $parametres['code'] ?? null;
         abort_code_if(! is_string($code) || $code === '', 422, 'action_link.code_required');
         $otp = app(SignatureOtpService::class);
-        abort_code_if($otp->isLocked($inventaire, $acteur, self::PORTEE_DU_CODE.$role), 423, 'action_link.code_locked');
+        self::refuserSousVerrou($otp, $inventaire, $acteur, self::PORTEE_DU_CODE.$role);
 
         // La preuve du code (canal, numéro masqué) est tracée dans les colonnes `*_otp_*`, méthode `link_otp`.
         // TCK-3553 — le service essaie le code lui-même, une fois les photos lues.
         return $service->sign($inventaire, $acteur, $role, $signature, null, request(), function () use ($otp, $inventaire, $acteur, $role, $code): array {
             $preuve = $otp->attempt($inventaire, $acteur, self::PORTEE_DU_CODE.$role, $code);
-            abort_code_if($preuve === null, 422, 'action_link.code_invalid');
+            if ($preuve === null) {
+                // TCK-3785 — l'essai qui pose le verrou le dit tout de suite, comme pour le bail et la signature sur place.
+                self::refuserSousVerrou($otp, $inventaire, $acteur, self::PORTEE_DU_CODE.$role);
+                abort_code(422, 'action_link.code_invalid');
+            }
 
             return $preuve;
         });
+    }
+
+    /** TCK-3785 (P329.03) — 423 `action_link.code_locked` avec les secondes restantes, si le signataire est sous verrou. */
+    public static function refuserSousVerrou(SignatureOtpService $otp, Inventory $inventaire, User $signataire, string $portee): void
+    {
+        $attente = $otp->lockedFor($inventaire, $signataire, $portee);
+        if ($attente > 0) {
+            throw (new ApiError(423, 'action_link.code_locked', [], ['Retry-After' => (string) $attente]))->with(['retry_after' => $attente]);
+        }
     }
 
     /**

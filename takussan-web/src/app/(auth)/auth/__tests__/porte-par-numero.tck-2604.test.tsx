@@ -473,7 +473,8 @@ describe('l’aide du numéro', () => {
 describe('les messages d’erreur de la demande de code', () => {
   it.each([
     [new ApiError(429, {}), 'Trop de demandes en peu de temps'],
-    [new ApiError(422, { code: 'phone_country_not_allowed' }), 'Ce numéro n’est pas valide'],
+    [new ApiError(422, { code: 'phone_country_not_allowed' }), 'Les codes par SMS ne sont pas envoyés vers cet indicatif'],
+    [new ApiError(422, { message: 'Le numéro est invalide.' }), 'Ce numéro n’est pas valide'],
     [new ApiError(500, {}), 'Une erreur est survenue'],
   ])('refus %#', async (refus, attendu) => {
     const user = userEvent.setup();

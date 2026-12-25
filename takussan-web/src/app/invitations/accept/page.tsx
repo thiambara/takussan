@@ -13,6 +13,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
 import { OnboardingShell } from '@/components/onboarding/OnboardingShell';
+import { messageErreurApi } from '@/lib/api';
 import { lireInvitation } from '@/lib/invitation-apercu';
 import { lireNomsPreremplis } from '@/lib/invitation-prerempli';
 import { getToken } from '@/lib/session';
@@ -48,12 +49,15 @@ export default async function PageAccepterInvitation({
   const lecture = await lireInvitation(jeton);
 
   if (lecture.issue !== 'valide') {
+    // TCK-3793 (P329.07) — le délai du limiteur ou la fin de la maintenance, quand le refus de l'aperçu les porte.
+    const refus = lecture.issue === 'indisponible' ? lecture.refus : undefined;
+    const message = refus ? messageErreurApi(refus, await getTranslations(), refus.message) : null;
     return (
       <OnboardingShell largeur="etroite">
         {lecture.issue === 'fermee' ? (
           <EcranFerme etat={lecture.fermee.etat} fermee={lecture.fermee} jeton={jeton} />
         ) : (
-          <EcranFerme etat={lecture.issue} />
+          <EcranFerme etat={lecture.issue} message={message} />
         )}
       </OnboardingShell>
     );

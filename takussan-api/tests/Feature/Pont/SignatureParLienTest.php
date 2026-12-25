@@ -225,6 +225,67 @@ class SignatureParLienTest extends ApiTestCase
         ];
     }
 
+    /** TCK-3785 (P329.03) — l'envoi du code et le refus d'un renvoi trop tôt disent tous deux les secondes à attendre. */
+    public function test_l_envoi_du_code_et_le_renvoi_trop_tot_rendent_le_delai(): void
+    {
+        $this->freezeSecond();
+        [$jeton] = $this->lien($this->locataire, 'inventory.sign', $this->inventaire, self::NUMERO_DU_LIEN);
+
+        $this->postJson("/api/a/{$jeton}/code")->assertOk()->assertJsonPath('data.retry_after', 60);
+
+        $this->travel(20)->seconds();
+        $this->postJson("/api/a/{$jeton}/code")
+            ->assertTooManyRequests()
+            ->assertJsonPath('code', 'action_link.resend_too_soon')
+            ->assertJsonPath('retry_after', 40);
+
+        $this->travel(40)->seconds();
+        $this->postJson("/api/a/{$jeton}/code")->assertOk()->assertJsonPath('data.retry_after', 60);
+    }
+
+    /**
+     * TCK-3785 (P329.03) — l'essai qui pose le verrou le dit tout de suite (423), comme pour le bail et la signature sur
+     * place ; chaque 423 porte les secondes restantes, à la signature comme à la demande d'un code.
+     */
+    public function test_le_cinquieme_code_faux_rend_le_verrou_et_son_delai(): void
+    {
+        $this->freezeSecond();
+        [$jeton, $lien] = $this->lien($this->locataire, 'inventory.sign', $this->inventaire, self::NUMERO_DU_LIEN);
+        $code = $this->demanderLeCode($jeton);
+        $faux = ['signature' => self::SIGNATURE, 'code' => $code === '000000' ? '111111' : '000000'];
+
+        foreach (range(1, 4) as $essai) {
+            $this->postJson("/api/a/{$jeton}", $faux)->assertUnprocessable()->assertJsonPath('code', 'action_link.code_invalid');
+        }
+        $this->postJson("/api/a/{$jeton}", $faux)
+            ->assertStatus(423)->assertJsonPath('code', 'action_link.code_locked')->assertJsonPath('retry_after', 900);
+
+        $this->travel(5)->minutes();
+        $this->postJson("/api/a/{$jeton}", ['signature' => self::SIGNATURE, 'code' => $code])
+            ->assertStatus(423)->assertJsonPath('code', 'action_link.code_locked')->assertJsonPath('retry_after', 600);
+        $this->postJson("/api/a/{$jeton}/code")
+            ->assertStatus(423)->assertJsonPath('code', 'action_link.code_locked')->assertJsonPath('retry_after', 600);
+
+        $this->travel(10)->minutes();
+        $this->postJson("/api/a/{$jeton}/code")->assertOk();
+        $this->assertFalse((bool) $this->inventaire->fresh()->tenant_signed);
+        $this->assertNull($lien->fresh()->used_at);
+    }
+
+    /** TCK-3785 (P329.03) — un code juste mais expiré est refusé comme un code faux : la réponse ne distingue pas les deux. */
+    public function test_un_code_expire_est_refuse_comme_un_code_faux(): void
+    {
+        [$jeton] = $this->lien($this->locataire, 'inventory.sign', $this->inventaire, self::NUMERO_DU_LIEN);
+        $code = $this->demanderLeCode($jeton);
+        $faux = $this->postJson("/api/a/{$jeton}", ['signature' => self::SIGNATURE, 'code' => $code === '000000' ? '111111' : '000000']);
+
+        $this->travel(11)->minutes();
+        $expire = $this->postJson("/api/a/{$jeton}", ['signature' => self::SIGNATURE, 'code' => $code])->assertUnprocessable();
+
+        $this->assertSame($faux->json(), $expire->json());
+        $this->assertSame('action_link.code_invalid', $expire->json('code'));
+    }
+
     private function demanderLeCode(string $jeton): string
     {
         $this->postJson("/api/a/{$jeton}/code")->assertOk();

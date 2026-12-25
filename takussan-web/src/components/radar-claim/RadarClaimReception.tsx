@@ -23,7 +23,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import type { Locale } from '@/i18n/config';
-import { ApiError, codeMetierDe } from '@/lib/api';
+import { ApiError, codeMetierDe, refusDitQuandReessayer } from '@/lib/api';
 import { ROUTES_LEGALES } from '@/lib/legal-routes';
 import { REQUETE_BARRE_PUBLIQUE } from '@/lib/navigation/barre-publique';
 import { cn } from '@/lib/utils';
@@ -186,7 +186,7 @@ export function RadarClaimReception({ token: jeton }: RadarClaimReceptionProps) 
     const nomme = codeMetierDe(err);
     const cle = nomme ? (ERREURS_RECLAMATION_RADAR[nomme] ?? REFUS_DU_CODE[nomme]) : undefined;
     if (cle) return t(`errors.${cle}`);
-    if (err instanceof ApiError && err.status === 429) return t('errors.tooMany');
+    if (err instanceof ApiError && err.status === 429 && !refusDitQuandReessayer(err)) return t('errors.tooMany');
     return messageErreur(err, t('failed'));
   }
 
@@ -213,6 +213,7 @@ export function RadarClaimReception({ token: jeton }: RadarClaimReceptionProps) 
         setRefus((r) => ({ ...r, ouvert: false }));
         setEtat(nomme);
       } else if (codeMetierDe(err) === 'radar.advertiser.busy') setErreurRefus(tL('refus.occupe'));
+      else if (refusDitQuandReessayer(err)) setErreurRefus(messageErreur(err));
       else if (err instanceof ApiError && err.status === 429) setErreurRefus(t('errors.tooMany'));
       else setErreurRefus(tL('refus.echec'));
     } finally {
