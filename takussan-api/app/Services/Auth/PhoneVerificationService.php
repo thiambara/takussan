@@ -12,10 +12,12 @@ use App\Services\Notifications\Sms\SmsResult;
 use App\Services\Notifications\Sms\SmsRouterDriver;
 use App\Support\AppKeyHmac;
 use App\Support\CanonicalPhone;
+use Closure;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Cycle de vie du code à usage unique envoyé par SMS (ADR-0033 §5).
@@ -104,6 +106,32 @@ class PhoneVerificationService
         }
 
         return $this->consume($this->userSubject($user), (string) $user->phone, $code);
+    }
+
+    /**
+     * TCK-3642 (P308.07, ADR-0033, amendement du 2026-12-25) — la fin d'un assistant d'accueil : `$geste` se joue sous le code
+     * du compte, consommé s'il réussit, rendu s'il échoue. Un numéro déjà vérifié ne demande aucun code.
+     *
+     * @template T
+     *
+     * @param  string  $refus  le message, déjà traduit, d'un code faux ou absent
+     * @param  Closure(): T  $geste
+     * @return T
+     *
+     * @throws ValidationException sur `phone_otp.code`
+     */
+    public function withAccountCode(User $user, string $code, string $refus, Closure $geste): mixed
+    {
+        if ($user->phone_verified_at !== null) {
+            return $geste();
+        }
+
+        $reserve = $code === '' || ! $user->phone ? null : $this->reserve($this->userSubject($user), (string) $user->phone, $code);
+        if ($reserve === null) {
+            throw ValidationException::withMessages(['phone_otp.code' => [$refus]])->status(422);
+        }
+
+        return $reserve->pendant($geste);
     }
 
     // -----------------------------------------------------------------

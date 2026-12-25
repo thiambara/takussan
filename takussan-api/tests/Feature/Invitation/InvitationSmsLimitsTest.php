@@ -3,9 +3,12 @@
 namespace Tests\Feature\Invitation;
 
 use App\Models\Agency;
+use App\Models\Enums\InvitationStatus;
 use App\Models\Invitation;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Events\NotificationSending;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
@@ -96,6 +99,28 @@ class InvitationSmsLimitsTest extends TestCase
             'first_name' => 'Awa',
             'last_name' => 'Ndiaye',
         ])->assertCreated();
+    }
+
+    /** TCK-3642 (P308.07) — une relance refusée sous le verrou ne prend aucune place dans le plafond de l'agence. */
+    public function test_une_relance_refusee_ne_compte_pas_dans_le_plafond_de_l_agence(): void
+    {
+        $id = $this->inviter('+221770000842')->assertCreated()->json('data.id');
+        $cle = 'invitation-sms-day:'.$this->agency->id.':'.now('UTC')->toDateString();
+        $this->assertSame(1, (int) Cache::get($cle));
+
+        // Révoquée entre la lecture de la route et le verrou.
+        $revoquee = false;
+        Event::listen(TransactionBeginning::class, function () use ($id, &$revoquee): void {
+            if (! $revoquee) {
+                $revoquee = true;
+                Invitation::query()->whereKey($id)->toBase()->update(['status' => InvitationStatus::Revoked->value]);
+            }
+        });
+        $this->postJson("/api/invitations/{$id}/resend")->assertStatus(422);
+
+        $this->assertTrue($revoquee);
+        $this->assertSame(1, (int) Cache::get($cle));
+        $this->assertCount(1, $this->sms->sentTo('+221770000842'));
     }
 
     public function test_la_relance_envoie_apres_le_commit(): void
