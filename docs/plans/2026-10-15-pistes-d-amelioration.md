@@ -6424,7 +6424,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La Vedette d'un logement loué continue de se consommer, et l'on peut en acheter une autre
 - Réf : P300.04
-- Statut : validé — à l'achat d'une mise en avant d'un bien sous bail en cours, l'écran prévient et propose de passer le bien en « Loué » ; l'achat reste possible, l'annonce pouvant servir à relouer ; rien n'est remboursé à la seule signature du bail : seul le statut « Loué » rend les jours, comme aujourd'hui ; tests : bail en cours → avertissement et achat possible, statut `rented` → jours rendus ; texte français en `wo` ; spec : ADR-0061 § 8, écrite ou amendée par la session
+- Statut : fait · TCK-3608
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Boost/BoostLifecycle.php:52-56`, `takussan-api/app/Services/Boost/BoostPurchaseService.php:138-142`
 - Constat :
@@ -6436,6 +6436,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : dépend de P300.01 : si l'activation retire l'annonce comme louée, le remboursement suit. Sinon, juger aussi le bail en vigueur dans `reconcile()`, et prévenir ou refuser à l'achat. Test : bail activé sur un bien en Vedette → jours pleins rendus.
 - Mesure (2026-12-24, 5657151b7, mesureur) : relu `BoostLifecycle::reconcile()`, `BoostPurchaseService::assertPublic()`, l'ADR-0061 § 8 ; test temporaire par HTTP (retiré, base de test, horloge au 2026-12-01, charge 4 à 6 sur 8 cœurs), Vedette de 30 jours à 60 crédits, bail activé le même jour, `reconcileAll()` joué dix jours après → boost toujours `active`, bien toujours `featured`, rien de rendu ; Remontée achetée ensuite 201. Témoin, le bien passé `rented` le jour du bail : `refunded`, 60 crédits rendus, achat refusé 422 `boost.property_not_public`. Joué en plus : passé `rented` dix jours après le bail, 40 crédits rendus au lieu de 60. La place prise en tête des résultats n'a pas été jouée. Classement : V1, l'ADR-0061 écrit bien que le boost d'un bien loué est remboursé, mais le correctif crée des crédits. Recommandation : trancher P300.01 d'abord ; si l'agence passe le bien « Loué » à la signature, le remboursement suit sans code de plus. Sinon, ne pas rembourser au seul vu du bail, car l'annonce peut servir à relouer, mais prévenir à l'achat et proposer le geste.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 172 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : le correctif écrit un remboursement de crédits ».
+- Mesure (2026-12-25, 6fcfd5a8a, implementeur) : reproduit avant correctif, `GET /api/properties/{id}/boosts` ne dit rien du bail et les deux parcours d'achat n'avertissent pas (`BoostSousBailTest`, 3 rouges sur 4 ; front, 5 rouges) ; le remboursement au seul statut « Loué » était déjà vrai, son test est vert dès le départ → `ongoing_lease` servi, avertissement et « Loué » proposés sur la fiche et la page Crédits, achat toujours accepté ; 16 tests API et 82 tests front verts ; ablations → 2, 3 et 2 rouges, remises.
 
 ### L'accueil dit « 100 % d'occupation » et « aucun bien loué » côte à côte
 - Réf : P300.05
