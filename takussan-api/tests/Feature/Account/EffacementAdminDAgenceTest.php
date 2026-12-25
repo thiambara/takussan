@@ -8,6 +8,7 @@ use App\Models\Agency;
 use App\Models\Enums\AgencyKind;
 use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\AgentProfileStatus;
+use App\Models\Enums\UserStatus;
 use App\Models\User;
 use App\Services\Account\AccountDeletionService;
 use App\Services\Account\ErasedAgencyAdmin;
@@ -141,6 +142,59 @@ class EffacementAdminDAgenceTest extends ApiTestCase
         $agence->refresh();
         $this->assertSame($principal->id, $agence->primary_admin_id);
         $this->assertSame(AgencyStatus::Active, $agence->status);
+    }
+
+    private function bloquer(User $user): void
+    {
+        $user->forceFill(['status' => UserStatus::Blocked])->save();
+    }
+
+    /**
+     * P313.03 (TCK-3723, ADR-0048, amendement du 2026-12-25, point 2) — un administrateur bloqué par la plateforme ne
+     * reprend pas l'agence : la demande est retenue, que le compte bloqué porte le titre ou non.
+     */
+    public function test_un_autre_admin_bloque_ne_leve_pas_l_obligation(): void
+    {
+        $agence = $this->agenceDe($principal);
+        $autre = $this->personnel($agence, 'agency_admin');
+        $this->personnel($agence);
+
+        foreach ([[$principal, $autre], [$autre, $principal]] as [$bloque, $partant]) {
+            $this->bloquer($bloque);
+            $this->assertSame([$agence->id], array_column($this->obligationsDAgence($partant), 'id'));
+            $bloque->forceFill(['status' => UserStatus::Active])->save();
+            $this->assertSame([], $this->obligationsDAgence($partant));
+        }
+    }
+
+    /** P313.03 (TCK-3723) — le titre va au plus ancien administrateur joignable, pas au plus ancien profil. */
+    public function test_le_titre_passe_par_dessus_un_admin_bloque(): void
+    {
+        $agence = $this->agenceDe($admin);
+        $this->bloquer($this->personnel($agence, 'agency_admin'));
+        $second = $this->personnel($agence, 'agency_admin');
+        $this->personnel($agence, 'agency_admin');
+
+        $this->effacer($admin);
+
+        $agence->refresh();
+        $this->assertSame($second->id, $agence->primary_admin_id);
+        $this->assertSame(AgencyStatus::Active, $agence->status);
+    }
+
+    /** P313.03 (TCK-3723) — bloqué pendant la grâce, l'autre admin ne reçoit pas le titre : le point 4 s'applique. */
+    public function test_l_autre_admin_bloque_pendant_la_grace_ferme_l_agence(): void
+    {
+        $agence = $this->agenceDe($admin);
+        $autre = $this->personnel($agence, 'agency_admin');
+        app(AccountDeletionService::class)->requestDeletion($admin);
+        $this->bloquer($autre);
+
+        $this->executer($admin);
+
+        $agence->refresh();
+        $this->assertSame(AgencyStatus::Inactive, $agence->status);
+        $this->assertSame($admin->id, $agence->primary_admin_id);
     }
 
     /** @return iterable<string, array{AgencyKind, bool}> */
