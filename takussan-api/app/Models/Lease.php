@@ -538,7 +538,8 @@ class Lease extends AbstractModel implements HasMedia
      * TCK-596 (VERIF-596 M2) — les colonnes que le contrat IMPRIME, parce que le bail les exécute
      * après activation (échéancier, pénalités, préavis, conditions). `pdf.leases.contract` a une
      * ligne pour chacune ; `LeaseContractTermsTest` rougit si l'une manque au gabarit, et
-     * `LeaseController::update` refuse de les changer une fois le bail signé.
+     * `LeaseController::update` refuse de les changer une fois le bail signé. Le contrat d'une VENTE n'imprime que les siens
+     * (TCK-3784) : ni loyer, ni durée, ni préavis, ni pénalité, ni révision, qu'elle n'exécute pas.
      */
     public const CONTRACT_PRINTED_TERMS = [
         'type', 'start_date', 'end_date', 'renewal_date',
@@ -548,6 +549,18 @@ class Lease extends AbstractModel implements HasMedia
         'early_termination_penalty_months', 'rent_review_max_pct',
         'terms', 'special_conditions',
     ];
+
+    /**
+     * TCK-3784 (P326.08, ADR-0151 § 7) — le nom du contrat et son étiquette dans les documents : une vente n'est pas un bail.
+     *
+     * @return array{titre: string, etiquette: string}
+     */
+    public function nomDuContrat(): array
+    {
+        return $this->type === LeaseType::Sale
+            ? ['titre' => 'Contrat de vente', 'etiquette' => 'Vente']
+            : ['titre' => 'Contrat de bail', 'etiquette' => 'Bail'];
+    }
 
     /**
      * TCK-3624 — des termes imprimés, ceux que `PATCH /api/leases/{lease}` ne change que sur un brouillon ; les autres

@@ -19,15 +19,16 @@
         'seasonal_rent' => 'Location saisonnière',
         'sale' => 'Vente',
     ];
+    // TCK-3784 (P326.08, ADR-0151 § 7) — une vente a ses mots, et aucune ligne de location (loyer, durée, préavis…).
+    // Les directives qui les encadrent sont en colonne 0 : le rendu d'une location garde ses octets.
+    $vente = ($lease->type?->value ?? $lease->type) === \App\Models\Enums\LeaseType::Sale->value;
     $frequencyLabels = ['monthly' => 'Mensuelle', 'quarterly' => 'Trimestrielle', 'yearly' => 'Annuelle'];
     $typeValue = $lease->type?->value ?? $lease->type;
     $frequencyValue = $lease->payment_frequency?->value ?? $lease->payment_frequency ?? 'monthly';
     $earlyTermination = app(\App\Services\Lease\EarlyTerminationService::class);
     $noticeDays = $earlyTermination->resolveNoticeDays($lease);
-    // TCK-3568 — le jour que l'échéancier appliquera, y compris quand la colonne est vide ; une vente garde la sienne.
-    $paymentDay = $typeValue === \App\Models\Enums\LeaseType::Sale->value
-        ? $lease->payment_day
-        : \App\Services\Lease\LeaseDefaults::jourDePaiement($lease);
+    // TCK-3568 — le jour que l'échéancier appliquera, y compris quand la colonne est vide.
+    $paymentDay = \App\Services\Lease\LeaseDefaults::jourDePaiement($lease);
     // VERIF-596 passe 2 (N1) — les valeurs FIGÉES sur le bail avec le contrat, celles que
     // `computePenalty` et `RentReviewService` exécuteront ; le réglage seulement si elles manquent.
     $penaltyMonths = $earlyTermination->penaltyMonthsFor($lease);
@@ -37,14 +38,14 @@
 @endphp
 
 @section('content')
-    <h1>Contrat de bail</h1>
+    <h1>{{ $vente ? 'Contrat de vente' : 'Contrat de bail' }}</h1>
     {{-- TCK-2906 — l'aperçu (bail en mémoire, sans référence ni id) le dit au lieu d'imprimer « LS- ». --}}
-    <p class="muted">Référence : {{ $lease->reference_number ?? ($lease->id !== null ? 'LS-'.$lease->id : 'aperçu, bail non encore créé') }}</p>
+    <p class="muted">Référence : {{ $lease->reference_number ?? ($lease->id !== null ? 'LS-'.$lease->id : ($vente ? 'aperçu, contrat non encore créé' : 'aperçu, bail non encore créé')) }}</p>
 
     <h2>Parties</h2>
     <table class="kv">
         <tr>
-            <th>Bailleur</th>
+            <th>{{ $vente ? 'Vendeur' : 'Bailleur' }}</th>
             <td>
                 {{-- P234.06 (TCK-2315) — une société en tête, la personne en dessous (TCK-1323). --}}
                 @if ($landlord_company ?? null)
@@ -59,7 +60,7 @@
             </td>
         </tr>
         <tr>
-            <th>Locataire</th>
+            <th>{{ $vente ? 'Acheteur' : 'Locataire' }}</th>
             <td>
                 {{-- TCK-2718 — une fiche sans nom : l'e-mail, puis le téléphone, puis « — ». La ligne
                      de détail ne répète pas ce que le repli imprime déjà en nom. --}}
@@ -78,7 +79,7 @@
         @endif
     </table>
 
-    <h2>Bien loué</h2>
+    <h2>{{ $vente ? 'Bien vendu' : 'Bien loué' }}</h2>
     <table class="kv">
         <tr>
             <th>Adresse</th>
@@ -108,6 +109,14 @@
             <td class="amount"><strong>@currency($lease->sale_price, $currency)</strong></td>
         </tr>
         @endif
+@if ($vente)
+@if ((float) $lease->deposit_amount > 0)
+        <tr>
+            <th>Acompte</th>
+            <td class="amount">@currency($lease->deposit_amount, $currency)</td>
+        </tr>
+@endif
+@else
         <tr>
             <th>Loyer mensuel</th>
             <td class="amount"><strong>@currency($lease->monthly_rent, $currency)</strong></td>
@@ -142,8 +151,18 @@
                 @endif
             </td>
         </tr>
+@endif
     </table>
 
+@if ($vente)
+    <h2>Date</h2>
+    <table class="kv">
+        <tr>
+            <th>Date de la vente</th>
+            <td>{{ $start }}</td>
+        </tr>
+    </table>
+@else
     <h2>Durée</h2>
     <table class="kv">
         <tr>
@@ -174,6 +193,7 @@
             <td>Variation de {{ $number($rentReviewMaxPct) }} % au plus du loyer en vigueur, à chaque révision</td>
         </tr>
     </table>
+@endif
 
     @if (count($guarantors) > 0)
         <h2>Garants</h2>
@@ -214,11 +234,11 @@
     <h2>Signatures</h2>
     <table class="kv">
         <tr>
-            <th>Le bailleur</th>
+            <th>{{ $vente ? 'Le vendeur' : 'Le bailleur' }}</th>
             <td style="height: 60px;"></td>
         </tr>
         <tr>
-            <th>Le locataire</th>
+            <th>{{ $vente ? "L'acheteur" : 'Le locataire' }}</th>
             <td style="height: 60px;"></td>
         </tr>
     </table>
