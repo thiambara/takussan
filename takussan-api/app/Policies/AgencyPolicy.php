@@ -4,9 +4,12 @@ namespace App\Policies;
 
 use App\Models\Agency;
 use App\Models\Enums\Capability;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
 use App\Rules\PersonnelDeLAgence;
+use App\Services\Profiles\ActiveProfileResolver;
 
 /**
  * TCK-290 — « Qui administre cette agence ». UNE définition, ici.
@@ -133,7 +136,17 @@ class AgencyPolicy
      */
     public function viewReports(User $user, Agency $agency): bool
     {
-        return $user->staffAgencyId() === (int) $agency->id
+        $profil = $user->activeProfile();
+        if ($profil === null || (int) $profil->agency_id !== (int) $agency->id) {
+            return false;
+        }
+
+        // Un profil actif d'agent ou d'admin fait déjà le personnel : la requête de `staffAgencyId()` ne sert
+        // qu'au bailleur, qui peut l'être par un second profil ou une délégation (plafond de DashboardQueryBudgetTest).
+        $personnel = ($profil instanceof AgentProfile || $profil instanceof AgencyAdminProfile)
+            && ActiveProfileResolver::isActiveProfile($profil);
+
+        return ($personnel || $user->staffAgencyId() === (int) $agency->id)
             && $user->canReadAt(Capability::ReportsViewAgency, $agency);
     }
 

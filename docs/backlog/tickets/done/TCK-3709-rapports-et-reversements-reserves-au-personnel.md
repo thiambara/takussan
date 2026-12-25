@@ -52,3 +52,4 @@ Réf : **P311.04** du fichier de pistes. `viewReports` et `PayoutPolicy::create`
 
 - Avant correctif : 200 sur les rapports et sur la préparation.
 - Ablations : sans l'exigence du personnel dans les deux policies, 6 rouges ; sur le seuil, 2 rouges.
+- `staffAgencyId()` seule coûtait deux requêtes de plus à l'administrateur : `DashboardQueryBudgetTest` a rougi à 33 pour un plafond de 31. Le plafond n'a pas bougé : un profil actif d'agent ou d'admin, déjà chargé, suffit ; la requête ne sert qu'au bailleur. Ablation de ce raccourci (tout profil actif tenu pour du personnel) : 6 rouges.
