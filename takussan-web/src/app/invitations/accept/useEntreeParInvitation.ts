@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { LONGUEUR_DU_CODE } from '@/components/auth/CasesDuCode';
 import { useAuth } from '@/context/AuthContext';
 import { useCurrentLocale } from '@/i18n/hooks';
-import { ApiError } from '@/lib/api';
+import { ApiError, messageErreurApi, refusDitQuandReessayer } from '@/lib/api';
 import { exigeConditions, exigeDoubleFacteur, secondFacteurRefuse } from '@/lib/connexion-telephone';
 import { destinationDInvitation } from '@/lib/invitation-destination';
 import { demanderCodeDInvitation, verifierCodeDInvitation, type CanalDuCode, type ReponseDeVerification } from '@/lib/invitation-code';
@@ -66,6 +66,7 @@ function essaisRestants(err: ApiError): number | null {
 
 export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false, noms, onMotDePasse }: Options) {
   const t = useTranslations('invitationAccept.errors');
+  const tRacine = useTranslations();
   const router = useRouter();
   const locale = useCurrentLocale();
   const { openSession } = useAuth();
@@ -101,6 +102,8 @@ export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false
   }, [attente]);
 
   function messageDemande(err: unknown): string {
+    // TCK-3787 — la borne du numéro ou de la route dit son délai (jusqu'à 24 h) ; un 429 muet garde la phrase d'ici.
+    if (refusDitQuandReessayer(err)) return messageErreurApi(err, tRacine, t('echec'));
     if (err instanceof ApiError) {
       if (err.status === 429) return t('tropDeDemandes');
       if (err.status === 422) return t('numeroInvalide');
@@ -198,6 +201,10 @@ export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false
     } catch (err) {
       if (!(err instanceof ApiError)) {
         setErreur(t('echec'));
+        return;
+      }
+      if (refusDitQuandReessayer(err)) {
+        setErreur(messageErreurApi(err, tRacine, t('echec')));
         return;
       }
       if (secondFacteurRefuse(err)) {
