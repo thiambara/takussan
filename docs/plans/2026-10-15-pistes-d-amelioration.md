@@ -8702,7 +8702,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une session révoquée fait perdre la page demandée : la connexion ramène à l'accueil
 - Réf : P316.05
-- Statut : validé — le proxy pose l'adresse demandée dans un en-tête interne, toujours écrasé s'il vient du client, et `session-expired` la rend à la connexion, bornée au site ; pour `/app` comme pour la console ; tests : cookie révoqué sur `/app/leases/12?geste=reviser` → la connexion porte cette adresse ; en-tête forgé par le client → ignoré
+- Statut : fait · TCK-3718
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/actions/auth.ts:112-130,149-153`, `takussan-web/src/app/api/auth/session-expired/route.ts:38-49`, `takussan-web/src/proxy.ts:255-262`
 - Constat :
@@ -8715,6 +8715,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : donner à `session-expired` l'adresse de la page demandée, que le proxy peut poser dans un en-tête interne puisqu'une mise en page ne la connaît pas ; bornée au site, comme aujourd'hui. Test : cookie révoqué sur `/app/leases/12?geste=reviser` → la connexion porte cette adresse.
 - Mesure (2026-12-25, c09bf9880, mesureur) : relu `cachedGetMe`, `cachedGetMeOperateur`, `session-expired/route.ts` et `proxy.ts` ; test Vitest temporaire (retiré ; vrais proxy, actions et route, réseau simulé, charge 4 à 6 sur 8 cœurs) sur `/app/leases/12?geste=reviser` → sans cookie, le proxy mène à la connexion avec l'adresse entière ; avec un cookie, il laisse passer ; `/api/auth/me` en 401 : `getMeAction` et `getMeOperateurAction` redirigent vers `/api/auth/session-expired` nu, qui mène à `/auth/login` sans retour ; la même route appelée avec `redirect` rend la connexion avec l'adresse entière. Seules les trois pages d'accueil d'un invité l'envoient (`grep`). Parcours non joué au navigateur. Le constat tient. Classement : V2, le correctif touche le proxy et la sortie de session, comme P97.03. Recommandation : la `Piste` telle quelle, l'en-tête interne posé par le proxy et toujours écrasé s'il vient du client, pour `/app` comme pour la console.
 - Mesure (2026-12-25, 432879f25, humain) : décision 231 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : l'adresse de retour quand l'API refuse le jeton du cookie ».
+- Mesure (2026-12-25, 5ff0be301, implementeur) : vrais proxy, actions et route `session-expired` enchaînés, API simulée en 401 → avant correctif, `/auth/login` nu depuis `/app/leases/12?geste=reviser`, depuis la console et depuis un parcours d'accueil. Après : la connexion porte l'adresse entière dans les trois cas, et un en-tête forgé (`//evil.tld`, autre page) est ignoré. Ablation : l'en-tête du client gardé, 4 rouges sur 7. Rien n'a été joué au navigateur.
 
 ### Second facteur réinitialisé par le support : la fiche en cours de modification part vers l'enrôlement, qui ne ramène pas à elle
 - Réf : P316.06
