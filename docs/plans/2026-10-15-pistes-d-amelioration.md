@@ -8966,7 +8966,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Revenu de la caisse par « Précédent », le payeur sans compte trouve tous les boutons de paiement bloqués
 - Réf : P319.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/pay/PayLinkReception.tsx:825-865` (rendu par `:358` et `:621`), `takussan-web/src/components/auth/AutresVoies.tsx:65-77` (le rattrapage en place ailleurs)
 - Constat :
@@ -8977,10 +8977,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Quand le navigateur n'a pas gardé la page, elle se recharge et les boutons marchent (mesuré).
   - Établi comment : lecture ; parcours joué dans Chrome, API et caisse simulées.
 - Piste : dans `Fournisseurs`, le `pageshow` déjà écrit dans `AutresVoies` (TCK-3592), qui remet `envoi` à `null`. À faire avec P319.02. Test : départ, puis `pageshow` avec `persisted` → les boutons sont actifs.
+- Mesure (2026-12-25, 2fa71f93d, mesureur) : relu `Fournisseurs` (`PayLinkReception.tsx`) : `envoi` ne revient à `null` que dans le `catch`, aucun `pageshow` dans le fichier ; `PenaliteSeule` monte le même composant. Test Vitest temporaire (retiré), API simulée : « Payer avec Wave », départ appelé une fois, puis `pageshow` avec `persisted` vrai → « Payer avec Wave » et « Payer avec Orange Money » tous deux désactivés, aucun nouvel appel. Le constat tient ; le retour réel par Chrome n'a pas été rejoué. Classement : A1, la règle est déjà écrite et gardée par un test pour le même geste (TCK-2777, TCK-3592 : un bouton d'attente se rend au retour du cache), et aucun montant n'est calculé ni écrit. À faire avec P319.02, pour que les boutons ne reviennent pas sur une échéance réglée.
 
 ### Une échéance déjà payée se relit « à payer » en remontant l'historique
 - Réf : P319.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/pay/PayLinkReception.tsx:82-100`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:273`
 - Constat :
@@ -8990,10 +8991,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aujourd'hui les boutons bloqués de P319.01 empêchent de repayer. Les rendre sans relire la somme rouvrirait le geste sur une échéance réglée ; l'API le refuserait en 409 `payment.not_payable` (lu, `isPayable`).
   - Établi comment : lecture ; parcours joué dans Chrome, API et caisse simulées.
 - Piste : sur `pageshow` avec `persisted`, relire l'échéance (`tentative`), dans le même geste que P319.01. Test : page restaurée après un règlement → « réglée », sans bouton de paiement.
+- Mesure (2026-12-25, 2fa71f93d, mesureur) : relu l'effet de `PayLinkReception` (dépendances `token`, `retour`, `tentative` ; aucune relecture au `pageshow`). Même test Vitest temporaire que P319.01 (retiré) : page montée à 150 000 F CFA, échéance rendue `paid` par l'API simulée, `pageshow` avec `persisted` vrai → « 150 000 F CFA » toujours à payer, aucune relecture. Le constat tient quand le navigateur a gardé la page ; sa fréquence (une fois sur deux pour l'explorateur) n'a pas été remesurée. Classement : A1, l'état « réglée » de la page est déjà écrit (TCK-2505), il suffit de relire l'échéance au retour ; l'API reste seule juge du paiement.
 
 ### Après « Déconnexion », « Précédent » réaffiche la page du compte fermé, avec ses coordonnées
 - Réf : P319.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : la façon dont une déconnexion se termine, chargement complet ou invite à se reconnecter
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/context/AuthContext.tsx:288-300` et `logout` dans le même fichier, `takussan-web/src/components/auth/SessionOuverte.tsx:19-21`, `takussan-web/src/components/profile/sommaire/pieces.tsx:32`, `takussan-web/src/components/layout/UserMenu.tsx:99-105`, `takussan-web/src/components/layout/MenuDuCompte.tsx:242`, `takussan-web/src/components/layout/FeuilleDuCompte.tsx:144`, `takussan-web/src/components/layout/console/CompteDeConsole.tsx:142`
 - Constat :
@@ -9004,6 +9006,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Sur un téléphone prêté ou un poste d'agence, la personne suivante lit la page. Que les fiches rendues au serveur (client, bail, bailleur) et la console se rouvrent de même est déduit, à vérifier ; comme le cas d'un second compte ouvert dans le même onglet.
   - Établi comment : lecture ; parcours joué dans Chrome avec un compte client et une API simulée.
 - Piste : finir la déconnexion volontaire par un chargement complet de l'accueil (`window.location.replace`), comme le fait déjà la sortie d'impersonation, dans un seul geste que les menus partagent ; Chrome écarte ensuite de son cache une page dont le cookie `httpOnly` a changé (mesuré sur une page nue). Ou faire rendre à `SessionOuverte` l'invite à se reconnecter dès que le compte et le jeton sont nuls, hors impersonation. Garde : test de la coque, `logout()` puis page encore montée → aucune donnée du compte.
+- Mesure (2026-12-25, 2fa71f93d, mesureur) : relu `logout` (`AuthContext.tsx`), `SessionOuverte` (ne lit que `sessionFermee`) et les menus : `UserMenu`, `MenuDuCompte`, `FeuilleDuCompte`, `CompteDeConsole` et `pieces.tsx` finissent par `router.replace`, `EcranDuCompte` aussi, `MenuMonEspace` par `router.push` (ces deux-là manquent à `Où`). Test Vitest temporaire (retiré), vrais `AuthProvider` et `SessionOuverte` : après `logout()`, compte et jeton nuls, la page montée reste lisible. Le mécanisme tient ; « Précédent » n'a pas été rejoué dans un navigateur, la part de la mémoire de Next reste donc celle qu'a mesurée l'explorateur. Les fiches rendues au serveur et le second compte restent à vérifier. Classement : V2, le correctif change la fin de session de tous les espaces, et la Piste laisse deux issues. Recommandation : le chargement complet de l'accueil, dans un seul geste partagé par ces sept menus ; il garde la destination de TCK-633 et vide toute la mémoire de l'onglet.
 
 ### Petites améliorations des départs vers un autre site
 - Réf : P319.04
@@ -9025,7 +9028,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un acompte ou une facture payés en ligne ne préviennent personne : ni le client, ni l'agent, ni le bailleur, ni l'agence
 - Réf : P320.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : des avis neufs, leurs destinataires et leurs canaux
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:998-1009`, `takussan-api/app/Listeners/Payments/SendRentReceiptAfterOnlinePayment.php`, `takussan-api/app/Domain/Notifications/NotificationCode.php:34-85`, `takussan-api/app/Services/Model/BookingPaymentService.php:82-116`, `takussan-api/app/Services/Model/InvoiceService.php` (`markPaid`), `takussan-web/src/components/bookings/BookingsList.tsx`
 - Constat :
@@ -9037,10 +9040,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - P297.02 avait relevé l'absence d'avis au payeur, et TCK-3525 l'a laissée à cet angle. L'agence, l'agent et le bailleur n'y étaient pas.
   - Établi comment : lecture ; test temporaire.
 - Piste : à la seule transition vers `paid`, un avis au client (« acompte reçu », avec la réservation), et un à ceux que `BookingStakeholders` désigne déjà pour une demande ; pour une facture, au client et à son émetteur, à défaut aux administrateurs. À trancher : les canaux (un SMS a un coût), et les encaissements saisis à la main. Peut se faire seul : « Acompte payé » dans la liste des séjours, depuis `amount_paid`. Garde : un test par type de payable, avec les destinataires attendus et un seul envoi après rejeu.
+- Mesure (2026-12-25, 2fa71f93d, mesureur) : relu la fin d'`applyStatusToPayment` (événement pour la seule `LeasePayment`, numéro pour la facture) et `NotificationCode` (aucun code d'acompte reçu ni de facture payée) ; test PHP temporaire (retiré ; base de test, webhook Wave signé, charge 3 à 5,5 sur 8 cœurs) → acompte de 30 000 `paid`, 0 avis dans la cloche (client, agent, administrateur, bailleur), 0 tâche ; facture de 50 000 `paid`, 0 avis ; facture marquée payée par l'administrateur, 0 avis ; la liste rend `amount_paid` 30 000 à l'agent, et au front seul `appel-du-client.ts` le lit. Le constat tient ; l'acompte saisi par le personnel est lu, non joué. Classement : V7, textes, destinataires et canaux sont à choisir. Recommandation : cloche et e-mail, sans SMS, à la seule transition vers `paid` ; « Acompte payé » dans la liste des séjours peut partir en premier.
 
 ### Débité pour une réservation déjà annulée, le client n'en voit rien, et l'agence n'a aucun écran pour le rembourser
 - Réf : P320.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : le constat d'un remboursement étendu à l'acompte et à la facture, et V7 : ses avis et ses écrans
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Resources/BookingResource.php:290-308`, `takussan-api/app/Http/Resources/BookingPaymentResource.php`, `takussan-api/app/Http/Resources/InvoiceResource.php`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:1730-1757`, `takussan-api/lang/fr/notifications.php:468-472`, `takussan-api/routes/api/leases.php:77`, `takussan-web/src/components/bookings/BookingRefundPanel.tsx`
 - Constat :
@@ -9053,10 +9057,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Pour un acompte payé avant l'annulation, la spec promet « remboursement à traiter » à l'agence et le remboursement en cours au client (lu, `docs/features.md:180`). Payé juste après, il n'a ni l'un ni l'autre.
   - Établi comment : lecture ; test temporaire.
 - Piste : lire `DuplicatePayments` dans `refund_status` et sur la ligne de paiement, ouvrir la tâche « remboursement à traiter », étendre « Doublon remboursé » à l'acompte et à la facture, prévenir le client, et donner à l'avis un texte propre à la réservation close. Test : annulation puis succès tardif → le client lit « remboursement en cours », l'agence a une tâche et un geste qui l'éteint.
+- Mesure (2026-12-25, 2fa71f93d, mesureur) : relu `refundStatus`, `DuplicatePayments` (lu par l'échéance de loyer, son geste et `verify` seulement), `notifyDuplicatePayment` et la route `duplicate-refunded` (loyer seul) ; test PHP temporaire (retiré ; base de test, webhook Wave signé, charge 3 à 5,5 sur 8 cœurs) → réservation annulée puis 30 000 encaissés : doublon inscrit, `refund_status` nul et ligne `cancelled` à 0 pour le client comme pour l'administrateur, 0 tâche, un seul avis, à l'administrateur, « reçu pour BPY-…, déjà réglée », dont la cible est la section des paiements ; « Rembourser » → 422 `booking_payment.refund_unpaid` ; facture marquée payée puis réglée en ligne : avis à l'administrateur, aucune clé de doublon ni geste sur la fiche. Le constat tient ; `verify` et l'historique des paiements n'ont pas été rejoués (`refund_pending` lu dans le contrôleur). Classement : V1, le geste écrit qu'une somme a été rendue ; V7, avis et écrans neufs. La spec (TCK-596) ne promet le remboursement suivi que pour un acompte déjà payé à l'annulation. Recommandation : reprendre pour l'acompte ce que TCK-608 fait pour le loyer, tâche et état client compris, puis la facture.
 
 ### L'acompte remboursé ne prévient pas le client, et son reçu disparaît sans rien à la place
 - Réf : P320.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un avis neuf au client, et ce que devient le reçu d'un acompte remboursé
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:965-996`, `takussan-api/app/Services/Model/BookingPaymentService.php:167-229`, `takussan-api/app/Http/Controllers/Api/BookingPaymentController.php:78-96`, `takussan-api/app/Listeners/Payments/NotifyPartiesOfRentRefund.php`
 - Constat :
@@ -9067,10 +9072,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - mesuré, séjour resté confirmé : l'acompte remboursé en entier est de nouveau à payer (`abilities.pay` vrai). C'est la règle écrite de `aRegler`, qui ne compte pas les lignes remboursées (lu) ; sans avis, le client lit seulement qu'on lui redemande l'acompte.
   - Établi comment : lecture ; test temporaire.
 - Piste : un avis « votre acompte a été remboursé », montant compris, sur les deux chemins, une fois par remboursement ; un reçu qui reste disponible et porte la somme rendue. À trancher : si un remboursement sur un séjour confirmé doit redemander l'acompte. Test : les deux chemins, total et partiel.
+- Mesure (2026-12-25, 2fa71f93d, mesureur) : relu l'événement `LeasePaymentRefunded` (loyer seul), `BookingPaymentService::refund` (aucun avis) et `receipt` (exige `paid`) ; test PHP temporaire (retiré ; base de test, webhook Wave signé, charge 3 à 5,5 sur 8 cœurs) → acompte de 30 000 remboursé en entier par le chemin des fournisseurs : `refunded`, 0 avis, reçu 200 avant et 422 `booking_payment.receipt_unpaid` après, `abilities.pay` vrai pour le client du séjour resté confirmé ; réservation annulée puis remboursée à la main : 200, aucun avis après les deux de l'annulation. Le constat tient ; le remboursement partiel n'a pas été joué, et la règle qui redemande l'acompte est celle, écrite, de `aRegler`. Classement : V7, texte de l'avis, contenu du reçu et reprise de l'acompte sont à choisir. Recommandation : l'avis sur les deux chemins, comme pour un loyer (TCK-2320), et un reçu gardé qui porte la somme rendue ; laisser `aRegler` tel quel.
 
 ### Une facture remboursée par le fournisseur reste « Payée », et personne ne l'apprend
 - Réf : P320.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que devient une facture remboursée, et V1 : l'avoir
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:1575-1581` (`applyRefund`), `:1862-1880` (`writeStatus`), `takussan-api/app/Services/Invoice/GestesDeLaFacture.php`
 - Constat :
@@ -9079,10 +9085,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun geste ne reste : `send`, `mark_paid`, `cancel` et `pay` sont tous faux (mesuré). L'agence ne peut donc pas émettre l'avoir qui annulerait la facture.
   - Établi comment : lecture ; test temporaire.
 - Piste : au minimum, prévenir l'émetteur et les administrateurs, et montrer le remboursement sur la fiche, sans toucher au statut. À trancher : l'avoir, automatique ou proposé. Test : facture réglée puis remboursée → avis et mention, statut inchangé.
+- Mesure (2026-12-25, 2fa71f93d, mesureur) : relu `applyRefund`, `writeStatus` (aucun équivalent de `refunded` pour une facture, laissé comme arbitrage métier) et `GestesDeLaFacture` ; test PHP temporaire (retiré ; base de test, webhook Wave signé, charge 3 à 5,5 sur 8 cœurs) → facture de 50 000 réglée puis remboursée : toujours `paid`, 0 avis, le remboursement seulement dans `metadata.gateway_events`, que `InvoiceResource` ne sert pas ; `send`, `mark_paid`, `cancel` et `pay` faux pour l'administrateur ; annuler → `invoice.cannot_cancel`, donc aucun avoir. Le constat tient. Classement : V7, le code dit lui-même la question métier ouverte ; V1, un avoir est une pièce comptable. Recommandation : d'abord l'avis à l'émetteur et aux administrateurs et la mention sur la fiche, statut inchangé ; l'avoir ensuite, proposé et non automatique.
 
 ### Rien ne dit quand ni comment une facture a été payée, et son PDF imprime « paid »
 - Réf : P320.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V4 : une colonne `paid_at` sur les factures, et V7 : les mentions de la fiche et du PDF
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Resources/InvoiceResource.php`, `takussan-api/resources/views/pdf/invoices/default.blade.php:75-78`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:875-884`, `takussan-web/src/components/payments/InvoiceDetailDialog.tsx`, `takussan-web/src/components/payments/retour/CarteDuRetour.tsx:155-158`
 - Constat :
@@ -9093,6 +9100,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Après paiement, la page de retour n'offre aucun justificatif pour une facture (lu).
   - Établi comment : lecture ; test temporaire.
 - Piste : une colonne `paid_at` posée par la passerelle et par `markPaid`, servie avec le moyen ; « Payée le … par Wave » sur la fiche et le PDF, qui tient alors lieu de reçu ; un libellé français pour chaque statut du PDF. Test : règlement en ligne et règlement manuel → date et moyen lus sur la fiche et le PDF.
+- Mesure (2026-12-25, 2fa71f93d, mesureur) : relu `InvoiceResource` (ni date, ni moyen, ni référence de paiement), le gabarit `pdf/invoices/default` (`status->value` brut), le commentaire de `applyStatusToPayment` (pas de `paid_at` sur `invoices`) et `CarteDuRetour` (quittance pour un loyer seulement) ; test PHP temporaire (retiré ; base de test, webhook Wave signé, charge 3 à 5,5 sur 8 cœurs) → fiche d'une facture réglée par Wave : `paid`, sans date, moyen ni référence ; PDF : « Statut » vaut `paid`, et ni « payée », ni « réglée », ni « wave » dans le texte. Le constat tient. Classement : V4, une colonne neuve ; V7, le texte d'un document remis au client, dont les libellés sont le reste de P26.06 (TCK-836). Recommandation : la colonne, nulle pour les factures déjà payées, sans date inventée, servie avec le moyen ; « Payée le … par Wave » sur la fiche et le PDF.
 
 ### Le reçu de l'acompte existe, mais ni la page de retour ni « Paiements » n'y mènent
 - Réf : P320.06
