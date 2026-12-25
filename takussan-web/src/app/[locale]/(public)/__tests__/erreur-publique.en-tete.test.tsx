@@ -55,6 +55,6 @@ describe('(public)/error.tsx — la barre de marque au téléphone, sous tout ch
     expect(nav.getAttribute('data-en-tete-au-telephone')).toBe('marque');
     expect(nav.className.split(/\s+/)).not.toContain('max-lg:hidden');
     const cale = container.querySelector('[data-cale-navbar]')!;
-    expect(cale.className.split(/\s+/)).toContain('h-[57px]');
+    expect(cale.className.split(/\s+/)).toContain('h-[var(--en-tete-de-marque-hauteur)]');
   });
 });

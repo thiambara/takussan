@@ -51,7 +51,7 @@ export interface RechercheDuPortefeuilleProps {
 }
 
 /** La hauteur de ce qui colle au-dessus de la recherche, au téléphone. */
-const HAUT_COLLANT = { onglets: 'top-[49px]', 'en-tete': 'top-14' } as const;
+const HAUT_COLLANT = { onglets: 'top-[var(--onglets-de-fiche-hauteur)]', 'en-tete': 'top-14' } as const;
 
 /**
  * TCK-2522 / TCK-2523 — la recherche dans les biens d'une fiche (agence, ou agent au-delà de six
@@ -129,7 +129,7 @@ export function RechercheDuPortefeuille({ graine, fixes, total, nom, agence = nu
       {titre}
 
       {/* Revue du 2026-11-09 — champ, pastilles et puces COLLENT ensemble au téléphone (maquette D :
-          `sticky top-[49px]` sous les onglets, `TeteFiltree` / `TeteFiltreeAgent`). Le fond bord à
+          49 px sous les onglets, `TeteFiltree` / `TeteFiltreeAgent`). Le fond bord à
           bord masque les lignes qui passent dessous ; en bureau, le bloc reste dans le flux. */}
       <div
         data-recherche-collante

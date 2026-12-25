@@ -352,7 +352,7 @@ describe('TCK-2522 — la vitrine à onglets', () => {
     expect(props.graine).toBe(graine);
     expect(props.total).toBe(68);
     expect(props.fixes).toEqual({ agency: 'dakar-immo' });
-    // Revue du 2026-11-09 — la recherche colle sous les onglets (maquette D, `top-[49px]`).
+    // Revue du 2026-11-09 — la recherche colle sous les onglets (maquette D, 49 px).
     expect(props.collerSous).toBe('onglets');
     // L'onglet Biens compte le portefeuille cherchable, celui du « sur M ».
     expect(screen.getByRole('tab', { name: /Biens\s*68/ })).toBeInTheDocument();
