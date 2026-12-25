@@ -89,11 +89,15 @@ class AgencyRolePolicy
 
     /**
      * Réaffectation d'un profil à un autre rôle. C'est un acte d'équipe, pas
-     * d'édition de rôle : `team.assign_role`.
+     * d'édition de rôle : `team.assign_role`, dans l'espace ouvert de l'agence du profil visé
+     * (TCK-3684, P317.01 ; ADR-0031, amendement du 2026-12-25, point 7). La route n'a pas de
+     * `{agency}` : sans cela, le second facteur que l'agence impose se jugeait à l'espace que
+     * l'appelant choisit.
      */
     public function assign(User $user, Agency $agency): bool
     {
-        return $user->canActAt(Capability::TeamAssignRole, $agency);
+        return BasePolicy::dansLEspaceDe($user, $agency->id)
+            && $user->canActAt(Capability::TeamAssignRole, $agency);
     }
 
     /**
