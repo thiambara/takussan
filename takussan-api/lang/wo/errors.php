@@ -512,6 +512,9 @@ return [
         'property_already_leased' => 'Un autre bail est en cours sur ce bien à ces dates : celui-ci ne peut pas prendre effet. Changez ses dates, ou attendez la fin de l\'autre bail.',
         // ADR-0148, amendement du 2026-12-25 (TCK-3610)
         'property_already_sold' => 'Une vente de ce bien est déjà signée : celle-ci ne peut pas prendre effet. Annulez d\'abord l\'autre vente si elle n\'aboutit pas.',
+        // TCK-3774 (P326.03) — annuler une rupture quand un autre contrat a pris la place.
+        'notice_cancel_property_leased' => 'Un nouveau bail a été signé sur ce bien depuis le préavis : le départ ne s\'annule plus.',
+        'notice_cancel_property_sold' => 'Une autre vente de ce bien a été signée depuis : cette annulation ne se reprend plus.',
         'rent_review_above_contract_cap' => 'Kontra bi ñu xaatim dafa tëj soppi lowe bi ci :max % : mënuñu ko forcer. Jaaral ci yeesal bayle bi walla ab yokk bu ñu xaatim.',
         'renewal_overlaps_paid_schedule' => 'Ab fey ci bayle bi am, ci jamono ji yeesal bi di jël, fey nañu ko ba noppi walla ñu ngi koy fey : yeesal bi du ko far. Delloo ko, walla nga tàmbali yeesal bi ginnaaw ko ; yeesal buy xaar xaatim, dañu koy dakkal, ba noppi defar beneen.',
         'termination_overlaps_paid_schedule' => 'Une échéance de loyer postérieure à la date de sortie est déjà réglée ou en cours de règlement : la résiliation ne l\'annule pas. Remboursez-la, puis résiliez.',

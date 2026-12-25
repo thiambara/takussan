@@ -5,10 +5,12 @@ namespace Tests\Feature\Lease;
 use App\Jobs\GenerateLeasePaymentSchedule;
 use App\Models\Agency;
 use App\Models\Customer;
+use App\Models\Enums\InvoiceKind;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\LeaseType;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\LeaseSignature;
@@ -308,5 +310,49 @@ class UnSeulBailEnCoursTest extends TestCase
             ['id' => $enCours->id, 'reference_number' => $enCours->reference_number, 'start_date' => '2026-10-01', 'end_date' => '2027-01-31'],
             ['id' => $sansFin->id, 'reference_number' => $sansFin->reference_number, 'start_date' => '2027-03-01', 'end_date' => null],
         ]);
+    }
+
+    /**
+     * TCK-3774 (P326.03, ADR-0148, dernier amendement) — annuler une rupture se juge comme une activation : un contrat qui a
+     * pris la place pendant le préavis la ferme, geste compris, avant toute écriture (l'avoir de l'indemnité compris).
+     *
+     * @param  array<string, mixed>  $termes
+     */
+    #[DataProvider('contratsEnPreavis')]
+    public function test_une_rupture_ne_s_annule_plus_quand_un_autre_contrat_a_pris_la_place(array $termes, string $refus): void
+    {
+        $depart = now()->addDays(31);
+        $fin = $termes['type'] === LeaseType::Sale ? null : now()->addYear()->toDateString();
+        $premier = $this->bail(now()->subMonth()->toDateString(), $fin, $termes + ['status' => LeaseStatus::Active, 'monthly_rent' => 200_000, 'early_termination_penalty_months' => 2]);
+        $this->postJson("/api/leases/{$premier->id}/early-termination", ['effective_date' => $depart->toDateString()])->assertCreated();
+        $annulable = fn (): bool => $this->getJson("/api/leases/{$premier->id}")->assertOk()->json('data.abilities.cancel_early_termination');
+        $this->assertTrue($annulable(), 'bien libre');
+
+        $second = $this->bail($depart->copy()->addWeek()->toDateString(), $fin === null ? null : now()->addYears(2)->toDateString(), $termes);
+        $this->activer($second)->assertOk();
+
+        $this->assertFalse($annulable());
+        $releve = $this->releverSqlParTransaction();
+        $this->deleteJson("/api/leases/{$premier->id}/early-termination")->assertStatus(409)->assertJsonPath('code', $refus);
+        $this->assertSame(LeaseStatus::Terminating, $premier->fresh()->status);
+        $this->assertSame(0, Invoice::query()->where('kind', InvoiceKind::CreditNote)->count());
+        $verrous = array_values(array_filter(array_map(
+            fn (array $q): ?string => preg_match('/from "(properties|leases)" .*for update$/i', $q['sql'], $m) === 1 ? $m[1] : null,
+            $releve->getArrayCopy(),
+        )));
+        $this->assertSame(['properties', 'leases'], $verrous);
+
+        $second->forceFill(['status' => LeaseStatus::Terminated])->save();
+        $this->assertTrue($annulable());
+        $this->deleteJson("/api/leases/{$premier->id}/early-termination")->assertOk()->assertJsonPath('data.status', 'active');
+    }
+
+    /** @return array<string, array{array<string, mixed>, string}> */
+    public static function contratsEnPreavis(): array
+    {
+        return [
+            'une vente, puis une autre' => [['type' => LeaseType::Sale, 'sale_price' => 45_000_000], 'lease.notice_cancel_property_sold'],
+            'une location, puis une autre' => [['type' => LeaseType::ResidentialRent], 'lease.notice_cancel_property_leased'],
+        ];
     }
 }

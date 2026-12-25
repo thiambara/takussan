@@ -141,11 +141,13 @@ final class GestesDuBail
 
     /**
      * Annuler le préavis (`EarlyTerminationService::cancel`) : en préavis, avant sa date d'effet, et tant
-     * que l'indemnité n'est pas payée (`lease_early_termination_penalty_paid`).
+     * que l'indemnité n'est pas payée (`lease_early_termination_penalty_paid`), ni qu'un autre contrat a pris la place
+     * ({@see BauxEnCours::refuserLeRetour()}, TCK-3774).
      */
     public function peutAnnulerLePreavis(User $lecteur, Lease $bail): bool
     {
-        if (! self::preavisEnCours($bail) || ! self::annulationDuPreavisOuverte($bail) || ! $lecteur->can('cancelEarlyTermination', $bail)) {
+        if (! self::preavisEnCours($bail) || ! self::annulationDuPreavisOuverte($bail) || ! $lecteur->can('cancelEarlyTermination', $bail)
+            || BauxEnCours::placePrise($bail)) {
             return false;
         }
 

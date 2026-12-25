@@ -110,17 +110,29 @@ final class BauxEnCours
      */
     public static function refuserUnSecond(Lease $bail): void
     {
+        abort_code_if(self::placePrise($bail), 409, $bail->type === LeaseType::Sale ? 'lease.property_already_sold' : 'lease.property_already_leased');
+    }
+
+    /**
+     * TCK-3774 (P326.03) — la même règle pour qui annule une rupture, sous le même verrou : le contrat en préavis ne revient
+     * pas quand un autre a pris sa place. Un refus propre : il ne s'agit plus d'activer, et ses dates ne se changent pas.
+     */
+    public static function refuserLeRetour(Lease $bail): void
+    {
+        abort_code_if(self::placePrise($bail), 409, $bail->type === LeaseType::Sale ? 'lease.notice_cancel_property_sold' : 'lease.notice_cancel_property_leased');
+    }
+
+    /** Un autre contrat du bien empêche-t-il `$bail` d'être en vigueur ? Hors verrou, un indice pour l'écran, jamais une garde. */
+    public static function placePrise(Lease $bail): bool
+    {
         if ($bail->type === LeaseType::Sale) {
-            $dejaVendu = self::ventesActives((int) $bail->property_id)
+            return self::ventesActives((int) $bail->property_id)
                 ->when($bail->exists, fn (Builder $q) => $q->whereKeyNot($bail->getKey()))
                 ->when($bail->renewed_from_lease_id !== null, fn (Builder $q) => $q->whereKeyNot($bail->renewed_from_lease_id))
                 ->exists();
-            abort_code_if($dejaVendu, 409, 'lease.property_already_sold');
-
-            return;
         }
 
-        $autre = self::duBien((int) $bail->property_id)
+        return self::duBien((int) $bail->property_id)
             ->when($bail->exists, fn (Builder $q) => $q->whereKeyNot($bail->getKey()))
             ->when($bail->renewed_from_lease_id !== null, fn (Builder $q) => $q->whereKeyNot($bail->renewed_from_lease_id))
             ->when($bail->end_date !== null, fn (Builder $q) => $q->whereDate('start_date', '<=', $bail->end_date->toDateString()))
@@ -128,7 +140,5 @@ final class BauxEnCours
                 ->whereRaw('('.self::FIN_EFFECTIVE_SQL.') IS NULL')
                 ->orWhereRaw('('.self::FIN_EFFECTIVE_SQL.') >= ?', [$bail->start_date->toDateString()]))
             ->exists();
-
-        abort_code_if($autre, 409, 'lease.property_already_leased');
     }
 }
