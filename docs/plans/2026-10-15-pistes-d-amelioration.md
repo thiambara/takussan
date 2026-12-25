@@ -9732,7 +9732,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Encaisser un loyer passé sans remplir la date le range dans les recettes du jour
 - Réf : P324.05
-- Statut : validé — le dialogue d'encaissement et la feuille du fil affichent la date du jour préremplie ; quand l'échéance a plus d'un mois, la date est vide et obligatoire ; l'API garde son défaut ; tests : échéance du mois → date du jour visible ; échéance de plus d'un mois, date vide → le dialogue la réclame, par les deux écrans ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-3760
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/leases/LeasePaymentDialog.tsx:70-82,130-134`, `takussan-api/app/Services/Model/LeasePaymentService.php:105-112`
 - Constat :
@@ -9743,6 +9743,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : préremplir la date et la montrer ; pour une échéance ancienne, demander la date au lieu de la supposer. Test : échéance vieille de plus d'un mois, date vide → le dialogue la réclame.
 - Mesure (2026-12-25, 5ff0be301, mesureur) : relu `LeasePaymentDialog.tsx` (`paid_at` vide par défaut, omis de l'envoi) et `markPaid()` (`paid_at` à défaut `now()`) ; le texte du dialogue ne dit pas ce que vaut une date vide (lu, `lease.payment`) ; test temporaire (retiré ; activation papier et gestes par HTTP, base de test, avis simulés, charge 7 à 10 sur 8 cœurs), sept loyers de juin à décembre réglés sans date le 10 décembre → synthèse de décembre : 1 400 000 F encaissés, 7 paiements ; relevé de décembre du bailleur : 1 400 000 F brut, 140 000 F de commission. Vu en plus : « Encaisser à la main », depuis la carte d'un fil (`FeuillesDesGestes.tsx`), n'envoie que le moyen et ne propose aucune date (lu). Le constat tient. Classement : V1, la date range l'argent dans un mois de recettes et de relevé ; V7, un champ devient obligatoire. Recommandation : préremplir la date du jour, visible, et la laisser vide et obligatoire dès que l'échéance a plus d'un mois ; même règle dans la feuille du fil ; l'API garde son défaut.
 - Mesure (2026-12-25, 8369b7f14, humain) : décision 255 du porteur du 2026-12-25 (« je valide tes recommandations sur les piste »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 et V7 : la date d'un encaissement ancien, demandée ou supposée ».
+- Mesure (2026-12-25, 98eecbf26, implementeur) : avant correctif, la date vide partait sans être dite (`paid_at` omis, relu dans les deux écrans) → `LeasePaymentDialog.test.tsx`, `CarteDuFil.tck-2962.test.tsx` et `date-d-encaissement.test.ts` : échéance du mois, date du jour visible ; plus d'un mois, date réclamée et rien d'envoyé, par les deux écrans. Ablation de la règle d'ancienneté : 3 rouges. API inchangée. Aucun écran ouvert au navigateur.
 
 ### Les loyers passés d'un bail repris sont tous écrits au loyer d'aujourd'hui
 - Réf : P324.06
