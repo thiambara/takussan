@@ -8099,7 +8099,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Enregistrer un bien ouvert avant le renommage de son quartier l'en détache et peut le retirer du site
 - Réf : P312.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3658
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Geo/GeoAddressCanonicalizer.php:40-58,74-88`, `takussan-api/app/Http/Controllers/Api/PropertyController.php:364-377`, `takussan-api/app/Services/Property/PropertyRewriteModeration.php:77-98`
 - Constat :
@@ -8110,6 +8110,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP de test. Le nom d'avant est écrit directement en base pour la ville.
 - Piste : quand la requête envoie l'identifiant, il fait foi, même inchangé ; à défaut, la règle 2 lit aussi `former_names`, et la règle 1 ceux de la ville. Corriger P312.01 rattache le quartier de nouveau, mais pas la ville. Test : renommer entre la lecture et l'envoi → même quartier, aucune proposition, annonce toujours en ligne.
 - Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoAddressCanonicalizer` (règles 1, 2 et 4), `PropertyController::update`, `PropertyRewriteModeration` et l'ADR-0043 (amendement du 2026-11-16) ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs), adresse relue avant le renommage puis renvoyée telle quelle → sans renommage : 200, même quartier, `available` ; après renommage : 200, adresse passée à une proposition neuve à l'ancien nom ; en agence qui modère, `available` devient `pending_review` ; à la création, le même corps garde le bon quartier ; ville renommée en base : 200, ville et quartier du référentiel perdus. Le constat tient en entier. Classement : A1, le contrat écrit en tête du canoniseur réserve les règles 1 et 2 au texte modifié « sans identifiant fourni », et le code juge à sa place « identifiant non modifié » ; l'ADR-0043 ne vise qu'une adresse réellement changée. Correctif attendu : un identifiant présent dans la requête fait foi, même égal à celui de la base ; un texte retapé sans identifiant suit les règles d'aujourd'hui, anciens noms compris (P312.01 et P312.08) ; le bien reste en ligne quand l'adresse ne change pas.
+- Mesure (2026-12-25, 5a9763034, implementeur) : reproduit avant correctif, avec un second lieu portant l'ancien nom pour que P312.01 ne masque pas le défaut : adresse passée à l'autre quartier, ville perdue pour l'autre ville → un identifiant posé par l'écriture fait foi, même égal à celui de la base ; `AdresseRelueAvantUnRenommageTest` : même quartier, même ville, aucune proposition, annonce toujours `available` en agence qui modère ; texte retapé sans identifiant → quartier changé et `pending_review` ; quatre ablations rouges.
 
 ### Une annonce du Radar qui porte l'ancien nom d'un quartier reste sans quartier et sans suggestion
 - Réf : P312.05
