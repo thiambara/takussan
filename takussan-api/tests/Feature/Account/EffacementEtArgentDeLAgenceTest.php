@@ -132,7 +132,7 @@ class EffacementEtArgentDeLAgenceTest extends ApiTestCase
         $user->forceFill(['password' => 'correct-horse'])->save();
 
         return $this->actingAsApi($user->fresh())
-            ->postJson('/api/auth/me/deletion-request', ['password' => 'correct-horse', 'reason_code' => 'privacy']);
+            ->postJson('/api/auth/me/deletion-request', ['password' => 'correct-horse', 'reason_code' => 'privacy'], ['Accept-Language' => 'fr']);
     }
 
     /** P318.02 — le bailleur dont le loyer attend est nommé ; reversé, la demande passe. */
@@ -145,7 +145,7 @@ class EffacementEtArgentDeLAgenceTest extends ApiTestCase
         $this->{$piece}($agence, $bailleur);
 
         $attendue = ['type' => 'third_party_payout_due', 'id' => $bailleur->id, 'reference' => null,
-            'label' => __('account.deletion.obligations.third_party_payout_due', ['agency' => $agence->name, 'name' => 'Awa Ndoye'])];
+            'label' => __('account.deletion.obligations.third_party_payout_due', ['agency' => $agence->name, 'name' => 'Awa Ndoye'], 'fr')];
         $this->assertStringContainsString('Awa Ndoye', $attendue['label']);
         $this->demander($admin)->assertStatus(422)->assertJsonPath('obligations', [$attendue]);
 
