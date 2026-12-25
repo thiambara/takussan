@@ -63,4 +63,5 @@ Réf : **P316.01** du fichier de pistes. Le cookie `active_profile_id` est commu
 - L'espace se lit au geste, et UNE fois par geste : la première action re-rend la mise en page, qui peut changer l'espace avant la suivante. `PropertyWizard` et `PropertyForm` le gardent donc dans une référence.
 - Deux parcours ouvrent un espace puis y écrivent aussitôt, avant que l'onglet ne l'apprenne : la publication sans compte et l'assistant du prestataire. L'action qui ouvre l'espace le rend, et l'écran le passe à la suivante.
 - Ablations, chacune rouge : repli sur le cookie rétabli (45 cas), espace reçu ignoré (40), impersonation non regardée (1), forme non vérifiée (3), une écriture qui oublie l'espace (7), publication et équipements sous l'espace courant (1 et 1), client sans espace (1).
+- `payload.typage.test.ts` : ses deux `@ts-expect-error` se satisfaisaient de l'argument manquant et ne gardaient plus rien ; l'espace y est passé, et l'erreur redevient celle du corps à plat.
 - Parcours à deux onglets non joué au navigateur.
