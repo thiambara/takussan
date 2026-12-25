@@ -6,6 +6,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
+import { navigationDeTest } from '@/test/navigation-url';
 import fr from '@/messages/fr.json';
 import { FacturesDuClient } from '../locataire/FacturesDuClient';
 
@@ -18,6 +19,7 @@ vi.mock('@/lib/queries/payments', () => ({
   useInvoiceMarkPaid: () => mutation,
   useInvoiceCancel: () => mutation,
 }));
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/hooks/usePaymentProviders', () => ({
   usePaymentProviders: (type: string, id: number | null) => {
     lecture.fournisseurs(type, id);
@@ -39,7 +41,20 @@ const rendre = () => render(withIntl(<FacturesDuClient />));
 const ouvrir = () => fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la facture FAC-2026-0012' }));
 
 describe('FacturesDuClient', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    navigationDeTest.reinitialiser();
+  });
+
+  it('TCK-3740 — ouvre la facture que désigne l’adresse d’un avis, et la fermer retire le paramètre', () => {
+    navigationDeTest.reinitialiser('invoice=12');
+    servir([FACTURE]);
+    rendre();
+    expect(lecture.fiche).toHaveBeenLastCalledWith(12);
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(navigationDeTest.requete()).toBe('');
+    expect(lecture.fiche).toHaveBeenLastCalledWith(null);
+  });
 
   it('liste les factures émises, sans brouillon ni avoir demandés à l’API', () => {
     servir([FACTURE]);

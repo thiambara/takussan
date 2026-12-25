@@ -99,6 +99,20 @@ describe('BookingDetail — reçu d’acompte (TCK-593 AC1)', () => {
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer jeton-client');
   });
 
+  it.each([
+    ['refunded', 1],
+    ['pending', 0],
+  ])('%s : %i bouton de reçu (TCK-3744)', (status, attendus) => {
+    const paiement = { ...BOOKING.booking_payments[0], status };
+    vi.mocked(useBooking).mockReturnValue({
+      data: { data: { ...BOOKING, booking_payments: [paiement] } },
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useBooking>);
+    rendre();
+    expect(screen.queryAllByRole('button', { name: fr.bookings.detail.receipt })).toHaveLength(attendus);
+  });
+
   it('un 422 se lit dans la langue de l’utilisateur', async () => {
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ message: 'Receipt not available.' }), { status: 422 }),

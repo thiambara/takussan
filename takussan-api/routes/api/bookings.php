@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\BookingCounterOfferController;
 use App\Http\Controllers\Api\BookingDossierController;
 use App\Http\Controllers\Api\BookingGuarantorController;
 use App\Http\Controllers\Api\BookingPaymentController;
+use App\Http\Controllers\Api\BookingPaymentDuplicateRefundController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -55,6 +56,9 @@ Route::middleware('auth:sanctum')->group(function () {
         ->name('bookings.payments.store');
     Route::post('booking-payments/{payment}/refund', [BookingPaymentController::class, 'refund'])
         ->name('booking-payments.refund');
+    // TCK-3742 (P320.02) — l'agence constate qu'elle a rendu un encaissement en double (sous 2FA, `ProtectedActions`).
+    Route::post('booking-payments/{payment}/duplicate-refunded', [BookingPaymentDuplicateRefundController::class, 'store'])
+        ->name('booking-payments.duplicate-refunded');
 
     // TCK-172 — quittance PDF d'un BookingPayment acquitté.
     Route::get('booking-payments/{payment}/receipt', [BookingPaymentController::class, 'receipt'])

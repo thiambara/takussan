@@ -470,6 +470,55 @@ return [
                 'body' => 'The late fee of :amount for :reference, already settled at the agency, was also collected online. Refund the payer or allocate the amount.',
                 'sms' => 'Takussan: late fee of :amount collected twice for :reference. Refund or allocate it.',
             ],
+            'duplicate_booking_closed' => [
+                'title' => 'To refund: booking :reference',
+                'body' => 'An online payment of :amount arrived for booking :reference (:property), which was already closed. Refund the customer, then mark “Duplicate refunded” on the booking.',
+                'sms' => 'Takussan: :amount received for booking :reference, already closed. To refund.',
+            ],
+            'duplicate_invoice_cancelled' => [
+                'title' => 'To refund: invoice :reference',
+                'body' => 'An online payment of :amount arrived for invoice :reference, which was already cancelled. Refund the customer, then mark “Duplicate refunded” on the invoice.',
+                'sms' => 'Takussan: :amount received for invoice :reference, already cancelled. To refund.',
+            ],
+        ],
+        'booking_payment' => [
+            'received' => [
+                'title' => 'Payment received: :property',
+                'body' => 'Your payment of :amount for booking :reference (:property) has been received. Your receipt is available on the booking.',
+                'sms' => 'Takussan: payment of :amount received for booking :reference.',
+            ],
+            'received_staff' => [
+                'title' => 'Booking paid online: :property',
+                'body' => ':customer paid :amount online for booking :reference (:property).',
+                'sms' => 'Takussan: :amount paid online for booking :reference.',
+            ],
+            'refunded' => [
+                'title' => 'Refund: :property',
+                'body' => 'A refund of :amount was made on your payment for booking :reference (:property). Your receipt shows the refunded amount.',
+                'sms' => 'Takussan: refund of :amount on booking :reference.',
+            ],
+            'refunded_landlord' => [
+                'title' => 'Booking refunded: :property',
+                'body' => ':amount of :customer\'s payment for booking :reference (:property) have been refunded.',
+                'sms' => 'Takussan: :amount refunded on booking :reference.',
+            ],
+        ],
+        'invoice' => [
+            'paid_online' => [
+                'title' => 'Invoice :reference paid',
+                'body' => 'Your payment of :amount for invoice :reference has been received.',
+                'sms' => 'Takussan: payment of :amount received for invoice :reference.',
+            ],
+            'paid_online_staff' => [
+                'title' => 'Invoice :reference paid online',
+                'body' => ':customer paid :amount online for invoice :reference.',
+                'sms' => 'Takussan: invoice :reference paid online (:amount).',
+            ],
+            'refunded' => [
+                'title' => 'Invoice :reference refunded',
+                'body' => 'The online payment of invoice :reference (:customer) was refunded: :amount. The invoice stays paid; its page shows the refunded amount.',
+                'sms' => 'Takussan: :amount refunded on invoice :reference.',
+            ],
         ],
         // TCK-2320 (P39.07) — aux admins de l'agence : une ligne d'un reversement de la plateforme déjà
         // versé a été remboursée depuis. Aucun montant n'est écrit.

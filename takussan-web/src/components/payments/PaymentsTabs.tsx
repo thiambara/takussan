@@ -17,6 +17,7 @@ import { isOwner } from '@/lib/roles';
 
 import { CreatePayoutDialog } from './CreatePayoutDialog';
 import { InvoiceDetailDialog } from './InvoiceDetailDialog';
+import { useFactureOuverte } from './useFactureOuverte';
 import { InvoicesTable } from './InvoicesTable';
 import { OwnerStatementPanel } from './OwnerStatementPanel';
 import { PayoutDetailDialog } from './PayoutDetailDialog';
@@ -72,7 +73,7 @@ export function PaymentsTabs() {
   const [invoiceOpen, setInvoiceOpen] = useState(false);
   const invoiceMonte = useDejaOuvert(invoiceOpen);
   const [payoutOpen, setPayoutOpen] = useState(false);
-  const [invoiceId, setInvoiceId] = useState<number | null>(null);
+  const { factureOuverte: invoiceId, ouvrir: setInvoiceId, fermer: fermerLaFacture } = useFactureOuverte();
   const [payoutId, setPayoutId] = useState<number | null>(null);
 
   const setTab = useCallback(
@@ -163,7 +164,7 @@ export function PaymentsTabs() {
           onCreated={(id) => setPayoutId(id)}
         />
       ) : null}
-      <InvoiceDetailDialog invoiceId={invoiceId} onClose={() => setInvoiceId(null)} />
+      <InvoiceDetailDialog invoiceId={invoiceId} onClose={fermerLaFacture} />
       <PayoutDetailDialog payoutId={payoutId} onClose={() => setPayoutId(null)} />
     </div>
   );

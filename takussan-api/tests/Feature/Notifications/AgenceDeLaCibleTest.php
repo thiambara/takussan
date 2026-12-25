@@ -13,6 +13,7 @@ use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\NotificationChannel;
 use App\Models\Enums\NotificationType;
 use App\Models\Inventory;
+use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\AgentProfile;
@@ -72,6 +73,8 @@ class AgenceDeLaCibleTest extends TestCase
         $objets = [
             'lease' => Lease::factory()->create(['property_id' => $bien->id, 'agency_id' => $agence->id])->id,
             'booking' => Booking::factory()->create(['property_id' => $bien->id, 'agency_id' => $agence->id])->id,
+            // TCK-3740
+            'invoice' => Invoice::factory()->create(['agency_id' => $agence->id])->id,
             'property' => $bien->id,
             'lead' => PropertyContactLead::factory()->create(['property_id' => $bien->id])->id,
             'visit' => PropertyVisit::factory()->create(['property_id' => $bien->id])->id,
