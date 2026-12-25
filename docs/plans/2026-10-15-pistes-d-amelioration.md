@@ -388,7 +388,7 @@ voie d'écriture (angle 13, puis 47).
 | 309 | Champs d'un corps d'écriture qui nomment un objet de la même agence que l'auteur ne lit pas (`customer_id`, `lease_id`, `property_id`, `agent_id`, `assigned_to` et leurs pareils dans `takussan-api/app/Http/Requests`, jugés par `exists` ou par la seule agence), hors du client d'une visite et d'une facture de P290.01 et P290.02 et de l'agence des cibles de l'angle 226 : réponse, PDF, courriel ou compteur qui rend l'objet refusé, avis envoyé à son titulaire — né de P290.01 et P290.02 | fait |
 | 310 | Un même geste servi par deux routes ou plus de `takussan-api/routes/api` (rôle d'un membre par `users/{user}/role`, `agencies/{agency}/members/{user}` et `profiles/{profile}/agency-role`, retrait d'un membre, affectations, statuts, routes sans appelant sous `takussan-web/src`), hors des invitations de l'angle 208 et de la suspension par `/api/profiles` de P290.03 : règle, refus, avis ou trace qui diffèrent d'une porte à l'autre, porte ancienne que plus aucun écran n'emprunte — né de P290.03 | fait |
 | 311 | Rôle personnalisé de base `owner` ou `service_provider` qui porte des capacités du personnel (`AgencyRoleBaseType`, `AgencyRoleService::assign`, policies qui jugent `canActAt` sans exiger d'être du personnel : `AgencyRolePolicy`, `RoleDelegationPolicy`, `InvitationPolicy`, `AgencyPolicy::removeMember` et `updateKyc`, `CreditLotPolicy`), hors des rôles d'agent et d'admin de l'angle 291 : bailleur ou prestataire qui gère l'équipe, lit le dossier ou dépense les crédits de l'agence, case cochée sans aucun effet pour ce profil — né de P291.08 | fait |
-| 312 | Nom de lieu saisi ou collecté en texte puis rattaché au référentiel après un renommage ou une fusion (`GeoNeighborhoodResolver::trouver`, `RadarNeighborhoodMatcher`, `GeoAddressCanonicalizer`, imports CSV de biens, `takussan-web/src/components/property-form/ChampsLieu.tsx`), hors des critères de recherche des angles 67 et 99 et des cibles et variantes de P292.01 : ancien nom qui recrée une proposition en double, annonce du Radar laissée sans quartier — né de P292.01 | à faire |
+| 312 | Nom de lieu saisi ou collecté en texte puis rattaché au référentiel après un renommage ou une fusion (`GeoNeighborhoodResolver::trouver`, `RadarNeighborhoodMatcher`, `GeoAddressCanonicalizer`, imports CSV de biens, `takussan-web/src/components/property-form/ChampsLieu.tsx`), hors des critères de recherche des angles 67 et 99 et des cibles et variantes de P292.01 : ancien nom qui recrée une proposition en double, annonce du Radar laissée sans quartier — né de P292.01 | fait |
 | 313 | Gardes du dernier administrateur d'une agence (`AgencyMemberRemovalService`, `AgencyMemberRoleController`, `TeamMemberSuspensionService`, `AgencyRoleService`) qui comptent des profils sans lire leur statut ni `users.status`, hors du titre d'administrateur principal de l'angle 225 et des approbateurs de P293.01 : dernier administrateur en état d'agir retiré ou rétrogradé parce qu'il en reste un suspendu ou bloqué, agence que plus personne n'administre — né de P293.01 | à faire |
 | 314 | Décisions du personnel que rien ne permet de reprendre (vérification, validation, approbation, rejet : factures de prestataire, pièces et dossiers KYC, devis, avis, demandes de contact, sous `takussan-api/routes/api` et `takussan-api/app/Services`), hors des destinations de paiement de P293.07 : geste fait par erreur sans retour, contournement par une suppression ou une seconde ligne, auteur de la décision jamais affiché — né de P293.07 | à faire |
 | 315 | Date d'un paiement en ligne prise à l'heure où Takussan traite l'appel et non à celle du paiement (`paid_at ??= now()` de `PaymentGatewayService`, rejeu d'un webhook, nouvel essai tardif du fournisseur, « Vérifier » manuel), face à ce qui lit `paid_at` : quittance, historique du locataire, clôture et relevés du mois, ponctualité, hors de la pénalité de P294.01 : loyer payé à temps dit en retard, encaissement rangé au mois suivant — né de P294.01 | à faire |
@@ -419,6 +419,8 @@ voie d'écriture (angle 13, puis 47).
 | 340 | Étapes d'un parcours en plusieurs temps dont la preuve ou la réponse de l'étape d'avant n'est plus valable (code expiré, défi périmé, lien fermé, brouillon effacé, sous `takussan-web/src/components/auth`, `takussan-web/src/components/onboarding`, `takussan-web/src/components/bookings` et `takussan-web/src/app/invitations`), hors du second facteur de l'entrée par téléphone de P308.01 : écran sans retour ni renvoi, seule issue le rechargement, saisie perdue — né de P308.01 | à faire |
 | 341 | Tests de `takussan-api/tests/Feature` qui posent par fabrique un état qu'aucune route ne donne à l'acteur (client ajouté par le bailleur, auteur ou agence qu'aucun écrivain ne pose), hors du locataire du bailleur de P309.01 : parcours vert en test et refusé à toute personne réelle, geste offert dont l'étape d'avant est fermée à ce rôle — né de P309.01 et P309.02 | à faire |
 | 342 | Personne qui tient deux profils dans la même agence (agent ou administrateur, et bailleur) face à ce qui n'en suppose qu'un (`memberProfileTypesAt`, `X-Profile-Id` et le sélecteur d'espace, `AgentPortfolio::held_properties`, suspension qui bloque les deux d'un coup, `takussan-web/src/components/admin/equipe`, `takussan-web/src/lib/profil`), hors du changement de rôle de P310.01 et P310.02 : biens à soi mêlés à ceux de l'agence, droit ou refus du mauvais profil, contrôle à deux personnes tenu par une seule — né de P310.01 | à faire |
+| 343 | Formulaires d'édition qui renvoient tout l'objet, face aux règles qui jugent chaque valeur selon l'auteur ou l'état du jour, même quand elle n'a pas changé (`Rule::exists(…)->where`, `Rule::in`, listes bornées aux objets actifs, sous `takussan-api/app/Http/Requests`, et les corps composés par `takussan-web/src/components`), hors du quartier de P312.02 et P312.03 et des champs omis de l'angle 185 : objet qu'un collègue ne peut plus enregistrer, refus sur un champ que personne n'a touché — né de P312.02 | à faire |
+| 344 | Brouillons gardés longtemps qui portent des identifiants devenus invalides (`wizard_drafts`, 90 jours ; brouillon du navigateur de `takussan-web/src/lib/publication/brouillon-local.ts`, 30 jours : équipements, bailleur, client, type), hors du quartier de P312.03 et des étapes expirées de l'angle 340 : reprise qui affiche un choix disparu, refus au dernier geste sans champ désigné — né de P312.03 | à faire |
 
 
 ---
@@ -8023,3 +8025,120 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : trancher avec P311.03. Si le rôle de prestataire reste sans attribution, le résolveur et le catalogue peuvent dire d'une seule voix qu'il ne porte aucune capacité d'équipe ; et le portefeuille se juge par la même règle des deux côtés.
 - Mesure (2026-12-25, 0685b9ff8, mesureur) : relu `CreditLotPolicy`, `PropertyBoostPolicy`, `acces-app.ts`, `useMenuDeLEspace.ts`, `MeCapabilityController::resolveAgency`, `CapabilityEffects`, l'ADR-0016, l'ADR-0061 § 1 et TCK-3441 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 5 sur 8 cœurs) → bailleur avec `boost.spend` : solde, lots, mises en avant, rapport, places et suggestions 200, 403 au rôle système ; avec `properties.update_own` en plus, la policy lui accorde de mettre en avant son propre bien public (l'achat s'arrête à la validation, 422 sans produit), pas celui d'un autre (403). Prestataire : `team.invite` invite un agent (201), `team.assign_role` ou `roles.edit_custom` lit les rôles (200), `boost.spend` n'ouvre rien (422 `credits.no_space`) ; `GET /api/me/capabilities` lui rend une liste vide sans agence, et ses capacités avec `?agency_id=` ; au rôle système, 403. Écrans non joués. Le constat tient en entier. Précision : le menu réservé au personnel n'est pas un oubli, TCK-3441 l'a écrit ainsi en laissant l'API inchangée. Classement : V2, fermer l'un ou l'autre côté retire un accès que la capacité donne aujourd'hui, et l'ADR-0016 veut qu'un rôle de prestataire produise un effet. Recommandation : trancher après P311.03 ; si aucun écran n'attribue ces rôles, réserver au personnel la lecture du portefeuille et garder au bailleur la mise en avant de son propre bien, puis rendre `team.invite`, `team.assign_role` et `roles.edit_custom` sans effet pour un prestataire, dans les policies comme dans le catalogue.
+
+## Angle 312 — Nom de lieu saisi ou collecté, rattaché après un renommage ou une fusion
+
+*Exploré le 2026-12-25 sur `pre-dev` c66a5c179, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `GeoNeighborhoodResolver`, `GeoAddressCanonicalizer`, `GeoAddressAttacher`, `GeoAddressRules`, `GeoNeighborhoodModeration`, `GeoReferentialLoader`, `QuartiersProches`, `QuartierDuFiltre`, `VilleDuFiltre`, `RadarNeighborhoodMatcher`, `RadarObservatory`, `RadarPublisher` (lieu), `PropertyRewriteModeration`, `AgentDirectoryFacts`, `ChampsLieu.tsx`, `payload.ts`, `PropertyForm.tsx`, `useApiForm.ts`, l'ADR-0062, TCK-1080 et TCK-3440. Comportements établis par un test PHP temporaire, retiré : base de test, renommage et fusion par le service de la console, charge 8 à 11 sur 8 cœurs, 13 cas. Les écrans sont lus, pas joués. Le nombre de cas réels n'est pas connu. Aucun import CSV de biens n'existe dans l'API (`find app -iname '*import*'` ne rend que les relevés bancaires et les photos de quartier).*
+
+### Taper l'ancien nom d'un quartier renommé crée une proposition en double au lieu de désigner ce quartier
+- Réf : P312.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Geo/GeoNeighborhoodResolver.php:49-108`, `takussan-api/app/Services/Geo/QuartiersProches.php:24-50`, `takussan-api/app/Http/Controllers/Public/GeoReferentialController.php`, `takussan-web/src/components/property-form/ChampsLieu.tsx:15-21`
+- Constat :
+  - `trouver()` compare la saisie au seul nom courant, jamais à `former_names` (lu). Un nom fusionné, lui, mène bien à sa cible (mesuré).
+  - « Point E » renommé « Cité des Arts », puis bien créé avec le quartier « Point E » : 201, quartier neuf « Point E » `pending`, et l'adresse y pointe (mesuré).
+  - Le filtre « Cité des Arts » désigne alors le seul quartier d'origine : ce bien n'en fait pas partie. Le même bien saisi « Cité des Arts » y est rattaché (mesuré).
+  - La file de la console ne signale aucun quartier proche pour ce double (`QuartiersProches` rend une liste vide, mesuré). Le super-admin peut l'approuver sans voir qu'il défait son renommage.
+  - Le champ du formulaire ne reconnaît pas l'ancien nom non plus : l'API publique ne rend pas `former_names` et `?q=` ne lit que `name` (lu).
+  - Même cause au chargement du référentiel : une adresse libre « Ngor Plage » n'est pas rattachée au quartier « Ngor » dont c'est un ancien nom (mesuré).
+  - Même cause pour un quartier en attente renommé puis refusé : son premier nom, retapé, recrée une proposition (mesuré). Or l'ADR-0062 § 4 et le résolveur veulent qu'un nom refusé ne revienne pas.
+  - TCK-1080, décision du porteur : l'ancien nom désigne toujours le quartier. Recherche, alertes, cibles du Radar et variantes le suivent déjà (P67.02, P99.02, P292.01).
+  - Établi comment : lecture ; requêtes HTTP et appels de service de test.
+- Piste : lire `former_names` dans `trouver()`, après le nom courant, pour qu'un quartier qui porte vraiment ce nom l'emporte ; dire que faire d'un ancien nom commun à deux quartiers. Même clé dans `QuartiersProches`. Test : renommer puis créer un bien à l'ancien nom → aucun quartier neuf ; même cas pour le rattacheur et pour un quartier refusé.
+
+### Un collègue ne peut plus enregistrer un bien dont le quartier est une proposition en attente d'un autre
+- Réf : P312.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Geo/GeoAddressRules.php:18-43`, `takussan-api/app/Http/Requests/UpdatePropertyRequest.php:100`, `takussan-web/src/components/property-form/payload.ts:118-133`, `takussan-web/src/components/property-form/PropertyForm.tsx:107,232-250`
+- Constat :
+  - La règle n'admet un quartier en attente que de son auteur, sans regarder si l'identifiant est déjà celui de l'adresse (lu).
+  - Le formulaire d'édition renvoie toujours l'adresse entière, `geo_neighborhood_id` compris, même si seul le prix change (lu).
+  - Agent qui crée un bien à « Cité Neuve » (proposition), puis administrateur de la même agence qui change le prix avec l'adresse relue (mesuré) : l'API lui rend l'identifiant 6 en lecture, puis refuse la modification en 422. Le prix reste l'ancien. L'agent, lui, obtient 200.
+  - Le même corps sans `geo_neighborhood_id` passe en 200 et garde le rattachement (mesuré).
+  - La clé `address.geo_neighborhood_id` n'est pas un champ du formulaire : le refus s'affiche en bandeau, « La valeur sélectionnée pour address.geo neighborhood id est invalide. » (texte mesuré côté API, affichage lu).
+  - Le blocage dure tant que la console n'a pas tranché la proposition.
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : admettre l'identifiant que l'adresse porte déjà ; la règle garde le refus d'une proposition d'un autre sur une adresse qui ne l'a pas. Test : l'administrateur change le prix d'un tel bien → 200, quartier inchangé ; il désigne la même proposition sur un autre bien → 422.
+
+### Un quartier fusionné pendant qu'un brouillon ou une édition est ouverte fait refuser tout l'enregistrement
+- Réf : P312.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Geo/GeoAddressRules.php:28-30`, `takussan-api/app/Services/Geo/GeoAddressCanonicalizer.php:61-72`, `takussan-web/src/components/property-form/ChampsLieu.tsx:107-111`, `takussan-web/src/lib/publication/brouillon-local.ts:22-60`, `takussan-api/app/Console/Commands/PurgeOldWizardDrafts.php:19`
+- Constat :
+  - La règle exige `merged_into_id` nul, alors que le canoniseur, juste après, saurait suivre la fusion vers la cible (lu).
+  - « Point E » fusionné dans « Fann », puis envoi avec l'ancien identifiant (mesuré) : création 422, modification 422, sur `address.geo_neighborhood_id`. Le même texte sans identifiant passe et donne « Fann ».
+  - Un brouillon garde cet identifiant : 30 jours dans le navigateur, 90 jours sur le serveur (lu).
+  - `ChampsLieu` ne rapproche le texte que si l'identifiant est vide. Un identifiant absent de la liste chargée reste donc en place, et rien ne désigne le champ (lu, non joué). La personne doit deviner qu'il faut retaper le quartier.
+  - Même refus pour une proposition refusée entre-temps : la règle exige `approved` ou `pending` (lu, non mesuré).
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : admettre un quartier fusionné et laisser le canoniseur le remplacer par sa cible, si celle-ci est approuvée ou à l'auteur ; côté front, oublier un identifiant absent de la liste une fois chargée et rapprocher de nouveau le texte. Test : fusion entre l'ouverture et l'envoi → 201 et 200, adresse sur la cible.
+
+### Enregistrer un bien ouvert avant le renommage de son quartier l'en détache et peut le retirer du site
+- Réf : P312.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Geo/GeoAddressCanonicalizer.php:40-58,74-88`, `takussan-api/app/Http/Controllers/Api/PropertyController.php:364-377`, `takussan-api/app/Services/Property/PropertyRewriteModeration.php:77-98`
+- Constat :
+  - À l'envoi, l'identifiant est le même qu'en base, donc jugé « non modifié » ; seul le texte diffère. La règle 2 y voit une saisie, compare au nom courant seul et lâche l'identifiant ; la règle 4 crée une proposition (lu).
+  - Bien à « Point E », quartier renommé « Cité des Arts », puis prix changé depuis l'écran ouvert avant (mesuré) : 200, l'adresse passe de « Cité des Arts » à une proposition neuve « Point E ». À la création, le même corps garde le bon quartier (mesuré).
+  - Agence qui modère, bien en ligne, agent qui renvoie la même adresse (mesuré) : `available` sans renommage, `pending_review` après. L'annonce quitte le site alors que l'agent n'a rien changé au lieu.
+  - Même mécanisme pour une ville renommée par le jeu : 200, et l'adresse perd sa ville et son quartier du référentiel (mesuré).
+  - Établi comment : lecture ; requêtes HTTP de test. Le nom d'avant est écrit directement en base pour la ville.
+- Piste : quand la requête envoie l'identifiant, il fait foi, même inchangé ; à défaut, la règle 2 lit aussi `former_names`, et la règle 1 ceux de la ville. Corriger P312.01 rattache le quartier de nouveau, mais pas la ville. Test : renommer entre la lecture et l'envoi → même quartier, aucune proposition, annonce toujours en ligne.
+
+### Une annonce du Radar qui porte l'ancien nom d'un quartier reste sans quartier et sans suggestion
+- Réf : P312.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Radar/RadarNeighborhoodMatcher.php:44-118`, `takussan-api/app/Services/Radar/ExtractionNormalizer.php:130-132`, `takussan-api/app/Services/Radar/RadarReviewFields.php:33`
+- Constat :
+  - Le rapprochement exact et les suggestions ne lisent que `name` (lu).
+  - « Point E » à Dakar : rattaché avant le renommage en « Cité des Arts » ; après, `neighborhood_id` nul et aucune suggestion, avec ou sans la ville (mesuré).
+  - Les annonces des sites gardent l'ancien nom longtemps après un renommage de la console (à vérifier). Chacune arrive « à rattacher », et le quartier est exigé pour la relecture (lu).
+  - Depuis TCK-3440, la cible du Radar reconnaît ce même ancien nom : l'annonce est retenue par la cible, puis laissée sans quartier (lu).
+  - Une ville inconnue ne borne rien : avec l'ancien nom d'une ville, un quartier unique dans le pays reste trouvé (mesuré) ; un homonyme dans deux villes ne donne que des suggestions (lu).
+  - Établi comment : lecture ; appels de service de test.
+- Piste : rapprocher aussi par ancien nom de quartier et de ville, comme `RadarPlaceNames` ; un ancien nom qui désigne plusieurs quartiers donne des suggestions, jamais un choix. Test : quartier renommé, l'annonce à l'ancien nom est rattachée.
+
+### L'observatoire du Radar compte un quartier fusionné à part et montre un manque d'offre qui n'existe pas
+- Réf : P312.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Radar/Observatory/RadarObservatory.php:75-96,139-235`, `takussan-api/app/Services/Radar/Observatory/RadarAdvertiserRanking.php:60-104`, `takussan-api/app/Services/Radar/RadarMatcher.php:344-348`
+- Constat :
+  - Les instantanés gardent l'identifiant lu le jour de la collecte. L'observatoire groupe sur lui sans suivre `merged_into_id` ; la fusion, elle, déplace les adresses des biens (lu).
+  - Deux annonces à « Point E », une à « Fann », un bien public à « Point E » (mesuré) :
+    - avant la fusion dans « Fann » : manque de 1 à « Point E » (2 contre 1) ;
+    - après : « Point E » figure toujours, avec un manque de 2 (2 contre 0), et « Fann » tombe à 0 (1 contre 1). Le vrai manque de « Fann » est de 2 (3 contre 1).
+  - Le prix au m² garde deux lignes, et le filtre sur « Fann » ne compte qu'une annonce sur trois (mesuré).
+  - Le classement des annonceurs compte aussi deux quartiers au lieu d'un (lu, non mesuré).
+  - `RadarMatcher` suit déjà la fusion dans le même module, par `neighborhoodFamily()` (lu).
+  - Établi comment : lecture ; requêtes HTTP de test sur `GET /api/admin/radar/observatory`.
+- Piste : ramener l'identifiant à sa cible dans la requête `market()` et dans le classement (`coalesce(merged_into_id, id)`, une étape suffit), filtre compris. Test : fusionner après la collecte → une seule ligne, au bon compte.
+
+### La fiche publique d'un agent affiche encore un quartier fusionné ou refusé
+- Réf : P312.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Public/AgentDirectoryFacts.php:25-62`, `takussan-api/app/Http/Resources/Api/Me/ProfileResource.php:121-134`, `takussan-api/app/Http/Requests/Api/Me/UpdateDirectoryAgentProfileRequest.php:40`
+- Constat :
+  - Les quartiers couverts sont des identifiants rangés dans `agent_profiles.neighborhood_ids`. Leur nom se lit sans regarder la fusion ni le statut (lu).
+  - Agent qui couvre « Point E » et « Fann », fusionnés ensuite : le service qui sert la fiche rend toujours les deux (mesuré). Un quartier refusé sort aussi (mesuré).
+  - La règle d'écriture n'exige que l'existence : la proposition en attente d'un autre serait acceptée puis servie (lu, non mesuré), alors que l'ADR-0062 § 5 la réserve à son auteur.
+  - Un quartier fusionné occupe une des cinq places (lu).
+  - Établi comment : lecture ; appels de service de test.
+- Piste : rendre la forme canonique des quartiers, dédoublonnée, approuvés seulement ; à l'écriture, la règle de `GeoAddressRules`. Test : fusion puis refus, la fiche montre la cible une fois et tait le refusé.
+
+### Petites améliorations sur le renommage d'un quartier
+- Réf : P312.08
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Geo/GeoNeighborhoodModeration.php:62-88`, `takussan-api/app/Services/Geo/GeoAddressCanonicalizer.php:96-126`
+- Constat :
+  - La console accepte de renommer « Fann » en « Grand-Yoff » alors que « Grand Yoff » existe dans la ville (mesuré). La garde `geo.name_taken` ne replie que la casse, le résolveur replie aussi tirets et apostrophes (TCK-788). Deux quartiers approuvés répondent alors à la même saisie.
+  - `villeParNom()` ne lit pas les anciens noms de la ville : bien créé avec « Dakar » en texte seul, ville renommée « Dakar Ville » → adresse sans ville ni quartier du référentiel (mesuré, nom changé directement en base). Seul le jeu renomme une ville, le cas est donc rare.
+  - Établi comment : lecture ; requêtes HTTP et appels de service de test.
+- Piste : comparer par `GeoNeighborhoodResolver::cle()` dans la garde du renommage ; lire `geo_cities.former_names` dans `villeParNom()`, après le nom courant. Un test par point.
