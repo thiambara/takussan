@@ -6,7 +6,7 @@
  * reversement créé s'ouvre pour suivre son approbation. Le dépassement du devis se lit avant le
  * geste. Le serveur juge tout ; ces tests gardent l'accord entre l'écran et lui.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
@@ -155,6 +155,28 @@ describe('ServiceProviderBillsTable — factures d’intervention (TCK-594)', ()
     fireEvent.click(confirmer);
 
     await waitFor(() => expect(REJECT.mutateAsync).toHaveBeenCalledWith({ id: 501, rejection_reason: 'Travaux non conformes' }));
+  });
+
+  // TCK-3797 (P331.02) — le prestataire lit ce motif sur SA facture.
+  it.each([
+    ['par « Annuler »', true],
+    ['directement', false],
+  ])('le motif écrit pour une facture ne passe pas à une autre, %s ; il se retrouve sur la sienne', (_cas, parAnnuler) => {
+    avec(FACTURE, { ...FACTURE, id: 502, reference_number: 'SPB-2026-0002' });
+    render(withIntl(<ServiceProviderBillsTable mode="agency" />));
+    const rejeter = (reference: string) =>
+      fireEvent.click(within(screen.getByText(reference).closest('tr')!).getByRole('button', { name: 'Rejeter' }));
+
+    rejeter('SPB-2026-0001');
+    fireEvent.change(screen.getByLabelText('Motif du rejet'), { target: { value: 'Pièce non posée' } });
+    if (parAnnuler) fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    rejeter('SPB-2026-0002');
+    expect(screen.getByLabelText('Motif du rejet')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Confirmer le rejet' })).toBeDisabled();
+
+    rejeter('SPB-2026-0001');
+    expect(screen.getByLabelText('Motif du rejet')).toHaveValue('Pièce non posée');
   });
 
   it('paie une facture validée, et ouvre le reversement créé', async () => {
