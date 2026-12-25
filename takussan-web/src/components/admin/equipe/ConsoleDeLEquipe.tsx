@@ -47,7 +47,7 @@ import { TableDesMembres } from './TableDesMembres';
 import { BandeauDesAbsences } from './BandeauDesAbsences';
 import { CouvrirUneAbsence, type CibleDAbsence } from './CouvrirUneAbsence';
 import { LesInvitations } from './LesInvitations';
-import { clesDeLaPastille, lireLEtat, PAGE_DES_BAILLEURS, requeteDeLaListe, type Pastille } from './etat-de-l-equipe';
+import { clesDeLaPastille, lireLEtat, PAGE_DES_BAILLEURS, requeteDeLaListe, roleDuMembre, type Pastille } from './etat-de-l-equipe';
 
 /**
  * TCK-2667 — « Une personne, une fiche » (maquette `app-equipe`, approche a, retenue le 2026-11-10) :
@@ -108,8 +108,12 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
   const performanceOfferte = peutVoirLaPerformance && agenceDEquipe;
   const vue = etat.vue === 'performance' && !performanceOfferte ? 'membres' : etat.vue === 'invitations' && !agenceDEquipe ? 'membres' : etat.vue;
   const inviter = (estAdmin || peutGererLesInvitations) && agenceDEquipe;
+  // TCK-3705 (P311.02) — suspendre, retirer ou rétrograder un administrateur est réservé à un administrateur ou à
+  // l'administrateur principal (403 `team.admin_*_reserved`) : ces gestes ne sont offerts à personne d'autre.
+  const peutEcarter = (m: AdminAgencyUserRow) =>
+    estAdmin || primaryAdminId === currentUserId || roleDuMembre(m, agencyId) !== 'agency_admin';
   // L'API refuse toujours de retirer l'administrateur principal (422 `agency_member.cannot_remove_primary_admin`).
-  const retraitOffertPour = (m: AdminAgencyUserRow) => (estAdmin || peutRetirer) && m.id !== primaryAdminId;
+  const retraitOffertPour = (m: AdminAgencyUserRow) => (estAdmin || peutRetirer) && m.id !== primaryAdminId && peutEcarter(m);
 
   // TCK-2668 — « Inviter » mène à l'écran des invitations, dont le formulaire prend le focus.
   const [appelALInvitation, setAppelALInvitation] = useState(0);
@@ -149,7 +153,7 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
   for (const a of liste.data?.meta.role_assignments ?? []) affectations.set(a.user_id, [...(affectations.get(a.user_id) ?? []), a]);
   const ouvert = etat.membre !== null ? (membres.find((m) => m.id === etat.membre) ?? null) : null;
 
-  const suspensionDe = (m: AdminAgencyUserRow) => (peutSuspendre ? suspensionOffer(m, agencyId, currentUserId, primaryAdminId) : null);
+  const suspensionDe = (m: AdminAgencyUserRow) => (peutSuspendre && peutEcarter(m) ? suspensionOffer(m, agencyId, currentUserId, primaryAdminId) : null);
 
   /* ── L'URL ───────────────────────────────────────────────────────────────────────────────── */
 
@@ -233,6 +237,7 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
       affectations={affectations.get(m.id) ?? []}
       peutAttribuerLeRole={peutAttribuerLeRole}
       affectationVerrouillee={m.id === currentUserId && primaryAdminId !== currentUserId}
+      profilVerrouille={!peutEcarter(m)}
       suspension={suspensionDe(m)}
       onSuspension={(member, action) => setSuspension({ member, action })}
       onRetirer={retraitOffertPour(m) ? setRetrait : undefined}

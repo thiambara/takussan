@@ -132,7 +132,7 @@ vi.mock('../CouvrirUneAbsence', () => ({
 vi.mock('@/components/crm/HandoverWizard', () => ({
   HandoverWizard: (p: { member: AdminAgencyUserRow | null }) => (p.member ? <p data-testid="passation">{p.member.id}</p> : null),
 }));
-vi.mock('@/components/admin/users/UserRolesEditor', () => ({ UserRolesEditor: () => null }));
+vi.mock('@/components/admin/users/UserRolesEditor', () => ({ UserRolesEditor: () => <p data-testid="type-de-profil" /> }));
 vi.mock('@/components/admin/roles/MemberAgencyRoleSelect', () => ({
   MemberAgencyRoleSelect: ({ assignment }: { assignment: AgencyRoleAssignment }) => <p data-testid="role-d-agence">{assignment.profile_type}</p>,
 }));
@@ -389,6 +389,34 @@ describe('retirer l’administrateur principal (TCK-3669, P313.09)', () => {
     params = new URLSearchParams('membre=3');
     monter();
     expect(await screen.findByTestId('remove-user-button')).toBeInTheDocument();
+  });
+});
+
+describe('écarter un administrateur (TCK-3705, P311.02)', () => {
+  // L'API le réserve à un administrateur actif, à l'administrateur principal et à la console.
+  const SECOND = 6;
+  beforeEach(() => {
+    lignes = [...lignes, ligne(SECOND, 'Second', { agency_admin_profiles: ADMIN() })];
+    capacites = ['team.suspend', 'team.remove', 'team.assign_role'];
+  });
+
+  it.each([
+    ['un agent qui tient les capacités', { estAdmin: false }, false],
+    ['un administrateur', { estAdmin: true }, true],
+    ['l’administrateur principal', { estAdmin: false, currentUserId: PRINCIPAL }, true],
+  ])('%s', async (_qui, props, offert) => {
+    const user = userEvent.setup();
+    const { unmount } = monter(props);
+    expect((await menuDe(user, SECOND)).length > 1).toBe(offert);
+    expect(await menuDe(user, 3)).toEqual(expect.arrayContaining([S.suspend, E.fiche.retirer]));
+    unmount();
+
+    params = new URLSearchParams(`membre=${SECOND}`);
+    monter(props);
+    await screen.findByTestId('fiche-du-membre');
+    for (const geste of ['remove-user-button', 'team-suspension-button', 'type-de-profil']) {
+      expect(screen.queryAllByTestId(geste)).toHaveLength(offert ? 1 : 0);
+    }
   });
 });
 
