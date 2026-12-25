@@ -3,7 +3,7 @@
  * Aligned with `docs/models-spec.md#14-lease-`, `#15-leasepayment-`, `#27-guarantor-`.
  */
 
-import type { BookingStatus } from '@/types/booking';
+import type { BookingStatus, CustomerReach } from '@/types/booking';
 import type { VisiteAVenir } from '@/types/demande-ouverte';
 
 export type LeaseStatus =
@@ -119,7 +119,7 @@ export type Lease = {
    * (détail) ; `null` quand le bail n'est tiré d'aucune réservation. Le dialogue d'abandon propose de
    * la fermer par son propre geste.
    */
-  origin_booking?: { readonly id: number; readonly status: BookingStatus } | null;
+  origin_booking?: { readonly id: number; readonly status: BookingStatus; readonly customer_reach?: CustomerReach | null } | null;
   /**
    * TCK-2764 r1, puis 4a — un état des lieux ENGAGÉ existe sur le brouillon (envoyé en signature, signé,
    * contesté, ou portant une signature) : l'API refuse l'abandon (`lease.abandon_has_inventory`). Un état

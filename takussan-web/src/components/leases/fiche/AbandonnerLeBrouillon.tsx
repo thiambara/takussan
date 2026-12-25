@@ -113,7 +113,7 @@ export function AbandonnerLeBrouillon({
                 <Checkbox className="mt-0.5" checked={fermerAussi} onCheckedChange={(c) => setFermerAussi(c === true)} disabled={enCours} />
                 <span className="text-sm">
                   {t('fermer')}
-                  <span className="block text-ui text-muted-foreground">{t(`fermerAide.${ouverte.status}`)}</span>
+                  <span className="block text-ui text-muted-foreground">{t(`${ouverte.customer_reach === 'none' ? 'fermerAideSansAvis' : 'fermerAide'}.${ouverte.status}`)}</span>
                 </span>
               </label>
             </div>

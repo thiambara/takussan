@@ -67,6 +67,9 @@ export type BookingPayment = {
   refund_reason?: string | null;
 };
 
+/** TCK-3619 — son compte, le SMS au téléphone de sa fiche, ou rien : ni compte ni téléphone valide. */
+export type CustomerReach = 'account' | 'sms' | 'none';
+
 /** TCK-2579 (ADR-0102) — la nature d'une réservation : séjour, candidature ou offre. */
 export type BookingKind = 'stay' | 'application' | 'offer';
 
@@ -152,6 +155,8 @@ export type Booking = {
    * (`include=abilities`, TCK-3135) : les autres clés sont absentes. Absent, aucun geste.
    */
   abilities?: Pick<BookingAbilities, 'cancel'> & Partial<BookingAbilities>;
+  /** TCK-3619 — servie avec les gestes, jamais au client lui-même : par où une décision l'atteint. */
+  customer_reach?: CustomerReach | null;
   // ── TCK-2875 — les clés de TCK-2870, 2872 et 2893 (ADR-0110), lues par la fiche et la liste ──
   /**
    * TCK-2870 — la dernière visite terminée de ce client sur ce bien : son jour et le verdict de son

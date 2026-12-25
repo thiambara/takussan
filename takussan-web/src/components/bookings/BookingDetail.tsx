@@ -234,9 +234,17 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   // La contre-offre du client porte déjà la phrase, à la place de la proposition.
   const noteDuBienSupprime = sansBien && !g.repondreALaContreOffre ? (
     <p data-slot="bien-supprime" className="rounded-lg bg-warning/15 px-3 py-2 text-sm leading-snug text-foreground">
-      {isCustomer ? tBookings('client.bienSupprime') : tFiche('bienSupprime')}
+      {isCustomer ? tBookings('client.bienSupprime') : tFiche(booking.customer_reach === 'none' ? 'bienSupprimeSansAvis' : 'bienSupprime')}
     </p>
   ) : null;
+
+  // TCK-3619 — la contre-offre se lit et s'accepte depuis un compte : sans lui, la fiche dit pourquoi elle n'est pas offerte.
+  const sansContreOffre =
+    booking.kind === 'offer' && personnel && !isCustomer && canReject && !canCounterOffer && (booking.customer_reach === 'sms' || booking.customer_reach === 'none') ? (
+      <p data-slot="sans-contre-offre" className="rounded-lg bg-muted px-3 py-2 text-sm leading-snug text-foreground">
+        {tFiche('contreOffre.sansCompte')}
+      </p>
+    ) : null;
 
   /* ─────────────────────────────── Les mots de la réservation ─────────────────────────────── */
 
@@ -682,6 +690,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
         action={action}
         nature={nature}
         prenom={prenom}
+        joint={booking.customer_reach}
         avertissement={nature === 'application' && booking.property?.status === 'rented' ? t('decision.bienLoue') : null}
         onOpenChange={(open) => {
           if (!open) setAction(null);
@@ -795,6 +804,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
           </div>
         ) : null}
         {noteDuBienSupprime ? <div className="px-4 pb-4">{noteDuBienSupprime}</div> : null}
+        {sansContreOffre ? <div className="px-4 pb-4">{sansContreOffre}</div> : null}
         {suiteDuBail || comparaison || dates ? (
           <div className="px-4 pb-4">
             {suiteDuBail}
@@ -1017,6 +1027,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
           <BlocDeLaSalle nature="booking" id={booking.id} />
           {/* TCK-2878 — maquette e7 bureau : l'acceptation et le passage en Négociation en tête de la colonne. */}
           {noteDuBienSupprime}
+          {sansContreOffre}
           {bandeauAcceptee}
           {etapeDuClient}
           {suiteDuBail}

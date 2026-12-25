@@ -5258,6 +5258,10 @@
         "confirmed": "Elle sera annulée, et le candidat prévenu.",
         "pending": "Elle sera refusée, et le candidat prévenu."
       },
+      "fermerAideSansAvis": {
+        "confirmed": "Elle sera annulée. Ce client n'a pas de compte : prévenez-le vous-même.",
+        "pending": "Elle sera refusée. Ce client n'a pas de compte : prévenez-le vous-même."
+      },
       "annuler": "Annuler",
       "confirmer": "Abandonner le brouillon",
       "enCours": "Abandon en cours…",
@@ -13085,7 +13089,8 @@
           "expired": "Contre-offre expirée"
         },
         "toast": "Contre-offre envoyée à {prenom}",
-        "gesteCourt": "Modifier"
+        "gesteCourt": "Modifier",
+        "sansCompte": "Contre-offre impossible : ce client n'a pas de compte et ne pourrait pas y répondre."
       },
       "nuitsDuBien": {
         "titre": "Nuits du bien · {mois}",
@@ -13167,7 +13172,8 @@
           "relationship_to_tenant": "Ex. : Père, employeur"
         }
       },
-      "bienSupprime": "Ce bien a été supprimé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client."
+      "bienSupprime": "Ce bien a été supprimé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client.",
+      "bienSupprimeSansAvis": "Ce bien a été supprimé : la demande ne peut plus être acceptée. Ce client n'a pas de compte : refusez-la, puis prévenez-le vous-même."
     },
     "feuilles": {
       "paiement": {
@@ -13211,8 +13217,12 @@
           },
           "aide": "Facultatif, sauf pour « Autre ». Le motif lui est transmis avec ce message.",
           "envoyer": "Refuser et prévenir {prenom}",
-          "message": "Message à {prenom}"
-        }
+          "message": "Message à {prenom}",
+          "precision": "Précision",
+          "aideSms": "Facultatif, sauf pour « Autre ». Ce client n'a pas de compte : il reçoit le motif par SMS, pas ce message.",
+          "aideSansAvis": "Facultatif, sauf pour « Autre ». Le motif et cette précision restent sur la réservation."
+        },
+        "clientAPrevenir": "Ce client n'a pas de compte : prévenez-le vous-même."
       },
       "contreOffre": {
         "titre": "{modifier, select, oui {Modifier la contre-offre} other {Contre-proposer}}",
