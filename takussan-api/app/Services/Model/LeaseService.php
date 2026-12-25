@@ -200,6 +200,8 @@ class LeaseService
         // bailleur, débiteur de la commission, ne les écrit jamais.
         $this->assertMaySetCommissionTerms($user, $property->agency_id, $data);
 
+        self::assertUnPrixPositif($data);
+
         // TCK-595 (ADR-0049 §1) — sans négociateur saisi, le créateur s'il est personnel de l'agence du
         // bien. Un bailleur qui crée son propre bail ne se désigne pas.
         if (! array_key_exists('agent_id', $data)) {
@@ -219,6 +221,23 @@ class LeaseService
         $data['commission_amount'] = self::roundCommission($data['commission_amount'] ?? null, $devise);
 
         return [$data, $garantsRepris];
+    }
+
+    /**
+     * TCK-3622 (P304.07) — une location a un loyer, une vente un prix, strictement positifs : sans loyer, l'échéancier
+     * réclamait 0 F chaque mois. Jugé après toute reprise (candidature, bien) et après les refus d'autorisation.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function assertUnPrixPositif(array $data): void
+    {
+        [$champ, $code] = ($data['type'] ?? null) === LeaseType::Sale->value
+            ? ['sale_price', 'errors.lease.sale_price_required']
+            : ['monthly_rent', 'errors.lease.rent_required'];
+
+        if ((float) ($data[$champ] ?? 0) <= 0) {
+            throw ValidationException::withMessages([$champ => [__($code)]]);
+        }
     }
 
     /**

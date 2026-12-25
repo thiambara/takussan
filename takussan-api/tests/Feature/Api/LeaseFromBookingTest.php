@@ -80,15 +80,21 @@ class LeaseFromBookingTest extends TestCase
     /** @param  array<string, mixed>  $extra */
     private function bail(Booking $booking, array $extra = []): Lease
     {
-        $id = $this->postJson('/api/leases', $extra + [
+        $id = $this->postJson('/api/leases', $extra + $this->corps($booking))->assertCreated()->json('data.id');
+
+        return Lease::query()->with('guarantors')->findOrFail($id);
+    }
+
+    /** @return array<string, mixed> */
+    private function corps(Booking $booking): array
+    {
+        return [
             'property_id' => $this->bien->id,
             'tenant_id' => $this->customer->id,
             'booking_id' => $booking->id,
             'type' => 'residential_rent',
             'start_date' => '2026-12-01',
-        ])->assertCreated()->json('data.id');
-
-        return Lease::query()->with('guarantors')->findOrFail($id);
+        ];
     }
 
     public function test_ac3_le_bail_reprend_le_loyer_la_caution_la_duree_et_le_garant_de_la_candidature(): void
@@ -127,15 +133,46 @@ class LeaseFromBookingTest extends TestCase
         $this->assertSame($autre->id, (int) $lease->guarantor_id);
     }
 
+    /** Une caution envoyée nulle n'est pas remplacée ; un loyer envoyé nul ne l'est pas non plus, et se refuse (TCK-3622). */
     public function test_un_loyer_ou_une_caution_envoyes_nuls_ne_sont_pas_remplaces(): void
     {
         $booking = $this->candidatureAvecGarant();
 
         Sanctum::actingAs($this->agent);
-        $lease = $this->bail($booking, ['monthly_rent' => null, 'deposit_amount' => null]);
+        $this->postJson('/api/leases', $this->corps($booking) + ['monthly_rent' => null])->assertUnprocessable()->assertJsonValidationErrors('monthly_rent');
+        $this->assertNull($this->bail($booking, ['deposit_amount' => null])->deposit_amount);
+    }
 
-        $this->assertNull($lease->monthly_rent);
-        $this->assertNull($lease->deposit_amount);
+    /**
+     * P304.07 (TCK-3622) — sans montant, la candidature ne donne pas de loyer, et celui du bien ne prend pas sa place :
+     * le refus nomme le champ. Avec un montant, le bail naît.
+     */
+    public function test_une_candidature_sans_montant_demande_le_loyer(): void
+    {
+        $booking = $this->candidatureAvecGarant();
+        $booking->forceFill(['total_amount' => 0])->save();
+
+        Sanctum::actingAs($this->agent);
+        $this->postJson('/api/leases', $this->corps($booking))->assertUnprocessable()
+            ->assertExactJson(['message' => __('errors.lease.rent_required'), 'errors' => ['monthly_rent' => [__('errors.lease.rent_required')]]]);
+        $this->assertSame(0, Lease::query()->count());
+
+        $booking->forceFill(['total_amount' => 300_000])->save();
+        $this->assertSame('300000.00', (string) $this->bail($booking)->monthly_rent);
+    }
+
+    /** TCK-3620, TCK-3622 — le prix d'une vente négociée par une offre ne se devine pas sur l'annonce : il se demande. */
+    public function test_une_vente_tiree_d_une_offre_demande_son_prix(): void
+    {
+        $this->bien->update(['contract_type' => ContractType::Sale, 'rent_period' => null, 'price' => '45000000']);
+        $offre = Booking::factory()->create([
+            'property_id' => $this->bien->id, 'agency_id' => $this->agency->id, 'customer_id' => $this->customer->id,
+            'kind' => BookingKind::Offer, 'status' => BookingStatus::Confirmed, 'total_amount' => 42_000_000,
+        ]);
+
+        Sanctum::actingAs($this->agent);
+        $this->postJson('/api/leases', ['type' => 'sale'] + $this->corps($offre))->assertUnprocessable()->assertJsonValidationErrors('sale_price');
+        $this->assertSame('42000000.00', (string) $this->bail($offre, ['type' => 'sale', 'sale_price' => 42_000_000])->sale_price);
     }
 
     public function test_le_bailleur_ne_rattache_pas_un_garant_qu_il_ne_lit_pas(): void
