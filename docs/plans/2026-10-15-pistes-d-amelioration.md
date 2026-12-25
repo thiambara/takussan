@@ -10671,7 +10671,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Messagerie : le texte et la pièce préparés pour une conversation passent dans la suivante, note d'équipe comprise
 - Réf : P331.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : vider le composeur au changement de fil, ou garder un brouillon par conversation, destination « Équipe » comprise
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/messages/ChatView.tsx:263,278-284,387-399,560,623-635`, `takussan-web/src/components/messages/MessagesPage.tsx:469`, `takussan-web/src/components/messages/composeur/PieceJointeDuComposeur.tsx:43-48`
 - Constat :
@@ -10682,10 +10682,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le test « changer de fil rend « Fil » » de `ChatView.note-d-equipe.tck-2968.test.tsx` ne regarde pas le texte (lu).
   - Établi comment : lecture, puis deux tests sur `ChatView` rendu au fil 7 puis au fil 8.
 - Piste : lier aussi le texte et la pièce au fil. Garder un brouillon par conversation serait mieux que tout vider : on retrouve sa phrase en revenant. Tests : texte, note et pièce préparés en A, rien en B, tout retrouvé en A.
+- Mesure (2026-12-25, 0c06dc4c7, mesureur) : relu `ChatView.tsx`, `MessagesPage.tsx:469` (toujours sans `key`) et `usePieceEnAttente` ; test vitest temporaire (retiré ; charge 6 à 10 sur 8 cœurs) sur `ChatView` rendu au fil 7, puis 8, puis 7 → la note tapée en « Équipe » est dans le champ du fil 8, l'interrupteur sur « Fil », et l'envoi part avec `{content}` seul ; le PDF choisi au fil 7 est prêt dans le fil 8. Le constat tient, et va plus loin : de retour au fil 7, la note y est encore, mais elle aussi sur « Fil », donc prête à partir au client de cette conversation. TCK-2968 l'a voulu pour la seule destination (« revenir au fil d'avant ne la rend pas « Équipe » »), sans parler du texte. Le démontage au téléphone et dans le widget n'a pas été rejoué. Classement : V7, vider ou garder un brouillon est un choix visible, et un brouillon juste demande de revenir sur ce que TCK-2968 a écrit de la destination. Recommandation : un brouillon par conversation, en mémoire de la page seulement, qui garde ensemble le texte, les mentions, la pièce et la destination ; une note retrouvée reste une note.
 
 ### Factures d'intervention : le motif de rejet écrit pour une facture se retrouve sous une autre, prêt à partir
 - Réf : P331.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx:71-73,93-124,155`
 - Constat :
@@ -10694,10 +10695,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le prestataire lit ce motif sur sa facture (lu, mode `provider` du même tableau).
   - Établi comment : lecture, puis test sur le tableau en mode agence.
 - Piste : un motif par facture, ou le vider à l'ouverture et à l'annulation. Test : deux factures, le champ de la seconde s'ouvre vide.
+- Mesure (2026-12-25, 0c06dc4c7, mesureur) : relu `ServiceProviderBillsTable.tsx:71-131` ; test vitest temporaire (retiré), deux factures en mode agence → motif tapé sous la 501, « Annuler », « Rejeter » sur la 502 : le champ porte le motif de la 501, « Confirmer le rejet » est actif, l'appel part avec `{id: 502, rejection_reason: "Pièce non posée"}`. Même résultat sans passer par « Annuler ». Seul un rejet réussi vide le motif (lu). Le constat tient. Classement : A1, `rejection_reason` appartient à une facture dans l'appel, et la case « Refacturer » du même tableau est déjà rangée par facture ; correctif : ranger le motif par identifiant de facture, comme `rechargeable`, ce qui ne change rien quand on rouvre la même facture, sans texte neuf ni montant touché.
 
 ### Fiche d'un bien : passer à « Médias », « Aperçu » ou un autre onglet efface toute la modification, sans prévenir
 - Réf : P331.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : garder le formulaire monté et caché, ou demander avant de changer de section
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-dashboard/PropertyDetailTabs.tsx:154,181-196,216-239`, `takussan-web/src/components/property-form/PropertyForm.tsx:340`
 - Constat :
@@ -10706,10 +10708,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Ajouter une photo pendant qu'on corrige le texte est un va-et-vient ordinaire.
   - Établi comment : lecture, puis test sur `PropertyDetailTabs` avec le vrai formulaire.
 - Piste : garder le formulaire monté et caché tant qu'il est modifié, plutôt que de demander. Même remède pour les champs du calendrier (`PropertyCalendarPanel`, lu, non mesuré). Test : corriger, changer de section, revenir, la correction est là.
+- Mesure (2026-12-25, 0c06dc4c7, mesureur) : relu `PropertyDetailTabs.tsx` et `useAvertissementDepart.ts` ; test vitest temporaire (retiré), vrai `PropertyForm`, panneaux voisins doublés → titre corrigé, puis « Médias », « Aperçu » ou l'onglet « Documents », puis retour à « Édition » : l'ancien titre, aucun dialogue, dans les trois cas. Le constat tient. TCK-755 a mis la navigation interne hors de son périmètre ; aucune règle trouvée pour les sections. Les champs du calendrier ont le même état local dans un onglet démonté (lu, non mesuré). Classement : V7, la protection à prendre n'est écrite nulle part, et un formulaire caché garde sa barre d'enregistrement, posée au bas de l'écran ou dans la coque au téléphone : la montrer ou non hors de la section est un choix. Recommandation : garder monté et caché le formulaire tant qu'il est modifié, avec sa barre montrée dans la seule section « Édition » et un repère sur le bouton de cette section.
 
 ### Fiche d'un bien : « Enregistrer les modifications » quitte la page et perd les contacts sur place saisis juste dessous
 - Réf : P331.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : enregistrer les contacts avec le bien, ou rester sur la page tant qu'ils sont modifiés
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyForm.tsx:280-330`, `takussan-web/src/components/contact/ContactsSurPlaceDuBien.tsx:32,67-85,96-103`
 - Constat :
@@ -10719,10 +10722,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Fermer la page avec le seul contact modifié ne demande rien non plus : ce bloc n'a pas d'avertissement (lu).
   - Établi comment : lecture, puis test sur la section entière.
 - Piste : enregistrer les contacts modifiés avec le bien, ou ne pas quitter la page tant que ce bloc est modifié. Test : contact saisi, bien enregistré, l'appel des contacts est parti.
+- Mesure (2026-12-25, 0c06dc4c7, mesureur) : relu `PropertyForm.tsx` (`onSuccess`) et `ContactsSurPlaceDuBien.tsx` ; test vitest temporaire (retiré), section « Édition » entière, actions serveur doublées → contact « Gardien Moussa » saisi, titre corrigé, « Enregistrer les modifications » : un appel pour le bien, aucun pour les contacts, `push('/app/properties')`, aucun dialogue. Contact seul modifié : `beforeunload` n'est pas retenu. Le constat tient ; le message de succès n'a pas été revu à l'écran. TCK-633 sépare les deux enregistrements sans dire ce que devient un contact en cours quand on enregistre le bien. Classement : V7, un seul enregistrement ou deux est un choix de parcours. Recommandation : « Enregistrer les modifications » envoie aussi les contacts modifiés, après le bien ; s'ils sont refusés, rester sur la page et le dire, comme pour les équipements ; ajouter l'avertissement de fermeture à ce bloc.
 
 ### Fiche d'un bien : « Publier » met en ligne le texte d'avant alors que la correction est à l'écran
 - Réf : P331.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que font « Publier », « Dupliquer » et les statuts quand le formulaire est modifié
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx`, `takussan-web/src/components/property-dashboard/useGestesRapides.tsx:122-166`, `takussan-web/src/components/property-form/PropertyForm.tsx:321-325`
 - Constat :
@@ -10733,10 +10737,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - 🟠 et non 🔴 : publier ce qui est enregistré se défend ; ne pas le dire, non.
   - Établi comment : lecture, puis test sur l'en-tête et le formulaire rendus ensemble.
 - Piste : quand le formulaire est modifié, proposer « Enregistrer et publier », comme la fiche du Radar qui enregistre d'abord les corrections (`useGestesFiche.ts`). Test : corriger, publier, l'enregistrement précède la publication.
+- Mesure (2026-12-25, 0c06dc4c7, mesureur) : relu `PropertyHeaderActions.tsx` et `useGestesRapides.tsx` ; test vitest temporaire (retiré), en-tête et vrai formulaire rendus ensemble, actions serveur doublées → titre corrigé puis « Publier » : la publication part, aucune mise à jour du bien, toast « Bien publié. », la correction reste dans le champ. Puis « Dupliquer » : la copie part et l'écran va vers `/app/properties/48`, sans dialogue ni mise à jour. Le constat tient. Non rejoués : le contenu de la copie, et le retrait de l'annonce par l'enregistrement qui suit dans une agence qui modère. Classement : V7, le geste proposé et ses mots sont neufs. Recommandation : formulaire modifié, « Publier » demande « Enregistrer et publier » ou « Publier sans la correction » ; « Dupliquer », qui quitte la page, demande d'abord ; un enregistrement refusé arrête le geste.
 
 ### Rôles de l'agence : choisir un autre rôle efface les changements en cours, sans prévenir
 - Réf : P331.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un dialogue neuf avant de changer de rôle
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/admin/roles/AgencyRolesConsole.tsx:144,156-157`, `takussan-web/src/components/admin/roles/AgencyRoleEditor.tsx:109-110`
 - Constat :
@@ -10744,10 +10749,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - mesuré, nom « Comptable » changé en « Comptable principal », clic sur un autre rôle, puis retour → « Comptable », aucun dialogue. Les capacités cochées suivent le même état (lu, non mesuré).
   - Établi comment : lecture, puis test sur la console à deux rôles.
 - Piste : demander avant de changer de rôle, avec la garde de `admin-agency/fiche/garde-de-sortie.tsx`. Test : rôle modifié, clic sur un autre, le dialogue s'ouvre et le premier reste choisi.
+- Mesure (2026-12-25, 0c06dc4c7, mesureur) : relu `AgencyRolesConsole.tsx` et `AgencyRoleEditor.tsx` ; test vitest temporaire (retiré), console à deux rôles, API simulée → « Comptable » changé en « Comptable principal » et une capacité décochée, clic sur « Négociateur », puis retour : « Comptable », capacité recochée, aucun dialogue. Les capacités, que le constat disait non mesurées, sont donc perdues aussi. De plus, `beforeunload` n'est pas retenu : fermer la page ne prévient pas non plus. Le constat tient. La garde que cite la `Piste` ne suffit pas telle quelle : `useGardeDeSortie` ne retient que les clics sur un lien (`a[href]`), et un rôle se choisit par un bouton. Classement : V7, demander ou garder la saisie n'est écrit nulle part pour cet écran. Recommandation : demander avant de changer de rôle, avec « Rester » par défaut, et ajouter l'avertissement de fermeture.
 
 ### Annonces de la plateforme : « Arrêter la diffusion » jette les corrections tapées dans le même tiroir
 - Réf : P331.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que devient la correction quand on arrête la diffusion
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/admin/super/annonces/ComposeurDAnnonce.tsx:132-139,205-216`
 - Constat :
@@ -10756,10 +10762,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Arrêter une annonce fausse pour la corriger est justement l'usage attendu.
   - Établi comment : lecture, puis test sur le composeur. Il n'a aucun test à lui.
 - Piste : après l'arrêt, laisser le tiroir ouvert avec la saisie, ou l'enregistrer en même temps. Test : corriger, arrêter, la correction est encore là.
+- Mesure (2026-12-25, 0c06dc4c7, mesureur) : relu `ComposeurDAnnonce.tsx` et TCK-3055 ; test vitest temporaire (retiré), console des annonces, API simulée → titre d'une annonce en diffusion corrigé, « Arrêter la diffusion » : la seule écriture est `POST …/1/deactivate`, sans corps ; le tiroir se ferme sans dialogue ; rouvert, il montre l'ancien titre. Échap ferme aussi le tiroir et perd la saisie, sans rien demander. Le constat tient, avec une précision : le composeur n'a pas de fichier de test à lui, mais `announcements-console.test.tsx` le rend et l'éprouve, sans ce cas. TCK-3055 ne dit rien de la saisie à l'arrêt. Classement : V7, laisser le tiroir ouvert, enregistrer ou demander est un choix de parcours. Recommandation : après l'arrêt, garder le tiroir ouvert avec la saisie quand elle est modifiée, l'état passant à « Arrêtée » et « Enregistrer » restant offert ; le fermer sinon, comme aujourd'hui.
 
 ### Plans de la plateforme : Échap ou un clic sur un autre plan efface la modification en cours
 - Réf : P331.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un dialogue neuf avant de fermer le panneau ou de changer de plan
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/admin/super/abonnements/PlansDeLaPlateforme.tsx:102`, `takussan-web/src/components/admin/super/abonnements/PanneauDuPlan.tsx:220-232,305,467`
 - Constat :
@@ -10768,6 +10775,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le panneau porte le prix, la commission et les limites : une dizaine de champs à refaire.
   - Établi comment : lecture, puis deux tests sur la page des abonnements.
 - Piste : demander avant de fermer ou de changer de plan si un champ est modifié. Test : modifier, Échap, le dialogue s'ouvre.
+- Mesure (2026-12-25, 0c06dc4c7, mesureur) : relu `PlansDeLaPlateforme.tsx`, `PanneauDuPlan.tsx` et TCK-3046 ; test vitest temporaire (retiré), page des abonnements, API simulée → « Pro » changé en « Pro plus », puis Échap : panneau fermé, aucun dialogue, « Pro » à la réouverture. Clic sur « Essai » puis retour : « Pro ». « Annuler » se comporte comme Échap, ce qui est attendu de lui. `beforeunload` n'est pas retenu. Le constat tient. Le panneau sait pourtant qu'il est modifié et l'écrit (« modifié ») ; TCK-3046 ne dit rien de la fermeture. `useGardeDeSortie` ne retient que les liens : ni Échap, ni une ligne de la table ne passeraient par elle. Classement : V7, la demande de confirmation est un comportement visible neuf. Recommandation : demander pour Échap, la croix et un autre plan si un champ est modifié ; « Annuler » ferme sans demander ; ajouter l'avertissement de fermeture.
 
 ### Quatre façons de protéger une saisie coexistent, et rien ne dit laquelle un écran doit prendre
 - Réf : P331.09
