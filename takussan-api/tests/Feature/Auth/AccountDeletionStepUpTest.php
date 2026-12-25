@@ -8,7 +8,9 @@ use App\Models\Lease;
 use App\Models\User;
 use App\Notifications\AccountDeletionStepUpCodeNotification;
 use App\Services\Account\DeletionStepUpService;
+use App\Services\Auth\TwoFactorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -294,6 +296,67 @@ class AccountDeletionStepUpTest extends TestCase
             'step_up_code' => $code,
             'reason_code' => 'privacy',
         ])->assertStatus(202);
+    }
+
+    /** TCK-3634 (P308.04, ADR-0033, amendement du 2026-12-25) — un code de secours se retire en dernier : un bail en cours ne le brûle pas. */
+    public function test_un_bail_en_cours_ne_brule_pas_le_code_de_secours(): void
+    {
+        Notification::fake();
+        $user = $this->compteADeuxCodesDeSecours();
+        $lease = Lease::factory()->create(['landlord_id' => $user->id, 'status' => LeaseStatus::Active]);
+        Sanctum::actingAs($user);
+        $demande = ['password' => 'password', 'reason_code' => 'privacy', 'recovery_code' => 'AAAAA-BBBBB'];
+
+        $this->postJson('/api/auth/me/deletion-request', $demande)->assertStatus(422)->assertJsonValidationErrors(['obligations']);
+        $this->assertSame(['AAAAA-BBBBB', 'CCCCC-DDDDD'], json_decode((string) $user->fresh()->two_factor_recovery_codes, true));
+
+        $lease->forceFill(['status' => LeaseStatus::Terminated->value])->save();
+        $this->postJson('/api/auth/me/deletion-request', $demande)->assertStatus(202);
+        $this->assertSame(['CCCCC-DDDDD'], json_decode((string) $user->fresh()->two_factor_recovery_codes, true));
+    }
+
+    /** TCK-3634 — les obligations ne se montrent pas à qui n'a prouvé que le mot de passe. */
+    public function test_un_code_de_secours_faux_ne_montre_aucune_obligation(): void
+    {
+        $user = $this->compteADeuxCodesDeSecours();
+        Lease::factory()->create(['landlord_id' => $user->id, 'status' => LeaseStatus::Active]);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/auth/me/deletion-request', ['password' => 'password', 'reason_code' => 'privacy', 'recovery_code' => 'FAUXX-FAUXX'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['two_factor_code'])
+            ->assertJsonMissingPath('errors.obligations')
+            ->assertJsonMissingPath('obligations');
+    }
+
+    /** TCK-3634 — le code de secours pris par une autre demande entre sa vérification et son retrait : la suppression est refusée. */
+    public function test_un_code_de_secours_parti_entre_temps_refuse_la_suppression(): void
+    {
+        Notification::fake();
+        $user = $this->compteADeuxCodesDeSecours();
+        Sanctum::actingAs($user);
+        $prise = false;
+        // La lecture des obligations sépare les deux temps : l'autre demande passe là.
+        DB::listen(function ($requete) use (&$prise, $user): void {
+            if (! $prise && str_contains($requete->sql, 'from "leases"')) {
+                $prise = app(TwoFactorService::class)->verifyRecoveryCode($user->fresh(), 'AAAAA-BBBBB');
+            }
+        });
+
+        $this->postJson('/api/auth/me/deletion-request', ['password' => 'password', 'reason_code' => 'privacy', 'recovery_code' => 'AAAAA-BBBBB'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['two_factor_code']);
+        $this->assertTrue($prise);
+        $this->assertSame(0, AccountDeletionRequest::query()->count());
+    }
+
+    private function compteADeuxCodesDeSecours(): User
+    {
+        return User::factory()->create([
+            'two_factor_enabled' => true,
+            'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET,
+            'two_factor_recovery_codes' => json_encode(['AAAAA-BBBBB', 'CCCCC-DDDDD']),
+        ]);
     }
 
     /**
