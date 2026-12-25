@@ -3,7 +3,7 @@ id: TCK-3602
 title: "Google et Facebook : détachés à la réinitialisation d'une adresse jamais vérifiée, puis visibles et gérés dans la sécurité du profil"
 status: done
 phase: P2
-family: parity
+family: full
 estimate: M
 wave: null
 created: 2026-12-25

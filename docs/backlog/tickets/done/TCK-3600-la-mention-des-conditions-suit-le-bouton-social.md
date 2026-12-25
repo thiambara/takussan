@@ -3,7 +3,7 @@ id: TCK-3600
 title: "La mention des conditions se lit dans chaque état de la porte où le bouton Google ou Facebook paraît"
 status: done
 phase: P2
-family: parity
+family: full
 estimate: S
 wave: null
 created: 2026-12-25

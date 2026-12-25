@@ -3,7 +3,7 @@ id: TCK-3598
 title: "La suppression d'un compte sans adresse ni numéro vérifié dit quoi faire, au lieu de promettre un code"
 status: done
 phase: P2
-family: parity
+family: full
 estimate: S
 wave: null
 created: 2026-12-25
