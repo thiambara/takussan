@@ -335,7 +335,8 @@ function Geste({
   // Le verrou du double clic : `disabled` ne s'applique qu'au rendu suivant.
   const enCours = useRef(false);
 
-  async function agir(parametres: ParametresDuGeste) {
+  /** `surRefus` rend `true` quand l'appelant dit lui-même ce refus. */
+  async function agir(parametres: ParametresDuGeste, surRefus?: (err: unknown) => boolean) {
     if (enCours.current) return;
     enCours.current = true;
     setEnvoi(true);
@@ -349,6 +350,7 @@ function Geste({
       if (agenceSuspendueDe(err)) return onSuspendue();
       // La page restée ouverte pendant que l'heure passait.
       if (codeMetierDe(err) === 'visit.time_passed') return onHeurePassee();
+      if (surRefus?.(err)) return;
       // Un refus (politique, machine d'état, validation) ne consomme pas le lien : le geste reste possible.
       const cle = cleDuRefus(err);
       setErreur(cle ? t(`codes.${cle}`) : messageErreur(err, t('refus')));
@@ -373,7 +375,14 @@ function Geste({
             {t('gestes.intervention.adresseApres')}
           </p>
         ) : null}
-        {lien.gesture === 'inventory.sign' ? <Signature jeton={jeton} envoi={envoi} onSigner={(signature, code) => void agir({ signature, code })} /> : null}
+        {lien.gesture === 'inventory.sign' ? (
+          <Signature
+            jeton={jeton}
+            envoi={envoi}
+            onSigner={(signature, code, surRefus) => void agir({ signature, code }, surRefus)}
+            onNouveauCode={() => setErreur(null)}
+          />
+        ) : null}
         {erreur ? (
           <p role="alert" className="mt-4 rounded-lg border border-destructive px-3 py-2.5 text-sm text-destructive" data-testid="refus-du-geste">
             {erreur}
@@ -406,8 +415,49 @@ function Geste({
   );
 }
 
-/** La signature par lien : un code à 6 chiffres reçu au numéro du lien, puis le tracé (ADR-0098). */
-function Signature({ jeton, envoi, onSigner }: { readonly jeton: string; readonly envoi: boolean; readonly onSigner: (signature: string, code: string) => void }) {
+/**
+ * Les secondes avant une échéance, relues à l'horloge à chaque battement : la personne quitte la page pour lire son SMS,
+ * et un décompte de battements s'arrêterait avec l'onglet.
+ */
+function useAttente(): readonly [number, (secondes: number) => void] {
+  const [fin, setFin] = useState(0);
+  const [maintenant, setMaintenant] = useState(0);
+  useEffect(() => {
+    if (fin <= maintenant) return;
+    const minuterie = window.setTimeout(() => setMaintenant(Date.now()), 1000);
+    return () => window.clearTimeout(minuterie);
+  }, [fin, maintenant]);
+  function attendre(secondes: number) {
+    const debut = Date.now();
+    setMaintenant(debut);
+    setFin(debut + secondes * 1000);
+  }
+  return [Math.max(0, Math.ceil((fin - maintenant) / 1000)), attendre];
+}
+
+/** « 0:42 ». */
+function minutesEtSecondes(secondes: number): string {
+  return `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, '0')}`;
+}
+
+/**
+ * La signature par lien : un code à 6 chiffres reçu au numéro du lien, puis le tracé (ADR-0098).
+ *
+ * TCK-3785 — le code se renvoie une fois passé le délai que l'API rend ; un verrou (423), à la signature comme à la
+ * demande, ramène à « Recevoir mon code », inactif jusqu'à sa levée.
+ */
+function Signature({
+  jeton,
+  envoi,
+  onSigner,
+  onNouveauCode,
+}: {
+  readonly jeton: string;
+  readonly envoi: boolean;
+  readonly onSigner: (signature: string, code: string, surRefus: (err: unknown) => boolean) => void;
+  /** Un autre code est parti : le refus du précédent ne vaut plus. */
+  readonly onNouveauCode: () => void;
+}) {
   const t = useTranslations('lienPublic.action.signature');
   const tCodes = useTranslations('lienPublic.action.codes');
   const messageErreur = useMessageErreurApi();
@@ -415,16 +465,35 @@ function Signature({ jeton, envoi, onSigner }: { readonly jeton: string; readonl
   const [codeEnvoye, setCodeEnvoye] = useState(false);
   const [demande, setDemande] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [attente, attendre] = useAttente();
+  const [verrouille, setVerrouille] = useState(false);
   const codeComplet = /^\d{6}$/.test(code);
+  const alerte = verrouille && attente > 0 ? t('verrouille', { minutes: Math.ceil(attente / 60) }) : erreur;
+
+  /** Le verrou a détruit le code : rien à saisir tant qu'un autre n'est pas parti. */
+  function tenirLeVerrou(err: unknown): boolean {
+    if (!(err instanceof ApiError) || err.codeMetier !== 'action_link.code_locked') return false;
+    setCode('');
+    setCodeEnvoye(false);
+    setVerrouille(err.retryAfter !== undefined);
+    setErreur(err.retryAfter === undefined ? tCodes('codeVerrouille') : null);
+    attendre(err.retryAfter ?? 0);
+    return true;
+  }
 
   async function demander() {
     if (demande) return;
     setDemande(true);
     setErreur(null);
     try {
-      await demanderLeCode(jeton);
+      attendre(await demanderLeCode(jeton));
+      setVerrouille(false);
+      setCode('');
       setCodeEnvoye(true);
+      onNouveauCode();
     } catch (err) {
+      if (tenirLeVerrou(err)) return;
+      if (err instanceof ApiError && err.retryAfter !== undefined) attendre(err.retryAfter);
       const cle = cleDuRefus(err);
       setErreur(cle ? tCodes(cle) : messageErreur(err, t('codeNonEnvoye')));
     } finally {
@@ -453,19 +522,23 @@ function Signature({ jeton, envoi, onSigner }: { readonly jeton: string; readonl
               data-testid="code-de-signature"
             />
             <p className="mt-2 bg-background text-[0.8125rem] text-muted-foreground">{t('codeEnvoye')}</p>
+            <Button variant="outline" size="lg" className="mt-3 w-full tabular-nums" disabled={demande || attente > 0} onClick={() => void demander()}>
+              {demande ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+              {attente > 0 ? t('renvoyerDans', { temps: minutesEtSecondes(attente) }) : t('renvoyer')}
+            </Button>
           </>
         ) : (
           <>
             <p className="mt-1 bg-background text-[0.8125rem] text-muted-foreground">{t('codeAide')}</p>
-            <Button variant="outline" size="lg" className="mt-3 w-full" disabled={demande} onClick={() => void demander()}>
+            <Button variant="outline" size="lg" className="mt-3 w-full" disabled={demande || attente > 0} onClick={() => void demander()}>
               {demande ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
               {t('recevoirLeCode')}
             </Button>
           </>
         )}
-        {erreur ? (
+        {alerte ? (
           <p role="alert" className="mt-2 text-sm text-destructive">
-            {erreur}
+            {alerte}
           </p>
         ) : null}
       </div>
@@ -476,7 +549,7 @@ function Signature({ jeton, envoi, onSigner }: { readonly jeton: string; readonl
         clearLabel={t('effacer')}
         disabled={!codeComplet || envoi}
         pending={envoi}
-        onConfirm={(signature) => onSigner(signature, code)}
+        onConfirm={(signature) => onSigner(signature, code, tenirLeVerrou)}
       />
     </div>
   );

@@ -27021,7 +27021,10 @@
         "traceTitre": "Your signature",
         "traceAide": "Sign with your finger in the box, then confirm.",
         "signer": "Sign the inventory",
-        "effacer": "Clear"
+        "effacer": "Clear",
+        "renvoyer": "Resend the code",
+        "renvoyerDans": "Resend the code in {temps}",
+        "verrouille": "Too many wrong codes. Ask for another code in {minutes} min."
       },
       "fait": {
         "titre": "Done",
@@ -27061,7 +27064,7 @@
       },
       "codes": {
         "codeRequis": "Enter the 6-digit code you received by SMS.",
-        "codeFaux": "This code is not correct. Check it, then try again.",
+        "codeFaux": "This code is incorrect or has expired. Ask for another one.",
         "codeVerrouille": "Too many wrong codes: signing is blocked for now. Try again later.",
         "renvoiTropTot": "A code was just sent. Wait a little before asking for another one.",
         "rienASigner": "There is nothing left for you to sign.",

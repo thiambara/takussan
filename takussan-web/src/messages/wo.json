@@ -27021,7 +27021,10 @@
         "traceTitre": "Votre signature",
         "traceAide": "Signez du doigt dans le cadre, puis validez.",
         "signer": "Signer l’état des lieux",
-        "effacer": "Effacer"
+        "effacer": "Effacer",
+        "renvoyer": "Renvoyer le code",
+        "renvoyerDans": "Renvoyer le code dans {temps}",
+        "verrouille": "Trop de codes erronés. Demandez un autre code dans {minutes} min."
       },
       "fait": {
         "titre": "C’est fait",
@@ -27061,7 +27064,7 @@
       },
       "codes": {
         "codeRequis": "Saisissez le code à 6 chiffres reçu par SMS.",
-        "codeFaux": "Ce code n’est pas le bon. Vérifiez-le, puis réessayez.",
+        "codeFaux": "Ce code est incorrect ou a expiré. Demandez-en un autre.",
         "codeVerrouille": "Trop de codes erronés : la signature est bloquée pour le moment. Réessayez plus tard.",
         "renvoiTropTot": "Un code vient de partir. Patientez un peu avant d’en demander un autre.",
         "rienASigner": "Il ne reste rien à signer de votre côté.",
