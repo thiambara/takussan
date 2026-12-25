@@ -9765,7 +9765,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'offre d'achat que l'écran dit tenir jusqu'au 5 décembre est close le 17 novembre par le seuil de 48 h de l'agence
 - Réf : P325.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : qui l'emporte, la date choisie par l'acheteur ou le délai de l'agence
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Booking/BookingExpirationService.php:109-143,301-313`, `takussan-api/app/Http/Controllers/Public/PublicPropertyController.php:1075-1080`, `takussan-web/src/components/bookings/BookingDetail.tsx:321,463-465,873`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyReservationDialog.tsx:330-366`
 - Constat :
@@ -9777,10 +9777,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Voir P299.02 (contre-offre) et P163.01 (fin du jour choisi), closes : ce cas reste.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : à choisir (V7). (a) Une date choisie par l'acheteur remplace le seuil de l'agence pour cette offre. (b) Garder la règle, afficher `response_deadline` sur la fiche, et dire à l'acheteur le délai de l'agence quand il choisit sa date. Test : offre valable vingt jours, seuil de 48 h → la date affichée est celle où elle expire.
+- Mesure (2026-12-25, 1b873e00d, mesureur) : relu `BookingExpirationService::responseDeadline()` et `getEligibleBookings()`, la demande publique, `BookingDetail.tsx`, `features.md` et l'ADR-0110 amendé ; test temporaire (retiré, base de test, charge 6,6 à 8 sur 8 cœurs), offre publique (`booking-request`) et offre saisie par l'agent, le 15 novembre à 10 h, valables jusqu'au 5 décembre, agence par défaut → `expires_at` au 5 décembre 23:59:59, `response_deadline` au 17 à 10 h ; le 17 à 10 h 15, après les deux tâches, les deux sont `expired` (`auto`), et `confirm` rend `booking.not_pending_confirm`. La fiche lit `offer_expires_at` dans « Valable jusqu'au » et dans « Elle tient jusqu'au » (lu, écran non joué). Le constat tient. Classement : V7, « la première échue » est la règle écrite (`features.md`, TCK-575), et dire son délai à l'acheteur est un texte neuf. Recommandation : (a), la date que l'acheteur a dû choisir remplace le délai de l'agence pour cette offre ; les deux phrases déjà affichées deviennent vraies sans texte neuf.
 
 ### La fiche d'un séjour en attente annonce « Expire le » cinq jours après sa vraie expiration
 - Réf : P325.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/bookings/BookingDetail.tsx:273-283,321,463-465`, `takussan-api/app/Services/Model/BookingService.php:196`, `takussan-api/app/Services/Booking/BookingExpirationService.php:79-84`
 - Constat :
@@ -9790,10 +9791,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La page de confirmation du tunnel disait le 17 (lu, `BookingTunnel.tsx:414-430`).
   - Établi comment : lecture, puis test temporaire pour l'API. L'écran n'a pas été joué.
 - Piste : lire `response_deadline` pour toute demande en attente, l'échéance brute seulement à défaut. Garde : test de la fiche, une par nature, avec deux dates différentes.
+- Mesure (2026-12-25, 1b873e00d, mesureur) : relu `BookingDetail.tsx` (`expireLe`, `heuresRestantes`), `BookingService::create()`, `echeanceParDefaut()` et `BookingResource` ; test temporaire (retiré, base de test, charge 6,6 à 8 sur 8 cœurs), séjour demandé par le client par `POST /api/bookings` le 15 novembre à 10 h, agence par défaut → la même réponse porte `expires_at` au 22 et `response_deadline` au 17 à 10 h ; le 17 à 10 h 15 : `expired`. La fiche ne lit `response_deadline` que pour une candidature (lu, écran non joué). Le constat tient ; `BookingDetail.faits-emis.tck-1180.test.tsx` fige la lecture d'`expires_at`, sans `response_deadline` dans ses données, et reste vrai comme repli. Classement : A1, la règle est écrite (« la première échue », `response_deadline` exposée par l'API, `features.md` et TCK-575) et la liste la lit déjà (`expireBientot`). Correctif : « Expire le » lit `response_deadline`, et `expires_at` à défaut, pour un séjour ou une demande sans nature ; même libellé, même format. L'offre reste hors de ce correctif : sa date dépend de P325.01.
 
 ### L'agence demande une pièce au client, et la demande expire une heure après : « pas reçu de réponse », dépôt refusé
 - Réf : P325.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : combien de temps une pièce demandée tient la demande
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Booking/BookingDossierService.php:159-206,273-276`, `takussan-api/app/Services/Booking/BookingExpirationService.php:109-143`, `takussan-api/lang/fr/notifications.php:267,537-541`
 - Constat :
@@ -9803,10 +9805,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le client doit refaire une demande, dont le dossier repart vide (déduit : les pièces sont rattachées à la réservation ; à vérifier).
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : à choisir (V7), sur le modèle de la contre-offre (ADR-0110 amendé). Une pièce demandée et non reçue tient la demande pendant un délai fixé, annoncé dans l'avis, puis le seuil de l'agence repart ; au dépôt, il repart aussi. À défaut, montrer l'échéance à l'agent au moment de demander et la dire au client. Test : pièce demandée à 47 h → dépôt encore accepté à 49 h.
+- Mesure (2026-12-25, 1b873e00d, mesureur) : relu `BookingDossierService::request()` et `assertOpen()`, `BookingExpirationService` ; test temporaire (retiré, base de test, charge 6,6 à 8 sur 8 cœurs), candidature saisie par l'agent le 15 novembre à 10 h, attestation de travail demandée le 17 à 9 h → 200, avis `booking.dossier_piece_requested` sans aucune date dans ses paramètres, `response_deadline` inchangée au 17 à 10 h ; à 10 h 15 `expired`, et le dépôt du client rend 422 `booking.dossier_closed`. Le point « à vérifier » l'est : une nouvelle candidature du même client sur le même bien naît avec 0 pièce reçue sur 3. Le constat tient. Classement : V7, aucune spec ne dit ce que devient l'échéance quand l'agence attend le client. Recommandation : le modèle de la contre-offre (ADR-0110 amendé) : une pièce demandée tient la demande trois jours, date dite dans l'avis ; au dépôt ou à la fin de ce délai, le seuil de l'agence repart.
 
 ### Un séjour déjà terminé reste « en attente », et l'agence peut encore le confirmer
 - Réf : P325.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : jusqu'à quand une demande de séjour se confirme
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Booking/GestesDeLaReservation.php:269-272,397-427`, `takussan-api/app/Services/Model/BookingService.php:311-350`, `takussan-api/app/Services/Booking/BookingExpirationService.php:109-143`
 - Constat :
@@ -9817,10 +9820,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'effet sur l'avis du client, les statistiques et l'acompte n'est pas mesuré (à vérifier).
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : borner le délai de réponse d'un séjour à une heure choisie du jour d'arrivée, dans `responseDeadline` et dans les deux tâches ; refuser la confirmation d'un séjour dont le départ est passé. Test : demande pour le jour même → échéance au plus tard ce jour-là ; confirmer après le départ → 422.
+- Mesure (2026-12-25, 1b873e00d, mesureur) : relu `GestesDeLaReservation::decidable()` et `conflitALaConfirmation()`, `BookingService::confirm()`, `responseDeadline()` ; test temporaire (retiré, base de test, charge 6,6 à 8 sur 8 cœurs), séjour du 15 au 16 novembre demandé le 15 à 10 h → 201 ; le 17 à 8 h : `pending`, `response_deadline` au 17 à 10 h, `abilities.confirm` vrai ; confirmer → 200 `confirmed`, avis `booking.confirmed` au client ; le 18, `CompleteEndedBookingsJob` → `completed`. Aucun contrôle ne lit l'arrivée ni le départ. Le constat tient ; `ReviewEligibility` admet `confirmed` et `completed`, donc ce client pourrait déposer un avis (lu, non joué). Classement : V7, ni spec ni ADR ne borne la réponse par les dates du séjour, et l'heure limite est à choisir. Recommandation : l'échéance d'un séjour ne dépasse pas la fin du jour d'arrivée, heure de Dakar, et confirmer est refusé dès que le jour de départ est atteint.
 
 ### Une visite dont l'heure est passée se confirme encore, et le visiteur en est averti
 - Réf : P325.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : refuser de confirmer une visite dont l'heure est passée
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Visit/GestesDeLaVisite.php:75-78,333-363`, `takussan-api/app/Services/Pont/GestesParLien.php:109-117,145-154`, `takussan-api/app/Services/Pont/LiensDAction.php:50`
 - Constat :
@@ -9830,10 +9834,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La route de l'application passe par la même méthode (lu) ; elle n'a pas été jouée.
   - Établi comment : lecture, puis test temporaire (visite posée par fabrique, lien émis par le service, gestes par HTTP).
 - Piste : refuser de confirmer à une heure passée sans heure neuve, avec un code propre, dans `peutConfirmer` et sous le verrou ; le lien dit alors que la visite est passée. Test : visite d'hier → 422 et aucun avis ; visite d'hier avec une heure de demain → 200.
+- Mesure (2026-12-25, 1b873e00d, mesureur) : relu `GestesDeLaVisite` (`peutConfirmer`, `ecrireLaConfirmation`), `GestesParLien` et `ConfirmPropertyVisitRequest` (`after:now` sur la seule heure neuve) ; test temporaire (retiré, base de test, charge 6,6 à 8 sur 8 cœurs), lien du bailleur émis pour une visite à trois jours, ouvert deux jours après elle → 200 `open`, confirmer → 200, visite `confirmed` à son heure passée, avis `visit.confirmed` au visiteur et `visit.confirmed_by_owner` à l'agent. La route de l'application, non jouée par l'explorateur, l'est : visite de la veille, `POST /api/property-visits/{id}/confirm` → 200 `confirmed`. Le constat tient. Classement : V7, aucune source n'interdit ce geste, que le personnel peut faire aujourd'hui, et le refus demande un texte neuf. Recommandation : le refuser sans heure neuve, par la route, le lot et le lien ; l'agence garde « Terminer », déjà ouvert sur une visite non confirmée (`peutClore`).
 
 ### Le lien d'action expiré dit de demander un nouveau lien à l'agence, qui n'a pas le droit de le renvoyer
 - Réf : P325.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : renvoyer un lien arrivé puis expiré
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/LiensDAction.php:50,114-118,125-157`, `takussan-web/src/messages/fr.json:26760-26764,4952`, `takussan-web/src/components/messages/pont/ElementsDuPont.tsx:149`
 - Constat :
@@ -9843,10 +9848,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `renvoyable()` n'admet qu'un envoi en échec ou non parti, sans lire `expires_at` (lu). Un lien neuf ne naît que d'un nouvel événement ou d'une nouvelle jonction au fil (lu).
   - Établi comment : lecture, puis test temporaire (événement et renvoi par les mêmes chemins qu'`EchecEtRenvoiDuLienTest`).
 - Piste : admettre au renvoi un lien expiré et non utilisé dont le geste est encore attendu, et montrer « expiré » à l'agence. Test : lien arrivé puis expiré, geste attendu → renvoi accepté, ancien lien mort ; lien arrivé et vivant → refus inchangé.
+- Mesure (2026-12-25, 1b873e00d, mesureur) : relu `LiensDAction` (`renvoyable`, `renvoyer`, `aLaJonction`), l'ADR-0132 (§ 5, § 8 et amendement du 2026-12-23) et TCK-3175 ; test temporaire (retiré, base de test, charge 6,6 à 8 sur 8 cœurs), visite à vingt jours, lien parti, huit jours après → page 410 `action_link.expired`, trace `envoye` avec `resendable: false`, renvoi 422 `pont.link_not_resendable`, alors que `attendEncore()` rend vrai pour ce bailleur. Le constat tient. Les lignes citées de `fr.json` sont inexactes : le texte de la page est à la ligne 26856, le refus à la ligne 4959. Classement : V7, TCK-3175 a borné le renvoi aux liens en `echec` ou `non_envoye`, sur une décision du porteur, et aucune source ne traite le lien arrivé puis expiré. Recommandation : l'admettre au renvoi tant que le geste est attendu et que rien ne l'a remplacé, toujours à la main ; la page tient alors sa promesse sans changer de texte.
 
 ### Un loyer payé deux mois après l'échéance : le SMS de quittance porte un lien qui meurt le lendemain
 - Réf : P325.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : combien de temps un lien sans session donne accès à la quittance
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payments/LeasePaymentLinkService.php:139-170,246-287`, `takussan-api/app/Services/Model/LeasePaymentService.php:145-154`, `takussan-api/app/Listeners/Payments/SendRentReceiptAfterOnlinePayment.php:45-56`
 - Constat :
@@ -9858,3 +9864,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Voir P132.01, close : elle réglait la date de paiement saisie dans le passé, pas la fin d'origine du lien.
   - Établi comment : lecture, puis test temporaire (paiement par le service, lecture du lien par HTTP).
 - Piste : faire courir la lecture de la quittance 30 jours pleins après le règlement, même au-delà de la fin d'origine ; pour une relance, émettre un lien neuf quand il reste moins qu'un délai choisi. Test : payé au 59ᵉ jour → quittance lisible au 29ᵉ jour après, fermée au 31ᵉ.
+- Mesure (2026-12-25, 1b873e00d, mesureur) : relu `LeasePaymentLinkService` (`effectiveExpiry`, `tokenFor`), `LeasePaymentService::markPaid()` et l'ADR-0051 ; test temporaire (retiré, base de test, charge 6,6 à 8 sur 8 cœurs), échéance du 15 novembre, lien valable jusqu'au 14 janvier 23:59:59, loyer enregistré le 13 → même lien, même fin ; le 13, page 200 `paid` ; le 15, 410 `pay_link.gone`. Le point « à vérifier » l'est au niveau du service : la veille de la fin, `urlFor()` rend encore ce lien pour un loyer impayé. Mesuré en plus : appelé le 15, `urlFor()` émet un lien neuf jusqu'au 16 mars, fermé 30 jours après le paiement ; seul le lien déjà envoyé est mort. Le constat tient. Classement : V3, la quittance nomme le locataire et son adresse, et l'ADR-0051 § 1 écrit que le paiement ne fait que raccourcir le lien : l'allonger change une durée d'exposition décidée. Recommandation : au règlement, la lecture court 30 jours pleins, ce que disent les conséquences de l'ADR, à amender ; pour une relance, émettre un lien neuf s'il reste moins de sept jours.
