@@ -383,7 +383,7 @@ voie d'écriture (angle 13, puis 47).
 | 304 | Réglages d'agence que seul l'écran applique à la création (`takussan-api/app/Services/Model`, `ReglagesDeBailDeLAgence`, `LeaseDefaults`, `StoreLeaseRequest` et leurs pareils pour les biens, factures, reversements et réservations) : champ omis enregistré vide ou à zéro sans que l'API reprenne le réglage ni le dise, pour tout appelant qui ne passe pas par le formulaire, hors des lectures en échec de l'angle 285 et du réglage changé après coup de l'angle 283 — né de P285.03 | fait |
 | 305 | Invité qui accepte puis quitte l'assistant d'entrée avant la fin (`InvitationService`, `ServiceProviderOnboardingService`, `OwnerOnboardingService`, assistants de `takussan-web/src/app/onboarding`, brouillons d'assistant, « Démarrer »), hors de la panne de lecture de P286.01 : profil déjà actif sans numéro vérifié, intervention jointe jamais assignée sans que l'agence le sache, assistant qu'aucun écran ne rouvre — né de P286.01 | fait |
 | 306 | Place du focus clavier après un geste de `/app` et de `/super-admin` (bouton d'envoi passé `disabled` pendant la requête, ligne retirée d'une liste, dialogue ou menu refermé sur un élément disparu, `takussan-web/src/components`), hors du clavier tactile d'ADR-0133 et des toasts de l'angle 287 : focus rendu à la page, annonce perdue par un lecteur d'écran, suite du parcours à retrouver depuis le haut — né de P287.09 | fait |
-| 307 | Site public et `/app` lus avec une police de navigateur agrandie (20 et 24 px par défaut, réglage « Grande » et « Très grande » de Chrome) ou un zoom de 200 %, hors des seuils en pixels de P288.01 et P288.02 : la racine suit ce réglage, alors que des largeurs, hauteurs et réserves sont écrites en pixels (`--floating-dock-base`, hauteurs déclarées à `useFloatingDockSlot`, colonne et rail de `takussan-web/src/components/layout`, `sizes` des images) : barre qui couvre un bouton, libellé coupé, colonne trop étroite — né de P288.01 et P288.02 | à faire |
+| 307 | Site public et `/app` lus avec une police de navigateur agrandie (20 et 24 px par défaut, réglage « Grande » et « Très grande » de Chrome) ou un zoom de 200 %, hors des seuils en pixels de P288.01 et P288.02 : la racine suit ce réglage, alors que des largeurs, hauteurs et réserves sont écrites en pixels (`--floating-dock-base`, hauteurs déclarées à `useFloatingDockSlot`, colonne et rail de `takussan-web/src/components/layout`, `sizes` des images) : barre qui couvre un bouton, libellé coupé, colonne trop étroite — né de P288.01 et P288.02 | fait |
 | 308 | Marques de cache consommées avant un geste qui peut encore échouer (code à usage unique retiré par `SignatureOtpService::attempt`, `PhoneVerificationService`, `DeletionStepUpService`, essais et délais de `RateLimiter::hit`, verrous `Cache::add` sous `takussan-api/app/Services`), quand la transaction qui suit est défaite ou que la requête finit en 500 : code juste redemandé, essai compté à tort, délai de renvoi qui court, geste bloqué jusqu'à l'échéance de la marque — né de P289.02 | à faire |
 | 309 | Champs d'un corps d'écriture qui nomment un objet de la même agence que l'auteur ne lit pas (`customer_id`, `lease_id`, `property_id`, `agent_id`, `assigned_to` et leurs pareils dans `takussan-api/app/Http/Requests`, jugés par `exists` ou par la seule agence), hors du client d'une visite et d'une facture de P290.01 et P290.02 et de l'agence des cibles de l'angle 226 : réponse, PDF, courriel ou compteur qui rend l'objet refusé, avis envoyé à son titulaire — né de P290.01 et P290.02 | à faire |
 | 310 | Un même geste servi par deux routes ou plus de `takussan-api/routes/api` (rôle d'un membre par `users/{user}/role`, `agencies/{agency}/members/{user}` et `profiles/{profile}/agency-role`, retrait d'un membre, affectations, statuts, routes sans appelant sous `takussan-web/src`), hors des invitations de l'angle 208 et de la suspension par `/api/profiles` de P290.03 : règle, refus, avis ou trace qui diffèrent d'une porte à l'autre, porte ancienne que plus aucun écran n'emprunte — né de P290.03 | à faire |
@@ -414,6 +414,7 @@ voie d'écriture (angle 13, puis 47).
 | 335 | Écrans communs de `/app` ouverts par un prestataire, dont le profil n'a pas d'agence (`agency_id` et `agency` nuls dans `GET /api/me/profiles`) : sommaire du profil, sélecteur d'espace, réglages, notifications, messagerie, abonnement (`takussan-web/src/components/profile`, `takussan-web/src/components/layout`, `takussan-web/src/lib/profil`, `takussan-web/src/lib/access`), hors du statut tu de P305.02 et des écrans d'intervention : espace dit absent, agence jamais nommée, réglage ou lecture qui suppose une agence — né de P305.02 | à faire |
 | 336 | Gestes dont le succès n'est dit qu'après la relecture de toutes les listes qu'ils touchent (`useApiMutation` de `takussan-web/src/hooks/useApiQuery.ts`, qui attend `invalidateQueries` avant `onSuccess`, et les `await …invalidateQueries` de `takussan-web/src/components`), hors du focus de P306.02 et des relectures en panne de l'angle 284 : sur un réseau lent ou coupé juste après l'écriture, dialogue qui reste en attente alors que l'API a déjà écrit, personne qui recommence ou s'en va — né de P306.02 | à faire |
 | 337 | Passage d'une page à l'autre de `/app` et de `/super-admin` sans rechargement (liens de la colonne et des onglets de section, `router.push` après une création, sous `takussan-web/src/components/layout` et `takussan-web/src/app`), hors du focus après un geste sur la même page de l'angle 306 : place du focus dans la page neuve, titre annoncé à un lecteur d'écran, titre de l'onglet du navigateur — né de P306.01 | à faire |
+| 338 | Police du navigateur agrandie (20 et 24 px par défaut) sur les surfaces que l'angle 307 n'a pas ouvertes : console `/super-admin` (rail de 56 px, colonne de 224, seuil de 767 pixels lu par quatorze composants), tunnel de réservation, onboarding, publication d'un bien, pages ouvertes par un lien, et `/app` avec des données (tableaux, agenda, graphiques), sous `takussan-web/src/components` : geste rogné, table et cartes montées ensemble ou aucune des deux, colonne illisible — né de P307.01 et P307.03 | à faire |
 
 
 ---
@@ -7359,3 +7360,102 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : porter la règle dans la primitive plutôt que dialogue par dialogue : un attribut d'attente de `Button` (par exemple `enAttente`) qui pose `aria-disabled` et garde le focus. Garde : test de la primitive, et relevé des boutons d'envoi des dialogues qui portent encore `disabled` seul.
 - Mesure (2026-12-25, c439ce052, mesureur) : banc temporaire (retiré : vrais composants et styles servis par Vite, API doublée au niveau de `fetch` et des actions serveur, Chrome sans fenêtre à 1440 × 900 piloté au clavier, hors de la coque, charge 4 à 13 sur 8 cœurs) → suppression d'un document refusée en 500 : « Suppression impossible. » est annoncé, mais le focus est sur la page et Tab va sur « Fermer » ; Échap rend bien le focus au déclencheur. Essai, `focusableWhenDisabled` sur ce bouton : le focus y reste, prêt pour un nouvel essai. Relu : même `disabled` seul sur les boutons de confirmation de `useGestesRapides` (archiver ou dépublier, supprimer) et de `LesInvitations` (annuler, effacer), non joués. `grep` : cinq composants et la primitive portent `focusableWhenDisabled` ; mon relevé des `disabled` liés à une attente rend 752 lignes dans 322 fichiers, du même ordre que le constat, le motif n'étant pas le même. Le constat tient. Classement : A4 et A5, la forme est déjà posée par TCK-3413 et rien de visible ne change ; correctif : les boutons de confirmation des dialogues cités restent focalisés et inertes pendant l'envoi, au mieux par un attribut facultatif de `Button`, sans changer les boutons qui ne le demandent pas, avec un relevé statique des dialogues qui restent à reprendre.
 - Mesure (2026-12-25, 1672c5c40, implementeur) : tests écrits avant le correctif, suppression d'un document, archivage et dépublication d'un bien, invitation annulée, invitations effacées → bouton en `disabled` pendant l'envoi, sans `aria-disabled` (rouges) → `enAttente` (TCK-3584) sur les cinq boutons de confirmation, celui de la suppression d'un bien compris ; 111 verts sur les quatre fichiers. Ablation sur la suppression d'un bien : ses deux tests et le relevé rougissent. Relevé statique ajouté, à cliquet : 54 boutons dans 46 fichiers, au pied des seuls dialogues et feuilles. Le retour du focus a été vérifié dans Chrome sur la primitive avec un menu (P306.01), pas sur ces dialogues. Vu sans y toucher : « Annuler » du dialogue de suppression d'un document n'efface pas l'échec, qui se relit à la réouverture ; Échap l'efface.
+
+## Angle 307 — Police du navigateur agrandie et zoom de 200 %
+
+*Exploré le 2026-12-25 sur `pre-dev` 1f25ff620, par l'explorateur. Tout a été lu et mesuré par l'explorateur lui-même, sans sous-agent. Banc temporaire (retiré) : vraies pages par `next dev`, API factice, Chrome sans fenêtre dont la police par défaut du profil est réglée à 16, 20 ou 24 px, charge 6 à 14 sur 8 cœurs ; ses scripts reprennent ceux d'un passage du même jour arrêté par sa durée, rejoués et relus ici. Notation : « 1366 à 24 px » = fenêtre de 1366 px, police de 24 px. À 24 px, `md` commence à 1152 px et `lg` à 1536 ; à 20 px, à 960 et 1280. Zoom de 200 % : lu comme une fenêtre de 720 × 450 à 16 px, sur huit pages publiques et cinq de `/app` → aucun défilement horizontal, aucun libellé coupé en dehors des titres de cartes ; aucune entrée n'en sort. Limites : l'accueil de `/app` tombait souvent en erreur sur une réponse incomplète de l'API factice, il n'est pas jugé, les pages de `/app` étaient presque vides, `/super-admin`, l'onboarding et la publication n'ont pas été ouverts.*
+
+### Police agrandie, fenêtre moyenne : « Écrire » sur la fiche d'un bien n'ouvre rien
+- Réf : P307.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/context/ChatDraftContext.tsx:49-66`, `takussan-web/src/components/chat-widget/CorpsDuWidget.tsx:180-226`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/PropertyDetailContent.tsx:151`
+- Constat :
+  - Le contexte choisit entre la messagerie en pleine page et le panneau sur un seuil de 768 **pixels**. Le panneau, lui, est `hidden md:flex`, donc en `rem` (lu).
+  - Entre les deux seuils (768 à 959 px à 20 px, 768 à 1151 à 24 px), le code ouvre un panneau que le CSS cache.
+  - mesuré, connecté, 900 à 20 px et 1000 à 24 px : après l'appui sur « Écrire », l'adresse ne change pas, le panneau est dans la page mais sans taille (0 × 0). Rien ne bouge à l'écran.
+  - Témoin, 1000 à 16 px : le panneau s'ouvre, « Envoyer » est visible.
+  - Les deux fichiers sont dans la dette nommée de `seuils-en-rem.test.ts` (TCK-3414, P288.01), sans que cet effet y soit écrit.
+  - Établi comment : lecture ; banc.
+- Piste : le seuil `md` en `rem` dans `src/lib/seuils-d-ecran.ts`, lu par les deux fichiers, qui sortent de la dette. Garde : fenêtre de 1000 px et police de 24 px simulées, « Écrire » mène à la messagerie.
+
+### Police à 24 px sur un portable : le bouton « Envoyer » du premier message est sous le bord du panneau
+- Réf : P307.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/chat-widget/CorpsDuWidget.tsx:24,171-172,191-200,226-238`, `takussan-web/src/components/messages/PropertyDraftChatView.tsx:150-183`
+- Constat :
+  - Le panneau fait 360 × 520 px au plus, en pixels, et rogne ce qui dépasse. En-tête, bien, phrase d'accueil et champ grandissent, eux, avec la police ; la zone du milieu ne défile pas (lu).
+  - mesuré, 1366 × 768 à 24 px : panneau de 206 à 726, champ de 611 à 817, « Envoyer » de 763 à 817. Le bouton n'est pas à l'écran, et la souris n'a pas de quoi l'y amener.
+  - Au clavier, Tab depuis le champ fait remonter « Envoyer » (654 à 708, mesuré). Entrée envoie aussi (lu).
+  - Même écran : le panneau recouvre « Visiter », dans la barre basse de la fiche (à partir de 659). TCK-3428 (P288.09) l'avait relevé au-dessus de cette barre, mais sur un seuil de 1024 pixels, faux ici. À 1180 à 20 px aussi, « Visiter » est couvert (mesuré).
+  - À 1600 à 24 px, le bouton est bien là (mesuré).
+  - Établi comment : lecture ; banc et capture.
+- Piste : dimensions du panneau en `rem`, bornées par la fenêtre, et zone du milieu qui défile ; seuil `lg` en `rem`. Attention : passer le seul seuil en `rem` remonte le panneau et réduit sa hauteur, donc cache davantage le bouton. Garde : test du seuil, et relevé au navigateur à 1366 × 768 et 24 px.
+
+### Police à 24 px : dans `/app`, le bouton « Réduire la barre » sort de la colonne et passe sous la page
+- Réf : P307.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/layout/AppSidebar.tsx:1058,1070-1104`
+- Constat :
+  - La colonne fait 272 px et le rail 60 px, en pixels. La marque, la cloche, la bascule et les libellés suivent la police (lu).
+  - mesuré, 1600 et 1920 à 24 px : bascule de 288 à 331 px, colonne finie à 272. La page la recouvre : elle ne se voit ni ne se clique. La cloche déborde de 5 px.
+  - mesuré, 1366 et 1440 à 20 px : bascule de 245 à 281, coupée d'un quart, encore cliquable.
+  - Le même réglage existe dans le profil (`MenuEtAffichage`, lu).
+  - À 24 px, « Recherches sauvegardées » (228 px pour 196) et le nom de l'agence sont coupés ; dans le rail, la pastille du compte (48 px) dépasse son bouton (35 px) (mesuré).
+  - Établi comment : lecture ; banc et captures.
+- Piste : les deux largeurs en `rem`, à valeur égale à 16 px de chaque côté de `lg`, ou un plancher par `max()`. Garde : aucune largeur en `px` sur la colonne ; relevé au navigateur à 1366 à 20 px et 1600 à 24 px.
+
+### Police agrandie : ce qui colle sous l'en-tête du site ou sous les onglets d'une agence se superpose
+- Réf : P307.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/legal/SuiviDeLecture.tsx:140`, `takussan-web/src/components/public/fiche/RechercheDuPortefeuille.tsx:54`, `takussan-web/src/components/home/NavbarSpacer.tsx:38,45`, `takussan-web/src/components/public/index/IndexDeProfils.tsx:174`, `takussan-web/src/components/search/ActualisationDesResultats.tsx:32`, `takussan-web/src/components/compare/CompareColonnes.tsx:65`
+- Constat :
+  - Ces décalages recopient la hauteur de l'en-tête en pixels (69, 49, 136, 53). L'en-tête, lui, grandit : mesuré, 69 px à 16 px de police, 86 à 20, 103 à 24.
+  - Barre de lecture d'une page longue (« partie en cours · Sommaire »), 1366 à 24 px : elle commence à 69 sous un en-tête fini à 103. La moitié haute du titre et du bouton est cachée (mesuré, capture). Le bouton reste cliquable.
+  - Fiche d'agence, 1366 à 24 px : les onglets finissent à 73, la recherche colle à 49 et couvre leur bas, dont le trait de l'onglet actif. À 20 px : 61 contre 49 (mesuré).
+  - Cale de l'en-tête : 34 px trop courte à 1366 à 24 px, 18 px sur la recherche à 1600 à 24 px. Sur les pages ouvertes, elle ne cache que du vide (mesuré).
+  - Index des professionnels, pastille d'actualisation et comparatif : même forme (lu, non joués).
+  - Établi comment : lecture ; banc.
+- Piste : une hauteur d'en-tête en `rem` dans `globals.css`, comme `--barre-publique-hauteur`, lue par tous ces fichiers. Garde : un test qui refuse `top-[Npx]` sur un élément collant ou fixe.
+
+### Police à 24 px : dans les filtres de la recherche, plus de la moitié des types de biens sont coupés, deux deviennent identiques
+- Réf : P307.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/search/FilterSidebar.tsx:778,978`
+- Constat :
+  - Le rail fait 280 px, en pixels ; les types y sont sur deux colonnes, en `truncate` (lu).
+  - mesuré, 1600 à 24 px : « Appartement », « Maison », « Chambre », « Commerce », « Entrepôt », « Complexe », « Garage » et « Parking » sont coupés. « Commerce » et « Complexe » se lisent tous deux « Com… », avec un pictogramme différent. « Bureau » et « Terrain » le sont aussi (capture ; mon relevé, à un pixel près, ne les compte pas).
+  - mesuré, 1366 à 20 px : « Appartement », « Commerce » et « Complexe » coupés. À 16 px : aucun.
+  - L'invite du champ quartier est coupée aussi à 24 px (capture).
+  - Établi comment : lecture ; relevé des largeurs et capture.
+- Piste : largeur du rail en `rem`, ou une seule colonne quand la tuile est trop étroite (`auto-fit` et `minmax` en `rem`). Garde : relevé au navigateur ; un test statique ne voit pas un libellé coupé.
+
+### Police agrandie : les textes en pixels de la connexion et de l'accueil de la console ne grandissent pas
+- Réf : P307.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/auth/VoieEmail.tsx:320,433,457`, `takussan-web/src/components/auth/ConnexionParTelephone.tsx:150-168`, `takussan-web/src/components/auth/IntentionDEntree.tsx:104-222`, `takussan-web/src/components/auth/PiecesDuCourriel.tsx:29-140`, `takussan-web/src/components/admin/super/accueil`, `takussan-web/src/app/globals.css:1866-1873,1916`
+- Constat :
+  - La règle du front : une taille fixe s'écrit en `rem`, « jamais en px » (lu, `takussan-web/CLAUDE.md`, ADR-0107).
+  - mesuré : `grep` de `text-[Npx]` sous `src`, hors tests et terrains de jeu → 65 occurrences dans 12 fichiers : six de la connexion, six de la console.
+  - mesuré, page de connexion à 1366 : « Mot de passe oublié ? » reste à 13 px quand la police passe de 16 à 24 px. Le libellé « Mot de passe », sur la même ligne, passe de 12,6 à 21 px. Le titre « Avec votre e-mail » est de 28 px sous `lg`, à 24 px de police.
+  - Les prix et les groupes de la carte sont aussi en pixels, 12 et 14 (lu, `globals.css`).
+  - Établi comment : `grep` ; tailles calculées par le navigateur ; lecture.
+- Piste : ces tailles en `rem` à valeur égale à 16 px, rien ne change pour les autres. Garde : un test qui refuse `text-[Npx]`, avec les cas motivés.
+
+### Police à 24 px : « Messagerie » se pose sur le bas du comparateur, parce que le dock compte en pixels
+- Réf : P307.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/floating-dock/useFloatingDockSlot.ts:84-136`, `takussan-web/src/components/chat-widget/reserve.ts:10-13`, `takussan-web/src/components/compare/CompareFloatingBar.tsx:36-48`, `takussan-web/src/components/search/OutilsFlottantsDeListe.tsx:16`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyMobileBottomBar.tsx:19,62-75`
+- Constat :
+  - Chaque élément flottant déclare sa hauteur en pixels ; le dock ne mesure rien, par décision (lu). Les éléments, eux, sont en `rem`.
+  - mesuré, 1600 × 900 à 24 px, sur la recherche, deux biens à comparer : le lanceur va de 800 à 876 (76 px, 56 déclarés), le comparateur finit à 809. Ils se chevauchent de 9 px, sous « Comparer (2) ». Le bouton reste entier (capture).
+  - À 1366 à 20 px, ils ne se touchent pas (677 contre 681, mesuré).
+  - Barre basse de la fiche : 73 px déclarés, 91 mesurés à 20 px, 109 à 24. Sa place n'est réservée que sous 1024 pixels, alors qu'elle s'affiche plus large (lu et mesuré).
+  - Établi comment : lecture ; banc et capture.
+- Piste : déclarer les hauteurs en `rem` et composer le `calc()` en `rem`, sans rien mesurer : la décision du dock tient. Garde : test pur de `computeBottom`.
