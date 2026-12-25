@@ -8047,7 +8047,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Taper l'ancien nom d'un quartier renommé crée une proposition en double au lieu de désigner ce quartier
 - Réf : P312.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3654
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Geo/GeoNeighborhoodResolver.php:49-108`, `takussan-api/app/Services/Geo/QuartiersProches.php:24-50`, `takussan-api/app/Http/Controllers/Public/GeoReferentialController.php`, `takussan-web/src/components/property-form/ChampsLieu.tsx:15-21`
 - Constat :
@@ -8062,6 +8062,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP et appels de service de test.
 - Piste : lire `former_names` dans `trouver()`, après le nom courant, pour qu'un quartier qui porte vraiment ce nom l'emporte ; dire que faire d'un ancien nom commun à deux quartiers. Même clé dans `QuartiersProches`. Test : renommer puis créer un bien à l'ancien nom → aucun quartier neuf ; même cas pour le rattacheur et pour un quartier refusé.
 - Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoNeighborhoodResolver::trouver()` (compare `name` seul), `QuartiersProches`, `GeoAddressAttacher`, `GeoReferentialController`, `ChampsLieu.tsx`, l'ADR-0062 § 4 et § 5 et TCK-1080 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Point E » renommé « Cité des Arts » : bien créé à « Point E », 201 et quartier neuf `pending` ; à « Cité des Arts », quartier d'origine ; aucun quartier proche signalé pour le double ; filtre « Cité des Arts », le seul quartier d'origine, filtre « Point E », les deux ; proposition renommée puis refusée, premier nom retapé : nouvelle proposition ; adresse libre « Ngor Plage », ancien nom de « Ngor » : ville rattachée, quartier nul. Le constat tient en entier. Classement : A1, le porteur a décidé qu'un ancien nom désigne toujours le quartier (TCK-1052, TCK-1080), et l'ADR-0062 § 5 veut qu'une saisie qui désigne un quartier existant soit ce quartier. Correctif attendu : `trouver()` cherche le nom courant, puis `former_names` ; un ancien nom porté par un seul quartier le désigne, refusé compris (il rend alors `null`) ; porté par plusieurs quartiers, rien ne change, la saisie reste une proposition ; `QuartiersProches` lit les mêmes noms et signale alors ces quartiers.
+- Mesure (2026-12-25, 5a9763034, implementeur) : reproduit avant correctif par `AncienNomDeLieuTest` : « point-e » après renommage en « Cité des Arts » crée un quartier neuf, l'adresse libre « Ngor Plage » reste sans quartier, la file ne signale rien, une proposition renommée puis refusée revient → `trouver()` lit le nom courant puis `former_names` (un seul porteur, fusion suivie), `QuartiersProches` lit les mêmes noms ; 10 cas verts, une ablation par règle rouge.
 
 ### Un collègue ne peut plus enregistrer un bien dont le quartier est une proposition en attente d'un autre
 - Réf : P312.02
@@ -8156,7 +8157,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations sur le renommage d'un quartier
 - Réf : P312.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3654
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Geo/GeoNeighborhoodModeration.php:62-88`, `takussan-api/app/Services/Geo/GeoAddressCanonicalizer.php:96-126`
 - Constat :
@@ -8165,3 +8166,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP et appels de service de test.
 - Piste : comparer par `GeoNeighborhoodResolver::cle()` dans la garde du renommage ; lire `geo_cities.former_names` dans `villeParNom()`, après le nom courant. Un test par point.
 - Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoNeighborhoodModeration::renommer()` (garde au repli de casse seul), `GeoNeighborhoodResolver::cle()`, `GeoAddressCanonicalizer::villeParNom()`, TCK-788 et TCK-1169 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Fann » renommé « Grand-Yoff » par `PATCH /api/admin/geo/neighborhoods/{id}` alors que « Grand Yoff » existe : 200 ; « grand yoff » : 409 `geo.name_taken` ; le résolveur rend ensuite l'un ou l'autre quartier selon le séparateur tapé ; ville renommée en base, bien créé avec l'ancien nom en texte seul : 201, ni ville ni quartier du référentiel. Les deux points tiennent. Classement : A1, TCK-788 fixe la clé d'identité d'un nom de quartier et TCK-1169 veut que l'ancien nom d'une ville la désigne encore. Correctif attendu : la garde compare par `GeoNeighborhoodResolver::cle()` ; `villeParNom()` lit `former_names` quand aucun nom courant ne répond, une ville seule ou départagée par la région, rien sinon.
+- Mesure (2026-12-25, 5a9763034, implementeur) : reproduit avant correctif : renommer en « grand-yoff » quand « Grand Yoff » existe rend 200, un bien créé à l'ancien nom de sa ville n'a ni ville ni quartier → 409 `geo.name_taken` par la clé du résolveur, ville retrouvée par `former_names` et départagée par la région ; tests dans `AncienNomDeLieuTest`, verts.
