@@ -168,6 +168,9 @@ final class NotificationClassification
         'maintenance_quote.submitted' => [self::D, true],
         'maintenance_quote.approved' => [self::D, false],
         'maintenance_quote.rejected' => [self::D, false],
+        // TCK-3751 — refusé : à l'agence de demander un autre devis.
+        'maintenance_quote.approved_by_owner' => [self::D, false],
+        'maintenance_quote.rejected_by_owner' => [self::D, true],
         'maintenance_quote.reopened' => [self::D, false],
         // Au prestataire : accepter ou refuser.
         'maintenance.assigned' => [self::D, true],

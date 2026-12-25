@@ -1003,6 +1003,18 @@ return [
             ],
         ],
         'maintenance_quote' => [
+            // TCK-3751 (P321.06) — de même, avec le motif du refus.
+            'rejected_by_owner' => [
+                'title' => 'Devis refusé par le bailleur : :request',
+                'body' => 'Le bailleur a refusé le devis pour l’intervention « :request ». Motif : :reason',
+                'sms' => 'Takussan : le bailleur a refusé le devis pour « :request ».',
+            ],
+            // TCK-3751 (P321.06) — à l'agence, qui avait soumis le devis au bailleur ; sans montant.
+            'approved_by_owner' => [
+                'title' => 'Devis approuvé par le bailleur : :request',
+                'body' => 'Le bailleur a approuvé le devis pour l’intervention « :request ».',
+                'sms' => 'Takussan : le bailleur a approuvé le devis pour « :request ».',
+            ],
             'requested' => [
                 'title' => 'Laaj devis : :request',
                 'body' => 'Ñu ngi lay laaj devis ngir liggéey bi « :request ».',

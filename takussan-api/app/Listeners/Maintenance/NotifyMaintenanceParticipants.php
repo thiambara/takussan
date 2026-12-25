@@ -29,7 +29,7 @@ use Illuminate\Support\Carbon;
  *    (`scheduled_at`), et ce passage quand il tombe avec le prestataire (TCK-3749) — **jamais** un
  *    montant ni une étape de devis ;
  *  - **donneurs d'ordre** (bailleur + équipe) : acceptation, refus avec son motif, devis soumis,
- *    fin des travaux, issue de la clôture, annulation ;
+ *    décision du bailleur sur un devis qu'il devait trancher (TCK-3751), fin des travaux, issue de la clôture, annulation ;
  *  - **toutes les parties** : le passage fixé ou déplacé (TCK-2012, {@see self::handleScheduleChanged()}).
  *
  * L'auteur du geste n'est jamais notifié de son propre geste ; un destinataire qui tient deux rôles
@@ -120,9 +120,15 @@ class NotifyMaintenanceParticipants implements ShouldQueue
             MaintenanceStatusChanged::CAUSE_QUOTE_REQUESTED => [[$provider, 'quote_requested', []]],
             MaintenanceStatusChanged::CAUSE_QUOTE_SUBMITTED => [[$principals(), 'quote_submitted', []]],
             MaintenanceStatusChanged::CAUSE_QUOTE_AWAITING_OWNER => [[[$mr->property?->owner], 'quote_awaiting_owner', []]],
-            MaintenanceStatusChanged::CAUSE_QUOTE_APPROVED => [[$provider, 'quote_approved', []]],
+            // TCK-3751 (P321.06) — en `awaiting_owner`, seul le bailleur tranche : l'équipe qui lui avait soumis le
+            // devis attendait sa réponse. Décidé autrement, elle ou lui l'a fait sans l'attendre.
+            MaintenanceStatusChanged::CAUSE_QUOTE_APPROVED => [
+                [$provider, 'quote_approved', []],
+                [$event->from === MaintenanceStatus::AwaitingOwner ? $principals() : [], 'quote_approved_by_owner', []],
+            ],
             MaintenanceStatusChanged::CAUSE_QUOTE_REJECTED => [
                 [$provider, 'quote_rejected', ['reason' => (string) ($event->context['reason'] ?? '')]],
+                [$event->from === MaintenanceStatus::AwaitingOwner ? $principals() : [], 'quote_rejected_by_owner', ['reason' => (string) ($event->context['reason'] ?? '')]],
             ],
             MaintenanceStatusChanged::CAUSE_QUOTE_REOPENED => [[$provider, 'quote_reopened', []]],
             MaintenanceStatusChanged::CAUSE_COMPLETED => [[$principals(), 'completed', []], $step('completed')],
@@ -218,6 +224,8 @@ class NotifyMaintenanceParticipants implements ShouldQueue
             'quote_awaiting_owner' => NotificationCode::MaintenanceQuoteAwaitingOwner,
             'quote_approved' => NotificationCode::MaintenanceQuoteApproved,
             'quote_rejected' => NotificationCode::MaintenanceQuoteRejected,
+            'quote_approved_by_owner' => NotificationCode::MaintenanceQuoteApprovedByOwner,
+            'quote_rejected_by_owner' => NotificationCode::MaintenanceQuoteRejectedByOwner,
             'quote_reopened' => NotificationCode::MaintenanceQuoteReopened,
             'completed' => NotificationCode::MaintenanceCompleted,
             'confirmed' => NotificationCode::MaintenanceConfirmed,

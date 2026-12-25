@@ -25322,6 +25322,14 @@
         "reopened": {
           "title": "Décision reprise : {request}",
           "body": "La décision sur votre devis pour l'intervention « {request} » est reprise : il attend une nouvelle décision. Ne commencez pas les travaux."
+        },
+        "approved_by_owner": {
+          "title": "Devis approuvé par le bailleur : {request}",
+          "body": "Le bailleur a approuvé le devis pour l’intervention « {request} »."
+        },
+        "rejected_by_owner": {
+          "title": "Devis refusé par le bailleur : {request}",
+          "body": "Le bailleur a refusé le devis pour l’intervention « {request} ». Motif : {reason}"
         }
       },
       "prospect_match": {

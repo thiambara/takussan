@@ -1002,6 +1002,18 @@ return [
             ],
         ],
         'maintenance_quote' => [
+            // TCK-3751 (P321.06) — de même, avec le motif du refus.
+            'rejected_by_owner' => [
+                'title' => 'Quote rejected by the landlord: :request',
+                'body' => 'The landlord has rejected the quote for the maintenance request ":request". Reason: :reason',
+                'sms' => 'Takussan: the landlord has rejected the quote for ":request".',
+            ],
+            // TCK-3751 (P321.06) — à l'agence, qui avait soumis le devis au bailleur ; sans montant.
+            'approved_by_owner' => [
+                'title' => 'Quote approved by the landlord: :request',
+                'body' => 'The landlord has approved the quote for the maintenance request ":request".',
+                'sms' => 'Takussan: the landlord has approved the quote for ":request".',
+            ],
             'requested' => [
                 'title' => 'Quote requested: :request',
                 'body' => 'A quote is requested from you for the job ":request".',

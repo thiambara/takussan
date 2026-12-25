@@ -25322,6 +25322,14 @@
         "reopened": {
           "title": "Decision reopened: {request}",
           "body": "The decision on your quote for the job \"{request}\" has been reopened: it awaits a new decision. Do not start the works."
+        },
+        "approved_by_owner": {
+          "title": "Quote approved by the landlord: {request}",
+          "body": "The landlord has approved the quote for the maintenance request \"{request}\"."
+        },
+        "rejected_by_owner": {
+          "title": "Quote rejected by the landlord: {request}",
+          "body": "The landlord has rejected the quote for the maintenance request \"{request}\". Reason: {reason}"
         }
       },
       "prospect_match": {
