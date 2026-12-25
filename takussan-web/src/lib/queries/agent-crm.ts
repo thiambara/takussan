@@ -171,11 +171,12 @@ export async function revokeCalendarFeed(token: string): Promise<void> {
   await apiRequest<unknown>('/api/me/calendar-feed', { method: 'DELETE', token });
 }
 
-export async function bulkPropertyVisibility(token: string, propertyIds: number[]): Promise<BulkResult> {
+export async function bulkPropertyVisibility(token: string, propertyIds: number[], activeProfileId?: string | null): Promise<BulkResult> {
   return apiRequest<BulkResult>('/api/properties/bulk-visibility', {
     method: 'POST',
     body: { property_ids: propertyIds, visibility: 'private' },
     token,
+    activeProfileId,
   });
 }
 
@@ -183,19 +184,20 @@ export async function bulkPropertyVisibility(token: string, propertyIds: number[
  * TCK-603 — changer l'agent responsable d'un lot : la cible devient le collaborateur `agent`
  * principal de chaque bien, jamais son propriétaire (ADR-0036). `unchanged` : la cible l'était déjà.
  */
-export async function bulkPropertyAssign(token: string, propertyIds: number[], userId: number): Promise<BulkResult> {
+export async function bulkPropertyAssign(token: string, propertyIds: number[], userId: number, activeProfileId?: string | null): Promise<BulkResult> {
   return apiRequest<BulkResult>('/api/properties/bulk-assign', {
     method: 'POST',
     body: { property_ids: propertyIds, user_id: userId },
     token,
+    activeProfileId,
   });
 }
 
 /** `bulk-archive` (TCK-074) rend `archived` / `archived_ids` : ramené ici à la forme commune. */
-export async function bulkPropertyArchive(token: string, propertyIds: number[]): Promise<BulkResult> {
+export async function bulkPropertyArchive(token: string, propertyIds: number[], activeProfileId?: string | null): Promise<BulkResult> {
   const res = await apiRequest<{ archived: number; archived_ids: number[]; failed: BulkResult['failed'] }>(
     '/api/properties/bulk-archive',
-    { method: 'POST', body: { property_ids: propertyIds }, token },
+    { method: 'POST', body: { property_ids: propertyIds }, token, activeProfileId },
   );
   return { updated: res.archived, updated_ids: res.archived_ids, failed: res.failed };
 }

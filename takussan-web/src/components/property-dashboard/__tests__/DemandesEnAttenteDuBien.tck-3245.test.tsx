@@ -54,7 +54,7 @@ it('dit le nombre de demandes en attente de CE bien, et la suppression part quan
   expect([requete.get('filter[property_id]'), requete.get('filter[status]')]).toEqual(['47', 'pending']);
 
   await user.click(screen.getByRole('button', { name: A.delete }));
-  await waitFor(() => expect(deletePropertyAction).toHaveBeenCalledWith(47));
+  await waitFor(() => expect(deletePropertyAction).toHaveBeenCalledWith(47, null));
 });
 
 it('sans demande en attente, ne dit rien', async () => {

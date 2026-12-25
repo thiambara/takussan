@@ -116,7 +116,7 @@ describe('TCK-2629 — l’onglet « Alertes »', () => {
     const seuil = await screen.findByLabelText(fr.dashboard.alerts.threshold);
     fireEvent.change(seuil, { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: T.enregistrer }));
-    await waitFor(() => expect(updateThresholdAlertAction).toHaveBeenCalledWith(7, expect.objectContaining({ threshold: 5, operator: '>', cooldown_hours: 24 })));
+    await waitFor(() => expect(updateThresholdAlertAction).toHaveBeenCalledWith(7, expect.objectContaining({ threshold: 5, operator: '>', cooldown_hours: 24 }), null));
     await waitFor(() => expect(ligneDe(7)).toHaveTextContent(/seuil 5\s%/u));
   });
 });

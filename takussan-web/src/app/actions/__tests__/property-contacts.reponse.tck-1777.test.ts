@@ -37,7 +37,7 @@ describe('replacePropertyContactsAction — la réponse de l’API', () => {
     const r = await replacePropertyContactsAction(7, [
       { label: '  Gardien  ', phone: '+221770000803', has_whatsapp: true },
       { label: '   ', phone: '+221770000804', has_whatsapp: false },
-    ]);
+    ], null);
 
     expect(r).toEqual({
       ok: true,

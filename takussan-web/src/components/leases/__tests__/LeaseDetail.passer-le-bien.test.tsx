@@ -99,5 +99,5 @@ it('vente activée : « Vendu » se propose, avec les demandes ouvertes, et ne s
   expect(screen.queryByText(T.signalement)).toBeNull();
   await user.click(screen.getByRole('button', { name: T.sold.passer }));
   await user.click(within(await screen.findByRole('dialog', { name: T.sold.titre })).getByRole('button', { name: T.sold.passer }));
-  await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'sold'));
+  await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'sold', null));
 });

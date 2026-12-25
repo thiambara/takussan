@@ -709,7 +709,7 @@ describe('PropertyWizard — la soumission', () => {
     await user.click(screen.getByRole('button', { name: /publier/i }));
 
     await waitFor(() => expect(setPropertyTagsAction).toHaveBeenCalledTimes(1));
-    expect(setPropertyTagsAction).toHaveBeenCalledWith(42, [], ['Forage']);
+    expect(setPropertyTagsAction).toHaveBeenCalledWith(42, [], ['Forage'], null);
   });
 
   it('TCK-542 AC1 — les photos partent RÉDUITES dans le navigateur, pas telles que choisies', async () => {
@@ -960,7 +960,7 @@ describe('PropertyWizard — la publication (TCK-627)', () => {
 
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42'));
     expect(vi.mocked(createPropertyAction).mock.calls[0][0]).toMatchObject({ status: 'draft' });
-    expect(publishPropertyAction).toHaveBeenCalledWith(42, { acceptTerms: true });
+    expect(publishPropertyAction).toHaveBeenCalledWith(42, { acceptTerms: true }, null);
     expect(toast.add).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Votre annonce est en ligne.' }),
     );

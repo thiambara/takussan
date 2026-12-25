@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { pendantLeGeste, useGesteEnVol } from '@/lib/biens/gestes-en-vol';
 
 import { DemandesEnAttenteDuBien } from './DemandesEnAttenteDuBien';
@@ -143,16 +144,16 @@ export function useGestesRapides(
 
   const confirmer = () => {
     if (aConfirmer === 'unpublish') {
-      lancer(() => updatePropertyVisibilityAction(property.id, 'private'), t('unpublished'));
+      lancer(() => updatePropertyVisibilityAction(property.id, 'private', espaceDeLOnglet()), t('unpublished'));
     } else {
-      lancer(() => updatePropertyStatusAction(property.id, 'archived'), t('archived'));
+      lancer(() => updatePropertyStatusAction(property.id, 'archived', espaceDeLOnglet()), t('archived'));
     }
   };
 
   const dupliquer = () => {
     startTransition(async () => {
       try {
-        const result = await pendantLeGeste(property.id, () => duplicatePropertyAction(property.id));
+        const result = await pendantLeGeste(property.id, () => duplicatePropertyAction(property.id, espaceDeLOnglet()));
         if (!result.ok) {
           signalerEchec(result.message ?? t('duplicateFailed'));
           return;
@@ -174,7 +175,7 @@ export function useGestesRapides(
     setErreurDeSuppression(null);
     startTransition(async () => {
       try {
-        const result = await pendantLeGeste(property.id, () => deletePropertyAction(property.id));
+        const result = await pendantLeGeste(property.id, () => deletePropertyAction(property.id, espaceDeLOnglet()));
         if (!result.ok) {
           setErreurDeSuppression(result.message ?? t('deleteFailed'));
           return;

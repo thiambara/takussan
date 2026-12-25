@@ -105,7 +105,7 @@ describe('TCK-2868 — qui est prévenu, et par quel canal', () => {
     fireEvent.click(within(screen.getByRole('radiogroup', { name: T.colonnes.canal })).getByRole('radio', { name: 'WhatsApp' }));
     fireEvent.click(screen.getByRole('button', { name: A.create }));
     await waitFor(() =>
-      expect(createThresholdAlertAction).toHaveBeenCalledWith(expect.objectContaining({ recipient_ids: [3], channel: 'whatsapp' })),
+      expect(createThresholdAlertAction).toHaveBeenCalledWith(expect.objectContaining({ recipient_ids: [3], channel: 'whatsapp' }), null),
     );
     await waitFor(() => expect(ligneDe(21)).toBeTruthy());
     const ligne = ligneDe(21);
@@ -120,7 +120,7 @@ describe('TCK-2868 — qui est prévenu, et par quel canal', () => {
     await ouvrirLaCreation();
     fireEvent.click(screen.getByRole('button', { name: A.create }));
     await waitFor(() =>
-      expect(createThresholdAlertAction).toHaveBeenCalledWith(expect.objectContaining({ recipient_ids: null, channel: 'email' })),
+      expect(createThresholdAlertAction).toHaveBeenCalledWith(expect.objectContaining({ recipient_ids: null, channel: 'email' }), null),
     );
   });
 
@@ -140,7 +140,7 @@ describe('TCK-2868 — qui est prévenu, et par quel canal', () => {
     await waitFor(() => expect(qui).toHaveTextContent(T.tousLesAdministrateurs));
     fireEvent.click(screen.getByRole('button', { name: T.enregistrer }));
     await waitFor(() =>
-      expect(updateThresholdAlertAction).toHaveBeenCalledWith(9, expect.objectContaining({ metric: 'overdue_amount', recipient_ids: null })),
+      expect(updateThresholdAlertAction).toHaveBeenCalledWith(9, expect.objectContaining({ metric: 'overdue_amount', recipient_ids: null }), null),
     );
   });
 

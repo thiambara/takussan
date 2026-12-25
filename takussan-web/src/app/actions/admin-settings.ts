@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 
 import { ApiError, refusDAction } from '@/lib/api';
+import { espaceDEcriture } from '@/lib/espace-d-ecriture';
+import type { EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { getActiveProfileId, getToken } from '@/lib/session';
 import {
   createIntegration,
@@ -129,11 +131,12 @@ export async function fetchPaymentProviderSchemasAction(): Promise<ActionResult<
 
 export async function createIntegrationAction(
   payload: IntegrationFormPayload,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult<Integration>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
   try {
-    const data = await createIntegration(auth.token, payload, await getActiveProfileId());
+    const data = await createIntegration(auth.token, payload, await espaceDEcriture(espace));
     revalidatePath('/app/agency/integrations');
     return { ok: true, data };
   } catch (e) {
@@ -144,6 +147,7 @@ export async function createIntegrationAction(
 export async function updateIntegrationAction(
   integrationId: number,
   payload: Partial<IntegrationFormPayload>,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult<Integration>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
@@ -152,7 +156,7 @@ export async function updateIntegrationAction(
       auth.token,
       integrationId,
       payload,
-      await getActiveProfileId(),
+      await espaceDEcriture(espace),
     );
     revalidatePath('/app/agency/integrations');
     return { ok: true, data };
@@ -163,11 +167,12 @@ export async function updateIntegrationAction(
 
 export async function testIntegrationAction(
   integrationId: number,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult<IntegrationTestResult>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
   try {
-    const data = await testIntegration(auth.token, integrationId, await getActiveProfileId());
+    const data = await testIntegration(auth.token, integrationId, await espaceDEcriture(espace));
     return { ok: true, data };
   } catch (e) {
     return { ok: false, ...(await mapError(e)) };
@@ -176,11 +181,12 @@ export async function testIntegrationAction(
 
 export async function deleteIntegrationAction(
   integrationId: number,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult<void>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
   try {
-    await deleteIntegration(auth.token, integrationId, await getActiveProfileId());
+    await deleteIntegration(auth.token, integrationId, await espaceDEcriture(espace));
     revalidatePath('/app/agency/integrations');
     return { ok: true };
   } catch (e) {
@@ -212,6 +218,7 @@ export async function fetchIntegrationWebhookEndpointAction(
  */
 export async function rotateIntegrationWebhookEndpointAction(
   integrationId: number,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult<IntegrationWebhookEndpoint>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
@@ -219,7 +226,7 @@ export async function rotateIntegrationWebhookEndpointAction(
     const data = await rotateIntegrationWebhookEndpoint(
       auth.token,
       integrationId,
-      await getActiveProfileId(),
+      await espaceDEcriture(espace),
     );
     return { ok: true, data };
   } catch (e) {

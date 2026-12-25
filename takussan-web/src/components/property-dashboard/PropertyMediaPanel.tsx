@@ -11,6 +11,7 @@ import {
   reorderPropertyMediaAction,
   uploadPropertyPhotosAction,
 } from '@/app/actions/dashboard-properties';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 
 /**
  * TCK-071 — media panel plugged on the property detail / edit page.
@@ -65,7 +66,7 @@ export function PropertyMediaPanel({ propertyId }: PropertyMediaPanelProps) {
     async (files: File[]): Promise<MediaItem[]> => {
       const formData = new FormData();
       for (const f of files) formData.append('photos', f);
-      const res = await uploadPropertyPhotosAction(propertyId, formData);
+      const res = await uploadPropertyPhotosAction(propertyId, formData, espaceDeLOnglet());
       if (!res.ok) throw new Error(res.message);
       return (res.data ?? []).map((m) => ({
         id: m.id,
@@ -79,7 +80,7 @@ export function PropertyMediaPanel({ propertyId }: PropertyMediaPanelProps) {
 
   const handleReorder = useCallback(
     async (mediaIds: number[]) => {
-      const res = await reorderPropertyMediaAction(propertyId, mediaIds);
+      const res = await reorderPropertyMediaAction(propertyId, mediaIds, espaceDeLOnglet());
       if (!res.ok) throw new Error(res.message);
     },
     [propertyId],
@@ -101,7 +102,7 @@ export function PropertyMediaPanel({ propertyId }: PropertyMediaPanelProps) {
 
   const handleDelete = useCallback(
     async (mediaId: number) => {
-      const res = await deletePropertyMediaAction(propertyId, mediaId);
+      const res = await deletePropertyMediaAction(propertyId, mediaId, espaceDeLOnglet());
       if (!res.ok) throw new Error(res.message);
     },
     [propertyId],

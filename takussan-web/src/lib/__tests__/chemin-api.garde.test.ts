@@ -183,7 +183,7 @@ function espion() {
 describe('épreuve — createCustomerNoteAction', () => {
   it.each(SONDE.filter((v) => v !== ''))('%j : rien ne part vers l\'API, aucun jeton ne revient', async (valeur) => {
     const fetchMock = espion();
-    const resultat = await createCustomerNoteAction(valeur as unknown as number, 'note de sonde');
+    const resultat = await createCustomerNoteAction(valeur as unknown as number, 'note de sonde', null);
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(resultat.ok).toBe(false);
@@ -192,7 +192,7 @@ describe('épreuve — createCustomerNoteAction', () => {
 
   it('témoin : un identifiant ordinaire part sur /api/customers/{id}/notes', async () => {
     const fetchMock = espion();
-    const resultat = await createCustomerNoteAction(12, 'note');
+    const resultat = await createCustomerNoteAction(12, 'note', null);
 
     expect(resultat.ok).toBe(true);
     expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/api\/customers\/12\/notes$/);

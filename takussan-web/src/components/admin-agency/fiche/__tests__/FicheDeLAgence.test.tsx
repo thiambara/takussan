@@ -68,7 +68,7 @@ describe('TCK-2670 — un formulaire pour toutes les sections', () => {
     const corps = await enregistrer(user);
     expect(corps).toEqual({ tagline: 'Votre agence au Plateau', settings: { offline_payment_wave_number: '77 123 45 67' } });
     expect(ACTIONS.updateAgencyAction).toHaveBeenCalledTimes(1);
-    expect(ACTIONS.updateAgencyAction).toHaveBeenCalledWith(7, corps);
+    expect(ACTIONS.updateAgencyAction).toHaveBeenCalledWith(7, corps, null);
 
     // Enregistré : la barre s'en va, le message dit « enregistré », la page est relue.
     await waitFor(() => expect(barreDuBureau()).toBeNull());

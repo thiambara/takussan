@@ -2,6 +2,8 @@
 
 import { apiRequest, buildQueryString, refusDAction, type RefusDAction } from '@/lib/api';
 import { cheminApi, requete } from '@/lib/chemin-api';
+import { espaceDEcriture } from '@/lib/espace-d-ecriture';
+import type { EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { getToken } from '@/lib/session';
 import { getTranslations } from 'next-intl/server';
 import { revalidatePath } from 'next/cache';
@@ -13,6 +15,7 @@ import { journaliserErreurInattendue } from '@/lib/journal-erreur-action';
  */
 export async function createThresholdAlertAction(
   input: ThresholdAlertInput,
+  espace: EspaceDeLOnglet,
 ): Promise<{ ok: true; data: ThresholdAlert } | ({ ok: false } & RefusDAction)> {
   const token = await getToken();
   if (!token) {
@@ -26,6 +29,7 @@ export async function createThresholdAlertAction(
     // TCK-2868 — `include=triggers` : la réponse remplace la ligne de l'onglet, « Déclenchements récents » compris.
     const res = await apiRequest<{ data: ThresholdAlert }>('/api/threshold-alerts?include=triggers', {
       token,
+      activeProfileId: await espaceDEcriture(espace),
       method: 'POST',
       body: input,
     });
@@ -47,6 +51,7 @@ export async function createThresholdAlertAction(
 export async function updateThresholdAlertAction(
   id: number,
   input: Partial<ThresholdAlertInput>,
+  espace: EspaceDeLOnglet,
 ): Promise<{ ok: true; data: ThresholdAlert } | ({ ok: false } & RefusDAction)> {
   const token = await getToken();
   if (!token) {
@@ -58,6 +63,7 @@ export async function updateThresholdAlertAction(
     // TCK-2868 — `include=triggers`, comme la création : modifier une alerte ne vide pas ses déclenchements.
     const res = await apiRequest<{ data: ThresholdAlert }>(cheminApi`/api/threshold-alerts/${id}?include=triggers`, {
       token,
+      activeProfileId: await espaceDEcriture(espace),
       method: 'PATCH',
       body: input,
     });
@@ -93,12 +99,12 @@ export async function recipientCandidatesAction(
   }
 }
 
-export async function deleteThresholdAlertAction(id: number): Promise<{ ok: boolean }> {
+export async function deleteThresholdAlertAction(id: number, espace: EspaceDeLOnglet): Promise<{ ok: boolean }> {
   const token = await getToken();
   if (!token) return { ok: false };
 
   try {
-    await apiRequest(cheminApi`/api/threshold-alerts/${id}`, { token, method: 'DELETE' });
+    await apiRequest(cheminApi`/api/threshold-alerts/${id}`, { token, activeProfileId: await espaceDEcriture(espace), method: 'DELETE' });
     revalidatePath('/app/reports/alerts');
     return { ok: true };
   } catch (err) {

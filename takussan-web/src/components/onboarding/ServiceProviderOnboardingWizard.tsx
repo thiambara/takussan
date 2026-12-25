@@ -74,7 +74,8 @@ export function ServiceProviderOnboardingWizard({
   const { user, refreshUser } = useAuth();
   // Où aller une fois l'onboarding fini ; `null` : rester sur l'écran (« Accepter »).
   const destination = useRef<string | null>('/app');
-  const finalise = useRef(false);
+  // TCK-3724 — l'espace que la fin d'onboarding vient d'ouvrir : l'onglet ne l'apprend qu'au rendu suivant.
+  const finalise = useRef<string | null>(null);
   // ⚠ La fin d'onboarding RE-REND la page : l'action serveur pose le cookie du profil actif, et Next re-rend la
   // route courante (docs `cookies`, « Server Functions »). Le lien est alors consommé et la page relit une
   // intervention `null`, ou la SUIVANTE (P305.08) — l'écran perdait sa carte, et « Intervention acceptée » avec elle.
@@ -112,7 +113,7 @@ export function ServiceProviderOnboardingWizard({
       toast.add({ title: t('errors.completeTitle'), description: completeRes.message, type: 'error' });
       return;
     }
-    finalise.current = true;
+    finalise.current = completeRes.data.active_profile_id;
     await refreshUser();
     if (destination.current !== null) {
       toast.add({ title: t('success.title'), description: t('success.body'), type: 'success' });
@@ -162,14 +163,14 @@ export function ServiceProviderOnboardingWizard({
               autresAgences={autresAgencesMontrees}
               enCours={api.enCours}
               finaliser={async () => {
-                if (finalise.current) return true;
+                if (finalise.current !== null) return finalise.current;
                 destination.current = null;
                 await api.suivant();
                 return finalise.current;
               }}
               onAller={(href) => {
                 // Déjà finalisé (« Accepter ») : la sortie n'a plus rien à écrire.
-                if (finalise.current) {
+                if (finalise.current !== null) {
                   aller(href);
                   return;
                 }

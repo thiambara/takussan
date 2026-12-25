@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { pendantLeGeste, useGesteEnVol } from '@/lib/biens/gestes-en-vol';
 import { useDemandesOuvertesDuBien } from '@/lib/queries/demandes-ouvertes';
 
@@ -72,7 +73,7 @@ function Contenu({ propertyId, title, statut = 'rented', fermer, onFait }: Conte
       setErreur(t('demandes.echec'));
       return;
     }
-    const resultat = await updatePropertyStatusAction(propertyId, statut);
+    const resultat = await updatePropertyStatusAction(propertyId, statut, espaceDeLOnglet());
     if (!resultat.ok) {
       setErreur(resultat.message ?? t('echec'));
       return;

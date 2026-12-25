@@ -85,7 +85,7 @@ function monter(donnees: Record<string, unknown>) {
     pourPublierEnPlus: { libelle: 'Votre numéro', note: 'à la fin' },
     surEtape: () => {},
     entreeParTelephone: true,
-    preparerLEspace: vi.fn(async () => 'pret' as const),
+    preparerLEspace: vi.fn(async () => ({ pret: 'agent:7' })),
   };
   render(
     <NextIntlClientProvider locale="fr" messages={fr} timeZone={TIMEZONE} now={new Date()} onError={surErreurIntl}>

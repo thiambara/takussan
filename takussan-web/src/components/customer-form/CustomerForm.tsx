@@ -22,6 +22,7 @@ import { useApiForm } from '@/hooks/useApiForm';
 import { useFormulaireRelu } from '@/hooks/useFormulaireRelu';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { ApiError } from '@/lib/api';
 import { customerSettableStatusValues } from '@/lib/enums/customer';
 import {
@@ -268,11 +269,11 @@ export function CustomerForm({
         setDuplicates(null);
         const result =
           mode === 'edit' && customer
-            ? await updateCustomerAction(customer.id, payload)
+            ? await updateCustomerAction(customer.id, payload, espaceDeLOnglet())
             : await createCustomerAction({
                 ...sansStatut(payload as CustomerFormPayload),
                 ...(visiteDOrigine !== undefined ? { property_visit_id: visiteDOrigine } : {}),
-              });
+              }, espaceDeLOnglet());
         if (!result.ok) {
           if (result.duplicates) setDuplicates(result.duplicates);
           throw new ApiError(result.status ?? 500, {

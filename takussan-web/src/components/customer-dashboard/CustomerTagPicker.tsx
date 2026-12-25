@@ -9,6 +9,7 @@ import {
   detachCustomerTagAction,
 } from '@/app/actions/dashboard-customers';
 import { Input } from '@/components/ui/input';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { ESPACE_DES_ETIQUETTES_CRM, libelleEquipement } from '@/lib/libelle-equipement';
 import { cn } from '@/lib/utils';
 import type { Tag } from '@/types/tag';
@@ -134,7 +135,7 @@ export function CustomerTagPicker({
       }
       setError(null);
       startTransition(async () => {
-        const res = await attachCustomerTagsAction(customerId, [normalized]);
+        const res = await attachCustomerTagsAction(customerId, [normalized], espaceDeLOnglet());
         if (res.ok && res.data) {
           setTags(res.data);
           setInput('');
@@ -152,7 +153,7 @@ export function CustomerTagPicker({
       rendreFocus.current = { vers: 'retirer', id: tagId, voisin: tags[i + 1]?.id ?? tags[i - 1]?.id ?? null };
       setError(null);
       startTransition(async () => {
-        const res = await detachCustomerTagAction(customerId, tagId);
+        const res = await detachCustomerTagAction(customerId, tagId, espaceDeLOnglet());
         if (res.ok) {
           setTags((prev) => prev.filter((t) => t.id !== tagId));
         } else if (!res.ok) {

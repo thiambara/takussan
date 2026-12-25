@@ -68,6 +68,6 @@ describe('TCK-2801 — AC7 : la nouvelle alerte', () => {
     expect(delai.getAttribute('aria-describedby')?.split(' ').map((id) => document.getElementById(id)?.textContent)[0]).toBe('heures');
     fireEvent.change(screen.getByLabelText(fr.dashboard.alerts.threshold), { target: { value: '10' } });
     fireEvent.click(screen.getByRole('button', { name: fr.dashboard.alerts.create }));
-    await waitFor(() => expect(createThresholdAlertAction).toHaveBeenCalledWith(expect.objectContaining({ severity: 'critical', cooldown_hours: 24 })));
+    await waitFor(() => expect(createThresholdAlertAction).toHaveBeenCalledWith(expect.objectContaining({ severity: 'critical', cooldown_hours: 24 }), null));
   });
 });

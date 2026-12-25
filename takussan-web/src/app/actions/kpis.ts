@@ -2,6 +2,8 @@
 
 import { apiRequest, refusDAction, type RefusDAction } from '@/lib/api';
 import { cheminApi } from '@/lib/chemin-api';
+import { espaceDEcriture } from '@/lib/espace-d-ecriture';
+import type { EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { getToken } from '@/lib/session';
 import { getTranslations } from 'next-intl/server';
 import { revalidatePath } from 'next/cache';
@@ -13,6 +15,7 @@ import { journaliserErreurInattendue } from '@/lib/journal-erreur-action';
  */
 export async function createKpiConfigAction(
   input: KpiConfigInput,
+  espace: EspaceDeLOnglet,
 ): Promise<{ ok: true; data: KpiConfig } | ({ ok: false } & RefusDAction)> {
   const token = await getToken();
   if (!token) {
@@ -25,6 +28,7 @@ export async function createKpiConfigAction(
   try {
     const res = await apiRequest<{ data: KpiConfig }>('/api/kpi-configs', {
       token,
+      activeProfileId: await espaceDEcriture(espace),
       method: 'POST',
       body: input,
     });
@@ -45,6 +49,7 @@ export async function createKpiConfigAction(
 export async function updateKpiConfigAction(
   id: number,
   input: Partial<Pick<KpiConfigInput, 'sort_order' | 'is_enabled' | 'label' | 'format'>>,
+  espace: EspaceDeLOnglet,
 ): Promise<{ ok: true; data: KpiConfig } | ({ ok: false } & RefusDAction)> {
   const token = await getToken();
   if (!token) {
@@ -55,6 +60,7 @@ export async function updateKpiConfigAction(
   try {
     const res = await apiRequest<{ data: KpiConfig }>(cheminApi`/api/kpi-configs/${id}`, {
       token,
+      activeProfileId: await espaceDEcriture(espace),
       method: 'PATCH',
       body: input,
     });
@@ -69,12 +75,12 @@ export async function updateKpiConfigAction(
   }
 }
 
-export async function deleteKpiConfigAction(id: number): Promise<{ ok: boolean }> {
+export async function deleteKpiConfigAction(id: number, espace: EspaceDeLOnglet): Promise<{ ok: boolean }> {
   const token = await getToken();
   if (!token) return { ok: false };
 
   try {
-    await apiRequest(cheminApi`/api/kpi-configs/${id}`, { token, method: 'DELETE' });
+    await apiRequest(cheminApi`/api/kpi-configs/${id}`, { token, activeProfileId: await espaceDEcriture(espace), method: 'DELETE' });
     revalidatePath('/app/reports/indicators');
     return { ok: true };
   } catch (err) {

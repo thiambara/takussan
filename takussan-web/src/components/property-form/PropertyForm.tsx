@@ -7,7 +7,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import { useFormState, useWatch } from 'react-hook-form';
@@ -33,6 +33,7 @@ import { useApiForm } from '@/hooks/useApiForm';
 import { useFormulaireRelu } from '@/hooks/useFormulaireRelu';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { espaceDeLOnglet, type EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { ApiError } from '@/lib/api';
 import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
 import {
@@ -243,6 +244,8 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
     safeAreaInset: 'calc(var(--spacing) * 4 + env(safe-area-inset-bottom))',
   });
 
+  // TCK-3724 — l'espace de l'enregistrement en cours : le bien et ses équipements partent sous le même, reprise comprise.
+  const espaceDeLEnvoi = useRef<EspaceDeLOnglet>(null);
   const lues = toDefaults(property);
   const { form, isSubmitting, globalError, handleSubmit, clearGlobalError } =
     useApiForm<PropertyFormValues, PropertyDetail>({
@@ -263,13 +266,15 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
           payload,
           form.formState.dirtyFields as Partial<Record<string, unknown>>,
         );
-        const result = await updatePropertyAction(property.id, finalPayload);
+        const espace = espaceDeLEnvoi.current ?? espaceDeLOnglet();
+        const result = await updatePropertyAction(property.id, finalPayload, espace);
         if (!result.ok) {
           throw new ApiError(result.status ?? 500, {
             message: result.message,
             errors: result.errors,
           });
         }
+        espaceDeLEnvoi.current = espace;
         return result.data as PropertyDetail;
       },
       onSuccess: async (result) => {
@@ -302,7 +307,7 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
         // TCK-3633 — et seulement si la personne y a touché : la liste entière remplace celle d'un collègue.
         const equipementsModifies = form.getFieldState('tag_ids').isDirty || form.getFieldState('tag_names').isDirty;
         if (equipementsModifies && isFieldRelevant('tag_ids', contexteCourant)) {
-          const resultatTags = await setPropertyTagsAction(pid, values.tag_ids ?? [], values.tag_names ?? []);
+          const resultatTags = await setPropertyTagsAction(pid, values.tag_ids ?? [], values.tag_names ?? [], espaceDeLEnvoi.current);
           if (!resultatTags.ok) {
             // Le bien EST enregistré : quitter la page ou parler d'échec enverrait ressaisir des
             // modifications déjà en base. On reste ici, c'est d'ici qu'on réessaie.
@@ -311,6 +316,7 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
           }
           statutRendu = resultatTags.data?.status ?? statutRendu;
         }
+        espaceDeLEnvoi.current = null;
 
         if (property.status !== 'pending_review' && statutRendu === 'pending_review') {
           // TCK-3361 (P279.07) — l'agence modère : la retouche a retiré l'annonce du site (ADR-0043). Dit par un toast, que

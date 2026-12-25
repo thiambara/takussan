@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormError } from '@/components/forms/FormError';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { avecGardeDoubleFacteurAction } from '@/lib/double-facteur';
 import type { WebhookEndpointProviderId } from '@/lib/schemas/setting';
 import {
@@ -87,7 +88,7 @@ export function IntegrationWebhookEndpoint({
     setNotice(null);
     startTransition(async () => {
       const result = await avecGardeDoubleFacteurAction(
-        () => rotateIntegrationWebhookEndpointAction(integrationId),
+        () => rotateIntegrationWebhookEndpointAction(integrationId, espaceDeLOnglet()),
         garde,
       );
       if (!result.ok) {

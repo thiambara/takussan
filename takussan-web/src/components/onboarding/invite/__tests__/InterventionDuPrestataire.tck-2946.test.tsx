@@ -64,7 +64,7 @@ function monter(props: Partial<React.ComponentProps<typeof InterventionDuPrestat
         categorie="Plomberie"
         reglages={REGLAGES}
         pieces={null}
-        finaliser={async () => true}
+        finaliser={async () => 'service_provider:31'}
         onAller={onAller}
         enCours={false}
         {...props}

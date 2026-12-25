@@ -17,6 +17,7 @@ import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { localeDisplayLabel, type Locale } from '@/i18n/config';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { ApiError } from '@/lib/api';
 import { initiales } from '@/lib/fiche-publique';
 import { formatDate } from '@/lib/format';
@@ -97,7 +98,7 @@ export function CreationDuClient({ open, onClose, initial, visiteDOrigine, echec
       const result = await createCustomerAction({
         ...sansStatut(payload),
         ...(visiteDOrigine !== undefined ? { property_visit_id: visiteDOrigine } : {}),
-      });
+      }, espaceDeLOnglet());
       if (!result.ok) {
         if (result.duplicates) {
           setALaFin(result.duplicates);
