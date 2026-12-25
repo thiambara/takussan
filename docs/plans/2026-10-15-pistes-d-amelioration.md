@@ -397,7 +397,7 @@ voie d'écriture (angle 13, puis 47).
 | 318 | Agence passée `inactive` par l'effacement de son dernier administrateur (`ErasedAgencyAdmin`, ADR-0048, amendement du 2026-10-24) alors que des baux, réservations et interventions y courent encore, hors de la suspension de l'angle 295 et des gardes du dernier administrateur de l'angle 313 : loyer versé que personne n'enregistre, demande sans destinataire, pénalité et relance qui courent, reversement que personne n'approuve, locataire et bailleur jamais prévenus — né de P295.02 | fait |
 | 319 | Écrans rendus par le cache d'historique du navigateur après un départ vers un autre site (paiement par lien `PayLinkReception.tsx` et `useLancerLePaiement.ts`, WhatsApp dans le même onglet, déconnexion puis « Précédent », sous `takussan-web/src/components`), hors du bouton Google de P296.10 : bouton resté en attente qui empêche de payer, statut ou montant périmé, page d'un compte fermé encore lisible — né de P296.10 | fait |
 | 320 | Facture ou acompte de réservation payé en ligne (`PaymentGatewayService::applyStatusToPayment`, qui n'émet d'événement que pour une échéance de loyer), hors de la phrase de P297.02 et de la date de l'angle 315 : ni reçu ni avis au payeur, à l'émetteur de la facture, à l'agent de la réservation ou au bailleur, réservation que personne ne sait payée — né de P297.02 | fait |
-| 321 | Gestes dont le seul avis est un événement écrit dans le fil de l'objet (`FilDeLObjet::parler`, `CodesDuFil`, type `event` écarté du compte des non-lus par `NonLus`), hors de l'état des lieux de P297.05 : destinataire qui n'est pas participant, fil absent ou fermé, geste attendu que ni la cloche ni l'e-mail ne signalent — né de P297.05 | à faire |
+| 321 | Gestes dont le seul avis est un événement écrit dans le fil de l'objet (`FilDeLObjet::parler`, `CodesDuFil`, type `event` écarté du compte des non-lus par `NonLus`), hors de l'état des lieux de P297.05 : destinataire qui n'est pas participant, fil absent ou fermé, geste attendu que ni la cloche ni l'e-mail ne signalent — né de P297.05 | fait |
 | 322 | Page de `/app` rendue au serveur puis restaurée par « Précédent » après une écriture faite sur la page suivante par `apiRequest` ou une mutation React Query, qui n'appellent ni `revalidatePath` ni `router.refresh()` (listes et fiches bien, client et bailleur, « Saisir une demande » qui mène à la réservation, `takussan-web/src/app/(dashboard)`, `useFermeAuRetour`), hors du cache d'historique vers un autre site de l'angle 319 : statut ou compte d'avant le geste au retour — né de P298.02 | à faire |
 | 323 | Gestes suivis du seul `router.refresh()` ou d'un `revalidatePath` alors que la même page lit aussi au navigateur, par React Query, une donnée que le geste change (`takussan-web/src/components`, `takussan-web/src/app/actions`), hors des correspondances de P298.04, du fil de P298.03 et de `/api/auth/me` de l'angle 202 : la moitié serveur à jour, la moitié navigateur périmée jusqu'à cinq minutes — né de P298.04 | à faire |
 | 324 | Bail enregistré ou signé après son début, vu par tout ce qui lit ses loyers déjà échus (impayés et balance âgée, ponctualité du locataire, relevés du bailleur, commissions, départ, `takussan-api/app/Services/Lease`, `takussan-api/app/Services/Payments`, `takussan-api/app/Services/Owners`, écrans de `takussan-web/src/components/leases`), hors des pénalités de P299.01 et de l'échéancier de P299.03 : locataire à jour dit en retard de plusieurs mois, loyers d'avant Takussan réclamés, aucun geste pour les déclarer réglés en une fois — né de P299.01 | à faire |
@@ -430,6 +430,8 @@ voie d'écriture (angle 13, puis 47).
 | 351 | Gestes que le bailleur fait à la place de l'agence sur son bien géré (loyer encaissé par lui, `LeasePaymentPolicy`, `BasePolicy::landlordWrites`, réservation confirmée, prestataire assigné, sous `takussan-api/app/Policies` et `takussan-api/app/Services`), face aux comptes qui supposent que l'agence tient l'argent (`PayoutCalculator`, `PiecesNonReversees`, commission, relevé de gérance), hors de l'agence fermée de P318.02 : loyer reçu par le bailleur puis dit dû par l'agence, commission ou reversement sur une somme qu'elle n'a pas eue, agence non prévenue du geste — né de P318.02 | à faire |
 | 352 | Doublons d'encaissement en ligne (`metadata.gateway_duplicate_payment`, `DuplicatePayments`) face à ce qui compte l'argent (rapprochement bancaire, clôture de la plateforme, obligations relues avant l'effacement d'un compte, sous `takussan-api/app/Services/Accounting`, `takussan-api/app/Services/Billing` et `takussan-api/app/Services/Account`), hors des écrans et du geste de P320.02 : crédit du relevé sans candidat, somme encaissée par la plateforme que l'agence est priée de rendre, compte effacé avant d'être remboursé — né de P320.02 | à faire |
 | 353 | Échec ou expiration d'un paiement en ligne d'acompte de réservation (branche `FAILED` de `PaymentGatewayService::applyStatusToPayment`, qui n'épargne que le loyer), quand un second paiement est ouvert ou que le personnel encaisse entre-temps (`takussan-web/src/components/bookings/BookingDetail.tsx`, page de retour) : ligne passée `failed` par l'échec d'un ancien essai, geste de payer perdu ou offert deux fois — né de P320.01 | à faire |
+| 354 | Créneau d'une intervention (`maintenance_requests.scheduled_at`) gardé quand le prestataire qui l'avait refuse, est retiré ou remplacé (`MaintenanceRequestService::assign`, `decline`, fin de collaboration), face à ce qui le relit : agenda, tournée, rappels, message de relance, avis daté au demandeur, acceptation par le suivant (`takussan-api/app/Services/Maintenance`, `takussan-web/src/components/maintenance`), hors de l'avis au demandeur de P321.05 : date promise au locataire que personne ne tient, ou imposée au prestataire suivant sans qu'il l'ait choisie — né de P321.05 | à faire |
+| 355 | Actes faits par l'agence sur le bail au nom du bailleur, dont seul le locataire est averti (`NotifyTenantOf*` de `takussan-api/app/Listeners/Lease` : caution restituée, pénalité, et leurs pareils pour la modification du bail et la remise d'une dette), hors du renouvellement de P321.07, de la résiliation par `terminate`, déjà relevée, et des gestes inverses de l'angle 351 : bailleur engagé ou privé d'une somme sans l'apprendre — né de P321.07 | à faire |
 
 
 ---
@@ -9198,3 +9200,117 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : « Payé par », le libellé du moyen, et des phrases de retour propres à la réservation et au remboursement déjà fait.
 - Mesure (2026-12-25, 66e80fc33, mesureur) : relu `PaymentReceiptPdf` (`payment_method?->value`), le gabarit, `issueDuRetour` (`refunded` rangé avec `refund_pending`) et `CarteDuRetour`. Test PHP temporaire (retiré ; base de test), gabarit rendu avec les données du service → « Méthode orange_money », « Bénéficiaire Awa Sonde » pour la cliente qui a payé ; « Type » est, lui, déjà libellé (« Acompte », TCK-2892). Test Vitest temporaire (retiré) → acompte `cancelled` avec `refund_pending` : « Cette échéance a été annulée : nous vous remboursons » ; acompte `refunded` : « Ce paiement était déjà réglé : nous vous remboursons », « L'agence vous le rendra ». Les quatre parties tiennent ; la dernière vaut aussi pour un loyer `refunded` (« Ce loyer était déjà réglé : nous vous remboursons », même test). Classement : V7, textes à choisir, et les libellés du moyen sont le reste de P26.06 laissé au porteur (TCK-836). Recommandation : « Payé par » ; le moyen lu dans `money_out.notice.methods`, qui a déjà les huit libellés, pour la quittance de loyer aussi (même valeur brute, lue) ; « Cette réservation a été annulée » ; et pour `refunded`, loyer compris, « Ce paiement vous a été remboursé », sans promesse de remboursement.
 - Mesure (2026-12-25, 5d8469f09, delegue) : relu l'entrée et la `Mesure` du mesureur, `PaymentReceiptPdf`, les gabarits `receipts/booking` et `receipts/rent` (l. 96), `lang/fr/money_out.php:71-80` (les huit cas de `PaymentMethod`), `DocumentPdfService::ACTES_EN_FRANCAIS` (les deux gabarits rendus en `fr`), `issueDuRetour`, `CarteDuRetour`, `payments.retour` dans `fr.json`, `DuplicatePayments::refundPending`, P06.03 (TCK-672) et TCK-836 ; aucun test lancé → le constat tient par lecture. Deux précisions : la page dit aussi « Cette échéance a été annulée » pour une réservation annulée sans doublon connu (issue `annulee`), et `refund_pending` doit l'emporter sur `refunded`, puisqu'un doublon peut rester à rendre. Délégation : V7, des libellés corrigés là où ils disent le contraire du fait (le payeur nommé bénéficiaire, un remboursement fait annoncé à venir), sans montant, statut ni règle touchés, et défaits en un commit ; le porteur avait remis les libellés d'enums des actes « après P06.03 » (P26.06, TCK-836), condition levée par TCK-672, et les mots du moyen sont déjà ceux de l'avis de reversement.
+
+## Angle 321 — Gestes que seul un événement du fil annonce
+
+*Exploré le 2026-12-25 sur `pre-dev` 66e80fc33, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `CodesDuFil` en entier, `FilDeLObjet`, `EvenementsDuFil`, `NonLus` et chaque appelant (bail, échéance, état des lieux, intervention, visite, réservation, engagement), puis, en regard, l'écouteur ou le service qui prévient par la cloche et l'e-mail ; `GestesParLien` et `LiensDAction` ; ADR-0098, ADR-0128 § 5 et ADR-0130 § 4. Mesures par un test PHP temporaire, retiré (base de test, `Notification::fake()`, requêtes HTTP sauf mention, charge 4 à 5 sur 8 cœurs). Limites : aucun écran joué dans un navigateur ; personne n'était joint par WhatsApp ou SMS (« le pont ») dans ces mesures.*
+
+*Trouvés justes : le créneau fixé ou demandé d'une intervention, la visite confirmée, déplacée par le visiteur ou annulée, l'échéance proche ou en retard, le loyer payé et la réservation confirmée ont chacun leur avis à côté de l'événement (lu). Un engagement échu ne prévient que par le fil : ADR-0130 § 4 l'a décidé (« aucune notification poussée »), ce n'est pas un constat.*
+
+### Un état des lieux contesté : ni l'agence, ni l'autre partie, ni le fil ne l'apprennent
+- Réf : P321.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/InventoryService.php:248-265` (`dispute`), `takussan-api/app/Http/Controllers/Api/InventoryController.php:318-328`, `takussan-api/app/Services/Messaging/CodesDuFil.php:102-108`, `takussan-web/src/messages/fr.json:9662-9666`
+- Constat :
+  - `dispute` change le statut et ajoute le motif aux notes. Il n'envoie aucun avis et n'écrit aucun événement ; le catalogue du fil n'a pas de code pour une contestation (lu).
+  - mesuré, contestation par le locataire → 200, statut `disputed` ; 0 avis et 0 ligne de cloche pour le bailleur et pour l'agent qui a dressé l'état des lieux ; le fil du bail ne porte toujours que `inventory.awaiting_signature`.
+  - Le chemin est le même pour un état des lieux déjà signé (lu, `contestable`) : le dernier mot du fil y reste « signé par toutes les parties ».
+  - Le bouton dit pourtant « Envoyer le litige » (lu). La personne croit avoir prévenu quelqu'un.
+  - La signature retirée, elle, prévient son signataire depuis TCK-3553 (lu).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : un avis à l'autre partie et à l'auteur de l'état des lieux, à défaut aux administrateurs actifs (la règle de TCK-3533), et un événement `inventory.disputed` dans le fil, sans le motif, qui clôt les signatures attendues (voir P321.02). Tests : contesté avant et après signature → un avis à chacun, sauf à l'auteur du geste.
+
+### Le fil dit encore « À vous » pour un geste devenu impossible : état des lieux contesté, loyer annulé
+- Réf : P321.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Messaging/NonLus.php:103-125`, `takussan-api/app/Services/Messaging/CodesDuFil.php:95-108`, `takussan-api/app/Services/Lease/LeaseExitScheduleService.php:62`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:285-333`
+- Constat :
+  - Un geste attendu ne s'éteint que par un événement postérieur du même objet. L'état de l'objet n'est pas relu (lu).
+  - Aucun événement ne suit une contestation, ni l'annulation d'une échéance à la résiliation ou au renouvellement (lu). Pour un loyer, seuls le paiement et la quittance éteignent l'attente (lu).
+  - mesuré, état des lieux contesté : le fil du locataire reste non lu et « À vous » ; signer rend 409 `inventory.cannot_sign`.
+  - mesuré, échéance annoncée à trois jours, puis bail résilié par le service, échéance `cancelled` : le fil reste non lu et « À vous » pour le locataire, alors qu'il ne doit plus ce loyer.
+  - Le bailleur et l'agent restent attendus de même pour l'état des lieux (mesuré, 1 non-lu chacun). Lire le fil efface le non-lu ; « À vous » reste jusqu'à « Traité » (lu, `FileDuFil`).
+  - Établi comment : lecture, puis test temporaire ; la résiliation est jouée par `LeaseService::terminate`.
+- Piste : écrire l'événement de clôture à chaque sortie d'état qui rend le geste impossible (`inventory.disputed`, `lease_payment.cancelled`). Garde : un test qui, pour chaque code `attend`, énumère les statuts où le geste est refusé et exige un événement qui l'éteint ; `CloturesDuFilArchitectureTest` ne vérifie que l'existence d'au moins une clôture.
+
+### Un état des lieux envoyé en signature n'avertit les signataires que dans le fil : ni cloche, ni e-mail
+- Réf : P321.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/InventoryService.php:110-148` (`submit`), `takussan-api/app/Services/Inventory/InventorySignatureService.php:192-208`, `takussan-api/app/Services/Pont/LiensDAction.php:158-175`
+- Constat :
+  - mesuré, l'agent soumet l'état des lieux → 200 ; 0 avis et 0 ligne de cloche. L'événement attend le locataire, le bailleur et l'agent : un non-lu dans la messagerie, rien d'autre.
+  - La première signature n'avertit pas non plus l'autre partie hors du fil (lu).
+  - Le lien de signature par WhatsApp ou SMS ne part qu'à une personne déjà jointe par le pont dans ce fil (lu).
+  - Le bail, lui, prévient les parties quand la signature est demandée, puis après chaque signature (lu, `LeaseSignatureService`).
+  - Seul filet : un rappel au locataire sept jours après l'entrée, pour une entrée seulement (lu, `tenant-onboarding:remind`). Une sortie n'en a aucun, alors qu'elle précède la restitution de la caution.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : un avis « état des lieux à signer » par cloche et e-mail à chaque partie dont la signature manque, à la soumission et après la première signature, sans doublon avec le lien du pont. Test : soumis → locataire et bailleur avertis, pas l'auteur ; après la signature de l'un → l'autre seul.
+
+### Le locataire donne congé : ni l'agent du bail ni l'administrateur ne reçoivent d'avis
+- Réf : P321.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Listeners/Lease/NotifyOnEarlyTermination.php:38-60`, `takussan-api/app/Listeners/Lease/EcritLePreavisDansLeFil.php:19-24`, `takussan-api/app/Services/Messaging/CodesDuFil.php:100`
+- Constat :
+  - L'avis va au locataire et au bailleur du bail, jamais à l'agence (lu ; la liste est aussi celle que garde le test de P75.04).
+  - mesuré, préavis donné par le locataire → 201 : e-mail et cloche au locataire et au bailleur ; rien à l'agent du bail ni à l'administrateur. L'événement `lease.notice_given` n'attend personne : 0 non-lu.
+  - L'agence qui gère le bien ne l'apprend qu'en ouvrant la file « À traiter » des baux, où le préavis entre (lu, `docs/features.md:233`), ou par le bailleur.
+  - mesuré, préavis repris par le locataire → 200, bail `active`, mêmes deux destinataires. Aucun événement ne le dit : le fil garde « Un préavis a été donné, effectif le … ».
+  - Établi comment : lecture, puis test temporaire.
+- Piste : ajouter l'agent du bail, à défaut les administrateurs actifs, aux trois étapes, sauf l'auteur du geste ; un événement `lease.notice_withdrawn` quand le préavis est repris. Tests : congé donné puis repris par le locataire → l'agent averti deux fois, le fil à jour.
+
+### Le prestataire refuse ou est retiré : le locataire garde une date de passage que personne ne tiendra
+- Réf : P321.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Listeners/Maintenance/NotifyMaintenanceParticipants.php:112-116`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:295-328` (`decline`), `:148-181` (`assign`), `takussan-web/src/components/maintenance/fiche/FicheDIntervention.tsx:299`
+- Constat :
+  - À l'assignation et au créneau fixé, le demandeur reçoit deux avis, dont la date (lu).
+  - mesuré, prestataire assigné, passage fixé dans deux jours, puis refus → 200, demande `open` sans prestataire ; avis au bailleur et à l'agent ; rien au locataire. L'événement `maintenance.declined` n'attend personne : 0 non-lu.
+  - mesuré : `scheduled_at` garde la date. La fiche l'affiche encore (lu) ; la carte de la liste, elle, n'affiche plus ni nom ni date (lu).
+  - Le retrait du prestataire par l'agence ne prévient que lui (lu, `CAUSE_UNASSIGNED`).
+  - Établi comment : lecture, puis test temporaire pour le refus ; le retrait est lu.
+- Piste : quand un créneau était annoncé, dire au demandeur que le passage n'est plus assuré, sans le motif ni le nom ; décider si `scheduled_at` tombe avec le prestataire. Tests : refus et retrait, avec et sans créneau.
+
+### Le bailleur approuve ou refuse le devis que l'agence lui a soumis, et l'agence n'en est pas avertie
+- Réf : P321.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Listeners/Maintenance/NotifyMaintenanceParticipants.php:120-123`, `takussan-api/app/Services/Maintenance/MaintenanceQuoteWorkflow.php` (`approveQuote`, `rejectQuote`)
+- Constat :
+  - La décision sur un devis ne prévient que le prestataire (lu).
+  - mesuré, devis au-delà du plafond, approuvé par l'agent donc `awaiting_owner`, puis décidé par le bailleur → 200 `approved` ou `rejected` : un avis au prestataire seul, dans les deux cas. L'agent qui attendait la réponse a 0 avis et 0 non-lu.
+  - Un collègue qui n'est pas dans le fil de l'intervention ne voit même pas l'événement (lu).
+  - L'agence peut relancer le bailleur (lu, `docs/features.md:399`), mais rien ne lui dit qu'il a répondu. Après un refus, c'est à elle de demander un autre devis.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : avertir l'équipe qui tient `maintenance.assign` quand c'est le bailleur qui tranche, avec le motif en cas de refus, jamais l'auteur du geste. Tests : bailleur qui approuve, bailleur qui refuse, agent qui décide seul (aucun avis neuf).
+
+### Le bail renouvelé par l'agence : le bailleur n'en est averti que par une ligne du fil
+- Réf : P321.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Listeners/Lease/NotifyTenantOfRenewal.php:17-31`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:319-322`
+- Constat :
+  - `LeaseRenewed` ne prévient que le locataire (lu).
+  - mesuré, bail renouvelé par l'agent, sans signature à recueillir, le service appelé directement : le nouveau bail naît `active` ; un avis au locataire, aucun au bailleur ; `lease.renewed` n'attend personne, 0 non-lu.
+  - Le bailleur est donc engagé pour une nouvelle durée et un nouveau loyer sans avis. La révision du loyer, elle, a un écouteur pour le bailleur (lu, `NotifyLandlordOfRentReview`).
+  - Quand une signature est exigée, le bailleur est averti par la signature (lu, `LeaseSignatureService`). Le trou ne touche que le renouvellement sans signature.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : le même avis au bailleur, dates et loyer compris, sauf s'il est l'auteur du renouvellement. Tests : renouvelé par l'agent → bailleur averti ; par le bailleur → locataire seul.
+
+### Une promesse reportée ou annulée ne se signale pas à la personne qui l'attendait
+- Réf : P321.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/CommitmentController.php:140,165,204`, `takussan-api/app/Services/Messaging/CodesDuFil.php:129-137`, `takussan-api/app/Observers/AnnuleLesEngagementsDeSonObjet.php`
+- Constat :
+  - Noter une promesse pose une carte : les autres participants ont un avis et un non-lu (mesuré, cloche et e-mail).
+  - mesuré, l'agent reporte de quatre jours, puis annule « Je repasse jeudi à 10 h », dont le locataire est bénéficiaire → 200 et 200 : 0 avis, 0 non-lu pour le locataire. Il attend un passage qui n'aura pas lieu.
+  - La clôture de l'objet annule aussi les promesses en cours, par le même événement muet (lu).
+  - Celui qui a noté une promesse pour autrui n'apprend pas non plus qu'elle est confirmée, ni à quelle date, si elle a changé (lu).
+  - ADR-0130 § 4 écarte la notification poussée pour le rappel, le retard et les relances, qui comptent en non-lu. Il ne dit rien du report ni de l'annulation, qui ne comptent pas (lu).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : à trancher : un avis au bénéficiaire, ou un non-lu. Le non-lu demande de revoir ADR-0128 § 5, qui le réserve à qui doit agir. Test : report et annulation par le porteur → le bénéficiaire en a un signal ; l'auteur, non.
