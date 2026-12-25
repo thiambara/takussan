@@ -9908,7 +9908,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un loyer payé deux mois après l'échéance : le SMS de quittance porte un lien qui meurt le lendemain
 - Réf : P325.07
-- Statut : validé — au règlement, le lien laisse lire la quittance trente jours pleins, même au-delà de sa fin d'origine ; une relance porte un lien neuf quand il reste moins de sept jours à l'ancien, alors révoqué ; tests : payé au 59e jour → quittance lisible au 29e jour après, fermée au 31e ; relance à cinq jours de la fin → lien neuf ; à dix jours → le même ; spec : ADR-0051, écrite par la session
+- Statut : fait · TCK-3767 — reste : amender l’ADR-0051 § 1, qui dit encore que le paiement ne fait que raccourcir le lien
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payments/LeasePaymentLinkService.php:139-170,246-287`, `takussan-api/app/Services/Model/LeasePaymentService.php:145-154`, `takussan-api/app/Listeners/Payments/SendRentReceiptAfterOnlinePayment.php:45-56`
 - Constat :
@@ -9922,6 +9922,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : faire courir la lecture de la quittance 30 jours pleins après le règlement, même au-delà de la fin d'origine ; pour une relance, émettre un lien neuf quand il reste moins qu'un délai choisi. Test : payé au 59ᵉ jour → quittance lisible au 29ᵉ jour après, fermée au 31ᵉ.
 - Mesure (2026-12-25, 1b873e00d, mesureur) : relu `LeasePaymentLinkService` (`effectiveExpiry`, `tokenFor`), `LeasePaymentService::markPaid()` et l'ADR-0051 ; test temporaire (retiré, base de test, charge 6,6 à 8 sur 8 cœurs), échéance du 15 novembre, lien valable jusqu'au 14 janvier 23:59:59, loyer enregistré le 13 → même lien, même fin ; le 13, page 200 `paid` ; le 15, 410 `pay_link.gone`. Le point « à vérifier » l'est au niveau du service : la veille de la fin, `urlFor()` rend encore ce lien pour un loyer impayé. Mesuré en plus : appelé le 15, `urlFor()` émet un lien neuf jusqu'au 16 mars, fermé 30 jours après le paiement ; seul le lien déjà envoyé est mort. Le constat tient. Classement : V3, la quittance nomme le locataire et son adresse, et l'ADR-0051 § 1 écrit que le paiement ne fait que raccourcir le lien : l'allonger change une durée d'exposition décidée. Recommandation : au règlement, la lecture court 30 jours pleins, ce que disent les conséquences de l'ADR, à amender ; pour une relance, émettre un lien neuf s'il reste moins de sept jours.
 - Mesure (2026-12-25, 8369b7f14, humain) : décision 263 du porteur du 2026-12-25 (« je valide tes recommandations sur les piste »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V3 : combien de temps un lien sans session donne accès à la quittance ».
+- Mesure (2026-12-25, 991b49de0, implementeur) : avant correctif, deux tests rouges : payé au 59e jour, le lien envoyé rend 410 au 29e jour après ; à cinq jours de la fin, la relance rend le même lien → quittance lisible au 29e jour, fermée au 31e ; lien neuf à cinq jours, le même à dix ; un lien mort avant le paiement ne revit pas. Ablations : l'allongement, la garde du lien mort, la relance (1 rouge chacune) ; remis : 12 classes, 123 verts. L'ADR-0051 § 1 reste à amender par la session.
 
 ## Angle 326 — Contrat de vente traité comme un bail de location
 
