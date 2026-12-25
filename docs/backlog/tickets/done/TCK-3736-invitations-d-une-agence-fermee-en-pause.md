@@ -4,7 +4,7 @@ title: "L'invitation d'un bailleur dans une agence fermée sans personnel attend
 status: done
 phase: P1
 family: bug
-estimate: XS
+estimate: S
 wave: null
 created: 2026-12-25
 updated: 2026-12-25

@@ -3,7 +3,7 @@ id: TCK-3738
 title: "La console rouvre une agence fermée et lui nomme un administrateur"
 status: done
 phase: P1
-family: feature
+family: full
 estimate: M
 wave: null
 created: 2026-12-25
