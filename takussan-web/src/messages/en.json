@@ -16018,7 +16018,8 @@
           "motif": "Reason (at least {min} characters)",
           "aide": "The agency will receive this reason and can correct its documents, then submit again.",
           "envoyer": "Withdraw the verification",
-          "echec": "The file could not be reopened."
+          "echec": "The file could not be reopened.",
+          "motifPlaceholder": "E.g. the trade register extract belongs to another company"
         }
       },
       "users": {

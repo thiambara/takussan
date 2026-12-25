@@ -68,7 +68,7 @@ export function RouvrirLeDossier({ dossier, nom, onRouvert }: { readonly dossier
           <p className="text-sm">{t('consequence', { nom })}</p>
           <label className="block space-y-1.5 text-sm font-medium">
             <span>{t('motif', { min: String(MOTIF_MIN) })}</span>
-            <Textarea profil="texte-long" value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={2000} rows={3} />
+            <Textarea profil="texte-long" value={motif} onChange={(e) => setMotif(e.target.value)} placeholder={t('motifPlaceholder')} maxLength={2000} rows={3} />
           </label>
           <p className="text-xs text-muted-foreground">{t('aide')}</p>
           {envoi.error ? (

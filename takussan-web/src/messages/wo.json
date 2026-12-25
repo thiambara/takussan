@@ -15424,7 +15424,8 @@
           "motif": "Motif ({min} caractères au moins)",
           "aide": "L’agence recevra ce motif et pourra corriger ses pièces, puis soumettre de nouveau.",
           "envoyer": "Retirer la vérification",
-          "echec": "Le dossier n’a pas pu être rouvert."
+          "echec": "Le dossier n’a pas pu être rouvert.",
+          "motifPlaceholder": "Ex. : le RCCM appartient à une autre société"
         }
       },
       "users": {
