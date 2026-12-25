@@ -27,3 +27,25 @@ export function destinationDInvitation(role: string, invitableId: number | null)
       return '/app';
   }
 }
+
+/**
+ * P305.07 (TCK-3597) — le profil que l'invitation acceptée vient d'activer, sous la forme du cookie de l'espace actif
+ * (`owner:7`) : celui que la fin de l'assistant pose. `null` : rien à activer (cooptation d'un super-administrateur,
+ * rôle inconnu).
+ */
+export function profilDInvitation(role: string, invitableId: number | null): string | null {
+  if (invitableId === null) return null;
+  switch (role) {
+    case 'owner':
+    case 'service_provider':
+      return `${role}:${invitableId}`;
+    case 'agent':
+    case 'agent_senior':
+    case 'agent_manager':
+    // L'administrateur invité : l'invitation cible son profil d'agent, comme `destinationDInvitation`.
+    case 'agency_admin':
+      return `agent:${invitableId}`;
+    default:
+      return null;
+  }
+}
