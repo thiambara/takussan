@@ -10733,7 +10733,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un geste choisi dans un menu renvoie le clavier en haut de la page, parce que le bouton du menu se désactive pendant l'envoi
 - Réf : P306.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/taches/TableauDeTaches.tsx:78`, `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx:113`, `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx:107`, `takussan-web/src/components/journee/ARegler.tsx:61`, `takussan-web/src/components/messages/InfosDuGroupe.tsx:336`, `takussan-web/src/components/rapports/alertes/AlertList.tsx:182`, `takussan-web/src/components/admin/reconciliation/reste/pieces.tsx:275`, `takussan-web/src/components/admin/super/radar/collecte/LigneDuSite.tsx:383`
 - Constat :
@@ -10744,10 +10744,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Pour les six autres menus, l'effet est déduit du même code (à vérifier).
   - Établi comment : lecture ; banc ; ablation sur le tableau des tâches, à 120 ms.
 - Piste : garder le bouton focalisable pendant l'envoi (`aria-disabled`, ou `focusableWhenDisabled` déjà porté par `ui/button.tsx` depuis P287.09), au mieux dans `DropdownMenuTrigger`, pour tous les menus à la fois. Garde : un test de la primitive qui choisit une entrée, puis exige `aria-disabled` et non `disabled` sur le déclencheur ; jsdom ne perd pas le focus comme un navigateur.
+- Mesure (2026-12-25, c439ce052, mesureur) : banc temporaire (retiré : vrais composants et styles servis par Vite, API doublée au niveau de `fetch` et des actions serveur, Chrome sans fenêtre à 1440 × 900 piloté au clavier, hors de la coque, charge 4 à 13 sur 8 cœurs) et relecture des huit déclencheurs, tous en `disabled` pendant l'envoi → tâches, « Reporter » puis « Dans une semaine » (la ligne reste) : à 120 et 700 ms, focus sur la page et Tab repart du premier élément du document ; « En maintenance » et « Dupliquer » sur un bien : même perte à 400 et 900 ms ; « Reporter » de « Ma journée » (menu réel, état d'envoi simulé par le banc) : même perte à 150, 400 et 900 ms, ce qui était à vérifier. Nuance : si la réponse arrive avant la fin de la fermeture du menu, le focus revient bien (30 ms aux tâches, 50 et 150 ms sur un bien). Les cinq autres menus sont lus, non joués ; « Dupliquer » mène ensuite à la copie, effet non joué. Remède essayé : `aria-disabled` au lieu de `disabled` aux tâches, `focusableWhenDisabled` sur le `Button` rendu par le déclencheur pour un bien → le focus revient au bouton à tous les délais. Deux limites relevées : `Menu.Trigger` de base-ui 1.7.0 ne transmet pas `focusableWhenDisabled` à `useButton` (lu), donc un déclencheur sans `Button` demande `aria-disabled` et une ouverture bloquée à la main ; et si la ligne quitte la liste (« Demain » depuis « Plus tard »), le remède ne suffit pas, le focus retombe sur la page : cela relève de P306.04. Classement : A4, un attribut ARIA à la place d'un autre, sans texte neuf, selon la forme déjà posée par TCK-3413 ; correctif : pendant l'envoi, les huit déclencheurs restent focalisables, inertes, en `aria-disabled`, avec l'aspect désactivé d'aujourd'hui.
 
 ### Supprimer une règle d'alerte, un rôle ou une tâche renvoie le clavier en haut de la page : la liste est relue avant que le dialogue se ferme
 - Réf : P306.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : où va le focus quand la ligne d'origine a disparu, deux options
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/admin/super/alertes/ReglesDesAlertes.tsx:270-271`, `takussan-web/src/hooks/useApiQuery.ts:211-221`, `takussan-web/src/components/admin/roles/AgencyRolesConsole.tsx:180-181`, `takussan-web/src/components/taches/PageDesTaches.tsx:403`, `takussan-web/src/components/admin/roles/RevokeDelegationDialog.tsx:83-84`
 - Constat :
@@ -10759,10 +10760,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La révocation d'une délégation suit le même chemin (lu ; effet à vérifier).
   - Établi comment : lecture ; banc ; ablation.
 - Piste : fermer le dialogue dès la réponse de l'écriture et relire ensuite, ou nommer où va le focus à la fermeture (`finalFocus` : la ligne voisine, sinon le titre de la liste). Le second choix met aussi le focus sur un élément réel, là où le premier le laisse sur la page. Garde : test de `ReglesDesAlertes` où la relecture ne répond pas : le dialogue est déjà fermé.
+- Mesure (2026-12-25, c439ce052, mesureur) : banc temporaire (retiré : vrais composants et styles servis par Vite, API doublée au niveau de `fetch` et des actions serveur, Chrome sans fenêtre à 1440 × 900 piloté au clavier, hors de la coque, charge 4 à 13 sur 8 cœurs) et relecture de `useApiMutation`, `ReglesDesAlertes`, `DeleteRoleDialog`, `PageDesTaches`, `RevokeDelegationDialog` → règle d'alerte, rôle d'agence, tâche supprimée depuis sa fiche, et délégation révoquée, qui était à vérifier : quatre fois sur quatre, focus sur la page et Tab repart du premier élément du document. Essai, relecture non attendue dans `ReglesDesAlertes` : le focus reste sur la page, mais Tab repart de la ligne suivante. Le constat tient en entier. Classement : V7, la `Piste` propose deux options et aucun ADR ni spec trouvé ne dit où va le focus quand le déclencheur est parti ; fermer avant la relecture laisse aussi voir un instant la ligne supprimée. Recommandation : une seule règle pour P306.02, P306.03 et P306.04, celle que TCK-2589 a posée pour les étiquettes d'un client (la voisine, sinon un élément stable de la liste), par `finalFocus`, déjà employé par la coque.
 
 ### Tâche marquée faite depuis sa fiche : à la fermeture, le clavier repart du haut de la page
 - Réf : P306.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : où va le focus quand la ligne d'origine a quitté la liste
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/taches/PageDesTaches.tsx:383-408`, `takussan-web/src/components/taches/FicheDeTache.tsx:276-308`, `takussan-web/src/components/ui/panneau-droit.tsx:100`
 - Constat :
@@ -10772,10 +10774,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `docs/design-guidelines.md:696` dit que le focus revient au déclencheur ; rien n'est écrit pour un déclencheur parti (lu).
   - Établi comment : lecture ; banc.
 - Piste : à la fermeture, focus sur la ligne d'origine si elle existe, sinon sur la voisine, sinon sur le titre du groupe ; la règle vaudrait pour toute fiche ouverte depuis une liste. Garde : test qui ferme la fiche d'une tâche partie et lit la cible demandée.
+- Mesure (2026-12-25, c439ce052, mesureur) : banc temporaire (retiré : vrais composants et styles servis par Vite, API doublée au niveau de `fetch` et des actions serveur, Chrome sans fenêtre à 1440 × 900 piloté au clavier, hors de la coque, charge 4 à 13 sur 8 cœurs) → fiche ouverte puis Échap sans changement : le focus revient à la ligne ; « Marquer faite » puis « Fermer » : focus sur la page, Tab repart du premier élément du document. Relu : `docs/design-guidelines.md` (ligne `PanneauDroit`) dit « le focus revient au déclencheur », rien pour un déclencheur parti. Le constat tient. Classement : V7, la cible de repli est un choix qui vaudrait pour toute fiche ouverte depuis une liste. Recommandation : la ligne d'origine si elle existe, sinon la voisine, sinon le titre du groupe, par `finalFocus` ; à trancher avec P306.02 et P306.04.
 
 ### Retirer une ligne ou cocher une tâche ne dit rien à un lecteur d'écran, et laisse le focus sur la page
 - Réf : P306.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : phrases d'état neuves, et place du focus après un retrait
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/taches/PageDesTaches.tsx:114-124`, `takussan-web/src/components/favorites/suivi/OngletRecherches.tsx:193-240`, `takussan-web/src/components/admin-tags/TagsManager.tsx:149-159`, `takussan-web/src/components/media/MediaManager.tsx:263`, `takussan-web/src/components/bookings/detail/garants.tsx:64-88`
 - Constat :
@@ -10785,10 +10788,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La personne voyante voit la ligne partir. Celle qui écoute l'écran n'a ni phrase ni élément focalisé : l'effet exact dépend du lecteur d'écran (à vérifier).
   - Établi comment : banc, avec un observateur des zones annoncées ; lecture.
 - Piste : après un retrait, focus sur la ligne voisine, comme le font déjà les étiquettes d'un client (`CustomerTagPicker.tsx:116-122`), sinon sur le titre de la liste ; une phrase d'état lue seulement (« Tâche marquée faite »). Le texte est à décider. Garde : un test par liste, focus sur la voisine et phrase présente.
+- Mesure (2026-12-25, c439ce052, mesureur) : banc temporaire (retiré : vrais composants et styles servis par Vite, API doublée au niveau de `fetch` et des actions serveur, Chrome sans fenêtre à 1440 × 900 piloté au clavier, hors de la coque, charge 4 à 13 sur 8 cœurs), avec un observateur des zones annoncées → tâche cochée, étiquette supprimée, garant retiré (la ligne partant cette fois) : focus sur la page, Tab reprend à la ligne suivante, aucune zone `aria-live`, `status` ou `alert` ne change. Témoins du même banc : le refus de suppression d'un document et le changement de page de `Pagination` sont bien relevés par l'observateur. Relu, non joués : recherche enregistrée et photo, dont la ligne est retirée sans geste de focus ni annonce de succès. Aucun lecteur d'écran réel. Le constat tient. Classement : V7, la phrase est un texte neuf que la `Piste` laisse à décider, et la place du focus n'est écrite que pour les étiquettes d'un client (TCK-2589). Recommandation : la ligne voisine, sinon le titre de la liste, et une phrase courte par geste dans une zone `role="status"` lue seulement.
 
 ### Enregistrer ou annuler une modification en place fait perdre le focus au lieu de le rendre au bouton « Modifier »
 - Réf : P306.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : bouton focalisé quand une confirmation remplace un bouton
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/taches/FicheDeTache.tsx:107-133,240-271`, `takussan-web/src/components/admin-tags/TagsManager.tsx:126-146`, `takussan-web/src/components/admin/roles/AgentCommissionRateField.tsx:80,87-90`, `takussan-web/src/components/profile/ProfileReviewsList.tsx:732,805`
 - Constat :
@@ -10799,10 +10803,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La réponse à un avis suit la même forme (lu, non jouée).
   - Établi comment : lecture ; banc.
 - Piste : rendre le focus au bouton qui a ouvert l'édition, et le poser sur « Annuler » quand une confirmation remplace un bouton. Garde : un test par composant, focus sur le bouton après Entrée et après Échap.
+- Mesure (2026-12-25, c439ce052, mesureur) : banc temporaire (retiré : vrais composants et styles servis par Vite, API doublée au niveau de `fetch` et des actions serveur, Chrome sans fenêtre à 1440 × 900 piloté au clavier, hors de la coque, charge 4 à 13 sur 8 cœurs) → titre d'une tâche enregistré, étiquette renommée par Entrée, renommage abandonné par Échap, taux enregistré, taux annulé : focus sur la page cinq fois sur cinq. Tab reprend sur « Modifier le titre » ou « Renommer » ; pour le taux, il saute « Modifier le taux » et part à l'élément suivant. « Supprimer la tâche » : focus sur la page, Tab va sur « Confirmer la suppression ». La réponse à un avis est relue, non jouée : le formulaire est démonté sans rien prévoir. Le constat tient en entier. Classement : V7, pour la seule confirmation en place, dont aucune règle trouvée ne dit quel bouton prend le focus ; rendre le focus au bouton qui a ouvert l'édition relèverait seul de A4, TCK-2589 l'écrit déjà pour les étiquettes d'un client. Recommandation : le bouton d'ouverture après Entrée, « Enregistrer », Échap et « Annuler » ; « Annuler », le geste sans perte, quand la confirmation s'ouvre ; aucun texte ni aspect ne change.
 
 ### Page suivante et « Voir plus » : le bouton se désactive sous le focus, et appuyer une seconde fois ne fait rien
 - Réf : P306.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : où va le focus après le dernier « Voir plus »
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/notifications/NotificationsHistory.tsx:274,283`, `takussan-web/src/components/console/Pagination.tsx:82,94`, `takussan-web/src/components/taches/PageDesTaches.tsx:363`, `takussan-web/src/components/customer-dashboard/fiche/FilDuClient.tsx:515`, `takussan-web/src/components/admin/ModerationWorkspace.tsx:399`
 - Constat :
@@ -10813,10 +10818,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le fil d'un client et la modération désactivent aussi leur bouton pendant la lecture (lu, non joués).
   - Établi comment : lecture ; banc.
 - Piste : garder ces boutons focalisables (`focusableWhenDisabled`) pendant la lecture et au bord ; après un « Voir plus » qui épuise la liste, focus sur la première ligne ajoutée. Garde : test de `Pagination` à la dernière page et de `NotificationsHistory` pendant la lecture.
+- Mesure (2026-12-25, c439ce052, mesureur) : banc temporaire (retiré : vrais composants et styles servis par Vite, API doublée au niveau de `fetch` et des actions serveur, Chrome sans fenêtre à 1440 × 900 piloté au clavier, hors de la coque, charge 4 à 13 sur 8 cœurs) → notifications, « Suivante » de la page 1 à la page 2 sur 4 : focus sur la page, une seconde Entrée ne lit rien (deux lectures en tout), Tab part après le bouton, rien n'est annoncé ; `Pagination` arrivée à la dernière page : focus sur la page, « Page 2 sur 2 » bien annoncé ; « Voir plus » des tâches, dernière page : le bouton part, Tab va au bouton qui suit la liste. Essai, `focusableWhenDisabled` sur les deux « Suivant » : le focus y reste, et la seconde Entrée lit la page 3. Fil d'un client et modération relus, non joués : même `disabled` pendant la lecture. Le constat tient en entier. Classement : V7, pour la seule fin du « Voir plus », dont aucune règle trouvée ne dit la cible ; garder les boutons focalisables relèverait seul de A4 (TCK-3413). Recommandation : `focusableWhenDisabled` sur ces boutons, pendant la lecture et au bord ; quand « Voir plus » épuise la liste, focus sur la première ligne ajoutée.
 
 ### Un refus dans un dialogue de suppression fait perdre le focus : la correction de P287.09 n'a touché que quelques dialogues
 - Réf : P306.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/documents/fiche/SuppressionDuDocument.tsx:65`, `takussan-web/src/components/property-dashboard/useGestesRapides.tsx:217,245`, `takussan-web/src/components/admin/equipe/LesInvitations.tsx:351-372`, `takussan-web/src/components/ui/button.tsx:97-115`
 - Constat :
@@ -10826,3 +10832,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le refus, lui, est annoncé (`role="alert"`, lu).
   - Établi comment : lecture ; comptes ; banc.
 - Piste : porter la règle dans la primitive plutôt que dialogue par dialogue : un attribut d'attente de `Button` (par exemple `enAttente`) qui pose `aria-disabled` et garde le focus. Garde : test de la primitive, et relevé des boutons d'envoi des dialogues qui portent encore `disabled` seul.
+- Mesure (2026-12-25, c439ce052, mesureur) : banc temporaire (retiré : vrais composants et styles servis par Vite, API doublée au niveau de `fetch` et des actions serveur, Chrome sans fenêtre à 1440 × 900 piloté au clavier, hors de la coque, charge 4 à 13 sur 8 cœurs) → suppression d'un document refusée en 500 : « Suppression impossible. » est annoncé, mais le focus est sur la page et Tab va sur « Fermer » ; Échap rend bien le focus au déclencheur. Essai, `focusableWhenDisabled` sur ce bouton : le focus y reste, prêt pour un nouvel essai. Relu : même `disabled` seul sur les boutons de confirmation de `useGestesRapides` (archiver ou dépublier, supprimer) et de `LesInvitations` (annuler, effacer), non joués. `grep` : cinq composants et la primitive portent `focusableWhenDisabled` ; mon relevé des `disabled` liés à une attente rend 752 lignes dans 322 fichiers, du même ordre que le constat, le motif n'étant pas le même. Le constat tient. Classement : A4 et A5, la forme est déjà posée par TCK-3413 et rien de visible ne change ; correctif : les boutons de confirmation des dialogues cités restent focalisés et inertes pendant l'envoi, au mieux par un attribut facultatif de `Button`, sans changer les boutons qui ne le demandent pas, avec un relevé statique des dialogues qui restent à reprendre.
