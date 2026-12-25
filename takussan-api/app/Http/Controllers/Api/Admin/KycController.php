@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Kyc\RejectKycDossierRequest;
+use App\Http\Requests\Kyc\ReopenKycDossierRequest;
 use App\Http\Resources\KycDossierResource;
 use App\Models\Agency;
 use App\Models\Enums\KycDossierStatus;
@@ -144,6 +145,16 @@ class KycController extends Controller
     public function reject(RejectKycDossierRequest $request, KycDossier $dossier): JsonResponse
     {
         $dossier = $this->kyc->reject($dossier, $request->user(), $request->string('reason')->toString());
+
+        return $this->json([
+            'data' => (new KycDossierResource($dossier))->resolve($request),
+        ]);
+    }
+
+    /** TCK-3714 (P314.04) — « Rouvrir le dossier » : la vérification donnée à tort se retire, avec son motif. */
+    public function reopen(ReopenKycDossierRequest $request, KycDossier $dossier): JsonResponse
+    {
+        $dossier = $this->kyc->reopen($dossier, $request->user(), $request->string('reason')->toString());
 
         return $this->json([
             'data' => (new KycDossierResource($dossier))->resolve($request),

@@ -462,6 +462,7 @@ return [
         'document_file_missing' => 'Le fichier de cette pièce est introuvable.',
         'documents_missing' => 'Pièces KYC manquantes : :missing.',
         'locked' => 'Un dossier KYC vérifié est verrouillé.',
+        'not_reopenable' => 'Seul un dossier KYC vérifié peut être rouvert.',
         'not_transitionable' => 'Seul un dossier KYC soumis peut être instruit.',
         'unknown_document_type' => 'Type de pièce KYC inconnu.',
         // TCK-3080 — « Prévenir l'agence » d'une échéance KYC, à la main.

@@ -810,6 +810,12 @@ return [
                 'body' => 'Votre dossier KYC a été rejeté : :reason',
                 'sms' => 'Takussan : votre dossier KYC a été rejeté.',
             ],
+            // TCK-3714
+            'reopened' => [
+                'title' => 'KYC d\'agence à corriger',
+                'body' => 'La vérification de votre agence est retirée. Corrigez votre dossier KYC, puis soumettez-le de nouveau. Motif : :reason',
+                'sms' => 'Takussan : la vérification de votre agence est retirée.',
+            ],
         ],
         'role_delegation' => [
             'activated' => [

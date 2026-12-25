@@ -462,6 +462,7 @@ return [
         'document_file_missing' => 'This document\'s file cannot be found.',
         'documents_missing' => 'Missing KYC documents: :missing.',
         'locked' => 'A verified KYC file is locked.',
+        'not_reopenable' => 'Only a verified KYC file can be reopened.',
         'not_transitionable' => 'Only a submitted KYC file can be reviewed.',
         'unknown_document_type' => 'Unknown KYC document type.',
         // TCK-3080 — « Prévenir l'agence » d'une échéance KYC, à la main.

@@ -804,6 +804,12 @@ return [
                 'body' => 'Your KYC file was rejected: :reason',
                 'sms' => 'Takussan: your KYC file was rejected.',
             ],
+            // TCK-3714
+            'reopened' => [
+                'title' => 'Agency KYC to correct',
+                'body' => 'Your agency\'s verification has been withdrawn. Correct your KYC file, then submit it again. Reason: :reason',
+                'sms' => 'Takussan: your agency\'s verification has been withdrawn.',
+            ],
         ],
         'role_delegation' => [
             'activated' => [

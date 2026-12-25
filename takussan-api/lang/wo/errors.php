@@ -462,6 +462,7 @@ return [
         'document_file_missing' => 'Le fichier de cette pièce est introuvable.',
         'documents_missing' => 'Kayitu KYC yu des: :missing.',
         'locked' => 'Dossier KYC bu ñu dëggal, dañu koy tëj.',
+        'not_reopenable' => 'Seul un dossier KYC vérifié peut être rouvert.',
         'not_transitionable' => 'Dossier KYC bu ñu yónni rekk lañu mën a saytu.',
         'unknown_document_type' => 'Xeetu kayitu KYC bii xamuñu ko.',
         // TCK-3080 — « Prévenir l'agence » d'une échéance KYC, à la main.

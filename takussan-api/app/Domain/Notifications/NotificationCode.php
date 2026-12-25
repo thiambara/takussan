@@ -124,6 +124,9 @@ enum NotificationCode: string
     case KycSubmitted = 'kyc.submitted';
     case KycVerified = 'kyc.verified';
     case KycRejected = 'kyc.rejected';
+
+    /** TCK-3714 — à l'agence : sa vérification est retirée, son dossier est à corriger. */
+    case KycReopened = 'kyc.reopened';
     // TCK-601 — la pièce du dirigeant arrive à échéance (J-30, J-7).
     case KycExpiringSoon = 'kyc.expiring_soon';
 
@@ -443,7 +446,7 @@ enum NotificationCode: string
             self::MaintenanceCreated, self::MaintenanceQuoteRequested, self::MaintenanceQuoteSubmitted,
             self::MaintenanceQuoteApproved, self::MaintenanceQuoteRejected, self::MaintenanceQuoteReopened => NotificationType::Maintenance,
             self::MaintenanceAssigned, self::MaintenanceUnassigned, self::MaintenanceAccepted, self::MaintenanceDeclined, self::MaintenanceCompleted, self::MaintenanceConfirmed, self::MaintenanceContested, self::MaintenanceAutoClosed, self::MaintenanceCancelled, self::MaintenanceStepAcknowledged, self::MaintenanceStepAssigned, self::MaintenanceStepInProgress, self::MaintenanceStepCompleted, self::MaintenanceStepClosed, self::MaintenanceStepCancelled, self::MaintenanceStepAcknowledgedScheduled, self::MaintenanceStepAssignedScheduled, self::MaintenanceStepInProgressScheduled, self::MaintenanceQuoteAwaitingOwner, self::MaintenanceScheduleChanged, self::MaintenanceOwnerReminder, self::MaintenanceCancelledWithReason, self::MaintenanceStepCancelledWithReason, self::MaintenanceRescheduleRequested => NotificationType::Maintenance,
-            self::KycSubmitted, self::KycVerified, self::KycRejected, self::KycExpiringSoon,
+            self::KycSubmitted, self::KycVerified, self::KycRejected, self::KycReopened, self::KycExpiringSoon,
             self::DocumentExpiringSoon /* TCK-2783 */,
             self::DocumentArchiveReady, self::DocumentArchiveFailed /* TCK-2812 */,
             self::GovernanceRoleCapabilitiesChanged, self::GovernanceRoleAssigned, self::GovernanceAdminAdded, self::GovernanceDataExported,
@@ -518,7 +521,7 @@ enum NotificationCode: string
             self::MessageMention => 'message_received',
             // Un accusé de réception à un contact sans compte : ni compte, ni préférence.
             self::LeadAcknowledged => null,
-            self::KycSubmitted, self::KycVerified, self::KycRejected, self::KycExpiringSoon => 'kyc_status_changed',
+            self::KycSubmitted, self::KycVerified, self::KycRejected, self::KycReopened, self::KycExpiringSoon => 'kyc_status_changed',
             // TCK-2783 — son propre interrupteur : le rappel d'une pièce n'est pas un verdict KYC.
             self::DocumentExpiringSoon => 'document_expiring',
             // TCK-2812 — la réponse au geste de la personne (« Tout télécharger ») : sans interrupteur.
@@ -655,7 +658,7 @@ enum NotificationCode: string
             self::VisitNoShow => ['property' => self::PARAM_TEXT, 'date' => self::PARAM_DATE],
             self::KycSubmitted => ['agency' => self::PARAM_TEXT],
             self::KycVerified => [],
-            self::KycRejected => ['reason' => self::PARAM_TEXT],
+            self::KycRejected, self::KycReopened => ['reason' => self::PARAM_TEXT],
             self::KycExpiringSoon => ['expires_at' => self::PARAM_DATE],
             // TCK-2783 — `days_left` : les jours qui restent au jour de Dakar (60, 7, ou moins au rattrapage).
             self::DocumentExpiringSoon => ['document_name' => self::PARAM_TEXT, 'expires_at' => self::PARAM_DATE, 'days_left' => self::PARAM_COUNT],

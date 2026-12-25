@@ -132,6 +132,7 @@ final class NotificationClassification
         'kyc.verified' => [self::S, false],
         // Le dossier est à reprendre.
         'kyc.rejected' => [self::S, true],
+        'kyc.reopened' => [self::S, true],
         'kyc.expiring_soon' => [self::S, true],
 
         // ─── Documents ────────────────────────────────────────────────────────────────────
