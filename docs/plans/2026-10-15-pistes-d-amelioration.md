@@ -8244,7 +8244,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'effacement de son administrateur lève la suspension posée par la plateforme
 - Réf : P313.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3657
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:85-87`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-24, point 1)
 - Constat :
@@ -8257,6 +8257,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP et appels de service de test.
 - Piste : ne passer `inactive` que depuis `active`, statut relu dans la transaction. Test : espace suspendu, toujours suspendu après l'effacement.
 - Mesure (2026-12-25, 8cd35b557, mesureur) : relu `settle()` (l'issue `deactivate` écrit `inactive` sans lire le statut) et l'ADR-0048 (amendement du 2026-10-24, point 1) ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), suspension par la route de la console → espace `individual` suspendu avec un bailleur : `POST /api/properties` par lui 423 `agency.suspended` ; l'hôte effacé, l'agence est `inactive` et la même requête rend 422 de validation, le verrou ne répond plus. Même passage à `inactive` pour une agence `standard` suspendue sans autre membre (non mesuré par l'explorateur). Le constat tient en entier. Classement : A1, l'ADR écrit que la transition ne part que d'`active` et qu'une agence `suspended` le reste. Correctif attendu : `settle()` ne passe `inactive` qu'une agence `active`, statut relu dans la transaction ; une agence `suspended` ou déjà `inactive` ne change pas. À faire avec P313.04, même méthode.
+- Mesure (2026-12-25, a1defaf9c, implementeur) : tests avant correctif → espace `individual` suspendu avec un bailleur, et agence `standard` suspendue sans autre membre : `inactive` après l'effacement, 2 rouges ; suspension posée pendant l'exécution, écrasée, 1 rouge. `settle()` ne ferme plus qu'une agence `active`, relue sous verrou → 8 verts dans `EffacementAdminDAgenceTest`, et l'écriture du bailleur rend toujours 423. Ablations : garde de statut retirée, 3 rouges ; relecture retirée, 1 rouge.
 
 ### L'administrateur d'une agence qui n'a plus que des bailleurs ne peut pas effacer son compte sans donner l'agence à l'un d'eux
 - Réf : P313.06
