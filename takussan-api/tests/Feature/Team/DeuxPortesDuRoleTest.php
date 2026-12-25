@@ -2,16 +2,22 @@
 
 namespace Tests\Feature\Team;
 
+use App\Models\Activity;
 use App\Models\Agency;
 use App\Models\Enums\AgentProfileStatus;
+use App\Models\Enums\CollaboratorRole;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\RoleDelegationStatus;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
+use App\Models\PropertyCollaborator;
+use App\Models\RoleDelegation;
 use App\Models\User;
+use App\Services\Agency\AgencyMemberRemovalService;
 use App\Services\Maintenance\OwnerApprovalThreshold;
 use App\Services\Membership\ChangementDeRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -66,10 +72,9 @@ class DeuxPortesDuRoleTest extends ApiTestCase
         $principal = $this->agencyAdmin($this->agency);
         $this->agency->update(['primary_admin_id' => $principal->id]);
 
-        foreach (['agent', 'owner'] as $role) {
-            $this->changer($porte, $principal, $role)
-                ->assertStatus(422)->assertJsonPath('code', 'user.role_primary_admin');
-        }
+        // Vers `owner`, le refus est celui du retrait (TCK-3694).
+        $this->changer($porte, $principal, 'agent')
+            ->assertStatus(422)->assertJsonPath('code', 'user.role_primary_admin');
 
         $this->assertTrue($principal->fresh()->isAgencyAdminAt((int) $this->agency->id));
         $this->assertFalse($principal->fresh()->isAgentAt((int) $this->agency->id));
@@ -145,6 +150,66 @@ class DeuxPortesDuRoleTest extends ApiTestCase
             $this->actingAsApi($this->admin)->getJson("/api/owners/{$profil->id}")->assertOk();
         }
         $this->assertFalse($bailleur->fresh()->isAgentAt((int) $this->agency->id), "le profil d'agent, lui, laisse la place");
+    }
+
+    /**
+     * TCK-3694 (P310.02) — passer « bailleur », c'est sortir de l'équipe : les refus sont ceux du retrait
+     * ({@see AgencyMemberRemovalService}), code compris, et rien n'est écrit.
+     */
+    #[DataProvider('portes')]
+    public function test_passer_bailleur_recoit_les_refus_du_retrait(string $porte): void
+    {
+        // Un agent qui a encore un bien et une tâche à transmettre.
+        $agent = $this->agencyAgent($this->agency);
+        $bien = Property::factory()->create(['agency_id' => $this->agency->id]);
+        $marque = PropertyCollaborator::query()->forceCreate([
+            'property_id' => $bien->id, 'user_id' => $agent->id, 'role' => CollaboratorRole::Agent, 'is_primary' => true,
+        ]);
+        // L'administrateur principal, puis (vu de lui) le dernier administrateur.
+        $principal = $this->agencyAgent($this->agency);
+        $this->agency->update(['primary_admin_id' => $principal->id]);
+
+        foreach ([
+            [$agent, $this->admin, 'agency_member.portfolio_not_empty'],
+            [$principal, $this->admin, 'agency_member.cannot_remove_primary_admin'],
+            [$this->admin, $principal, 'agency_member.cannot_remove_last_admin'],
+        ] as [$cible, $auteur, $code]) {
+            $this->changer($porte, $cible, 'owner', $auteur)->assertStatus(422)->assertJsonPath('code', $code);
+            $this->actingAsApi($auteur)->deleteJson("/api/agencies/{$this->agency->id}/members/{$cible->id}")
+                ->assertStatus(422)->assertJsonPath('code', $code);
+
+            $this->assertFalse($cible->fresh()->isOwnerAt((int) $this->agency->id), $code);
+        }
+        $this->assertTrue($agent->fresh()->isAgentAt((int) $this->agency->id));
+        $this->assertTrue($marque->fresh()->is_primary);
+        $this->assertTrue($this->admin->fresh()->isAgencyAdminAt((int) $this->agency->id));
+    }
+
+    #[DataProvider('portes')]
+    public function test_un_agent_sans_portefeuille_passe_bailleur_et_sort_de_l_equipe(string $porte): void
+    {
+        $agent = $this->agencyAgent($this->agency);
+        $delegation = RoleDelegation::factory()->forRole('agency_admin')->create(['user_id' => $agent->id, 'agency_id' => $this->agency->id]);
+
+        $this->changer($porte, $agent, 'owner')->assertOk()->assertJsonPath('data.role', 'owner');
+
+        $this->assertTrue($agent->fresh()->isOwnerAt((int) $this->agency->id));
+        $this->assertFalse($agent->fresh()->isAgentAt((int) $this->agency->id));
+        $this->assertSame(RoleDelegationStatus::Revoked, $delegation->fresh()->status, 'la délégation le gardait dans le personnel');
+        $this->assertSame(1, Activity::query()->where('log_name', 'Membership')->where('event', 'agent_removed')
+            ->where('subject_id', $agent->id)->where('causer_id', $this->admin->id)->count());
+    }
+
+    /** Un bailleur sans profil du personnel n'a rien à quitter : le geste ne change rien, il n'est pas refusé. */
+    #[DataProvider('portes')]
+    public function test_un_bailleur_reste_bailleur(string $porte): void
+    {
+        [$bailleur, $profil] = $this->bailleurDUnBienLoue();
+
+        $this->changer($porte, $bailleur, 'owner')->assertOk();
+
+        $this->assertNotSoftDeleted($profil);
+        $this->assertTrue($bailleur->fresh()->isOwnerAt((int) $this->agency->id));
     }
 
     /** @return array{User, OwnerProfile, Property} un bailleur au plafond de travaux de 50 000, son bien, son bail en cours */
