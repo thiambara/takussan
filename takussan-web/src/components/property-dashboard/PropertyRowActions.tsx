@@ -110,7 +110,7 @@ export function PropertyRowActions({ property, layout = 'row' }: PropertyRowActi
                 size="icon-sm"
                 // TCK-1035 (P68.08) — une icône par ligne : le nom porte le bien visé.
                 aria-label={t('moreFor', { title: property.title })}
-                disabled={pending}
+                enAttente={pending}
                 // TCK-2638 — en `menu`, la cible de 44 px autour du rendu de 32 (`before:`, comme la puce).
                 className={layout === 'menu' ? 'relative before:absolute before:-inset-1.5' : undefined}
               >

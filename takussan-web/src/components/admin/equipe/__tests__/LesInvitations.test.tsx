@@ -180,6 +180,11 @@ describe('LesInvitations', () => {
     api.mockReturnValueOnce(new Promise((_, reject) => (refuser = reject)));
     await user.click(bouton);
     await waitFor(() => expect(within(dialogue).queryByRole('alert')).not.toBeInTheDocument());
+    // P306.07 (TCK-3586) — pendant l'envoi, le bouton est inerte sans `disabled`, qui ferait perdre le focus au navigateur.
+    expect(bouton).toHaveAttribute('aria-disabled', 'true');
+    expect(bouton).not.toHaveAttribute('disabled');
+    await user.keyboard('{Enter}');
+    expect(api).toHaveBeenCalledTimes(2);
     await user.keyboard('{Escape}');
     refuser(new ApiError(409, { message: RAISON }));
     expect(await within(dialogue).findByText(RAISON)).toBeInTheDocument();

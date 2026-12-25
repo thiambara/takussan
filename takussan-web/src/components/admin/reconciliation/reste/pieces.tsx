@@ -272,8 +272,8 @@ export function CarteDuReste({ p, gestes }: { readonly p: PendingPayment; readon
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label={t('actions.plusPour', { qui: v.qui })}
-              disabled={occupe}
-              className="-my-1 -mr-1.5 inline-flex size-8 flex-none items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-50 aria-expanded:bg-muted"
+              enAttente={occupe}
+              className="-my-1 -mr-1.5 inline-flex size-8 flex-none items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring aria-disabled:opacity-50 aria-expanded:bg-muted"
             >
               <MoreHorizontal className="size-4" aria-hidden="true" />
             </DropdownMenuTrigger>

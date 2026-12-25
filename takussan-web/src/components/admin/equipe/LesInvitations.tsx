@@ -351,7 +351,7 @@ export function LesInvitations({ agencyId, peutGerer, peutInviter, telephone, ap
             <Button variant="outline" onClick={fermerLAnnulation} disabled={annuler.isPending}>
               {tI('revokeDialog.cancel')}
             </Button>
-            <Button variant="destructive" onClick={() => aAnnuler && annuler.mutate(aAnnuler)} disabled={annuler.isPending}>
+            <Button variant="destructive" onClick={() => aAnnuler && annuler.mutate(aAnnuler)} enAttente={annuler.isPending}>
               {annuler.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
               {tI('revokeDialog.confirm')}
             </Button>
@@ -369,7 +369,7 @@ export function LesInvitations({ agencyId, peutGerer, peutInviter, telephone, ap
             <Button variant="outline" onClick={fermerLEffacement} disabled={purger.isPending}>
               {t('conserver')}
             </Button>
-            <Button variant="destructive" onClick={() => purger.mutate()} disabled={purger.isPending}>
+            <Button variant="destructive" onClick={() => purger.mutate()} enAttente={purger.isPending}>
               {purger.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
               {t('effacerConfirmer', { n: nbExpirees })}
             </Button>
