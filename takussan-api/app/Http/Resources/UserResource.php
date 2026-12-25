@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\User;
 use App\Services\Profiles\ActiveProfileResolver;
+use App\Support\Security\TwoFactorRequirement;
 use Illuminate\Http\Request;
 
 class UserResource extends BaseResource
@@ -114,6 +115,9 @@ class UserResource extends BaseResource
                 // front aligne la persona sur lui au lieu de la deviner (`TYPE_DOMINANT`). Hors requête
                 // authentifiée (réponse d'un ouvreur de session), rien n'est lié : `null`.
                 'active_profile_id' => $this->profilLie(),
+                // TCK-3677 (P317.05) — la règle même du refus de `TwoFactorController::disable` : le
+                // profil n'offre pas de couper un second facteur imposé.
+                'two_factor_mandatory' => TwoFactorRequirement::isMandatory($this->resource),
             ] : []),
             'agency_id' => $this->agency_id,
             // TCK-2002 (P176.02, P176.03 ; ADR-0005, amendement du 2026-10-23) — les profils ACTIFS de

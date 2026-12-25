@@ -14,7 +14,8 @@ use App\Services\Membership\MembershipCapabilityResolver;
  * `settings.require_team_two_factor`. Jamais un bailleur, jamais un client.
  *
  * Lu par {@see RequireTwoFactor} (où l'exiger) et par
- * `TwoFactorController::disable` (ce qui ne se désactive pas, contrainte 10).
+ * `TwoFactorController::disable` (ce qui ne se désactive pas, contrainte 10), que `UserResource`
+ * annonce à la personne même (`two_factor_mandatory`).
  */
 final class TwoFactorRequirement
 {
