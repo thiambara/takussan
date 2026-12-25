@@ -8610,7 +8610,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un paiement confirmé plus d'une semaine après n'est jamais proposé en face de son crédit bancaire
 - Réf : P315.04
-- Statut : validé — après P315.01 : les suggestions de rapprochement sont relancées quand un paiement en ligne se solde, sans rien confirmer d'office ; test : crédit importé, paiement confirmé dix jours plus tard → suggestion présente, non confirmée
+- Statut : fait · TCK-3739
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Accounting/ReconciliationMatcher.php:30,52-53,99-100`
 - Constat :
@@ -8622,6 +8622,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : la date du fournisseur (P315.01) suffit au rapprochement d'un relevé importé ensuite. Pour une ligne déjà importée, relancer les suggestions quand un paiement en ligne se solde, comme `RematchAfterManualSettlementJob` le fait pour un paiement saisi. Test : relevé importé le 3, paiement confirmé le 10 → ligne suggérée.
 - Mesure (2026-12-25, 3ba7ea6c9, mesureur) : relu `ReconciliationMatcher` et `RematchAfterManualSettlementJob`, appelé par les trois seuls règlements saisis ; test PHP temporaire (retiré ; requêtes HTTP, Wave simulé, horloge déplacée, base de test, charge 4 à 5 sur 8 cœurs) → loyer payé le 1er décembre, vérifié le 10 : aucune suggestion pour un crédit du 2, une suggestion pour le même crédit daté du 10. Une ligne du 9 décembre, déjà importée et dans la fenêtre, reste `unmatched` après la vérification : un paiement en ligne ne relance donc jamais le rapprochement, même confirmé à temps. Le constat tient, et va plus loin qu'écrit. Classement : V1, la correction du premier point est la date de P315.01, à trancher ; le nouvel essai, lui, ne fait que proposer une ligne, mais TCK-3463 l'a borné aux paiements saisis, par décision du porteur. Recommandation : relancer aussi les suggestions quand un paiement en ligne se solde, après P315.01, sans rien confirmer d'office.
 - Mesure (2026-12-25, 432879f25, humain) : décision 225 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : dépend de la date retenue en P315.01 ».
+- Mesure (2026-12-25, 764d86390, implementeur) : rouge avant le correctif : crédit importé, loyer payé le 10 et confirmé le 20 → ligne `unmatched` → `RematchAfterManualSettlementTest` vert : loyer, acompte et pénalité payée seule proposés à leur ligne, rien de confirmé ; un paiement déjà soldé, vérifié de nouveau, ne relance rien. Quatre ablations, rouges.
 
 ### La date d'un paiement en ligne ne se corrige pas, et la vraie date finit effacée
 - Réf : P315.05
