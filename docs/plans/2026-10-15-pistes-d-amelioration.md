@@ -8280,7 +8280,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'effacement d'un administrateur transmet le titre d'administrateur principal à un compte bloqué, et laisse l'agence sans personne
 - Réf : P313.03
-- Statut : validé — avec P313.01, même définition d'un administrateur joignable : le titre d'administrateur principal va au plus ancien profil actif dont le compte peut ouvrir une session ; s'il n'y en a aucun et qu'il reste du personnel, c'est l'obligation de succession ; tests : autre administrateur bloqué → obligation ; deux autres, le plus ancien bloqué → le titre va au second ; spec : ADR-0048, amendée par la session
+- Statut : fait · TCK-3723
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:36-109`
 - Constat :
@@ -8294,6 +8294,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : la définition de P313.01, lue ici pour le successeur comme pour les autres membres. Test : les trois cas ci-dessus dans `EffacementAdminDAgenceTest`.
 - Mesure (2026-12-25, 8cd35b557, mesureur) : relu `plan()`, `settle()`, `hasOtherMember()` et l'ADR-0048 (amendements du 2026-10-24 et du 2026-10-25) ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), blocage par la console, agence avec un agent → A bloqué, P efface : aucune obligation, titre à A, agence `active`, aucun joignable ; P bloqué, A efface : aucune obligation, titre toujours à P, aucun joignable ; A bloqué et C valide, P efface : titre à A alors que C est joignable. Le seul autre membre étant un agent bloqué : obligation `agency_admin_succession` quand même (non mesuré par l'explorateur), que P ne lèverait qu'en promouvant un compte bloqué. Le constat tient en entier. Classement : V3, lire `users.status` retient des demandes d'effacement qui passent aujourd'hui, et l'ADR ne parle que du « profil d'administrateur actif », sans dire ce que vaut un compte bloqué. Recommandation : la définition de P313.01 pour le successeur, pour l'obligation et pour les autres membres ; le titre va au plus ancien profil actif dont le compte ouvre une session.
 - Mesure (2026-12-25, 432879f25, humain) : décision 212 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V3 : retenir l'effacement d'un administrateur quand l'autre est bloqué, et passer le titre au premier joignable ».
+- Mesure (2026-12-25, 1b873e00d, implementeur) : tests avant correctif → autre administrateur bloqué : aucune obligation ; deux autres, le plus ancien bloqué : titre au compte bloqué ; blocage pendant la grâce : agence toujours `active` ; 3 rouges. Le successeur se lit dans `MembresJoignables` → `EffacementAdminDAgenceTest` 22 verts.
 
 ### Une agence dont l'autre administrateur part pendant les 30 jours de grâce reste active sans aucun administrateur, contre l'ADR-0048
 - Réf : P313.04
