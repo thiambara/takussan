@@ -7790,7 +7790,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une photo ajoutée ou retirée par `/api/media` évite la file de modération de l'agence
 - Réf : P310.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3646
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/MediaController.php:25-83`, `takussan-api/app/Http/Controllers/Api/PropertyMediaController.php:62-66,167-180`, `takussan-api/app/Services/Property/PropertyRewriteModeration.php`
 - Constat :
@@ -7803,6 +7803,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; tests HTTP.
 - Piste : refuser un bien à la route générique, qui a sa route propre ; ou appliquer la réécriture là où le média s'écrit, pour les deux portes. Test : les deux gestes par les deux portes, même statut du bien.
 - Mesure (2026-12-25, 041a15e5d, mesureur) : relu `MediaController::store` et `destroy` (aucun appel à `PropertyRewriteModeration`), `PropertyMediaController` (appel après l'ajout et après le retrait) et l'amendement du 2026-11-16 d'ADR-0043 (« une photo ajoutée ou supprimée ») ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis et disques simulés, charge 6 à 10 sur 8 cœurs), agence `moderation_required`, agent, bien en ligne et approuvé → `properties/{p}/media` : ajout 201 et retrait 204, `pending_review`, approbation effacée ; `/api/media` : ajout 201 et retrait 204, bien `available` et toujours approuvé. `grep` sous `takussan-web/src` : `POST /api/media` pour le seul logo d'agence, `DELETE` sans appelant. Le constat tient en entier. Classement : A1, l'effet attendu d'une photo ajoutée ou retirée est écrit dans l'ADR-0043, quelle que soit la porte. Correctif attendu : dans `MediaController::store` et `destroy`, quand le média est de la collection `photos` d'un bien, appeler `PropertyRewriteModeration::afterOffColumnRewrite` après l'écriture ; ni route retirée ni cible refusée ; test des deux gestes par les deux portes, même statut du bien.
+- Mesure (2026-12-25, ffcc086a6, implementeur) : bien en ligne et approuvé, agent : par `/api/media`, une photo ajoutée puis une photo retirée laissaient le bien `available` (deux tests rouges) ; après correctif, `pending_review` et approbation effacée, comme par la route du bien ; une pièce `documents` et la photo d'un modérateur ne changent rien (`PropertyRewriteModerationTest`) ; 50 tests ciblés verts ; trois ablations, un rouge chacune.
 
 ### `DELETE /api/media/{m}`, sans appelant, efface des justificatifs qu'aucun écran ne permet de retirer
 - Réf : P310.06
