@@ -7857,7 +7857,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### `DELETE /api/media/{m}`, sans appelant, efface des justificatifs qu'aucun écran ne permet de retirer
 - Réf : P310.06
-- Statut : validé — la route `DELETE /api/media/{m}` est retirée, sans appelant ; les routes propres (photos d'un bien, d'un état des lieux) gardent leurs gestes ; tests : la route n'existe plus, les routes propres passent ; spec : ADR-0042, amendée par la session
+- Statut : fait · TCK-3696
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/MediaController.php:70-107`, `takussan-api/app/Policies/MediaPolicy.php:108-150`, `takussan-api/app/Models/Lease.php:421`, `takussan-api/app/Models/ServiceProviderBill.php:95`, `takussan-api/app/Models/BankStatement.php:55`, `takussan-api/app/Models/PayoutMethod.php:72`
 - Constat :
@@ -7872,6 +7872,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : retirer la route, qui n'a pas d'appelant ; ou en faire une liste blanche des collections supprimables, plutôt qu'une liste des verrouillées. Garde : un test qui parcourt les collections de médias et exige un verdict écrit pour chacune.
 - Mesure (2026-12-25, 041a15e5d, mesureur) : relu `MediaController::destroy` (`isLockedEvidence` : `signed_contract` et `room_photos` hors brouillon seulement), `MediaPolicy::delete` (compte de `user_id`, ou administrateur de l'agence de l'objet) et les routes `DELETE` de `route:list` (aucune pour le fichier d'un relevé, d'une facture d'intervention, d'une restitution ni d'un RIB) ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis et disques simulés, charge 6 à 10 sur 8 cœurs) → 204, ligne et fichier partis, pour le justificatif de restitution d'une caution, la facture d'intervention `paid` et le relevé bancaire rapproché, par l'administrateur, et pour le RIB par son titulaire, `bank_statement_submitted_at` restant posé. Aucun appelant sous `takussan-web/src`. Le constat tient en entier. Classement : V3, la règle décide quelles pièces se conservent et si une personne peut effacer elle-même les siennes (RIB) ; la Piste propose deux issues. Recommandation : retirer la route, sans appelant ; les routes propres (photos d'un bien, d'un état des lieux) gardent leurs gestes, et l'ADR-0042, qui cite cette route, se met à jour.
 - Mesure (2026-12-25, 432879f25, humain) : décision 200 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V3 : retirer la suppression générique d'un média, ou lister les collections supprimables ».
+- Mesure (2026-12-25, 72f6ff1d5, implementeur) : `RoutesEnDoubleRetireesTest` rouge tant que `DELETE /api/media/{media}` était servie ; route, méthode et verrou des preuves retirés, les routes propres d'un bien et d'un état des lieux restent (recensées, et leurs tests verts) ; la règle de `MediaPolicy` que lit la signature d'un RIB passe dans `MediaPolicyTest` ; 136 tests ciblés verts.
 
 ### `POST /api/leases/{l}/terminate` résilie un bail sans la capacité de résilier, sans préavis et sans prévenir personne
 - Réf : P310.07
