@@ -375,6 +375,17 @@ describe('TCK-2587 lot B — après l’heure (téléphone)', () => {
   });
 });
 
+// TCK-3781 (P327.07) — la page publique d'un bien archivé ou privé rend 404 : la fiche ne la lie pas.
+describe.each([['téléphone', true], ['bureau', false]] as const)('« Voir le bien » (%s)', (_, telephone) => {
+  it.each([[true, 1], [undefined, 1], [false, 0]] as const)('page publique ouverte : %s → %i lien', (ouverte, liens) => {
+    ecrans(telephone);
+    etat.visite = visite({ property_has_public_page: ouverte });
+    monter();
+    expect(screen.queryAllByRole('link', { name: f.lieu.voirLeBien })).toHaveLength(liens);
+    expect(screen.getAllByText(/Local commercial/).length).toBeGreaterThan(0);
+  });
+});
+
 describe('TCK-2587 lot B — bureau', () => {
   beforeEach(() => ecrans(false));
 

@@ -18,6 +18,7 @@ use App\Services\Booking\BookingGuarantorFacts;
 use App\Services\Booking\GestesDeLaReservation;
 use App\Services\Crm\AcceptanceStageChange;
 use App\Services\Payments\DuplicatePayments;
+use App\Services\Property\EtatPublicDuBien;
 use Illuminate\Http\Request;
 
 class BookingResource extends BaseResource
@@ -28,6 +29,8 @@ class BookingResource extends BaseResource
      * politiques par ligne).
      */
     private ?User $lecteurDesGestes = null;
+
+    private bool $pagePublique = false;
 
     /** @var array{cancel: bool}|null */
     private ?array $gestesDeLaListe = null;
@@ -40,6 +43,14 @@ class BookingResource extends BaseResource
     public function avecGestesDeLaListe(?array $gestes): static
     {
         $this->gestesDeLaListe = $gestes;
+
+        return $this;
+    }
+
+    /** TCK-3781 (P327.07) — dit si la page publique du bien s'ouvre : la fiche seule, jamais une ligne de liste ni la carte du fil. */
+    public function avecPagePublique(): static
+    {
+        $this->pagePublique = true;
 
         return $this;
     }
@@ -147,6 +158,8 @@ class BookingResource extends BaseResource
                 $this->resource instanceof Booking && $this->resource->relationLoaded('property'),
                 fn (): bool => $this->property_id !== null && $this->property === null,
             ),
+            // TCK-3781 — la fiche ne lie pas une page publique qui rend 404 ({@see avecPagePublique()}).
+            'property_has_public_page' => $this->when($this->pagePublique, fn (): bool => app(EtatPublicDuBien::class)->aUnePage($this->property)),
             // TCK-2593 — le téléphone et l'étape de la fiche ne sortent que vers le personnel de
             // l'agence ({@see BookingCustomerFacts}) ; le client ne lit plus ni l'un ni l'autre.
             'customer' => $this->whenLoaded('customer', fn (): ?array => $this->customerCard($request)),

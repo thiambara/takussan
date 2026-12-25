@@ -115,6 +115,8 @@ export type Booking = {
   deposit_amount: number | null;
   notes: string | null;
   created_at: string;
+  /** TCK-3781 — `false` : la page publique du bien rend 404, la fiche du client ne la lie pas. Fiche seulement. */
+  readonly property_has_public_page?: boolean;
   property?: {
     id: number;
     title: string;

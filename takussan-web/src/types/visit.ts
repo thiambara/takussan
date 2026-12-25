@@ -89,6 +89,8 @@ export interface PropertyVisit {
       longitude: number | null;
     } | null;
   } | null;
+  /** TCK-3781 — `false` : la page publique du bien rend 404, la fiche ne la lie pas. Détail seulement ; absent, rien ne change. */
+  readonly property_has_public_page?: boolean;
   visitor?: {
     id: number;
     first_name?: string | null;

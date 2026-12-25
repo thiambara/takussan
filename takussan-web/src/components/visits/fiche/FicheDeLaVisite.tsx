@@ -1079,7 +1079,7 @@ export function CorpsDeLaFiche(p: FicheDeLaVisiteProps) {
       titre={t('bureau.bien')}
       action={
         // TCK-2880 — après la visite, « Voir le bien » est dans l'en-tête (maquette a-4/a-5).
-        v.property?.slug && !apresLaVisite(p) ? (
+        v.property?.slug && v.property_has_public_page !== false && !apresLaVisite(p) ? (
           <Link href={`/properties/${v.property.slug}`} className={LIEN_DE_CARTE}>
             {t('lieu.voirLeBien')}
           </Link>

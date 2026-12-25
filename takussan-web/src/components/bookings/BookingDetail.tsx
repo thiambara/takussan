@@ -297,7 +297,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const lienDuBien = booking.property
     ? isDashboardAgent
       ? { href: `/app/properties/${booking.property.id}`, publique: false }
-      : booking.property.slug
+      : booking.property.slug && booking.property_has_public_page !== false
         ? { href: `/properties/${booking.property.slug}`, publique: true }
         : null
     : null;
