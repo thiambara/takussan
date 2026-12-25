@@ -3,6 +3,7 @@
 namespace App\Listeners\Lease;
 
 use App\Events\Lease\LeaseActivated;
+use App\Models\Enums\LeaseType;
 use App\Notifications\TenantWelcomeNotification;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Notification;
@@ -37,6 +38,12 @@ class SendTenantWelcomeNotification implements ShouldQueue
         // TCK-2368 (P238.02) — un bail renouvelé, signé plus tard, émet aussi `LeaseActivated` : le
         // locataire en place n'a pas à être accueilli une seconde fois.
         if ($lease->renewed_from_lease_id !== null) {
+            return;
+        }
+
+        // TCK-3776 (P326.04, ADR-0151) — « Bienvenue chez vous », les échéances, l'espace résident : rien de cela ne vaut
+        // pour un acheteur.
+        if ($lease->type === LeaseType::Sale) {
             return;
         }
 

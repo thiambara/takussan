@@ -16,7 +16,10 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Property;
+use App\Models\TenantOnboardingChecklist;
 use App\Models\User;
+use App\Notifications\TenantInventoryReminderNotification;
+use App\Notifications\TenantWelcomeNotification;
 use App\Services\Lease\LeaseAttention;
 use App\Services\Model\LeaseService;
 use App\Services\Pdf\DocumentPdfService;
@@ -241,5 +244,42 @@ class UneVenteNEstPasUneLocationTest extends TestCase
         $this->postJson('/api/leases', [
             'property_id' => $bien->id, 'tenant_id' => $this->fiche()->id, 'booking_id' => $candidature->id, 'type' => 'sale', 'sale_price' => 45_000_000, 'start_date' => '2027-01-10',
         ])->assertCreated()->assertJsonPath('data.end_date', null);
+    }
+
+    /* ─────────────── § 3 — l'accueil (P326.04) ─────────────── */
+
+    public function test_l_acheteur_n_est_pas_accueilli_en_locataire(): void
+    {
+        $vente = $this->vente();
+        $location = $this->location();
+        $this->activer($vente)->assertOk();
+        $this->activer($location)->assertOk();
+
+        Notification::assertSentToTimes($this->client, TenantWelcomeNotification::class, 1);
+        Notification::assertSentTo($this->client, TenantWelcomeNotification::class, fn (TenantWelcomeNotification $avis) => $avis->toArray($this->client)['lease_id'] === $location->id);
+        $this->assertNull($vente->fresh()->tenant_welcomed_at);
+        $this->assertSame([$location->id], TenantOnboardingChecklist::query()->pluck('lease_id')->all());
+    }
+
+    /** Les listes nées avant la règle ne se réécrivent pas : elles ne relancent plus personne et ne se montrent plus. */
+    public function test_la_liste_d_entree_ancienne_d_une_vente_ne_relance_personne(): void
+    {
+        $agent = User::factory()->withAgentProfile($this->agence)->create();
+        $contrats = [$this->vente(['status' => LeaseStatus::Active]), $this->location(['status' => LeaseStatus::Active])];
+        foreach ($contrats as $contrat) {
+            TenantOnboardingChecklist::factory()->create(['lease_id' => $contrat->id, 'user_id' => $this->client->id]);
+        }
+        [$vente, $location] = $contrats;
+        $this->travel(8)->days();
+
+        $this->assertSame([$location->id], TenantOnboardingChecklist::query()->pending()->pluck('lease_id')->all());
+        $this->assertSame([$location->id], Lease::query()->tap(fn ($q) => LeaseAttention::for($agent)->whereMotif($q, 'onboarding_incomplete'))->pluck('id')->all());
+        $this->artisan('tenant-onboarding:remind')->assertSuccessful();
+        Notification::assertSentToTimes($this->client, TenantInventoryReminderNotification::class, 1);
+
+        Sanctum::actingAs($this->client);
+        $this->getJson("/api/me/leases/{$vente->id}/onboarding-checklist")->assertOk()->assertJsonPath('data', null);
+        $this->postJson("/api/me/leases/{$vente->id}/onboarding-checklist/documents_acknowledged/complete")->assertNotFound()->assertJsonPath('code', 'onboarding.checklist_not_found');
+        $this->getJson("/api/me/leases/{$location->id}/onboarding-checklist")->assertOk()->assertJsonPath('data.lease_id', $location->id);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Me;
 
 use App\Http\Controllers\Base\Controller;
+use App\Models\Enums\LeaseType;
 use App\Models\Lease;
 use App\Models\TenantOnboardingChecklist;
 use App\Services\Tenant\TenantOnboardingService;
@@ -30,9 +31,7 @@ class TenantOnboardingChecklistController extends Controller
     {
         $this->authorizeTenant($request, $lease);
 
-        $checklist = TenantOnboardingChecklist::query()
-            ->where('lease_id', $lease->id)
-            ->first();
+        $checklist = $this->checklistOf($lease);
 
         return $this->json(['data' => $checklist]);
     }
@@ -49,9 +48,7 @@ class TenantOnboardingChecklistController extends Controller
             abort_code(Response::HTTP_UNPROCESSABLE_ENTITY, 'onboarding.checklist_item_unknown');
         }
 
-        $checklist = TenantOnboardingChecklist::query()
-            ->where('lease_id', $lease->id)
-            ->first();
+        $checklist = $this->checklistOf($lease);
 
         if ($checklist === null) {
             abort_code(Response::HTTP_NOT_FOUND, 'onboarding.checklist_not_found');
@@ -60,6 +57,14 @@ class TenantOnboardingChecklistController extends Controller
         $checklist = $service->markItem($checklist, $item);
 
         return $this->json(['data' => $checklist]);
+    }
+
+    /** TCK-3776 (P326.04) — la liste née d'une vente avant ADR-0151 reste en base, et ne se montre plus à l'acheteur. */
+    private function checklistOf(Lease $lease): ?TenantOnboardingChecklist
+    {
+        return $lease->type === LeaseType::Sale
+            ? null
+            : TenantOnboardingChecklist::query()->where('lease_id', $lease->id)->first();
     }
 
     private function authorizeTenant(Request $request, Lease $lease): void
