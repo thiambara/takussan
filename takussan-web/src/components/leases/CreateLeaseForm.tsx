@@ -322,6 +322,13 @@ function BailDeLaReservation({ reservation, ...commun }: { readonly reservation:
   );
 }
 
+/** Sans son compte (`user_id`), rien n'est retenu : l'absence de compte ferme la signature, elle ne se suppose pas. */
+function locataireDeLaReservation(reservation: Booking | null): LocataireRetenu | null {
+  const client = reservation?.customer;
+  if (!client || client.user_id === undefined) return null;
+  return { id: client.id, first_name: client.first_name ?? '', last_name: client.last_name ?? '', phone: client.phone ?? null, email: null, user_id: client.user_id };
+}
+
 function valeursDeLaReservation(reservation: Booking): Partial<CreateLeaseFormValues> {
   const bien = reservation.property;
   /**
@@ -423,7 +430,8 @@ function FormulaireDuBail({
   const [customerSearch, setCustomerSearch] = useState('');
   const propertiesQuery = useLeasePropertyOptions();
   const customersQuery = useLeaseCustomerOptions(customerSearch);
-  const [locataireConnu, setLocataireConnu] = useState<LocataireRetenu | null>(null);
+  // TCK-3695 — le client de la réservation se lit sur elle : le bailleur ne lit pas sa fiche.
+  const [locataireConnu, setLocataireConnu] = useState<LocataireRetenu | null>(() => locataireDeLaReservation(reservation));
   // TCK-2643 — un bien ou un locataire choisi se montre en une ligne ; « Changer » rend le sélecteur.
   const [changerLeBien, setChangerLeBien] = useState(false);
   const [changerLeLocataire, setChangerLeLocataire] = useState(false);
