@@ -2,14 +2,19 @@
 
 namespace Tests\Feature\Services;
 
+use App\Models\Booking;
+use App\Models\BookingPayment;
 use App\Models\Customer;
+use App\Models\Enums\PaymentMethod;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Payments\PaymentReceiptPdf;
 use App\Services\Pdf\DocumentPdfService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\LaravelPdf\Drivers\PdfDriver;
 use Spatie\LaravelPdf\PdfOptions;
 use Tests\TestCase;
@@ -133,5 +138,90 @@ class ActesPdfEnFrancaisTest extends TestCase
 
         $this->assertStringContainsString('Management statement', $this->pilote->html);
         $this->assertStringNotContainsString('Relevé de gérance', $this->pilote->html);
+    }
+
+    /** @return array<string, array{0: ?PaymentMethod, 1: string}> */
+    public static function moyens(): array
+    {
+        $libelles = [
+            'cash' => 'Espèces',
+            'bank_transfer' => 'Virement bancaire',
+            'mobile_money' => 'Mobile money',
+            'wave' => 'Wave',
+            'orange_money' => 'Orange Money',
+            'free_money' => 'Free Money',
+            'check' => 'Chèque',
+            'card' => 'Carte bancaire',
+        ];
+
+        // Un moyen ajouté à l'enum sans libellé ici fait échouer le fournisseur, donc le test.
+        return collect(PaymentMethod::cases())
+            ->mapWithKeys(fn (PaymentMethod $m): array => [$m->value => [$m, $libelles[$m->value]]])
+            ->all();
+    }
+
+    /** TCK-3684 (P320.07) — la quittance disait `orange_money`. */
+    #[DataProvider('moyens')]
+    public function test_la_quittance_de_loyer_dit_le_moyen_en_mots(PaymentMethod $moyen, string $libelle): void
+    {
+        [$lease, $payment, $tenantUser] = $this->quittance();
+        $payment->forceFill(['payment_method' => $moyen])->save();
+        Sanctum::actingAs($tenantUser);
+
+        $this->get("/api/leases/{$lease->id}/receipts/{$payment->id}/pdf", ['Accept-Language' => 'en'])
+            ->assertOk();
+
+        $this->assertSame($libelle, $this->ligne('Méthode'));
+    }
+
+    #[DataProvider('moyens')]
+    public function test_le_recu_de_reservation_dit_le_moyen_en_mots(PaymentMethod $moyen, string $libelle): void
+    {
+        app()->setLocale('en');
+        app(PaymentReceiptPdf::class)->forBookingPayment($this->acompte($moyen));
+
+        $this->assertSame($libelle, $this->ligne('Méthode'));
+    }
+
+    public function test_sans_moyen_les_deux_actes_gardent_leur_repli(): void
+    {
+        app(PaymentReceiptPdf::class)->forBookingPayment($this->acompte(null));
+        $this->assertSame('—', $this->ligne('Méthode'));
+
+        [$lease, $payment, $tenantUser] = $this->quittance();
+        $payment->forceFill(['payment_method' => null])->save();
+        Sanctum::actingAs($tenantUser);
+        $this->get("/api/leases/{$lease->id}/receipts/{$payment->id}/pdf")->assertOk();
+        $this->assertSame('n/a', $this->ligne('Méthode'));
+    }
+
+    /** TCK-3684 (P320.07) — le client qui a payé était nommé « Bénéficiaire ». */
+    public function test_le_recu_de_reservation_nomme_le_payeur(): void
+    {
+        app(PaymentReceiptPdf::class)->forBookingPayment($this->acompte(PaymentMethod::Wave));
+
+        $this->assertSame('Awa Sonde', $this->ligne('Payé par'));
+        $this->assertStringNotContainsString('Bénéficiaire', $this->pilote->html);
+    }
+
+    private function acompte(?PaymentMethod $moyen): BookingPayment
+    {
+        $customer = Customer::factory()->create(['first_name' => 'Awa', 'last_name' => 'Sonde']);
+        $booking = Booking::factory()->create(['customer_id' => $customer->id]);
+
+        return BookingPayment::factory()->paid()->create([
+            'booking_id' => $booking->id,
+            'payment_method' => $moyen,
+        ]);
+    }
+
+    /** La valeur imprimée en face d'un intitulé des tableaux du document, ou `null` sans cette ligne. */
+    private function ligne(string $intitule): ?string
+    {
+        $motif = '~<th>\s*'.preg_quote($intitule, '~').'\s*</th>\s*<td>(.*?)</td>~su';
+
+        return preg_match($motif, (string) $this->pilote->html, $trouve) === 1
+            ? html_entity_decode(trim($trouve[1]))
+            : null;
     }
 }

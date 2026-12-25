@@ -49,7 +49,7 @@
         </tr>
         <tr>
             <th>Méthode</th>
-            <td>{{ $method ?? '—' }}</td>
+            <td>{{ $method ? __('money_out.notice.methods.'.$method) : '—' }}</td>
         </tr>
         <tr>
             <th>Date du paiement</th>
@@ -68,7 +68,7 @@
             @endif
             @if ($customerName)
                 <tr>
-                    <th>Bénéficiaire</th>
+                    <th>Payé par</th>
                     <td>{{ $customerName }}</td>
                 </tr>
             @endif
