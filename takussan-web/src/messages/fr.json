@@ -10592,6 +10592,7 @@
           "jalon": {
             "avant": "avant l’échéance",
             "apres": "{count} j après l’échéance",
+            "apresSignature": "{count} j après la signature du bail",
             "inconnu": "envoi automatique"
           },
           "anciennete": "Ancienneté du dû"

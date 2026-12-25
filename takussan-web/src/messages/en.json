@@ -10592,6 +10592,7 @@
           "jalon": {
             "avant": "before the due date",
             "apres": "{count} d after the due date",
+            "apresSignature": "{count} d after the lease was signed",
             "inconnu": "automatic send"
           },
           "anciennete": "Amount due by age"
