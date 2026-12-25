@@ -4,6 +4,7 @@
 - **Amendé aussi le 2026-12-23** : qui compte comme approbateur (§ 4) (cf. le dernier amendement)
 - **Amendé le 2026-12-24** : le rappel d'un reversement à approuver, et l'avertissement quand il ne reste qu'un super-admin (cf. le dernier amendement)
 - **Amendé aussi le 2026-12-24** : le taux figé à l'encaissement, le net relu, le seuil rejugé au paiement, et qui a approuvé (§ 4) (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-25** : le délai de grâce d'un bail signé après son début, l'échéancier d'un bail sans fin, et le relevé rattrapé d'un mois (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-594](../backlog/tickets/done/TCK-594-sorties-d-argent-calculees-et-validees.md), [TCK-2270](../backlog/tickets/done/TCK-2270-facture-d-intervention-contestee-ou-annulee.md) (amendement du 2026-10-25), [TCK-2375](../backlog/tickets/done/TCK-2375-echeance-de-caution-et-restitution-bornee.md) (amendement du 2026-10-25 sur la caution)
 - **Précise** : le principe non négociable n° 3 (« le montant est décimal en base, entier ×100 à la
@@ -1341,3 +1342,15 @@ règle du § 4 ne change pas : deux personnes, et les mêmes approbateurs.
 6. **Le personnel lit qui a approuvé**, et si le préparateur ou l'approbateur n'est plus membre. Le bailleur ne le lit pas.
 7. **La vérification d'une destination se retire**, par un geste journalisé. Elle ne tombe pas d'office au départ de son auteur.
 8. **Plateforme : un membre de l'agence payée, même suspendu, n'approuve ni ne paie son reversement.**
+
+## Amendement du 2026-12-25 — la signature tardive, le bail sans fin, et le relevé rattrapé
+
+*Décisions du porteur du 2026-12-25 (« Ok, je valide tout »), pistes P299.01, P299.03 et P299.09.*
+
+1. **Le délai de grâce court depuis la plus tardive de l'échéance et de la signature.** Une pénalité déjà posée ne se retire pas
+   d'office.
+2. **Un bail sans date de fin garde douze mois de loyers à venir.** Le plafond de douze loyers comptés depuis le début ne vaut
+   plus. Un bail déjà à court reprend au mois courant ; les mois manquants sont signalés à l'agence, jamais créés d'office.
+3. **Le relevé d'un mois se rattrape une fois, un mois plus tard.** Le 1er, l'avant-dernier mois est repris pour les bailleurs qui
+   y ont un encaissement et n'ont ni instantané ni marque d'envoi. C'est la seule exception à « aucun instantané n'est fabriqué
+   après coup » (amendement du 2026-10-25). Un bailleur déjà avisé garde son rectificatif, sans nouvel avis.

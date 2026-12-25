@@ -5,6 +5,7 @@
   d'administrateur principal ne se transmet par aucun geste*)
 - **Amendé aussi le 2026-12-23** : le verrou juge l'agence de l'objet écrit (§ 3 et § 5) (cf. le dernier amendement)
 - **Amendé aussi le 2026-12-24** : les lectures gardées par une capacité de geste passent aussi (§ 4) (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-25** : ce qu'une suspension ne fait plus subir au locataire, au client et au bailleur, et les liens qu'elle ferme (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-600](../backlog/tickets/done/TCK-600-console-plateforme-gouvernance-et-exploitation.md)
 
@@ -386,3 +387,22 @@ Le § 3 écrit que les lectures passent ; plusieurs tombaient parce qu'une capac
 **« en lecture »** n'est pas fermée par la suspension. Elle sert aux seules lectures nommées : reversements et leur export, rôles,
 dossier, relevés bancaires, tableau de bord et crédits, pages comprises. La liste des capacités gardées ne s'allonge pas : aucun
 geste ne se rouvre.
+
+## Amendement du 2026-12-25 — les tiers ne paient pas la suspension, et les liens ne la contournent plus
+
+*Décisions du porteur du 2026-12-25 (« Ok, je valide tout »), pistes P295.01 à P295.09.*
+
+Ceci remplace, au point 3 de l'amendement du 2026-12-23, « le paiement du locataire reste la seule exception ».
+
+1. **Le temps d'une suspension est rendu**, comme celui d'une maintenance
+   ([ADR-0147](0147-une-fenetre-de-maintenance-ne-fait-perdre-ni-delai-ni-argent.md)) : pas de clôture d'office d'une intervention,
+   pas de signal d'engagement, et des délais repoussés de la durée réelle. **Aucune pénalité** ne naît d'un loyer qui ne peut pas
+   se payer en ligne.
+2. **Se désengager reste possible** : le client annule sa réservation ou sa visite, le locataire donne ou retire son préavis.
+   Aucun autre geste ne s'ouvre.
+3. **Le § 5 ne garde ouvert que le paiement d'une réservation confirmée.** L'acompte d'une demande en attente est refusé.
+4. **Un lien d'action est fermé comme le geste connecté** (§ 3), sans être consommé. Les réponses WhatsApp et SMS à un fil restent
+   enregistrées : c'est l'exception, pour ne perdre aucun message.
+5. **Les invitations sont en pause** : ni rappel, ni acceptation, ni révocation. Leur échéance continue de courir.
+6. **Les tiers sont prévenus** : un avis unique, sans le motif de la suspension, des boutons retirés, et l'assistance Takussan pour
+   une panne urgente. Le rappel d'une visite est remplacé par l'avis qu'elle n'est pas assurée.
