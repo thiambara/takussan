@@ -6143,6 +6143,12 @@
         "ouvrir": "Voir le contrat en entier",
         "incomplet": "L’aperçu s’affiche dès que le bien, le locataire, le début et le loyer sont renseignés.",
         "indisponible": "Aperçu indisponible pour l’instant. Vérifiez les conditions saisies."
+      },
+      "bienNonRetenu": {
+        "introuvable": "Le bien demandé n’a pas été trouvé. Choisissez-en un autre.",
+        "vendu": "« {bien} » est vendu : il ne peut pas recevoir de bail. Choisissez un autre bien.",
+        "archive": "« {bien} » est archivé : il ne peut pas recevoir de bail. Choisissez un autre bien.",
+        "bailEnCours": "« {bien} » est loué et un bail y est en cours : il n’est pas proposé. Choisissez un autre bien, ou attendez la fin de ce bail."
       }
     },
     "payment": {

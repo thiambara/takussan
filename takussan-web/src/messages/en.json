@@ -6186,6 +6186,12 @@
         "ouvrir": "View the full contract",
         "incomplet": "The preview appears once the property, tenant, start date and rent are filled in.",
         "indisponible": "Preview unavailable for now. Check the terms you entered."
+      },
+      "bienNonRetenu": {
+        "introuvable": "The requested property was not found. Choose another one.",
+        "vendu": "“{bien}” is sold, so it cannot take a lease. Choose another property.",
+        "archive": "“{bien}” is archived, so it cannot take a lease. Choose another property.",
+        "bailEnCours": "“{bien}” is rented and has a lease in progress, so it is not offered. Choose another property, or wait until that lease ends."
       }
     },
     "payment": {
