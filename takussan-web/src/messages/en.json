@@ -29643,6 +29643,11 @@
       "titre": "Still open on this property",
       "aide": "Nothing is declined or cancelled automatically. Tick what you want to close: each person is notified.",
       "echec": "One request could not be closed. The property status has not changed."
+    },
+    "miseEnAvant": {
+      "jusquAu": "A lease runs on this property until {date}.",
+      "sansFin": "A lease runs on this property, with no end date.",
+      "aide": "You can still promote it, for example to find the next tenant. The lease itself refunds no credits: only marking the property as “Rented” refunds the days left on a Featured boost."
     }
   },
   "demandesOuvertes": {

@@ -29643,6 +29643,11 @@
       "titre": "Encore ouvert sur ce bien",
       "aide": "Rien n’est refusé ni annulé d’office. Cochez ce que vous voulez clore : chaque personne est prévenue.",
       "echec": "Une demande n’a pas pu être close. Le statut du bien n’a pas changé."
+    },
+    "miseEnAvant": {
+      "jusquAu": "Un bail court sur ce bien jusqu’au {date}.",
+      "sansFin": "Un bail court sur ce bien, sans date de fin.",
+      "aide": "Vous pouvez quand même le mettre en avant, par exemple pour trouver le prochain locataire. Le bail ne rend aucun crédit : seul le passage du bien en « Loué » rend les jours restants d’une Vedette."
     }
   },
   "demandesOuvertes": {
