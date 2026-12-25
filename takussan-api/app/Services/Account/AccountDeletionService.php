@@ -40,7 +40,7 @@ use App\Models\WhatsappContact;
 use App\Notifications\AccountDeletionExecutedNotification;
 use App\Notifications\AccountDeletionRequestedNotification;
 use App\Services\Agency\AgencyMemberRemovalService;
-use App\Services\Agency\PersonnelDeLAgence;
+use App\Services\Agency\PresenceDansLAgence;
 use App\Services\Auth\AccountTokenRevoker;
 use App\Services\Notifications\Sms\PhoneNumber;
 use App\Services\Payout\BeneficiaireDuReversement;
@@ -839,7 +839,7 @@ class AccountDeletionService
                 ->pluck('bookings.agency_id'))
             ->unique()
             ->reject(fn ($agencyId) => in_array((int) $agencyId, $administrees, true)
-                && ! PersonnelDeLAgence::reste((int) $agencyId, (int) $user->id))
+                && ! PresenceDansLAgence::reste((int) $agencyId, (int) $user->id))
             // TCK-2753 — la règle est partagée avec le départ d'un bailleur ({@see PiecesNonReversees}).
             ->filter(fn ($agencyId) => $pieces->existe($user, (int) $agencyId))
             ->values();

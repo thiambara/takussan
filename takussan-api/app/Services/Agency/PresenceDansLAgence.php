@@ -12,7 +12,7 @@ use App\Models\Profiles\AgentProfile;
  * personnel ACTIF : un profil d'administrateur ou d'agent, au statut `active`. Un bailleur n'en est pas. LA règle que
  * lisent l'effacement d'un compte et les effets d'une agence restée sans personne.
  */
-final class PersonnelDeLAgence
+final class PresenceDansLAgence
 {
     /** Du personnel actif, `$sauf` ce compte s'il est donné. */
     public static function reste(int $agence, ?int $sauf = null): bool

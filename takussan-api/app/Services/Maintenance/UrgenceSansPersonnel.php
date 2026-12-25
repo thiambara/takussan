@@ -5,7 +5,7 @@ namespace App\Services\Maintenance;
 use App\Jobs\EscalateUrgentMaintenanceJob;
 use App\Models\Agency;
 use App\Models\MaintenanceRequest;
-use App\Services\Agency\PersonnelDeLAgence;
+use App\Services\Agency\PresenceDansLAgence;
 use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Log;
@@ -21,7 +21,7 @@ final class UrgenceSansPersonnel
     /** L'assistance, si l'urgence lui revient ; `null` quand l'agence a quelqu'un, ou que le réglage est vide. */
     public static function assistance(?Agency $agency, MaintenanceRequest $demande): ?AnonymousNotifiable
     {
-        if ($agency === null || ! PersonnelDeLAgence::fermeeSansPersonnel((int) $agency->id)) {
+        if ($agency === null || ! PresenceDansLAgence::fermeeSansPersonnel((int) $agency->id)) {
             return null;
         }
         $email = DroitsSousSuspension::contact()['email'];

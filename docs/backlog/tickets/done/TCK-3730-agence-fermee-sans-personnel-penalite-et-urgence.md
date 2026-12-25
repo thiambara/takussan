@@ -48,7 +48,7 @@ Aucun changement de forme de l'API. L'assistance est l'adresse du réglage `supp
 
 ## Delta à produire
 
-- [x] `PersonnelDeLAgence::fermeeSansPersonnel()`.
+- [x] `PresenceDansLAgence::fermeeSansPersonnel()`.
 - [x] `LateFeeCalculator` : l'agence fermée sans personnel retient la pénalité comme la suspension.
 - [x] `UrgenceSansPersonnel::assistance()`, lu par l'alerte (création, passage en urgent) et par `EscalateUrgentMaintenanceJob`.
 - [x] `UrgentMaintenanceCreatedNotification` : courriel seul pour l'assistance, avec l'agence, le bien et le numéro de la demande.

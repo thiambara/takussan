@@ -12,7 +12,7 @@ use App\Models\LeasePayment;
 use App\Models\Setting;
 use App\Services\Admin\PlatformSettingService;
 use App\Services\Admin\TempsDeMaintenance;
-use App\Services\Agency\PersonnelDeLAgence;
+use App\Services\Agency\PresenceDansLAgence;
 use App\Services\Agency\TempsDeSuspension;
 use App\Services\Payments\PaymentGatewayService;
 use App\Support\ScopedSetting;
@@ -140,7 +140,7 @@ class LateFeeCalculator
         }
         $suspension = app(TempsDeSuspension::class);
         // TCK-3730 (P318.03) — fermée et sans aucun personnel actif, elle n'encaisse pas davantage.
-        if ($suspension->estSuspendue((int) $agence) || PersonnelDeLAgence::fermeeSansPersonnel((int) $agence)) {
+        if ($suspension->estSuspendue((int) $agence) || PresenceDansLAgence::fermeeSansPersonnel((int) $agence)) {
             return true;
         }
         $rendue = $suspension->echeanceRendue((int) $agence, $this->debutDeGrace($payment), $fin);

@@ -7,7 +7,7 @@ use App\Models\Enums\AgencyKind;
 use App\Models\Enums\AgencyStatus;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\User;
-use App\Services\Agency\PersonnelDeLAgence;
+use App\Services\Agency\PresenceDansLAgence;
 use Illuminate\Support\Collection;
 
 /**
@@ -51,7 +51,7 @@ class ErasedAgencyAdmin
                     ->orderBy('id')
                     ->value('user_id');
 
-                if ($agency->kind === AgencyKind::Individual || ! PersonnelDeLAgence::reste((int) $agency->id, (int) $user->id)) {
+                if ($agency->kind === AgencyKind::Individual || ! PresenceDansLAgence::reste((int) $agency->id, (int) $user->id)) {
                     return ['agency' => $agency, 'outcome' => self::DEACTIVATE, 'successor' => null];
                 }
                 if ($otherAdmin !== null) {

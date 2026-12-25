@@ -46,7 +46,7 @@ Aucun changement de forme : la liste d'obligations de `AccountDeletionService::c
 
 ## Delta à produire
 
-- [x] `App\Services\Agency\PersonnelDeLAgence::reste()`, la règle « personnel actif » sortie d'`ErasedAgencyAdmin`.
+- [x] `App\Services\Agency\PresenceDansLAgence::reste()`, la règle « personnel actif » sortie d'`ErasedAgencyAdmin`.
 - [x] `AccountDeletionService::agenciesOwingPayout()` écarte l'agence que le compte tient seul.
 - [x] Tests : `EffacementEtArgentDeLAgenceTest`.
 
