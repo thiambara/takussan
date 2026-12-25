@@ -26,8 +26,12 @@ use Illuminate\Support\Facades\DB;
  *
  * Dispatches two reminder waves per visit:
  *
- *   - **24 h window**: visits whose `scheduled_at` falls in (now+23h55m, now+24h05m).
- *   - **1 h window**: visits whose `scheduled_at` falls in (now+55m, now+65m).
+ *   - **24 h window**: visits whose `scheduled_at` falls in (now+21h, now+24h05m).
+ *   - **1 h window**: visits whose `scheduled_at` falls in (now+15m, now+65m).
+ *
+ * TCK-3652 (P282.09) — the lower bound is how long a missed run can be caught up: 3 h after the 24 h reminder was
+ * due, and until 15 minutes before the visit for the 1 h one. A visit confirmed (or moved) less than 24 h ahead
+ * missed nothing: it only gets the 1 h reminder.
  *
  * Only `confirmed` visits are targeted — requested/scheduled visits
  * haven't been acknowledged yet. Each reminder is marked on the visit's
@@ -41,7 +45,6 @@ use Illuminate\Support\Facades\DB;
  *
  * TCK-3346 (P282.04) — chaque fenêtre et chaque visite est jouée à part : un rappel qui lève est
  * rapporté, sa marque n'est pas posée, les autres partent au même passage, et la tâche finit en échec.
- * Les fenêtres ne durent que dix minutes : une boucle arrêtée ne se rattrapait pas.
  *
  * TCK-3603 (P295.07 ; ADR-0048, amendement du 2026-12-25) — l'agence du bien est suspendue : aucun rappel, et sa marque
  * reste libre, pour qu'il parte si la suspension est levée à temps. À la place, un seul avis au visiteur par créneau.
@@ -50,10 +53,13 @@ class SendPropertyVisitReminders implements ShouldQueue
 {
     use AlertsOnFirstFailure, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    /** @var list<array{window:string,meta_key:string,minutes:int,tolerance:int}> */
+    /** Le passage tombe toutes les cinq minutes : un rappel peut partir ces minutes-là avant son heure. */
+    private const AVANCE = 5;
+
+    /** @var list<array{window:string,meta_key:string,minutes:int,rattrapage:int}> `minutes` avant la visite, rattrapé `rattrapage` minutes */
     private const WINDOWS = [
-        ['window' => '24h', 'meta_key' => PropertyVisit::REMINDER_MARKERS[0], 'minutes' => 60 * 24, 'tolerance' => 5],
-        ['window' => '1h', 'meta_key' => PropertyVisit::REMINDER_MARKERS[1], 'minutes' => 60, 'tolerance' => 5],
+        ['window' => '24h', 'meta_key' => PropertyVisit::REMINDER_MARKERS[0], 'minutes' => 60 * 24, 'rattrapage' => 60 * 3],
+        ['window' => '1h', 'meta_key' => PropertyVisit::REMINDER_MARKERS[1], 'minutes' => 60, 'rattrapage' => 45],
     ];
 
     private NotificationService $notifications;
@@ -67,18 +73,18 @@ class SendPropertyVisitReminders implements ShouldQueue
         foreach (self::WINDOWS as $config) {
             $echecs->isoler(
                 ['visit_reminder_window' => $config['window']],
-                fn () => $this->sendWindow($config['window'], $config['meta_key'], $config['minutes'], $config['tolerance'], $echecs),
+                fn () => $this->sendWindow($config['window'], $config['meta_key'], $config['minutes'], $config['rattrapage'], $echecs),
             );
         }
 
         $echecs->relancerLePremier();
     }
 
-    private function sendWindow(string $window, string $metaKey, int $minutes, int $tolerance, EchecsIsoles $echecs): void
+    private function sendWindow(string $window, string $metaKey, int $minutes, int $rattrapage, EchecsIsoles $echecs): void
     {
         $target = now()->addMinutes($minutes);
-        $from = $target->copy()->subMinutes($tolerance);
-        $to = $target->copy()->addMinutes($tolerance);
+        $from = $target->copy()->subMinutes($rattrapage);
+        $to = $target->copy()->addMinutes(self::AVANCE);
 
         PropertyVisit::query()
             ->where('status', VisitStatus::Confirmed)
@@ -117,7 +123,7 @@ class SendPropertyVisitReminders implements ShouldQueue
                 ->lockForUpdate()
                 ->first();
 
-            if (! $fresh) {
+            if (! $fresh || ($window === '24h' && $fresh->creneauFixeLe()?->gt($fresh->scheduled_at->copy()->subDay()))) {
                 return;
             }
 
