@@ -8012,7 +8012,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bailleur annule la commission d'un agent sans pouvoir ouvrir la liste des commissions
 - Réf : P311.05
-- Statut : validé — approuver, solder ou annuler une commission exige d'être du personnel de l'agence de la ligne, en plus de la capacité ; tests : bailleur tenant `payouts.approve` → 403 sur les trois gestes ; personnel → inchangé ; spec : ADR-0049 § 3, amendée par la session
+- Statut : fait · TCK-3711
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/CommissionEntryPolicy.php:40-77`, `takussan-api/app/Http/Controllers/Api/CommissionEntryController.php`
 - Constat :
@@ -8023,6 +8023,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : `markPaid`, `cancel` et `settle` exigent `staffAgencyId()`, comme la lecture. Test : la même personne refusée partout.
 - Mesure (2026-12-25, d81d040c4, mesureur) : relu `CommissionEntryPolicy` (`viewAny` : personnel ; `markPaid`, `cancel`, `settle` : profil actif et `payouts.approve`), `PayoutPolicy::approve` et l'ADR-0049 § 3 (« interne à l'agence ») ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs), bailleur avec `payouts.approve` → liste 403, annulation 200 et ligne `cancelled` ; marquer payée et solder s'arrêtent à la demande du second facteur (`two_factor_step_up_required`), suite non jouée ; au rôle système, annulation 403. Le constat tient en entier. Précision : l'annulation demande un `reason_code`. Classement : V1, c'est la règle de qui annule ou solde une somme due, et l'ADR-0049 § 3 n'exige que la capacité. Recommandation : les trois gestes exigent le personnel de l'agence de la ligne, comme la lecture et comme l'approbation d'un reversement.
 - Mesure (2026-12-25, 432879f25, humain) : décision 205 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : réserver au personnel l'annulation et le solde d'une commission ».
+- Mesure (2026-12-25, 8c82031ba, implementeur) : test HTTP avant correctif, second facteur validé, bailleur qui tient `payouts.approve` → solde des lignes d'un agent 200 → les trois gestes exigent `staffAgencyId()`, `payouts.approve` sans effet pour un bailleur ; quatre classes de commissions et `CapabilityEffectsTest` : 49 verts ; ablation : 2 rouges.
 
 ### Un bailleur qui tient « déléguer un rôle » crée des délégations qui ne donnent rien au délégué
 - Réf : P311.06
