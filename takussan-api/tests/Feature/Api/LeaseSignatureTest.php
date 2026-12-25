@@ -633,25 +633,6 @@ class LeaseSignatureTest extends TestCase
     }
 
     /**
-     * VERIF-596 B1 — le contrat figé est une PREUVE : aucune route générique ne le supprime, ni l'admin
-     * de l'agence (`MediaPolicy::delete` l'accordait par `agency_id`), ni le super-admin (`Gate::before`).
-     */
-    public function test_no_one_deletes_the_frozen_contract_through_the_generic_media_route(): void
-    {
-        $this->requestSignature()->assertOk();
-        $this->signWithCode($this->tenantUser, 'tenant')->assertOk();
-        $this->signWithCode($this->owner, 'landlord')->assertOk()->assertJsonPath('data.status', 'active');
-        $media = $this->lease->fresh()->getFirstMedia('signed_contract');
-
-        Sanctum::actingAs($this->agencyAdmin($this->agency));
-        $this->deleteJson("/api/media/{$media->id}")->assertForbidden()->assertJsonPath('code', 'media.evidence_locked');
-        $this->actingAsRole('super_admin');
-        $this->deleteJson("/api/media/{$media->id}")->assertForbidden()->assertJsonPath('code', 'media.evidence_locked');
-
-        $this->assertNotNull($this->lease->fresh()->getFirstMedia('signed_contract'));
-    }
-
-    /**
      * VERIF-596 B1 — fermé à l'échec : un contrat figé disparu (ou altéré) n'est JAMAIS remplacé par un
      * rendu à la volée, et l'on ne signe plus une empreinte sans document.
      */

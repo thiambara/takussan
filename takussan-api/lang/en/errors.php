@@ -574,7 +574,6 @@ return [
         'owner_unavailable' => 'The owner of this property has left, is suspended or cannot be reached: they cannot be reminded.',
     ],
     'media' => [
-        'evidence_locked' => 'This file is evidence: it cannot be deleted.',
         'file_rejected' => 'This file cannot be added: check its size and format.',
         'photo_storage_failed' => 'This photo could not be saved. Please try again in a moment.',
         'photo_unprocessable' => 'This image cannot be processed. Check the file and try again.',

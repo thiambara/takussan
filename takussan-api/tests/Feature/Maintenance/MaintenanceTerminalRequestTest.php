@@ -54,21 +54,6 @@ class MaintenanceTerminalRequestTest extends TestCase
         $this->attach($open, 'photos')->assertCreated();
     }
 
-    /** Passe 2 (N3) — la suppression d'une pièce d'une intervention close est refusée de même. */
-    public function test_no_media_is_deleted_from_a_closed_request(): void
-    {
-        Storage::fake(config('media-library.disk_name'));
-        Storage::fake('private');
-        ['mr' => $mr, 'provider' => $provider, 'landlord' => $landlord] = $this->maintenanceScenario(MaintenanceStatus::Closed, ['accepted_at' => now()]);
-        $media = $mr->addMedia(UploadedFile::fake()->image('preuve.jpg'))->toMediaCollection('photos');
-
-        foreach ([$provider, $landlord] as $actor) {
-            Sanctum::actingAs($actor);
-            $this->deleteJson("/api/media/{$media->id}")->assertForbidden();
-        }
-        $this->assertCount(1, $mr->refresh()->getMedia('photos'));
-    }
-
     private function attach(MaintenanceRequest $mr, string $collection): TestResponse
     {
         return $this->post('/api/media', [

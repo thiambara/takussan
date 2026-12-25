@@ -69,6 +69,9 @@ class RoutesEnDoubleRetireesTest extends TestCase
         // TCK-3650 (P310.10) — alias sans appelant, la même méthode que la route gardée.
         'DELETE api/agencies/{agency}/agents/{user}' => 'doublon de DELETE api/agencies/{agency}/members/{user}',
         'PATCH api/agencies/{agency}/members/{user}' => 'doublon de PUT api/agencies/{agency}/members/{user}/role',
+        // TCK-3696 (P310.06 ; ADR-0042, amendement du 2026-12-25) — effaçait un relevé bancaire, une facture payée, un
+        // justificatif de restitution de caution : tout média hors de deux preuves verrouillées.
+        'DELETE api/media/{media}' => 'une pièce ne se retire que par la route de son objet',
     ];
 
     /** Les routes que chaque retrait devait épargner : la route gardée d'un doublon, les voisines d'un chemin. */
@@ -95,6 +98,9 @@ class RoutesEnDoubleRetireesTest extends TestCase
         'GET api/invitations',
         'GET api/invitations/{invitation}',
         'POST api/media',
+        'GET api/media/{media}/file',
+        'DELETE api/properties/{property}/media/{mediaId}',
+        'DELETE api/inventories/{inventory}/room-photos/{media}',
         'PATCH api/reviews/{review}/moderate',
         'POST api/reviews/moderate-batch',
         'POST api/reviews/{review}/reply',

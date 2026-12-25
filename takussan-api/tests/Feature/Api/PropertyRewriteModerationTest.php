@@ -317,7 +317,7 @@ class PropertyRewriteModerationTest extends ApiTestCase
     }
 
     /**
-     * TCK-3646 (P310.05) — `POST` et `DELETE /api/media` écrivent les mêmes photos que `properties/{p}/media` : même
+     * TCK-3646 (P310.05) — `POST /api/media` écrit les mêmes photos que `properties/{p}/media` : même
      * effet sur la file. Le bien restait en ligne et approuvé avec une photo que l'agence n'avait pas vue.
      */
     public function test_a_photo_added_by_the_generic_media_route_requeues_an_online_listing(): void
@@ -329,27 +329,13 @@ class PropertyRewriteModerationTest extends ApiTestCase
         $this->assertQueuedNotPublic($property);
     }
 
-    public function test_a_photo_removed_by_the_generic_media_route_requeues_an_online_listing(): void
-    {
-        $property = $this->approvedOnline();
-        $mediaId = $this->joindre($property, $this->admin, 'photos', UploadedFile::fake()->image('salon.jpg', 800, 600));
-        $this->assertStillApproved($property);
-
-        $this->actingAsApi($this->agent);
-        $this->deleteJson("/api/media/{$mediaId}")->assertNoContent();
-
-        $this->assertQueuedNotPublic($property);
-    }
-
     /** Seules les photos s'affichent : une pièce jointe par la même route n'est pas une réécriture. */
-    public function test_a_document_added_or_removed_by_the_generic_media_route_is_not_a_rewrite(): void
+    public function test_a_document_added_by_the_generic_media_route_is_not_a_rewrite(): void
     {
         $property = $this->approvedOnline();
 
-        $mediaId = $this->joindre($property, $this->agent, 'documents', UploadedFile::fake()->create('plan.pdf', 20, 'application/pdf'));
-        $this->assertStillApproved($property);
+        $this->joindre($property, $this->agent, 'documents', UploadedFile::fake()->create('plan.pdf', 20, 'application/pdf'));
 
-        $this->deleteJson("/api/media/{$mediaId}")->assertNoContent();
         $this->assertStillApproved($property);
     }
 

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Policies;
 
 use App\Models\Agency;
+use App\Models\Enums\Capability;
 use App\Models\Property;
 use App\Models\User;
 use App\Policies\MediaPolicy;
@@ -10,16 +11,19 @@ use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\CreatesAgencyMembers;
 use Tests\TestCase;
 
 class MediaPolicyTest extends TestCase
 {
+    use CreatesAgencyMembers;
     use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         Storage::fake('public');
+        Storage::fake(config('media-library.disk_name'));
     }
 
     private function createSetup(): array
@@ -106,5 +110,33 @@ class MediaPolicyTest extends TestCase
 
         $policy = new MediaPolicy;
         $this->assertFalse($policy->viewRaw($otherAdmin, $media));
+    }
+
+    /**
+     * TCK-1496 (P116.06), TCK-3696 — signer l'URL du média d'un bien se juge par la règle d'écriture du bien
+     * (`PropertyPolicy::update`), et non par « être admin de l'agence ». La règle se lit ici depuis que la route de
+     * suppression générique, qui la portait, est retirée.
+     */
+    public function test_sign_follows_the_write_rule_of_the_property(): void
+    {
+        [, $agency, , $media] = $this->createSetup();
+
+        $this->assertFalse($this->adminWithout($agency, Capability::PropertiesUpdateAny)->can('sign', $media));
+        $this->assertTrue($this->agentWith($agency, Capability::PropertiesUpdateAny)->can('sign', $media));
+        $this->assertTrue($this->agencyAdmin($agency)->can('sign', $media));
+        $this->assertFalse($this->agencyAdmin(Agency::factory()->create())->can('sign', $media));
+    }
+
+    /** ADR-0144 — hors de la console, le super-admin ne tient pas le média d'un autre. */
+    public function test_a_user_signs_only_their_own_media(): void
+    {
+        $owner = User::factory()->create();
+        $media = $owner->addMedia(UploadedFile::fake()->image('photo.jpg'))->toMediaCollection('photos');
+        $superAdmin = User::factory()->create();
+        $this->materializeRoleProfile($superAdmin, 'super_admin');
+
+        $this->assertTrue($owner->can('sign', $media));
+        $this->assertFalse(User::factory()->create()->can('sign', $media));
+        $this->assertFalse($superAdmin->can('sign', $media));
     }
 }
