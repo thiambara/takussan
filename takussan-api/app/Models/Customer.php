@@ -587,6 +587,16 @@ class Customer extends AbstractModel
         return $this->hasMany(UserCustomerRelationship::class);
     }
 
+    /**
+     * TCK-3701 — la relation qui fait le référent en titre ({@see CustomerCommercialAttributes::asReferent()}).
+     *
+     * @return HasMany<UserCustomerRelationship, $this>
+     */
+    public function referentsEnTitre(): HasMany
+    {
+        return tap($this->relationships(), fn (HasMany $liens) => CustomerCommercialAttributes::asReferent($liens->getQuery()));
+    }
+
     public function notes(): HasMany
     {
         return $this->hasMany(CustomerNote::class);

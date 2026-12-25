@@ -85,6 +85,7 @@ describe('DecisionDuDevis — TCK-2654 (L3b)', () => {
     const onApprouve = vi.fn();
     monter({ onApprouve });
     fireEvent.click(await screen.findByRole('button', { name: /^Approuver .*485.000/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Confirmer : / }));
     await waitFor(() => expect(onApprouve).toHaveBeenCalledTimes(1));
     expect(reseau.appels).toContainEqual({ path: '/api/maintenance-requests/42/quote/approve', method: 'POST' });
   });
@@ -95,6 +96,7 @@ describe('DecisionDuDevis — TCK-2654 (L3b)', () => {
     const onRefuse = vi.fn();
     monter({ onApprouve, onRefuse });
     fireEvent.click(await screen.findByRole('button', { name: /^Approuver/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Confirmer : / }));
     await waitFor(() => expect(onRefuse).toHaveBeenCalledTimes(1));
     expect(onApprouve).not.toHaveBeenCalled();
   });

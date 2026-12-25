@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { AGENT_CRM_QUERY_KEY, searchTaskables } from '@/lib/queries/agent-crm';
-import { useCreerTache, type TacheDeLaPage } from '@/lib/queries/taches';
+import { useCreerTache, useNonLecteursDeLaFiche, type TacheDeLaPage } from '@/lib/queries/taches';
 import { echeanceDeLaDate, echeanceDuChoix, type JourDEcheance } from '@/lib/taches/taches';
 import type { AgencyStaffMember, TaskableOption } from '@/types/agent-crm';
 import { cn } from '@/lib/utils';
@@ -58,6 +58,7 @@ interface NouvelleTacheProps {
  */
 export function NouvelleTache({ maintenant, moi, nomDeMoi, membres, rattachement, onCreee, onEtat }: NouvelleTacheProps) {
   const t = useTranslations('taches.nouvelle');
+  const tLecture = useTranslations('taches.lecture');
   const { token } = useAuth();
   const messageErreur = useMessageErreurApi();
   const creer = useCreerTache();
@@ -94,6 +95,8 @@ export function NouvelleTache({ maintenant, moi, nomDeMoi, membres, rattachement
     onEtat?.({ pret, enCours: creer.isPending, echeance });
   }, [onEtat, pret, creer.isPending, echeance]);
 
+  // TCK-3701 — la personne qui ne lit pas la fiche se voit au moment de choisir.
+  const nonLecteurs = useNonLecteursDeLaFiche(genre === 'customer' && cible !== null ? cible.id : null);
   const choixDAssigne = [...(moi !== null ? [{ id: moi, name: nomDeMoi ? t('moiNomme', { nom: nomDeMoi }) : t('moi') }] : []), ...membres.filter((m) => m.id !== moi)];
 
   return (
@@ -213,9 +216,14 @@ export function NouvelleTache({ maintenant, moi, nomDeMoi, membres, rattachement
           <ChoixDansUneListe
             id={idAssigne}
             valeur={String(assigne ?? '')}
-            options={choixDAssigne.map((m) => ({ value: String(m.id), label: m.name }))}
+            options={choixDAssigne.map((m) => ({ value: String(m.id), label: nonLecteurs.has(m.id) ? tLecture('option', { nom: m.name }) : m.name }))}
             onChange={(v) => setAssigne(Number.parseInt(v, 10))}
           />
+          {assigne !== null && nonLecteurs.has(assigne) ? (
+            <p role="status" className="mt-1.5 text-ui text-muted-foreground">
+              {tLecture('note')}
+            </p>
+          ) : null}
         </div>
       ) : null}
 

@@ -132,6 +132,7 @@ final class NotificationClassification
         'kyc.verified' => [self::S, false],
         // Le dossier est à reprendre.
         'kyc.rejected' => [self::S, true],
+        'kyc.reopened' => [self::S, true],
         'kyc.expiring_soon' => [self::S, true],
 
         // ─── Documents ────────────────────────────────────────────────────────────────────
@@ -167,6 +168,7 @@ final class NotificationClassification
         'maintenance_quote.submitted' => [self::D, true],
         'maintenance_quote.approved' => [self::D, false],
         'maintenance_quote.rejected' => [self::D, false],
+        'maintenance_quote.reopened' => [self::D, false],
         // Au prestataire : accepter ou refuser.
         'maintenance.assigned' => [self::D, true],
         'maintenance.unassigned' => [self::D, false],
@@ -239,12 +241,15 @@ final class NotificationClassification
         'payout.due' => [self::P, true],
         'payout.processed' => [self::P, false],
         'commission.paid' => [self::P, false],
+        'commission.reopened' => [self::P, false], // TCK-3710
         'payout.failed' => [self::P, true],
         'payout_method.added' => [self::S, false],
         'payout_method.updated' => [self::S, false],
         'payout_method.removed' => [self::S, false],
         'payout_threshold.relax_requested' => [self::P, true],
         'service_provider_bill.kept_on_reopen' => [self::P, false],
+        // TCK-3706 — « Corrigez-la et renvoyez-la. »
+        'service_provider_bill.rejected' => [self::P, true],
         'owner_statement.available' => [self::P, false],
         // TCK-2985 — le résumé du lundi : jamais dans la cloche, rien à traiter.
         'owner.weekly_digest' => [self::P, false],
@@ -308,6 +313,7 @@ final class NotificationClassification
         'payouts' => self::P,
         'payout_approvals' => self::P,
         'service_provider_bills' => self::P,
+        'provider_bills' => self::P,
         'commissions' => self::P,
         'finances' => self::P,
         'agency_billing' => self::P,

@@ -55,6 +55,12 @@ class CommissionEntryPolicy
         return $this->markPaid($user, $entry);
     }
 
+    /** TCK-3710 (P314.08) — remettre à payer : qui peut payer la ligne, et jamais son bénéficiaire. */
+    public function reopen(User $user, CommissionEntry $entry): bool
+    {
+        return $this->markPaid($user, $entry);
+    }
+
     /**
      * TCK-2661 — solder en une fois les lignes dues d'un bénéficiaire : le même pouvoir que
      * {@see self::markPaid()}, jugé à l'agence du PROFIL ACTIF (les lignes, elles, doivent toutes en

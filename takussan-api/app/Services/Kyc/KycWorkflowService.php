@@ -38,6 +38,9 @@ class KycWorkflowService
 
     public const CODE_NOT_TRANSITIONABLE = 'kyc.not_transitionable';
 
+    /** TCK-3714 — seul un dossier vérifié se rouvre. */
+    public const CODE_NOT_REOPENABLE = 'kyc.not_reopenable';
+
     public const CODE_DOCUMENTS_MISSING = 'kyc.documents_missing';
 
     /**
@@ -273,7 +276,7 @@ class KycWorkflowService
             return $locked;
         });
 
-        $this->notifyReviewed($locked, verified: true);
+        $this->notifyReviewed($locked, NotificationCode::KycVerified);
 
         return $locked->refresh();
     }
@@ -301,7 +304,52 @@ class KycWorkflowService
             return $locked;
         });
 
-        $this->notifyReviewed($locked, verified: false);
+        $this->notifyReviewed($locked, NotificationCode::KycRejected);
+
+        return $locked->refresh();
+    }
+
+    /**
+     * TCK-3714 (P314.04, revient sur TCK-3080 § 1) — une vérification donnée à tort se retire : le dossier revient
+     * « à compléter » avec son motif, l'agence perd `is_verified` et `verified_at`. Son statut et ses biens en ligne
+     * ne changent pas. Seule {@see self::verify()} la vérifie de nouveau : ni la suspension ni sa levée n'y touchent.
+     */
+    public function reopen(KycDossier $dossier, User $actor, string $reason): KycDossier
+    {
+        $locked = DB::transaction(function () use ($dossier, $actor, $reason): KycDossier {
+            $locked = $this->lock($dossier);
+            if ($locked->status !== KycDossierStatus::Verified) {
+                abort_code(422, self::CODE_NOT_REOPENABLE);
+            }
+
+            $before = [
+                'reviewed_by_before' => $locked->reviewed_by,
+                'reviewed_at_before' => $locked->reviewed_at?->toIso8601String(),
+                'expires_at_before' => $locked->expires_at?->toIso8601String(),
+            ];
+            $locked->update([
+                'status' => KycDossierStatus::Pending,
+                'reviewed_at' => null,
+                'reviewed_by' => null,
+                'rejection_reason' => $reason,
+                'expires_at' => null,
+            ]);
+
+            if ($locked->subject instanceof Agency) {
+                $locked->subject->update(['is_verified' => false, 'verified_at' => null]);
+            }
+
+            activity('KYC')
+                ->causedBy($actor)
+                ->performedOn($locked)
+                ->event('kyc_reopened')
+                ->withProperties(['reason' => $reason] + $before)
+                ->log('Dossier KYC rouvert');
+
+            return $locked;
+        });
+
+        $this->notifyReviewed($locked, NotificationCode::KycReopened);
 
         return $locked->refresh();
     }
@@ -370,7 +418,7 @@ class KycWorkflowService
             });
     }
 
-    private function notifyReviewed(KycDossier $dossier, bool $verified): void
+    private function notifyReviewed(KycDossier $dossier, NotificationCode $verdict): void
     {
         $agency = $dossier->subject instanceof Agency ? $dossier->subject : null;
         if (! $agency) {
@@ -392,8 +440,8 @@ class KycWorkflowService
         foreach ($recipients as $admin) {
             $this->notifications->send(
                 $admin,
-                $verified ? NotificationCode::KycVerified : NotificationCode::KycRejected,
-                $verified ? [] : ['reason' => $dossier->rejection_reason],
+                $verdict,
+                $verdict === NotificationCode::KycVerified ? [] : ['reason' => $dossier->rejection_reason],
                 NotificationTarget::of('agency_kyc')->forAgency($agency->id),
             );
         }

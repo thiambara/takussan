@@ -93,12 +93,14 @@ describe('useLeasePropertyOptions — les biens qui peuvent recevoir un bail', (
 });
 
 describe('CreateLeaseForm — état vide du sélecteur', () => {
-  it('sans bien ni locataire : le dit, et mène à « Créer un bien » et « Ajouter un locataire »', () => {
+  it('sans bien : le dit, et mène à « Créer un bien » ; le bailleur choisit d\'abord le bien, sans lien vers une fiche client', () => {
     render(withIntl(<CreateLeaseForm />));
 
     expect(screen.getByText(/Aucun bien ne peut encore recevoir de bail/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Créer un bien' })).toHaveAttribute('href', '/app/properties/new');
-    expect(screen.getByRole('link', { name: 'Ajouter un locataire' })).toHaveAttribute('href', '/app/customers/new');
+    // TCK-3699 — la création d'une fiche lui est refusée (403) : plus de lien vers elle.
+    expect(screen.getByRole('status')).toHaveTextContent('Choisissez d’abord le bien');
+    expect(document.querySelector('a[href="/app/customers/new"]')).toBeNull();
   });
 
   it('avec un bien et un locataire : aucun état vide', () => {
@@ -108,6 +110,5 @@ describe('CreateLeaseForm — état vide du sélecteur', () => {
 
     expect(screen.queryByText(/Aucun bien ne peut encore recevoir de bail/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Créer un bien' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Ajouter un locataire' })).toBeNull();
   });
 });

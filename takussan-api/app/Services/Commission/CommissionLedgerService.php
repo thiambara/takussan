@@ -166,6 +166,51 @@ class CommissionLedgerService
         ]);
     }
 
+    public const REOPENED_EVENT = 'commission.reopened';
+
+    /**
+     * TCK-3710 (P314.08) — remettre à payer une ligne payée ou annulée par erreur : elle redevient `due`, son montant
+     * figé ne change pas. La preuve du paiement ou le motif de l'annulation quittent la ligne pour le journal, avec le
+     * motif du geste : la ligne ne dit plus rien d'un paiement qui n'a pas eu lieu.
+     */
+    public function reopen(CommissionEntry $entry, User $by, string $reason): CommissionEntry
+    {
+        return DB::transaction(function () use ($entry, $by, $reason): CommissionEntry {
+            $locked = CommissionEntry::query()->whereKey($entry->getKey())->lockForUpdate()->firstOrFail();
+            abort_code_if($locked->status === CommissionEntryStatus::Due, 422, 'commission.already_due');
+
+            $erased = ['paid_at', 'paid_by_id', 'payment_method', 'payment_reference', 'cancelled_at', 'cancelled_by_id', 'cancel_reason_code', 'cancel_reason'];
+            $before = array_intersect_key($locked->attributesToArray(), array_flip($erased));
+            $statusBefore = $locked->status->value;
+            $locked->update(['status' => CommissionEntryStatus::Due, ...array_fill_keys($erased, null)]);
+
+            activity('CommissionEntry')
+                ->performedOn($locked)
+                ->causedBy($by)
+                ->event(self::REOPENED_EVENT)
+                ->withProperties(['reason' => $reason, 'status_before' => $statusBefore, 'amount' => (float) $locked->amount, ...array_filter($before, fn ($v): bool => $v !== null)])
+                ->log('Commission remise à payer');
+
+            return $locked;
+        });
+    }
+
+    /** TCK-3710 — après la transaction, comme {@see self::notifyPaid()} : le bénéficiaire avait pu être avisé d'un paiement. */
+    public function notifyReopened(CommissionEntry $entry, string $reason): void
+    {
+        $beneficiary = User::query()->find($entry->beneficiary_id);
+        if ($beneficiary === null) {
+            return;
+        }
+
+        app(NotificationService::class)->send(
+            $beneficiary,
+            NotificationCode::CommissionReopened,
+            ['amount' => NotificationRenderer::money($entry->amount, $entry->currency), 'reason' => $reason],
+            NotificationTarget::of('commissions')->forAgency($entry->agency_id),
+        );
+    }
+
     /**
      * TCK-2661 — solde en une fois des lignes d'UN bénéficiaire, dans UNE agence : toutes ou aucune.
      *

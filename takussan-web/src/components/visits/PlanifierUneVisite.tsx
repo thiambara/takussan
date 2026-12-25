@@ -176,7 +176,10 @@ export function PlanifierDialog({
   onClose,
   onPlanifiee,
   onDemandeSuivante,
+  visiteSource,
 }: PreRemplissage & {
+  /** TCK-3697 — la visite dont celle-ci est la suite ({@link PlanVisitPayload.from_visit_id}). */
+  readonly visiteSource?: number;
   readonly onClose: () => void;
   readonly onPlanifiee?: () => void;
   /**
@@ -284,7 +287,10 @@ export function PlanifierDialog({
         ...(demande.telephone ? { visitor_phone: demande.telephone } : {}),
       };
     }
-    if (client) return { ...base, customer_id: client.id };
+    if (client) {
+      const suite = visiteSource !== undefined && client.id === customer?.id;
+      return { ...base, customer_id: client.id, ...(suite ? { from_visit_id: visiteSource } : {}) };
+    }
     return { ...base, visitor_name: nom.trim(), visitor_phone: telephone };
   }
 

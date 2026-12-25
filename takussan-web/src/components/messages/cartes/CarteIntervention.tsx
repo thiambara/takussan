@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { ConfirmerLeDevis } from '@/components/maintenance/ConfirmerLeDevis';
 import { Button } from '@/components/ui/button';
 import { cheminApi } from '@/lib/chemin-api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -124,6 +125,10 @@ function DevisADecider({
   const erreurDuGeste = useErreurDuGeste();
   const geste = useGesteDeLaCarte(conversationId, clesDeLObjet.intervention());
   const [refus, setRefus] = useState(false);
+  // TCK-3712 — « Approuver » ouvre la confirmation, qui redit le montant.
+  const [accord, setAccord] = useState(false);
+  const approuver = () =>
+    geste.mutate({ chemin: cheminApi`/api/maintenance-requests/${objet.id}/quote/approve` }, { onSettled: () => setAccord(false) });
 
   return (
     <CadreDeCarte
@@ -138,7 +143,7 @@ function DevisADecider({
           className={CLASSE_DU_GESTE}
           disabled={geste.isPending}
           aria-busy={geste.isPending || undefined}
-          onClick={() => geste.mutate({ chemin: cheminApi`/api/maintenance-requests/${objet.id}/quote/approve` })}
+          onClick={() => setAccord(true)}
         >
           {t('approuver')}
         </Button>
@@ -151,7 +156,10 @@ function DevisADecider({
     >
       <Chiffre>{montant}</Chiffre>
       {prestataire ? <TexteDeCarte>{t('par', { nom: prestataire })}</TexteDeCarte> : null}
-      {refus ? <RefuserLeDevis conversationId={conversationId} interventionId={objet.id} open={refus} onOpenChange={setRefus} /> : null}
+      <ConfirmerLeDevis open={accord} onOpenChange={setAccord} titre={t('confirmer.titre')} montant={montant} action={t('confirmer.action', { montant })} enCours={geste.isPending} onConfirmer={approuver}>
+        {prestataire ? t('confirmer.texte', { nom: prestataire }) : t('confirmer.texteSansNom')}
+      </ConfirmerLeDevis>
+      {refus ? <RefuserLeDevis montant={montant} conversationId={conversationId} interventionId={objet.id} open={refus} onOpenChange={setRefus} /> : null}
     </CadreDeCarte>
   );
 }

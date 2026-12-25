@@ -11,7 +11,7 @@ import { PhoneInput } from '@/components/ui/phone-input';
 import type { CustomerListItem } from '@/types/customer';
 
 /** Ce que la création rapide rend au formulaire du bail : assez pour le nommer et juger la signature. */
-export type LocataireRetenu = Pick<CustomerListItem, 'id' | 'first_name' | 'last_name' | 'phone' | 'email'> & {
+export type LocataireRetenu = Pick<CustomerListItem, 'id' | 'first_name' | 'last_name'> & Partial<Pick<CustomerListItem, 'phone' | 'email'>> & {
   /** Le compte du locataire : `null` sans compte (la signature en ligne lui est fermée). */
   readonly user_id?: number | null;
 };

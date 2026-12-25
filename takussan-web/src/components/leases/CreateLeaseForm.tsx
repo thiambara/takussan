@@ -322,6 +322,13 @@ function BailDeLaReservation({ reservation, ...commun }: { readonly reservation:
   );
 }
 
+/** Sans son compte (`user_id`), rien n'est retenu : l'absence de compte ferme la signature, elle ne se suppose pas. */
+function locataireDeLaReservation(reservation: Booking | null): LocataireRetenu | null {
+  const client = reservation?.customer;
+  if (!client || client.user_id === undefined) return null;
+  return { id: client.id, first_name: client.first_name ?? '', last_name: client.last_name ?? '', phone: client.phone ?? null, email: null, user_id: client.user_id };
+}
+
 function valeursDeLaReservation(reservation: Booking): Partial<CreateLeaseFormValues> {
   const bien = reservation.property;
   /**
@@ -422,8 +429,8 @@ function FormulaireDuBail({
   const demanderLaSignature = useDemanderLaSignature();
   const [customerSearch, setCustomerSearch] = useState('');
   const propertiesQuery = useLeasePropertyOptions();
-  const customersQuery = useLeaseCustomerOptions(customerSearch);
-  const [locataireConnu, setLocataireConnu] = useState<LocataireRetenu | null>(null);
+  // TCK-3695 — le client de la réservation se lit sur elle : le bailleur ne lit pas sa fiche.
+  const [locataireConnu, setLocataireConnu] = useState<LocataireRetenu | null>(() => locataireDeLaReservation(reservation));
   // TCK-2643 — un bien ou un locataire choisi se montre en une ligne ; « Changer » rend le sélecteur.
   const [changerLeBien, setChangerLeBien] = useState(false);
   const [changerLeLocataire, setChangerLeLocataire] = useState(false);
@@ -585,6 +592,8 @@ function FormulaireDuBail({
     const biens = bienEnPlus && !lus.some((bien) => bien.id === bienEnPlus.id) ? [...lus, bienEnPlus] : [...lus];
     return biens.sort((a, b) => Number(b.occupancy?.state === 'vacant') - Number(a.occupancy?.state === 'vacant'));
   }, [propertiesQuery.data, bienEnPlus]);
+  // TCK-3699 — au bailleur, les seuls clients de ses réservations et de ses baux, pour le bien choisi.
+  const customersQuery = useLeaseCustomerOptions(customerSearch, personnel ? undefined : selectedPropertyId);
   const customers = useMemo(() => customersQuery.data?.data ?? [], [customersQuery.data]);
   const aucunBien = propertiesQuery.data !== undefined && properties.length === 0;
   const aucunLocataire = customersQuery.data !== undefined && customers.length === 0;
@@ -1104,7 +1113,7 @@ function FormulaireDuBail({
                         profil="recherche"
                         value={customerSearch}
                         onChange={(event) => setCustomerSearch(event.target.value)}
-                        placeholder={t('tenantSearchPlaceholder')}
+                        placeholder={personnel ? t('tenantSearchPlaceholder') : t('ownerTenantSearch')}
                       />
                       <EntitySelect
                         control={form.control}
@@ -1138,13 +1147,10 @@ function FormulaireDuBail({
                         }}
                       />
                     ) : null}
-                    {aucunLocataire && !personnel ? (
-                      <div className="space-y-2 rounded-lg border border-dashed border-border p-4 text-sm">
-                        <p className="text-muted-foreground">{t('emptyTenants')}</p>
-                        <Link href="/app/customers/new" className="font-medium text-primary underline-offset-4 hover:underline">
-                          {t('addTenant')}
-                        </Link>
-                      </div>
+                    {!personnel && (aucunLocataire || selectedPropertyId <= 0) ? (
+                      <p role="status" className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
+                        {selectedPropertyId <= 0 ? t('ownerTenantsAfterProperty') : customerSearch ? t('emptyTenants') : t('ownerNoTenants')}
+                      </p>
                     ) : null}
                   </>
                 )}

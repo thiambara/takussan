@@ -543,6 +543,7 @@ class ImpersonationReadSweepTest extends TestCase
             'api/documents/generated' => ['target' => 'lease:'.$bail->id],
             'api/inventory-templates' => ['property_id' => $property->id],
             'api/leases/defaults' => ['property_id' => $property->id],
+            'api/leases/tenant-options' => ['property_id' => $property->id],
             'api/me/locate' => ['type' => 'bail', 'id' => $bail->id],
             'api/payout-methods' => ['filter' => ['user_id' => $this->cible->id]],
             // TCK-3475 — un autre bailleur : nul ne prépare son propre reversement (ADR-0039 §4).

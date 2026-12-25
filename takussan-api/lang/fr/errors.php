@@ -166,6 +166,8 @@ return [
         'not_in_active_agency' => 'Cette réservation n\'appartient pas à votre agence active.',
         'not_pending_confirm' => 'Seule une réservation en attente peut être confirmée.',
         'not_pending_reject' => 'Seule une réservation en attente peut être refusée.',
+        // TCK-3697 (P309.04)
+        'customer_unavailable' => 'Cette fiche client n\'appartient pas à l\'agence du bien, ou vous n\'y avez pas accès.',
         'own_property' => 'Vous ne pouvez pas réserver votre propre bien.',
         // TCK-2747 (décision 6 du porteur, 2026-11-12)
         'property_already_leased' => 'Ce logement est loué, ou un bail est en préparation, pour la date d\'entrée demandée : la candidature ne peut être acceptée que pour une entrée après la fin du bail.',
@@ -211,6 +213,8 @@ return [
         'unsafe_url' => 'Ce lien de calendrier ne peut pas être importé : il doit être en HTTPS et pointer vers un service public.',
     ],
     'commission' => [
+        // TCK-3710 (P314.08) — remettre à payer une ligne déjà due.
+        'already_due' => 'Cette commission est déjà à payer.',
         'not_due' => 'Seule une commission due peut être marquée versée ou annulée.',
         // TCK-2661 — le solde groupé et la date du paiement.
         'settle_mismatch' => 'Ces commissions ne peuvent pas être soldées ensemble : elles doivent toutes appartenir au même bénéficiaire, dans votre agence.',
@@ -460,6 +464,7 @@ return [
         'document_file_missing' => 'Le fichier de cette pièce est introuvable.',
         'documents_missing' => 'Pièces KYC manquantes : :missing.',
         'locked' => 'Un dossier KYC vérifié est verrouillé.',
+        'not_reopenable' => 'Seul un dossier KYC vérifié peut être rouvert.',
         'not_transitionable' => 'Seul un dossier KYC soumis peut être instruit.',
         'unknown_document_type' => 'Type de pièce KYC inconnu.',
         // TCK-3080 — « Prévenir l'agence » d'une échéance KYC, à la main.
@@ -508,6 +513,8 @@ return [
         'rent_required' => 'Indiquez un loyer mensuel supérieur à 0.',
         'sale_price_required' => 'Indiquez un prix de vente supérieur à 0.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
+        // TCK-3697 (P309.04)
+        'tenant_unavailable' => 'Cette fiche client n\'appartient pas à l\'agence du bien, ou vous n\'y avez pas accès.',
         'tenant_not_booking_customer' => "Le locataire d'un bail tiré d'une réservation est le client de cette réservation.",
         'booking_closed' => 'Cette candidature est close (annulée, refusée ou expirée) : le bail peut se créer sans elle.',
     ],
@@ -571,6 +578,7 @@ return [
         'not_awaiting_owner' => 'Cette intervention n\'attend pas la décision du bailleur : il n\'y a rien à lui rappeler.',
         'owner_reminder_too_soon' => 'Le bailleur a été relancé il y a moins de 24 heures. Vous pourrez le relancer à partir de :available_at.',
         'owner_unavailable' => 'Le bailleur de ce bien est parti, suspendu ou injoignable : il ne peut pas être relancé.',
+        'works_started' => 'Les travaux ont commencé : la décision sur le devis ne se reprend plus.',
     ],
     'media' => [
         'file_rejected' => 'Ce fichier ne peut pas être ajouté : vérifiez sa taille et son format.',
@@ -876,11 +884,17 @@ return [
         'prepare' => 'Le bénéficiaire d\'un reversement ne peut pas le préparer.',
     ],
     'service_provider_bill' => [
+        // TCK-3704 (P314.03).
+        'already_imputed' => 'Cette facture est déjà retenue sur un reversement au bailleur : sa refacturation ne change plus.',
         'already_in_payout' => 'Cette facture d\'intervention est déjà dans un reversement en cours.',
+        // TCK-3706 (P314.01) — renvoyer une facture rejetée.
+        'already_settled' => 'Cette facture est déjà payée ou retenue sur un reversement au bailleur : elle ne se renvoie pas.',
         // TCK-2911 (ADR-0120 § 1) — « Facturer » depuis le brouillon seulement.
         'not_draft' => 'Cette facture d\'intervention a déjà été envoyée.',
         'not_payable' => 'Seule une facture d\'intervention validée se paie.',
         'not_pending' => 'Cette facture d\'intervention n\'attend plus de validation.',
+        'recharge_not_validated' => 'La refacturation au bailleur se choisit à la validation, puis se corrige sur une facture validée ou payée.',
+        'replaced' => 'Une autre facture est née pour cette intervention : celle-ci ne se renvoie plus.',
         'request_not_completed' => 'Le travail de cette intervention n\'est pas rendu (contestée, reprise ou annulée) : sa facture ne se valide, ne se paie ni ne se refacture.',
     ],
     'session' => [
@@ -927,6 +941,8 @@ return [
     'task' => [
         'assignee_not_staff' => 'La personne assignée doit être vous-même ou un membre du personnel de l\'agence.',
         'assignee_other_agency' => 'La personne assignée doit appartenir à votre agence.',
+        // TCK-3697 (P309.04)
+        'parent_unavailable' => 'Ce bien ou cette fiche client n\'existe pas, ou vous n\'y avez pas accès.',
     ],
     'team' => [
         // TCK-2926 (ADR-0124 § 6) — le rappel de la double authentification.

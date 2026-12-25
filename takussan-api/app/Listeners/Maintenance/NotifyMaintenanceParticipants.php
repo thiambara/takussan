@@ -121,6 +121,7 @@ class NotifyMaintenanceParticipants implements ShouldQueue
             MaintenanceStatusChanged::CAUSE_QUOTE_REJECTED => [
                 [$provider, 'quote_rejected', ['reason' => (string) ($event->context['reason'] ?? '')]],
             ],
+            MaintenanceStatusChanged::CAUSE_QUOTE_REOPENED => [[$provider, 'quote_reopened', []]],
             MaintenanceStatusChanged::CAUSE_COMPLETED => [[$principals(), 'completed', []], $step('completed')],
             MaintenanceStatusChanged::CAUSE_CONFIRMED => [[$provider, 'confirmed', []], [$principals(), 'confirmed', []]],
             MaintenanceStatusChanged::CAUSE_CONTESTED => [
@@ -198,6 +199,7 @@ class NotifyMaintenanceParticipants implements ShouldQueue
             'quote_awaiting_owner' => NotificationCode::MaintenanceQuoteAwaitingOwner,
             'quote_approved' => NotificationCode::MaintenanceQuoteApproved,
             'quote_rejected' => NotificationCode::MaintenanceQuoteRejected,
+            'quote_reopened' => NotificationCode::MaintenanceQuoteReopened,
             'completed' => NotificationCode::MaintenanceCompleted,
             'confirmed' => NotificationCode::MaintenanceConfirmed,
             'contested' => NotificationCode::MaintenanceContested,

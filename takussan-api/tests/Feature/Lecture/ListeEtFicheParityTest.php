@@ -20,6 +20,7 @@ use App\Models\PropertyContactLead;
 use App\Models\PropertyVisit;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\UserCustomerRelationship;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
@@ -293,6 +294,17 @@ class ListeEtFicheParityTest extends ApiTestCase
             }
             // TCK-2757 — l'auteur qui est aussi le sujet de la fiche.
             $lignes->push(Customer::factory()->create(['added_by_id' => $auteur->id, 'user_id' => $auteur->id, 'agency_id' => $this->a->id]));
+        }
+        // TCK-3701 — le référent en titre, sa relation close, et le référent sujet de la fiche.
+        $bailleur = $this->acteur('bailleur de A');
+        foreach ($this->auteurs() as $referent) {
+            foreach ([['active', null], ['ended', null], ['active', $referent->id]] as [$statut, $sujet]) {
+                $fiche = Customer::factory()->create(['added_by_id' => $bailleur->id, 'user_id' => $sujet, 'agency_id' => $this->a->id]);
+                UserCustomerRelationship::query()->create([
+                    'customer_id' => $fiche->id, 'user_id' => $referent->id, 'relationship_type' => 'agent_client', 'is_primary' => true, 'status' => $statut,
+                ]);
+                $lignes->push($fiche);
+            }
         }
 
         $this->assertParite('/api/customers', $lignes);

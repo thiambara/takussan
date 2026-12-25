@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils';
 
 import { AnnulerLaCommission, MenuDeLigne } from './gestes';
 import { MarquerPayee, Solder } from './Payer';
+import { RemettreAPayer } from './RemettreAPayer';
 import {
   AucuneCommission,
   Carte,
@@ -48,7 +49,7 @@ import { AvatarDeBeneficiaire, Bascule, CarteDeCommission, LienDuBail, StatutDeC
  *   ses lignes ; au bureau, le tableau Agent · Dû · Lignes · Payé ce mois · Payé dans l'année ·
  *   Dernier paiement, et la ligne de total.
  * - « Par ligne » (`?vue=lignes`, ou `?agent=` : les lignes d'UN bénéficiaire) : le registre, ses
- *   puces de statut, le filtre de bénéficiaire, et le menu « … » d'une ligne due.
+ *   puces de statut, le filtre de bénéficiaire, et le menu « … » d'une ligne (TCK-3710 : payée ou annulée, il la remet à payer).
  * - Les gestes (« Solder », « Marquer payée », « Annuler ») exigent `payouts.approve`, et jamais sur
  *   sa propre ligne (AC5) ; sans elle, ni bouton ni menu.
  */
@@ -60,7 +61,7 @@ const COLS_AGENTS_ETROIT = gabarit('minmax(0,1.4fr)', '7rem', '3rem', '7rem', '7
 const COLS_REGISTRE = gabarit('5.25rem', 'minmax(0,1.2fr)', 'minmax(0,1.1fr)', '9.375rem', '7.25rem', '6rem', 'minmax(0,0.9fr)', '2.25rem');
 const COLS_REGISTRE_ETROIT = gabarit('4rem', 'minmax(0,1.1fr)', 'minmax(0,1.3fr)', '9.375rem', '6.25rem', '5.5rem', 'minmax(0,0.8fr)', '2.25rem');
 
-type Geste = { readonly sorte: 'payer' | 'annuler'; readonly e: CommissionEntry };
+type Geste = { readonly sorte: 'payer' | 'annuler' | 'remettre'; readonly e: CommissionEntry };
 
 function nomDe(r: PointDUnBeneficiaire | undefined, id: number, repli: (id: number) => string): string {
   return r?.beneficiary.name?.trim() || repli(id);
@@ -165,7 +166,7 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
 
   const repli = (id: number) => t('admin.sansNom', { id });
   const moi = user?.id ?? null;
-  const peutGererLigne = (e: CommissionEntry) => peutSolder && e.status === 'due' && e.beneficiary_id !== moi;
+  const peutGererLigne = (e: CommissionEntry) => peutSolder && e.beneficiary_id !== moi;
   const peutSolderAgent = (id: number) => peutSolder && id !== moi;
   // P268.07 — chaque montant dans sa devise, celle de l'agence d'abord.
   const du = direLesMontants(sommerLaCle(points, 'due_amount'), f.montantCourt);
@@ -193,11 +194,12 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
     <>
       {geste?.sorte === 'payer' ? <MarquerPayee e={geste.e} bureau={!telephone} onFermer={() => setGeste(null)} /> : null}
       {geste?.sorte === 'annuler' ? <AnnulerLaCommission e={geste.e} bureau={!telephone} onFermer={() => setGeste(null)} /> : null}
+      {geste?.sorte === 'remettre' ? <RemettreAPayer e={geste.e} bureau={!telephone} onFermer={() => setGeste(null)} /> : null}
     </>
   );
   const menu = (e: CommissionEntry, className?: string) =>
     peutGererLigne(e) ? (
-      <MenuDeLigne e={e} className={className} onPayer={() => setGeste({ sorte: 'payer', e })} onAnnuler={() => setGeste({ sorte: 'annuler', e })} />
+      <MenuDeLigne e={e} className={className} onPayer={() => setGeste({ sorte: 'payer', e })} onAnnuler={() => setGeste({ sorte: 'annuler', e })} onRemettre={() => setGeste({ sorte: 'remettre', e })} />
     ) : null;
   const bascule = (pleine?: boolean) => (
     <Bascule

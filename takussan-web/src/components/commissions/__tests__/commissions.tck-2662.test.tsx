@@ -301,6 +301,37 @@ describe('TCK-2662 — « Marquer payée » : la preuve, plus jamais un clic', (
   });
 });
 
+describe('TCK-3710 — « Remettre à payer » une ligne payée ou annulée', () => {
+  it.each([false, true])('le motif est exigé, puis part à `…/reopen` (téléphone : %s)', async (telephone) => {
+    etat.telephone = telephone;
+    etat.query = 'vue=lignes&status=paid';
+    const appels = routeur(['reports.view_agency', 'payouts.approve']);
+    rendre();
+    await userEvent.click(await screen.findByRole('button', { name: 'Remettre à payer — Villa 5 ch. · Ngor' }));
+    expect(screen.queryByRole('menuitem', { name: /Marquer payée|Annuler/ })).toBeNull();
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Remettre à payer/ }));
+
+    const confirmer = await screen.findByRole('button', { name: /^Remettre .+ à payer$/ });
+    expect(confirmer).toBeDisabled();
+    await userEvent.type(screen.getByRole('textbox', { name: /^Motif/ }), ' Payée au mauvais agent. ');
+    await userEvent.click(confirmer);
+    await waitFor(() => expect(envois(appels, '/api/commissions/4/reopen')).toHaveLength(1));
+    expect(envois(appels, '/reopen')[0]?.corps).toEqual({ reason: 'Payée au mauvais agent.' });
+  });
+
+  it('jamais sur sa propre ligne, ni sans `payouts.approve`', async () => {
+    etat.query = 'vue=lignes&status=toutes';
+    routeur(['reports.view_agency', 'payouts.approve'], { lignes: [{ ...MIENNE, status: 'paid', paid_at: `${ANNEE}-01-05T10:00:00Z` }, ANNULEE] });
+    const { unmount } = rendre();
+    expect(await screen.findAllByRole('button', { name: /^Remettre à payer — / })).toHaveLength(1);
+    unmount();
+    routeur(['reports.view_agency'], { lignes: [ANNULEE] });
+    rendre();
+    await screen.findByText('Maison 4 ch.');
+    expect(screen.queryByRole('button', { name: /^Remettre à payer/ })).toBeNull();
+  });
+});
+
 describe('TCK-2662 — la carte du téléphone (AC2)', () => {
   it('le bien en titre, jamais la référence du bail ; la part en clair ; le rôle et la date', async () => {
     etat.telephone = true;

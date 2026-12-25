@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Http\Resources\Bases\BaseResource;
+use App\Services\Lecture\Decideur;
 use App\Services\Maintenance\GestesDeLaFactureDIntervention;
 use App\Services\Media\PrivateMediaAccess;
 use Illuminate\Http\Request;
@@ -14,6 +15,8 @@ class ServiceProviderBillResource extends BaseResource
     /** @var array<string, bool>|null */
     private ?array $gestes = null;
 
+    private bool $nommerLeDecideur = false;
+
     /**
      * P257.12 (TCK-3135, ADR-0139) — les gestes du lecteur, jugés par le contrôleur
      * ({@see GestesDeLaFactureDIntervention}) : la fiche toujours, une ligne de liste sur `include=abilities`.
@@ -23,6 +26,14 @@ class ServiceProviderBillResource extends BaseResource
     public function avecGestes(?array $gestes): static
     {
         $this->gestes = $gestes;
+
+        return $this;
+    }
+
+    /** TCK-3708 — l'appelant a jugé que ce lecteur peut lire qui a décidé ({@see Decideur::lisiblePar()}). */
+    public function avecDecideur(bool $nommer): static
+    {
+        $this->nommerLeDecideur = $nommer;
 
         return $this;
     }
@@ -43,6 +54,8 @@ class ServiceProviderBillResource extends BaseResource
             'status' => $this->status?->value,
             'validated_by_id' => $this->validated_by_id,
             'validated_at' => $this->iso($this->validated_at),
+            // TCK-3708 (P314.09) — qui a validé ou rejeté : posé par `avecDecideur()`, pour le seul personnel de l'agence.
+            'decided_by' => $this->when($this->nommerLeDecideur, fn (): ?array => Decideur::nom($this->validator)),
             'rejection_reason' => $this->rejection_reason,
             'rechargeable_to_landlord' => (bool) $this->rechargeable_to_landlord,
             'imputed_payout_id' => $this->imputed_payout_id,

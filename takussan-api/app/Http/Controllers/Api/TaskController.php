@@ -16,6 +16,7 @@ use App\Policies\TaskPolicy;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Agency\AgentAvailability;
 use App\Services\Crm\GestesDeLaTache;
+use App\Services\Lecture\ClientCite;
 use App\Services\Lecture\TachesLisibles;
 use App\Services\Media\PublicPhotoUrl;
 use App\Services\Media\WatermarkRequirement;
@@ -27,6 +28,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 class TaskController extends Controller
 {
@@ -89,7 +91,10 @@ class TaskController extends Controller
         // TCK-1069 (P62.03) — un parent interdit rend le 404 d'un parent introuvable, comme
         // `DocumentController::store()` (TCK-732) : un 403 dirait qu'une fiche d'une autre agence existe.
         $parent = $data['taskable_type']::query()->find($data['taskable_id']);
-        abort_if($parent === null || ! $user->can('attachTo', [Task::class, $parent]), 404);
+        // TCK-3697 (P309.04) — ou le client de la visite ou de la candidature citée, que l'auteur lit.
+        abort_code_unless($parent !== null && ($user->can('attachTo', [Task::class, $parent])
+            || ($parent instanceof Customer && ClientCite::dansLaSuiteDe($user, $parent, $data))), 404, 'task.parent_unavailable');
+        $data = Arr::except($data, ClientCite::CHAMPS);
 
         // The assignee must be the caller or staff of the parent's agency, so a
         // task can't be pushed into another tenant's task list.

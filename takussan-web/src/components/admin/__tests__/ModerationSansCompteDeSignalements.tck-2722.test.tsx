@@ -83,4 +83,21 @@ describe('TCK-2722 — une ligne de modération sans reported_count', () => {
     expect(await screen.findByRole('button', { name: /Ignorer les signalements/ })).toBeInTheDocument();
     expect(lire).toHaveBeenCalledWith(2, 'jeton');
   });
+
+  it.each([
+    ['rejected', 'Masqué par Awa Ndiaye'],
+    ['approved', 'Publié par Awa Ndiaye'],
+  ])('TCK-3708 — un avis %s dit qui a décidé, quand l’API le nomme', (status, phrase) => {
+    const monter = (extra: Record<string, unknown>) =>
+      render(withIntl(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <ModerationDetail review={avis(1, { status, ...extra })} onModerated={vi.fn()} />
+        </QueryClientProvider>,
+      ));
+    const { unmount } = monter({ decided_by: { id: 5, name: 'Awa Ndiaye' } });
+    expect(screen.getByText(phrase)).toBeInTheDocument();
+    unmount();
+    monter({ decided_by: null });
+    expect(screen.queryByText(/ par /)).toBeNull();
+  });
 });

@@ -117,4 +117,22 @@ class InvoiceUnreadableCustomerTest extends TestCase
 
         $this->assertSame(0, Invoice::query()->count());
     }
+
+    /** TCK-3703 (P309.06) — un client inconnu rendait 422, un client illisible 403 : l'écart disait lequel existe. */
+    public function test_un_client_inconnu_ou_supprime_recoit_la_reponse_d_un_client_illisible(): void
+    {
+        $inconnu = Customer::factory()->make()->forceFill(['id' => 999_999_999]);
+        $supprime = $this->ficheDe($this->agent);
+        $supprime->delete();
+
+        $illisible = $this->facturer($this->ficheDUnCollegue)->assertForbidden();
+
+        foreach (['inconnu' => $inconnu, 'supprimé' => $supprime] as $cas => $client) {
+            $refus = $this->facturer($client);
+            $this->assertSame([403, $illisible->json()], [$refus->getStatusCode(), $refus->json()], $cas);
+        }
+
+        $this->postJson('/api/invoices', ['customer_id' => 'abc', 'issue_date' => now()->toDateString(), 'subtotal' => 1])
+            ->assertUnprocessable()->assertJsonValidationErrors(['customer_id']);
+    }
 }

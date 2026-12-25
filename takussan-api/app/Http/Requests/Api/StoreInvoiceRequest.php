@@ -35,7 +35,8 @@ class StoreInvoiceRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'customer_id' => ['required', Rule::exists('customers', 'id')->withoutTrashed()],
+            // TCK-3703 (P309.06) — l'existence se juge dans `InvoiceController::store`, au 403 d'un client illisible.
+            'customer_id' => ['required', 'integer'],
             'invoiceable_type' => ['nullable', 'string', 'required_with:invoiceable_id'],
             'invoiceable_id' => ['nullable', 'integer', 'required_with:invoiceable_type'],
             'issue_date' => ['required', 'date', new JourIso],
