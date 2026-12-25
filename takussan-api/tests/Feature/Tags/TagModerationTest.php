@@ -79,6 +79,21 @@ class TagModerationTest extends TestCase
         $this->assertTrue(Tag::query()->whereKey($t->id)->exists());
     }
 
+    /** TCK-3676 (P314.06) — un refus se reprend ; les biens détachés ne sont pas rattachés. */
+    public function test_un_equipement_refuse_s_approuve_sans_rattacher_les_biens(): void
+    {
+        $this->actingAsRole('super_admin');
+        $t = $this->proposition('Puits');
+        $bien = Property::factory()->create();
+        $bien->tags()->attach($t);
+        $this->postJson("/api/admin/tags/{$t->id}/reject")->assertOk();
+
+        $this->postJson("/api/admin/tags/{$t->id}/approve")->assertOk()->assertJsonPath('data.status', 'approved');
+
+        $this->assertCount(0, $bien->refresh()->tags);
+        $this->postJson("/api/admin/tags/{$t->id}/approve")->assertStatus(409)->assertJsonPath('code', 'tags.not_pending');
+    }
+
     public function test_renommer_et_le_nom_pris(): void
     {
         $this->actingAsRole('super_admin');

@@ -28,14 +28,20 @@ final class TagModeration
         // L'approbation rend la proposition visible sur TOUS les biens qui la portent, y compris
         // ceux où un autre que son auteur l'a rattachée : la recherche n'indexant que les étiquettes
         // visibles (`Property::tagsVisibles`), ces biens deviennent trouvables — réindexés.
-        $biens = DB::transaction(function () use ($tag) {
+        // TCK-3676 (P314.06) — un équipement REFUSÉ s'approuve aussi : son nom est unique, nul autre ne l'a pris. Les
+        // biens que le refus a détachés ne se rattachent pas.
+        $avant = ReferentialStatus::Pending;
+        $biens = DB::transaction(function () use ($tag, &$avant) {
             $ligne = $this->verrouiller($tag);
-            $this->exigerEnAttente($ligne);
+            $avant = $ligne->status;
+            if ($avant !== ReferentialStatus::Rejected) {
+                $this->exigerEnAttente($ligne);
+            }
             $ligne->forceFill(['status' => ReferentialStatus::Approved])->save();
 
             return $this->biensDe($ligne);
         });
-        $this->journaliser($tag, $par, 'super_admin_tag_approved', [], 'Équipement approuvé');
+        $this->journaliser($tag, $par, 'super_admin_tag_approved', ['status_before' => $avant->value], 'Équipement approuvé');
         $this->reindexation->biens($biens);
 
         return $tag->refresh();

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Models\Enums\ReferentialStatus;
 use App\Services\Referentials\ReferentialProposals;
 use Illuminate\Validation\Rule;
 
@@ -23,6 +24,8 @@ class ListReferentialProposalsRequest extends BaseFormRequest
         return [
             'filter' => ['sometimes', 'array'],
             'filter.kind' => ['sometimes', 'nullable', Rule::in(ReferentialProposals::KINDS)],
+            // TCK-3676 (P314.06) — `rejected` : les refus, d'où part leur approbation. En attente par défaut.
+            'filter.status' => ['sometimes', 'nullable', Rule::in([ReferentialStatus::Pending->value, ReferentialStatus::Rejected->value])],
             'sort' => ['sometimes', 'nullable', Rule::in(['oldest'])],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:'.self::PER_PAGE_MAX],
@@ -35,6 +38,11 @@ class ListReferentialProposalsRequest extends BaseFormRequest
         $genre = $this->validated('filter.kind');
 
         return $genre !== null ? [(string) $genre] : ReferentialProposals::KINDS;
+    }
+
+    public function statut(): ReferentialStatus
+    {
+        return ReferentialStatus::from((string) ($this->validated('filter.status') ?? ReferentialStatus::Pending->value));
     }
 
     public function taillePage(): int
