@@ -19,8 +19,9 @@ use Illuminate\Support\Facades\DB;
  * chacune avait oublié des refus de l'autre : l'administrateur principal et le membre suspendu d'un côté, l'agence
  * individuelle de l'autre.
  *
- * Le rôle est la présence d'un profil polymorphe (règle 5 du models-spec) : on retire les profils concurrents de
- * l'agence et on matérialise celui demandé. L'appelant garde l'autorisation et l'appartenance de la cible, dont les
+ * Le rôle est la présence d'un profil polymorphe (règle 5 du models-spec) : on retire le profil du personnel que le
+ * rôle demandé remplace, et on matérialise celui demandé. TCK-3692 (P310.01 ; ADR-0031, amendement du 2026-12-25,
+ * point 3) — le profil de bailleur n'est jamais retiré ici : seul son départ (ADR-0108) y met fin. L'appelant garde l'autorisation et l'appartenance de la cible, dont les
  * réponses diffèrent selon la route.
  */
 class ChangementDeRole
@@ -97,7 +98,6 @@ class ChangementDeRole
     private function rendreAdmin(User $membre, int $agencyId): void
     {
         $membre->agentProfiles()->where('agency_id', $agencyId)->delete();
-        $membre->ownerProfiles()->where('agency_id', $agencyId)->delete();
         ProfileMaterializer::materializeOrRestore(
             AgencyAdminProfile::class,
             ['user_id' => $membre->id, 'agency_id' => $agencyId],
@@ -108,7 +108,6 @@ class ChangementDeRole
     private function rendreAgent(User $membre, int $agencyId): void
     {
         $membre->agencyAdminProfiles()->where('agency_id', $agencyId)->delete();
-        $membre->ownerProfiles()->where('agency_id', $agencyId)->delete();
         ProfileMaterializer::materializeOrRestore(
             AgentProfile::class,
             ['user_id' => $membre->id, 'agency_id' => $agencyId],

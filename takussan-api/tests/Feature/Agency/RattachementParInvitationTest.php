@@ -218,6 +218,7 @@ class RattachementParInvitationTest extends ApiTestCase
         $profil = AgentProfile::query()->where('user_id', $membre->id)->sole();
         $this->assertSame($this->roleSysteme(AgencyRoleBaseType::Agent), (int) $profil->agency_role_id);
         $this->assertFalse($membre->fresh()->canActAt(Capability::PayoutsApprove, $this->agency));
-        $this->assertSame(0, OwnerProfile::query()->where('user_id', $membre->id)->count());
+        // TCK-3692 (P310.01) — le profil de bailleur reçu entre-temps reste : seul son départ y met fin.
+        $this->assertSame(1, OwnerProfile::query()->where('user_id', $membre->id)->count());
     }
 }

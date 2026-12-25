@@ -4,9 +4,15 @@ namespace Tests\Feature\Team;
 
 use App\Models\Agency;
 use App\Models\Enums\AgentProfileStatus;
+use App\Models\Enums\LeaseStatus;
+use App\Models\Lease;
+use App\Models\MaintenanceRequest;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\OwnerProfile;
+use App\Models\Property;
 use App\Models\User;
+use App\Services\Maintenance\OwnerApprovalThreshold;
 use App\Services\Membership\ChangementDeRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -116,5 +122,48 @@ class DeuxPortesDuRoleTest extends ApiTestCase
 
         $this->assertTrue($co->fresh()->isAgentAt((int) $this->agency->id));
         $this->assertFalse($co->fresh()->isAgencyAdminAt((int) $this->agency->id));
+    }
+
+    /**
+     * TCK-3692 (P310.01 ; ADR-0031, amendement du 2026-12-25, point 3) — un bailleur peut être aussi du personnel : son
+     * profil de bailleur ne finit que par son départ (`DELETE /api/owners/{p}`), jamais par un changement de rôle. Avant,
+     * il partait en corbeille avec le plafond de travaux, sous des biens et des baux qui le désignaient toujours.
+     */
+    #[DataProvider('portes')]
+    public function test_un_bailleur_qui_rejoint_l_equipe_garde_son_profil_de_bailleur(string $porte): void
+    {
+        [$bailleur, $profil, $bien] = $this->bailleurDUnBienLoue();
+        $intervention = MaintenanceRequest::factory()->create(['property_id' => $bien->id]);
+
+        foreach (['agent' => 'isAgentAt', 'agency_admin' => 'isAgencyAdminAt'] as $role => $tient) {
+            $this->changer($porte, $bailleur, $role)->assertOk();
+
+            $this->assertTrue($bailleur->fresh()->{$tient}((int) $this->agency->id), $role);
+            $this->assertTrue($bailleur->fresh()->isOwnerAt((int) $this->agency->id), $role);
+            $this->assertNotSoftDeleted($profil);
+            $this->assertSame(0, bccomp('50000', (string) app(OwnerApprovalThreshold::class)->of($intervention->fresh()), 2), $role);
+            $this->actingAsApi($this->admin)->getJson("/api/owners/{$profil->id}")->assertOk();
+        }
+        $this->assertFalse($bailleur->fresh()->isAgentAt((int) $this->agency->id), "le profil d'agent, lui, laisse la place");
+    }
+
+    /** @return array{User, OwnerProfile, Property} un bailleur au plafond de travaux de 50 000, son bien, son bail en cours */
+    private function bailleurDUnBienLoue(): array
+    {
+        $bailleur = User::factory()->create();
+        $profil = OwnerProfile::factory()->create([
+            'user_id' => $bailleur->id,
+            'agency_id' => $this->agency->id,
+            'works_approval_threshold' => 50000,
+        ]);
+        $bien = Property::factory()->create(['agency_id' => $this->agency->id, 'user_id' => $bailleur->id]);
+        Lease::factory()->create([
+            'agency_id' => $this->agency->id,
+            'property_id' => $bien->id,
+            'landlord_id' => $bailleur->id,
+            'status' => LeaseStatus::Active,
+        ]);
+
+        return [$bailleur, $profil, $bien];
     }
 }
