@@ -23,6 +23,8 @@ class AlertableEvents
             // Agences (ADR-0048).
             'super_admin_agency_suspended',
             'super_admin_agency_reinstated',
+            'super_admin_agency_reopened',
+            'super_admin_agency_admin_named',
             // Comptes.
             'super_admin_user_blocked',
             'super_admin_user_reactivated',
@@ -138,7 +140,9 @@ class AlertableEvents
             'super_admin_payout_period_closed' => ['agency_id'],
             'super_admin_impersonation_started' => ['session_id', 'expires_at'],
             'super_admin_impersonation_stopped' => ['session_id', 'end_reason', 'duration_seconds'],
-            'super_admin_agency_suspended', 'super_admin_agency_reinstated' => ['old_status', 'new_status'],
+            'super_admin_agency_suspended', 'super_admin_agency_reinstated', 'super_admin_agency_reopened' => ['old_status', 'new_status'],
+            // TCK-3738 — ni le motif, ni la personne.
+            'super_admin_agency_admin_named' => ['outcome'],
             'super_admin_user_erasure_requested' => ['scheduled_for'],
             'super_admin_sessions_revoked' => ['revoked_count', 'revoked_token_id'],
             'super_admin_data_export_requested' => ['target_user_id'],

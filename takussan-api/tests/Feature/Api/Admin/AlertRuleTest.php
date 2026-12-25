@@ -141,6 +141,8 @@ class AlertRuleTest extends TestCase
             'super_admin_impersonation_stopped' => 'securite',
             'super_admin_agency_suspended' => 'securite',
             'super_admin_agency_reinstated' => 'securite',
+            'super_admin_agency_reopened' => 'securite',
+            'super_admin_agency_admin_named' => 'securite',
             'super_admin_user_blocked' => 'securite',
             'super_admin_user_reactivated' => 'securite',
             'super_admin_user_erasure_requested' => 'securite',

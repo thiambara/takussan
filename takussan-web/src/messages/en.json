@@ -15768,7 +15768,29 @@
           "title": "Lift the suspension",
           "description": "The agency becomes active again: its listings return to the site and its team can write again. Its verification is unchanged; its admins are notified.",
           "label": "Lift the suspension"
+        },
+        "reopen": {
+          "title": "Reopen the agency",
+          "description": "The closed agency becomes active again: its listings return to the site. Its verification is unchanged and nobody is notified.",
+          "label": "Reopen"
         }
+      },
+      "nommer": {
+        "titre": "Appoint an administrator",
+        "description": "The agency no longer has an administrator who can sign in. The person appointed gets full rights over the agency, without becoming its primary administrator.",
+        "qui": "Who",
+        "choisir": "Choose a person",
+        "dehors": "Someone else, by email",
+        "dehorsAide": "They receive an invitation and become an administrator by accepting it.",
+        "champs": {
+          "first_name": "First name",
+          "last_name": "Last name",
+          "email": "Email"
+        },
+        "motif": "Reason (kept in the log)",
+        "valider": "Appoint",
+        "nomme": "Administrator appointed",
+        "invite": "Invitation sent"
       },
       "health": {
         "activeProperties": "Active properties",
@@ -15794,6 +15816,7 @@
       },
       "backToList": "Back to agencies",
       "reasonLabel": "Reason (sent to the agency admins)",
+      "reasonLabelInterne": "Reason (kept in the log)",
       "suspension": {
         "since": "Suspended on {date}",
         "reason": "Reason: {reason}"
@@ -18708,6 +18731,8 @@
         "super_admin_impersonation_stopped": "Impersonation ended",
         "super_admin_agency_suspended": "Agency suspended",
         "super_admin_agency_reinstated": "Agency reinstated",
+        "super_admin_agency_reopened": "Agency reopened",
+        "super_admin_agency_admin_named": "Agency administrator appointed",
         "super_admin_user_blocked": "Account blocked",
         "super_admin_user_reactivated": "Account reactivated",
         "super_admin_user_erasure_requested": "Account erasure requested",
@@ -18747,6 +18772,8 @@
         "super_admin_impersonation_stopped": "An impersonation session ends, whatever the cause.",
         "super_admin_agency_suspended": "An agency has just been suspended.",
         "super_admin_agency_reinstated": "A suspended agency is reinstated.",
+        "super_admin_agency_reopened": "A closed agency is reopened.",
+        "super_admin_agency_admin_named": "The console has appointed an administrator in an agency.",
         "super_admin_user_blocked": "An account has just been blocked.",
         "super_admin_user_reactivated": "A blocked account is reactivated.",
         "super_admin_user_erasure_requested": "An account erasure is scheduled.",
@@ -20155,6 +20182,8 @@
         "super_admin_data_export_requested": "requested the data export {deObjet}",
         "super_admin_agency_suspended": "suspended {objet}",
         "super_admin_agency_reinstated": "reinstated {objet}",
+        "super_admin_agency_reopened": "reopened {objet}",
+        "super_admin_agency_admin_named": "appointed an administrator for {objet}",
         "super_admin_agency_provisioned": "created the agency {objet}",
         "kyc_verified": "approved the KYC {deObjet}",
         "kyc_rejected": "rejected the KYC {deObjet}",
@@ -20271,6 +20300,8 @@
         "super_admin_account_unlocked": "Account unlocked",
         "super_admin_agency_provisioned": "Agency created from the console",
         "super_admin_agency_reinstated": "Agency reinstated",
+        "super_admin_agency_reopened": "Agency reopened",
+        "super_admin_agency_admin_named": "Agency administrator appointed",
         "super_admin_agency_spotlight_granted": "Agency spotlight granted",
         "super_admin_agency_spotlight_revoked": "Agency spotlight revoked",
         "super_admin_agency_suspended": "Agency suspended",
@@ -20881,6 +20912,10 @@
         "suspendAide": "Its listings leave the site; a reason is required.",
         "reinstate": "Lift the suspension…",
         "reinstateAide": "Its properties go back online; a reason is required.",
+        "reopen": "Reopen the agency…",
+        "reopenAide": "Its properties go back online; a reason is required.",
+        "nommer": "Appoint an administrator…",
+        "nommerAide": "The agency has none left; a reason is required.",
         "changerPlan": "Change plan…",
         "clore": "Close the subscription…",
         "cloreAide": "Reason and the phrase “CLORE”."
@@ -20946,6 +20981,8 @@
           "super_admin_upgrade_kyc_reminded": "Upgrade KYC reminder sent",
           "super_admin_agency_suspended": "Agency suspended",
           "super_admin_agency_reinstated": "Suspension lifted",
+          "super_admin_agency_reopened": "Agency reopened",
+          "super_admin_agency_admin_named": "Administrator appointed",
           "super_admin_agency_verified": "Agency marked as verified",
           "super_admin_agency_unverified": "Verification withdrawn",
           "super_admin_subscription_assigned": "Plan assigned",

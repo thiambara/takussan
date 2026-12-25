@@ -15174,7 +15174,29 @@
           "title": "Neddi taxawal bi",
           "description": "Ajaans bi dafay dellu dox : yëgle yi dañuy dellu ci site bi, ekip bi man naa bind. Seetlu bi du soppiku ; admin yi dañu leen di yégal.",
           "label": "Neddi taxawal bi"
+        },
+        "reopen": {
+          "title": "Rouvrir l’agence",
+          "description": "L’agence fermée redevient active : ses annonces reviennent sur le site. Sa vérification ne change pas et personne n’est prévenu.",
+          "label": "Rouvrir"
         }
+      },
+      "nommer": {
+        "titre": "Nommer un administrateur",
+        "description": "L’agence n’a plus d’administrateur qui puisse se connecter. La personne nommée aura tous les droits sur l’agence, sans devenir son administrateur principal.",
+        "qui": "Qui",
+        "choisir": "Choisir une personne",
+        "dehors": "Une autre personne, par e-mail",
+        "dehorsAide": "Elle reçoit une invitation et devient administrateur en l’acceptant.",
+        "champs": {
+          "first_name": "Prénom",
+          "last_name": "Nom",
+          "email": "E-mail"
+        },
+        "motif": "Motif (gardé au journal)",
+        "valider": "Nommer",
+        "nomme": "Administrateur nommé",
+        "invite": "Invitation envoyée"
       },
       "health": {
         "activeProperties": "Kër yu dox",
@@ -15200,6 +15222,7 @@
       },
       "backToList": "Dellu ci ajaans yi",
       "reasonLabel": "Lay (dañu koy yónne admin yu ajaans bi)",
+      "reasonLabelInterne": "Motif (gardé au journal)",
       "suspension": {
         "since": "Taxawal nañu ko {date}",
         "reason": "Lay : {reason}"
@@ -18114,6 +18137,8 @@
         "super_admin_impersonation_stopped": "Impersonation jeex na",
         "super_admin_agency_suspended": "Ajaans bi dakk nañu ko",
         "super_admin_agency_reinstated": "Ajaans bi delloo nañu ko",
+        "super_admin_agency_reopened": "Agence rouverte",
+        "super_admin_agency_admin_named": "Administrateur d’agence nommé",
         "super_admin_user_blocked": "Kont bi tëj nañu ko",
         "super_admin_user_reactivated": "Kont bi ubbi nañu ko ci kanam",
         "super_admin_user_erasure_requested": "Ñaan nañu ñu far kont bi",
@@ -18153,6 +18178,8 @@
         "super_admin_impersonation_stopped": "Une session d’impersonation se termine, quelle qu’en soit la cause.",
         "super_admin_agency_suspended": "Une agence vient d’être suspendue.",
         "super_admin_agency_reinstated": "Une agence suspendue est rétablie.",
+        "super_admin_agency_reopened": "Une agence fermée est rouverte.",
+        "super_admin_agency_admin_named": "La console a nommé un administrateur dans une agence.",
         "super_admin_user_blocked": "Un compte vient d’être bloqué.",
         "super_admin_user_reactivated": "Un compte bloqué est réactivé.",
         "super_admin_user_erasure_requested": "L’effacement d’un compte est programmé.",
@@ -19561,6 +19588,8 @@
         "super_admin_data_export_requested": "a demandé l’export des données {deObjet}",
         "super_admin_agency_suspended": "a suspendu {objet}",
         "super_admin_agency_reinstated": "a rétabli {objet}",
+        "super_admin_agency_reopened": "a rouvert {objet}",
+        "super_admin_agency_admin_named": "a nommé un administrateur pour {objet}",
         "super_admin_agency_provisioned": "a créé l’agence {objet}",
         "kyc_verified": "a approuvé le KYC {deObjet}",
         "kyc_rejected": "a refusé le KYC {deObjet}",
@@ -19677,6 +19706,8 @@
         "super_admin_account_unlocked": "Compte débloqué",
         "super_admin_agency_provisioned": "Agence créée par la console",
         "super_admin_agency_reinstated": "Agence rétablie",
+        "super_admin_agency_reopened": "Agence rouverte",
+        "super_admin_agency_admin_named": "Administrateur d’agence nommé",
         "super_admin_agency_spotlight_granted": "Mise en avant d’agence offerte",
         "super_admin_agency_spotlight_revoked": "Mise en avant d’agence retirée",
         "super_admin_agency_suspended": "Agence suspendue",
@@ -20287,6 +20318,10 @@
         "suspendAide": "Ses annonces quittent le site ; motif demandé.",
         "reinstate": "Lever la suspension…",
         "reinstateAide": "Ses biens reviennent en ligne ; motif demandé.",
+        "reopen": "Rouvrir l’agence…",
+        "reopenAide": "Ses biens reviennent en ligne ; motif demandé.",
+        "nommer": "Nommer un administrateur…",
+        "nommerAide": "L’agence n’en a plus ; motif demandé.",
         "changerPlan": "Changer de plan…",
         "clore": "Clore l’abonnement…",
         "cloreAide": "Motif et phrase « CLORE »."
@@ -20352,6 +20387,8 @@
           "super_admin_upgrade_kyc_reminded": "Rappel KYC du passage envoyé",
           "super_admin_agency_suspended": "Agence suspendue",
           "super_admin_agency_reinstated": "Suspension levée",
+          "super_admin_agency_reopened": "Agence rouverte",
+          "super_admin_agency_admin_named": "Administrateur nommé",
           "super_admin_agency_verified": "Agence marquée vérifiée",
           "super_admin_agency_unverified": "Vérification retirée",
           "super_admin_subscription_assigned": "Plan affecté",

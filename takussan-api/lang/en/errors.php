@@ -40,6 +40,11 @@ return [
         'individual_no_owner_invites' => 'Individual agencies cannot invite owners.',
         'individual_no_team' => 'Individual agencies don\'t have a team to manage.',
         'kyc_not_verified' => 'The agency KYC must be verified before the agency can be verified.',
+        // TCK-3738 (P318.06) — rouvrir une agence fermée, puis lui nommer un administrateur.
+        'not_closed' => 'This agency is not closed.',
+        'reopen_kyc_not_verified' => 'The agency\'s verification file is no longer valid: it reopens through a new decision on that file.',
+        'not_active' => 'This agency is not active: reopen it first.',
+        'has_administrator' => 'This agency already has an administrator, who can appoint the others.',
         'not_suspended' => 'This agency is not suspended.',
         'reinstate_first' => 'This agency is suspended: lift the suspension first, with a reason.',
         'staff_only' => 'This data is reserved for the agency\'s staff.',
