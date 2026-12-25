@@ -9,13 +9,19 @@ export interface VisiteAVenir {
   readonly preferred_window: 'morning' | 'afternoon' | 'evening' | null;
 }
 
-/** TCK-3542 (P300.08) — une candidature ou une offre encore ouverte ; `gesture` : ce que ce lecteur peut en faire. */
+/**
+ * TCK-3542 (P300.08) — une candidature ou une offre encore ouverte ; `gesture` : ce que ce lecteur peut en faire.
+ * TCK-3775 (P327.04) — ou un séjour non terminé, avec ses dates ; confirmé, il se lit sans geste (`null`).
+ */
 export interface ReservationOuverte {
   readonly id: number;
-  readonly kind: 'application' | 'offer';
+  readonly kind: 'application' | 'offer' | 'stay';
   readonly name: string | null;
   readonly status: 'pending' | 'confirmed';
-  readonly gesture: 'reject' | 'cancel';
+  readonly gesture: 'reject' | 'cancel' | null;
+  /** Les dates d'un séjour ; `null` pour une candidature ou une offre. */
+  readonly start_date?: string | null;
+  readonly end_date?: string | null;
 }
 
 /** `GET /api/properties/{id}/open-requests`. */

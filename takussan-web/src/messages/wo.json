@@ -28756,8 +28756,6 @@
       "archived": "Denc nañu kër gi.",
       "duplicateFailed": "Mënunu ko defaraat.",
       "duplicated": "Bien dupliqué.",
-      "archiveTitle": "Archiver ce bien ?",
-      "archiveBody": "Le bien <b>{title}</b> sera archivé et ne sera plus visible sur le site.",
       "unpublishTitle": "Dépublier ce bien ?",
       "unpublishBody": "Le bien <b>{title}</b> ne sera plus visible sur le site. Vous pourrez le republier depuis ce menu.",
       "deleteFailed": "Mënunu ko far.",
@@ -30029,6 +30027,7 @@
     "passer": "Passer le bien en « Loué »",
     "passerPour": "Passer « {title} » en « Loué »",
     "plusTard": "Plus tard",
+    "annuler": "Annuler",
     "echec": "Le statut du bien n’a pas pu être changé.",
     "rented": {
       "titre": "Passer ce bien en « Loué » ?",
@@ -30042,9 +30041,28 @@
       "passer": "Passer le bien en « Vendu »",
       "fait": "Le bien est passé en « Vendu »."
     },
+    "archived": {
+      "titre": "Archiver ce bien ?",
+      "corps": "Le bien <b>{title}</b> sera archivé et ne sera plus visible sur le site.",
+      "passer": "Archiver",
+      "fait": "Bien archivé."
+    },
+    "unavailable": {
+      "titre": "Passer ce bien en « Indisponible » ?",
+      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site.",
+      "passer": "Passer le bien en « Indisponible »",
+      "fait": "Le bien est passé en « Indisponible »."
+    },
+    "under_maintenance": {
+      "titre": "Passer ce bien en « En maintenance » ?",
+      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site.",
+      "passer": "Passer le bien en « En maintenance »",
+      "fait": "Le bien est passé en « En maintenance »."
+    },
     "demandes": {
       "titre": "Encore ouvert sur ce bien",
       "aide": "Rien n’est refusé ni annulé d’office. Cochez ce que vous voulez clore : chaque personne est prévenue.",
+      "aideSejours": "Un séjour confirmé s’annule depuis sa fiche.",
       "echec": "Une demande n’a pas pu être close. Le statut du bien n’a pas changé."
     },
     "miseEnAvant": {
@@ -30068,9 +30086,11 @@
     "ligne": {
       "visite": "Visite de {nom}",
       "application": "Candidature de {nom}",
-      "offer": "Offre de {nom}"
+      "offer": "Offre de {nom}",
+      "stay": "Séjour de {nom}"
     },
     "sansNom": "une personne sans nom",
+    "voir": "Voir la réservation",
     "statut": {
       "scheduled": "À confirmer",
       "confirmed": "Confirmée",
@@ -30079,6 +30099,7 @@
     },
     "quandHeure": "{jour} à {heure}",
     "quandTranche": "{jour}, {tranche}",
+    "quandSejour": "du {debut} au {fin}",
     "tranches": {
       "morning": "le matin",
       "afternoon": "l’après-midi",

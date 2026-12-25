@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
@@ -8,6 +9,9 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useCloreUneDemande } from '@/lib/queries/demandes-ouvertes';
 import type { DemandeOuverte } from '@/types/demande-ouverte';
+
+/** TCK-3775 — un séjour confirmé se lit et ne se clôt pas d'ici. */
+export const seClot = (d: DemandeOuverte) => d.type === 'visite' || d.gesture !== null;
 
 const cleDe = (d: DemandeOuverte) => `${d.type}-${d.id}`;
 
@@ -56,7 +60,11 @@ export function ListeDesDemandes({ etat, desactive = false }: { readonly etat: R
   const t = useTranslations('demandesOuvertes');
   const f = useFormatteurs();
   const quand = (d: DemandeOuverte): string => {
-    if (d.type !== 'visite' || !d.scheduled_at) return '';
+    if (d.type === 'reservation') {
+      const jour = { day: 'numeric', month: 'short' } as const;
+      return d.start_date && d.end_date ? t('quandSejour', { debut: f.date(d.start_date, jour), fin: f.date(d.end_date, jour) }) : '';
+    }
+    if (!d.scheduled_at) return '';
     if (d.preferred_window) return t('quandTranche', { jour: f.jourMois(d.scheduled_at), tranche: t(`tranches.${d.preferred_window}`) });
     return t('quandHeure', { jour: f.jourMois(d.scheduled_at), heure: f.heure(d.scheduled_at) });
   };
@@ -64,6 +72,29 @@ export function ListeDesDemandes({ etat, desactive = false }: { readonly etat: R
     <ul className="divide-y divide-border rounded-lg border border-border">
       {etat.visibles.map((d) => {
         const cle = cleDe(d);
+        const texte = (
+          <span className="min-w-0 flex-1 text-sm">
+            <span className="block truncate font-medium text-foreground">{t(`ligne.${d.type === 'visite' ? d.type : d.kind}`, { nom: d.name ?? t('sansNom') })}</span>
+            <span className="block text-xs text-muted-foreground tabular-nums">
+              {[quand(d), t(d.type === 'reservation' && d.status === 'confirmed' ? 'statut.accepted' : `statut.${d.status}`)].filter(Boolean).join(' · ')}
+            </span>
+            {etat.refus[cle] ? (
+              <span role="alert" className="block text-xs text-destructive">
+                {etat.refus[cle]}
+              </span>
+            ) : null}
+          </span>
+        );
+        if (!seClot(d)) {
+          return (
+            <li key={cle} className="flex min-h-11 items-center gap-3 px-3 py-2">
+              {texte}
+              <Link href={`/app/bookings/${d.id}`} className="flex-none text-sm font-medium text-primary underline-offset-4 hover:underline">
+                {t('voir')}
+              </Link>
+            </li>
+          );
+        }
         return (
           <li key={cle}>
             <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2">
@@ -72,17 +103,7 @@ export function ListeDesDemandes({ etat, desactive = false }: { readonly etat: R
                 onCheckedChange={() => etat.basculer(d)}
                 disabled={desactive || etat.enCours}
               />
-              <span className="min-w-0 flex-1 text-sm">
-                <span className="block truncate font-medium text-foreground">{t(`ligne.${d.type === 'visite' ? d.type : d.kind}`, { nom: d.name ?? t('sansNom') })}</span>
-                <span className="block text-xs text-muted-foreground tabular-nums">
-                  {[quand(d), t(d.type === 'reservation' && d.status === 'confirmed' ? 'statut.accepted' : `statut.${d.status}`)].filter(Boolean).join(' · ')}
-                </span>
-                {etat.refus[cle] ? (
-                  <span role="alert" className="block text-xs text-destructive">
-                    {etat.refus[cle]}
-                  </span>
-                ) : null}
-              </span>
+              {texte}
             </label>
           </li>
         );

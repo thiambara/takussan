@@ -16,6 +16,11 @@ import { PropertyRowActions } from '../PropertyRowActions';
  * recevait en message brut, sans moyen de la lever. Le refus doit ouvrir la MÊME boîte que
  * « Publier », dont le bouton rejoue le changement de statut avec `accept_terms`.
  */
+// TCK-3775 — ce qui reste ouvert sur le bien : rien ici ; `LoueEncoreEnLigne.test` éprouve la liste.
+vi.mock('@/lib/queries/demandes-ouvertes', () => ({
+  useDemandesOuvertesDuBien: () => ({ data: { data: { bookings: [], visits: [] } }, isLoading: false, isFetching: false, isError: false }),
+  useCloreUneDemande: () => ({ mutateAsync: vi.fn() }),
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));

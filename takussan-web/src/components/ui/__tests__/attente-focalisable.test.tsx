@@ -180,7 +180,6 @@ const RESTE: Readonly<Record<string, number>> = {
   'pipeline/ReasonDialog.tsx': 1,
   'profile/security/AccountDeletionDialog.tsx': 1,
   'property-dashboard/ChangerLeTitulaire.tsx': 1,
-  'property-dashboard/PasserLeBienDialog.tsx': 1,
   'property-dashboard/PropertyCalendarPanel.tsx': 1,
   'visits/dialogues-de-la-visite.tsx': 2,
   'visits/fiche/AutreHeure.tsx': 1,

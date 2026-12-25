@@ -28756,8 +28756,6 @@
       "archived": "Property archived.",
       "duplicateFailed": "Duplication failed.",
       "duplicated": "Property duplicated.",
-      "archiveTitle": "Archive this property?",
-      "archiveBody": "<b>{title}</b> will be archived and will no longer be visible on the site.",
       "unpublishTitle": "Unpublish this property?",
       "unpublishBody": "<b>{title}</b> will no longer be visible on the site. You can publish it again from this menu.",
       "deleteFailed": "Deletion failed.",
@@ -30029,6 +30027,7 @@
     "passer": "Mark property as “Rented”",
     "passerPour": "Mark “{title}” as “Rented”",
     "plusTard": "Later",
+    "annuler": "Cancel",
     "echec": "The property status could not be changed.",
     "rented": {
       "titre": "Mark this property as “Rented”?",
@@ -30042,9 +30041,28 @@
       "passer": "Mark property as “Sold”",
       "fait": "The property is now marked as “Sold”."
     },
+    "archived": {
+      "titre": "Archive this property?",
+      "corps": "<b>{title}</b> will be archived and will no longer be visible on the site.",
+      "passer": "Archive",
+      "fait": "Property archived."
+    },
+    "unavailable": {
+      "titre": "Mark this property as “Unavailable”?",
+      "corps": "<b>{title}</b> will no longer be visible on the site.",
+      "passer": "Mark property as “Unavailable”",
+      "fait": "The property is now marked as “Unavailable”."
+    },
+    "under_maintenance": {
+      "titre": "Mark this property as “Under maintenance”?",
+      "corps": "<b>{title}</b> will no longer be visible on the site.",
+      "passer": "Mark property as “Under maintenance”",
+      "fait": "The property is now marked as “Under maintenance”."
+    },
     "demandes": {
       "titre": "Still open on this property",
       "aide": "Nothing is declined or cancelled automatically. Tick what you want to close: each person is notified.",
+      "aideSejours": "A confirmed stay is cancelled from its own page.",
       "echec": "One request could not be closed. The property status has not changed."
     },
     "miseEnAvant": {
@@ -30068,9 +30086,11 @@
     "ligne": {
       "visite": "Viewing with {nom}",
       "application": "Application from {nom}",
-      "offer": "Offer from {nom}"
+      "offer": "Offer from {nom}",
+      "stay": "Stay for {nom}"
     },
     "sansNom": "an unnamed person",
+    "voir": "View booking",
     "statut": {
       "scheduled": "To confirm",
       "confirmed": "Confirmed",
@@ -30079,6 +30099,7 @@
     },
     "quandHeure": "{jour} at {heure}",
     "quandTranche": "{jour}, {tranche}",
+    "quandSejour": "{debut} to {fin}",
     "tranches": {
       "morning": "in the morning",
       "afternoon": "in the afternoon",
