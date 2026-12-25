@@ -8345,7 +8345,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le dernier administrateur qui tient la gestion des rôles peut la perdre quand l'autre est suspendu
 - Réf : P313.07
-- Statut : validé — `adminsInControl()` lit la définition de P313.01 : un administrateur suspendu ou bloqué ne compte plus comme celui qui garde la gestion des rôles ; ceci remplace le compte de TCK-3437 ; tests : l'autre administrateur suspendu → la capacité du dernier ne se retire pas ; spec : ADR-0031 § 3, amendée par la session
+- Statut : fait · TCK-3721
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Membership/AgencyRoleService.php:308,344-391`
 - Constat :
@@ -8359,6 +8359,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : la définition de P313.01 dans `adminsInControl()`. Test : le second administrateur de `LastAdminGuardTest`, suspendu puis bloqué, ne débloque rien.
 - Mesure (2026-12-25, 8cd35b557, mesureur) : relu `assign()`, `replaceCapabilities()`, `adminsInControl()`, `LastAdminGuardTest`, TCK-279 et TCK-3437 ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs) → A suspendu par P : P se réaffecte à un rôle sans `team.assign_role` 200, ou la retire du rôle qu'il porte 200, puis `GET …/roles` 403 dans les deux cas ; A bloqué par la console : mêmes réponses (non mesuré par l'explorateur) ; témoin sans A : 422 `last_administrator` sur les deux voies. Le constat tient en entier ; les deux issues de P sont reprises de l'explorateur, sauf la promotion d'un agent, rejouée en P313.08 (200). Classement : V2, le correctif refuse un geste permis aujourd'hui, et TCK-3437 écrit dans son hors-périmètre qu'un administrateur suspendu compte comme celui qui reste, « inchangé ici » : ce n'est pas une décision du porteur, mais pas non plus un oubli. Recommandation : la définition de P313.01 dans `adminsInControl()`, qui suit l'ADR-0031 § 3 (un profil non actif ne confère rien). Gravité à revoir : l'administrateur principal garde une issue.
 - Mesure (2026-12-25, 432879f25, humain) : décision 213 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : un administrateur suspendu ne compterait plus comme celui qui garde la gestion des rôles, contre TCK-3437 ».
+- Mesure (2026-12-25, 1b873e00d, implementeur) : tests avant correctif, second administrateur suspendu puis bloqué → capacité retirée du rôle du dernier, 200, 2 rouges. `adminsInControl()` part de `MembresJoignables` → 422 sur les deux voies ; `LastAdminGuardTest`, `AgencyRoleControllerTest` et `DoubleEnvoiVerrouilleLaLigneMereTest` 39 verts.
 
 ### Suspendre ou retirer le seul administrateur qui gère les rôles passe, alors que lui ôter la capacité est refusé
 - Réf : P313.08
