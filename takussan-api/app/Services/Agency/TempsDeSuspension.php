@@ -7,6 +7,7 @@ use App\Models\Enums\AgencyStatus;
 use App\Services\Admin\TempsDeMaintenance;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Spatie\Activitylog\Models\Activity;
 
 /**
@@ -48,6 +49,15 @@ class TempsDeSuspension
         }
 
         return $echeance;
+    }
+
+    /** Les agences dont une suspension a été levée, pour une présélection en SQL : {@see self::echeanceRendue()} juge. */
+    public function agencesLevees(): Builder
+    {
+        return Activity::query()
+            ->where('subject_type', (new Agency)->getMorphClass())
+            ->where('event', self::FIN)
+            ->select('subject_id');
     }
 
     /**

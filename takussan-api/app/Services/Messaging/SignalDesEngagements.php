@@ -2,9 +2,12 @@
 
 namespace App\Services\Messaging;
 
+use App\Models\Agency;
 use App\Models\Commitment;
 use App\Models\Conversation;
+use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\CommitmentStatus;
+use App\Services\Agency\TempsDeSuspension;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +28,10 @@ use Throwable;
  *
  * Les trois premiers attendent le PORTEUR (`action_for = [porteur]`), la question le BÉNÉFICIAIRE. Aucune
  * notification poussée : ce sont des événements du fil ({@see EvenementsDuFil::ecrire}, qui ne notifie pas).
+ *
+ * **Agence suspendue** (TCK-3615, P295.09 ; ADR-0130, amendement du 2026-12-25) : aucun signal, et aucune marque, car la
+ * réponse serait refusée. Ensuite, les signaux lisent l'échéance repoussée de la durée de la suspension
+ * ({@see TempsDeSuspension::echeanceRendue()}) ; `due_at`, la date que les personnes ont écrite, ne bouge pas.
  *
  * **Idempotence** (patron de `SendTaskDueReminders::notifyFor`) : chaque signal prend la ligne sous verrou
  * et rejuge sa condition, marqueur compris, sur la ligne RELUE — jamais sur l'instance de la requête de
@@ -52,7 +59,10 @@ final class SignalDesEngagements
 
     public const MINUTES_AVANT_LA_QUESTION = 60;
 
-    public function __construct(private readonly EvenementsDuFil $evenements) {}
+    public function __construct(
+        private readonly EvenementsDuFil $evenements,
+        private readonly TempsDeSuspension $suspension,
+    ) {}
 
     /**
      * Un passage entier.
@@ -107,7 +117,7 @@ final class SignalDesEngagements
                 self::RAPPEL => $engagement->forceFill(['due_soon_sent_at' => $maintenant]),
                 self::RETARD => $engagement->forceFill([
                     'overdue_signalled_at' => $maintenant,
-                    'overdue_at' => $engagement->overdue_at ?? $engagement->due_at,
+                    'overdue_at' => $engagement->overdue_at ?? $this->echeance($engagement),
                 ]),
                 self::RELANCE => $engagement->forceFill([
                     'relances' => (int) $engagement->relances + 1,
@@ -130,14 +140,17 @@ final class SignalDesEngagements
         if ($engagement->status !== CommitmentStatus::Open || $engagement->due_at === null) {
             return false;
         }
-        $echeance = $engagement->due_at;
+        if ($this->suspension->estSuspendue($engagement->agency_id)) {
+            return false;
+        }
+        $echeance = $this->echeance($engagement);
 
         return match ($signal) {
             self::RAPPEL => $engagement->due_soon_sent_at === null
                 && $echeance->greaterThan($maintenant)
                 && $echeance->lessThanOrEqualTo($maintenant->copy()->addHours(self::HEURES_DU_RAPPEL))
                 && $engagement->created_at !== null
-                && $engagement->created_at->lessThanOrEqualTo($echeance->copy()->subHours(self::HEURES_DU_RAPPEL)),
+                && $engagement->created_at->lessThanOrEqualTo($engagement->due_at->copy()->subHours(self::HEURES_DU_RAPPEL)),
             self::RETARD => $engagement->overdue_signalled_at === null
                 && $echeance->lessThan($maintenant),
             self::RELANCE => $engagement->overdue_signalled_at !== null
@@ -152,20 +165,34 @@ final class SignalDesEngagements
         };
     }
 
+    /** L'échéance que lisent les signaux : celle de l'engagement, repoussée du temps qu'une suspension a pris. */
+    private function echeance(Commitment $engagement): CarbonInterface
+    {
+        return $this->suspension->echeanceRendue(
+            $engagement->agency_id,
+            $engagement->created_at ?? $engagement->due_at,
+            $engagement->due_at,
+        );
+    }
+
     /**
      * Les candidats de `$signal` : la même règle que {@see self::doitSignaler()}, en SQL (un engagement
-     * `open` seulement). Une présélection : la ligne est rejugée sous verrou.
+     * `open` seulement). Une présélection : la ligne est rejugée sous verrou, où l'échéance repoussée se calcule.
      *
      * @return Builder<Commitment>
      */
     public function candidats(string $signal, CarbonInterface $maintenant): Builder
     {
-        $requete = Commitment::query()->where('status', CommitmentStatus::Open->value);
+        $requete = Commitment::query()->where('status', CommitmentStatus::Open->value)
+            ->where(fn (Builder $q) => $q->whereNull('agency_id')
+                ->orWhereNotIn('agency_id', Agency::query()->where('status', AgencyStatus::Suspended)->select('id')));
 
         return match ($signal) {
             self::RAPPEL => $requete
                 ->whereNull('due_soon_sent_at')
-                ->where('due_at', '>', $maintenant)
+                // Une échéance passée peut être à venir une fois repoussée.
+                ->where(fn (Builder $q) => $q->where('due_at', '>', $maintenant)
+                    ->orWhereIn('agency_id', $this->suspension->agencesLevees()))
                 ->where('due_at', '<=', $maintenant->copy()->addHours(self::HEURES_DU_RAPPEL))
                 ->whereRaw("created_at <= due_at - interval '".self::HEURES_DU_RAPPEL." hours'"),
             self::RETARD => $requete
