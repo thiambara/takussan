@@ -6,10 +6,12 @@ import { getTranslations } from 'next-intl/server';
 import {
   cancelAccountDeletion,
   getAccountDeletionRequest,
+  getAgencesQuiFerment,
   requestAccountDeletion,
   sendAccountDeletionStepUpCode,
   type AccountDeletionObligation,
   type AccountDeletionRequest,
+  type AgenceQuiFerme,
   type RequestAccountDeletionPayload,
 } from '@/lib/account-deletion';
 import { journaliserErreurInattendue } from '@/lib/journal-erreur-action';
@@ -74,6 +76,17 @@ export async function getAccountDeletionRequestAction(): Promise<
     const token = await getToken();
     requireToken(token, await jetonManquant());
     const data = await getAccountDeletionRequest(token);
+    return { ok: true, data };
+  } catch (err) {
+    return failure(err, 'loadFailed');
+  }
+}
+
+export async function getAgencesQuiFermentAction(): Promise<ActionResult<AgenceQuiFerme[]>> {
+  try {
+    const token = await getToken();
+    requireToken(token, await jetonManquant());
+    const data = await getAgencesQuiFerment(token);
     return { ok: true, data };
   } catch (err) {
     return failure(err, 'loadFailed');

@@ -19,7 +19,11 @@ import {
   requestAccountDeletionAction,
   sendAccountDeletionStepUpCodeAction,
 } from '@/app/actions/account-deletion';
-import type { AccountDeletionObligation, AccountDeletionRequest } from '@/lib/account-deletion';
+import type {
+  AccountDeletionObligation,
+  AccountDeletionRequest,
+  AgenceQuiFerme,
+} from '@/lib/account-deletion';
 import { CodeDePreproduction } from '@/components/auth/CodeDePreproduction';
 
 /**
@@ -56,6 +60,8 @@ interface Props {
    * l'envoi d'un code par e-mail au lieu du champ mot de passe.
    */
   hasUsablePassword: boolean;
+  /** P318.05 (TCK-3680) — les agences actives que la suppression fermera. */
+  agencesQuiFerment: readonly AgenceQuiFerme[];
   /** Called when the deletion is successfully scheduled. */
   onScheduled: (request: AccountDeletionRequest) => void;
 }
@@ -65,6 +71,7 @@ export function AccountDeletionDialog({
   onOpenChange,
   twoFactorEnabled,
   hasUsablePassword,
+  agencesQuiFerment,
   onScheduled,
 }: Props) {
   const t = useTranslations('account.deletion.dialog');
@@ -166,6 +173,16 @@ export function AccountDeletionDialog({
                 : t('step2CodeDescription')}
           </DialogDescription>
         </DialogHeader>
+
+        {agencesQuiFerment.length > 0 ? (
+          <ul className="space-y-1 text-sm font-semibold text-destructive">
+            {agencesQuiFerment.map((a) => (
+              <li key={a.id}>
+                {t(a.kind === 'individual' ? 'espaceFermera' : 'agenceFermera', { agence: a.name })}
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
         {step === 1 ? (
           <div className="space-y-4">

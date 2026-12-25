@@ -3929,7 +3929,9 @@
         "sendCodeCta": "E-mail me a code",
         "resendCodeCta": "Send a new code",
         "codeSentHint": "Code sent. It is valid for 5 minutes and can only be used once.",
-        "codeLabel": "Code received by e-mail (6 digits)"
+        "codeLabel": "Code received by e-mail (6 digits)",
+        "agenceFermera": "Your agency {agence} will close with your account.",
+        "espaceFermera": "Your space {agence} will close with your account."
       },
       "banner": {
         "title": "Scheduled deletion",

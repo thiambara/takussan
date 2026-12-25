@@ -7,9 +7,10 @@ import { Button } from '@/components/ui/button';
 import {
   cancelAccountDeletionAction,
   getAccountDeletionRequestAction,
+  getAgencesQuiFermentAction,
 } from '@/app/actions/account-deletion';
 import { AccountDeletionDialog } from './AccountDeletionDialog';
-import type { AccountDeletionRequest } from '@/lib/account-deletion';
+import type { AccountDeletionRequest, AgenceQuiFerme } from '@/lib/account-deletion';
 
 interface Props {
   twoFactorEnabled: boolean;
@@ -41,6 +42,7 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
   // la reprogramme). Le message de l'action s'affiche, sans bouton.
   const [erreurLecture, setErreurLecture] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [agencesQuiFerment, setAgencesQuiFerment] = useState<AgenceQuiFerme[]>([]);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -55,6 +57,15 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
       cancelled = true;
     };
   }, []);
+
+  /** P318.05 (TCK-3680) — relu à chaque ouverture ; une lecture en échec n'affiche rien et ne retient pas le parcours. */
+  function ouvrir() {
+    setOpen(true);
+    getAgencesQuiFermentAction().then(
+      (lues) => setAgencesQuiFerment(lues.ok ? lues.data : []),
+      () => setAgencesQuiFerment([]),
+    );
+  }
 
   function handleScheduled(req: AccountDeletionRequest) {
     setRequest(req);
@@ -87,7 +98,7 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
         </p>
       ) : request === undefined ? null : request === null ? (
         <div className="mt-4">
-          <Button type="button" variant="destructive" onClick={() => setOpen(true)}>
+          <Button type="button" variant="destructive" onClick={ouvrir}>
             {t('cta')}
           </Button>
         </div>
@@ -117,6 +128,7 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
         onOpenChange={setOpen}
         twoFactorEnabled={twoFactorEnabled}
         hasUsablePassword={hasUsablePassword}
+        agencesQuiFerment={agencesQuiFerment}
         onScheduled={handleScheduled}
       />
     </div>

@@ -73,6 +73,18 @@ class ErasedAgencyAdmin
     }
 
     /**
+     * P318.05 (TCK-3680) — les agences que l'effacement ferait passer `inactive`, à dire AVANT la demande.
+     * Une succession n'y est pas : elle retient la demande, donc rien ne ferme tant qu'elle est due.
+     *
+     * @return Collection<int, Agency>
+     */
+    public function closing(User $user): Collection
+    {
+        return $this->plan($user)->where('outcome', self::DEACTIVATE)->pluck('agency')
+            ->filter(fn (Agency $agency) => $this->canDeactivate($agency))->values();
+    }
+
+    /**
      * À l'exécution, AVANT la fin des profils du compte. Une succession encore due à cette date
      * (l'autre admin parti pendant le délai de grâce) ne retarde pas l'effacement : l'agence, sans plus
      * aucun administrateur, passe `inactive` (P313.04, TCK-3659 ; ADR-0048, même amendement, point 4).
@@ -108,9 +120,14 @@ class ErasedAgencyAdmin
      */
     private function deactivate(Agency $agency): void
     {
-        if ($agency->status === AgencyStatus::Active) {
+        if ($this->canDeactivate($agency)) {
             $agency->forceFill(['status' => AgencyStatus::Inactive])->save();
         }
+    }
+
+    private function canDeactivate(Agency $agency): bool
+    {
+        return $agency->status === AgencyStatus::Active;
     }
 
     private function hasOtherStaff(Agency $agency, User $user): bool

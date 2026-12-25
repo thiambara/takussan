@@ -18,6 +18,7 @@ const client = vi.hoisted(() => ({
   requestAccountDeletion: vi.fn(),
   sendAccountDeletionStepUpCode: vi.fn(),
   cancelAccountDeletion: vi.fn(),
+  getAgencesQuiFerment: vi.fn(),
 }));
 
 vi.mock('next-intl/server', async () => (await import('@/test/intl')).mockTraductionsServeur());
@@ -54,6 +55,12 @@ const CAS = [
     appel: client.cancelAccountDeletion,
     repli: REPLIS.cancelFailed,
   },
+  {
+    nom: 'getAgencesQuiFermentAction',
+    lancer: () => actions.getAgencesQuiFermentAction(),
+    appel: client.getAgencesQuiFerment,
+    repli: REPLIS.loadFailed,
+  },
 ] as const;
 
 beforeEach(() => {
@@ -86,6 +93,14 @@ describe('actions de suppression de compte — chemin nominal', () => {
       ok: true,
       data: { codeApercu: '654321' },
     });
+  });
+
+  it('lit les agences que la suppression fermerait', async () => {
+    const agences = [{ id: 1, name: 'Teranga Immo', kind: 'standard' }];
+    client.getAgencesQuiFerment.mockResolvedValue(agences);
+
+    expect(await actions.getAgencesQuiFermentAction()).toEqual({ ok: true, data: agences });
+    expect(client.getAgencesQuiFerment).toHaveBeenCalledWith('jeton-A');
   });
 
   it('annule, et rend `data: null`', async () => {

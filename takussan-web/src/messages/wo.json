@@ -2653,7 +2653,9 @@
         "sendCodeCta": "Yónneel ma kod ci e-mail",
         "resendCodeCta": "Yónneeti kod",
         "codeSentHint": "Kod bi yónnee nañu ko. Dina dox 5 simili te benn yoon rekk.",
-        "codeLabel": "Kod bi nga jot ci e-mail (6 chiffre)"
+        "codeLabel": "Kod bi nga jot ci e-mail (6 chiffre)",
+        "agenceFermera": "Votre agence {agence} fermera avec votre compte.",
+        "espaceFermera": "Votre espace {agence} fermera avec votre compte."
       },
       "banner": {
         "title": "Suufeel bi tëju ci waxtu",
