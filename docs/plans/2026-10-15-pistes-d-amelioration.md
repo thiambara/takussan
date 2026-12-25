@@ -10575,7 +10575,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un agent ou un bailleur suspendu par son agence lève lui-même la suspension en rejouant la fin de l'assistant d'entrée
 - Réf : P305.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3585
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Onboarding/AgentOnboardingService.php:59-61`, `takussan-api/app/Services/Onboarding/OwnerOnboardingService.php:61-63`, `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:57-61`, `takussan-api/routes/api/onboarding.php:46-56`
 - Constat :
@@ -10590,6 +10590,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : n'accepter que `draft` et `active` dans les deux services, avec un refus à code comme pour le prestataire, jugé avant toute écriture. Garde : profil suspendu, bloqué ou inactif → refus et statut inchangé, pour les trois rôles.
 - Mesure (2026-12-24, 77932777c, mesureur) : relus `complete()` des trois services, `TeamMemberSuspensionService`, `OwnerDepartureService` et l'ADR-0108 ; test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → agent suspendu par la route d'équipe : lecture de `/api/customers` sous ce profil 403, puis `agent/onboard/complete` 200 et profil `active` ; seul espace suspendu, jetons révoqués : reconnexion par mot de passe 200, même route 200, `/api/customers` 200 ; bailleur `blocked` : 200 et `active`. Le constat tient, et il est plus large : un profil `inactive` repasse aussi `active`, agent comme bailleur (statut posé en base par le test), alors que `inactive` est le bailleur parti, un état qui ne confère « rien d'actif » (ADR-0108 § 5). Les refus du prestataire suspendu et de l'acceptation sont lus, non rejoués. Classement : A1, la règle est écrite trois fois (TCK-592 pour cette même route, TCK-2192 pour l'acceptation, ADR-0108 § 5 pour le départ) et aucun appelant légitime ne finit l'assistant sous un profil suspendu, bloqué ou parti ; le correctif refuse, avant toute écriture, tout statut autre que `draft` et `active` dans les trois services, par le code existant `invitation.profile_unavailable` (409), le 403 du prestataire suspendu restant tel quel.
+- Mesure (2026-12-25, b61866a84, implementeur) : reproduit par les tests de garde, écrits avant le correctif : agent `suspended` et `inactive`, bailleur `blocked` et `inactive`, prestataire `inactive` → 200 et profil `active` → correctif dans les trois services : 409 `invitation.profile_unavailable` avant toute écriture, statut et numéro inchangés, prestataire suspendu toujours 403 ; ablation : 5 rouges sans le refus, verts avec.
 
 ### L'API tait le statut du profil prestataire : le panneau « Bienvenue chez… » et la note « Vous travaillez déjà avec… » ne s'affichent jamais
 - Réf : P305.02
