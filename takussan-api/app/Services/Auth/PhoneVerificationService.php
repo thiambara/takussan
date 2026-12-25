@@ -103,7 +103,7 @@ class PhoneVerificationService
             return false;
         }
 
-        return $this->check($this->userSubject($user), (string) $user->phone, $code);
+        return $this->consume($this->userSubject($user), (string) $user->phone, $code);
     }
 
     // -----------------------------------------------------------------
@@ -137,14 +137,20 @@ class PhoneVerificationService
         return $this->issue($this->numberSubject($scope, $phone), $phone, $locale);
     }
 
-    /**
-     * `$consume = false` vérifie le code sans le consommer : la connexion par téléphone d'un
-     * compte à 2FA rend d'abord `requires_2fa`, et le client repose le MÊME code avec
-     * son TOTP. Un code faux compte toujours comme un échec.
-     */
-    public function verifyCodeFor(string $scope, string $phone, string $code, bool $consume = true): bool
+    /** Vérifie ET consomme. Un geste qui peut encore échouer passe par {@see self::reserveCodeFor()}. */
+    public function verifyCodeFor(string $scope, string $phone, string $code): bool
     {
-        return $this->check($this->numberSubject($scope, $phone), $phone, $code, $consume);
+        return $this->consume($this->numberSubject($scope, $phone), $phone, $code);
+    }
+
+    /**
+     * TCK-3630 (ADR-0033, amendement du 2026-12-25) — vérifie sans consommer : le code juste est retenu pour cette demande,
+     * qui le consomme une fois son geste réussi ou le rend. `null` : code faux (un essai de compté), ou déjà retenu par une
+     * demande simultanée.
+     */
+    public function reserveCodeFor(string $scope, string $phone, string $code): ?CodeReserve
+    {
+        return $this->reserve($this->numberSubject($scope, $phone), $phone, $code);
     }
 
     /**
@@ -461,25 +467,76 @@ class PhoneVerificationService
         $this->cache->put($this->codeKey($subject), $entry, self::CODE_TTL_SECONDS);
     }
 
-    private function check(string $subject, string $phone, string $code, bool $consume = true): bool
+    private function consume(string $subject, string $phone, string $code): bool
+    {
+        $reserve = $this->reserve($subject, $phone, $code);
+        $reserve?->consommer();
+
+        return $reserve !== null;
+    }
+
+    /**
+     * L'`add` d'abord, la lecture du code ensuite : le code qu'une autre demande vient de consommer n'est plus là quand
+     * sa réserve se libère. Consommé, la réserve reste jusqu'à son échéance : le même code ne revient jamais.
+     */
+    private function reserve(string $subject, string $phone, string $code): ?CodeReserve
+    {
+        $hash = $this->hash(trim($code));
+        $key = "phone-otp-reserve:{$subject}:{$hash}";
+        if (! $this->cache->add($key, true, self::CODE_TTL_SECONDS)) {
+            return null;
+        }
+        $release = function () use ($key): void {
+            $this->cache->forget($key);
+        };
+        if (! $this->check($subject, $phone, $hash)) {
+            $release();
+
+            return null;
+        }
+
+        return new CodeReserve(
+            function () use ($subject, $hash): void {
+                // Un code émis entre-temps n'est pas celui qui vient de servir.
+                $entry = $this->cache->get($this->codeKey($subject));
+                if (is_array($entry) && hash_equals((string) $entry['hash'], $hash)) {
+                    $this->cache->forget($this->codeKey($subject));
+                    $this->cache->forget($this->cooldownKey($subject));
+                }
+            },
+            $release,
+            function () use ($subject, $hash): void {
+                $entry = $this->cache->get($this->codeKey($subject));
+                if (is_array($entry) && hash_equals((string) $entry['hash'], $hash)) {
+                    $this->countFailure($subject, $entry);
+                }
+            },
+        );
+    }
+
+    /** Le code haché est-il celui en cours pour ce numéro ? Un faux est compté ; un juste n'écrit rien. */
+    private function check(string $subject, string $phone, string $hash): bool
     {
         $entry = $this->cache->get($this->codeKey($subject));
         if (! is_array($entry) || ($entry['phone'] ?? null) !== $phone) {
             return false;
         }
-
-        if (hash_equals((string) $entry['hash'], $this->hash(trim($code)))) {
-            if (! $consume) {
-                return true;
-            }
-            $this->cache->forget($this->codeKey($subject));
-            $this->cache->forget($this->cooldownKey($subject));
-
+        if (hash_equals((string) $entry['hash'], $hash)) {
             return true;
         }
+        $this->countFailure($subject, $entry);
 
-        // Compteur d'échecs PAR CODE : le limiteur de route se réarme chaque
-        // minute pendant les 5 min de vie du code, il ne borne pas seul.
+        return false;
+    }
+
+    /**
+     * Compteur d'échecs PAR CODE : le limiteur de route se réarme chaque
+     * minute pendant les 5 min de vie du code, il ne borne pas seul.
+     *
+     * @param  array<string, mixed>  $entry
+     */
+    private function countFailure(string $subject, array $entry): void
+    {
         $attempts = (int) ($entry['attempts'] ?? 0) + 1;
         $remaining = (int) $entry['expires_at'] - now()->getTimestamp();
         if ($attempts >= self::MAX_ATTEMPTS_PER_CODE || $remaining <= 0) {
@@ -487,8 +544,6 @@ class PhoneVerificationService
         } else {
             $this->cache->put($this->codeKey($subject), ['attempts' => $attempts] + $entry, $remaining);
         }
-
-        return false;
     }
 
     /**

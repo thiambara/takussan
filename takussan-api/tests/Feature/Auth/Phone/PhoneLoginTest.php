@@ -2,10 +2,14 @@
 
 namespace Tests\Feature\Auth\Phone;
 
+use App\Models\Enums\UserStatus;
 use App\Models\User;
+use App\Services\Auth\PhoneLoginService;
+use App\Services\Auth\PhoneVerificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Testing\TestResponse;
+use Laravel\Sanctum\PersonalAccessToken;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\Support\FakeSmsRouter;
 use Tests\TestCase;
@@ -104,6 +108,68 @@ class PhoneLoginTest extends TestCase
         ])->assertUnauthorized()->assertJsonPath('requires_2fa', true)->assertJsonMissingPath('token');
     }
 
+    /** TCK-3630 (P308.01, ADR-0033, amendement du 2026-12-25) — un second facteur faux ne brûle plus le code SMS. */
+    public function test_un_totp_faux_puis_juste_ouvre_la_session_avec_le_meme_code(): void
+    {
+        $code = $this->codeDUnCompteADeuxFacteurs();
+
+        $this->verifier($code, ['two_factor_code' => '000000'])->assertUnauthorized()->assertJsonPath('requires_2fa', true);
+        $this->verifier($code, ['recovery_code' => 'FAUXX-FAUXX'])->assertUnauthorized();
+
+        $this->verifier($code, ['two_factor_code' => $this->totp()])->assertOk()->assertJsonStructure(['token']);
+        // La session ouverte, le code a servi : usage unique.
+        $this->verifier($code)->assertStatus(422)->assertJsonPath('code', 'phone_code_invalid');
+    }
+
+    /** TCK-3630 — un second facteur faux compte un essai sur le code : au cinquième, il est mort. */
+    public function test_cinq_seconds_facteurs_faux_tuent_le_code(): void
+    {
+        $code = $this->codeDUnCompteADeuxFacteurs();
+
+        for ($i = 0; $i < PhoneVerificationService::MAX_ATTEMPTS_PER_CODE; $i++) {
+            $this->verifier($code, ['two_factor_code' => '000000'])->assertUnauthorized();
+        }
+
+        $this->verifier($code, ['two_factor_code' => $this->totp()])
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'phone_code_invalid');
+    }
+
+    /** TCK-3630 — l'usage unique tient pendant le geste : une seconde demande, partie avant la fin de la première, échoue. */
+    public function test_deux_demandes_simultanees_avec_le_meme_code_n_ouvrent_qu_une_session(): void
+    {
+        $this->postJson('/api/auth/phone/request-code', ['phone' => self::NUMERO])->assertStatus(202);
+        $code = $this->sms->lastCodeFor(self::NUMERO);
+        $seconde = null;
+        $partie = false;
+        User::created(function () use ($code, &$seconde, &$partie): void {
+            if (! $partie) {
+                $partie = true;
+                $seconde = app(PhoneLoginService::class)->verify(self::NUMERO, $code, [], 'fr');
+            }
+        });
+
+        $this->verifier($code)->assertOk();
+
+        $this->assertNotNull($seconde);
+        $this->assertSame(422, $seconde->getStatusCode());
+        $this->assertSame(1, User::query()->where('phone', self::NUMERO)->count());
+        $this->assertSame(1, PersonalAccessToken::query()->count());
+    }
+
+    /** TCK-3630 — un refus tardif rend le code : il n'a ouvert aucune session. */
+    public function test_un_compte_bloque_ne_consomme_pas_le_code(): void
+    {
+        $user = User::factory()->create(['phone' => self::NUMERO, 'phone_verified_at' => now(), 'status' => UserStatus::Blocked]);
+        $this->postJson('/api/auth/phone/request-code', ['phone' => self::NUMERO]);
+        $code = $this->sms->lastCodeFor(self::NUMERO);
+
+        $this->verifier($code)->assertForbidden()->assertJsonPath('code', 'account_blocked');
+        $user->forceFill(['status' => UserStatus::Active])->save();
+
+        $this->verifier($code)->assertOk();
+    }
+
     public function test_un_numero_non_verifie_ne_connecte_pas_le_compte_qui_le_porte(): void
     {
         $ancien = User::factory()->create(['phone' => self::NUMERO, 'phone_verified_at' => null]);
@@ -152,6 +218,30 @@ class PhoneLoginTest extends TestCase
         $this->app['auth']->forgetGuards();
         $me = $this->withToken($reponse->json('token'))->getJson('/api/auth/me')->assertOk()->json();
         $this->assertEqualsCanonicalizing(array_keys($me), array_keys($servi));
+    }
+
+    private function codeDUnCompteADeuxFacteurs(): string
+    {
+        User::factory()->create([
+            'phone' => self::NUMERO,
+            'phone_verified_at' => now(),
+            'two_factor_enabled' => true,
+            'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET,
+        ]);
+        $this->postJson('/api/auth/phone/request-code', ['phone' => self::NUMERO])->assertStatus(202);
+
+        return $this->sms->lastCodeFor(self::NUMERO);
+    }
+
+    private function totp(): string
+    {
+        return app(Google2FA::class)->getCurrentOtp(self::TEST_TWO_FACTOR_SECRET);
+    }
+
+    /** @param  array<string, string>  $preuve */
+    private function verifier(string $code, array $preuve = []): TestResponse
+    {
+        return $this->postJson('/api/auth/phone/verify-code', ['phone' => self::NUMERO, 'code' => $code] + $preuve);
     }
 
     private function entrer(string $numero): TestResponse

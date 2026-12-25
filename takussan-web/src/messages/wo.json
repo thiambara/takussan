@@ -26072,7 +26072,7 @@
       "tropDeDemandes": "Trop de demandes. Patientez un instant avant de réessayer.",
       "numeroInvalide": "Ce numéro n’est pas valide.",
       "echec": "Une erreur est survenue. Réessayez.",
-      "secondFacteurInvalide": "Ce code n’est pas valide.",
+      "secondFacteurInvalide": "Code invalide.",
       "autreCompte": "Cette invitation a été envoyée à un autre compte ({email}). Connectez-vous avec celui-là pour l’accepter.",
       "autreCompteSans": "Cette invitation a été envoyée à un autre compte. Connectez-vous avec celui-là pour l’accepter.",
       "fermee": "Cette invitation ne peut plus être acceptée.",
