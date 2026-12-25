@@ -614,7 +614,7 @@ export function PropertiesDiscoveryPage({ titre, graine = null, liensDeLieu = nu
             {vue === 'list' && !etatVideRendu && !listeSansBien && activeCount > 0 ? (
               <div
                 data-puces-collees
-                className="max-lg:sticky max-lg:top-[calc(var(--bas-de-la-nav,69px)*var(--nav-visible,1))] z-30 -mx-4 mb-1 bg-surface px-4 py-1.5 md:-mx-8 md:px-8 lg:mx-0 lg:mb-5 lg:px-0 lg:py-0"
+                className="max-lg:sticky max-lg:top-[calc(var(--bas-de-la-nav,var(--en-tete-public-hauteur))*var(--nav-visible,1))] z-30 -mx-4 mb-1 bg-surface px-4 py-1.5 md:-mx-8 md:px-8 lg:mx-0 lg:mb-5 lg:px-0 lg:py-0"
                 style={
                   basDeLaNav === null
                     ? undefined
@@ -641,7 +641,7 @@ export function PropertiesDiscoveryPage({ titre, graine = null, liensDeLieu = nu
               */
               <div
                 data-vue-carte
-                className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[var(--haut-de-la-carte,69px)] max-lg:z-0"
+                className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[var(--haut-de-la-carte,var(--en-tete-public-hauteur))] max-lg:z-0"
                 style={
                   basDeLaNav === null
                     ? undefined
@@ -715,7 +715,7 @@ export function PropertiesDiscoveryPage({ titre, graine = null, liensDeLieu = nu
                   // (mesuré : 5 colonnes à 1920).
                   // TCK-2499 — en densité « Liste », sous `md`, des lignes serrées séparées d'un filet.
                   data-densite={densite}
-                  className={`scroll-mt-[85px] lg:scroll-mt-[152px] grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6 gap-x-4 gap-y-8 transition-[opacity,filter] duration-300 ease-out ${
+                  className={`scroll-mt-[calc(var(--en-tete-public-hauteur)+1rem)] lg:scroll-mt-[calc(var(--en-tete-de-decouverte-hauteur)+1rem)] grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6 gap-x-4 gap-y-8 transition-[opacity,filter] duration-300 ease-out ${
                     densite === 'liste' && cartes.length > 0 ? 'max-md:gap-y-0 max-md:divide-y max-md:divide-border' : ''
                   } ${
                     enCours

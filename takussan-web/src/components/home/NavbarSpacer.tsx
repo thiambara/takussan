@@ -17,9 +17,10 @@ import { cn } from '@/lib/utils';
  * TCK-2494 (ADR-0091 §5) — en bureau, la rangée de catégories ne reste que sur les pages de
  * DÉCOUVERTE (accueil, liste) : ailleurs, la barre tient sur une ligne, et la cale la suit. Même
  * prédicat que la barre (`estPageDeDecouverte`), sur le même chemin : les deux ne peuvent pas
- * diverger. Hors découverte, la barre mesure sa pilule de 52 px, son `py-3` et sa bordure : 77 px à
- * 1024, 74,6 à 1440 où l'échelle du bureau réduit le `rem` (mesuré le 2026-11-09) — d'où un `calc`
- * plutôt qu'une valeur figée.
+ * diverger.
+ *
+ * TCK-3665 — les hauteurs vivent dans `globals.css` (`--en-tete-public-hauteur` et ses voisines) : la
+ * cale et tout ce qui colle sous la barre lisent la même, qui suit la police du navigateur.
  *
  * TCK-572 — c'est aussi l'EMPLACEMENT des bandeaux du site sur les pages publiques : juste sous la
  * cale, donc juste sous la barre, dans le flux de la page. Rendus par le layout racine, ils
@@ -34,15 +35,15 @@ export function NavbarSpacer({ auTelephone }: { readonly auTelephone?: EnTeteAuT
   const pathname = usePathname();
   const decouverte = estPageDeDecouverte(pathname);
   const enTete = auTelephone ?? enTeteAuTelephone(pathname);
-  // Sous `lg` : rien sans barre ; 57 px sous la barre de marque (56 + bordure) ; 69 sinon.
-  const auTelephoneHauteur = enTete === 'en-tete-de-page' ? 'h-0' : enTete === 'marque' ? 'h-[57px]' : 'h-[69px]';
+  // Sous `lg` : rien sans barre ; 57 px sous la barre de marque (56 + bordure) ; 69 sinon, à 16 px de police.
+  const auTelephoneHauteur = enTete === 'en-tete-de-page' ? 'h-0' : enTete === 'marque' ? 'h-[var(--en-tete-de-marque-hauteur)]' : 'h-[var(--en-tete-public-hauteur)]';
   return (
     <>
       <div
         aria-hidden="true"
         data-cale-navbar=""
         data-decouverte={decouverte ? '' : undefined}
-        className={cn(auTelephoneHauteur, 'lg:h-[calc(var(--spacing)*6+53px)] lg:data-decouverte:h-[136px]')}
+        className={cn(auTelephoneHauteur, 'lg:h-[var(--en-tete-public-hauteur)] lg:data-decouverte:h-[var(--en-tete-de-decouverte-hauteur)]')}
       />
       <BandeauxDuSite emplacement="page" />
     </>

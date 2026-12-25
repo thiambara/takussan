@@ -148,14 +148,14 @@ export function ConnexionParTelephone({ onConnecte, onEmail, intention = null, r
     etape === 'numero' ? (
       // Sous la photo du bien, la maquette pose le titre à 16 px ; sous une barre, à 20 (la coque).
       <div className={avecBien(intention) ? 'max-lg:-mt-1' : undefined}>
-        <h1 className="font-display text-[28px] font-semibold leading-[1.12] tracking-[-0.025em] text-balance lg:text-[36px] lg:leading-[1.08]">
+        <h1 className="font-display text-affiche-28 font-semibold leading-[1.12] tracking-[-0.025em] text-balance lg:text-[2.25rem] lg:leading-[1.08]">
           {tPorte('titre')}
         </h1>
-        <p className="mt-2 text-[15px] leading-normal text-muted-foreground text-pretty lg:mt-3 lg:text-[17px]">{tPorte('sousTitre')}</p>
+        <p className="mt-2 text-corps leading-normal text-muted-foreground text-pretty lg:mt-3 lg:text-titre-court">{tPorte('sousTitre')}</p>
       </div>
     ) : etape === 'code' ? (
       <div>
-        <h1 className="font-display text-[26px] font-semibold leading-[1.15] tracking-[-0.025em] lg:text-[32px] lg:leading-[1.1]">
+        <h1 className="font-display text-affiche-26 font-semibold leading-[1.15] tracking-[-0.025em] lg:text-affiche-32 lg:leading-[1.1]">
           {tPorte.rich('code.titre', {
             phone: numeroAffiche(telephone),
             numero: (chunks) => (
@@ -166,7 +166,7 @@ export function ConnexionParTelephone({ onConnecte, onEmail, intention = null, r
             ),
           })}
         </h1>
-        <p className="mt-2 text-[15px] text-muted-foreground">
+        <p className="mt-2 text-corps text-muted-foreground">
           {tPorte('code.pasLeBon')}{' '}
           <button type="button" onClick={revenirAuNumero} className={`${CLASSE_LIEN_EN_LIGNE} rounded focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring`}>
             {tPorte('code.modifier')}

@@ -171,7 +171,7 @@ export async function IndexDeProfils({ ressource, locale, params, page, forme }:
             'sticky z-10 -mx-4 bg-background px-4 pb-1 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:pb-0 lg:pt-0',
             // Sous la barre, sa bordure basse sépare déjà : 12 px suffisent, et le premier résultat
             // reste sous 300 px (AC1 : 302 à `pt-5`, mesuré le 2026-11-09).
-            sansBarreAuTelephone ? 'top-0 pt-5' : 'top-[69px] pt-3',
+            sansBarreAuTelephone ? 'top-0 pt-5' : 'top-[var(--en-tete-public-hauteur)] pt-3',
           )}
         >
           <header className="flex flex-col gap-1 lg:flex-row lg:items-end lg:justify-between lg:gap-8">

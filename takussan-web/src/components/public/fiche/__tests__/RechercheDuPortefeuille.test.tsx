@@ -269,11 +269,11 @@ describe('l’URL de la fiche ne porte jamais `page=1`', () => {
 describe('la recherche colle au téléphone', () => {
   const collante = () => document.querySelector<HTMLElement>('[data-recherche-collante]')!;
 
-  it('sous les onglets : `sticky top-[49px]`, le champ et les pastilles dedans, statique en bureau', () => {
+  it('sous les onglets : `sticky top-[var(--onglets-de-fiche-hauteur)]`, le champ et les pastilles dedans, statique en bureau', () => {
     render(withIntl(<RechercheDuPortefeuille graine={graine({ total: 3, data: [{ id: 1, title: 'A' }] })} fixes={FIXES} total={68} nom="Dakar Immo" collerSous="onglets" />));
     const bloc = collante();
     // `z-20` : au-dessus du favori des lignes (`absolute z-10`), qui passait sinon par-dessus le champ.
-    expect(bloc.className.split(/\s+/)).toEqual(expect.arrayContaining(['sticky', 'top-[49px]', 'z-20', 'bg-background', 'lg:static']));
+    expect(bloc.className.split(/\s+/)).toEqual(expect.arrayContaining(['sticky', 'top-[var(--onglets-de-fiche-hauteur)]', 'z-20', 'bg-background', 'lg:static']));
     expect(bloc.querySelector('form[role="search"]')).not.toBeNull();
     expect(within(bloc).getByRole('button', { name: /^À louer/ })).toBeInTheDocument();
   });
@@ -282,6 +282,6 @@ describe('la recherche colle au téléphone', () => {
     render(withIntl(<RechercheDuPortefeuille graine={graine({ total: 3, data: [{ id: 1, title: 'A' }] })} fixes={FIXES} total={68} nom="Sokhna G." collerSous="en-tete" />));
     const classes = collante().className.split(/\s+/);
     expect(classes).toEqual(expect.arrayContaining(['sticky', 'top-14']));
-    expect(classes).not.toContain('top-[49px]');
+    expect(classes).not.toContain('top-[var(--onglets-de-fiche-hauteur)]');
   });
 });

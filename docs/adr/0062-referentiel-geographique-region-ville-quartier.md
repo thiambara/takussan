@@ -1,6 +1,6 @@
 # ADR-0062 — Une adresse se choisit dans un référentiel Région → Ville → Quartier tenu en base, qui accepte un quartier inconnu en attente de validation
 
-- **Statut** : Accepté
+- **Statut** : Accepté, **amendé le 2026-12-25** (§ 5) (cf. le dernier amendement)
 - **Date** : 2026-10-12
 - **Tickets** : [TCK-633](../backlog/tickets/done/TCK-633-lot-retours-porteur-publication-recherche-boost.md)
 
@@ -166,3 +166,10 @@ fusion (texte des adresses réécrit, biens réindexés), le test de la liste d'
 (hôte refusé avant toute requête, saut vers un hôte hors liste refusé), les tests du parseur de
 positions côté front, et la mise à jour de `docs/models-spec.md` pour les trois tables et les deux
 colonnes d'`addresses`.
+
+## Amendement du 2026-12-25 — un quartier refusé s'approuve (§ 5)
+
+*Décision de la session du 2026-12-25, sur la délégation que le porteur lui a donnée le 2026-12-23, piste P314.06.*
+
+Le super-admin peut approuver un quartier refusé, sauf si un quartier actif de la même ville porte déjà ce nom. Les adresses
+détachées par le refus ne se rattachent pas : elles gardent leur texte.
