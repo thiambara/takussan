@@ -245,8 +245,8 @@ class ReviewController extends Controller
     }
 
     /**
-     * Unified moderation endpoint — admin queue uses this rather than the
-     * split approve/reject/hide legacy routes. Body: `{ decision, reason? }`.
+     * La décision unitaire sur un avis, seule voie avec le lot ({@see self::moderateBatch()}) : sous verrou, et
+     * motivée pour tout ce qui n'est pas publier.
      */
     public function moderate(ModerateReviewRequest $request, Review $review): JsonResponse
     {
@@ -515,24 +515,6 @@ class ReviewController extends Controller
         ]);
 
         return $this->json(['data' => ReviewResource::make($review->refresh())->resolve($request)]);
-    }
-
-    public function approve(Request $request, Review $review): JsonResponse
-    {
-        $this->authorize('moderate', $review);
-
-        $review = $this->moderationService->approve($review, $request->user());
-
-        return $this->json(['data' => ReviewResource::make($review)->resolve($request)]);
-    }
-
-    public function reject(Request $request, Review $review): JsonResponse
-    {
-        $this->authorize('moderate', $review);
-
-        $review = $this->moderationService->reject($review, $request->user());
-
-        return $this->json(['data' => ReviewResource::make($review)->resolve($request)]);
     }
 
     public function indexForAgency(Request $request, Agency $agency): JsonResponse

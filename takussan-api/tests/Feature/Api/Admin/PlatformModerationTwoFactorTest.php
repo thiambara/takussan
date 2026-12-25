@@ -126,8 +126,8 @@ class PlatformModerationTwoFactorTest extends ApiTestCase
         $this->assertTrue(Review::query()->whereKey($review->id)->exists());
 
         $pending = $this->review(ReviewStatus::Pending);
-        $this->assertRefused($this->postJson("/api/reviews/{$pending->id}/approve", [], $headers), $code);
-        $this->assertRefused($this->postJson("/api/reviews/{$pending->id}/reject", ['reason' => 'spam'], $headers), $code);
+        $this->assertRefused($this->patchJson("/api/reviews/{$pending->id}/moderate", ['decision' => 'approve'], $headers), $code);
+        $this->assertRefused($this->patchJson("/api/reviews/{$pending->id}/moderate", ['decision' => 'hide', 'reason_code' => 'spam'], $headers), $code);
         $this->assertSame(ReviewStatus::Pending, $pending->refresh()->status);
     }
 

@@ -63,6 +63,9 @@ class RoutesEnDoubleRetireesTest extends TestCase
         'POST api/admin/enums/{key}/values' => 'une valeur s\'ajoute dans l\'enum PHP',
         'DELETE api/admin/enums/{key}/values/{value}' => 'aucune écriture de bien ne lisait le drapeau',
         'PATCH api/admin/enums/{key}/values/{value}' => 'les libellés viennent de lang/ et du front',
+        // TCK-3648 (P310.08) — tranchaient un avis sans verrou, et refusaient sans motif ni auteur.
+        'POST api/reviews/{review}/approve' => 'un avis se tranche par PATCH api/reviews/{review}/moderate',
+        'POST api/reviews/{review}/reject' => 'un avis se tranche par PATCH api/reviews/{review}/moderate',
     ];
 
     /** Les routes que chaque retrait devait épargner : la route gardée d'un doublon, les voisines d'un chemin. */
@@ -88,6 +91,9 @@ class RoutesEnDoubleRetireesTest extends TestCase
         'GET api/invitations',
         'GET api/invitations/{invitation}',
         'POST api/media',
+        'PATCH api/reviews/{review}/moderate',
+        'POST api/reviews/moderate-batch',
+        'POST api/reviews/{review}/reply',
     ];
 
     public function test_aucune_route_ne_sert_plus_une_requete_retiree(): void

@@ -442,8 +442,6 @@ final class ProtectedActions
         ReviewController::class.'@moderate',
         // TCK-2672 — la publication par lot : la même décision, sous la même garde.
         ReviewController::class.'@moderateBatch',
-        ReviewController::class.'@approve',
-        ReviewController::class.'@reject',
         // TCK-609 (verif-597 passe 4, n5) — `Gate::before` ouvrait au super-admin la réponse d'une
         // agence : la réécrire ou l'effacer exige désormais son second facteur. L'admin d'agence,
         // sujet de l'avis, y répond toujours sans 2FA.

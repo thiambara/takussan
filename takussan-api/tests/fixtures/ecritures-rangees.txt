@@ -240,8 +240,6 @@ agence POST api/property-visits/{visit}/no-show
 agence POST api/property-visits/{visit}/report
 agence POST api/property-visits/{visit}/reschedule
 agence POST api/reviews/moderate-batch
-agence POST api/reviews/{review}/approve
-agence POST api/reviews/{review}/reject
 agence POST api/reviews/{review}/reply
 agence POST api/reviews/{review}/report
 agence POST api/service-provider-bills/{serviceProviderBill}/pay

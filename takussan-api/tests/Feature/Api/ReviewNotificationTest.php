@@ -88,7 +88,7 @@ class ReviewNotificationTest extends ApiTestCase
         ]);
 
         $this->actingAsApi($this->admin);
-        $this->postJson("/api/reviews/{$review->id}/approve")->assertOk();
+        $this->patchJson("/api/reviews/{$review->id}/moderate", ['decision' => 'approve'])->assertOk();
 
         Notification::assertSentTo($this->publisher, CodedNotification::class,
             fn (CodedNotification $n) => $n->code === NotificationCode::ReviewReceived && $n->params['rating'] === 5);
@@ -119,7 +119,7 @@ class ReviewNotificationTest extends ApiTestCase
         $this->materializeRoleProfile($super, 'super_admin');
 
         $this->actingAsApi($this->admin);
-        $this->postJson("/api/reviews/{$review->id}/approve")->assertOk();
+        $this->patchJson("/api/reviews/{$review->id}/moderate", ['decision' => 'approve'])->assertOk();
         foreach (range(1, 3) as $round) {
             $this->app['auth']->forgetGuards();
             $this->actingAsApi(User::factory()->create());
