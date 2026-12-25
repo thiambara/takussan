@@ -10043,7 +10043,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'acheteur « donne son préavis » sur un achat signé, et le bien est aussitôt libre
 - Réf : P326.06
-- Statut : validé — rompre une vente signée est réservé au personnel de l'agence et au vendeur ; l'acheteur n'a plus ni `request_early_termination` ni `give_notice` sur une vente et sa fiche l'invite à écrire à l'agence ; le geste et son avis se nomment « Annuler la vente » ; tests : acheteur → clés fausses et 403 ; vendeur et agence → accepté ; locataire inchangé ; textes en `fr` et `en`, texte français en `wo` ; spec : ADR-0151, écrite par la session
+- Statut : fait · TCK-3780
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/LeasePolicy.php:226-245,338-341`, `takussan-api/app/Services/Lease/GestesDuBail.php:138-141,282-285`, `takussan-web/src/components/leases/LeaseDetail.tsx:812-835`, `takussan-api/lang/fr/notifications.php:230-245`
 - Constat :
@@ -10055,6 +10055,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : décider qui annule une vente signée (l'agence et le vendeur seuls, ou l'acheteur avec leur accord), si un délai a un sens, et la nommer « Annuler la vente ». Test : l'acheteur ne lit plus `give_notice` sur une vente, ou sa demande attend l'accord choisi.
 - Mesure (2026-12-25, 764d86390, mesureur) : relu `LeasePolicy::requestEarlyTermination()` et `giveNotice()` (tout titulaire du contrat, sans lire le type) et `EarlyTerminationService::request()` ; test temporaire (retiré ; bail en brouillon posé par fabrique puis activé par le contrat papier, base de test, avis simulés, charge 13 sur 8 cœurs), lu par l'acheteur : `request_early_termination` et `give_notice` vrais ; sa demande à 26 jours → 422, à 31 jours → 201, vente `terminating`, sans autre accord ; une autre vente du bien s'active aussitôt → 200. Le constat tient. Classement : V2, le correctif retire ou conditionne un droit que l'acheteur exerce aujourd'hui, et l'ADR-0148 amendé garde l'annulation sans dire qui peut la demander ; le nom du geste est aussi un texte neuf (V7). Recommandation : la rupture d'une vente revient à l'agence et au vendeur, l'acheteur la leur demande par message, et le geste se nomme « Annuler la vente ».
 - Mesure (2026-12-25, 8369b7f14, humain) : décision 269 du porteur du 2026-12-25 (« je valide tes recommandations sur les piste »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : qui a le droit de rompre une vente signée ».
+- Mesure (2026-12-25, 0c06dc4c7, implementeur) : avant correctif, tests rouges : les clés vraies pour l'acheteur, l'avis « Résiliation anticipée demandée — bail … » sur une vente → acheteur : clés fausses et 403 ; vendeur et agent : 201 ; locataire inchangé ; avis et écrans sans « bail » ni « résiliation ». Cinq ablations, 1 rouge chacune ; remis : tout vert.
 
 ### Une vente signée ne finit jamais : l'acheteur et le vendeur ne peuvent plus effacer leur compte
 - Réf : P326.07
