@@ -10889,7 +10889,8 @@
         "service_provider_bill_resubmitted": "Job invoice sent again after a rejection",
         "service_provider_bill_validated": "Job invoice approved",
         "service_provider_bill_rejected": "Job invoice rejected",
-        "review_published": "Review published"
+        "review_published": "Review published",
+        "commission_reopened": "Commission marked as owed again"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
@@ -25466,6 +25467,10 @@
         "paid": {
           "title": "{count, plural, one {Commission paid} other {# commissions paid}}",
           "body": "{count, plural, one {Your commission of {amount} has been paid.} other {# of your commissions have been paid, totalling {amount}.}}"
+        },
+        "reopened": {
+          "title": "Commission to be paid again",
+          "body": "The agency has marked your commission of {amount} as owed again. Reason: {reason}."
         }
       },
       "boost": {
@@ -26095,7 +26100,10 @@
       "marquerPayeeDetail": "Date, method, reference",
       "voirBail": "View lease",
       "annuler": "Cancel the commission…",
-      "annulerDetail": "Reason required, then confirmation"
+      "annulerDetail": "Reason required, then confirmation",
+      "actionsClose": "Mark as owed again",
+      "remettre": "Mark as owed again…",
+      "remettreDetail": "Reason required, then confirmation"
     },
     "payer": {
       "titreSolde": "Settle {nom}",
@@ -26122,8 +26130,8 @@
     "annuler": {
       "titre": "Cancel this commission?",
       "sousTitre": "{bien} — {montant} owed to {nom}",
-      "consequence": "The line will become “Cancelled”: it can no longer be paid, and {nom} will see the reason on their statement.",
-      "consequenceTelephone": "The line will become “Cancelled”; it can no longer be paid and {nom} will see the reason.",
+      "consequence": "The line will become “Cancelled”: it will not be paid unless you mark it as owed again, and {nom} will see the reason on their statement.",
+      "consequenceTelephone": "The line will become “Cancelled”; it will not be paid unless you mark it as owed again, and {nom} will see the reason.",
       "motif": "Reason",
       "motifAide": "· required, recorded in the audit log",
       "motifAideCourte": "· required, recorded in the log",
@@ -26137,7 +26145,18 @@
     "tableAgents": "Commissions by agent",
     "pied": "{debut}–{fin} of {total}",
     "annule": "Cancelled: {montant}",
-    "annulePlancher": "Cancelled: at least {montant}"
+    "annulePlancher": "Cancelled: at least {montant}",
+    "remettre": {
+      "titre": "Mark this commission as owed again?",
+      "sousTitre": "{bien} — {montant}, {nom}",
+      "consequencePayee": "The line becomes “Due” again: the payment date, method and reference are removed from it and kept in the log. {nom} is notified with the reason.",
+      "consequenceAnnulee": "The line becomes “Due” again: its cancellation reason is removed from it and kept in the log. {nom} is notified with the reason.",
+      "motif": "Reason",
+      "motifAide": "· required, sent to the beneficiary",
+      "motifExemple": "E.g. paid to the wrong agent",
+      "fermer": "Close",
+      "confirmer": "Mark {montant} as owed again"
+    }
   },
   "payLink": {
     "metaTitle": "Pay my rent",

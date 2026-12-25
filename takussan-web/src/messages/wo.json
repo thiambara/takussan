@@ -9613,7 +9613,8 @@
         "service_provider_bill_resubmitted": "Facture d’intervention renvoyée après un rejet",
         "service_provider_bill_validated": "Facture d’intervention validée",
         "service_provider_bill_rejected": "Facture d’intervention rejetée",
-        "review_published": "Avis publié"
+        "review_published": "Avis publié",
+        "commission_reopened": "Commission remise à payer"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",
@@ -25466,6 +25467,10 @@
         "paid": {
           "title": "{count, plural, one {Commission payée} other {# commissions payées}}",
           "body": "{count, plural, one {Votre commission de {amount} vous a été payée.} other {# de vos commissions vous ont été payées, pour un total de {amount}.}}"
+        },
+        "reopened": {
+          "title": "Commission remise à payer",
+          "body": "Votre commission de {amount} est remise à payer par l'agence. Motif : {reason}."
         }
       },
       "boost": {
@@ -26095,7 +26100,10 @@
       "marquerPayeeDetail": "Date, moyen, référence",
       "voirBail": "Voir le bail",
       "annuler": "Annuler la commission…",
-      "annulerDetail": "Motif obligatoire, puis confirmation"
+      "annulerDetail": "Motif obligatoire, puis confirmation",
+      "actionsClose": "Remettre à payer",
+      "remettre": "Remettre à payer…",
+      "remettreDetail": "Motif obligatoire, puis confirmation"
     },
     "payer": {
       "titreSolde": "Solder {nom}",
@@ -26122,8 +26130,8 @@
     "annuler": {
       "titre": "Annuler cette commission ?",
       "sousTitre": "{bien} — {montant} dus à {nom}",
-      "consequence": "La ligne passera « Annulée » : elle ne pourra plus être payée, et {nom} verra le motif sur son relevé.",
-      "consequenceTelephone": "La ligne passera « Annulée » ; elle ne pourra plus être payée et {nom} verra le motif.",
+      "consequence": "La ligne passera « Annulée » : elle ne se paiera plus, sauf si vous la remettez à payer, et {nom} verra le motif sur son relevé.",
+      "consequenceTelephone": "La ligne passera « Annulée » ; elle ne se paiera plus, sauf si vous la remettez à payer, et {nom} verra le motif.",
       "motif": "Motif",
       "motifAide": "· obligatoire, noté au journal d'audit",
       "motifAideCourte": "· obligatoire, noté au journal",
@@ -26137,7 +26145,18 @@
     "tableAgents": "Commissions par agent",
     "pied": "{debut} à {fin} sur {total}",
     "annule": "Annulé : {montant}",
-    "annulePlancher": "Annulé : au moins {montant}"
+    "annulePlancher": "Annulé : au moins {montant}",
+    "remettre": {
+      "titre": "Remettre cette commission à payer ?",
+      "sousTitre": "{bien} — {montant}, {nom}",
+      "consequencePayee": "La ligne redevient « Due » : la date, le moyen et la référence du paiement en sont retirés et restent au journal. {nom} reçoit un avis avec le motif.",
+      "consequenceAnnulee": "La ligne redevient « Due » : son motif d'annulation en est retiré et reste au journal. {nom} reçoit un avis avec le motif.",
+      "motif": "Motif",
+      "motifAide": "· obligatoire, envoyé au bénéficiaire",
+      "motifExemple": "Ex. : payée au mauvais agent",
+      "fermer": "Fermer",
+      "confirmer": "Remettre {montant} à payer"
+    }
   },
   "payLink": {
     "metaTitle": "Fey sama luwaasu kër",

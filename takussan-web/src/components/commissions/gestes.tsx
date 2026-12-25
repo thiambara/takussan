@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState, type ReactNode } from 'react';
-import { Banknote, Check, FileText, Landmark, MoreHorizontal, Smartphone, TriangleAlert } from 'lucide-react';
+import { Banknote, Check, FileText, Landmark, MoreHorizontal, Smartphone, TriangleAlert, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
@@ -245,19 +245,23 @@ export function MenuDeLigne({
   e,
   onPayer,
   onAnnuler,
+  onRemettre,
   className,
 }: {
   readonly e: CommissionEntry;
   readonly onPayer: () => void;
   readonly onAnnuler: () => void;
+  /** TCK-3710 — sur une ligne payée ou annulée, le seul geste. */
+  readonly onRemettre: () => void;
   readonly className?: string;
 }) {
   const t = useTranslations('commissions');
   const l = useLectureDeCommission();
+  const due = e.status === 'due';
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`${t('menu.actions')} — ${l.bien(e)}`}
+        aria-label={`${t(due ? 'menu.actions' : 'menu.actionsClose')} — ${l.bien(e)}`}
         className={cn(
           'inline-flex size-9 flex-none items-center justify-center rounded-md text-muted-foreground outline-none lg:size-8 hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring aria-expanded:bg-muted aria-expanded:text-foreground',
           className,
@@ -267,25 +271,39 @@ export function MenuDeLigne({
         <MoreHorizontal className="size-5 lg:size-4" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64 p-1.5">
-        <DropdownMenuItem onClick={onPayer} className="items-start gap-2.5 px-2.5 py-2">
-          <Check className="mt-0.5 size-4 flex-none text-success" aria-hidden="true" />
-          <span className="leading-tight">
-            <span className="block font-medium">{t('markPaid')}</span>
-            <span className="mt-0.5 block text-ui text-muted-foreground">{t('menu.marquerPayeeDetail')}</span>
-          </span>
-        </DropdownMenuItem>
+        {due ? (
+          <DropdownMenuItem onClick={onPayer} className="items-start gap-2.5 px-2.5 py-2">
+            <Check className="mt-0.5 size-4 flex-none text-success" aria-hidden="true" />
+            <span className="leading-tight">
+              <span className="block font-medium">{t('markPaid')}</span>
+              <span className="mt-0.5 block text-ui text-muted-foreground">{t('menu.marquerPayeeDetail')}</span>
+            </span>
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem onClick={onRemettre} className="items-start gap-2.5 px-2.5 py-2">
+            <Undo2 className="mt-0.5 size-4 flex-none text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+            <span className="leading-tight">
+              <span className="block font-medium">{t('menu.remettre')}</span>
+              <span className="mt-0.5 block text-ui text-muted-foreground">{t('menu.remettreDetail')}</span>
+            </span>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem render={<Link href={`/app/leases/${e.lease_id}`} />} className="gap-2.5 px-2.5 py-2">
           <FileText className="size-4 flex-none text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
           {t('menu.voirBail')}
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={onAnnuler} className="items-start gap-2.5 px-2.5 py-2 text-destructive">
-          <TriangleAlert className="mt-0.5 size-4 flex-none" strokeWidth={1.75} aria-hidden="true" />
-          <span className="leading-tight">
-            <span className="block font-medium">{t('menu.annuler')}</span>
-            <span className="mt-0.5 block text-ui text-destructive">{t('menu.annulerDetail')}</span>
-          </span>
-        </DropdownMenuItem>
+        {due ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onAnnuler} className="items-start gap-2.5 px-2.5 py-2 text-destructive">
+              <TriangleAlert className="mt-0.5 size-4 flex-none" strokeWidth={1.75} aria-hidden="true" />
+              <span className="leading-tight">
+                <span className="block font-medium">{t('menu.annuler')}</span>
+                <span className="mt-0.5 block text-ui text-destructive">{t('menu.annulerDetail')}</span>
+              </span>
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
