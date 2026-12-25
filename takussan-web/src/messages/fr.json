@@ -10838,6 +10838,8 @@
         "invitation_taken_over": "Invitation reprise",
         "invitation_share_link_issued": "Lien d'invitation renouvelé pour partage",
         "review_removed": "Avis supprimé",
+        "review_hidden": "Avis masqué",
+        "review_republished": "Avis republié",
         "review_reports_ignored": "Signalements d’un avis ignorés",
         "agency_self_opened": "Agence ouverte depuis l'orientation",
         "invitation_phone_corrected": "Numéro corrigé par l'invité",
@@ -14784,7 +14786,8 @@
         "review": {
           "approve": "Approuver l’avis",
           "hide": "Masquer l’avis",
-          "remove": "Supprimer l’avis"
+          "remove": "Supprimer l’avis",
+          "republish": "Republier l’avis"
         },
         "suspected_duplicate": {
           "hide": "Masquer l’annonce",
@@ -14795,12 +14798,14 @@
         "approve": "Approuver",
         "hide": "Masquer",
         "reject": "Rejeter",
-        "remove": "Supprimer"
+        "remove": "Supprimer",
+        "republish": "Republier"
       },
       "decisionsCourtes": {
         "approve": "Approuver",
         "hide": "Masquer",
         "remove": "Supprimer",
+        "republish": "Republier",
         "reject": {
           "property": "Refuser",
           "property_report": "Classer",
@@ -14831,11 +14836,13 @@
         "pending_review": "Bien à valider",
         "review_suspicious": "Avis suspect",
         "review_flagged": "Signalé",
-        "review_pending": "En attente"
+        "review_pending": "En attente",
+        "review_hidden": "Masqué"
       },
       "naturesDuTelephone": {
         "review_flagged": "Avis signalé",
-        "review_pending": "Avis en attente"
+        "review_pending": "Avis en attente",
+        "review_hidden": "Avis masqué"
       },
       "retard": "{count, plural, one {# élément attend} other {# éléments attendent}} depuis plus de 7 jours",
       "lectureSeule": "Lecture seule — les décisions reviennent aux super-administrateurs.",
@@ -14853,7 +14860,8 @@
         "etats": {
           "tous": "Tous",
           "pending": "En attente",
-          "flagged": "Signalé"
+          "flagged": "Signalé",
+          "hidden": "Masqué"
         },
         "agence": "Agence",
         "signalesDAbord": "Signalés d’abord",
@@ -14894,6 +14902,7 @@
         "detectionAutomatique": "Détection automatique",
         "signalementDAnnonce": "Signalement d’annonce",
         "depuis": "Dans la file depuis {age}",
+        "masqueDepuis": "Masqué depuis {age}",
         "retourALaFile": "Retour à la file",
         "precedent": "Précédent",
         "suivant": "Suivant",
@@ -14920,7 +14929,9 @@
           "precisionObligatoire": "Précision · obligatoire pour « Autre motif »",
           "precisionPlaceholder": "Dites en une phrase ce qui justifie la décision (gardée au journal).",
           "precisionManquante": "Écrivez la précision pour pouvoir décider.",
-          "placeholderRetrait": "Dites en une phrase ce qui justifie le retrait…"
+          "placeholderRetrait": "Dites en une phrase ce qui justifie le retrait…",
+          "republication": "Motif de la republication · obligatoire",
+          "republicationPlaceholder": "Dites en une phrase pourquoi l’avis revient en ligne (gardé au journal)."
         },
         "bien": {
           "sansPhoto": "Aucune photo.",
@@ -14995,7 +15006,8 @@
           "approve": "Approuvé",
           "hide": "Masqué",
           "reject": "Classé",
-          "remove": "Supprimé"
+          "remove": "Supprimé",
+          "republish": "Republié"
         },
         "soupcons": "{count, plural, one {# soupçon fermé} other {# soupçons fermés}}",
         "signalements": "{count, plural, one {# signalement fermé} other {# signalements fermés}}"
@@ -15003,7 +15015,8 @@
       "vide": {
         "titre": "Rien à trancher.",
         "derniere": "Dernière décision : {name}, il y a {age}.",
-        "sansDerniere": "Les nouveaux signalements arriveront ici."
+        "sansDerniere": "Les nouveaux signalements arriveront ici.",
+        "avisMasques": "Aucun avis masqué."
       },
       "une": {
         "titre": "Une à la fois",

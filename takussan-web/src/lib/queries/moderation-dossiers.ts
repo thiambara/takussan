@@ -155,7 +155,8 @@ export type TriDeModeration = (typeof TRIS_DE_MODERATION)[number];
 export const SOURCES_DE_BIEN = ['pending_review', 'report', 'duplicate'] as const;
 export type SourceDeBien = (typeof SOURCES_DE_BIEN)[number];
 
-export const ETATS_D_AVIS = ['pending', 'flagged'] as const;
+/** `hidden` (TCK-3674) : les avis masqués, que la file ne montre que sous ce filtre. */
+export const ETATS_D_AVIS = ['pending', 'flagged', 'hidden'] as const;
 export type EtatDAvis = (typeof ETATS_D_AVIS)[number];
 
 export const PAR_PAGE_DE_MODERATION = 20;
@@ -243,10 +244,12 @@ export function redirectionVersLesAvis(params: Readonly<Record<string, string | 
 /* ─────────────────────────────────────────── Le dossier ─────────────────────────────────────────── */
 
 /** Ce que la liste dit d'un dossier, par ordre de gravité : un doublon, un signalement, un bien à valider ; un avis. */
-export type NatureDuDossier = 'duplicate' | 'report' | 'pending_review' | 'review_suspicious' | 'review_flagged' | 'review_pending';
+export type NatureDuDossier = 'duplicate' | 'report' | 'pending_review' | 'review_suspicious' | 'review_flagged' | 'review_pending' | 'review_hidden';
 
 export function natureDuDossier(d: DossierDeModeration): NatureDuDossier {
   if (d.type === 'review') {
+    // Masqué l'emporte sur suspect ou signalé : l'avis est tranché, il ne lui reste que d'être republié.
+    if (d.sources.some((s) => s.reason_code === 'hidden')) return 'review_hidden';
     if (d.suspicious.flag) return 'review_suspicious';
     return d.counts.reports > 0 ? 'review_flagged' : 'review_pending';
   }
@@ -262,6 +265,7 @@ const SOURCE_DE_LA_NATURE: Record<NatureDuDossier, ModerationSourceType> = {
   review_suspicious: 'review',
   review_flagged: 'review',
   review_pending: 'review',
+  review_hidden: 'review',
 };
 
 /**
@@ -304,15 +308,16 @@ export function idsADecider(d: DossierDeModeration, decision: ModerationDecision
   return [principale.queue_id];
 }
 
-/** Le motif est complet : approuver n'en demande pas ; « Autre motif » demande la précision. */
+/** Le motif est complet : approuver n'en demande pas ; « Autre motif » demande la précision ; republier, quelques mots. */
 export function motifComplet(decision: ModerationDecision, code: ModerationReasonCode | '', precision: string): boolean {
   if (decision === 'approve') return true;
+  if (decision === 'republish') return precision.trim().length > 0;
   if (code === '') return false;
   return code !== 'other' || precision.trim().length > 0;
 }
 
 export function charge(decision: ModerationDecision, code: ModerationReasonCode | '', precision: string): ModerationDecisionPayload {
-  return decision === 'approve'
+  return decision === 'approve' || decision === 'republish'
     ? { decision, reason: precision.trim() || undefined }
     : { decision, reason_code: code || undefined, reason: precision.trim() || undefined };
 }

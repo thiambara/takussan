@@ -10838,6 +10838,8 @@
         "invitation_taken_over": "Invitation taken over",
         "invitation_share_link_issued": "Invitation link renewed for sharing",
         "review_removed": "Review deleted",
+        "review_hidden": "Review hidden",
+        "review_republished": "Review republished",
         "review_reports_ignored": "Review reports dismissed",
         "agency_self_opened": "Agency opened from onboarding",
         "invitation_phone_corrected": "Phone number corrected by the invitee",
@@ -14784,7 +14786,8 @@
         "review": {
           "approve": "Approve the review",
           "hide": "Hide the review",
-          "remove": "Delete the review"
+          "remove": "Delete the review",
+          "republish": "Republish the review"
         },
         "suspected_duplicate": {
           "hide": "Hide the listing",
@@ -14795,12 +14798,14 @@
         "approve": "Approve",
         "hide": "Hide",
         "reject": "Reject",
-        "remove": "Delete"
+        "remove": "Delete",
+        "republish": "Republish"
       },
       "decisionsCourtes": {
         "approve": "Approve",
         "hide": "Hide",
         "remove": "Delete",
+        "republish": "Republish",
         "reject": {
           "property": "Refuse",
           "property_report": "Dismiss",
@@ -14831,11 +14836,13 @@
         "pending_review": "To approve",
         "review_suspicious": "Suspicious review",
         "review_flagged": "Reported",
-        "review_pending": "Pending"
+        "review_pending": "Pending",
+        "review_hidden": "Hidden"
       },
       "naturesDuTelephone": {
         "review_flagged": "Reported review",
-        "review_pending": "Pending review"
+        "review_pending": "Pending review",
+        "review_hidden": "Hidden review"
       },
       "retard": "{count, plural, one {# item has been waiting} other {# items have been waiting}} for more than 7 days",
       "lectureSeule": "Read only — decisions belong to super administrators.",
@@ -14853,7 +14860,8 @@
         "etats": {
           "tous": "All",
           "pending": "Pending",
-          "flagged": "Reported"
+          "flagged": "Reported",
+          "hidden": "Hidden"
         },
         "agence": "Agency",
         "signalesDAbord": "Reported first",
@@ -14894,6 +14902,7 @@
         "detectionAutomatique": "Automatic detection",
         "signalementDAnnonce": "Listing report",
         "depuis": "In the queue for {age}",
+        "masqueDepuis": "Hidden for {age}",
         "retourALaFile": "Back to the queue",
         "precedent": "Previous",
         "suivant": "Next",
@@ -14920,7 +14929,9 @@
           "precisionObligatoire": "Detail · required for “Other reason”",
           "precisionPlaceholder": "Say in one sentence what justifies the decision (kept in the log).",
           "precisionManquante": "Write the detail to be able to decide.",
-          "placeholderRetrait": "Say in one sentence what justifies the removal…"
+          "placeholderRetrait": "Say in one sentence what justifies the removal…",
+          "republication": "Reason for republishing · required",
+          "republicationPlaceholder": "Say in one sentence why the review goes back online (kept in the log)."
         },
         "bien": {
           "sansPhoto": "No photo.",
@@ -14995,7 +15006,8 @@
           "approve": "Approved",
           "hide": "Hidden",
           "reject": "Dismissed",
-          "remove": "Deleted"
+          "remove": "Deleted",
+          "republish": "Republished"
         },
         "soupcons": "{count, plural, one {# suspicion closed} other {# suspicions closed}}",
         "signalements": "{count, plural, one {# report closed} other {# reports closed}}"
@@ -15003,7 +15015,8 @@
       "vide": {
         "titre": "Nothing to decide.",
         "derniere": "Last decision: {name}, {age} ago.",
-        "sansDerniere": "New reports will arrive here."
+        "sansDerniere": "New reports will arrive here.",
+        "avisMasques": "No hidden review."
       },
       "une": {
         "titre": "One at a time",
