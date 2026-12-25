@@ -34,6 +34,7 @@ use App\Services\Lease\GestesDuBail;
 use App\Services\Lease\LeaseDefaults;
 use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\SejoursSousBail;
+use App\Services\Lecture\ClientCite;
 use App\Services\Property\ContactDeLAgenceDuBien;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -143,9 +144,17 @@ class LeaseService
         // le bail.
         // TCK-2285 (P226.01) — et une fiche de l'agence du bien quand il en a une : `view` admet la
         // fiche de A que l'agent de A et de B a ajoutée, sur un bien de B. Même refus.
+        // TCK-3695 (P309.01) — ou le client de la réservation citée, que l'émetteur lit et qui est du bien : le bailleur
+        // ouvre le bail du candidat qu'il a accepté, sans lire sa fiche. TCK-3699 (P309.02) — ou, pour le bailleur du bien, un
+        // client de ses réservations ou de ses baux : ceux que `GET /api/leases/tenant-options` lui propose.
+        $reservation = ! empty($data['booking_id'])
+            ? Booking::query()->whereKey((int) $data['booking_id'])->where('property_id', $property->id)->first()
+            : null;
         $tenant = Customer::query()->find($data['tenant_id'] ?? null);
-        abort_unless($tenant !== null && $user->can('view', $tenant)
-            && ContactDeLAgenceDuBien::client($tenant, $property->agency_id), 403);
+        abort_code_unless($tenant !== null
+            && ($user->can('view', $tenant) || ClientCite::parLaReservation($user, $tenant, $reservation)
+                || ClientCite::duBailleur($user, $property)->whereKey($tenant->getKey())->exists())
+            && ContactDeLAgenceDuBien::client($tenant, $property->agency_id), 403, 'lease.tenant_unavailable');
         if (! empty($data['guarantor_id'])) {
             $guarantor = Guarantor::query()->find($data['guarantor_id']);
             abort_unless($guarantor !== null && $user->can('view', $guarantor)
@@ -155,9 +164,6 @@ class LeaseService
         // TCK-1068 (P62.01) — la réservation d'origine doit être une réservation DU BIEN. Jugée ici,
         // après l'autorisation du bien, et non par un `exists:` du FormRequest qui répondait à tout
         // compte connecté : une réservation absente et celle d'un autre bien rendent la même erreur.
-        $reservation = ! empty($data['booking_id'])
-            ? Booking::query()->whereKey((int) $data['booking_id'])->where('property_id', $property->id)->first()
-            : null;
         if (! empty($data['booking_id']) && $reservation === null) {
             throw ValidationException::withMessages([
                 'booking_id' => [__('validation.exists', ['attribute' => 'booking id'])],

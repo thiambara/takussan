@@ -35,7 +35,9 @@ class InvoiceController extends Controller
     {
         $data = $request->validated();
 
-        $customer = Customer::findOrFail($data['customer_id']);
+        // TCK-3703 (P309.06) — un client inconnu reçoit le 403 d'un client illisible (`InvoiceService::create`).
+        $customer = Customer::query()->find($data['customer_id']);
+        abort_if($customer === null, 403);
         $invoice = $this->invoices->create($request->user(), $customer, $data);
 
         return $this->json(['data' => $this->presenter($request, $invoice)], 201);

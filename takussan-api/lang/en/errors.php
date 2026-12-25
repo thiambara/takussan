@@ -166,6 +166,8 @@ return [
         'not_in_active_agency' => 'This booking does not belong to your active agency.',
         'not_pending_confirm' => 'Only a pending booking can be confirmed.',
         'not_pending_reject' => 'Only a pending booking can be rejected.',
+        // TCK-3697 (P309.04)
+        'customer_unavailable' => 'This customer record does not belong to the property\'s agency, or you do not have access to it.',
         'own_property' => 'You cannot book your own property.',
         // TCK-2747 (décision 6 du porteur, 2026-11-12)
         'property_already_leased' => 'This property is let, or a lease is being prepared, for the requested move-in date: the application can only be accepted for a move-in after the lease ends.',
@@ -508,6 +510,8 @@ return [
         'rent_required' => 'Enter a monthly rent above 0.',
         'sale_price_required' => 'Enter a sale price above 0.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
+        // TCK-3697 (P309.04)
+        'tenant_unavailable' => 'This customer record does not belong to the property\'s agency, or you do not have access to it.',
         'tenant_not_booking_customer' => 'The tenant of a lease created from a booking is the customer of that booking.',
         'booking_closed' => 'This application is closed (cancelled, rejected or expired): the lease can be created without it.',
     ],
@@ -927,6 +931,8 @@ return [
     'task' => [
         'assignee_not_staff' => 'The assignee must be yourself or a staff member of the agency.',
         'assignee_other_agency' => 'The assignee must belong to your agency.',
+        // TCK-3697 (P309.04)
+        'parent_unavailable' => 'This property or customer record does not exist, or you do not have access to it.',
     ],
     'team' => [
         // TCK-2926 (ADR-0124 § 6) — le rappel de la double authentification.

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Http\Requests\Concerns\CiteUnObjet;
 use App\Http\Requests\Concerns\ConvertitLesInstantsRecus;
 use App\Models\Booking;
 use App\Models\Enums\BookingKind;
@@ -24,6 +25,7 @@ use Illuminate\Validation\Rule;
  */
 class StoreBookingRequest extends BaseFormRequest
 {
+    use CiteUnObjet;
     use ConvertitLesInstantsRecus;
 
     /**
@@ -83,6 +85,7 @@ class StoreBookingRequest extends BaseFormRequest
             // refus (modèle de TCK-599, `StoreFavoriteRequest`).
             'property_id' => ['required', 'integer'],
             'customer_id' => ['nullable', 'integer'],
+            ...self::reglesDeLObjetCite(),
             // TCK-530 — facultatifs : le serveur calcule les deux (App\Services\Booking\BookingQuote)
             // et refuse un montant envoyé qui en diffère. `decimal:0,2` borne la forme que le
             // comparateur découpe sans flottant.

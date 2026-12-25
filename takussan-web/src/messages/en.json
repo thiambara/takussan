@@ -5998,7 +5998,9 @@
       "emptyProperties": "No property can take a lease yet: sold, rented or archived properties are not offered.",
       "createProperty": "Create a property",
       "emptyTenants": "No matching tenant.",
-      "addTenant": "Add a tenant",
+      "ownerTenantSearch": "Search by name",
+      "ownerTenantsAfterProperty": "Choose the property first: the tenants you can pick depend on it.",
+      "ownerNoTenants": "No tenant to suggest: you choose among the customers of your bookings and leases. If an agency manages this property, ask it to create the lease.",
       "tenant": "Tenant",
       "tenantSearchPlaceholder": "Search by name, email or phone",
       "searching": "Searching…",
@@ -27297,6 +27299,10 @@
     }
   },
   "taches": {
+    "lecture": {
+      "option": "{nom} · cannot read the record",
+      "note": "This person cannot open this customer’s record: the task gives them neither the name nor the number."
+    },
     "titre": "Tasks",
     "echecCoche": "The task could not be updated.",
     "resume": {

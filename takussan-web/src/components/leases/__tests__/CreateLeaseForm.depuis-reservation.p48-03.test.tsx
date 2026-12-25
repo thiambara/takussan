@@ -90,6 +90,27 @@ describe('CreateLeaseForm — depuis une réservation (P48.03)', () => {
   });
 });
 
+/** TCK-3695 (P309.01) — le bailleur ne lit pas la fiche du candidat (`useLeaseCustomer` sans donnée) : la réservation le nomme. */
+describe('CreateLeaseForm — le locataire lu sur la réservation (P309.01)', () => {
+  const initiale = RESERVATION.data;
+  afterEach(() => {
+    RESERVATION.data = initiale;
+  });
+
+  it.each([
+    [null, true],
+    [30, false],
+  ])('compte %s : la signature fermée = %s, le locataire nommé', (compte, fermee) => {
+    RESERVATION.data = { data: { ...initiale.data, customer: { ...initiale.data.customer, user_id: compte } } } as typeof initiale;
+    render(withIntl(<CreateLeaseForm bookingId={7} />));
+
+    expect(screen.getAllByText(/^Awa Diop · bailleur/).length).toBeGreaterThan(0);
+    for (const bouton of screen.getAllByRole('button', { name: /Envoyer à la signature/ })) {
+      expect((bouton as HTMLButtonElement).disabled).toBe(fermee);
+    }
+  });
+});
+
 /** P281.09 (TCK-3373) — un lien gardé ou un brouillon rouvert après l'annulation : l'API refuserait l'envoi. */
 describe('CreateLeaseForm — depuis une candidature close (P281.09)', () => {
   const initiale = RESERVATION.data;

@@ -1,12 +1,13 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
 
 import { useAuth } from '@/context/AuthContext';
 import { useApiMutation } from '@/hooks/useApiQuery';
 import { ApiError, apiRequest, buildQueryString } from '@/lib/api';
 import { cheminApi, requete } from '@/lib/chemin-api';
-import { fetchAgencyAgents } from '@/lib/queries/agent-crm';
+import { AGENT_CRM_QUERY_KEY, fetchAgencyAgents } from '@/lib/queries/agent-crm';
 import { filtreDeLaListe, filtreDuCompte, triDeLaListe, type EtatDesTaches } from '@/lib/taches/taches';
 import type { AgencyStaffMember, AgentTask, TaskDue } from '@/types/agent-crm';
 import type { PaginatedResponse } from '@/types/api';
@@ -103,6 +104,23 @@ export function useMembresAssignables(agencyId: number | null | undefined) {
     enabled: !!token && !!agencyId,
     staleTime: 5 * 60_000,
   });
+}
+
+const PERSONNE: ReadonlySet<number> = new Set();
+
+/**
+ * TCK-3701 (P309.05) — parmi le personnel à qui confier une tâche, ceux qui ne lisent pas la fiche de ce client : la tâche
+ * ne la leur ouvre pas, et ils n'y verraient ni nom ni numéro. Vide sans client, ou si la liste est refusée.
+ */
+export function useNonLecteursDeLaFiche(customerId: number | null): ReadonlySet<number> {
+  const { token, user } = useAuth();
+  const agencyId = user?.agency_id ?? null;
+  const { data } = useQuery<readonly AgencyStaffMember[], ApiError>({
+    queryKey: AGENT_CRM_QUERY_KEY.lecteursDeLaFiche(agencyId ?? 0, customerId ?? 0),
+    queryFn: () => fetchAgencyAgents(token ?? '', agencyId ?? 0, customerId ?? 0),
+    enabled: !!token && !!agencyId && customerId !== null,
+  });
+  return useMemo(() => (data ? new Set(data.filter((m) => m.readsCustomer === false).map((m) => m.id)) : PERSONNE), [data]);
 }
 
 const INVALIDER = { invalidate: [['agent-crm', 'tasks'], ['calendar']] };

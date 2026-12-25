@@ -10,10 +10,12 @@ use App\Http\Requests\Api\ConfirmPayoutThresholdRequest;
 use App\Http\Resources\AgencyResource;
 use App\Http\Resources\UserResource;
 use App\Models\Agency;
+use App\Models\Customer;
 use App\Models\Enums\CollaborationStatus;
 use App\Models\User;
 use App\Services\Agency\AgencyMemberRemovalService;
 use App\Services\Agency\TracesDuPartant;
+use App\Services\Lecture\ClientsLisibles;
 use App\Services\Payout\PayoutApprovalThreshold;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -175,10 +177,12 @@ class AgencyController extends Controller
             'media',
         ]);
 
+        $lit = $this->lecteursDeLaFiche($request, $agency, $paginator->getCollection());
+
         return $this->json([
             // TCK-2004 (P176.04) — `roles` rapporté à l'agence de la route, pas à toutes celles du membre.
             'data' => $paginator->getCollection()
-                ->map(fn (User $user): array => UserResource::dansLAgence($user, (int) $agency->id)->resolve($request))
+                ->map(fn (User $user): array => UserResource::dansLAgence($user, (int) $agency->id)->resolve($request) + $lit($user))
                 ->all(),
             'meta' => $this->paginationMeta($paginator),
         ]);
@@ -205,11 +209,32 @@ class AgencyController extends Controller
 
         $paginator = $query->paginate($this->tailleDePage($request, 20));
 
+        $lit = $this->lecteursDeLaFiche($request, $agency, $paginator->getCollection());
+
         return $this->paginated($paginator, $paginator->getCollection()->map(fn (User $user): array => [
             'id' => $user->id,
             'first_name' => $user->first_name,
             'last_name' => $user->last_name,
-        ])->all());
+        ] + $lit($user))->all());
+    }
+
+    /**
+     * TCK-3701 (P309.05) — `reads_customer=<id>` : chaque membre dit s'il lit cette fiche, pour signaler la personne à qui
+     * l'on confierait une tâche sans qu'elle l'ouvre. Fiche inconnue, d'une autre agence ou fermée à l'appelant : pas de clé.
+     *
+     * @param  iterable<User>  $membres
+     * @return \Closure(User): array{reads_customer?: bool}
+     */
+    private function lecteursDeLaFiche(Request $request, Agency $agency, iterable $membres): \Closure
+    {
+        $id = filter_var($request->query('reads_customer'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $fiche = $id === false ? null : Customer::query()->where('agency_id', $agency->id)->find($id);
+        if ($fiche === null || ! $request->user()->can('view', $fiche)) {
+            return fn (User $user): array => [];
+        }
+        $lecteurs = ClientsLisibles::lecteursParmi($fiche, $membres);
+
+        return fn (User $user): array => ['reads_customer' => $lecteurs[(int) $user->id] ?? false];
     }
 
     /**

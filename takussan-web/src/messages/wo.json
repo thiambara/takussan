@@ -4722,7 +4722,9 @@
       "emptyProperties": "Aucun bien ne peut encore recevoir de bail : un bien vendu, loué ou archivé n’est pas proposé.",
       "createProperty": "Créer un bien",
       "emptyTenants": "Aucun locataire ne correspond.",
-      "addTenant": "Ajouter un locataire",
+      "ownerTenantSearch": "Rechercher par nom",
+      "ownerTenantsAfterProperty": "Choisissez d’abord le bien : vos locataires possibles en dépendent.",
+      "ownerNoTenants": "Aucun locataire à proposer : vous choisissez parmi les clients de vos réservations et de vos baux. Si une agence gère ce bien, demandez-lui de créer le bail.",
       "tenant": "Luwékat",
       "tenantSearchPlaceholder": "Seet ci tur, email walla telefon",
       "searching": "Seet…",
@@ -27297,6 +27299,10 @@
     }
   },
   "taches": {
+    "lecture": {
+      "option": "{nom} · ne lit pas la fiche",
+      "note": "Cette personne ne peut pas ouvrir la fiche de ce client : la tâche ne lui en donne ni le nom ni le numéro."
+    },
     "titre": "Tâches",
     "echecCoche": "La tâche n’a pas pu être mise à jour.",
     "resume": {
