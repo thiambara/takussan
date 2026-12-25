@@ -7758,7 +7758,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La seconde route de rôle rétrograde l'administrateur principal et rend un profil actif à un membre suspendu
 - Réf : P310.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3644
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/AgencyMemberRoleController.php:31-121`, `takussan-api/app/Http/Controllers/Api/UserRoleController.php:101-125`, `takussan-api/routes/api/agencies.php:55,58`
 - Constat :
@@ -7771,10 +7771,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; tests HTTP.
 - Piste : une seule règle dans un service, appelée par les deux contrôleurs ; ou retirer les deux routes sans appelant. Garde : un test qui joue les mêmes cas par chaque porte et compare les verdicts, comme `DeuxPortesDuRetraitTest`.
 - Mesure (2026-12-25, 041a15e5d, mesureur) : relu `AgencyMemberRoleController::update` (seuls l'agence individuelle, l'appartenance, `OctroiDeRole` et le dernier administrateur y sont jugés) et `UserRoleController::assertRoleChangeable` ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis et disques simulés, charge 6 à 10 sur 8 cœurs), second administrateur, trois routes → principal vers `agent` : 422 `user.role_primary_admin` par `users/{u}/role`, 200 par `PUT members/{u}/role` et par `PATCH members/{u}`, profil d'administrateur retiré, `primary_admin_id` inchangé, et il peut encore `changeMemberRole` ; agent suspendu vers `agency_admin` : 422 `user.role_member_not_active` d'un côté, 200 et profil `active` des deux autres. `grep` sous `takussan-web/src` hors tests : aucun appelant de ces deux routes. Le constat tient en entier. Classement : A1, les refus sont ceux que le porteur a accordés pour P03.01 (TCK-664 : administrateur principal, dernier administrateur, soi-même, membre non actif), et aucun appelant connu n'y perd un droit. Correctif attendu : `assertRoleChangeable` sort dans un service que les deux contrôleurs appellent, avec les mêmes codes `user.role_*` ; les routes restent ; un test joue les mêmes cas par les trois routes. La suppression du profil de bailleur (P310.01) et la sortie de l'équipe (P310.02) n'en font pas partie.
+- Mesure (2026-12-25, ffcc086a6, implementeur) : par la route des membres, avant correctif : administrateur principal vers `agent` 200, agent suspendu vers `agency_admin` 200 ; après, 422 `user.role_primary_admin` et `user.role_member_not_active` par les deux routes, avec les mêmes codes pour soi-même et le dernier administrateur (`DeuxPortesDuRoleTest`) ; 100 tests ciblés verts ; quatre ablations, une par refus, deux rouges chacune. Les routes jumelles relèvent de P310.10.
 
 ### `PUT /api/users/{u}/role` donne un second administrateur à une agence individuelle, ce que l'autre route refuse
 - Réf : P310.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3644
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/UserRoleController.php:39-65`, `takussan-api/app/Http/Controllers/Api/AgencyMemberRoleController.php:36-60`, `takussan-api/app/Support/AgencyKindGuard.php`
 - Constat :
@@ -7785,6 +7786,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; tests HTTP.
 - Piste : le même garde dans la règle commune de P310.03, et ce cas ajouté à `TeamFormationBoundaryTest`.
 - Mesure (2026-12-25, 041a15e5d, mesureur) : relu `UserRoleController::update` (aucun appel à `AgencyKindGuard`), `AgencyMemberRoleController::update` (`ensureCanFormTeam` en tête), `TeamFormationBoundaryTest` (ne vise pas `users/{u}/role`) et `docs/features.md:543` (« un seul `agency_admin` » en agence `individual`) ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis et disques simulés, charge 6 à 10 sur 8 cœurs), bailleur d'une agence individuelle promu par l'hôte → `members/{u}/role` 403 `agency.individual_no_team`, un administrateur ; `users/{u}/role` 200, deux administrateurs actifs. Le constat tient en entier ; l'écran de l'équipe est bien fermé à l'hôte, mais par `garderPageAdmin` et non par `ensureStandardAgencyOrRedirect` (lu, `app/agency/team/page.tsx`). Classement : A1, la règle est écrite dans la spec et `AgencyKindGuard` en est la seule définition (TCK-449) ; aucun écran n'offre ce geste à une agence individuelle. Correctif attendu : `AgencyKindGuard::ensureCanFormTeam` sur l'agence visée dans `UserRoleController::update`, avant toute écriture, même 403 `agency.individual_no_team`, et le cas ajouté à `TeamFormationBoundaryTest`.
+- Mesure (2026-12-25, ffcc086a6, implementeur) : agence individuelle, agent promu par l'hôte : `users/{u}/role` rendait 200, il rend 403 `agency.individual_no_team`, sans profil d'administrateur créé (`TeamFormationBoundaryTest`) ; le garde retiré du service, ce test rougit.
 
 ### Une photo ajoutée ou retirée par `/api/media` évite la file de modération de l'agence
 - Réf : P310.05
