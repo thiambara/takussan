@@ -8,12 +8,14 @@ import { EchecDeLecture, EmptyState, ErrorState } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { AgencyRoleEditor } from './AgencyRoleEditor';
-import { AgencyRolesList } from './AgencyRolesList';
+import { AgencyRolesList, LISTE_DES_ROLES } from './AgencyRolesList';
 import { CreateRoleDialog } from './CreateRoleDialog';
 import { DeleteRoleDialog } from './DeleteRoleDialog';
+import { repliDeLaListe } from '@/lib/focus-de-ligne';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useAgencyRoles } from '@/lib/queries/agency-roles';
 import { useCanAll, useMyCapabilities } from '@/hooks/useCan';
+import { useFocusFinal } from '@/hooks/useFocusFinal';
 import type { AgencyRole } from '@/types/agency-role';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
@@ -67,6 +69,7 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
   const [createOpen, setCreateOpen] = useState(false);
   const [cloneSource, setCloneSource] = useState<AgencyRole | null>(null);
   const [pendingDelete, setPendingDelete] = useState<AgencyRole | null>(null);
+  const focus = useFocusFinal(LISTE_DES_ROLES, 'declencheur');
 
   const roles = useMemo(() => rolesQuery.data?.data ?? [], [rolesQuery.data]);
 
@@ -112,6 +115,7 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
       {canCreate ? (
         <div className="flex justify-end">
           <Button
+            {...repliDeLaListe(LISTE_DES_ROLES)}
             size="sm"
             onClick={() => {
               setCloneSource(null);
@@ -142,7 +146,10 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
               setCloneSource(role);
               setCreateOpen(true);
             }}
-            onDelete={(role) => setPendingDelete(role)}
+            onDelete={(role) => {
+              focus.retenir(role.id);
+              setPendingDelete(role);
+            }}
           />
 
           {selected ? (
@@ -177,7 +184,9 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
         agencyId={agencyId}
         role={pendingDelete}
         onCancel={() => setPendingDelete(null)}
+        finalFocus={focus.finalFocus}
         onDeleted={(role) => {
+          focus.marquerPartie();
           setPendingDelete(null);
           if (role.id === selectedId) setSelectedId(null);
         }}

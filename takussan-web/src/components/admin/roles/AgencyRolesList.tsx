@@ -6,6 +6,7 @@ import { Copy, Trash2 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { cibleDeLigne, repliDeLaListe } from '@/lib/focus-de-ligne';
 import { cn } from '@/lib/utils';
 import type { AgencyRole, AgencyRoleBaseType } from '@/types/agency-role';
 
@@ -23,6 +24,9 @@ const GROUP_ORDER: readonly AgencyRoleBaseType[] = [
   'owner',
   'service_provider',
 ];
+
+/** P306.02 — le nom de la liste, pour le focus après une suppression. */
+export const LISTE_DES_ROLES = 'roles-de-l-agence';
 
 interface AgencyRolesListProps {
   readonly roles: readonly AgencyRole[];
@@ -76,7 +80,7 @@ export function AgencyRolesList({
   };
 
   return (
-    <nav aria-label={t('list.heading')} className="space-y-5" data-testid="agency-roles-list">
+    <nav {...repliDeLaListe(LISTE_DES_ROLES, 1)} aria-label={t('list.heading')} className="space-y-5" data-testid="agency-roles-list">
       {grouped.map(([type, list]) => (
         <section key={type} className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -96,6 +100,7 @@ export function AgencyRolesList({
                     )}
                   >
                     <button
+                      {...cibleDeLigne(LISTE_DES_ROLES, role.id)}
                       type="button"
                       onClick={() => onSelect(role)}
                       aria-current={isSelected ? 'true' : undefined}

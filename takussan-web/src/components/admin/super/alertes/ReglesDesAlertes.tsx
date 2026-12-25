@@ -12,8 +12,10 @@ import { EmptyState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useFocusFinal } from '@/hooks/useFocusFinal';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { cibleDeLigne, repliDeLaListe } from '@/lib/focus-de-ligne';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { clesDesAlertes, type FamilleDAlerte, type RegleDAlerte } from '@/lib/queries/alertes';
 import { deleteAlertRule, patchAlertRule, testAlertRule } from '@/lib/queries/super-admin';
@@ -25,6 +27,9 @@ import { useDepuis, useLibelleCanal, useLibelleEvenement, useLibelleFamille, use
 
 /** Toutes les routes `admin/alert-rules*` : aucune ne déclare de geste, `super_admin` seul. */
 const GESTE_REGLES = 'super_admin' as const;
+
+/** P306.02 — le nom de la liste, pour le focus après une suppression. */
+const LISTE = 'regles-d-alerte';
 
 /** « ops@takussan.sn + 1 » : la première adresse, ou le NOM du canal d'un webhook — jamais son URL. */
 function usePrevenusDeLaRegle() {
@@ -194,7 +199,7 @@ function TableDesRegles({ regles, familles, onModifier, onSupprimer }: {
       cell: (r) => (
         <span className="flex items-center justify-end gap-1">
           {r.event_known ? <BoutonTester regleId={r.id} /> : null}
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={t('rules.editAria', { evenement: libelle(r.event) })} onClick={() => onModifier(r)}>
+          <Button {...cibleDeLigne(LISTE, r.id)} type="button" variant="ghost" size="icon-sm" aria-label={t('rules.editAria', { evenement: libelle(r.event) })} onClick={() => onModifier(r)}>
             <Pencil className="size-3.5 stroke-2" aria-hidden="true" />
           </Button>
           <Button type="button" variant="ghost" size="icon-sm" aria-label={`${tCommon('actions.delete')} — ${libelle(r.event)}`} onClick={() => onSupprimer(r)}>
@@ -264,10 +269,12 @@ export function ReglesDesAlertes() {
   const [dialogue, setDialogue] = useState<{ regle: RegleDAlerte | null } | null>(null);
   const [aSupprimer, setASupprimer] = useState<RegleDAlerte | null>(null);
   const libelle = useLibelleEvenement();
+  const focus = useFocusFinal(LISTE, 'declencheur');
   const supprimer = useMutation({
     mutationFn: deleteAlertRule,
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: clesDesAlertes.regles });
+      focus.marquerPartie();
       setASupprimer(null);
     },
   });
@@ -277,7 +284,7 @@ export function ReglesDesAlertes() {
   const familles = lecture.data?.catalogue_families;
   const nouvelle = telephone ? null : (
     <Geste geste={GESTE_REGLES}>
-      <Button type="button" onClick={() => setDialogue({ regle: null })}>
+      <Button {...repliDeLaListe(LISTE)} type="button" onClick={() => setDialogue({ regle: null })}>
         <Plus className="size-4 stroke-2" aria-hidden="true" />
         {t('newRule')}
       </Button>
@@ -316,7 +323,15 @@ export function ReglesDesAlertes() {
       {telephone ? (
         <ListeDesReglesTelephone regles={regles} />
       ) : (
-        <TableDesRegles regles={regles} familles={familles} onModifier={(r) => setDialogue({ regle: r })} onSupprimer={setASupprimer} />
+        <TableDesRegles
+          regles={regles}
+          familles={familles}
+          onModifier={(r) => setDialogue({ regle: r })}
+          onSupprimer={(r) => {
+            focus.retenir(r.id);
+            setASupprimer(r);
+          }}
+        />
       )}
       {dialogue ? (
         <DialogueDeRegle
@@ -345,6 +360,7 @@ export function ReglesDesAlertes() {
         pending={supprimer.isPending}
         // P228.04 (TCK-2216) — le refus de la suppression se dit dans la modale.
         error={supprimer.error}
+        finalFocus={focus.finalFocus}
         onConfirm={() => aSupprimer && supprimer.mutate(aSupprimer.id)}
       />
     </PageDeConsole>

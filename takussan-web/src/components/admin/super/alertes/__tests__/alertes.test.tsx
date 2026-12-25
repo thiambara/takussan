@@ -515,6 +515,51 @@ describe('Pas de régression (TCK-600, TCK-2216) — tester, supprimer, catalogu
     expect(await screen.findByRole('alert')).toHaveTextContent('Refusé par l’API');
   });
 
+  describe('P306.02 — le focus après une suppression', () => {
+    const TROIS = [regle({ id: 1, event: 'ops_failed_jobs_spike' }), regle({ id: 2, event: 'super_admin_payout_approved' }), regle({ id: 3, event: 'webhook_processing_failed' })];
+    const modifier = (id: number) => within(screen.getByTestId(`regle-${id}`)).getByRole('button', { name: /^Modifier/ });
+
+    async function supprimer(id: number, depart: RegleDAlerte[]) {
+      chemin = '/super-admin/alerts/rules';
+      servirLeJournal();
+      const etat = { regles: depart };
+      api.sur('GET', '/api/admin/alert-rules', () => ({ data: etat.regles, catalogue: [], catalogue_families: CATALOGUE_FAMILIES }));
+      api.sur('DELETE', `/api/admin/alert-rules/${id}`, () => {
+        etat.regles = etat.regles.filter((r) => r.id !== id);
+        return {};
+      });
+      const user = userEvent.setup();
+      monter(<ReglesDesAlertes />, SUPER);
+      await user.click(within(await screen.findByTestId(`regle-${id}`)).getByRole('button', { name: /^Supprimer — / }));
+      await user.type(screen.getByTestId('confirm-action-input'), 'SUPPRIMER');
+      return user;
+    }
+
+    it.each([
+      ['la suivante', 2, 3],
+      ['la précédente, pour la dernière', 3, 2],
+    ])('va à %s, sur « Modifier »', async (_cas, id, voisine) => {
+      const user = await supprimer(id, TROIS);
+      await user.click(screen.getByTestId('confirm-action-submit'));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(modifier(voisine)).toHaveFocus());
+      expect(screen.queryByTestId(`regle-${id}`)).toBeNull();
+    });
+
+    it('va à « Nouvelle règle » quand la liste est vide', async () => {
+      const user = await supprimer(1, [TROIS[0]!]);
+      await user.click(screen.getByTestId('confirm-action-submit'));
+      await screen.findByTestId('aucune-regle');
+      await waitFor(() => expect(screen.getAllByRole('button', { name: 'Nouvelle règle' })[0]).toHaveFocus());
+    });
+
+    it('annulé, revient au bouton d’origine', async () => {
+      const user = await supprimer(2, TROIS);
+      await user.click(screen.getByRole('button', { name: 'Annuler' }));
+      await waitFor(() => expect(within(screen.getByTestId('regle-2')).getByRole('button', { name: /^Supprimer — / })).toHaveFocus());
+    });
+  });
+
   it('chaque événement alertable de l’API a un libellé et une phrase, dans les trois langues', () => {
     const source = readFileSync(join(process.cwd(), '..', 'takussan-api', 'app', 'Domain', 'Alerts', 'AlertableEvents.php'), 'utf8');
     const corps = /function keys\(\)[\s\S]*?return \[([\s\S]*?)\];/.exec(source)?.[1] ?? '';
