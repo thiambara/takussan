@@ -6390,7 +6390,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### « Créer un bail » mène à un formulaire où le bien « Loué » n'existe pas, même quand il est vide
 - Réf : P300.02
-- Statut : validé — le sélecteur garde sa liste sans « Loué », sauf le bien que nomme `?property=` : s'il est `rented` et sans bail en cours, il est proposé et choisi ; sinon le formulaire dit pourquoi il n'est pas retenu ; tests : bien `rented` au bail échu → choisi, bail en cours → la raison, sans `?property=` → liste inchangée ; texte français en `wo`
+- Statut : fait · TCK-3604
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/queries/leases.ts:78-92`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:219-231,972`, `takussan-web/src/components/property-dashboard/fiche/BarreDuBien.tsx:37-51`, `takussan-web/src/components/property-dashboard/fiche/OngletLocation.tsx:195`, `takussan-web/src/components/property-dashboard/fiche/CarteOccupation.tsx:138`
 - Constat :
@@ -6403,6 +6403,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : proposer aussi un bien `rented` vacant, ou au moins celui que `?property=` nomme ; sinon dire pourquoi il n'est pas retenu et offrir de le repasser « Disponible ». Test : bien `rented` au bail échu, `?property=` → le bien est choisi.
 - Mesure (2026-12-24, 5657151b7, mesureur) : relu `STATUTS_BIEN_POUR_UN_BAIL`, `CreateLeaseFormDepuisBien`, `gestesDeLaBarre()`, `OngletLocation`, `CarteOccupation`, TCK-776 ; test temporaire par HTTP (retiré, base de test, horloge au 2026-12-01, charge 4 à 6 sur 8 cœurs), bien `rented`, bail échu le 2026-11-27 puis `ExpireEndedLeasesJob` → bail `expired`, bien `rented`, `vacant` depuis le 2026-11-27, absent de la liste aux huit statuts, présent sans ce filtre, `POST /api/leases` 201. Au front, `CreateLeaseForm.bien-prechoisi.tck-2643` relancé, vert : un `?property=` hors des biens proposés laisse le champ à choisir, sans message ; `gestesDeLaBarre()` appelée sur un bien vacant rend « Planifier une visite » et « Créer un bail ». L'écran entier n'a pas été joué. Classement : V7, TCK-776 recopie la décision « tous sauf sold, archived et rented » ; l'élargir la modifie. Recommandation : garder la liste telle quelle, et y ajouter le seul bien que `?property=` nomme quand il est `rented` et sans bail courant ; un bien `sold` ou `archived` reste exclu, et le formulaire dit alors pourquoi.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 170 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : le sélecteur sans « Loué » est une décision du porteur (P15.09, TCK-776) ».
+- Mesure (2026-12-25, 6fcfd5a8a, implementeur) : `?property=` sur un bien « Loué » vacant ouvrait le formulaire sans bien ni message (6 tests rouges avant correctif) → `CreateLeaseForm.bien-nomme.test.tsx` (8) ; ablations de la raison « bail en cours » et du bien ajouté à la liste → 3 rouges ; remis → vert, et les 114 tests de `CreateLeaseForm*` aussi.
 
 ### Un séjour se réserve et se confirme sur un logement occupé par un bail en cours
 - Réf : P300.03
