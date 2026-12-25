@@ -8365,7 +8365,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Suspendre ou retirer le seul administrateur qui gère les rôles passe, alors que lui ôter la capacité est refusé
 - Réf : P313.08
-- Statut : validé — le retrait, la suspension et la rétrogradation du dernier membre qui tient `team.assign_role` sont refusés, sauf quand l'administrateur principal peut ouvrir une session ; même définition que P313.01 et refus codé ; tests : les trois gestes, avec et sans administrateur principal joignable ; textes en `fr` et `en`, texte français en `wo` ; spec : ADR-0031 § 3, amendée par la session
+- Statut : fait · TCK-3727
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Membership/TeamMemberSuspensionService.php:69-90`, `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php:78-91`, `takussan-api/app/Services/Membership/AgencyRoleService.php:330-391`
 - Constat :
@@ -8376,6 +8376,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : décider si la règle vaut pour toute sortie : refuser le retrait, la suspension et la rétrogradation du dernier qui tient la capacité, sauf par l'administrateur principal, qui a une issue. Un test par sortie.
 - Mesure (2026-12-25, 8cd35b557, mesureur) : relu `TeamMemberSuspensionService`, `AgencyMemberRemovalService`, `adminsInControl()` et `AgencyPolicy::changeMemberRole` ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), P et B sur un rôle d'administrateur sans `team.assign_role`, A seul à la tenir → B suspend A 200, B retire A 200, P passe A agent 200 (cette dernière sortie non mesurée par l'explorateur) ; ensuite `GET …/roles` 403 pour B et pour P, B promeut un agent 403, P promeut un agent 200. P bloqué : B suspend A 200, puis B ne lit ni n'attribue aucun rôle (403). Le « plus personne » du constat vaut donc pour le retrait ; après une suspension, B peut encore réactiver A (200) s'il tient `team.suspend`. Le constat tient, à cette précision près. Classement : V2, refuser ces sorties retire un geste à des membres qui l'ont, et la Piste demande de décider. Recommandation : refuser le retrait, la suspension et la rétrogradation du dernier qui tient `team.assign_role`, sauf quand l'administrateur principal peut ouvrir une session, puisqu'il a alors une issue.
 - Mesure (2026-12-25, 432879f25, humain) : décision 214 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : étendre ou non la règle de TCK-279 au retrait, à la suspension et à la rétrogradation ».
+- Mesure (2026-12-25, 1b873e00d, implementeur) : tests avant correctif, administrateur principal bloqué, un seul membre qui tient `team.assign_role` → retrait, suspension et rétrogradation 200, 6 rouges. Refus commun `team.last_role_manager` → 422 sur les trois gestes, 200 si l'administrateur principal est joignable ou si un autre membre joignable la tient ; `DernierMembreJoignableTest` 15 verts. Cinq ablations, 2 à 3 rouges chacune.
 
 ### Petites améliorations sur les gardes du dernier administrateur
 - Réf : P313.09
