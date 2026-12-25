@@ -35,6 +35,8 @@ class RecordMaintenanceJournal
                 // TCK-2917 (ADR-0118 § 1) — le motif d'une annulation, lu sur la colonne que la fiche
                 // montre déjà : la seule exception à « ni motif ni commentaire ».
                 'reason' => $event->to === MaintenanceStatus::Cancelled ? $event->maintenanceRequest->cancellation_reason : null,
+                // TCK-3749 — le passage tombé avec le prestataire : la colonne est vidée, sa date ne reste qu'ici.
+                'previous_scheduled_at' => $event->context[MaintenanceStatusChanged::PREVIOUS_SCHEDULED_AT] ?? null,
             ],
         );
     }

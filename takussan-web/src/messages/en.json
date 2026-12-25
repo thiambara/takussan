@@ -7553,7 +7553,8 @@
         "status_quote_reopened": "Quote decision reopened"
       },
       "signaleePar": "Reported by {nom}",
-      "pieces": "{photos, plural, =0 {{vocal, select, oui {a voice message} other {}}} one {# photo{vocal, select, oui {, a voice message} other {}}} other {# photos{vocal, select, oui {, a voice message} other {}}}}"
+      "pieces": "{photos, plural, =0 {{vocal, select, oui {a voice message} other {}}} one {# photo{vocal, select, oui {, a voice message} other {}}} other {# photos{vocal, select, oui {, a voice message} other {}}}}",
+      "passageTombe": "The visit planned on {date} no longer stands."
     },
     "annulation": {
       "titre": "Cancel the request?",
@@ -25291,6 +25292,10 @@
         "reschedule_requested": {
           "title": "Another time slot requested: \"{request}\"",
           "body": "The tenant proposes {slots, plural, one {# other time slot} other {# other time slots}} for \"{request}\". The current slot stays until you set a new one."
+        },
+        "schedule_dropped": {
+          "title": "Visit called off: \"{request}\"",
+          "body": "The visit planned on {scheduled_at} for the maintenance request \"{request}\" is no longer going ahead. A new date will be given to you."
         }
       },
       "maintenance_quote": {

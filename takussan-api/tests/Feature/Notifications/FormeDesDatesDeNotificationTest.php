@@ -49,6 +49,7 @@ use App\Services\Kyc\KycExpiryService;
 use App\Services\Lease\RentReviewService;
 use App\Services\Model\BookingService;
 use App\Services\Model\LeaseService;
+use App\Services\Model\MaintenanceRequestService;
 use App\Services\Visit\VisitNotifier;
 use App\Support\Http\DnsResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -101,6 +102,8 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::MaintenanceStepAssignedScheduled,
         NotificationCode::MaintenanceStepInProgressScheduled,
         NotificationCode::MaintenanceScheduleChanged,
+        // TCK-3749 — le passage tombé avec le prestataire.
+        NotificationCode::MaintenanceScheduleDropped,
         NotificationCode::PropertyCalendarConflict,
         // TCK-3606 — le bail activé sur des séjours confirmés.
         NotificationCode::LeaseOverlapsConfirmedStays,
@@ -320,6 +323,11 @@ class FormeDesDatesDeNotificationTest extends TestCase
         app(NotifyMaintenanceParticipants::class)->handleScheduleChanged(new MaintenanceScheduleChanged($request, $this->agent));
 
         $this->assertFormes(NotificationCode::MaintenanceScheduleChanged);
+
+        // TCK-3749 — retiré sans remplaçant, par le chemin réel de l'agence.
+        $request->forceFill(['assigned_to' => $this->agent->id])->save();
+        app(MaintenanceRequestService::class)->assign($request, null, $this->agent);
+        $this->assertFormes(NotificationCode::MaintenanceScheduleDropped);
     }
 
     public function test_le_conflit_de_calendrier(): void

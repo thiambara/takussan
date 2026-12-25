@@ -6277,7 +6277,8 @@
         "status_quote_reopened": "Décision sur le devis reprise"
       },
       "signaleePar": "Signalée par {nom}",
-      "pieces": "{photos, plural, =0 {{vocal, select, oui {un message vocal} other {}}} one {# photo{vocal, select, oui {, un message vocal} other {}}} other {# photos{vocal, select, oui {, un message vocal} other {}}}}"
+      "pieces": "{photos, plural, =0 {{vocal, select, oui {un message vocal} other {}}} one {# photo{vocal, select, oui {, un message vocal} other {}}} other {# photos{vocal, select, oui {, un message vocal} other {}}}}",
+      "passageTombe": "Le passage prévu le {date} ne tient plus."
     },
     "annulation": {
       "titre": "Annuler la demande ?",
@@ -25291,6 +25292,10 @@
         "reschedule_requested": {
           "title": "Autre créneau demandé : « {request} »",
           "body": "Le locataire propose {slots, plural, one {# autre créneau} other {# autres créneaux}} pour « {request} ». Le créneau actuel ne change pas tant que vous n'en posez pas un nouveau."
+        },
+        "schedule_dropped": {
+          "title": "Passage non assuré : « {request} »",
+          "body": "Le passage prévu le {scheduled_at} pour l’intervention « {request} » n’est plus assuré. Une nouvelle date vous sera communiquée."
         }
       },
       "maintenance_quote": {

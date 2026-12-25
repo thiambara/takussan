@@ -864,6 +864,12 @@ return [
             ],
         ],
         'maintenance' => [
+            // TCK-3749 (P321.05) — au demandeur, quand le passage tombe avec le prestataire ; ni motif, ni nom.
+            'schedule_dropped' => [
+                'title' => 'Passage non assuré : « :request »',
+                'body' => 'Le passage prévu le :scheduled_at pour l’intervention « :request » n’est plus assuré. Une nouvelle date vous sera communiquée.',
+                'sms' => 'Takussan : le passage prévu le :scheduled_at pour « :request » n’est plus assuré.',
+            ],
             // TCK-2704 — à l'agence : intervention urgente créée ou passée en urgent (`UrgentMaintenanceCreatedNotification`).
             'urgent_created' => [
                 'title' => 'Urgent : :title',

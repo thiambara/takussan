@@ -858,6 +858,12 @@ return [
             ],
         ],
         'maintenance' => [
+            // TCK-3749 (P321.05) — au demandeur, quand le passage tombe avec le prestataire ; ni motif, ni nom.
+            'schedule_dropped' => [
+                'title' => 'Visit called off: ":request"',
+                'body' => 'The visit planned on :scheduled_at for the maintenance request ":request" is no longer going ahead. A new date will be given to you.',
+                'sms' => 'Takussan: the visit planned on :scheduled_at for ":request" is no longer going ahead.',
+            ],
             // TCK-2704 — à l'agence : intervention urgente créée ou passée en urgent (`UrgentMaintenanceCreatedNotification`).
             'urgent_created' => [
                 'title' => 'Urgent: :title',

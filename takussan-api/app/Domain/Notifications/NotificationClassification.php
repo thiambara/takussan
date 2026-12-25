@@ -194,6 +194,8 @@ final class NotificationClassification
         // Au bailleur : le devis attend son accord.
         'maintenance_quote.awaiting_owner' => [self::D, true],
         'maintenance.schedule_changed' => [self::D, false],
+        // TCK-3749 — rien à faire : « Une nouvelle date vous sera communiquée. »
+        'maintenance.schedule_dropped' => [self::D, false],
         // TCK-2786 — au bailleur : la relance de l'agence, le devis attend toujours son accord.
         'maintenance.owner_reminder' => [self::D, true],
         // TCK-2917 — l'annulation avec son motif ; à l'agence et au prestataire : le locataire demande
