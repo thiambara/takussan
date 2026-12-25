@@ -7834,7 +7834,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Terminer une intervention par `PUT …/status` saute la relecture du coût au-delà du plafond du bailleur
 - Réf : P310.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : ce refus décide de la naissance d'une facture de prestataire
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/MaintenanceRequestController.php:365-395`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:51-115,376-425`, `takussan-api/app/Services/Maintenance/MaintenanceStateMachine.php` (`GENERIC_TARGETS`)
 - Constat :
@@ -7844,10 +7844,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'écran retire `completed` de cette liste et passe par `complete` (lu, `MaintenanceDetail.tsx:238`).
   - Établi comment : lecture ; tests HTTP.
 - Piste : sortir `completed` de `GENERIC_TARGETS`, avec le refus `maintenance.dedicated_endpoint` déjà rendu aux devis ; ou faire la même relecture dans `transition`. Test : même intervention, même refus par les deux portes.
+- Mesure (2026-12-25, f06b543ee, mesureur) : relu `updateStatus`, `transition`, `complete`, `MaintenanceStateMachine`, `OwnerApprovalThreshold` et `MaintenanceRequestObserver` (le passage à `completed` crée la facture du prestataire au coût réel) ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 9 à 11 sur 8 cœurs), par un parcours réel, sans écriture directe du coût : l'agent inscrit 200 000 quand le bailleur n'a pas de plafond, l'administrateur pose ensuite un plafond de 50 000 par `PATCH /api/owners/{p}` → `complete` : 422 `maintenance.actual_cost_needs_owner`, intervention `in_progress`, aucune facture ; `status` `{completed}` : 200, intervention `completed`, facture `draft` de 200 000 ; même résultat pour l'agent et pour le prestataire. Le constat tient, et le parcours réel qu'il n'avait pas cherché existe. L'écran passe bien par `complete` (lu, `MaintenanceDetail.tsx:238`). `MaintenanceStatusBypassTest::test_provider_starts_and_completes` termine par `status` : retirer la cible le casse, relire le coût dans `transition` non (lu). Classement : V1, le correctif empêche ou laisse naître une facture, et la piste laisse deux options. Recommandation : la même relecture du coût dans `transition` quand la cible est `completed`, qui garde la route et rend le refus déjà écrit de `complete`.
 
 ### Petites améliorations : routes jumelles et réponses qui diffèrent
 - Réf : P310.10
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/routes/api/agencies.php:51-58`, `takussan-api/app/Http/Controllers/Api/AgentProfileController.php:74-86`, `takussan-api/app/Http/Controllers/Api/AgencyController.php:224-234`
 - Constat :
@@ -7856,3 +7857,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le même refus porte deux codes : dernier administrateur `user.role_last_admin` ou `agency_member.cannot_remove_last_admin`, soi-même `user.role_change_self` ou `agency_role.own_assignment` (lu pour le premier, mesuré pour le second).
   - Établi comment : lecture ; `route:list` ; recherche des chemins sous `takussan-web/src`.
 - Piste : retirer les jumelles sans appelant avec celles de P310.03, et un seul code par refus.
+- Mesure (2026-12-25, f06b543ee, mesureur) : relu `routes/api/agencies.php`, `AgencyController::removeAgent`, `AgentProfileController::destroy`, `AgentInvitationService::remove`, `UserRoleController` et `AgencyMemberRoleController` ; `grep` sous `takussan-web/src` : le front retire par `DELETE members/{u}` seul (`agent-crm.ts:391`, `agency-members.ts:29`), aucun appelant de `DELETE agents/{u}`, `PATCH members/{u}`, `PUT members/{u}/role` ni `DELETE /api/profiles/{p}` ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 9 à 11 sur 8 cœurs) → `DELETE members/{u}` et `DELETE agents/{u}` : même 200 avec bilan, même 422 sur un `open_invitations` inconnu ; `DELETE /api/profiles/{p}` : 204 sans corps dans les deux cas, valeur inconnue comprise ; changer son propre rôle : 422 `user.role_change_self` par `users/{u}/role`, 403 `agency_role.own_assignment` par les deux autres ; dernier administrateur : 422 `user.role_last_admin` ou 422 `agency_member.cannot_remove_last_admin`. Le constat tient en entier. Classement : A3, deux alias sans appelant qui servent la même méthode que leur route gardée. Correctif attendu : retirer `DELETE agencies/{a}/agents/{u}` et `PATCH agencies/{a}/members/{u}`, garder `DELETE members/{u}` et `PUT members/{u}/role` (nommée par l'ADR-0031) ; dans `RoutesEnDoubleRetireesTest`, les deux alias entrent dans `RETIREES` et le premier quitte `RESTENT` ; `ecritures-rangees.txt` et les tests qui appellent les alias suivent. Le code unique des refus de rôle relève du correctif de P310.03, dont le test par trois routes en joue alors deux. À écrire en reste : `DELETE /api/profiles/{p}`, qui ignore les options du retrait (il sert aussi une invitation sans compte, et `DeuxPortesDuRetraitTest` le garde).
