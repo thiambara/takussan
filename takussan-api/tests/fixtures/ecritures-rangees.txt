@@ -164,6 +164,7 @@ agence POST api/invitations/{invitation}/revoke
 agence POST api/invitations/{invitation}/share-link
 agence POST api/invoices
 agence POST api/invoices/{invoice}/cancel
+agence POST api/invoices/{invoice}/credit-note
 agence POST api/invoices/{invoice}/duplicate-refunded
 agence POST api/invoices/{invoice}/mark-paid
 agence POST api/invoices/{invoice}/send
