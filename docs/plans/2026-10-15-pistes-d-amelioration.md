@@ -8718,7 +8718,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Second facteur réinitialisé par le support : la fiche en cours de modification part vers l'enrôlement, qui ne ramène pas à elle
 - Réf : P316.06
-- Statut : validé — `RelireAuRefus` écarte les deux codes de second facteur : la fiche reste à l'écran, et l'écriture suivante enrôle sur place par `GardeDoubleFacteur` ; l'adresse de retour de l'enrôlement attend ; tests : 403 de second facteur → aucune navigation, saisie gardée
+- Statut : fait · TCK-3716
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/layout/RelireAuRefus.tsx:36-43`, `takussan-web/src/app/(dashboard)/layout.tsx:66-69`, `takussan-web/src/app/onboarding/securite/page.tsx:32-35`, `takussan-api/app/Services/Admin/UserSupportService.php:55-75`, `takussan-api/app/Http/Middleware/RequireTwoFactor.php:47-49`
 - Constat :
@@ -8732,6 +8732,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : `RelireAuRefus` écarte les codes de second facteur, ou les confie à la garde qui enrôle sur place ; l'enrôlement reçoit l'adresse d'où l'on vient. Test : bloc relu en 403 `two_factor_required` → pas de `refresh`, la feuille « Modifier » garde sa saisie.
 - Mesure (2026-12-25, c09bf9880, mesureur) : relu `RelireAuRefus`, la mise en page de `/app`, `/onboarding/securite` et `UserSupportService::resetTwoFactor` ; test PHP temporaire (retiré, base de test) → après `reset-2fa`, le jeton de la personne existe toujours et `GET /api/customers` passe de 200 à 403 `two_factor_required` ; tests Vitest temporaires (retirés ; vrais composants et vrai `AuthProvider`, réseau et navigation simulés, charge 4 à 6 sur 8 cœurs) → un bloc déjà lu, relu en 403 `two_factor_required`, fait partir un `router.refresh()` ; `two_factor_step_up_required` aussi, ce que l'entrée ne disait pas. Lu : la mise en page redirige alors vers `/onboarding/securite`, dont la destination est `/app` ou `/super-admin`, en dur. La perte de la saisie reste déduite, non jouée au navigateur. Le constat tient. Classement : V2, le correctif change quand et où l'enrôlement s'impose. Recommandation : `RelireAuRefus` écarte les deux codes de second facteur, et l'écriture suivante enrôle sur place par `GardeDoubleFacteur`, déjà en service ; l'adresse de retour de l'enrôlement peut attendre, le cas étant rare.
 - Mesure (2026-12-25, 432879f25, humain) : décision 232 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : le parcours d'un second facteur réinitialisé pendant une saisie ».
+- Mesure (2026-12-25, 5ff0be301, implementeur) : test sur le vrai `RelireAuRefus`, réseau simulé : bloc déjà lu, relu en 403 `two_factor_required` puis `two_factor_step_up_required` → avant correctif, un `router.refresh()` dans les deux cas. Après : aucun, la saisie reste, et un refus ordinaire relit encore la page. Ablation : la condition retirée, 2 rouges sur 12. Rien n'a été joué au navigateur.
 
 ## Angle 317 — Droits rendus par l'API face aux refus posés avant la policy
 
