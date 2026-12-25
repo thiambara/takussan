@@ -12,6 +12,9 @@ use App\Policies\BasePolicy;
  * de rôle elle agit. **Un affichage, jamais une autorisation** : le résolveur et les policies restent
  * seuls juges, et `CapabilityEffectsTest` compare ce relevé à ce qu'ils rendent.
  *
+ * TCK-3717 (P311.08) — une capacité AGIT pour un type de rôle si le geste que son nom désigne, lecture ou écriture, peut y
+ * réussir. Ouvrir une autre page, ou entrer dans un lot qui n'écrit rien, ne compte pas.
+ *
  * « N'agit pas » se dit d'un membre qui n'a QUE ce profil dans l'agence. Les capacités s'additionnent
  * d'un profil à l'autre : celui qui est aussi du personnel peut tirer effet de son rôle de bailleur.
  */
@@ -46,6 +49,8 @@ final class CapabilityEffects
             Capability::TeamSuspend,
             // Une délégation ne vaut que par un auteur du personnel ({@see RoleDelegation::peutVenirDe()}).
             Capability::TeamDelegateRole,
+            // Le bien d'un autre lui est fermé ; le sien se modifie par `properties.update_own`.
+            Capability::PropertiesUpdateAny,
             Capability::BookingsValidate,
             Capability::BookingsCancel,
             Capability::BookingsRefund,
