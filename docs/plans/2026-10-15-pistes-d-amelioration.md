@@ -392,7 +392,7 @@ voie d'écriture (angle 13, puis 47).
 | 313 | Gardes du dernier administrateur d'une agence (`AgencyMemberRemovalService`, `AgencyMemberRoleController`, `TeamMemberSuspensionService`, `AgencyRoleService`) qui comptent des profils sans lire leur statut ni `users.status`, hors du titre d'administrateur principal de l'angle 225 et des approbateurs de P293.01 : dernier administrateur en état d'agir retiré ou rétrogradé parce qu'il en reste un suspendu ou bloqué, agence que plus personne n'administre — né de P293.01 | fait |
 | 314 | Décisions du personnel que rien ne permet de reprendre (vérification, validation, approbation, rejet : factures de prestataire, pièces et dossiers KYC, devis, avis, demandes de contact, sous `takussan-api/routes/api` et `takussan-api/app/Services`), hors des destinations de paiement de P293.07 : geste fait par erreur sans retour, contournement par une suppression ou une seconde ligne, auteur de la décision jamais affiché — né de P293.07 | fait |
 | 315 | Date d'un paiement en ligne prise à l'heure où Takussan traite l'appel et non à celle du paiement (`paid_at ??= now()` de `PaymentGatewayService`, rejeu d'un webhook, nouvel essai tardif du fournisseur, « Vérifier » manuel), face à ce qui lit `paid_at` : quittance, historique du locataire, clôture et relevés du mois, ponctualité, hors de la pénalité de P294.01 : loyer payé à temps dit en retard, encaissement rangé au mois suivant — né de P294.01 | fait |
-| 316 | Navigations que l'application décide seule pendant une saisie (`router.replace`, `router.push` et `location` sans geste de la personne sous `takussan-web/src/components`, `takussan-web/src/context` et `takussan-web/src/hooks` : session expirée, second facteur exigé, espace changé dans un autre onglet, accès perdu), hors de la fenêtre de maintenance de P294.04 et des relectures de l'angle 303 : formulaire modifié démonté sans avertissement, page d'origine oubliée au retour — né de P294.04 | à faire |
+| 316 | Navigations que l'application décide seule pendant une saisie (`router.replace`, `router.push` et `location` sans geste de la personne sous `takussan-web/src/components`, `takussan-web/src/context` et `takussan-web/src/hooks` : session expirée, second facteur exigé, espace changé dans un autre onglet, accès perdu), hors de la fenêtre de maintenance de P294.04 et des relectures de l'angle 303 : formulaire modifié démonté sans avertissement, page d'origine oubliée au retour — né de P294.04 | fait |
 | 317 | Droits rendus par l'API (`abilities`, `can_*`, `transitions` des ressources de `takussan-api/app/Http/Resources` et des modules `GestesDe…`) face aux refus posés avant la policy, par un middleware ou une garde de route (`takussan-api/bootstrap/app.php`, `takussan-api/app/Http/Middleware`, second facteur exigé, impersonation, module coupé), hors de l'agence suspendue de P295.05 et des fenêtres de maintenance de l'angle 294 : bouton offert puis refusé, geste possible jamais offert — né de P295.05 | à faire |
 | 318 | Agence passée `inactive` par l'effacement de son dernier administrateur (`ErasedAgencyAdmin`, ADR-0048, amendement du 2026-10-24) alors que des baux, réservations et interventions y courent encore, hors de la suspension de l'angle 295 et des gardes du dernier administrateur de l'angle 313 : loyer versé que personne n'enregistre, demande sans destinataire, pénalité et relance qui courent, reversement que personne n'approuve, locataire et bailleur jamais prévenus — né de P295.02 | à faire |
 | 319 | Écrans rendus par le cache d'historique du navigateur après un départ vers un autre site (paiement par lien `PayLinkReception.tsx` et `useLancerLePaiement.ts`, WhatsApp dans le même onglet, déconnexion puis « Précédent », sous `takussan-web/src/components`), hors du bouton Google de P296.10 : bouton resté en attente qui empêche de payer, statut ou montant périmé, page d'un compte fermé encore lisible — né de P296.10 | à faire |
@@ -426,6 +426,7 @@ voie d'écriture (angle 13, puis 47).
 | 347 | Valeurs qu'un geste envoie d'office sans lire celle que l'objet porte déjà (`?? false`, `?? 0`, case ou liste montée vide, corps composés par `takussan-web/src/components` et `takussan-web/src/lib/queries`, face aux colonnes et défauts de `takussan-api/database/migrations` et aux observateurs), hors de « Refacturer » de P314.03, des corps plus courts de l'angle 332 et des replis affichés de l'angle 333 : choix d'avant défait sans que la personne l'ait touché, défaut de l'écran contraire à celui de l'API — né de P314.03 | à faire |
 | 348 | Phrases de l'écran qui disent un geste ou un motif « journalisé », « tracé » ou « enregistré » (`takussan-web/src/messages/fr.json`) face aux appels `activity()` et aux modèles `Auditable` de `takussan-api/app`, et à ce que le journal rend à qui le lit, hors du masquage d'un avis de P314.09 et des canaux d'avis de l'angle 297 : trace promise jamais écrite, écrite sans auteur ni motif, ou illisible pour l'agence — né de P314.09 | à faire |
 | 349 | Encaissement saisi par erreur, à la main (mauvaise échéance, mauvais bail, mauvaise date, mauvais moyen, mauvais montant : `mark-paid` d'une échéance, d'une pénalité et d'une facture, acompte de réservation, `takussan-api/app/Services/Model`, `takussan-api/app/Services/Lease/LateFeeSettlement.php`, et les écrans qui les portent), hors de la date des paiements en ligne de P315.05 et des décisions de l'angle 314 : seule issue un remboursement qui n'a pas eu lieu, quittance et avis déjà partis, somme déjà reversée au bailleur — né de P315.05 | à faire |
+| 350 | Gestes faits de plusieurs requêtes envoyées l'une après l'autre par le navigateur (bail créé puis signature demandée, bien puis équipements, contacts et photos, demande d'intervention puis photos, état des lieux puis photos, sous `takussan-web/src/components`), quand la page se ferme, se recharge ou perd le réseau entre deux, hors de la redirection tardive de P316.03 et des brouillons de l'angle 344 : objet resté à moitié fait sans que personne le sache, reprise qui crée un doublon, étape manquante qu'aucun écran ne propose de finir — né de P316.03 | à faire |
 
 
 ---
@@ -8573,3 +8574,96 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : dater le remboursement par l'heure du fournisseur quand il la donne, sinon par celle de la première réception ; le rejeu transmet alors la date de la ligne du journal. La même règle sert de repli à P315.01. Test : remboursement rejoué douze jours après → daté de sa réception.
 - Mesure (2026-12-25, 3ba7ea6c9, mesureur) : relu `applyStatusToPayment`, `LateFeeAloneCheckout`, `ObservedRefundPayout`, `WebhookReplayer` et `fetchPayoutCandidates` ; test PHP temporaire (retiré ; requêtes HTTP, Wave simulé, horloge déplacée, base de test, charge 4 à 5 sur 8 cœurs) → remboursement Orange Money signé, reçu le 20 novembre, en 500 (`failed`), rejoué depuis la console le 2 décembre : 200, loyer `refunded`, sortie de 150 000 `completed` avec `processed_at` et période au 2 décembre, alors que la ligne du journal est créée le 20 novembre. Ce qui restait déduit est vérifié : le débit du 20 novembre n'a aucune suggestion, le même débit daté du 2 décembre en a une. Le constat tient en entier. Classement : V1, la date d'une sortie d'argent et de la reprise sur le bailleur. Recommandation : l'heure du fournisseur si elle existe, sinon la première réception, que le rejeu lit sur la ligne du journal ; même règle que P315.01, à livrer ensemble.
+
+## Angle 316 — Navigations que l'application décide seule pendant une saisie
+
+*Exploré le 2026-12-25 sur `pre-dev` ba91fcbbc, par l'explorateur. Tout a été relu par l'explorateur lui-même, sans sous-agent. Mesures par des tests temporaires, retirés : quatre fichiers Vitest (vrais `AuthProvider`, gardes, formulaires et actions serveur ; réseau et navigation simulés) et un test PHP sur les routes réelles (base de test), charge 4 à 6 sur 8 cœurs. Aucun essai au navigateur : les effets sur la page suivante sont lus ou déduits, et dits comme tels. Les navigations appelées par un clic, et les filtres qui réécrivent l'adresse, n'ont été que survolés.*
+
+### Changer d'espace dans un onglet range dans la nouvelle agence le client ou le bien saisi dans l'autre onglet
+- Réf : P316.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/lib/api.ts:890-949`, `takussan-web/src/context/AuthContext.tsx:153-180`, `takussan-web/src/app/actions/dashboard-customers.ts:93-105`, `takussan-web/src/app/actions/dashboard-properties.ts:89-101`, `takussan-web/src/app/api/me/active-profile/route.ts:8-17`
+- Constat :
+  - Le profil actif vit à deux endroits. Un appel du navigateur porte celui que l'onglet tient en mémoire ; une action serveur porte celui du cookie, commun à tous les onglets (lu). Rien ne prévient un onglet que l'autre a changé le cookie : ni `storage`, ni `BroadcastChannel` pour l'espace (mesuré : `grep` sous `takussan-web/src`).
+  - mesuré, cookie passé à `agent:2` comme le fait l'autre onglet : `createCustomerAction` part avec `X-Active-Profile-Hint: agent:2`. L'action ne reçoit rien de l'espace où le formulaire a été ouvert (lu).
+  - mesuré par les vraies routes, agent des agences A et B, indice de B : `POST /api/customers` → 201, client rangé dans B ; `POST /api/properties` → 201, bien rangé dans B.
+  - mesuré, même onglet, espace tenu `agent:1`, liste des espaces relue avec `active_profile_id` à `agent:2` : aucun avis, le formulaire reste, et les lectures suivantes partent toujours sous `agent:1`. La création d'un client ou d'un bien va donc dans B pendant que celle d'un bail, faite par le navigateur, irait dans A (déduit pour le bail, à vérifier).
+  - Le menu du compte montre l'espace de `active_profile_id`, pas celui que tient l'onglet (lu, `MenuDuCompte.tsx:85`).
+  - P262.01 (TCK-3208) a fermé le même mauvais rangement pour un profil qui n'est plus actif. Ici les deux profils sont actifs : l'API ne peut rien voir.
+  - Établi comment : lecture, puis tests temporaires de l'action, de l'écran et de l'API. Le parcours à deux onglets n'a pas été joué au navigateur.
+- Piste : l'onglet envoie à l'action l'espace qu'il tient, et une écriture dont l'espace diffère du cookie est refusée avec un code, ou part sous l'espace de l'onglet. À défaut, prévenir les autres onglets au changement d'espace. Test : formulaire ouvert sous A, cookie passé à B, envoi → aucune ligne dans B.
+
+### Une session coupée, ou un accès retiré, efface le formulaire en cours sans avertir ni garder la saisie
+- Réf : P316.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/auth/SessionOuverte.tsx:18-20`, `takussan-web/src/context/AuthContext.tsx:286-300`, `takussan-web/src/components/layout/EspaceAccessible.tsx:65-67`, `takussan-web/src/hooks/useAvertissementDepart.ts:11-22`
+- Constat :
+  - Au premier 401 d'une lecture, le compte est relu ; un second 401 remplace toute la page par « Votre session a expiré » (lu). C'est voulu depuis TCK-3212 (P262.08), pour ne plus montrer les données ; ce ticket ne parlait pas de la saisie.
+  - Les lectures de fond suffisent : les compteurs du menu, la messagerie et les notifications se relisent à intervalle régulier (lu). La personne n'a rien fait.
+  - mesuré, formulaire d'un client avec un prénom tapé, lecture de fond en 401 : le champ disparaît, il reste « Votre session a expiré » et « Se reconnecter ». Le même formulaire bloquait pourtant `beforeunload`, donc un rechargement aurait averti.
+  - « Se reconnecter » ramène à la bonne adresse, mais sur un formulaire vierge : la création d'un client, la modification d'un client et celle d'un bien n'ont pas de brouillon (lu ; le retour n'a pas été joué).
+  - Même effet quand l'accès à l'espace est retiré. mesuré : le profil quitte la liste des espaces, le formulaire est remplacé par « Vous n'avez plus accès à cet espace ». L'écriture refusée, elle, garde la saisie (TCK-3208), jusqu'à la relecture suivante des espaces.
+  - Cas ordinaires : mot de passe changé sur un autre appareil, « Fermer les sessions », jeton de 30 jours arrivé à terme (lu, `config/auth.php:192`).
+  - Établi comment : lecture, puis tests temporaires des écrans.
+- Piste : recouvrir la page au lieu de la démonter, comme TCK-3460 (P294.04) l'a fait pour la maintenance, avec les données cachées et la saisie rendue si le même compte se reconnecte. À trancher : ce qu'un poste partagé peut garder, et si un accès retiré doit suivre la même règle. Test : prénom tapé, 401, reconnexion du même compte → le prénom est là ; un autre compte → rien.
+
+### Quitter la page pendant un envoi n'annule pas la redirection : elle arrache la personne à l'écran où elle est passée
+- Réf : P316.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/hooks/useApiForm.ts:240-280`, `takussan-web/src/components/customer-form/CustomerForm.tsx:288`, `takussan-web/src/components/customer-form/creation/CreationDuClient.tsx:111`, `takussan-web/src/components/maintenance/MaintenanceForm.tsx:92-112`, `takussan-web/src/components/maintenance/acteurs/SignalementDuLocataire.tsx:252-265`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:488`, `takussan-web/src/components/inventory/terrain/Demarrer.tsx:193`, `takussan-web/src/components/bookings/feuilles/PanneauDuBailRepris.tsx:126`, `takussan-web/src/components/property-form/PropertyWizard.tsx:476`
+- Constat :
+  - Ces écrans appellent `router.push` après l'attente de l'API, sans regarder s'ils sont encore montés. `useApiForm` appelle `onSuccess` sans le regarder non plus (lu).
+  - mesuré, formulaire d'un client : envoi, départ de l'écran (démontage), puis réponse → `push('/app/customers/9')`.
+  - mesuré, demande d'intervention : demande créée, départ pendant l'envoi d'une photo, puis fin de l'envoi → `push('/app/maintenance/42')`.
+  - Les photos partent une à une, après la création (lu). Sur une connexion lente, l'attente est longue et le menu reste utilisable.
+  - Next ne retient pas la suite d'une action serveur abandonnée par une navigation : sa promesse est tenue quand même (lu, `server-action-reducer.js:258` ; à vérifier au navigateur).
+  - Si la personne a commencé une autre saisie, cette navigation interne la démonte sans avertissement, puisque `useAvertissementDepart` ne couvre que `beforeunload` (déduit, à vérifier au navigateur).
+  - Les autres écrans de la liste ont le même code (lu), sans être joués.
+  - Établi comment : lecture, puis tests temporaires sur les vrais formulaires.
+- Piste : une navigation de fin d'envoi qui ne part que si l'écran est encore monté, dans un seul hook ; sinon, un toast « enregistré » avec le lien. Garde : aucun `router.push` après une attente hors de ce hook. Test : démontage pendant l'envoi → aucun `push`, le toast se lit.
+
+### Après dix codes faux, « Reconnectez-vous » n'offre aucun chemin et laisse une page dont plus rien ne s'enregistre
+- Réf : P316.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/auth/GardeDoubleFacteur.tsx:115-130`, `takussan-web/src/context/AuthContext.tsx:340-372,391`, `takussan-web/src/components/auth/SessionOuverte.tsx:18-20`, `takussan-api/app/Http/Controllers/Api/Auth/TwoFactorController.php:186-197`
+- Constat :
+  - Au dixième code faux du même jeton (`STEP_UP_MAX_FAILURES`), l'API révoque le jeton et rend 401 `two_factor_step_up_revoked` (lu). La boîte affiche « Trop de codes invalides : cette session est fermée. Reconnectez-vous. » puis appelle `logout()` (lu).
+  - `logout()` dit une sortie demandée par la personne : `sessionFermee` reste faux, et `SessionOuverte` ne montre pas son écran (lu). Les autres appelants de `logout` naviguent ensuite ; celui-ci non.
+  - mesuré, vraies gardes et vrai contexte : la boîte n'a aucun lien, seulement « Annuler », « Confirmer » et « Fermer ». Une fois fermée, la page et le formulaire restent, le jeton est nul, `sessionFermee` vaut faux, aucune navigation n'est partie.
+  - La personne peut donc continuer à taper dans un écran sans session. L'enregistrement suivant sera refusé, et quitter la page pour se reconnecter perd la saisie (déduit, à vérifier).
+  - `GardeDoubleFacteur.test.tsx` vérifie le message et l'appel de `logout`, pas la suite (lu).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : dans ce cas, passer par l'état de session fermée, qui offre déjà « Se reconnecter » et ramène à la page ; la saisie suit la règle retenue pour P316.02. Test : 401 du code récent → « Se reconnecter » visible, adresse de retour gardée.
+
+### Une session révoquée fait perdre la page demandée : la connexion ramène à l'accueil
+- Réf : P316.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/actions/auth.ts:112-130,149-153`, `takussan-web/src/app/api/auth/session-expired/route.ts:38-49`, `takussan-web/src/proxy.ts:255-262`
+- Constat :
+  - Sans cookie, le proxy mène à la connexion avec `?redirect=` et la chaîne de requête (lu). Avec un cookie dont l'API refuse le jeton, le proxy laisse passer, et c'est la mise en page qui redirige (lu).
+  - mesuré : `/api/auth/me` en 401 → `getMeAction` redirige vers `/api/auth/session-expired`, sans adresse de retour.
+  - Cette route sait pourtant la recevoir depuis TCK-3591 (P305.03) : elle lit `redirect` et le passe à la connexion (lu). Seules les trois pages d'accueil d'un invité l'envoient (mesuré, `grep`).
+  - Conséquence : le lien d'un e-mail vers un bail ou une conversation, ouvert après un changement de mot de passe, finit sur l'espace par défaut (déduit de la route, à vérifier au navigateur). La même perte touche un `router.refresh()` décidé par l'écran.
+  - `getMeOperateurAction`, pour la console, fait de même (lu).
+  - Établi comment : lecture, puis test temporaire de l'action.
+- Piste : donner à `session-expired` l'adresse de la page demandée, que le proxy peut poser dans un en-tête interne puisqu'une mise en page ne la connaît pas ; bornée au site, comme aujourd'hui. Test : cookie révoqué sur `/app/leases/12?geste=reviser` → la connexion porte cette adresse.
+
+### Second facteur réinitialisé par le support : la fiche en cours de modification part vers l'enrôlement, qui ne ramène pas à elle
+- Réf : P316.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/layout/RelireAuRefus.tsx:36-43`, `takussan-web/src/app/(dashboard)/layout.tsx:66-69`, `takussan-web/src/app/onboarding/securite/page.tsx:32-35`, `takussan-api/app/Services/Admin/UserSupportService.php:55-75`, `takussan-api/app/Http/Middleware/RequireTwoFactor.php:47-49`
+- Constat :
+  - La réinitialisation ne coupe pas les sessions : elle pose `force_2fa_reconfigure`, et toute route hors `api/auth` rend alors 403 `two_factor_required` (lu).
+  - `RelireAuRefus` ne distingue pas ce 403 d'un objet devenu illisible. mesuré : un bloc déjà lu, relu en 403 `two_factor_required` → un `router.refresh()`.
+  - La mise en page relit alors le compte et redirige vers `/onboarding/securite` (lu). La fiche du client, celle du bien et celle du bailleur montent ce composant ; la première porte la feuille « Modifier » (lu). La saisie partirait sans avertir (déduit, à vérifier au navigateur).
+  - L'enrôlement fini, la destination est `/app` ou `/super-admin`, en dur : la fiche n'est pas retrouvée (lu).
+  - Une écriture passée par `useApiMutation` ouvre au contraire l'enrôlement sur place et se rejoue (lu, `GardeDoubleFacteur`).
+  - Cas rare : il faut une réinitialisation par le support pendant que la personne travaille.
+  - Établi comment : lecture, puis test temporaire de `RelireAuRefus`.
+- Piste : `RelireAuRefus` écarte les codes de second facteur, ou les confie à la garde qui enrôle sur place ; l'enrôlement reçoit l'adresse d'où l'on vient. Test : bloc relu en 403 `two_factor_required` → pas de `refresh`, la feuille « Modifier » garde sa saisie.
