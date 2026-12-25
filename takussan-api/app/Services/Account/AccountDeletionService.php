@@ -39,6 +39,7 @@ use App\Models\WhatsappContact;
 use App\Notifications\AccountDeletionExecutedNotification;
 use App\Notifications\AccountDeletionRequestedNotification;
 use App\Services\Agency\AgencyMemberRemovalService;
+use App\Services\Agency\PersonnelDeLAgence;
 use App\Services\Auth\AccountTokenRevoker;
 use App\Services\Notifications\Sms\PhoneNumber;
 use App\Services\Payout\BeneficiaireDuReversement;
@@ -763,11 +764,16 @@ class AccountDeletionService
      * ({@see BeneficiaireDuReversement}) : l'agent suspendu ou retiré qui a saisi un bien loué n'est
      * plus un créancier de l'agence, le bailleur de tout statut le reste.
      *
+     * TCK-3726 (P318.01 ; ADR-0048, amendement du 2026-12-25, point 3) — hors l'agence dont le compte est l'administrateur
+     * et le seul personnel actif : il se devrait un reversement que personne n'a le droit de préparer (ADR-0039 § 4).
+     *
      * @return Collection<int, Agency>
      */
     private function agenciesOwingPayout(User $user): Collection
     {
         $pieces = app(PiecesNonReversees::class);
+        $administrees = AgencyAdminProfile::query()->where('user_id', $user->id)->active()->pluck('agency_id')
+            ->map(fn ($id): int => (int) $id)->all();
         $agencyIds = Lease::query()->where('landlord_id', $user->id)->whereNotNull('agency_id')->distinct()->pluck('agency_id')
             ->merge(Booking::query()
                 ->join('properties', 'properties.id', '=', 'bookings.property_id')
@@ -776,6 +782,8 @@ class AccountDeletionService
                 ->distinct()
                 ->pluck('bookings.agency_id'))
             ->unique()
+            ->reject(fn ($agencyId) => in_array((int) $agencyId, $administrees, true)
+                && ! PersonnelDeLAgence::reste((int) $agencyId, (int) $user->id))
             // TCK-2753 — la règle est partagée avec le départ d'un bailleur ({@see PiecesNonReversees}).
             ->filter(fn ($agencyId) => $pieces->existe($user, (int) $agencyId))
             ->values();
