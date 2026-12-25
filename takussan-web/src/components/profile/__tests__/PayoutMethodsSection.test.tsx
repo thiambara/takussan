@@ -9,6 +9,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
+import { doublerLApi } from '@/test/api-simulee';
+import { rendre } from '@/test/rendu';
 import { ApiError } from '@/lib/api';
 import { PayoutMethodsSection } from '../PayoutMethodsSection';
 
@@ -25,6 +27,9 @@ vi.mock('@/lib/queries/payments', () => ({
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ add: vi.fn() }) }));
+
+// Le vrai `AuthProvider` de `rendre` lit les favoris du compte ; le reste passe par les hooks doublés ci-dessus.
+doublerLApi().parDefaut({ data: [], meta: { total: 0 } });
 
 describe('PayoutMethodsSection — où recevoir ses versements (TCK-594)', () => {
   beforeEach(() => {
@@ -120,5 +125,41 @@ describe('PayoutMethodsSection — où recevoir ses versements (TCK-594)', () =>
 
     expect(screen.queryByRole('button', { name: 'Ajouter un moyen de versement' })).toBeNull();
     expect(screen.queryByLabelText('Numéro de téléphone')).toBeNull();
+  });
+
+  // TCK-3679 (P317.08) — l'ajout exige un second facteur : le formulaire le dit avant d'être rempli.
+  const ANNONCE = "Pour protéger vos versements, nous vous demanderons d'activer la double authentification.";
+  const monterPour = (compte: Record<string, unknown>) =>
+    rendre(<PayoutMethodsSection />, { compte: { utilisateur: { id: 7, roles: ['owner'], ...compte } } });
+
+  it('compte sans second facteur : l’annonce se lit avant le premier champ', () => {
+    monterPour({ two_factor_enabled: false });
+
+    const annonce = screen.getByText(ANNONCE);
+    expect(
+      annonce.compareDocumentPosition(screen.getByLabelText('Moyen')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it.each([
+    ['second facteur actif', { two_factor_enabled: true }],
+    ['information absente', {}],
+  ])('%s : le formulaire est là, sans l’annonce', (_cas, compte) => {
+    monterPour(compte);
+
+    expect(screen.getByLabelText('Numéro de téléphone')).toBeInTheDocument();
+    expect(screen.queryByText(ANNONCE)).toBeNull();
+  });
+
+  it('formulaire replié : l’annonce attend son ouverture', () => {
+    LISTE.current = {
+      isLoading: false,
+      data: { data: [{ id: 1, kind: 'wave', masked_identifier: '•••• 4567', is_default: true, verified: true }] },
+    };
+    monterPour({ two_factor_enabled: false });
+
+    expect(screen.queryByText(ANNONCE)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter un moyen de versement' }));
+    expect(screen.getByText(ANNONCE)).toBeInTheDocument();
   });
 });

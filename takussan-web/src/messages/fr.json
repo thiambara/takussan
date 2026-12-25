@@ -22962,7 +22962,8 @@
       "jourDeVersement": "reversements du {jour} de chaque mois",
       "ibanPlaceholder": "Ex. : SN08 SN010 15200 000123456789 12",
       "phonePlaceholder": "Ex. : 77 123 45 67",
-      "holderPlaceholder": "Ex. : Awa Diop"
+      "holderPlaceholder": "Ex. : Awa Diop",
+      "secondFacteurAnnonce": "Pour protéger vos versements, nous vous demanderons d'activer la double authentification."
     },
     "serviceProvider": {
       "title": "Mon activité de prestataire",

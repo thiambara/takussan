@@ -22962,7 +22962,8 @@
       "jourDeVersement": "paid out on the {jour} of each month",
       "ibanPlaceholder": "e.g. SN08 SN010 15200 000123456789 12",
       "phonePlaceholder": "e.g. 77 123 45 67",
-      "holderPlaceholder": "e.g. Awa Diop"
+      "holderPlaceholder": "e.g. Awa Diop",
+      "secondFacteurAnnonce": "To protect your payouts, we will ask you to turn on two-factor authentication."
     },
     "serviceProvider": {
       "title": "My provider activity",

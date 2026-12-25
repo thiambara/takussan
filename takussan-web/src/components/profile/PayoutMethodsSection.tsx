@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
+import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import {
   useCreateMyPayoutMethod,
@@ -51,6 +52,9 @@ export function PayoutMethodsSection() {
   const t = useTranslations('profile.payoutMethods');
   const tKind = useTranslations('payments.payoutMethodKinds');
   const messageErreur = useMessageErreurApi();
+  // TCK-3679 — l'ajout exige un code récent (TCK-589) : on l'annonce au compte sans second facteur.
+  // `=== false` : une information absente n'annonce rien.
+  const sansSecondFacteur = useAuth().user?.two_factor_enabled === false;
   const lecture = useMyPayoutMethods();
   const { data, isLoading } = lecture;
   const create = useCreateMyPayoutMethod();
@@ -249,6 +253,9 @@ export function PayoutMethodsSection() {
 
       {formulaireVisible ? (
         <div id={idFormulaire} className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 sm:items-end">
+          {sansSecondFacteur ? (
+            <p className="text-ui text-muted-foreground text-pretty sm:col-span-2">{t('secondFacteurAnnonce')}</p>
+          ) : null}
           <div className="space-y-1">
             <Label htmlFor="payout-method-kind">{t('kind')}</Label>
             <Select
