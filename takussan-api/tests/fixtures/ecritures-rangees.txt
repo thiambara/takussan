@@ -111,6 +111,7 @@ agence POST api/broadcasting/auth
 agence POST api/commissions/settle
 agence POST api/commissions/{commissionEntry}/cancel
 agence POST api/commissions/{commissionEntry}/mark-paid
+agence POST api/commissions/{commissionEntry}/reopen
 agence POST api/commitments/{commitment}/cancel
 agence POST api/commitments/{commitment}/confirm
 agence POST api/commitments/{commitment}/kept

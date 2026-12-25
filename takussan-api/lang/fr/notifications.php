@@ -1140,6 +1140,12 @@ return [
                 'body' => '{1} Votre commission de :amount vous a été payée.|[0,*] :count de vos commissions vous ont été payées, pour un total de :amount.',
                 'sms' => '{1} Takussan : votre commission de :amount a été payée.|[0,*] Takussan : :count commissions payées (:amount).',
             ],
+            // TCK-3710 (P314.08)
+            'reopened' => [
+                'title' => 'Commission remise à payer',
+                'body' => 'Votre commission de :amount est remise à payer par l\'agence. Motif : :reason.',
+                'sms' => 'Takussan : votre commission de :amount est remise à payer.',
+            ],
         ],
         // TCK-594 (ADR-0039) — les sorties d'argent.
         'payout' => [

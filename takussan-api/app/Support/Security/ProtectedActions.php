@@ -168,6 +168,7 @@ final class ProtectedActions
         // TCK-595 (ADR-0049 §3) — les deux gestes du grand livre, par qui détient `payouts.approve`.
         CommissionEntryController::class.'@markPaid',
         CommissionEntryController::class.'@cancel',
+        CommissionEntryController::class.'@reopen', // TCK-3710
         // TCK-2661 — le solde groupé des lignes d'un agent, même geste que `markPaid`.
         CommissionEntryController::class.'@settle',
 
@@ -331,6 +332,8 @@ final class ProtectedActions
         PayoutController::class.'@markProcessed',
         // TCK-595 (ADR-0049 §3) — le marquage « versée » d'une commission, pendant de `markProcessed`.
         CommissionEntryController::class.'@markPaid',
+        // TCK-3710 (P314.08) — la remettre à payer ouvre un second paiement : la même vérification.
+        CommissionEntryController::class.'@reopen',
         // TCK-2661 — et le solde groupé, qui en paie plusieurs d'un coup.
         CommissionEntryController::class.'@settle',
         ServiceProviderBillController::class.'@pay',

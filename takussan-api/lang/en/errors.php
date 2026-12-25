@@ -211,6 +211,8 @@ return [
         'unsafe_url' => 'This calendar link cannot be imported: it must use HTTPS and point to a public service.',
     ],
     'commission' => [
+        // TCK-3710 (P314.08) — remettre à payer une ligne déjà due.
+        'already_due' => 'This commission is already owed.',
         'not_due' => 'Only a commission that is due can be marked paid or cancelled.',
         // TCK-2661 — le solde groupé et la date du paiement.
         'settle_mismatch' => 'These commissions cannot be settled together: they must all belong to the same beneficiary, in your agency.',

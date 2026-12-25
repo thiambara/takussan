@@ -211,6 +211,8 @@ return [
         'unsafe_url' => 'Lien calendrier bii mënuñu koo jële : dafa wara nekk HTTPS te jëm ci benn service bu ubbeeku.',
     ],
     'commission' => [
+        // TCK-3710 (P314.08) — remettre à payer une ligne déjà due.
+        'already_due' => 'Cette commission est déjà à payer.',
         'not_due' => 'Komisiyoŋ bu ñu war a fey rekk lañu mën a bind ne fey nañu ko walla neenal ko.',
         // TCK-2661 — le solde groupé et la date du paiement.
         'settle_mismatch' => 'Ces commissions ne peuvent pas être soldées ensemble : elles doivent toutes appartenir au même bénéficiaire, dans votre agence.',

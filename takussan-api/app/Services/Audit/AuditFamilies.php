@@ -70,7 +70,7 @@ final class AuditFamilies
         'money' => [
             'agency_payout_threshold_changed', 'agency_payout_threshold_relax_expired',
             'agency_payout_threshold_relax_requested', 'agency_spotlight_offer_yielded', 'agency_spotlight_purchased',
-            'agency_upgrade_subscription_assigned', 'deposit_refund_reversed', 'deposit_refunded',
+            'agency_upgrade_subscription_assigned', 'commission.reopened', 'deposit_refund_reversed', 'deposit_refunded',
             'duplicate_refunded', 'invoice_reminder_sent', 'late_fee_applied', 'late_fee_paid',
             'lease_payment_link_issued', 'lease_payment_link_revoked', 'open_checkout_overridden', 'payment_ignored',
             'payment_unignored', 'payout_method_unverified',

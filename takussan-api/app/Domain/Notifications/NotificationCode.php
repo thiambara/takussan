@@ -256,6 +256,9 @@ enum NotificationCode: string
      * lignes, lui a été payé. Une notification par geste, pour le total (`count`, `amount`).
      */
     case CommissionPaid = 'commission.paid';
+
+    /** TCK-3710 (P314.08) — au bénéficiaire : sa commission payée ou annulée est remise à payer, avec le motif. */
+    case CommissionReopened = 'commission.reopened';
     case PayoutFailed = 'payout.failed';
     case PayoutMethodAdded = 'payout_method.added';
     case PayoutMethodUpdated = 'payout_method.updated';
@@ -466,7 +469,7 @@ enum NotificationCode: string
             self::PayoutAwaitingApproval, self::PayoutDue, self::PayoutProcessed, self::PayoutFailed,
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved,
             self::PayoutThresholdRelaxRequested, self::OwnerStatementAvailable,
-            self::ServiceProviderBillKeptOnReopen, self::ServiceProviderBillRejected, self::CommissionPaid => NotificationType::Payment,
+            self::ServiceProviderBillKeptOnReopen, self::ServiceProviderBillRejected, self::CommissionPaid, self::CommissionReopened => NotificationType::Payment,
             self::PropertySourceListingGone => NotificationType::System,
             // TCK-2704 — le type que la classe écrivait déjà.
             self::BoostEnded, self::PropertyProposed, self::AgencyUpgradeRequested => NotificationType::System,
@@ -556,7 +559,7 @@ enum NotificationCode: string
             self::PayoutThresholdRelaxRequested, self::OwnerStatementAvailable,
             self::ServiceProviderBillKeptOnReopen, self::ServiceProviderBillRejected, self::PlatformPayoutAwaitingApproval => null,
             // TCK-2661 — comme le reversement effectué : le bénéficiaire en est toujours avisé.
-            self::CommissionPaid => null,
+            self::CommissionPaid, self::CommissionReopened => null,
             // TCK-997 — comme le relevé de gérance : le bien décide à qui vont des loyers.
             self::PropertyAssignedToOwner => null,
             self::InvitationReceived, self::InvitationReminder => null,
@@ -707,6 +710,7 @@ enum NotificationCode: string
             self::PayoutAwaitingApproval, self::PayoutDue => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY],
             // `transaction` et `destination` (forme masquée) valent « — » pour un paiement en espèces.
             self::PayoutProcessed => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY, 'transaction' => self::PARAM_TEXT, 'destination' => self::PARAM_TEXT],
+            self::CommissionReopened => ['amount' => self::PARAM_MONEY, 'reason' => self::PARAM_TEXT],
             self::CommissionPaid => ['count' => self::PARAM_COUNT, 'amount' => self::PARAM_MONEY],
             self::PayoutFailed => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY, 'reason' => self::PARAM_TEXT],
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved => ['destination' => self::PARAM_TEXT],

@@ -239,6 +239,7 @@ final class NotificationClassification
         'payout.due' => [self::P, true],
         'payout.processed' => [self::P, false],
         'commission.paid' => [self::P, false],
+        'commission.reopened' => [self::P, false], // TCK-3710
         'payout.failed' => [self::P, true],
         'payout_method.added' => [self::S, false],
         'payout_method.updated' => [self::S, false],
