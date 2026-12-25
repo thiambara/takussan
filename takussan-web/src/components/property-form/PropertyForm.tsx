@@ -75,6 +75,8 @@ interface PropertyFormProps {
   readonly property: PropertyDetail;
   /** Le catalogue d'équipements ; `null` : il n'a pas pu être lu (TCK-3382). */
   readonly tags?: Tag[] | null;
+  /** Faux : la section qui le porte est montée mais cachée (TCK-3799). Sa barre d'enregistrement s'efface, sa saisie reste. */
+  readonly affiche?: boolean;
 }
 
 function toDefaults(property: PropertyDetail): PropertyFormValues {
@@ -210,7 +212,7 @@ const CHAMPS_SOLIDAIRES = [
 /** Hauteur de la barre d'enregistrement (bordure + `pt-4` + bouton `lg` + `pb-4`), mesurée. */
 const SAVE_BAR_HEIGHT_PX = 73;
 
-export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
+export function PropertyForm({ property, tags = [], affiche = true }: PropertyFormProps) {
   const t = useTranslations('property.form');
   // TCK-292 — les six vocabulaires d'enum viennent du dictionnaire ; `./options` ne porte plus que
   // l'espace de noms et la fabrique. Les hooks sont posés AVANT toute sortie anticipée.
@@ -240,7 +242,7 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
     id: 'property-form-save-bar',
     corner: 'bottom-full',
     height: SAVE_BAR_HEIGHT_PX,
-    enabled: !telephone,
+    enabled: !telephone && affiche,
     safeAreaInset: 'calc(var(--spacing) * 4 + env(safe-area-inset-bottom))',
   });
 
@@ -341,7 +343,7 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
   // TCK-3145 (P259.01) — la règle de `PiedDEnregistrement` (TCK-2635) : au téléphone, tant qu'il y a des modifications,
   // « Enregistrer » est dans la barre d'action de la coque, à la place des onglets et des gestes du bien.
   const idFormulaire = useId();
-  const enBarre = telephone && isDirty;
+  const enBarre = telephone && isDirty && affiche;
   // TCK-564 — `useWatch`, jamais `watch()` lu pendant le rendu (cf. `wizard/steps/StepBien.tsx`).
   // Dans les étapes du parcours, une lecture `watch()` restait figée une fois compilée. Ici, dans
   // l'HÔTE du formulaire, elle ne l'est pas aujourd'hui — mais seulement parce que la sortie du

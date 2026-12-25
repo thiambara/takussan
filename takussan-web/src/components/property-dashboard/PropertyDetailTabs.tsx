@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ContactsSurPlaceDuBien } from '@/components/contact/ContactsSurPlaceDuBien';
@@ -126,6 +126,11 @@ export function PropertyDetailTabs({ property, tags, personnel = false, lienVers
     media: modifiable || (property.photos?.length ?? 0) > 0,
   };
   const position: Position = { onglet: ongletCourant, section: sections[sectionCourante] ? sectionCourante : 'apercu' };
+  const enEdition = position.onglet === 'annonce' && position.section === 'edit';
+  // TCK-3799 (P331.03, ADR-0154 § 1) — une fois ouverte, « Édition » reste montée et cachée : la saisie est là au retour.
+  const [editionOuverte, setEditionOuverte] = useState(enEdition);
+  if (enEdition && !editionOuverte) setEditionOuverte(true);
+  const editionMontee = editionOuverte && sections.edit;
   const setPosition = (suivante: Position) => setCle(`${suivante.onglet}:${suivante.section}`);
 
   // Pas de `useCallback` : le React Compiler mémoïse (ADR-0015).
@@ -207,13 +212,21 @@ export function PropertyDetailTabs({ property, tags, personnel = false, lienVers
         />
       </TabsContent>
 
-      <TabsContent value="annonce" className="space-y-5">
+      <TabsContent value="annonce" className="space-y-5" keepMounted={editionMontee}>
         <div role="group" aria-label={t('sections')} className="flex flex-wrap gap-2">
           {section('apercu', t('overview'))}
           {sections.edit ? section('edit', t('edit')) : null}
           {sections.media ? section('media', t('media', { count: property.photos?.length ?? 0 })) : null}
         </div>
-        {position.section === 'apercu' ? (
+        {editionMontee ? (
+          <div hidden={!enEdition}>
+            <PropertyForm mode="edit" property={property} tags={tags} affiche={enEdition} />
+            {/* TCK-633 (lot C) — les contacts sur place d'une annonce existante, enregistrés à part. */}
+            <ContactsSurPlaceDuBien propertyId={property.id} />
+          </div>
+        ) : null}
+        {/* L'onglet peut être monté sans être ouvert (`keepMounted`) : ses autres sections, non. */}
+        {position.onglet === 'annonce' && position.section === 'apercu' ? (
           <div className="space-y-6">
             {/* TCK-2678 — pourquoi l'annonce est hors ligne, en tête de l'aperçu : la maquette retenue de la
                 fiche (app-biens a-2) n'en dessine rien sous les pastilles de l'en-tête, la maquette b le
@@ -229,14 +242,7 @@ export function PropertyDetailTabs({ property, tags, personnel = false, lienVers
             <PropertyCollaboratorsPanel propertyId={property.id} />
           </div>
         ) : null}
-        {position.section === 'edit' ? (
-          <div>
-            <PropertyForm mode="edit" property={property} tags={tags} />
-            {/* TCK-633 (lot C) — les contacts sur place d'une annonce existante, enregistrés à part. */}
-            <ContactsSurPlaceDuBien propertyId={property.id} />
-          </div>
-        ) : null}
-        {position.section === 'media' ? modifiable ? <PropertyMediaPanel propertyId={property.id} /> : <ToutesLesPhotos property={property} /> : null}
+        {position.onglet === 'annonce' && position.section === 'media' ? modifiable ? <PropertyMediaPanel propertyId={property.id} /> : <ToutesLesPhotos property={property} /> : null}
       </TabsContent>
 
       <TabsContent value="interventions">
