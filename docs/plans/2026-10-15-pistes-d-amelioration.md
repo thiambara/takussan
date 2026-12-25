@@ -391,7 +391,7 @@ voie d'écriture (angle 13, puis 47).
 | 312 | Nom de lieu saisi ou collecté en texte puis rattaché au référentiel après un renommage ou une fusion (`GeoNeighborhoodResolver::trouver`, `RadarNeighborhoodMatcher`, `GeoAddressCanonicalizer`, imports CSV de biens, `takussan-web/src/components/property-form/ChampsLieu.tsx`), hors des critères de recherche des angles 67 et 99 et des cibles et variantes de P292.01 : ancien nom qui recrée une proposition en double, annonce du Radar laissée sans quartier — né de P292.01 | fait |
 | 313 | Gardes du dernier administrateur d'une agence (`AgencyMemberRemovalService`, `AgencyMemberRoleController`, `TeamMemberSuspensionService`, `AgencyRoleService`) qui comptent des profils sans lire leur statut ni `users.status`, hors du titre d'administrateur principal de l'angle 225 et des approbateurs de P293.01 : dernier administrateur en état d'agir retiré ou rétrogradé parce qu'il en reste un suspendu ou bloqué, agence que plus personne n'administre — né de P293.01 | fait |
 | 314 | Décisions du personnel que rien ne permet de reprendre (vérification, validation, approbation, rejet : factures de prestataire, pièces et dossiers KYC, devis, avis, demandes de contact, sous `takussan-api/routes/api` et `takussan-api/app/Services`), hors des destinations de paiement de P293.07 : geste fait par erreur sans retour, contournement par une suppression ou une seconde ligne, auteur de la décision jamais affiché — né de P293.07 | fait |
-| 315 | Date d'un paiement en ligne prise à l'heure où Takussan traite l'appel et non à celle du paiement (`paid_at ??= now()` de `PaymentGatewayService`, rejeu d'un webhook, nouvel essai tardif du fournisseur, « Vérifier » manuel), face à ce qui lit `paid_at` : quittance, historique du locataire, clôture et relevés du mois, ponctualité, hors de la pénalité de P294.01 : loyer payé à temps dit en retard, encaissement rangé au mois suivant — né de P294.01 | à faire |
+| 315 | Date d'un paiement en ligne prise à l'heure où Takussan traite l'appel et non à celle du paiement (`paid_at ??= now()` de `PaymentGatewayService`, rejeu d'un webhook, nouvel essai tardif du fournisseur, « Vérifier » manuel), face à ce qui lit `paid_at` : quittance, historique du locataire, clôture et relevés du mois, ponctualité, hors de la pénalité de P294.01 : loyer payé à temps dit en retard, encaissement rangé au mois suivant — né de P294.01 | fait |
 | 316 | Navigations que l'application décide seule pendant une saisie (`router.replace`, `router.push` et `location` sans geste de la personne sous `takussan-web/src/components`, `takussan-web/src/context` et `takussan-web/src/hooks` : session expirée, second facteur exigé, espace changé dans un autre onglet, accès perdu), hors de la fenêtre de maintenance de P294.04 et des relectures de l'angle 303 : formulaire modifié démonté sans avertissement, page d'origine oubliée au retour — né de P294.04 | à faire |
 | 317 | Droits rendus par l'API (`abilities`, `can_*`, `transitions` des ressources de `takussan-api/app/Http/Resources` et des modules `GestesDe…`) face aux refus posés avant la policy, par un middleware ou une garde de route (`takussan-api/bootstrap/app.php`, `takussan-api/app/Http/Middleware`, second facteur exigé, impersonation, module coupé), hors de l'agence suspendue de P295.05 et des fenêtres de maintenance de l'angle 294 : bouton offert puis refusé, geste possible jamais offert — né de P295.05 | à faire |
 | 318 | Agence passée `inactive` par l'effacement de son dernier administrateur (`ErasedAgencyAdmin`, ADR-0048, amendement du 2026-10-24) alors que des baux, réservations et interventions y courent encore, hors de la suspension de l'angle 295 et des gardes du dernier administrateur de l'angle 313 : loyer versé que personne n'enregistre, demande sans destinataire, pénalité et relance qui courent, reversement que personne n'approuve, locataire et bailleur jamais prévenus — né de P295.02 | à faire |
@@ -425,6 +425,7 @@ voie d'écriture (angle 13, puis 47).
 | 346 | Amendements d'ADR écrits avant leur ticket et plus précis que lui (`docs/adr`, amendements d'octobre à décembre 2026, face aux « Hypothèses » des tickets de `docs/backlog/tickets/done` et au code livré), hors de l'effacement d'un administrateur de P313.04 à P313.06 : cas chiffré ou nommé par l'ADR que ni le code ni le test ne tiennent — né de P313.04 | à faire |
 | 347 | Valeurs qu'un geste envoie d'office sans lire celle que l'objet porte déjà (`?? false`, `?? 0`, case ou liste montée vide, corps composés par `takussan-web/src/components` et `takussan-web/src/lib/queries`, face aux colonnes et défauts de `takussan-api/database/migrations` et aux observateurs), hors de « Refacturer » de P314.03, des corps plus courts de l'angle 332 et des replis affichés de l'angle 333 : choix d'avant défait sans que la personne l'ait touché, défaut de l'écran contraire à celui de l'API — né de P314.03 | à faire |
 | 348 | Phrases de l'écran qui disent un geste ou un motif « journalisé », « tracé » ou « enregistré » (`takussan-web/src/messages/fr.json`) face aux appels `activity()` et aux modèles `Auditable` de `takussan-api/app`, et à ce que le journal rend à qui le lit, hors du masquage d'un avis de P314.09 et des canaux d'avis de l'angle 297 : trace promise jamais écrite, écrite sans auteur ni motif, ou illisible pour l'agence — né de P314.09 | à faire |
+| 349 | Encaissement saisi par erreur, à la main (mauvaise échéance, mauvais bail, mauvaise date, mauvais moyen, mauvais montant : `mark-paid` d'une échéance, d'une pénalité et d'une facture, acompte de réservation, `takussan-api/app/Services/Model`, `takussan-api/app/Services/Lease/LateFeeSettlement.php`, et les écrans qui les portent), hors de la date des paiements en ligne de P315.05 et des décisions de l'angle 314 : seule issue un remboursement qui n'a pas eu lieu, quittance et avis déjà partis, somme déjà reversée au bailleur — né de P315.05 | à faire |
 
 
 ---
@@ -8473,3 +8474,90 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : rendre au personnel, ou à la console, le nom de qui a décidé, comme pour un reversement (P293.06) ; journaliser la décision sur une facture et le masquage d'un avis. Un test par point.
 - Mesure (2026-12-25, 04f21cb96, mesureur) : relu les trois ressources, `ServiceProviderBillController`, `ReviewModerationService`, `KycWorkflowService`, les deux écrans de console et l'ADR-0043 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, charge 11 à 14 sur 8 cœurs) → facture validée puis une autre rejetée : 200, `validated_by_id` rendu, 0 ligne de journal dans les deux cas ; aucun fichier du front ne contient `validated_by` (cherché). Avis masqué par l'administrateur de l'agence : 200, auteur et motif dans `metadata`, 0 ligne de journal, aucune clé d'auteur ni de motif dans la ligne rendue ; avis supprimé : une ligne `review.removed`. Dossier KYC rejeté : `reviewed_by` rendu, journal écrit avec son auteur ; `verify` 422 `kyc.not_transitionable` ; l'agence soumet de nouveau sans changer de pièce 200, puis `verify` 200. Précisions : publier un avis seul n'écrit rien non plus au journal, alors que le publier par lot écrit `review.moderated` ; le prestataire lit aussi `validated_by_id`, et l'agence `reviewed_by` ; la console dit, avant l'envoi du rejet KYC, que l'agence « pourra déposer à nouveau », et ensuite seulement que « seul un dossier soumis peut être instruit » (lu). Le constat tient, à ces précisions près. Classement : V7, un nom neuf à l'écran ; V3, le nom d'un membre ou d'un super-admin, sur des ressources que lisent aussi le prestataire et l'agence. Recommandation : nom rendu au seul personnel pour la facture et l'avis, à la seule console pour le KYC, comme P293.06 ; journaliser la décision sur une facture et toute décision unitaire sur un avis, ce que l'écran annonce déjà pour un masquage.
+
+## Angle 315 — La date d'un paiement en ligne
+
+*Exploré le 2026-12-25 sur `pre-dev` b6d6ea484, par l'explorateur. Relu par l'explorateur lui-même : `PaymentGatewayService` (vérification, webhook, `applyStatusToPayment`), les trois pilotes, `WebhookReplayer`, `WebhookJournal`, `PaiementsEnAttenteDeRejeu`, `ApplyLateFeesJob`, `LateFeeCalculator`, `ReconciliationMatcher`, `ObservedRefundPayout`, `PaymentPlatformFeeObserver`, `LeasePaymentLinkService`, `ResumeDuLundi`, `overdueByMonth`, le gabarit de quittance, et les composants du locataire qui lisent `paid_at`. Un sous-agent a lu la documentation publique de Wave, de Lemon Squeezy et d'Orange ; ce qu'il en rapporte est signalé, et n'a pas été relu à la source. Mesures : deux tests PHP temporaires, retirés (requêtes HTTP, webhooks signés, Wave simulé, horloge déplacée, base de test ; charge 10 à 14 sur 8 cœurs). Limites : aucun écran joué au navigateur ; aucun appel réel à un fournisseur, donc ni le délai habituel de Wave ni la fréquence de ces retards ne sont connus. Sain : la clôture de la plateforme prend tout paiement antérieur à la fin de période et non reversé, donc une date tardive retarde le versement sans rien perdre (lu).*
+
+### Un loyer payé en ligne porte la date où Takussan l'a appris, et non celle du paiement que Wave communique
+- Réf : P315.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:551,841,876`, `takussan-api/app/Services/Payments/LateFeeAloneCheckout.php:330`, `takussan-api/app/Services/Payments/Drivers/WaveDriver.php:109-172`, `docs/models-spec.md:1318,1942`, `takussan-web/src/components/payments/locataire/TeteDesPaiements.tsx:162-168`
+- Constat :
+  - `docs/models-spec.md` définit `paid_at` comme la « date de paiement effectif » (lu). Le code y écrit `now()` au traitement ; `late_fee_paid_at` de même (lu).
+  - Wave communique l'heure : champ `when_completed`, en UTC, dans l'événement `checkout.session.completed` et dans l'objet de session (rapporté par le sous-agent, docs.wave.com/webhook et docs.wave.com/checkout). Le pilote n'en garde que le montant, la devise et le nom de l'événement (lu). La vérification laisse de côté le corps de la réponse (lu, `[]` passé à la ligne 551).
+  - mesuré, paiement du 1er décembre à 10 h 02, aucun webhook, page de retour rouverte le 10 → `POST …/verify` 200, `paid_at` au 10 décembre à 11 h, alors que la réponse simulée de Wave portait `when_completed` au 1er. La page publique `/pay/{jeton}` rend la même date.
+  - mesuré, paiement du 30 novembre à 23 h 55 reçu à 0 h 04 → la quittance imprime « 01/12/2026 ».
+  - Quand une pénalité court, le locataire lit « Loyer payé le … · N jours de retard », calculé sur cette date (lu).
+  - Aucun test ne peut voir l'écart : les corps Wave de `FakeWave`, de `LeaseDueFixture` et de `WebhookJournalFixture` n'ont pas de `when_completed` (lu).
+  - Lemon Squeezy date sa commande (`created_at`, rapporté par le sous-agent). Pour Orange Money, aucune date n'a été trouvée sur la page lue ; à vérifier.
+  - Établi comment : lecture, puis requêtes HTTP de test ; documentation des fournisseurs par sous-agent.
+- Piste : que chaque pilote rende l'heure du paiement quand son fournisseur la donne, et l'écrire dans `paid_at` et `late_fee_paid_at` ; à défaut, l'heure de réception. Refuser une heure future ou antérieure à l'ouverture du checkout. Garder à part l'heure du traitement : la quittance reste lisible 30 jours après `paid_at` ou `marked_paid_at` (`LeasePaymentLinkService::effectiveExpiry`), et le résumé du lundi range un paiement en ligne par `paid_at` (`ResumeDuLundi`) ; une date vraie mais ancienne fermerait le lien trop tôt et sortirait le loyer de tout résumé. Test : webhook et vérification reçus des jours après → date du fournisseur, lien lisible, loyer présent dans un résumé ; ajouter `when_completed` aux trois faux.
+
+### Un loyer payé le dernier soir du mois et confirmé après minuit passe au relevé du mois suivant, au nouveau taux, et compte comme impayé
+- Réf : P315.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:876`, `takussan-api/app/Services/Payout/PayoutCalculator.php:79-82`, `takussan-api/app/Services/Dashboard/PortfolioMetrics.php:482-497`, `takussan-api/app/Observers/PaymentPlatformFeeObserver.php`
+- Constat :
+  - mesuré, loyer de 150 000 payé le 30 novembre à 23 h 55, webhook reçu le 1er décembre à 0 h 04 : relevé du bailleur de novembre à 0, celui de décembre à 150 000.
+  - mesuré, taux de l'agence passé de 10 à 15 % entre les deux heures : 15 % est figé sur la pièce, soit 22 500 de commission au lieu de 15 000. L'ADR-0039 (amendement du 2026-12-24, point 1) fige le taux « à l'encaissement » ; ici, c'est le taux du traitement.
+  - mesuré, même paiement sur un loyer dû le 5 novembre : l'agence lit 150 000 d'impayé à fin novembre, alors que le loyer était payé.
+  - L'encaissé du jour de la plateforme et les encaissements de l'agence se rangent par la même colonne (lu).
+  - Neuf minutes suffisent ici ; un rejeu ou une vérification tardive déplace de même un loyer de plusieurs jours.
+  - Établi comment : lecture, puis requêtes HTTP et appels de service de test.
+- Piste : la date du fournisseur (P315.01) remet la pièce dans son mois. Un relevé déjà envoyé montrera l'ajout en rectificatif, comme l'ADR-0039 le prévoit. À trancher : le taux, dont aucun historique n'est lu ici ; le figer à l'ouverture du checkout serait une autre règle. L'instantané quotidien de la plateforme n'est écrit que pour la veille (lu, `SnapshotPlatformMetricsJob`) : un jour plus ancien demande `metrics:snapshot --date=…` (ADR-0057). Test : le cas ci-dessus → novembre, sans impayé.
+
+### Un loyer payé à temps prend une pénalité et une relance quand sa confirmation tombe sur une erreur de Takussan
+- Réf : P315.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Webhooks/PaiementsEnAttenteDeRejeu.php:27-36`, `takussan-api/app/Jobs/Lease/ApplyLateFeesJob.php`, `takussan-api/app/Jobs/SendLeasePaymentReminders.php:272`, `docs/adr/0147-*.md` (point 3), `docs/backlog/tickets/done/TCK-3486-*.md` (AC3)
+- Constat :
+  - Depuis TCK-3486 (P294.01), un paiement refusé pour maintenance protège son échéance. Un paiement authentifié qui échoue sur une erreur interne ne la protège pas (lu : seul `maintenance.in_progress` est retenu). L'AC3 du ticket l'a voulu ainsi, sans en donner l'effet sur le locataire.
+  - mesuré, loyer dû le 1er, 5 jours de grâce, payé le 5 à 21 h 55 ; le webhook rend 500 et la ligne est `failed`, `exception`. À 02:00 le 6 → `late`, pénalité de 7 500. Wave réessaie le 7 → loyer `paid`, daté du 7, et 7 500 restent dus dans le résumé du locataire.
+  - mesuré, même panne sur un loyer payé le 4 pour une échéance du 2 : le lendemain à 8 h, les avis `lease_payment.overdue` et `lease_payment.overdue_landlord` partent.
+  - Wave réessaierait jusqu'à trois jours (résumé de sa documentation par le sous-agent, à vérifier). Une panne plus courte que la nuit n'a donc pas d'effet ; la fréquence du cas n'est pas connue.
+  - Aucun geste n'abandonne une pénalité (déjà relevé en P294.01).
+  - Établi comment : lecture, puis test temporaire, erreur forcée à l'écriture du statut.
+- Piste : protéger aussi une échéance dont un paiement authentifié attend un nouvel essai ou un rejeu, quel que soit le motif de l'échec, avec une borne pour qu'une ligne jamais rejouée ne protège pas sans fin. À trancher : le sort d'une pénalité posée après l'heure réelle du paiement, que P315.01 rendrait connue. Test : la séquence ci-dessus → aucune pénalité, aucune relance.
+
+### Un paiement confirmé plus d'une semaine après n'est jamais proposé en face de son crédit bancaire
+- Réf : P315.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Accounting/ReconciliationMatcher.php:30,52-53,99-100`
+- Constat :
+  - Le rapprochement cherche un paiement dont `paid_at` est à 7 jours au plus de la ligne du relevé (lu).
+  - mesuré, loyer payé le 1er décembre et vérifié le 10 : la ligne de crédit du 2 décembre reste `unmatched`. Témoin, la même ligne datée du 10 : `suggested`.
+  - Un paiement par l'intégration propre à l'agence est concerné ; celui qu'encaisse la plateforme n'arrive pas sur ce relevé (lu, `awaitingBankCredit`).
+  - Un rapprochement à la main reste possible par la recherche au montant (lu dans un test existant, non rejoué ici).
+  - Établi comment : lecture, puis test temporaire avec témoin.
+- Piste : la date du fournisseur (P315.01) suffit au rapprochement d'un relevé importé ensuite. Pour une ligne déjà importée, relancer les suggestions quand un paiement en ligne se solde, comme `RematchAfterManualSettlementJob` le fait pour un paiement saisi. Test : relevé importé le 3, paiement confirmé le 10 → ligne suggérée.
+
+### La date d'un paiement en ligne ne se corrige pas, et la vraie date finit effacée
+- Réf : P315.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:1775-1790`, `takussan-api/app/Services/Model/LeasePaymentService.php:85-125`, `takussan-api/config/webhooks.php`
+- Constat :
+  - mesuré, `mark-paid` avec la bonne date sur un loyer déjà soldé en ligne → 422 `lease_payment.cannot_mark_paid`, date inchangée. Aucune route `PUT` ou `PATCH` ne modifie une échéance ou un acompte (mesuré : `php artisan route:list`).
+  - mesuré, la trace gardée sur le paiement (`gateway_events`) porte l'heure de réception, le montant et la devise, pas l'heure du fournisseur.
+  - Le corps du webhook, seul à la porter, est purgé après 90 jours (lu, réglage de rétention). Après une vérification, rien n'en est gardé (lu).
+  - Les paiements déjà enregistrés ne se redateront donc qu'à partir du journal, tant qu'il existe, ou en interrogeant le fournisseur.
+  - Établi comment : lecture, puis requête HTTP de test.
+- Piste : garder l'heure du fournisseur dans la trace du paiement, webhook et vérification. À trancher : un geste de correction de date, motivé et journalisé, réservé à l'agence. Test : `gateway_events` porte l'heure du fournisseur.
+
+### Un remboursement appris en retard est daté du jour où Takussan le traite
+- Réf : P315.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:976-982`, `takussan-api/app/Services/Payments/LateFeeAloneCheckout.php:388-390`, `takussan-api/app/Services/Payout/ObservedRefundPayout.php`, `takussan-api/app/Services/Accounting/ReconciliationMatcher.php:164,191`
+- Constat :
+  - mesuré, remboursement Orange Money notifié le 20 novembre, tombé en erreur, puis rejoué depuis la console le 2 décembre → sortie d'argent constatée, 150 000, datée du 2 décembre.
+  - Le débit du relevé bancaire se cherche à 7 jours de cette date (lu) : celui du 20 novembre n'en serait donc pas rapproché (déduit, à vérifier).
+  - La reprise sur le bailleur et le signalement à la plateforme prennent la même heure (lu).
+  - Au rejeu, l'heure de réception d'origine est pourtant connue : la ligne du journal a son `created_at` (lu).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : dater le remboursement par l'heure du fournisseur quand il la donne, sinon par celle de la première réception ; le rejeu transmet alors la date de la ligne du journal. La même règle sert de repli à P315.01. Test : remboursement rejoué douze jours après → daté de sa réception.
