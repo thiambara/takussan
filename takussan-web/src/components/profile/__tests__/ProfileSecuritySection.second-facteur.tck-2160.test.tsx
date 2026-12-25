@@ -47,6 +47,7 @@ vi.mock('@/lib/queries/favorites', async (importOriginal) => ({
 
 vi.mock('../security/PhoneVerificationSection', () => ({ PhoneVerificationSection: () => null }));
 vi.mock('../security/ActiveSessionsSection', () => ({ ActiveSessionsSection: () => null }));
+vi.mock('../security/ComptesConnectesSection', () => ({ ComptesConnectesSection: () => null }));
 
 const { AuthProvider } = await import('@/context/AuthContext');
 const { ProfileSecuritySection } = await import('../ProfileSecuritySection');

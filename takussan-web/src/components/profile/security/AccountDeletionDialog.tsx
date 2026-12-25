@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -80,6 +81,8 @@ export function AccountDeletionDialog({
   const [twoFactorCode, setTwoFactorCode] = useState('');
 
   const [error, setError] = useState<string | null>(null);
+  /** P296.04 (TCK-3598) — ni adresse ni numéro vérifié : aucun code ne peut partir, le chemin est au profil. */
+  const [sansCanal, setSansCanal] = useState(false);
   const [obligations, setObligations] = useState<AccountDeletionObligation[] | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -94,16 +97,20 @@ export function AccountDeletionDialog({
     setSendingCode(false);
     setTwoFactorCode('');
     setError(null);
+    setSansCanal(false);
     setObligations(null);
   }
 
   async function handleSendCode() {
     setSendingCode(true);
     setError(null);
+    setSansCanal(false);
     const result = await sendAccountDeletionStepUpCodeAction();
     setSendingCode(false);
     if (!result.ok) {
-      setError(result.message || tErr('generic'));
+      const aucunCanal = result.code === 'account_deletion.no_channel';
+      setSansCanal(aucunCanal);
+      setError(aucunCanal ? tErr('noChannel') : result.message || tErr('generic'));
       return;
     }
     setCodeSent(true);
@@ -118,6 +125,7 @@ export function AccountDeletionDialog({
   function handleSubmit() {
     if (!canSubmit) return;
     setError(null);
+    setSansCanal(false);
     setObligations(null);
     startTransition(async () => {
       const result = await requestAccountDeletionAction({
@@ -258,6 +266,11 @@ export function AccountDeletionDialog({
         {error ? (
           <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
             {error}
+            {sansCanal ? (
+              <Link href="/app/profile/contact" className="mt-2 block font-semibold underline">
+                {tErr('noChannelCta')}
+              </Link>
+            ) : null}
             {obligations && obligations.length > 0 ? (
               <div className="mt-2">
                 <p className="font-semibold">{t('obligationsTitle')}</p>

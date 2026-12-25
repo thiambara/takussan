@@ -131,6 +131,35 @@ describe('AccountDeletionDialog step-up branches (TCK-272)', () => {
     expect(screen.getByLabelText('Code reçu par e-mail (6 chiffres)')).toBeInTheDocument();
   });
 
+  /** P296.04 (TCK-3598) — un compte Facebook sans adresse ni numéro vérifié : l'écran dit quoi faire, et où. */
+  it('mène au profil quand aucun canal ne peut recevoir le code', async () => {
+    const user = userEvent.setup();
+    sendAccountDeletionStepUpCodeActionMock.mockResolvedValue({
+      ok: false, status: 422, code: 'account_deletion.no_channel', message: 'texte de l’API',
+    });
+    renderSection('fr', false);
+    await openStepTwo(user);
+
+    await user.click(screen.getByRole('button', { name: "M'envoyer un code par e-mail" }));
+
+    expect(await screen.findByText(/Ajoutez d'abord une adresse ou un numéro/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Compléter mon profil' })).toHaveAttribute('href', '/app/profile/contact');
+    expect(screen.queryByText('texte de l’API')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Code envoyé/)).not.toBeInTheDocument();
+  });
+
+  it("n'offre pas ce chemin sur un autre refus", async () => {
+    const user = userEvent.setup();
+    sendAccountDeletionStepUpCodeActionMock.mockResolvedValue({ ok: false, status: 429, message: 'Trop de demandes.' });
+    renderSection('fr', false);
+    await openStepTwo(user);
+
+    await user.click(screen.getByRole('button', { name: "M'envoyer un code par e-mail" }));
+
+    expect(await screen.findByText('Trop de demandes.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Compléter mon profil' })).not.toBeInTheDocument();
+  });
+
   it('sends the code on demand and confirms it to the user', async () => {
     const user = userEvent.setup();
     renderSection('fr', false);

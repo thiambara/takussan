@@ -155,6 +155,15 @@ return [
         'ignore' => 'Bu yaa ko sàppal-li, bàyyil e-mail bii : su amul kod bii, dara du suufeel.',
     ],
 
+    // TCK-3602 (P296.06)
+    'linked_account_step_up' => [
+        'subject' => 'Votre code pour modifier vos comptes connectés',
+        'greeting' => 'Bonjour,',
+        'intro' => 'Voici le code à saisir pour lier ou détacher un compte Google ou Facebook :',
+        'expires' => 'Ce code est valable :minutes minutes et ne peut servir qu\'une seule fois.',
+        'ignore' => 'Si vous n\'êtes pas à l\'origine de cette demande, ignorez cet e-mail : sans ce code, rien ne change.',
+    ],
+
     'account_deletion_reminder' => [
         'subject' => 'Faalewu : suufeel kont ci :days fan',
         'greeting' => 'Salaam,',
@@ -553,6 +562,18 @@ return [
                 'title' => 'Nimero telefon bi soppi nañu ko',
                 'body' => 'Nimero telefon bu ñu dëggal ci sa kont, soppi nañu ko. Su dul yow, jokkoo ak support bi.',
                 'sms' => 'Takussan : nimero bii du nimero sa kont kenn. Su dul yow moo ko soppi, jokkoo ak support bi.',
+            ],
+            // TCK-3594 — par SMS et dans la cloche. L'adresse n'est pas dans le texte : elle appartient à un autre.
+            'email_released' => [
+                'title' => 'Adresse e-mail retirée de votre compte',
+                'body' => 'L\'adresse e-mail de votre compte, jamais vérifiée, a été confirmée par son titulaire : elle a été retirée de votre compte. Vous entrez toujours avec votre numéro, et vous pouvez ajouter une autre adresse depuis votre profil.',
+                'sms' => 'Takussan : l\'adresse e-mail non vérifiée de votre compte a été retirée : son titulaire l\'a confirmée. Vous entrez avec ce numéro.',
+            ],
+            // TCK-3602 — dans la cloche et par e-mail, à la réinitialisation du mot de passe.
+            'social_unlinked' => [
+                'title' => 'Connexion par Google ou Facebook retirée',
+                'body' => 'Votre mot de passe a été réinitialisé, et l\'adresse e-mail de votre compte n\'avait jamais été vérifiée : la connexion par Google ou Facebook a été retirée. Entrez avec votre e-mail et votre nouveau mot de passe.',
+                'sms' => 'Takussan : votre mot de passe a été réinitialisé, et la connexion par Google ou Facebook a été retirée de votre compte.',
             ],
             // TCK-2926 (ADR-0124 § 6) — l'admin rappelle au membre d'activer la double authentification.
             'two_factor_reminder' => [

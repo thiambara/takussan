@@ -11,8 +11,10 @@ use App\Services\Account\DeletionStepUpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\TestWith;
 use PragmaRX\Google2FA\Google2FA;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\FakeSmsRouter;
 use Tests\TestCase;
 
 /**
@@ -92,6 +94,43 @@ class AccountDeletionStepUpTest extends TestCase
             ->assertJsonPath('message', __('account.deletion.errors.step_up_not_applicable'));
 
         Notification::assertNothingSent();
+    }
+
+    /** P296.04 (TCK-3598) — un compte Facebook sans adresse : aucun code ne peut l'atteindre, et l'API le dit. */
+    #[TestWith([null])]
+    #[TestWith(['+221770009701'])]
+    public function test_un_compte_sans_canal_est_refuse_sans_code(?string $numeroNonVerifie): void
+    {
+        Notification::fake();
+        $sms = FakeSmsRouter::install();
+        $user = $this->machinePasswordUser([
+            'facebook_id' => 'fb-1', 'email' => null, 'email_verified_at' => null,
+            'phone' => $numeroNonVerifie, 'phone_verified_at' => null,
+        ]);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/auth/me/deletion-request/step-up')
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'account_deletion.no_channel');
+
+        Notification::assertNothingSent();
+        $this->assertSame([], $sms->sent);
+        // Aucun délai de renvoi posé : une fois l'adresse ajoutée, le code part tout de suite.
+        $user->forceFill(['email' => 'ajoutee@example.com'])->save();
+        $this->postJson('/api/auth/me/deletion-request/step-up')->assertStatus(202);
+        Notification::assertSentTo($user, AccountDeletionStepUpCodeNotification::class);
+    }
+
+    public function test_un_numero_verifie_sans_adresse_recoit_le_code(): void
+    {
+        $sms = FakeSmsRouter::install();
+        Sanctum::actingAs($this->machinePasswordUser([
+            'email' => null, 'email_verified_at' => null, 'phone' => '+221770009702', 'phone_verified_at' => now(),
+        ]));
+
+        $this->postJson('/api/auth/me/deletion-request/step-up')->assertStatus(202);
+
+        $this->assertCount(1, $sms->sentTo('+221770009702'));
     }
 
     public function test_deletion_succeeds_with_a_valid_step_up_code(): void

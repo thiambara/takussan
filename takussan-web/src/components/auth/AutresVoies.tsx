@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 
 import { memoriserIntentionOAuth } from './intention-oauth';
 import { GoogleIcon } from './IconeGoogle';
+import { MentionDesConditions } from './MentionDesConditions';
 
 /**
  * TCK-2604 — les deux autres voies sous le numéro (maquette `AutresVoies` au téléphone, `SuiteNumero`
@@ -34,11 +35,14 @@ const VOIE =
 export function AutresVoies({
   redirect,
   onEmail,
+  conditions = false,
   className,
 }: {
   readonly redirect: string | null;
   /** La voie e-mail ; absente quand c'est elle qui montre les autres voies (TCK-2606, numéro fermé). */
   readonly onEmail?: () => void;
+  /** P296.09 (TCK-3600) — poser la mention des conditions sous le fournisseur, quand l'écran ne la montre pas déjà. */
+  readonly conditions?: boolean;
   readonly className?: string;
 }) {
   const t = useTranslations('auth.porte');
@@ -60,6 +64,16 @@ export function AutresVoies({
     return () => {
       annule = true;
     };
+  }, []);
+
+  // P296.10 (TCK-3592) — revenu par « Précédent » depuis chez le fournisseur : une page rendue par le cache d'historique
+  // garde le bouton en attente. On le rend, comme dans la feuille de `/publish` (`ContinuerAvecGoogle`, TCK-2777).
+  useEffect(() => {
+    const auRetour = (evenement: PageTransitionEvent) => {
+      if (evenement.persisted) setEnCours(null);
+    };
+    window.addEventListener('pageshow', auRetour);
+    return () => window.removeEventListener('pageshow', auRetour);
   }, []);
 
   async function partir(fournisseur: OAuthProvider) {
@@ -110,6 +124,7 @@ export function AutresVoies({
           </button>
         ) : null}
       </div>
+      {conditions && fournisseurs.length > 0 ? <MentionDesConditions className="mt-3 lg:mt-4" /> : null}
       {erreur ? (
         <p className="mt-2 text-sm text-destructive text-center text-pretty" role="alert">
           {erreur}

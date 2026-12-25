@@ -291,6 +291,7 @@ objet POST api/leases/{lease}/early-termination
 objet POST api/{paymentType}/{paymentId}/initiate
 objet POST api/{paymentType}/{paymentId}/verify
 personne DELETE api/auth/me/deletion-request
+personne DELETE api/auth/me/linked-accounts/{provider}
 personne DELETE api/auth/secondary-phone
 personne DELETE api/auth/sessions/{tokenId}
 personne DELETE api/favorites/{property}
@@ -316,6 +317,9 @@ personne POST api/auth/email/resend
 personne POST api/auth/logout
 personne POST api/auth/me/deletion-request
 personne POST api/auth/me/deletion-request/step-up
+personne POST api/auth/me/linked-accounts/code
+personne POST api/auth/me/linked-accounts/{provider}
+personne POST api/auth/me/linked-accounts/{provider}/redirect
 personne POST api/auth/phone/change-code
 personne POST api/auth/phone/send-otp
 personne POST api/auth/phone/verify-otp

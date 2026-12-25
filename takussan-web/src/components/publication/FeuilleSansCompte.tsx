@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 
@@ -8,6 +9,7 @@ import { BOUTON_D_ENTREE } from '@/components/auth/BoutonCollant';
 import { CasesDuCode, LONGUEUR_DU_CODE } from '@/components/auth/CasesDuCode';
 import { CodeDePreproduction } from '@/components/auth/CodeDePreproduction';
 import { useEntreeParTelephone } from '@/components/auth/useEntreeParTelephone';
+import { cheminDEntree } from '@/components/auth/liens-de-l-entree';
 import { LienLocalise } from '@/components/shared/LienLocalise';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -18,6 +20,7 @@ import { useAuth } from '@/context/AuthContext';
 import type { AuthResponse } from '@/lib/auth';
 import { ROUTES_LEGALES } from '@/lib/legal-routes';
 import { formaterTelephone, numeroComposable } from '@/lib/phone';
+import { DESTINATION_REPRISE_COMPTE } from '@/lib/publication/reprise-oauth';
 import { cn } from '@/lib/utils';
 
 import { CadreDeLaFeuille, usePanneauDeBureau } from './CadreDeLaFeuille';
@@ -55,9 +58,16 @@ interface FeuilleSansCompteProps {
   readonly avantLeDepartGoogle?: () => Promise<boolean>;
   /** TCK-2777 — rouverte après un aller-retour Google annulé ou refusé : ce qu'elle dit d'abord. */
   readonly alerte?: string | null;
+  /** P296.01 (TCK-3596) — un compte a déjà l'adresse rendue par Google : l'alerte dit par où y entrer, et l'annonce attend. */
+  readonly adressePrise?: boolean;
 }
 
 type Compte = AuthResponse['user'];
+
+/** Entré par e-mail, on revient sur l'annonce, la feuille rouverte : la même reprise qu'après Google. */
+const RETOUR_SUR_L_ANNONCE = { redirect: DESTINATION_REPRISE_COMPTE, action: null } as const;
+const LIEN_DE_L_ALERTE =
+  'inline-flex min-h-11 items-center rounded-lg text-sm font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring';
 
 /** Ce que le compte rendu par la vérification n'a pas encore — et rien d'autre. */
 export function profilAEcrire(compte: Partial<Compte>, saisie: { prenom: string; nom: string; whatsapp: boolean }): PreferencesDeContact {
@@ -69,13 +79,14 @@ export function profilAEcrire(compte: Partial<Compte>, saisie: { prenom: string;
 }
 
 export function FeuilleSansCompte({
-  ouverte, onFermer, rappel, envoi, onEmail, onPublier, cible = null, avantLeDepartGoogle, alerte = null,
+  ouverte, onFermer, rappel, envoi, onEmail, onPublier, cible = null, avantLeDepartGoogle, alerte = null, adressePrise = false,
 }: FeuilleSansCompteProps) {
   const t = useTranslations('property.wizard.feuille');
   const tContact = useTranslations('property.form.publishContact');
   const tEntree = useTranslations('auth.phoneLogin');
   const t2fa = useTranslations('auth.twoFactorChallenge');
   const tPorte = useTranslations('auth.porte');
+  const tEmail = useTranslations('auth.voieEmail');
   const { setUser } = useAuth();
   const bureau = usePanneauDeBureau(cible);
 
@@ -387,6 +398,16 @@ export function FeuilleSansCompte({
         {message ? (
           <p role="alert" className="text-sm text-destructive">
             {message}
+          </p>
+        ) : null}
+        {adressePrise && message === alerte && message !== null ? (
+          <p className="flex flex-wrap gap-x-5">
+            <Link href={cheminDEntree('/auth/login', RETOUR_SUR_L_ANNONCE, { voie: 'email' })} className={LIEN_DE_L_ALERTE}>
+              {tPorte('utiliserEmail')}
+            </Link>
+            <Link href={cheminDEntree('/auth/forgot-password', RETOUR_SUR_L_ANNONCE)} className={LIEN_DE_L_ALERTE}>
+              {tEmail('oublie')}
+            </Link>
           </p>
         ) : null}
       </div>

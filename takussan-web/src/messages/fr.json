@@ -1141,6 +1141,11 @@
         "reservation": "<b>Votre compte est ouvert.</b> Vous reprenez votre réservation dès que vous continuez.",
         "candidature": "<b>Votre compte est ouvert.</b> Vous reprenez votre dossier dès que vous continuez."
       }
+    },
+    "oauthRefus": {
+      "expire": "La connexion a expiré ou est invalide. Recommencez.",
+      "indisponible": "Un service partenaire n’a pas répondu correctement.",
+      "adressePrise": "Un compte existe déjà avec cette adresse. Entrez avec votre e-mail, ou réinitialisez votre mot de passe."
     }
   },
   "property": {
@@ -3893,7 +3898,9 @@
         "passwordInvalid": "Mot de passe incorrect.",
         "twoFactorInvalid": "Code de double authentification invalide.",
         "obligations": "Vous avez des obligations en cours qui empêchent la suppression.",
-        "stepUpCodeInvalid": "Code de confirmation invalide ou expiré."
+        "stepUpCodeInvalid": "Code de confirmation invalide ou expiré.",
+        "noChannel": "Ajoutez d'abord une adresse ou un numéro à votre profil : nous y enverrons le code.",
+        "noChannelCta": "Compléter mon profil"
       }
     }
   },
@@ -10733,6 +10740,9 @@
         "finalized": "Rapprochement clôturé",
         "webhook_token_rotated": "Adresse de notification régénérée",
         "two_factor_disabled": "Double vérification désactivée",
+        "email_released": "Adresse e-mail non vérifiée retirée d'un compte",
+        "social_linked": "Compte Google ou Facebook lié",
+        "social_unlinked": "Compte Google ou Facebook détaché",
         "agency_upgrade_requested": "Passage en agence professionnelle demandé",
         "agency_upgrade_approved": "Passage en agence professionnelle accepté",
         "agency_upgrade_rejected": "Passage en agence professionnelle refusé",
@@ -21237,6 +21247,7 @@
         "notification_account_deletion_reminder": "Notification : rappel d’effacement du compte",
         "notification_account_deletion_requested": "Notification : effacement du compte demandé",
         "notification_account_deletion_code": "Notification : code d’effacement du compte",
+        "notification_linked_account_code": "Notification : code des comptes connectés",
         "kyc_expirations": "Dossiers KYC expirés",
         "notification_kyc_reminder": "Notification : rappel KYC",
         "documents_expiring_reminders": "Rappels de pièces qui expirent",
@@ -22628,7 +22639,38 @@
         "ip": "IP : {ip}",
         "compte": "{n, plural, one {# session ouverte sur votre compte.} other {# sessions ouvertes sur votre compte.}}"
       },
-      "emailAbsent": "Aucune adresse e-mail sur ce compte. Ajoutez-en une dans « Coordonnées »."
+      "emailAbsent": "Aucune adresse e-mail sur ce compte. Ajoutez-en une dans « Coordonnées ».",
+      "linkedAccounts": {
+        "title": "Comptes connectés",
+        "description": "Google et Facebook ouvrent votre compte sans mot de passe.",
+        "linked": "Lié",
+        "linkedDetail": "Vous pouvez entrer avec ce compte.",
+        "notLinkedDetail": "Non lié.",
+        "lastWayIn": "C'est votre seule façon d'entrer. Pour le détacher, vérifiez d'abord un numéro ou choisissez un mot de passe.",
+        "link": "Lier",
+        "linkNamed": "Lier {provider}",
+        "remove": "Détacher",
+        "removeNamed": "Détacher {provider}",
+        "confirmLink": "Continuer avec {provider}",
+        "confirmRemove": "Détacher {provider}",
+        "removed": "{provider} n'ouvre plus votre compte.",
+        "password": "Votre mot de passe",
+        "code": "Code reçu (6 chiffres)",
+        "sendCode": "Recevoir un code",
+        "resendCode": "Renvoyer un code",
+        "codeSent": "Code envoyé à votre adresse ou à votre numéro. Il est valable 5 minutes.",
+        "twoFactor": "Code de double authentification (6 chiffres)",
+        "noChannel": "Ajoutez d'abord une adresse ou un numéro : nous y enverrons le code de confirmation.",
+        "noChannelCta": "Compléter mon profil",
+        "finishing": "Nous finissons de lier votre compte…",
+        "outcomes": {
+          "linked": "Compte lié. Vous pouvez entrer avec lui.",
+          "taken": "Ce compte est déjà lié à un autre compte Takussan.",
+          "alreadyLinked": "Un compte de ce fournisseur est déjà lié. Détachez-le d'abord.",
+          "cancelled": "Rien n'a été lié.",
+          "failed": "Le compte n'a pas pu être lié. Réessayez."
+        }
+      }
     },
     "types": {
       "agency_admin": "Administrateur",
@@ -23356,7 +23398,8 @@
       "sendOtpFailed": "Impossible d'envoyer le code.",
       "invalidOrExpiredCode": "Code invalide ou expiré.",
       "sessionsFailed": "Impossible de charger les sessions actives.",
-      "revokeSessionFailed": "Impossible de révoquer cette session."
+      "revokeSessionFailed": "Impossible de révoquer cette session.",
+      "linkedAccountsFailed": "Les comptes connectés n'ont pas pu être modifiés."
     },
     "superAdminCooptation": {
       "enrollFailed": "Impossible d'initialiser la 2FA super-admin.",
@@ -24792,6 +24835,14 @@
         "two_factor_reminder": {
           "title": "Activez la double authentification",
           "body": "{agency} vous demande d'activer la double authentification sur votre compte. Activez-la depuis la sécurité de votre profil."
+        },
+        "email_released": {
+          "title": "Adresse e-mail retirée de votre compte",
+          "body": "L'adresse e-mail de votre compte, jamais vérifiée, a été confirmée par son titulaire : elle a été retirée de votre compte. Vous entrez toujours avec votre numéro, et vous pouvez ajouter une autre adresse depuis votre profil."
+        },
+        "social_unlinked": {
+          "title": "Connexion par Google ou Facebook retirée",
+          "body": "Votre mot de passe a été réinitialisé, et l'adresse e-mail de votre compte n'avait jamais été vérifiée : la connexion par Google ou Facebook a été retirée. Entrez avec votre e-mail et votre nouveau mot de passe."
         }
       },
       "invitation": {

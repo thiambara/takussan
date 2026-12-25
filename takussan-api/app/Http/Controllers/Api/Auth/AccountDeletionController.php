@@ -80,6 +80,9 @@ class AccountDeletionController extends Controller
      * Réponse invariante en 202 dès lors que la voie est la bonne — y
      * compris quand le cooldown de renvoi court encore : le temps de
      * réponse ne doit rien apprendre à un porteur de jeton volé.
+     *
+     * P296.04 (TCK-3598) — sauf quand aucun code ne peut partir : ni adresse, ni numéro vérifié. Le
+     * profil le dit déjà au porteur du jeton, et le 202 promettait un message que personne n'envoie.
      */
     public function sendStepUpCode(Request $request, DeletionStepUpService $stepUp): JsonResponse
     {
@@ -91,6 +94,8 @@ class AccountDeletionController extends Controller
                 'message' => __('account.deletion.errors.step_up_not_applicable'),
             ], 422);
         }
+
+        abort_code_unless($stepUp->peutRecevoirUnCode($user), 422, 'account_deletion.no_channel');
 
         $stepUp->sendCode($user);
 

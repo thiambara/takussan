@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Auth;
 
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\Auth\OAuthCallbackRequest;
+use App\Services\Auth\EchangeAvecLeFournisseur;
 use App\Services\Auth\OAuthProviderConfiguration;
 use App\Services\Auth\OAuthProvisioningService;
 use App\Services\Auth\OAuthSessionOpener;
@@ -15,13 +16,14 @@ use Laravel\Socialite\Facades\Socialite;
 /**
  * OAuth redirect/callback plumbing for the providers that have their own
  * controller (TCK-081) — Facebook only since Apple was withdrawn (TCK-3365).
- * Each subclass declares its provider string and its email-verified flag.
+ * Each subclass declares its provider string.
  */
 abstract class AbstractOAuthController extends Controller
 {
     public function __construct(
         protected readonly OAuthProvisioningService $provisioning,
         protected readonly OAuthProviderConfiguration $configuration,
+        protected readonly EchangeAvecLeFournisseur $echange,
     ) {}
 
     /**
@@ -29,12 +31,6 @@ abstract class AbstractOAuthController extends Controller
      * OAuthProvisioningService::SUPPORTED_PROVIDERS.
      */
     abstract protected function provider(): string;
-
-    /**
-     * Whether freshly-created users should be flagged as email-verified.
-     * Facebook → false.
-     */
-    abstract protected function markEmailVerified(): bool;
 
     public function redirect(): JsonResponse
     {
@@ -67,13 +63,9 @@ abstract class AbstractOAuthController extends Controller
             'auth.oauth_state_invalid',
         );
 
-        $socialUser = Socialite::driver($this->provider())->stateless()->user();
+        $socialUser = $this->echange->profil($this->provider());
 
-        $user = $this->provisioning->provision(
-            $this->provider(),
-            $socialUser,
-            markEmailVerified: $this->markEmailVerified(),
-        );
+        $user = $this->provisioning->provision($this->provider(), $socialUser);
 
         // TCK-589 — B2 : un compte à 2FA reçoit un défi, pas un jeton.
         return app(OAuthSessionOpener::class)->open($user, $this->provider().'-oauth', $request);

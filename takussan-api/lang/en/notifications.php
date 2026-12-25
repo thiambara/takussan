@@ -156,6 +156,15 @@ return [
         'ignore' => 'If you did not initiate this request, ignore this e-mail: without this code, nothing will be deleted.',
     ],
 
+    // TCK-3602 (P296.06)
+    'linked_account_step_up' => [
+        'subject' => 'Your code to change your connected accounts',
+        'greeting' => 'Hello,',
+        'intro' => 'Here is the code to enter to link or remove a Google or Facebook account:',
+        'expires' => 'This code is valid for :minutes minutes and can only be used once.',
+        'ignore' => 'If you did not make this request, ignore this e-mail: without this code, nothing changes.',
+    ],
+
     'account_deletion_reminder' => [
         'subject' => 'Reminder: account deletion in :days days',
         'greeting' => 'Hello,',
@@ -553,6 +562,18 @@ return [
                 'title' => 'Phone number replaced',
                 'body' => 'The verified phone number on your account was replaced. If this was not you, contact support.',
                 'sms' => 'Takussan: this number is no longer the one on your account. If you did not make this change, contact support.',
+            ],
+            // TCK-3594 — par SMS et dans la cloche. L'adresse n'est pas dans le texte : elle appartient à un autre.
+            'email_released' => [
+                'title' => 'Email address removed from your account',
+                'body' => 'The email address on your account, never verified, was confirmed by its owner: it was removed from your account. You can still sign in with your number, and you can add another address from your profile.',
+                'sms' => 'Takussan: the unverified email address on your account was removed: its owner confirmed it. You can still sign in with this number.',
+            ],
+            // TCK-3602 — dans la cloche et par e-mail, à la réinitialisation du mot de passe.
+            'social_unlinked' => [
+                'title' => 'Google or Facebook sign-in removed',
+                'body' => 'Your password was reset, and your account\'s email address had never been verified: Google or Facebook sign-in was removed. Sign in with your email and your new password.',
+                'sms' => 'Takussan: your password was reset, and Google or Facebook sign-in was removed from your account.',
             ],
             // TCK-2926 (ADR-0124 § 6) — l'admin rappelle au membre d'activer la double authentification.
             'two_factor_reminder' => [
