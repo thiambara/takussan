@@ -21,6 +21,9 @@ final class RepriseDuBail
     /** Un loyer payé d'avance se déclare jusqu'à onze mois après le mois courant (un bail annuel règle douze mois d'un coup). */
     private const MOIS_D_AVANCE = 11;
 
+    /** ADR-0152 § 7 — sans mois déclaré réglé, un bail commencé plus de trente jours avant sa signature était déjà occupé. */
+    private const JOURS_D_OCCUPATION = 30;
+
     /** Un bail commencé avant aujourd'hui, pas encore activé. Une vente n'a pas de loyer. */
     public static function demandee(Lease $bail): bool
     {
@@ -81,6 +84,21 @@ final class RepriseDuBail
             'settlement_declared_by_id' => $repondu ? $par->id : null,
             'settlement_declared_at' => $repondu ? now() : null,
         ]);
+    }
+
+    /**
+     * ADR-0152 § 7 (P324.09, TCK-3766) — le locataire occupait déjà les lieux à la signature : un mois d'avant elle est déclaré
+     * réglé, ou le bail a commencé plus de trente jours avant. Ni bienvenue, ni liste d'entrée.
+     */
+    public static function dejaDansLesLieux(Lease $bail): bool
+    {
+        if ($bail->signed_at === null) {
+            return false;
+        }
+        $signature = CarbonImmutable::parse($bail->signed_at)->startOfDay();
+
+        return ($bail->rent_settled_until !== null && CarbonImmutable::parse($bail->rent_settled_until)->lt($signature->startOfMonth()))
+            || ($bail->start_date !== null && CarbonImmutable::parse($bail->start_date)->startOfDay()->lt($signature->subDays(self::JOURS_D_OCCUPATION)));
     }
 
     /** Le premier jour du dernier mois déclaré réglé. */

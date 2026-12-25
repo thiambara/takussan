@@ -162,6 +162,8 @@ class Lease extends AbstractModel implements HasMedia
         'early_termination_penalty_months', 'rent_review_max_pct',
         'terms', 'special_conditions',
         'signed_at', 'terminated_at', 'termination_reason',
+        // TCK-3766 — la modale de bienvenue du locataire se tait pour un bail repris.
+        'rent_settled_until',
         'created_at', 'updated_at',
         // TCK-090 — exposed so the frontend banner can read the workflow
         // state without a second round-trip (effective_date countdown,

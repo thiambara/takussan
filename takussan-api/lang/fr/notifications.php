@@ -203,6 +203,7 @@ return [
     // TCK-265 — one-shot welcome notification fired on Lease.activated.
     'tenant_welcome' => [
         'subject' => 'Bienvenue chez vous — bail :reference',
+        'subject_deja_en_place' => 'Votre bail :reference est actif',
         'greeting' => 'Bonjour,',
         'intro' => 'Votre bail :reference est désormais actif.',
         'body' => 'Retrouvez vos prochaines échéances, demandez une intervention et accédez à vos documents depuis votre espace résident.',

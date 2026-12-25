@@ -202,6 +202,7 @@ return [
     // TCK-265 — one-shot welcome notification fired on Lease.activated.
     'tenant_welcome' => [
         'subject' => 'Welcome home — lease :reference',
+        'subject_deja_en_place' => 'Your lease :reference is active',
         'greeting' => 'Hello,',
         'intro' => 'Your lease :reference is now active.',
         'body' => 'Track your upcoming payments, request maintenance and access your documents from your tenant space.',

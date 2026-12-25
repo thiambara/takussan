@@ -22,6 +22,7 @@ use App\Services\Lease\RentReviewService;
 use App\Services\Lease\RepriseDuBail;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\MissingValue;
+use Illuminate\Support\Arr;
 
 class LeaseResource extends BaseResource
 {
@@ -225,6 +226,12 @@ class LeaseResource extends BaseResource
                 'deposit' => RepriseDuBail::cautionDemandee($this->resource),
                 'declared' => RepriseDuBail::dejaDeclaree($this->resource),
             ] : null),
+            // ADR-0152 § 7 (TCK-3766) — pas de fenêtre de bienvenue. Dérivé de trois colonnes : une liste bornée qui ne les demande
+            // pas toutes ne porte pas la clé, plutôt qu'une réponse fausse.
+            'tenant_already_housed' => $this->when(
+                Arr::has($this->resource->getAttributes(), ['start_date', 'signed_at', 'rent_settled_until']),
+                fn (): bool => RepriseDuBail::dejaDansLesLieux($this->resource),
+            ),
             // ADR-0152 § 5 (TCK-3758) — les mois signalés sans loyer, à qui peut les émettre.
             'missing_rent_months' => $this->when($this->viewer !== null && $this->viewer->can('recordPayment', $this->resource),
                 fn (): array => LoyersManquants::mois($this->resource)),

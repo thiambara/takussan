@@ -4,6 +4,7 @@ namespace App\Services\Tenant;
 
 use App\Models\Lease;
 use App\Models\TenantOnboardingChecklist;
+use App\Services\Lease\RepriseDuBail;
 
 /**
  * TCK-266 — Création + mutation de la checklist d'onboarding tenant.
@@ -29,11 +30,12 @@ class TenantOnboardingService
      * existante (`firstOrCreate` sur la PK logique `lease_id`).
      *
      * TCK-2368 (P238.02) — `null` aussi pour un bail renouvelé (`renewed_from_lease_id`) : le
-     * locataire est déjà dans les lieux, il n'a ni entrée, ni état des lieux d'entrée à signer.
+     * locataire est déjà dans les lieux, il n'a ni entrée, ni état des lieux d'entrée à signer. TCK-3766 (P324.09) — de même pour un bail repris
+     * ({@see RepriseDuBail::dejaDansLesLieux()}).
      */
     public function create(Lease $lease): ?TenantOnboardingChecklist
     {
-        if ($lease->renewed_from_lease_id !== null) {
+        if ($lease->renewed_from_lease_id !== null || RepriseDuBail::dejaDansLesLieux($lease)) {
             return null;
         }
 

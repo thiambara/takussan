@@ -201,6 +201,7 @@ return [
     // TCK-265 — one-shot welcome notification fired on Lease.activated.
     'tenant_welcome' => [
         'subject' => 'Dalal jàmm ci sa kër — luwé :reference',
+        'subject_deja_en_place' => 'Votre bail :reference est actif',
         'greeting' => 'Salaam,',
         'intro' => 'Sa luwé :reference jàppal na léegi.',
         'body' => 'Xool sa fey yi di ñëw, laaj nañu maintenance ak feeg sa documents ci sa espas waa-kër.',

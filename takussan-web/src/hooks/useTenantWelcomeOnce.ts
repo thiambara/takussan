@@ -56,6 +56,8 @@ export function useTenantWelcomeOnce(): UseTenantWelcomeOnceResult {
   const queue =
     isAuthenticated && seen !== null && Array.isArray(leases)
       ? leases
+          // TCK-3766 (P324.09) — un locataire déjà dans les lieux n'est pas accueilli.
+          .filter((l) => l.tenant_already_housed !== true)
           .map((l) => l.id)
           .filter((id): id is number => typeof id === 'number')
           .filter((id) => !seen.has(`${STORAGE_KEY_PREFIX}${id}`) && !dismissed.has(id))
