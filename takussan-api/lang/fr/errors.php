@@ -179,6 +179,8 @@ return [
         // TCK-3245 (P267.06, décision du porteur)
         'property_deleted' => 'Ce bien a été supprimé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client.',
         'property_unavailable' => 'Ce bien n\'est pas disponible à la réservation.',
+        // TCK-3761 (P325.04, décision du porteur)
+        'stay_ended' => 'Ce séjour est terminé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client.',
     ],
     'booking_payment' => [
         // TCK-3732 (P318.04)
@@ -1020,6 +1022,8 @@ return [
         'reschedule_inactive' => 'Seule une visite en attente ou confirmée peut changer de créneau.',
         'slot_overlap' => 'Une autre visite confirmée occupe déjà ce créneau sur ce bien.',
         'staff_only' => 'Seul le personnel de l\'agence du bien peut confirmer, clore, annuler ou déplacer cette visite.',
+        // TCK-3763 (P325.05) — l'heure fixée est passée, la visite n'a pas été confirmée.
+        'time_passed' => 'Cette visite n\'a pas été confirmée et son heure est passée : fixez une nouvelle heure pour la confirmer.',
         // TCK-2502 — confirmer une visite demandée par tranche, c'est en fixer l'heure.
         'time_required' => 'Cette visite a été demandée pour une tranche de la journée : fixez l\'heure pour la confirmer.',
     ],

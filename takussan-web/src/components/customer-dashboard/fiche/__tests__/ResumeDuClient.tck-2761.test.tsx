@@ -85,6 +85,17 @@ describe('TCK-2761 — « Prochaine action », la veille', () => {
     expect(screen.getByText('Rue OU-48 · à confirmer')).toBeInTheDocument();
   });
 
+  it('TCK-3763 — l’heure passée ne se confirme plus : « Fixer l’heure » ouvre le choix d’une autre', () => {
+    const base = fiche({ status: 'scheduled', abilities: { confirm: true } } as Partial<CustomerUpcomingVisit>);
+    const { unmount } = rendre(<ProchaineActionDuClient customer={base} />);
+    expect(screen.getByRole('button', { name: 'Confirmer' })).toBeInTheDocument();
+    unmount();
+
+    rendre(<ProchaineActionDuClient customer={{ ...base, next_action: { ...base.next_action!, at: new Date(Date.now() - 60_000).toISOString() } }} />);
+    expect(screen.queryByRole('button', { name: 'Confirmer' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Fixer l’heure' })).toHaveAttribute('href', '/app/visits/31?heure=autre');
+  });
+
   it('AC4 — sans adresse servie (lecteur hors du bien), ni ligne d’adresse ni « Itinéraire »', () => {
     rendre(<ProchaineActionDuClient customer={fiche({})} />);
 

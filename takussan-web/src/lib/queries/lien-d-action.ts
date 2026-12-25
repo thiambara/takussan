@@ -49,9 +49,10 @@ export interface LienDAction {
   readonly gesture: GesteDuLien;
   /**
    * À la lecture, `open`, ou `not_expected` quand le geste a été fait ailleurs, annulé, ou qu'il ne reste rien à
-   * signer (TCK-3289) : le lien vit, et se rouvre si le geste redevient attendu. `done` dans la réponse du geste.
+   * signer (TCK-3289) : le lien vit, et se rouvre si le geste redevient attendu. `time_passed` : l'heure de la visite est
+   * passée sans confirmation (TCK-3763), le lien vit aussi. `done` dans la réponse du geste.
    */
-  readonly state: 'open' | 'not_expected' | 'done';
+  readonly state: 'open' | 'not_expected' | 'time_passed' | 'done';
   readonly object: ObjetDuLien | null;
 }
 

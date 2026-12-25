@@ -735,6 +735,17 @@ describe('TCK-2869 — le bailleur confirme à une autre heure (`abilities.confi
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
+  it.each([true, false])('TCK-3763 — l’heure passée (téléphone : %s) : « Autre créneau » ouvre le choix, rien ne confirme l’heure écoulée', async (telephone) => {
+    ecrans(telephone);
+    etat.recherche = '';
+    etat.visite = visite({ status: 'scheduled', scheduled_at: '2026-11-10T09:00:00Z', customer: null, customer_id: null, abilities: { manage: false, confirm: true } });
+    monter();
+    expect(screen.queryByRole('button', { name: f.autres.confirmer })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: f.autres.autreCreneau }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(confirmer.mutateAsync).not.toHaveBeenCalled();
+  });
+
   it('au bureau, sans `abilities.confirm`, l’en-tête n’offre ni l’un ni l’autre', () => {
     ecrans(false);
     etat.recherche = '';

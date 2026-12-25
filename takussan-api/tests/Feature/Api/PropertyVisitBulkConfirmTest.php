@@ -57,6 +57,26 @@ class PropertyVisitBulkConfirmTest extends ApiTestCase
         ]);
     }
 
+    /** P325.05 (TCK-3763) — une visite d'hier : refusée sans heure neuve, seule ou en lot ; confirmée à une heure de demain. */
+    public function test_une_visite_dont_l_heure_est_passee_demande_une_heure_neuve(): void
+    {
+        $seule = $this->visite('+221771111111', ['scheduled_at' => now()->subDay()]);
+        $enLot = $this->visite('+221772222222', ['scheduled_at' => now()->subDay()]);
+        Sanctum::actingAs($this->agent);
+
+        $this->postJson("/api/property-visits/{$seule->id}/confirm")->assertStatus(422)->assertJsonPath('code', 'visit.time_passed');
+        $this->postJson('/api/property-visits/bulk-confirm', ['visits' => [['id' => $enLot->id]]])->assertOk()
+            ->assertJsonPath('data.0', ['id' => $enLot->id, 'ok' => false, 'code' => 'visit.time_passed', 'status' => 422]);
+        $this->assertSame([VisitStatus::Scheduled, VisitStatus::Scheduled], [$seule->fresh()->status, $enLot->fresh()->status]);
+        Notification::assertNothingSent();
+
+        // Le geste reste ouvert (`abilities.confirm`) : c'est lui qui fixe l'heure neuve.
+        $this->getJson("/api/property-visits/{$seule->id}")->assertOk()->assertJsonPath('data.abilities.confirm', true);
+        $this->postJson("/api/property-visits/{$seule->id}/confirm", ['scheduled_at' => $this->creneau(1, 10)])->assertOk();
+        $this->postJson('/api/property-visits/bulk-confirm', ['visits' => [['id' => $enLot->id, 'scheduled_at' => $this->creneau(1, 15)]]])->assertOk()
+            ->assertJsonPath('data.0.ok', true);
+    }
+
     private function jour(): string
     {
         return CarbonImmutable::now(VisitSchedulingService::TIMEZONE)->addDays(3)->format('Y-m-d');

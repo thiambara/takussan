@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\AppNotification;
 use App\Models\Booking;
 use App\Models\BookingCounterOffer;
 use App\Models\Enums\BookingKind;
@@ -108,6 +109,26 @@ class BookingGestesTest extends TestCase
         $this->assertFalse($this->geste($this->agentWithout($this->agency, Capability::BookingsValidate), $booking, 'confirm'));
         $this->assertFalse($this->geste($this->client, $booking, 'confirm'));
         $this->assertFalse($this->geste($this->client, $booking, 'reject'));
+    }
+
+    /** P325.04 (TCK-3761) — un séjour dont le jour du départ est atteint ne s'accepte plus ; il se refuse encore. */
+    public function test_un_sejour_dont_le_depart_est_atteint_ne_s_accepte_plus(): void
+    {
+        $sejour = ['start_date' => '2026-11-17', 'end_date' => '2026-11-18'];
+        $fini = $this->bookingOfClient($sejour);
+        $gestes = $this->gestesDe($this->landlord, $fini);
+
+        $this->assertFalse($gestes['confirm']);
+        $this->assertTrue($gestes['reject']);
+        $this->postJson("/api/bookings/{$fini->id}/confirm")->assertStatus(422)->assertJsonPath('code', 'booking.stay_ended');
+        $this->assertSame(BookingStatus::Pending, $fini->fresh()->status);
+        $this->assertSame(0, AppNotification::query()->where('user_id', $this->client->id)->count());
+        $this->postJson("/api/bookings/{$fini->id}/reject")->assertOk();
+
+        // La veille du départ, il s'accepte ; une candidature n'a pas de départ.
+        $enCours = $this->bookingOfClient(['end_date' => '2026-11-19'] + $sejour);
+        $this->assertTrue($this->geste($this->landlord, $enCours, 'confirm'));
+        $this->postJson("/api/bookings/{$enCours->id}/confirm")->assertOk();
     }
 
     /* ─────────────────────────────────────── Annuler ─────────────────────────────────────── */

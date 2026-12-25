@@ -16,6 +16,7 @@ import { decalerJour } from '@/lib/jour-de-l-api';
 import type { Verdict } from '@/lib/visites/compte-rendu';
 import { cn } from '@/lib/utils';
 import type { PropertyVisit, VisitType } from '@/types/visit';
+import { heureDeVisitePassee, lienAutreHeure } from '@/lib/visites/heure-passee';
 
 import {
   Adresse,
@@ -351,6 +352,17 @@ export function ConfirmerALHeure({
     taille === 'carte'
       ? 'ml-auto inline-flex h-11 items-stretch overflow-hidden rounded-lg bg-primary/10 text-sm font-semibold text-primary-deep'
       : 'inline-flex h-8 items-stretch overflow-hidden rounded-lg border border-border bg-card text-sm font-medium text-foreground';
+  if (heureDeVisitePassee(v)) {
+    // TCK-3763 — l'heure fixée est passée : la carte porte déjà « Autre heure » ; la ligne du tableau y mène.
+    return taille === 'carte' ? null : (
+      <Link
+        href={lienAutreHeure(v.id)}
+        className="inline-flex h-8 items-center rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+      >
+        {t('autreHeure')}
+      </Link>
+    );
+  }
   if (etat === 'agent-indisponible') {
     // Suivi du lot A : l'agent de la visite est parti ou suspendu — dit, sans heures de repli.
     return (

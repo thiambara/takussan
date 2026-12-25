@@ -109,13 +109,14 @@ export function PontDuMessage({ message, noms, className }: { readonly message: 
 interface TraceDuLienProps {
   readonly message: Message;
   readonly noms?: Noms;
-  /** Sous une suite d'événements repliée : seulement ce qui n'est pas arrivé, que l'agence peut renvoyer. */
+  /** Sous une suite d'événements repliée : seulement ce que l'agence peut renvoyer (pas arrivé, ou expiré). */
   readonly echecsSeuls?: boolean;
 }
 
 /**
  * Sous une carte ou un événement : un lien d'action par destinataire, le statut réel de son envoi, ouvert, fait
- * — personnel seul (clé `action_links`). TCK-3175 : un lien qui n'est pas arrivé le dit, et se renvoie à la main.
+ * — personnel seul (clé `action_links`). TCK-3175 : un lien qui n'est pas arrivé le dit, et se renvoie à la main ;
+ * TCK-3765 : de même un lien arrivé puis expiré, tant que le geste est attendu (l'API en juge, `resendable`).
  */
 export function TraceDuLien({ message, noms, echecsSeuls = false }: TraceDuLienProps) {
   const liens = (Array.isArray(message.action_links) ? message.action_links : []).filter((l) => !echecsSeuls || l.resendable);
@@ -127,6 +128,10 @@ export function TraceDuLien({ message, noms, echecsSeuls = false }: TraceDuLienP
       ))}
     </ul>
   );
+}
+
+function aExpire(lien: TraceDuLienDAction): boolean {
+  return Boolean(lien.expires_at) && Date.parse(lien.expires_at!) <= Date.now();
 }
 
 function LigneDuLien({ lien, message, nom }: { readonly lien: TraceDuLienDAction; readonly message: Message; readonly nom?: string }) {
@@ -146,6 +151,7 @@ function LigneDuLien({ lien, message, nom }: { readonly lien: TraceDuLienDAction
       <StatusBadge label={t(`relais.etat.${etat}`)} tone={TON_DU_RELAIS[etat]} data-testid="etat-du-lien" />
       {lien.opened_at ? <span>· {t('lien.ouvert', { heure: f.heure(lien.opened_at) })}</span> : null}
       {lien.used_at ? <span>· {t('lien.fait', { heure: f.heure(lien.used_at) })}</span> : null}
+      {lien.resendable && aExpire(lien) ? <span className="font-medium text-warning">· {t('lien.expire')}</span> : null}
       {lien.resendable ? (
         <Button
           type="button"

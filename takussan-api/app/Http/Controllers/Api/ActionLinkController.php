@@ -32,7 +32,8 @@ use Throwable;
  *
  *  - `GET /api/a/{token}` : `{gesture, state, object}`, `object` étant la projection minimale du registre
  *    (`GestesParLien::projection`) ; pose `opened_at` à la première lecture. `state` vaut `open`, ou `not_expected` quand
- *    ce compte garde son droit mais que le geste n'est plus attendu (TCK-3289) : le lien n'est pas consommé. Un compte
+ *    ce compte garde son droit mais que le geste n'est plus attendu (TCK-3289), ou `time_passed` quand l'heure de la visite
+ *    est passée (TCK-3763) : le lien n'est pas consommé. Un compte
  *    qui a perdu le droit sur l'objet, ou dont le bien est supprimé, reçoit 410 `action_link.revoked` et ne lit rien de
  *    l'objet (TCK-3311) : le lien n'est pas révoqué, et se rouvre si le droit revient ;
  *  - `POST /api/a/{token}` : le geste, par le service de sa route, la politique rejugée MAINTENANT pour le
@@ -74,9 +75,11 @@ class ActionLinkController extends Controller
 
         return $this->json(['data' => [
             'gesture' => $lien->gesture,
-            'state' => GestesParLien::plusAttendu($lien->gesture, $objet, $compte)
-                ? ActionLink::ETAT_PLUS_ATTENDU
-                : ActionLink::ETAT_OUVERT,
+            'state' => match (true) {
+                GestesParLien::plusAttendu($lien->gesture, $objet, $compte) => ActionLink::ETAT_PLUS_ATTENDU,
+                GestesParLien::heurePassee($lien->gesture, $objet) => ActionLink::ETAT_HEURE_PASSEE,
+                default => ActionLink::ETAT_OUVERT,
+            },
             'object' => GestesParLien::projection($lien->gesture, $objet),
         ]]);
     }

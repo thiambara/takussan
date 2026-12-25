@@ -290,7 +290,7 @@ class BookingResource extends BaseResource
      *
      * @var list<string>
      */
-    public const CHAMPS_DE_L_ECHEANCE = ['status', 'agency_id', 'created_at', 'expires_at', 'expired_at', 'kind', 'offer_expires_at'];
+    public const CHAMPS_DE_L_ECHEANCE = ['status', 'agency_id', 'created_at', 'expires_at', 'expired_at', 'kind', 'offer_expires_at', 'start_date'];
 
     /**
      * Calculée seulement quand le modèle porte les colonnes dont elle dépend : sous un sparse
