@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\Agency;
 use App\Models\Enums\Capability;
 use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
@@ -116,6 +117,18 @@ abstract class BasePolicy
         $staffAgencyId = $user->staffAgencyId();
 
         return $staffAgencyId !== null && $staffAgencyId === (int) $agencyId;
+    }
+
+    /**
+     * TCK-3713 (P311.09, ADR-0031 § 2) — gérer l'équipe (inviter, relancer, révoquer, lire l'annuaire) : le PERSONNEL de
+     * l'agence, délégation comprise, et l'administrateur principal quel que soit son profil. Se demande EN PLUS de la
+     * capacité, et vaut pour un tiers : il ne lit aucun profil actif.
+     */
+    public static function gereLEquipeDe(User $user, Agency $agency): bool
+    {
+        return $user->agitEnConsole()
+            || $agency->primary_admin_id === $user->id
+            || app(MembershipCapabilityResolver::class)->isStaffAt($user, (int) $agency->getKey());
     }
 
     /**

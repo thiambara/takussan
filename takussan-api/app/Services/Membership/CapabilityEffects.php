@@ -5,6 +5,7 @@ namespace App\Services\Membership;
 use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
 use App\Models\RoleDelegation;
+use App\Policies\BasePolicy;
 
 /**
  * P291.08 (TCK-3445, ADR-0003 amendé le 2026-12-24) — ce qu'une capacité demande, et pour quels types
@@ -40,6 +41,9 @@ final class CapabilityEffects
         'owner' => [
             // Configurer l'agence reste à un admin, ses indicateurs au personnel.
             Capability::AgencyUpdate,
+            // Gérer l'équipe est au personnel, ou à l'administrateur principal ({@see BasePolicy::gereLEquipeDe()}).
+            Capability::TeamInvite,
+            Capability::TeamSuspend,
             // Une délégation ne vaut que par un auteur du personnel ({@see RoleDelegation::peutVenirDe()}).
             Capability::TeamDelegateRole,
             Capability::BookingsValidate,
@@ -70,6 +74,7 @@ final class CapabilityEffects
         'service_provider' => [
             Capability::AgencyUpdate,
             Capability::AgencyUpdateKyc,
+            Capability::TeamInvite,
             Capability::TeamRemove,
             Capability::TeamSuspend,
             Capability::TeamDelegateRole,
