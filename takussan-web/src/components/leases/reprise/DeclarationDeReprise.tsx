@@ -20,7 +20,7 @@ export function useDeclarationDeReprise(question: QuestionDeReprise | null, init
   const t = useTranslations('lease.reprise');
   const form = useForm<SaisieDeReprise>({ defaultValues: initiale });
 
-  const lire = (): Declaration | Record<string, never> | null => {
+  const lire = (): Declaration | { readonly rent_settled_until?: undefined } | null => {
     form.clearErrors();
     if (!question) return {};
     const lue = lireLaReponse(question, form.getValues(), aujourdhuiADakar().slice(0, 7));

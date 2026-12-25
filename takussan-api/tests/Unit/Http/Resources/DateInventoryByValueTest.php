@@ -278,6 +278,8 @@ class DateInventoryByValueTest extends TestCase
         // TCK-2764 r1 (2881df543) — déclarée ici par back-4 (TCK-2648) : la garde rougissait sur HEAD sans elle.
         'App\Http\Resources\LeaseResource::has_inventory' => '`when()` sur le lecteur d\'`origin_booking` (qui peut '
             .'abandonner le brouillon) : un booléen, jamais une date.',
+        'App\Http\Resources\LeaseResource::missing_rent_months' => '`when()` sur le même lecteur posé par `forViewer()` '
+            .'(TCK-3758) : une liste de mois `AAAA-MM`, jamais une date ; sa forme est gardée par `ExtendOpenEndedSchedulesJobTest`.',
         // TCK-2906 — une DATE, comme `sponsored_until` : sa forme est gardée ailleurs.
         'App\Http\Resources\LeaseResource::next_revision_date' => '`when()` sur le lecteur posé par `forViewer()` (TCK-2906), '
             .'que seul `LeaseController::show` appelle. C\'EST une date de calendrier (`RentReviewSchedule::nextRevisionDate()`), '
@@ -288,6 +290,12 @@ class DateInventoryByValueTest extends TestCase
             .'`BookingStatus`, ou `null` ; jamais une date.',
         'App\Http\Resources\LeaseResource::rent_review_cap_pct' => '`when()` sur le même lecteur posé par `forViewer()` '
             .'(TCK-2642) : un pourcentage (`RentReviewService::maxPctFor(): float`), jamais une date.',
+        // TCK-3756 — deux DATES, dont la forme est gardée ailleurs.
+        'App\Http\Resources\LeaseResource::settlement' => '`when()` sur le même lecteur posé par `forViewer()` : '
+            .'`rent_settled_until` par `$this->calendarDate()` et `declared_at` par `$this->iso()`, que garde '
+            .'`scripts/check-resource-date-format.mjs`, ou `null`.',
+        'App\Http\Resources\LeaseResource::settlement_question' => '`when()` sur le même lecteur (TCK-3756) : deux mois `AAAA-MM` '
+            .'et deux booléens, ou `null`, jamais une date.',
         'App\Http\Resources\LeaseResource::special_conditions' => '`when()` sur le même lecteur posé par `forViewer()` '
             .'(TCK-3552) : le texte des conditions particulières, ou `null`, jamais une date.',
         'App\Http\Resources\LeaseResource::terms' => '`when()` sur le même lecteur posé par `forViewer()` '

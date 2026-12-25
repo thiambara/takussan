@@ -71,7 +71,7 @@ export function LeaseSignaturePanel({ lease, onActive }: LeaseSignaturePanelProp
     const declaration = reprise.lire();
     if (!declaration) return;
     try {
-      await requestSignature.mutateAsync('rent_settled_until' in declaration ? declaration : undefined);
+      await requestSignature.mutateAsync(declaration.rent_settled_until !== undefined ? declaration : undefined);
       toast.add({ title: t('requestedToast'), type: 'success' });
     } catch (e) {
       onError(e);

@@ -922,7 +922,7 @@ function FormulaireDuBail({
         setEtape(2);
         return;
       }
-      if ('rent_settled_until' in lue) declaration.current = lue;
+      if (lue.rent_settled_until !== undefined) declaration.current = lue;
     }
     await handleSubmit(event);
     // Une erreur (du schéma ou d'un 422) ramène, au téléphone, à l'étape qui porte le champ.
@@ -1217,7 +1217,7 @@ function FormulaireDuBail({
                   <p className="mt-1 text-xs text-muted-foreground">{t('finAide')}</p>
                 </div>
               </div>
-              <DeclarationDeReprise question={questionDeReprise} form={reprise.form} currency={devise} loyer={loyer > 0 ? loyer : null} />
+              <DeclarationDeReprise question={questionDeReprise} form={reprise.form} currency={devise} loyer={loyer || null} />
               {bauxQuiOccupent.length > 0 ? (
                 <div role="status" className="space-y-1 rounded-xl border border-border bg-card p-3 text-sm text-foreground">
                   {bauxQuiOccupent.map((b) => (

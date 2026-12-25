@@ -33,7 +33,7 @@ class BalayagesPlanifiesIsolesTest extends TestCase
             'Console\Commands\ExecuteScheduledAccountDeletions::handle',
             'Console\Commands\Payouts\SendOwnerStatements::aviser',
             'Jobs\SendFavoriteChangeAlerts::handle',
-            'Jobs\SendLeasePaymentReminders::claim',
+            'Jobs\SendLeasePaymentReminders::reserver',
             'Jobs\SendLeasePaymentReminders::handle',
             'Jobs\SendSavedSearchAlerts::handle',
             'Services\Booking\BookingExpirationService::expirePendingBookings',
