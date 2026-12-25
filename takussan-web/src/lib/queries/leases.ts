@@ -11,6 +11,7 @@ import type { CustomerListItem } from '@/types/customer';
 import type { Guarantor, Lease, LeaseDefaults, LeasePayment, LeaseSignatureRole } from '@/types/lease';
 import type { PropertyListItem } from '@/types/property';
 import { cheminApi, requete } from '@/lib/chemin-api';
+import type { TermesDuBail } from '@/lib/schemas/lease';
 import { agencyReportingKeys } from './agency-reporting';
 import { lireToutesLesPages, PAR_PAGE_MAX } from './toutes-les-pages';
 
@@ -467,6 +468,24 @@ export function useSignLease(id: number) {
         ['leases', 'list'],
         ['leases', 'detail', id],
         ['leases', 'payments', id],
+      ],
+    },
+  );
+}
+
+/**
+ * TCK-3578 (P304.03) — les termes d'un brouillon, les seules clés changées. L'historique se relit : la modification y
+ * est journalisée. Un refus (`lease.terms_locked`, bail signé entre-temps) relit la fiche, dont le geste disparaît.
+ */
+export function useModifierLesTermes(id: number) {
+  return useApiMutation<ApiResponse<Lease>, Partial<TermesDuBail>>(
+    { path: cheminApi`/api/leases/${id}`, method: 'PATCH' },
+    {
+      relireSurErreur: true,
+      invalidate: [
+        ['leases', 'detail', id],
+        ['leases', 'historique', id],
+        ['leases', 'list'],
       ],
     },
   );

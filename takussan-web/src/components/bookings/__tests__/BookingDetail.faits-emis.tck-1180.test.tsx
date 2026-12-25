@@ -105,6 +105,12 @@ describe('BookingDetail — faits émis par l’API (TCK-1180)', () => {
     expect(screen.getByText(fr.bookings.detail.expiresAt).nextElementSibling).toHaveTextContent(/6 sept\. 2026/);
   });
 
+  it('TCK-3576 — une demande en attente sans échéance n’en affiche aucune', () => {
+    rendre({ ...BASE, status: 'pending', confirmed_at: null, booking_payments: [], expires_at: null });
+
+    expect(screen.queryByText(fr.bookings.detail.expiresAt)).toBeNull();
+  });
+
   it('TCK-2594 — « Expire le » ne se dit pas d’une réservation confirmée (l’audit le relevait)', () => {
     rendre({ ...BASE, booking_payments: [] });
 

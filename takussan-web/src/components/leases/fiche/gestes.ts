@@ -143,6 +143,7 @@ export function gestePrincipal(lease: LeaseWithRelations, { paiements, paiementE
 }
 
 export type GesteSecondaire =
+  | 'termes'
   | 'reviser'
   | 'renouveler'
   | 'document'
@@ -184,7 +185,7 @@ export function abandonEmpeche(lease: LeaseWithRelations, paiements: readonly Le
 
 /**
  * Les gestes de « ⋯ » (téléphone) et de la carte « Actions » (bureau), dans l'ordre du ticket :
- * Réviser, Renouveler, Ajouter un document, Restituer la caution, Générer l'échéancier, puis le préavis
+ * Modifier les termes (un brouillon, TCK-3578), Réviser, Renouveler, Ajouter un document, Restituer la caution, Générer l'échéancier, puis le préavis
  * ou la résiliation, dernier et séparé — sur un brouillon, l'abandon (TCK-2764) tient cette place.
  *
  * TCK-3011 — chacun sur sa clé, que l'API juge avec l'état du bail : la fonction ne choisit que l'ordre,
@@ -194,6 +195,7 @@ export function gestesSecondaires(lease: LeaseWithRelations): GesteSecondaire[] 
   const a = lease.abilities;
   if (!a) return [];
   const gestes: GesteSecondaire[] = [];
+  if (a.edit_terms) gestes.push('termes');
   if (a.review_rent) gestes.push('reviser');
   if (a.renew) gestes.push('renouveler');
   if (a.add_document) gestes.push('document');
