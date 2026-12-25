@@ -5,6 +5,7 @@ namespace App\Services\Geo;
 use App\Jobs\Places\NotifierLaPageDuLieu;
 use App\Models\Address;
 use App\Models\Enums\ReferentialStatus;
+use App\Models\GeoCity;
 use App\Models\GeoNeighborhood;
 use App\Models\PlaceText;
 use App\Models\Property;
@@ -32,14 +33,27 @@ final class GeoNeighborhoodModeration
         private readonly SlugPublicDeLieu $slugs,
     ) {}
 
+    /**
+     * TCK-3676 (P314.06, ADR-0062 § 5 amendé le 2026-12-25) — un quartier REFUSÉ s'approuve aussi, sauf si un quartier
+     * actif de la ville porte déjà son nom. Les adresses que le refus a détachées ne se rattachent pas.
+     */
     public function approuver(GeoNeighborhood $quartier, User $par): GeoNeighborhood
     {
-        DB::transaction(function () use ($quartier) {
+        $avant = DB::transaction(function () use ($quartier): ReferentialStatus {
             $ligne = $this->verrouiller($quartier);
-            $this->exigerEnAttente($ligne);
+            $avant = $ligne->status;
+            if ($avant !== ReferentialStatus::Rejected || $ligne->merged_into_id !== null) {
+                $this->exigerEnAttente($ligne);
+            } else {
+                // Deux refus du même nom approuvés à la fois se sérialisent sur la ville, comme deux propositions.
+                GeoCity::query()->whereKey($ligne->geo_city_id)->lockForUpdate()->first();
+                abort_code_if($this->nomPris($ligne, $ligne->name), 409, 'geo.name_taken');
+            }
             $ligne->forceFill(['status' => ReferentialStatus::Approved])->save();
+
+            return $avant;
         });
-        $this->journaliser($quartier, $par, 'super_admin_geo_neighborhood_approved', [], 'Quartier approuvé');
+        $this->journaliser($quartier, $par, 'super_admin_geo_neighborhood_approved', ['status_before' => $avant->value], 'Quartier approuvé');
 
         return $quartier->refresh();
     }
@@ -65,15 +79,7 @@ final class GeoNeighborhoodModeration
 
         $biens = DB::transaction(function () use ($quartier, $nom) {
             $ligne = $this->verrouiller($quartier);
-            $pris = GeoNeighborhood::query()
-                ->where('geo_city_id', $ligne->geo_city_id)
-                ->whereKeyNot($ligne->getKey())
-                ->whereNull('merged_into_id')
-                ->where('status', '<>', ReferentialStatus::Rejected->value)
-                // TCK-3654 (P312.08) — la clé du résolveur : deux noms au tiret près répondraient à la même saisie.
-                ->whereRaw(GeoNeighborhoodResolver::sqlCle('name').' = ?', [GeoNeighborhoodResolver::SEPARATEURS, GeoNeighborhoodResolver::cle($nom)])
-                ->exists();
-            abort_code_if($pris, 409, 'geo.name_taken');
+            abort_code_if($this->nomPris($ligne, $nom), 409, 'geo.name_taken');
             // TCK-1080 (P67.02) — l'ancien nom reste un nom du quartier : une recherche
             // sauvegardée qui le porte continue de le trouver (décision du porteur).
             $anciens = array_values(array_unique([...($ligne->former_names ?? []), $ligne->name]));
@@ -174,6 +180,19 @@ final class GeoNeighborhoodModeration
     private function verrouiller(GeoNeighborhood $quartier): GeoNeighborhood
     {
         return GeoNeighborhood::query()->whereKey($quartier->getKey())->lockForUpdate()->firstOrFail();
+    }
+
+    /** Un AUTRE quartier actif de la ville porte ce nom. */
+    private function nomPris(GeoNeighborhood $ligne, string $nom): bool
+    {
+        return GeoNeighborhood::query()
+            ->where('geo_city_id', $ligne->geo_city_id)
+            ->whereKeyNot($ligne->getKey())
+            ->whereNull('merged_into_id')
+            ->where('status', '<>', ReferentialStatus::Rejected->value)
+            // TCK-3654 (P312.08) — la clé du résolveur : deux noms au tiret près répondraient à la même saisie.
+            ->whereRaw(GeoNeighborhoodResolver::sqlCle('name').' = ?', [GeoNeighborhoodResolver::SEPARATEURS, GeoNeighborhoodResolver::cle($nom)])
+            ->exists();
     }
 
     private function exigerEnAttente(GeoNeighborhood $ligne): void

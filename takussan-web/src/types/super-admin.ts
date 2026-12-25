@@ -528,7 +528,8 @@ export type AuditLogResponse = {
 
 export type ModerationItemType = 'property' | 'review';
 export type ModerationItemStatus = 'pending' | 'flagged';
-export type ModerationDecision = 'approve' | 'reject' | 'hide' | 'remove';
+/** `republish` (TCK-3674) : la seule décision d'un avis masqué. */
+export type ModerationDecision = 'approve' | 'reject' | 'hide' | 'remove' | 'republish';
 /** TCK-597 — la source de l'élément, préfixe de son identifiant (`property_report:12`). */
 export type ModerationSourceType = 'property' | 'property_report' | 'review' | 'suspected_duplicate';
 

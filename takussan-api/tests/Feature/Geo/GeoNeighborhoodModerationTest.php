@@ -8,9 +8,11 @@ use App\Models\GeoCity;
 use App\Models\GeoNeighborhood;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Geo\GeoNeighborhoodResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 /**
@@ -96,6 +98,48 @@ class GeoNeighborhoodModerationTest extends TestCase
         $relue = $adresse->refresh();
         $this->assertNull($relue->geo_neighborhood_id);
         $this->assertSame('Cité X', $relue->neighborhood);
+    }
+
+    /** TCK-3676 (P314.06, ADR-0062 § 5 amendé le 2026-12-25) — un refus se reprend ; les adresses détachées le restent. */
+    public function test_un_quartier_refuse_s_approuve_et_le_nom_retape_le_rend(): void
+    {
+        $this->actingAsRole('super_admin');
+        $q = $this->proposition('Cité X', 'cite-x');
+        $adresse = $this->adresseSur($q);
+        $this->postJson("/api/admin/geo/neighborhoods/{$q->id}/reject")->assertOk();
+        $resolveur = app(GeoNeighborhoodResolver::class);
+        $this->assertNull($resolveur->resoudreOuProposer($this->ville, 'cité x', $this->auteur->id));
+
+        $this->postJson("/api/admin/geo/neighborhoods/{$q->id}/approve")->assertOk()->assertJsonPath('data.status', 'approved');
+
+        $this->assertSame($q->id, $resolveur->resoudreOuProposer($this->ville, 'cité x', $this->auteur->id)?->id);
+        $this->assertNull($adresse->refresh()->geo_neighborhood_id);
+        $this->assertSame('Cité X', $adresse->neighborhood);
+        $log = Activity::query()->where('event', 'super_admin_geo_neighborhood_approved')->where('subject_id', $q->id)->sole();
+        $this->assertSame('rejected', $log->properties['status_before']);
+    }
+
+    public function test_un_quartier_refuse_dont_le_nom_est_pris_reste_refuse(): void
+    {
+        $this->actingAsRole('super_admin');
+        $q = $this->proposition('Grand-Yoff', 'grand-yoff');
+        $this->postJson("/api/admin/geo/neighborhoods/{$q->id}/reject")->assertOk();
+        // Ni une autre ville, ni un second refus ne prennent le nom ; un quartier actif, au tiret près, si.
+        GeoNeighborhood::factory()->create(['name' => 'Grand Yoff', 'slug' => 'ailleurs']);
+        $jumeau = GeoNeighborhood::factory()->for($this->ville, 'city')->rejected()->create(['name' => 'Grand Yoff', 'slug' => 'grand-yoff-2']);
+        $this->postJson("/api/admin/geo/neighborhoods/{$jumeau->id}/approve")->assertOk();
+
+        $this->postJson("/api/admin/geo/neighborhoods/{$q->id}/approve")->assertStatus(409)->assertJsonPath('code', 'geo.name_taken');
+        $this->assertSame(ReferentialStatus::Rejected, $q->refresh()->status);
+    }
+
+    public function test_un_quartier_refuse_puis_fusionne_ne_s_approuve_pas(): void
+    {
+        $this->actingAsRole('super_admin');
+        $cible = GeoNeighborhood::factory()->for($this->ville, 'city')->create(['name' => 'Mermoz', 'slug' => 'mermoz']);
+        $q = GeoNeighborhood::factory()->for($this->ville, 'city')->rejected()->create(['name' => 'Mermos', 'slug' => 'mermos', 'merged_into_id' => $cible->id]);
+
+        $this->postJson("/api/admin/geo/neighborhoods/{$q->id}/approve")->assertStatus(409)->assertJsonPath('code', 'geo.neighborhood_not_pending');
     }
 
     public function test_renommer_reecrit_les_adresses_et_se_marque(): void

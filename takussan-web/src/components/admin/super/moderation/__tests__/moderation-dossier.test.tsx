@@ -16,7 +16,7 @@ import { navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
 
 import { FileDeModeration } from '../FileDeModeration';
-import { AVIS_SIGNALE, AVIS_SUSPECT, A_VALIDER, COMPTE, DOUBLON, page, PRIS_PAR_AWA, SIGNALE, SUPER } from './donnees';
+import { AVIS_MASQUE, AVIS_SIGNALE, AVIS_SUSPECT, A_VALIDER, COMPTE, DOUBLON, page, PRIS_PAR_AWA, SIGNALE, SUPER } from './donnees';
 
 vi.mock('next/navigation', async () => {
   const { moduleNavigation } = await import('@/test/navigation-url');
@@ -344,5 +344,66 @@ describe('clôture du 2026-12-04 — au téléphone, le dossier ouvert depuis la
     expect(navigationDeTest.requete()).not.toContain('%3A12');
     expect(empiler).toHaveBeenCalledTimes(1);
     vi.restoreAllMocks();
+  });
+});
+
+describe('TCK-3674 — un avis masqué se republie, et rien d’autre', () => {
+  const MASQUES = 'filter%5Bstatus%5D=hidden';
+
+  it('le filtre « Masqué » le montre ; « Republier l’avis » attend un motif, puis part avec lui', async () => {
+    const user = userEvent.setup();
+    api.sur('POST', /\/decide$/, { data: { id: 'review:9', decision: 'republish', closed: ['review:9'] } });
+    monter([AVIS_MASQUE], MASQUES, 'review');
+
+    const dossier = await screen.findByTestId('moderation-dossier');
+    expect(api.appels('/api/admin/moderation/dossiers')[0].requete.get('filter[status]')).toBe('hidden');
+    expect(await screen.findByTestId('dossier-subject:review:9')).toHaveTextContent('Masqué');
+    expect(dossier).toHaveTextContent('Masqué depuis 12 jours');
+    expect(within(within(dossier).getByTestId('moderation-decisions')).getAllByRole('button')).toHaveLength(1);
+    // Ni prise en charge (l'avis n'attend personne), ni motif codé, ni lot.
+    expect(screen.queryByTestId('moderation-prise')).toBeNull();
+    expect(within(dossier).queryByRole('combobox', { name: 'Motif' })).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+
+    const bouton = within(dossier).getByRole('button', { name: /Republier l’avis/ });
+    expect(bouton).toBeDisabled();
+    await user.type(within(dossier).getByRole('textbox', { name: /Motif de la republication/ }), ' Masqué à tort. ');
+    await user.click(bouton);
+
+    await waitFor(() => expect(api.appels().filter((a) => a.methode === 'POST')).toHaveLength(1));
+    const appel = api.appels().find((a) => a.methode === 'POST');
+    expect(appel?.chemin).toMatch(/review(:|%3A)9\/decide$/);
+    expect(appel?.corps).toEqual({ decision: 'republish', reason: 'Masqué à tort.' });
+    expect(await screen.findByTestId('moderation-rendue')).toHaveTextContent('Republié');
+  });
+
+  it('au téléphone, la feuille demande le même motif écrit', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'matchMedia').mockImplementation((requete: string) => ({
+      matches: requete.includes('48rem'),
+      media: requete,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }));
+    monter([AVIS_MASQUE], `${MASQUES}&dossier=subject%3Areview%3A9`, 'review');
+    await screen.findByTestId('moderation-dossier');
+    await user.click(within(screen.getByTestId('moderation-decisions')).getByRole('button', { name: /Republier/ }));
+
+    const feuille = await screen.findByRole('dialog', { name: 'Republier l’avis' });
+    expect(within(feuille).queryByRole('radio')).toBeNull();
+    const confirmer = within(feuille).getByRole('button', { name: 'Republier l’avis' });
+    expect(confirmer).toBeDisabled();
+    await user.type(within(feuille).getByRole('textbox', { name: /Motif de la republication/ }), 'Erreur');
+    expect(confirmer).toBeEnabled();
+    vi.restoreAllMocks();
+  });
+
+  it('sans avis masqué, l’écran le dit', async () => {
+    monter([], MASQUES, 'review');
+    expect(await screen.findByText('Aucun avis masqué.')).toBeInTheDocument();
   });
 });

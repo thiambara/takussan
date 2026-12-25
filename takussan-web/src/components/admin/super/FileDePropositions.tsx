@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, Check, Inbox, MapPin, Package } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { ConfirmActionDialog } from '@/components/admin/super/ConfirmActionDialog';
 import { EtatDeLecture, Geste } from '@/components/admin/super/briques';
 import { PageDesReferentiels } from '@/components/admin/super/referentiels/PageDesReferentiels';
 import { StatusBadge } from '@/components/console/StatusBadge';
@@ -16,7 +17,9 @@ import { Button } from '@/components/ui/button';
 import { Combobox, type OptionDeListe } from '@/components/ui/combobox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { PuceDeFiltre } from '@/components/ui/puce-de-filtre';
 import { Skeleton } from '@/components/ui/skeleton';
+import { codeMetierDe } from '@/lib/api';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { CLE_ACCUEIL_CONSOLE } from '@/lib/queries/accueil-console-cles';
 import {
@@ -48,7 +51,8 @@ const NOM_MAX: Record<GenreDeProposition, number> = { neighborhood: 120, amenity
 /** Le genre des routes de décision (`agirSurProposition`, `ciblesDeFusion`). */
 const ROUTE: Record<GenreDeProposition, GenreDePropositions> = { amenity: 'tags', neighborhood: 'geo' };
 
-type Agir = (p: PropositionDeLaFile, geste: GesteDeModeration) => Promise<boolean>;
+/** Rend l'erreur de l'API, ou `null` quand la décision est enregistrée. */
+type Agir = (p: PropositionDeLaFile, geste: GesteDeModeration) => Promise<unknown>;
 
 /**
  * TCK-633 (AC5), refait par TCK-3057 (ADR-0142 § 4, décision 12a) — **la file UNIQUE des propositions** des
@@ -56,6 +60,8 @@ type Agir = (p: PropositionDeLaFile, geste: GesteDeModeration) => Promise<boolea
  * plus ancienne d'abord, `GET admin/referentials/proposals`, TCK-3056). Par ligne : l'annonce source en lien (le
  * catalogue de la console filtré sur sa référence), « Proche de : … », la carte pour un quartier ; et les quatre
  * décisions, sur leurs routes, sous le geste du `super_admin`.
+ *
+ * « Refusées » (TCK-3676) montre les refus, le plus récent d'abord : une proposition refusée par erreur s'y approuve.
  *
  * Une décision invalide la file ET le compte (accueil, colonne, onglet) : les trois baissent ensemble.
  *
@@ -65,12 +71,13 @@ export function FileDePropositions() {
   const t = useTranslations('superAdmin.referentiels.propositions');
   const queryClient = useQueryClient();
   const [genre, setGenre] = useState<GenreDeLaFile>('all');
+  const [refusees, setRefusees] = useState(false);
   const [page, setPage] = useState(1);
-  const [issue, setIssue] = useState<'done' | 'failed' | null>(null);
+  const [issue, setIssue] = useState<'done' | 'failed' | 'nomPris' | null>(null);
 
   const file = useQuery({
-    queryKey: referentielsKeys.propositions(genre, page),
-    queryFn: () => lireLaFile(genre, page),
+    queryKey: referentielsKeys.propositions(genre, page, refusees),
+    queryFn: () => lireLaFile(genre, page, refusees),
   });
 
   const geste = useMutation({
@@ -82,20 +89,21 @@ export function FileDePropositions() {
         queryClient.invalidateQueries({ queryKey: CLE_ACCUEIL_CONSOLE }),
       ]);
     },
-    onError: () => setIssue('failed'),
+    onError: (e) => setIssue(codeMetierDe(e) === 'geo.name_taken' ? 'nomPris' : 'failed'),
   });
 
   const agir: Agir = (p, g) => {
     setIssue(null);
     return geste.mutateAsync({ p, g }).then(
-      () => true,
-      () => false,
+      () => null,
+      (e: unknown) => e ?? new Error(),
     );
   };
 
   const lignes = file.data?.data ?? [];
   const meta = file.data?.meta;
-  const comptes = meta?.counts;
+  // `meta.counts` compte les propositions en attente : il ne dit rien des refusées.
+  const comptes = refusees ? undefined : meta?.counts;
   const vide = (comptes?.total ?? lignes.length) === 0;
 
   return (
@@ -125,11 +133,22 @@ export function FileDePropositions() {
               );
             })}
           </div>
+          <PuceDeFiltre
+            taille="sm"
+            active={refusees}
+            onClick={() => {
+              setRefusees(!refusees);
+              setPage(1);
+              setIssue(null);
+            }}
+          >
+            {t('refusees')}
+          </PuceDeFiltre>
           <p className="text-detail text-muted-foreground sm:ml-auto">{t('aide')}</p>
         </div>
 
         {issue ? (
-          <p role={issue === 'failed' ? 'alert' : 'status'} className={issue === 'failed' ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
+          <p role={issue === 'done' ? 'status' : 'alert'} className={issue !== 'done' ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
             {t(issue)}
           </p>
         ) : null}
@@ -147,14 +166,14 @@ export function FileDePropositions() {
             <EmptyState
               data-testid="propositions-vide"
               icon={<Inbox className="size-6" strokeWidth={1.75} aria-hidden="true" />}
-              title={t(vide ? 'videTitre' : 'videFiltreTitre')}
-              description={t('videDetail')}
+              title={t(refusees ? 'videRefuseesTitre' : vide ? 'videTitre' : 'videFiltreTitre')}
+              description={t(refusees ? 'videRefuseesDetail' : 'videDetail')}
             />
           }
         >
           <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card" data-component="file-propositions">
             {lignes.map((p) => (
-              <LigneDeProposition key={cleDeProposition(p)} proposition={p} occupe={geste.isPending} agir={agir} />
+              <LigneDeProposition key={cleDeProposition(p)} proposition={p} refusee={refusees} occupe={geste.isPending} agir={agir} />
             ))}
           </ul>
         </EtatDeLecture>
@@ -202,15 +221,19 @@ function Vignette({ p }: { readonly p: PropositionDeLaFile }) {
 
 function LigneDeProposition({
   proposition: p,
+  refusee,
   occupe,
   agir,
 }: {
   readonly proposition: PropositionDeLaFile;
+  /** Déjà refusée : « Approuver » est son seul geste. */
+  readonly refusee: boolean;
   readonly occupe: boolean;
   readonly agir: Agir;
 }) {
   const t = useTranslations('superAdmin.referentiels.propositions');
-  const [mode, setMode] = useState<'rename' | 'merge' | null>(null);
+  const [mode, setMode] = useState<'rename' | 'merge' | 'reject' | null>(null);
+  const [erreurDuRefus, setErreurDuRefus] = useState<unknown>(null);
   const [nom, setNom] = useState(p.name);
   const [cible, setCible] = useState<OptionDeListe | null>(null);
   const villeId = p.city?.id ?? null;
@@ -225,9 +248,15 @@ function LigneDeProposition({
     setMode(null);
     setNom(p.name);
     setCible(null);
+    setErreurDuRefus(null);
   };
   const executer = async (g: GesteDeModeration) => {
-    if (await agir(p, g)) fermer();
+    if ((await agir(p, g)) === null) fermer();
+  };
+  const refuser = async () => {
+    const erreur = await agir(p, { type: 'reject' });
+    if (erreur === null) fermer();
+    else setErreurDuRefus(erreur);
   };
 
   const cle = cleDeProposition(p);
@@ -244,7 +273,7 @@ function LigneDeProposition({
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-[0.9375rem] font-semibold md:text-onglet">{t('mot', { name: p.name })}</span>
           <StatusBadge tone="neutral" label={p.kind === 'neighborhood' ? t('genreQuartier', { ville: p.city?.name ?? '' }) : t('genreEquipement')} />
-          <span className="text-detail text-muted-foreground">{t('annonces', { count: p.properties_count })}</span>
+          {refusee ? null : <span className="text-detail text-muted-foreground">{t('annonces', { count: p.properties_count })}</span>}
         </p>
         {proche ? (
           <p className="mt-1">
@@ -275,16 +304,32 @@ function LigneDeProposition({
             <Check className="stroke-2" aria-hidden="true" />
             {t('approve')}
           </Button>
-          <Button type="button" size="sm" className="text-detail" variant={proche ? 'default' : 'outline'} disabled={occupe} aria-expanded={mode === 'merge'} onClick={() => setMode('merge')}>
-            {t('merge')}
-          </Button>
-          <Button type="button" size="sm" variant="ghost" className="text-detail" disabled={occupe} aria-expanded={mode === 'rename'} onClick={() => setMode('rename')}>
-            {t('rename')}
-          </Button>
-          <Button type="button" size="sm" variant="ghost" className="text-detail text-destructive" disabled={occupe} onClick={() => void executer({ type: 'reject' })}>
-            {t('reject')}
-          </Button>
+          {refusee ? null : (
+            <>
+              <Button type="button" size="sm" className="text-detail" variant={proche ? 'default' : 'outline'} disabled={occupe} aria-expanded={mode === 'merge'} onClick={() => setMode('merge')}>
+                {t('merge')}
+              </Button>
+              <Button type="button" size="sm" variant="ghost" className="text-detail" disabled={occupe} aria-expanded={mode === 'rename'} onClick={() => setMode('rename')}>
+                {t('rename')}
+              </Button>
+              <Button type="button" size="sm" variant="ghost" className="text-detail text-destructive" disabled={occupe} onClick={() => setMode('reject')}>
+                {t('reject')}
+              </Button>
+            </>
+          )}
         </div>
+
+        <ConfirmActionDialog
+          open={mode === 'reject'}
+          onOpenChange={(ouvert) => (ouvert ? undefined : fermer())}
+          title={t('refus.titre', { name: p.name })}
+          description={t(`refus.${p.kind}`, { count: p.properties_count })}
+          confirmLabel={t('reject')}
+          destructive
+          pending={occupe}
+          error={erreurDuRefus}
+          onConfirm={() => void refuser()}
+        />
 
         {mode === 'rename' ? (
           <form

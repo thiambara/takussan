@@ -33,6 +33,7 @@ export const TON_DE_LA_NATURE: Record<NatureDuDossier, TonDeNature> = {
   review_suspicious: 'alerte',
   review_flagged: 'danger',
   review_pending: 'neutre',
+  review_hidden: 'neutre',
 };
 
 /** « Doublon ×4 », « Signalé ×2 », « Bien à valider » ; « Avis suspect », « Signalé », « En attente ». */
@@ -49,7 +50,7 @@ export function libelleDeNature(d: DossierDeModeration, t: Traducteur): string {
  */
 export function titreDuTelephoneDeNature(d: DossierDeModeration, t: Traducteur): string {
   const nature = natureDuDossier(d);
-  if (nature === 'review_flagged' || nature === 'review_pending') return t(`naturesDuTelephone.${nature}`);
+  if (nature === 'review_flagged' || nature === 'review_pending' || nature === 'review_hidden') return t(`naturesDuTelephone.${nature}`);
   return libelleDeNature(d, t);
 }
 

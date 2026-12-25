@@ -49,17 +49,20 @@ final class ReferentialProposals
     }
 
     /**
+     * Les propositions en attente, la plus ancienne d'abord ; ou les REFUSÉES, la plus récemment touchée d'abord (TCK-3676).
+     *
      * @param  list<string>  $kinds
      * @return LengthAwarePaginator<int, array<string, mixed>>
      */
-    public function page(array $kinds, int $parPage, int $page): LengthAwarePaginator
+    public function page(array $kinds, int $parPage, int $page, ReferentialStatus $statut = ReferentialStatus::Pending): LengthAwarePaginator
     {
+        $refusees = $statut === ReferentialStatus::Rejected;
         $parts = [];
         if (in_array('amenity', $kinds, true)) {
-            $parts[] = $this->equipements()->selectRaw("'amenity' as kind, tags.id, tags.created_at");
+            $parts[] = $this->equipements($statut)->selectRaw("'amenity' as kind, tags.id, tags.created_at, tags.updated_at");
         }
         if (in_array('neighborhood', $kinds, true)) {
-            $parts[] = $this->quartiers()->selectRaw("'neighborhood' as kind, geo_neighborhoods.id, geo_neighborhoods.created_at");
+            $parts[] = $this->quartiers($statut)->selectRaw("'neighborhood' as kind, geo_neighborhoods.id, geo_neighborhoods.created_at, geo_neighborhoods.updated_at");
         }
         $union = array_shift($parts);
         foreach ($parts as $part) {
@@ -67,6 +70,7 @@ final class ReferentialProposals
         }
 
         $paginator = DB::query()->fromSub($union, 'propositions')
+            ->when($refusees, fn (Builder $q) => $q->orderByRaw('updated_at desc nulls last'))
             ->orderBy('created_at')->orderBy('kind')->orderBy('id')
             ->paginate($parPage, ['kind', 'id', 'created_at'], 'page', $page);
 
@@ -81,17 +85,17 @@ final class ReferentialProposals
         return $paginator;
     }
 
-    private function equipements(): Builder
+    private function equipements(ReferentialStatus $statut = ReferentialStatus::Pending): Builder
     {
         return DB::table('tags')
             ->where('tags.type', TagType::Amenity->value)
-            ->where('tags.status', ReferentialStatus::Pending->value);
+            ->where('tags.status', $statut->value);
     }
 
-    private function quartiers(): Builder
+    private function quartiers(ReferentialStatus $statut = ReferentialStatus::Pending): Builder
     {
         return DB::table('geo_neighborhoods')
-            ->where('geo_neighborhoods.status', ReferentialStatus::Pending->value)
+            ->where('geo_neighborhoods.status', $statut->value)
             ->whereNull('geo_neighborhoods.merged_into_id');
     }
 

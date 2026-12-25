@@ -137,6 +137,8 @@ export function DossierDeModeration({
   const principale = sourcePrincipale(dossier);
   const decisions = principale?.decisions ?? [];
   const nature = natureDuDossier(dossier);
+  // TCK-3674 — un avis masqué n'attend personne : ni prise en charge, ni motif codé, le seul geste « Republier ».
+  const masque = nature === 'review_hidden';
   const prise = priseActive(dossier.claim) ? dossier.claim : null;
   const mienne = prise !== null && prise.by?.id === user?.id;
   const tenuParUnAutre = prise !== null && !mienne;
@@ -279,7 +281,7 @@ export function DossierDeModeration({
               <span>{[dossier.agency?.name ?? t('liste.sansAgence'), dossier.property?.reference].filter(Boolean).join(' · ')}</span>
             )}
             <span aria-hidden="true">·</span>
-            <span className={cn((dossier.age_minutes ?? 0) > 7 * 1440 && 'font-medium text-warning')}>{t('dossier.depuis', { age: ageLong })}</span>
+            <span className={cn(!masque && (dossier.age_minutes ?? 0) > 7 * 1440 && 'font-medium text-warning')}>{t(masque ? 'dossier.masqueDepuis' : 'dossier.depuis', { age: ageLong })}</span>
           </div>
         </div>
         <div className="space-y-4 px-5 py-4">
@@ -293,25 +295,31 @@ export function DossierDeModeration({
       <div className="sticky bottom-0 z-10 flex-none border-t border-border bg-card px-5 pb-3 pt-3" data-testid="moderation-pied">
         {peutDecider ? (
           <div className="space-y-2.5">
-            <LigneDePrise
-              prise={prise}
-              mienne={mienne}
-              enCours={prendre.isPending}
-              onPrendre={() => prendre.mutate(mienne ? 'rendre' : 'prendre')}
-            />
-            <div className={cn('space-y-2 max-md:hidden', tenuParUnAutre && 'opacity-45')}>
-              <ChampsDuMotif
-                idMotif={idMotif}
-                idPrecision={idPrecision}
-                code={code}
-                onCode={onCode}
-                precision={precision}
-                onPrecision={setPrecision}
-                ouverte={precisionOuverte}
-                onOuvrir={() => setPrecisionOuverte(true)}
-                desactive={tenuParUnAutre}
-                invite={dossier.type === 'review' ? 'placeholderAvis' : nature === 'pending_review' ? 'placeholderRefus' : 'placeholder'}
+            {masque ? null : (
+              <LigneDePrise
+                prise={prise}
+                mienne={mienne}
+                enCours={prendre.isPending}
+                onPrendre={() => prendre.mutate(mienne ? 'rendre' : 'prendre')}
               />
+            )}
+            <div className={cn('space-y-2 max-md:hidden', tenuParUnAutre && 'opacity-45')}>
+              {masque ? (
+                <MotifDeRepublication id={idPrecision} valeur={precision} onChange={setPrecision} />
+              ) : (
+                <ChampsDuMotif
+                  idMotif={idMotif}
+                  idPrecision={idPrecision}
+                  code={code}
+                  onCode={onCode}
+                  precision={precision}
+                  onPrecision={setPrecision}
+                  ouverte={precisionOuverte}
+                  onOuvrir={() => setPrecisionOuverte(true)}
+                  desactive={tenuParUnAutre}
+                  invite={dossier.type === 'review' ? 'placeholderAvis' : nature === 'pending_review' ? 'placeholderRefus' : 'placeholder'}
+                />
+              )}
             </div>
             {erreur ? (
               <p role="alert" className="text-ui text-muted-foreground" data-testid="moderation-erreur">
@@ -380,14 +388,18 @@ export function DossierDeModeration({
             }
           >
             <div className="space-y-4">
-              <MotifEnListe
-                id={`${idMotif}-feuille`}
-                idPrecision={`${idPrecision}-feuille`}
-                code={code}
-                onCode={onCode}
-                precision={precision}
-                onPrecision={setPrecision}
-              />
+              {masque ? (
+                <MotifDeRepublication id={`${idPrecision}-feuille`} valeur={precision} onChange={setPrecision} />
+              ) : (
+                <MotifEnListe
+                  id={`${idMotif}-feuille`}
+                  idPrecision={`${idPrecision}-feuille`}
+                  code={code}
+                  onCode={onCode}
+                  precision={precision}
+                  onPrecision={setPrecision}
+                />
+              )}
               {feuille === 'hide' && dossier.type === 'property' ? <RappelDuVerrou agence={dossier.agency?.name ?? null} /> : null}
               {erreur ? <p role="alert" className="text-ui text-muted-foreground">{erreur}</p> : null}
             </div>
@@ -566,6 +578,27 @@ function MotifEnListe({
         <p className="mt-1 text-detail text-muted-foreground">{tRetrait('precisionJournal')}</p>
       </div>
     </>
+  );
+}
+
+/** TCK-3674 — republier se motive en toutes lettres : les codes de motif nomment des fautes, pas une réparation. */
+function MotifDeRepublication({ id, valeur, onChange }: { readonly id: string; readonly valeur: string; readonly onChange: (texte: string) => void }) {
+  const t = useTranslations('superAdmin.moderation.dossier.motif');
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block text-detail font-medium">
+        {t('republication')}
+      </label>
+      <Textarea
+        profil="texte-long"
+        id={id}
+        value={valeur}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={t('republicationPlaceholder')}
+        rows={2}
+        maxLength={1000}
+      />
+    </div>
   );
 }
 

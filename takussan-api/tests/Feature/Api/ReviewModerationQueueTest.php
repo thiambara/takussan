@@ -338,7 +338,8 @@ class ReviewModerationQueueTest extends TestCase
         $this->assertTrue(ReviewStatus::Reported->canTransitionTo(ReviewStatus::Rejected));
         $this->assertTrue(ReviewStatus::Approved->canTransitionTo(ReviewStatus::Reported));
         $this->assertTrue(ReviewStatus::Approved->canTransitionTo(ReviewStatus::Rejected));
-        $this->assertFalse(ReviewStatus::Rejected->canTransitionTo(ReviewStatus::Approved));
+        // TCK-3674 — par `republish()` seul : `ReviewRepublishTest`.
+        $this->assertTrue(ReviewStatus::Rejected->canTransitionTo(ReviewStatus::Approved));
         $this->assertFalse(ReviewStatus::Rejected->canTransitionTo(ReviewStatus::Reported));
     }
 

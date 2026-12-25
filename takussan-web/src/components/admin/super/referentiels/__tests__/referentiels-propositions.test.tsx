@@ -178,14 +178,38 @@ describe('Référentiels › Propositions — les décisions', () => {
     await waitFor(() => expect(screen.queryByTestId('proposition-amenity-7')).toBeNull());
   });
 
-  it('refuser un quartier : la route du quartier', async () => {
+  it('refuser un quartier : la confirmation dit les annonces détachées, puis la route du quartier (TCK-3676)', async () => {
     const user = userEvent.setup();
     api.sur('POST', '/api/admin/geo/neighborhoods/7/reject', { data: {} });
     monter();
 
     await user.click(within(await ligne('neighborhood-7')).getByRole('button', { name: 'Refuser' }));
+    const dialogue = await screen.findByRole('dialog', { name: 'Refuser « Liberté 7 » ?' });
+    expect(dialogue).toHaveTextContent('2 annonces seront détachées de ce quartier');
+    expect(dialogue).toHaveTextContent('ces annonces ne lui seront pas rattachées');
+    await user.click(within(dialogue).getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await api.auRepos();
+    expect(ecritures()).toHaveLength(0);
+
+    await user.click(within(await ligne('neighborhood-7')).getByRole('button', { name: 'Refuser' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Refuser' }));
 
     await waitFor(() => expect(ecritures().map((a) => `${a.methode} ${a.chemin}`)).toEqual(['POST /api/admin/geo/neighborhoods/7/reject']));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('un refus que l’API n’accepte pas se dit dans la confirmation, qui reste ouverte', async () => {
+    const user = userEvent.setup();
+    api.refuser('POST', '/api/admin/tags/7/reject', 409, { code: 'tags.not_pending', message: 'Cet équipement n’est plus en attente de modération.' });
+    monter();
+
+    await user.click(within(await ligne('amenity-7')).getByRole('button', { name: 'Refuser' }));
+    const dialogue = await screen.findByRole('dialog', { name: 'Refuser « Clim » ?' });
+    expect(dialogue).toHaveTextContent('3 annonces perdront cet équipement');
+    await user.click(within(dialogue).getByRole('button', { name: 'Refuser' }));
+
+    expect(await within(dialogue).findByRole('alert')).toHaveTextContent('n’est plus en attente');
   });
 
   it('renommer : le nouveau nom, sans espaces autour ; inchangé, rien ne part', async () => {
@@ -264,6 +288,59 @@ describe('Référentiels › Propositions — les décisions', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('La décision n’a pas pu être enregistrée.');
     expect(within(l).getByLabelText('Nouveau nom')).toHaveValue('Clim bis');
+  });
+});
+
+describe('Référentiels › Propositions — « Refusées » (TCK-3676)', () => {
+  const REFUSEE: PropositionDeLaFile = { ...LIBERTE_7, id: 8, name: 'Liberté 8', properties_count: 0, similar: [], sources: [], location: null };
+
+  /** La route rend les refus sous `filter[status]=rejected`, la file sinon. */
+  function servirLesRefus(refus: PropositionDeLaFile[]) {
+    api.sur('GET', '/api/admin/referentials/proposals', ({ requete }) => {
+      const lignes = requete.get('filter[status]') === 'rejected' ? refus : [CLIM];
+      return { data: lignes, meta: { total: lignes.length, per_page: 20, current_page: 1, last_page: 1, counts: { amenity: 1, neighborhood: 0, total: 1 } } };
+    });
+  }
+
+  it('liste les refus ; « Approuver » est leur seul geste, et part sur la route du genre', async () => {
+    const user = userEvent.setup();
+    servirLesRefus([REFUSEE]);
+    api.sur('POST', '/api/admin/geo/neighborhoods/8/approve', { data: {} });
+    monter();
+    await ligne('amenity-7');
+
+    await user.click(screen.getByRole('button', { name: 'Refusées' }));
+    const refusee = await ligne('neighborhood-8');
+    expect(screen.getByRole('button', { name: 'Refusées' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByTestId('proposition-amenity-7')).toBeNull();
+    expect(within(refusee).getAllByRole('button').map((b) => b.textContent)).toEqual(['Approuver']);
+    // Les comptes des genres sont ceux de l'attente : ils ne se posent pas sur les refus.
+    expect(screen.getByRole('tab', { name: 'Tout' })).toHaveTextContent(/^Tout$/);
+
+    await user.click(within(refusee).getByRole('button', { name: 'Approuver' }));
+    await waitFor(() => expect(ecritures().map((a) => a.chemin)).toEqual(['/api/admin/geo/neighborhoods/8/approve']));
+    expect(await screen.findByRole('status')).toHaveTextContent('Décision enregistrée.');
+  });
+
+  it('un nom repris entre-temps par un quartier actif se dit', async () => {
+    const user = userEvent.setup();
+    servirLesRefus([REFUSEE]);
+    api.refuser('POST', '/api/admin/geo/neighborhoods/8/approve', 409, { code: 'geo.name_taken', message: 'pris' });
+    monter();
+
+    await user.click(await screen.findByRole('button', { name: 'Refusées' }));
+    await user.click(within(await ligne('neighborhood-8')).getByRole('button', { name: 'Approuver' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Un quartier actif de cette ville porte déjà ce nom.');
+  });
+
+  it('aucun refus : l’écran le dit', async () => {
+    const user = userEvent.setup();
+    servirLesRefus([]);
+    monter();
+
+    await user.click(await screen.findByRole('button', { name: 'Refusées' }));
+    expect(await screen.findByText('Aucune proposition refusée.')).toBeInTheDocument();
   });
 });
 

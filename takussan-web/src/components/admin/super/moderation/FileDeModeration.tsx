@@ -60,6 +60,8 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
   const filsATraiter = useCompteDeLOnglet(ONGLET_CONVERSATIONS);
 
   const filtres = filtresDepuisUrl(onglet, searchParams ?? new URLSearchParams());
+  // TCK-3674 — sous « Masqué », chaque avis se republie avec SON motif : pas de lot.
+  const masques = filtres.etat === 'hidden';
   const cleOuverte = searchParams?.get('dossier') ?? null;
   const uneALaFois = searchParams?.get('une') === '1';
 
@@ -215,9 +217,9 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
           <CircleCheckBig className="size-9 text-success md:hidden" strokeWidth={1.5} aria-hidden="true" />
         </>
       }
-      title={t('vide.titre')}
+      title={t(masques ? 'vide.avisMasques' : 'vide.titre')}
       description={
-        derniere?.by && minutesDepuis !== null
+        masques ? undefined : derniere?.by && minutesDepuis !== null
           ? t('vide.derniere', { name: derniere.by.name, age: libelleDAge(minutesDepuis, t, 'long') })
           : t('vide.sansDerniere')
       }
@@ -355,7 +357,7 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
                 dossiers={dossiers}
                 choisi={affiche?.key ?? null}
                 onOuvrir={(cle) => ouvrir(cle, uneALaFois, true)}
-                cases={peutDecider ? { cochees, onCocher: cocher } : null}
+                cases={peutDecider && !masques ? { cochees, onCocher: cocher } : null}
                 page={meta?.current_page ?? filtres.page}
                 dernierePage={meta?.last_page ?? 1}
                 total={total}

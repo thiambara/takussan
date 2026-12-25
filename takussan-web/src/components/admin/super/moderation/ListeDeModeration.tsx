@@ -116,7 +116,7 @@ export function ListeDeModeration({ onglet, dossiers, choisi, onOuvrir, cases, p
                 <span
                   className={cn(
                     'flex items-center gap-2 tabular-nums col-span-2 md:col-span-1 md:justify-end max-md:text-xs',
-                    enRetard(d.age_minutes) ? 'font-semibold text-warning' : 'text-muted-foreground',
+                    natureDuDossier(d) !== 'review_hidden' && enRetard(d.age_minutes) ? 'font-semibold text-warning' : 'text-muted-foreground',
                   )}
                 >
                   {libelleDAge(d.age_minutes, t)}

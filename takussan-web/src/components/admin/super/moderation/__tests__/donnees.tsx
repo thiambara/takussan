@@ -161,6 +161,15 @@ export const AVIS_SUSPECT: DossierDeModeration = {
   review: { ...AVIS_SIGNALE.review!, id: 8, rating: 5, title: 'Parfait', content: 'Top agence.', author: { id: 52, name: 'Coumba Ndiaye' }, eligibility: null, reports: [] },
 };
 
+/** TCK-3674 — un avis masqué, rendu sous `filter[status]=hidden` seulement. */
+export const AVIS_MASQUE: DossierDeModeration = {
+  ...AVIS_SUSPECT,
+  key: 'subject:review:9',
+  sources: [{ ...AVIS_SIGNALE.sources[0], queue_id: 'review:9', decisions: ['republish'], reason_code: 'hidden' }],
+  age_minutes: 12 * 1440,
+  review: { ...AVIS_SUSPECT.review!, id: 9, title: 'Très bon accueil' },
+};
+
 export function page(
   dossiers: readonly DossierDeModeration[],
   meta: Partial<FileDeModerationResponse['meta']> = {},

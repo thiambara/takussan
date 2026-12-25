@@ -10839,6 +10839,8 @@
         "invitation_taken_over": "Invitation taken over",
         "invitation_share_link_issued": "Invitation link renewed for sharing",
         "review_removed": "Review deleted",
+        "review_hidden": "Review hidden",
+        "review_republished": "Review republished",
         "review_reports_ignored": "Review reports dismissed",
         "agency_self_opened": "Agency opened from onboarding",
         "invitation_phone_corrected": "Phone number corrected by the invitee",
@@ -14786,7 +14788,8 @@
         "review": {
           "approve": "Approve the review",
           "hide": "Hide the review",
-          "remove": "Delete the review"
+          "remove": "Delete the review",
+          "republish": "Republish the review"
         },
         "suspected_duplicate": {
           "hide": "Hide the listing",
@@ -14797,12 +14800,14 @@
         "approve": "Approve",
         "hide": "Hide",
         "reject": "Reject",
-        "remove": "Delete"
+        "remove": "Delete",
+        "republish": "Republish"
       },
       "decisionsCourtes": {
         "approve": "Approve",
         "hide": "Hide",
         "remove": "Delete",
+        "republish": "Republish",
         "reject": {
           "property": "Refuse",
           "property_report": "Dismiss",
@@ -14833,11 +14838,13 @@
         "pending_review": "To approve",
         "review_suspicious": "Suspicious review",
         "review_flagged": "Reported",
-        "review_pending": "Pending"
+        "review_pending": "Pending",
+        "review_hidden": "Hidden"
       },
       "naturesDuTelephone": {
         "review_flagged": "Reported review",
-        "review_pending": "Pending review"
+        "review_pending": "Pending review",
+        "review_hidden": "Hidden review"
       },
       "retard": "{count, plural, one {# item has been waiting} other {# items have been waiting}} for more than 7 days",
       "lectureSeule": "Read only — decisions belong to super administrators.",
@@ -14855,7 +14862,8 @@
         "etats": {
           "tous": "All",
           "pending": "Pending",
-          "flagged": "Reported"
+          "flagged": "Reported",
+          "hidden": "Hidden"
         },
         "agence": "Agency",
         "signalesDAbord": "Reported first",
@@ -14896,6 +14904,7 @@
         "detectionAutomatique": "Automatic detection",
         "signalementDAnnonce": "Listing report",
         "depuis": "In the queue for {age}",
+        "masqueDepuis": "Hidden for {age}",
         "retourALaFile": "Back to the queue",
         "precedent": "Previous",
         "suivant": "Next",
@@ -14922,7 +14931,9 @@
           "precisionObligatoire": "Detail · required for “Other reason”",
           "precisionPlaceholder": "Say in one sentence what justifies the decision (kept in the log).",
           "precisionManquante": "Write the detail to be able to decide.",
-          "placeholderRetrait": "Say in one sentence what justifies the removal…"
+          "placeholderRetrait": "Say in one sentence what justifies the removal…",
+          "republication": "Reason for republishing · required",
+          "republicationPlaceholder": "Say in one sentence why the review goes back online (kept in the log)."
         },
         "bien": {
           "sansPhoto": "No photo.",
@@ -14997,7 +15008,8 @@
           "approve": "Approved",
           "hide": "Hidden",
           "reject": "Dismissed",
-          "remove": "Deleted"
+          "remove": "Deleted",
+          "republish": "Republished"
         },
         "soupcons": "{count, plural, one {# suspicion closed} other {# suspicions closed}}",
         "signalements": "{count, plural, one {# report closed} other {# reports closed}}"
@@ -15005,7 +15017,8 @@
       "vide": {
         "titre": "Nothing to decide.",
         "derniere": "Last decision: {name}, {age} ago.",
-        "sansDerniere": "New reports will arrive here."
+        "sansDerniere": "New reports will arrive here.",
+        "avisMasques": "No hidden review."
       },
       "une": {
         "titre": "One at a time",
@@ -21957,12 +21970,16 @@
           "amenity": "Amenities",
           "neighborhood": "Neighbourhoods"
         },
+        "refusees": "Rejected",
         "aide": "Words agencies typed outside the lists",
         "done": "Decision saved.",
         "failed": "The decision could not be saved.",
+        "nomPris": "An active neighbourhood of this city already has this name.",
         "videTitre": "No pending proposal.",
         "videFiltreTitre": "No pending proposal of this kind.",
         "videDetail": "Words typed outside the lists will arrive here.",
+        "videRefuseesTitre": "No rejected proposal.",
+        "videRefuseesDetail": "A word rejected by mistake is approved here.",
         "carte": "Show “{name}” on the map",
         "carteTitre": "“{name}” · {ville}",
         "carteDetail": "The position of a listing that names it.",
@@ -21979,6 +21996,11 @@
         "merge": "Merge into…",
         "rename": "Rename",
         "reject": "Reject",
+        "refus": {
+          "titre": "Reject “{name}”?",
+          "neighborhood": "{count, plural, =0 {No listing uses this neighbourhood. You can approve it later from “Rejected”.} =1 {# listing will be detached from this neighbourhood and keep the text typed. You can approve it later from “Rejected”, but that listing will not be attached to it again.} other {# listings will be detached from this neighbourhood and keep the text typed. You can approve it later from “Rejected”, but those listings will not be attached to it again.}}",
+          "amenity": "{count, plural, =0 {No listing uses this amenity. You can approve it later from “Rejected”.} =1 {# listing will lose this amenity. You can approve it later from “Rejected”, but that listing will not get it back.} other {# listings will lose this amenity. You can approve it later from “Rejected”, but those listings will not get it back.}}"
+        },
         "newName": "New name",
         "newNamePlaceholderGeo": "E.g. Sacré-Cœur 3",
         "newNamePlaceholderTags": "E.g. Sea view",
