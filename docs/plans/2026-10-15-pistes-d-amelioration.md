@@ -8687,7 +8687,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Après dix codes faux, « Reconnectez-vous » n'offre aucun chemin et laisse une page dont plus rien ne s'enregistre
 - Réf : P316.04
-- Statut : validé — après dix codes faux, l'écran passe à l'état de session fermée de TCK-3212, avec son chemin de reconnexion et le retour à la page ; livrable sans attendre P316.02 ; test : dixième code faux → invite à se reconnecter, puis retour à la page
+- Statut : fait · TCK-3720
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/auth/GardeDoubleFacteur.tsx:115-130`, `takussan-web/src/context/AuthContext.tsx:340-372,391`, `takussan-web/src/components/auth/SessionOuverte.tsx:18-20`, `takussan-api/app/Http/Controllers/Api/Auth/TwoFactorController.php:186-197`
 - Constat :
@@ -8700,6 +8700,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : dans ce cas, passer par l'état de session fermée, qui offre déjà « Se reconnecter » et ramène à la page ; la saisie suit la règle retenue pour P316.02. Test : 401 du code récent → « Se reconnecter » visible, adresse de retour gardée.
 - Mesure (2026-12-25, c09bf9880, mesureur) : relu `GardeDoubleFacteur`, `logout` et `TwoFactorController::stepUp` ; `StepUpBruteForceTest` → vert, le dixième échec rend 401 `two_factor_step_up_revoked` et retire le jeton ; tests Vitest temporaires (retirés ; vrais composants et vrai `AuthProvider`, réseau et navigation simulés, charge 4 à 6 sur 8 cœurs) → la boîte dit « Trop de codes invalides : cette session est fermée. Reconnectez-vous. », sans lien, avec « Annuler », « Confirmer » et « Fermer » ; une fois fermée, la page et la saisie restent, jeton et compte nuls, `sessionFermee` faux, ni navigation ni relecture, aucun « Se reconnecter ». Ce qui restait déduit est vérifié pour une création de client : sans cookie de session, `createCustomerAction` rend 401 « Authentification requise. » sans appeler l'API. Le constat tient en entier. Classement : V2, le correctif change la fin d'une session au second facteur. Recommandation : passer par l'état de session fermée de TCK-3212, dont l'écran et le retour à la page existent déjà ; livrable sans attendre P316.02.
 - Mesure (2026-12-25, 432879f25, humain) : décision 230 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : ce que fait l'écran quand la session est révoquée après dix codes faux ».
+- Mesure (2026-12-25, 5ff0be301, implementeur) : reproduit avant correctif, 2 tests rouges : au code qui révoque le jeton, la boîte disait « Reconnectez-vous » sans lien, et la page restait sans session. → `GardeDoubleFacteur` ferme la session par `fermerLaSession`, se retire, et l'écran de session fermée dit la raison et ramène à la page ; l'entrée de la console le montre aussi. Ablations rouges : session non fermée (2), boîte laissée ouverte (2), raison tue (1). Parcours non joué au navigateur.
 
 ### Une session révoquée fait perdre la page demandée : la connexion ramène à l'accueil
 - Réf : P316.05
