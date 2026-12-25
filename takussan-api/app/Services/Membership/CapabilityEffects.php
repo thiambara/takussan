@@ -38,6 +38,8 @@ final class CapabilityEffects
         // Gestes du personnel (ADR-0031 § 1) : le bailleur agit sur ce qui le désigne sans capacité, et sur
         // rien d'autre.
         'owner' => [
+            // Configurer l'agence reste à un admin, ses indicateurs au personnel.
+            Capability::AgencyUpdate,
             // Une délégation ne vaut que par un auteur du personnel ({@see RoleDelegation::peutVenirDe()}).
             Capability::TeamDelegateRole,
             Capability::BookingsValidate,
