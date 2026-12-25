@@ -6621,7 +6621,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un octet nul coupe un texte en silence : la réponse montre le texte entier, la base n'en garde que le début
 - Réf : P301.04
-- Statut : validé — un middleware global, à côté de `TrimStrings`, retire l'octet nul de toute entrée, sauf des mots de passe, refusés en 422 clair, et des webhooks signés, laissés tels quels ; un message reçu par un webhook est nettoyé au moment de l'écrire ; tests : message, client et demande de contact → texte entier et avis envoyé, recherche enregistrée → 201, mot de passe → 422, signature d'un webhook intacte
+- Statut : fait · TCK-3651
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/bootstrap/app.php` (aucun filtre d'entrée), `takussan-api/app/Services/Lead/ContactLeadService.php:323,606`, `takussan-api/app/Services/Pont/PontEntrant.php`
 - Constat :
@@ -6635,6 +6635,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : un middleware global, à côté de `TrimStrings`, qui retire l'octet nul des entrées, ou les refuse en 422 ; les webhooks signés à part (P301.03). Choisir l'un ou l'autre pour les mots de passe (P301.07). Test : message, client et demande de contact avec un octet nul → texte entier, avis envoyé.
 - Mesure (2026-12-24, 52de4175e, mesureur) : relu `bootstrap/app.php` (`trimStrings` et `convertEmptyStringsToNull`, aucun filtre d'octet nul) ; joué par HTTP hors transaction (test temporaire retiré, base de test, charge 16 à 53 sur 8 cœurs) → message `Avant\0apres` : 201, réponse entière, base `Avant` ; client : 201, base `Di` et `un`, et la réponse rend elle aussi `Di`, donc « la réponse montre le texte entier » vaut pour le message, pas pour le client ; demande de contact publique : 201, base coupée à `Bonjour`, 0 avis à l'agent contre 1 pour le témoin ; `POST /api/saved-searches` : 500 ; brouillon d'assistant : 500, témoin 201. Message WhatsApp entrant non rejoué. Classement : V7 et V2, la `Piste` propose de retirer ou de refuser, pour toutes les écritures à la fois, connexion comprise. Recommandation : un middleware global qui retire l'octet nul des textes, sauf dans les champs de mot de passe, où il est refusé en 422, et sauf dans les webhooks signés (P301.02, P301.03) ; parce qu'une personne n'en tape jamais et qu'un refus ne lui dirait rien d'utile.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 175 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V7 et V2 : retirer ou refuser l'octet nul dans toute saisie, mots de passe compris ».
+- Mesure (2026-12-25, 1412f110b, implementeur) : reproduit par HTTP → message, client et réponse WhatsApp coupés à l'octet, demande de contact sans avis (jsonb refusé), mots de passe non refusés pour ce motif (inscription : 500) ; après correctif : textes entiers, avis écrit, recherche et brouillon 201, sept écrans de mot de passe 422, message WhatsApp signé accepté et entier, toute route `webhook.journal` laissée telle quelle. Ablations : middleware 5 rouges, exception des mots de passe 7, règle 7, lecture du pont 1, du Radar 1.
 
 ### Une recherche en UTF-8 invalide rend 500 sur douze lectures, dont une publique
 - Réf : P301.05
