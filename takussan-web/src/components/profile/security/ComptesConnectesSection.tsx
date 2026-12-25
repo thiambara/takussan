@@ -233,6 +233,7 @@ function Preuve({
           <Input
             id="preuve-de-liaison"
             profil="code"
+            placeholder="123456"
             autoComplete="one-time-code"
             value={secret}
             onChange={(e) => setSecret(chiffres(e.target.value))}
@@ -247,6 +248,7 @@ function Preuve({
           <Input
             id="second-facteur-de-liaison"
             profil="code"
+            placeholder="123456"
             autoComplete="one-time-code"
             value={facteur}
             onChange={(e) => setFacteur(chiffres(e.target.value))}

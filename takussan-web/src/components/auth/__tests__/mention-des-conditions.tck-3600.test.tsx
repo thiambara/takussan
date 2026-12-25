@@ -60,7 +60,7 @@ describe('la mention des conditions suit le bouton social', () => {
   });
 
   it('numéro ouvert : sur l’écran du numéro, une seule fois', async () => {
-    render(withIntl(<ConnexionParTelephone intention={null} redirect={null} onEmail={() => undefined} erreurOAuth={null} />));
+    render(withIntl(<ConnexionParTelephone onConnecte={() => undefined} intention={null} redirect={null} onEmail={() => undefined} erreurOAuth={null} />));
 
     expect(await screen.findByRole('button', { name: /Google/ })).toBeInTheDocument();
     expect(mentions()).toHaveLength(1);

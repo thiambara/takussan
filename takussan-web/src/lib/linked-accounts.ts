@@ -1,5 +1,6 @@
-import { apiRequest, cheminApi } from '@/lib/api';
+import { apiRequest } from '@/lib/api';
 import type { OAuthProvider } from '@/lib/auth';
+import { cheminApi } from '@/lib/chemin-api';
 import { codeApercu } from '@/lib/otp-preview';
 
 /**
