@@ -382,7 +382,7 @@ voie d'écriture (angle 13, puis 47).
 | 303 | Formulaires recopiés d'une lecture, quand cette lecture se relit avec SUCCÈS pendant la saisie (`useEffect` ou ajustement au rendu qui repose l'état sur `data`, `key` tirée d'une date de lecture ou de modification, `form.reset` sur la réponse, sous `takussan-web/src/components`), hors du paramétrage CSV de P284.02 et des relectures en panne de l'angle 284 : saisie effacée au retour sur l'onglet, valeur d'un autre auteur mêlée à la sienne, version relue jamais annoncée — né de P284.02 | fait |
 | 304 | Réglages d'agence que seul l'écran applique à la création (`takussan-api/app/Services/Model`, `ReglagesDeBailDeLAgence`, `LeaseDefaults`, `StoreLeaseRequest` et leurs pareils pour les biens, factures, reversements et réservations) : champ omis enregistré vide ou à zéro sans que l'API reprenne le réglage ni le dise, pour tout appelant qui ne passe pas par le formulaire, hors des lectures en échec de l'angle 285 et du réglage changé après coup de l'angle 283 — né de P285.03 | fait |
 | 305 | Invité qui accepte puis quitte l'assistant d'entrée avant la fin (`InvitationService`, `ServiceProviderOnboardingService`, `OwnerOnboardingService`, assistants de `takussan-web/src/app/onboarding`, brouillons d'assistant, « Démarrer »), hors de la panne de lecture de P286.01 : profil déjà actif sans numéro vérifié, intervention jointe jamais assignée sans que l'agence le sache, assistant qu'aucun écran ne rouvre — né de P286.01 | fait |
-| 306 | Place du focus clavier après un geste de `/app` et de `/super-admin` (bouton d'envoi passé `disabled` pendant la requête, ligne retirée d'une liste, dialogue ou menu refermé sur un élément disparu, `takussan-web/src/components`), hors du clavier tactile d'ADR-0133 et des toasts de l'angle 287 : focus rendu à la page, annonce perdue par un lecteur d'écran, suite du parcours à retrouver depuis le haut — né de P287.09 | à faire |
+| 306 | Place du focus clavier après un geste de `/app` et de `/super-admin` (bouton d'envoi passé `disabled` pendant la requête, ligne retirée d'une liste, dialogue ou menu refermé sur un élément disparu, `takussan-web/src/components`), hors du clavier tactile d'ADR-0133 et des toasts de l'angle 287 : focus rendu à la page, annonce perdue par un lecteur d'écran, suite du parcours à retrouver depuis le haut — né de P287.09 | fait |
 | 307 | Site public et `/app` lus avec une police de navigateur agrandie (20 et 24 px par défaut, réglage « Grande » et « Très grande » de Chrome) ou un zoom de 200 %, hors des seuils en pixels de P288.01 et P288.02 : la racine suit ce réglage, alors que des largeurs, hauteurs et réserves sont écrites en pixels (`--floating-dock-base`, hauteurs déclarées à `useFloatingDockSlot`, colonne et rail de `takussan-web/src/components/layout`, `sizes` des images) : barre qui couvre un bouton, libellé coupé, colonne trop étroite — né de P288.01 et P288.02 | à faire |
 | 308 | Marques de cache consommées avant un geste qui peut encore échouer (code à usage unique retiré par `SignatureOtpService::attempt`, `PhoneVerificationService`, `DeletionStepUpService`, essais et délais de `RateLimiter::hit`, verrous `Cache::add` sous `takussan-api/app/Services`), quand la transaction qui suit est défaite ou que la requête finit en 500 : code juste redemandé, essai compté à tort, délai de renvoi qui court, geste bloqué jusqu'à l'échéance de la marque — né de P289.02 | à faire |
 | 309 | Champs d'un corps d'écriture qui nomment un objet de la même agence que l'auteur ne lit pas (`customer_id`, `lease_id`, `property_id`, `agent_id`, `assigned_to` et leurs pareils dans `takussan-api/app/Http/Requests`, jugés par `exists` ou par la seule agence), hors du client d'une visite et d'une facture de P290.01 et P290.02 et de l'agence des cibles de l'angle 226 : réponse, PDF, courriel ou compteur qui rend l'objet refusé, avis envoyé à son titulaire — né de P290.01 et P290.02 | à faire |
@@ -412,6 +412,8 @@ voie d'écriture (angle 13, puis 47).
 | 333 | Valeur de repli affichée ou imprimée (`?? '—'`, `?? 0`, ligne omise, sous `takussan-api/resources/views/pdf`, `takussan-api/app/Http/Resources` et les fiches de `takussan-web/src/components`) face à celle que le service exécute pour la même colonne vide, hors du bail de P304.06 et des PDF figés de l'angle 140 : document ou écran qui dit « aucun » quand une règle par défaut s'applique, ou l'inverse — né de P304.06 | à faire |
 | 334 | Écritures d'API qui reposent un état `active` ou ouvert sans lire celui qu'elles remplacent (`forceFill(['status' => …Active…])`, `materializeOrRestore`, `restore()`, réouvertures, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`, atteintes par une route que l'intéressé peut rejouer), hors des fins d'assistant de P305.01, de l'acceptation d'invitation de P208.02 et des courses de l'angle 211 : suspension, pause, retrait ou refus posé par un tiers défait sans son accord ni trace — né de P305.01 | à faire |
 | 335 | Écrans communs de `/app` ouverts par un prestataire, dont le profil n'a pas d'agence (`agency_id` et `agency` nuls dans `GET /api/me/profiles`) : sommaire du profil, sélecteur d'espace, réglages, notifications, messagerie, abonnement (`takussan-web/src/components/profile`, `takussan-web/src/components/layout`, `takussan-web/src/lib/profil`, `takussan-web/src/lib/access`), hors du statut tu de P305.02 et des écrans d'intervention : espace dit absent, agence jamais nommée, réglage ou lecture qui suppose une agence — né de P305.02 | à faire |
+| 336 | Gestes dont le succès n'est dit qu'après la relecture de toutes les listes qu'ils touchent (`useApiMutation` de `takussan-web/src/hooks/useApiQuery.ts`, qui attend `invalidateQueries` avant `onSuccess`, et les `await …invalidateQueries` de `takussan-web/src/components`), hors du focus de P306.02 et des relectures en panne de l'angle 284 : sur un réseau lent ou coupé juste après l'écriture, dialogue qui reste en attente alors que l'API a déjà écrit, personne qui recommence ou s'en va — né de P306.02 | à faire |
+| 337 | Passage d'une page à l'autre de `/app` et de `/super-admin` sans rechargement (liens de la colonne et des onglets de section, `router.push` après une création, sous `takussan-web/src/components/layout` et `takussan-web/src/app`), hors du focus après un geste sur la même page de l'angle 306 : place du focus dans la page neuve, titre annoncé à un lecteur d'écran, titre de l'onglet du navigateur — né de P306.01 | à faire |
 
 
 ---
@@ -10720,3 +10722,103 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : test Vitest temporaire pour le premier point, lecture pour le second.
 - Piste : n'afficher l'indicatif sénégalais que pour un numéro sénégalais ; ne pas proposer un brouillon dont le profil n'est plus actif. Garde : numéro étranger, et brouillon d'un profil absent de la liste.
 - Mesure (2026-12-24, 29646cff3, mesureur) : test Vitest temporaire (retiré) → `EtapeDuNumero` avec `+33612345678` affiche « +221 » puis « +33612345678 », alors que `PhoneInput`, avec la même valeur, n'affiche aucun préfixe ; test PHP temporaire (retiré ; routes réelles, base de test, appelant posé par Sanctum, charge 5,9 sur 8 cœurs) → agent avec un brouillon `agent-onboarding-{id}`, puis suspendu, ou retiré, par l'administrateur : `GET /api/me/profiles` rend une liste vide, `GET /api/me/wizard-drafts` rend toujours le brouillon, et `dashboard/me` passe au rôle `tenant` ; avec ce brouillon, `WizardDraftsBanner` affiche « Vous avez 1 démarche en cours. » et le lien `/onboarding/agent?agent=…`, et `profilAReprendre` sur une liste vide rend `null`. Relu : la page renvoie alors à `/app`, dont l'accueil commun monte le bandeau ; les pages du bailleur et du prestataire font de même. Les deux points tiennent ; le parcours n'a pas été joué dans un navigateur. Classement : A1, le contrat de `decomposerTelephone` (`lib/phone.ts` : autre indicatif, « aucun préfixe n'est affiché ») et celui du bandeau (TCK-250 : les brouillons que l'on peut reprendre) disent déjà l'attendu ; ne pas proposer le brouillon suffit, sans le supprimer, pour qu'un agent réactivé le retrouve.
+
+## Angle 306 — Le focus clavier après un geste
+
+*Exploré le 2026-12-24 sur `pre-dev` 82a337630, par l'explorateur, sans sous-agent. « Mesuré (banc) » : vrais composants et styles servis par Vite, API doublée au niveau de `fetch` et des actions serveur, Chrome sans fenêtre à 1440 × 900 piloté au clavier (Tab, Entrée, Échap), charge 6 à 12 sur 8 cœurs ; banc retiré. Limites : hors de la coque de `/app` et de `/super-admin`, un seul navigateur, aucun lecteur d'écran réel, ni Safari ni Firefox. Nuance sur l'intitulé de l'angle : quand l'élément focalisé disparaît ou se désactive, Chrome met le focus sur la page, mais garde la place ; Tab repart alors d'à côté, pas du haut. Le retour en haut de page ne vient que des menus et des dialogues (P306.01 à P306.03). Sains au banc : menu « ⋯ » d'un bien puis dialogue fermé par Échap, bien archivé, interrupteur d'une règle d'alerte, Échap dans la fiche d'une tâche, Échap après un refus dans un dialogue (le focus revient au déclencheur). Non joués : messagerie, kanbans, KYC, modération, assistants. Déjà relevé ailleurs : le focus à porter sur le champ refusé (reste de P287.09).*
+
+### Un geste choisi dans un menu renvoie le clavier en haut de la page, parce que le bouton du menu se désactive pendant l'envoi
+- Réf : P306.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/taches/TableauDeTaches.tsx:78`, `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx:113`, `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx:107`, `takussan-web/src/components/journee/ARegler.tsx:61`, `takussan-web/src/components/messages/InfosDuGroupe.tsx:336`, `takussan-web/src/components/rapports/alertes/AlertList.tsx:182`, `takussan-web/src/components/admin/reconciliation/reste/pieces.tsx:275`, `takussan-web/src/components/admin/super/radar/collecte/LigneDuSite.tsx:383`
+- Constat :
+  - Le bouton qui ouvre le menu porte `disabled` tant que le geste est en cours (lu, les huit lignes). Le menu se ferme au même moment et ne peut pas lui rendre le focus.
+  - mesuré (banc), page des tâches, « Reporter » puis « Demain » sur la 2e ligne, réponses de l'API en 120, 250 et 700 ms : le focus tombe sur la page, et Tab repart du premier élément du document, trois fois sur trois.
+  - mesuré (banc), liste des biens, « ⋯ » puis « Dupliquer » : même retour en haut.
+  - mesuré (banc), ablation : `disabled` retiré du bouton « Reporter », Tab repart de la ligne suivante.
+  - Pour les six autres menus, l'effet est déduit du même code (à vérifier).
+  - Établi comment : lecture ; banc ; ablation sur le tableau des tâches, à 120 ms.
+- Piste : garder le bouton focalisable pendant l'envoi (`aria-disabled`, ou `focusableWhenDisabled` déjà porté par `ui/button.tsx` depuis P287.09), au mieux dans `DropdownMenuTrigger`, pour tous les menus à la fois. Garde : un test de la primitive qui choisit une entrée, puis exige `aria-disabled` et non `disabled` sur le déclencheur ; jsdom ne perd pas le focus comme un navigateur.
+
+### Supprimer une règle d'alerte, un rôle ou une tâche renvoie le clavier en haut de la page : la liste est relue avant que le dialogue se ferme
+- Réf : P306.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/admin/super/alertes/ReglesDesAlertes.tsx:270-271`, `takussan-web/src/hooks/useApiQuery.ts:211-221`, `takussan-web/src/components/admin/roles/AgencyRolesConsole.tsx:180-181`, `takussan-web/src/components/taches/PageDesTaches.tsx:403`, `takussan-web/src/components/admin/roles/RevokeDelegationDialog.tsx:83-84`
+- Constat :
+  - À la fermeture, base-ui rend le focus au bouton qui a ouvert le dialogue, s'il est encore dans la page (lu, `FloatingFocusManager`). Ici la liste est relue d'abord : la ligne et son bouton n'y sont plus.
+  - `useApiMutation` attend toutes ses relectures avant d'appeler `onSuccess` (lu). Tout dialogue qui se ferme dans ce rappel est donc exposé.
+  - mesuré (banc), règle d'alerte, rôle d'agence, tâche supprimée depuis sa fiche : le focus tombe sur la page et Tab repart du premier élément du document.
+  - mesuré (banc), témoins où le dialogue se ferme avant la relecture (invitation annulée, bien supprimé) : Tab repart de la ligne suivante.
+  - mesuré (banc), ablation : relecture non attendue dans `ReglesDesAlertes`, Tab repart de la règle suivante.
+  - La révocation d'une délégation suit le même chemin (lu ; effet à vérifier).
+  - Établi comment : lecture ; banc ; ablation.
+- Piste : fermer le dialogue dès la réponse de l'écriture et relire ensuite, ou nommer où va le focus à la fermeture (`finalFocus` : la ligne voisine, sinon le titre de la liste). Le second choix met aussi le focus sur un élément réel, là où le premier le laisse sur la page. Garde : test de `ReglesDesAlertes` où la relecture ne répond pas : le dialogue est déjà fermé.
+
+### Tâche marquée faite depuis sa fiche : à la fermeture, le clavier repart du haut de la page
+- Réf : P306.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/taches/PageDesTaches.tsx:383-408`, `takussan-web/src/components/taches/FicheDeTache.tsx:276-308`, `takussan-web/src/components/ui/panneau-droit.tsx:100`
+- Constat :
+  - La tâche quitte la liste « En retard » pendant que la fiche reste ouverte (lu). La ligne d'où l'on venait n'existe plus à la fermeture.
+  - mesuré (banc) : « Marquer faite », puis « Fermer » : le focus tombe sur la page, Tab repart du premier élément du document. Sans changement de statut, Échap rend bien le focus à la ligne.
+  - Différence avec P306.02 : la fiche reste ouverte par choix, changer l'ordre de la relecture n'y ferait rien.
+  - `docs/design-guidelines.md:696` dit que le focus revient au déclencheur ; rien n'est écrit pour un déclencheur parti (lu).
+  - Établi comment : lecture ; banc.
+- Piste : à la fermeture, focus sur la ligne d'origine si elle existe, sinon sur la voisine, sinon sur le titre du groupe ; la règle vaudrait pour toute fiche ouverte depuis une liste. Garde : test qui ferme la fiche d'une tâche partie et lit la cible demandée.
+
+### Retirer une ligne ou cocher une tâche ne dit rien à un lecteur d'écran, et laisse le focus sur la page
+- Réf : P306.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/taches/PageDesTaches.tsx:114-124`, `takussan-web/src/components/favorites/suivi/OngletRecherches.tsx:193-240`, `takussan-web/src/components/admin-tags/TagsManager.tsx:149-159`, `takussan-web/src/components/media/MediaManager.tsx:263`, `takussan-web/src/components/bookings/detail/garants.tsx:64-88`
+- Constat :
+  - mesuré (banc), tâche cochée, recherche enregistrée supprimée, étiquette supprimée, photo supprimée : la ligne part, le focus passe sur la page. Tab reprend à la ligne suivante.
+  - mesuré (banc) : pendant ces gestes, aucune zone `aria-live`, `status` ou `alert` ne change. Témoin : un retrait de garant refusé écrit bien « Refusé » dans une zone d'alerte.
+  - Garant retiré : le focus se perd aussi, et rien n'est annoncé (mesuré, la ligne restant affichée au banc).
+  - La personne voyante voit la ligne partir. Celle qui écoute l'écran n'a ni phrase ni élément focalisé : l'effet exact dépend du lecteur d'écran (à vérifier).
+  - Établi comment : banc, avec un observateur des zones annoncées ; lecture.
+- Piste : après un retrait, focus sur la ligne voisine, comme le font déjà les étiquettes d'un client (`CustomerTagPicker.tsx:116-122`), sinon sur le titre de la liste ; une phrase d'état lue seulement (« Tâche marquée faite »). Le texte est à décider. Garde : un test par liste, focus sur la voisine et phrase présente.
+
+### Enregistrer ou annuler une modification en place fait perdre le focus au lieu de le rendre au bouton « Modifier »
+- Réf : P306.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/taches/FicheDeTache.tsx:107-133,240-271`, `takussan-web/src/components/admin-tags/TagsManager.tsx:126-146`, `takussan-web/src/components/admin/roles/AgentCommissionRateField.tsx:80,87-90`, `takussan-web/src/components/profile/ProfileReviewsList.tsx:732,805`
+- Constat :
+  - À l'ouverture, le champ prend bien le focus (mesuré). À la fermeture, rien n'est prévu : le champ et ses boutons sont démontés (lu).
+  - mesuré (banc), titre d'une tâche enregistré, étiquette renommée par Entrée, renommage abandonné par Échap, taux de commission enregistré ou annulé : focus sur la page dans les cinq cas.
+  - Tâche et étiquette : Tab reprend sur « Modifier » ou « Renommer ». Taux de commission : Tab saute le bouton « Modifier le taux », qui est au-dessus, et part plus loin (mesuré).
+  - « Supprimer la tâche » remplace son bouton par « Confirmer » et « Annuler » : focus sur la page, Tab va sur « Confirmer la suppression » (mesuré).
+  - La réponse à un avis suit la même forme (lu, non jouée).
+  - Établi comment : lecture ; banc.
+- Piste : rendre le focus au bouton qui a ouvert l'édition, et le poser sur « Annuler » quand une confirmation remplace un bouton. Garde : un test par composant, focus sur le bouton après Entrée et après Échap.
+
+### Page suivante et « Voir plus » : le bouton se désactive sous le focus, et appuyer une seconde fois ne fait rien
+- Réf : P306.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/notifications/NotificationsHistory.tsx:274,283`, `takussan-web/src/components/console/Pagination.tsx:82,94`, `takussan-web/src/components/taches/PageDesTaches.tsx:363`, `takussan-web/src/components/customer-dashboard/fiche/FilDuClient.tsx:515`, `takussan-web/src/components/admin/ModerationWorkspace.tsx:399`
+- Constat :
+  - Historique des notifications : « Suivante » est désactivé pendant chaque lecture (lu). mesuré (banc), de la page 1 à la page 2 sur 4 : le focus passe sur la page et y reste, alors que le bouton est de nouveau actif. Tab part après lui : il faut revenir en arrière (Maj+Tab) pour chaque page.
+  - Aucune zone annoncée ne change au passage à la page 2 (mesuré).
+  - Pagination commune de la console : le focus n'est perdu qu'en arrivant à la dernière page (mesuré), ou à la première (lu).
+  - « Voir plus » des tâches, dernière page : le bouton disparaît, Tab part après la liste, donc après les lignes qui viennent d'arriver (mesuré).
+  - Le fil d'un client et la modération désactivent aussi leur bouton pendant la lecture (lu, non joués).
+  - Établi comment : lecture ; banc.
+- Piste : garder ces boutons focalisables (`focusableWhenDisabled`) pendant la lecture et au bord ; après un « Voir plus » qui épuise la liste, focus sur la première ligne ajoutée. Garde : test de `Pagination` à la dernière page et de `NotificationsHistory` pendant la lecture.
+
+### Un refus dans un dialogue de suppression fait perdre le focus : la correction de P287.09 n'a touché que quelques dialogues
+- Réf : P306.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/documents/fiche/SuppressionDuDocument.tsx:65`, `takussan-web/src/components/property-dashboard/useGestesRapides.tsx:217,245`, `takussan-web/src/components/admin/equipe/LesInvitations.tsx:351-372`, `takussan-web/src/components/ui/button.tsx:97-115`
+- Constat :
+  - P287.09 (TCK-3413) a gardé le focus sur le bouton d'envoi pendant la requête. mesuré : `grep -rl focusableWhenDisabled takussan-web/src` hors tests → cinq composants et la primitive.
+  - mesuré : `grep` des `disabled={…}` liés à une attente (`isPending`, `enCours`, `loading`…) sous `src/components` et `src/app` → 740 lignes dans 342 fichiers. Toutes ne perdent pas le focus : un bouton que l'on n'a pas activé n'est pas concerné.
+  - mesuré (banc), suppression d'un document refusée : focus sur la page, Tab repart de « Fermer », et non du bouton pour réessayer. Échap ferme encore et rend le focus au déclencheur.
+  - Le refus, lui, est annoncé (`role="alert"`, lu).
+  - Établi comment : lecture ; comptes ; banc.
+- Piste : porter la règle dans la primitive plutôt que dialogue par dialogue : un attribut d'attente de `Button` (par exemple `enAttente`) qui pose `aria-disabled` et garde le focus. Garde : test de la primitive, et relevé des boutons d'envoi des dialogues qui portent encore `disabled` seul.
