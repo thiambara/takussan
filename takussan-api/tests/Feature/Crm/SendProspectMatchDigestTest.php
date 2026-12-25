@@ -283,6 +283,9 @@ class SendProspectMatchDigestTest extends ApiTestCase
     public function test_a_private_property_approved_for_the_first_time_is_announced_once(): void
     {
         $property = $this->ancien(PropertyStatus::PendingReview);
+        // Le passage de la veille pose le repère et fige l'horloge : sans lui, une seconde écoulée entre l'approbation et
+        // le passage suivant sortait le bien de la fenêtre de 24 h.
+        $this->assertRienAAnnoncer();
 
         app(PropertyModerationService::class)->approve($property, $this->adminDeLAgence());
 
