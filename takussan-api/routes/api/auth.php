@@ -150,6 +150,7 @@ Route::prefix('auth')->middleware('auth:sanctum')->group(function () {
     // Creating a request revokes ALL Sanctum tokens, so the throttle on POST
     // is generous; DELETE/GET stay on the default API throttle.
     Route::get('/me/deletion-request', [AccountDeletionController::class, 'show']);
+    Route::get('/me/deletion-request/closing-agencies', [AccountDeletionController::class, 'closingAgencies']);
     // TCK-272 — émission du code e-mail de step-up pour les comptes sans mot
     // de passe utilisable. Déclarée AVANT `/me/deletion-request` par respect
     // de la convention du fichier (littéral d'abord) même si aucune des deux

@@ -236,4 +236,46 @@ class EffacementAdminDAgenceTest extends ApiTestCase
 
         $this->assertSame(AgencyStatus::Suspended, $agence->fresh()->status);
     }
+
+    private const ROUTE_FERMETURES = '/api/auth/me/deletion-request/closing-agencies';
+
+    /** P318.05 (TCK-3680) — ce qui est annoncé avant la confirmation est ce que l'exécution ferme. */
+    #[DataProvider('agencesQuiFerment')]
+    public function test_l_agence_qui_fermera_est_annoncee_avant_la_demande(AgencyKind $kind, bool $avecBailleur): void
+    {
+        $agence = $this->agenceDe($admin, $kind);
+        if ($avecBailleur) {
+            $this->bailleur($agence);
+        }
+
+        $this->actingAsApi($admin)->getJson(self::ROUTE_FERMETURES)->assertOk()
+            ->assertExactJson(['data' => [['id' => $agence->id, 'name' => $agence->name, 'kind' => $kind->value]]]);
+
+        $this->effacer($admin);
+        $this->assertSame(AgencyStatus::Inactive, $agence->fresh()->status);
+    }
+
+    /** P318.05 (TCK-3680) — agence reprise par un autre, retenue par une succession, déjà fermée ou suspendue : rien. */
+    public function test_aucune_fermeture_n_est_annoncee_quand_l_effacement_ne_ferme_rien(): void
+    {
+        $reprise = $this->agenceDe($repris);
+        $this->personnel($reprise, 'agency_admin');
+        $retenue = $this->agenceDe($retenu);
+        $agent = $this->personnel($retenue);
+
+        foreach ([$repris, $retenu, $agent] as $compte) {
+            $this->actingAsApi($compte)->getJson(self::ROUTE_FERMETURES)->assertOk()->assertExactJson(['data' => []]);
+        }
+
+        foreach ([AgencyStatus::Suspended, AgencyStatus::Inactive] as $statut) {
+            $agence = $this->agenceDe($admin);
+            $agence->forceFill(['status' => $statut])->save();
+            $this->actingAsApi($admin)->getJson(self::ROUTE_FERMETURES)->assertOk()->assertExactJson(['data' => []]);
+        }
+    }
+
+    public function test_les_fermetures_ne_se_lisent_pas_sans_session(): void
+    {
+        $this->getJson(self::ROUTE_FERMETURES)->assertUnauthorized();
+    }
 }

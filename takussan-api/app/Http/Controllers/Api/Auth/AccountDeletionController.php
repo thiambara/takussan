@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api\Auth;
 
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Auth\RequestAccountDeletionRequest;
+use App\Models\Agency;
 use App\Models\User;
 use App\Services\Account\AccountDeletionService;
 use App\Services\Account\DeletionStepUpService;
+use App\Services\Account\ErasedAgencyAdmin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -40,6 +42,22 @@ class AccountDeletionController extends Controller
                 'days_remaining' => $deletionRequest->daysRemaining(),
                 'executed_at' => $this->instant($deletionRequest->executed_at),
             ],
+        ]);
+    }
+
+    /**
+     * GET /api/auth/me/deletion-request/closing-agencies
+     *
+     * P318.05 (TCK-3680) — à part de `show()`, que chaque page de l'application relit pour son bandeau.
+     */
+    public function closingAgencies(Request $request, ErasedAgencyAdmin $agencies): JsonResponse
+    {
+        return $this->json([
+            'data' => $agencies->closing($request->user())->map(fn (Agency $agency) => [
+                'id' => $agency->id,
+                'name' => $agency->name,
+                'kind' => $agency->kind?->value,
+            ]),
         ]);
     }
 
