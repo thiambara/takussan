@@ -58,7 +58,7 @@ export function MenuReporter({ tache, gestes, className }: { readonly tache: { r
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t('libelle', { titre: tache.titre })}
-        disabled={gestes.enCours === tache.id}
+        enAttente={gestes.enCours === tache.id}
         className={cn(GESTE, 'px-3 text-foreground hover:bg-foreground/5', className)}
       >
         {t('reporter')}

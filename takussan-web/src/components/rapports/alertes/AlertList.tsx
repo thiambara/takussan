@@ -179,7 +179,7 @@ export function AlertList({ initialAlerts, apercus }: AlertListProps) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t('menuAria', { titre: l.titre(a) })}
-        disabled={isPending}
+        enAttente={isPending}
         className="inline-flex size-11 flex-none items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring lg:size-9"
       >
         <MoreHorizontal className="size-5 lg:size-4" aria-hidden="true" />
