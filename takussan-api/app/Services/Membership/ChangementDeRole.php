@@ -67,7 +67,8 @@ class ChangementDeRole
      * retrait ({@see self::rendreBailleur()}, TCK-3694). Ici : on ne change pas son propre rôle, on ne retire pas le profil
      * admin de l'administrateur principal, et un membre dont un profil dans l'agence n'est pas
      * actif (suspendu, inactif, en attente, archivé, bloqué) ne change pas de rôle — sans quoi la
-     * promotion lui rendrait un profil actif neuf. Le dernier admin se juge sous verrou, plus haut.
+     * promotion lui rendrait un profil actif neuf. TCK-3705 — rétrograder un administrateur se juge par
+     * {@see AdministrateurReserve}. Le dernier admin se juge sous verrou, plus haut.
      */
     private function exigerModifiable(User $auteur, Agency $agence, User $membre, string $role): void
     {
@@ -79,6 +80,9 @@ class ChangementDeRole
             422,
             'user.role_primary_admin',
         );
+        if ($role !== 'agency_admin') {
+            AdministrateurReserve::exiger($agence, $membre, $auteur);
+        }
 
         $inactif = collect([AgentProfile::query(), OwnerProfile::query(), AgencyAdminProfile::query()])
             ->contains(fn ($profils) => $profils

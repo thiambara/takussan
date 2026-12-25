@@ -949,6 +949,7 @@ return [
         'two_factor_already_enabled' => 'This member has already turned on two-factor authentication: there is nothing to remind.',
         'two_factor_reminder_throttled' => 'A reminder was already sent to this member less than 24 hours ago.',
         'member_not_found' => 'This person is not a member of this agency\'s team.',
+        'admin_departure_reserved' => 'Only an active administrator of the agency can remove an administrator or change their role.',
         'admin_suspension_reserved' => 'Only an active administrator of the agency can suspend or reactivate an administrator.',
         'nothing_to_reactivate' => 'This member has no suspended profile to reactivate in this agency. A pending invitation is accepted, not reactivated.',
         'nothing_to_suspend' => 'This member has no active profile to suspend in this agency.',

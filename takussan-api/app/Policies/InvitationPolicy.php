@@ -39,6 +39,9 @@ class InvitationPolicy
      * le geste sans la capacité. La liste, la lecture et la création jugeaient le type de profil
      * admin, la révocation la capacité : un admin sans `team.invite` créait et révoquait, un agent
      * qui la tient révoquait une invitation qu'il ne pouvait pas lister.
+     *
+     * TCK-3713 (P311.09) — la capacité ne vaut que pour le PERSONNEL de l'agence : un bailleur qui la tenait révoquait
+     * l'invitation d'un administrateur, que sa liste ne lui montrait pas.
      */
     public function invitesAt(User $user, ?int $agencyId, ?Agency $loaded = null): bool
     {
@@ -60,7 +63,8 @@ class InvitationPolicy
             : Agency::query()->find($agencyId);
 
         return $agency !== null
-            && ($agency->primary_admin_id === $user->id || $user->canActAt(Capability::TeamInvite, $agency));
+            && ($agency->primary_admin_id === $user->id
+                || ($user->canActAt(Capability::TeamInvite, $agency) && BasePolicy::gereLEquipeDe($user, $agency)));
     }
 
     public function viewAny(User $user): bool

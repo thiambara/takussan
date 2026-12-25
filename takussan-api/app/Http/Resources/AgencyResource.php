@@ -130,13 +130,14 @@ class AgencyResource extends BaseResource
         return $user instanceof User && $user->can('update', $this->resource);
     }
 
-    /** VERIF-594 m-2 — détenteur de `payouts.approve` ou de `payouts.create` DANS cette agence. */
+    /** VERIF-594 m-2 — détenteur de `payouts.approve` ou de `payouts.create` DANS cette agence, dont il est personnel (TCK-3709). */
     private function seesMoneyOut(Request $request): bool
     {
         $user = $request->user();
 
         return $user instanceof User
-            && ($user->canActAt(Capability::PayoutsApprove, $this->resource) || $user->canActAt(Capability::PayoutsCreate, $this->resource));
+            && ($user->canActAt(Capability::PayoutsApprove, $this->resource) || $user->canActAt(Capability::PayoutsCreate, $this->resource))
+            && ($user->agitEnConsole() || $user->staffAgencyId() === (int) $this->resource->id);
     }
 
     /**

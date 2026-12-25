@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { CapabilityMatrix } from './CapabilityMatrix';
 import { useSyncRoleCapabilities, useUpdateAgencyRole } from '@/lib/queries/agency-roles';
 import { useCapabilityCatalogue } from '@/lib/queries/capabilities';
+import { isCreatableBaseType } from '@/types/agency-role';
 import type { AgencyRole, CapabilityValue } from '@/types/agency-role';
 import { useSaisieRelue } from '@/hooks/useSaisieRelue';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -76,6 +77,7 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
 
   // TCK-3507 (P291.05) — on ne change pas le rôle qu'on porte soi-même : l'écran le dit au lieu d'offrir un refus.
   const sonPropreRole = !role.is_system && canEdit && role.own_role_locked === true;
+  const avisDuSysteme = isCreatableBaseType(role.base_profile_type) ? 'editor.system_notice' : 'editor.system_notice_not_clonable';
   const readOnly = role.is_system || !canEdit || sonPropreRole;
 
   // TCK-3569 (P303.02), TCK-3579 (P303.09) — le MÊME rôle relu : seuls les champs touchés gardent la saisie. Sans cela,
@@ -145,7 +147,7 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
           data-testid={role.is_system ? 'agency-role-system-notice' : 'agency-role-lecture-seule'}
         >
           <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          {t(role.is_system ? 'editor.system_notice' : sonPropreRole ? 'editor.own_role' : 'editor.lecture_seule')}
+          {t(role.is_system ? avisDuSysteme : sonPropreRole ? 'editor.own_role' : 'editor.lecture_seule')}
         </p>
       ) : null}
 

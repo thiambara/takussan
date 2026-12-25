@@ -6,6 +6,7 @@ use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Credits\StorePropertyBoostRequest;
 use App\Http\Resources\Credits\PropertyBoostResource;
 use App\Models\BoostProduct;
+use App\Models\CreditLot;
 use App\Models\Property;
 use App\Models\PropertyBoost;
 use App\Services\Boost\BoostPurchaseService;
@@ -66,7 +67,8 @@ class PropertyBoostController extends Controller
         // TCK-822 : un rejeu par la même clé rend 200 et le boost déjà écrit, sans second débit.
         return $this->json([
             'data' => PropertyBoostResource::make($achat->boost->fresh())->resolve(),
-            'balance' => $ledger->balance((int) $property->agency_id),
+            // TCK-3715 — le solde est au personnel : `null` pour un bailleur qui met en avant son bien.
+            'balance' => Gate::allows('viewAny', [CreditLot::class, $property->agency]) ? $ledger->balance((int) $property->agency_id) : null,
         ], $achat->replayed ? 200 : 201);
     }
 }
