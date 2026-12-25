@@ -8,6 +8,7 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\User;
+use App\Services\Messaging\FilDeLObjet;
 use App\Services\Model\LeaseService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -60,11 +61,16 @@ class LeaseExitScheduleService
         foreach ($dues as $due) {
             if (in_array($due->status, LeaseRenewalService::CANCELLABLE_DUE_STATUSES, true)) {
                 $due->update(['status' => PaymentStatus::Cancelled]);
-                $cancelled[] = $due->reference_number;
+                $cancelled[] = $due;
             }
         }
 
-        $cancelledDeposits = $this->cancelOpenDeposit($lease);
+        $deposits = $this->cancelOpenDeposit($lease);
+        // TCK-3743 (P321.02) — ce que le fil avait annoncé à payer ne l'est plus.
+        app(FilDeLObjet::class)->clorePourLesEcheances($lease, [...$cancelled, ...$deposits]);
+
+        $cancelled = array_column($cancelled, 'reference_number');
+        $cancelledDeposits = array_column($deposits, 'reference_number');
 
         if ($cancelled !== [] || $cancelledDeposits !== []) {
             $properties = ['exit_date' => $exitDate->toDateString(), 'cancelled' => $cancelled];
@@ -112,7 +118,7 @@ class LeaseExitScheduleService
             $cancelled[] = $due->reference_number;
         }
 
-        $cancelledDeposits = $this->cancelOpenDeposit($lease);
+        $cancelledDeposits = array_column($this->cancelOpenDeposit($lease), 'reference_number');
 
         if ($cancelled !== [] || $cancelledDeposits !== []) {
             $properties = ['exit_date' => $exitDate->toDateString(), 'cancelled' => $cancelled, 'repair' => 'TCK-607'];
@@ -135,7 +141,7 @@ class LeaseExitScheduleService
      * Réglée, en partie réglée ou sous un checkout ouvert, elle reste telle quelle, sans refuser la
      * sortie : l'encaissé se rend par la restitution.
      *
-     * @return list<string> les références annulées
+     * @return list<LeasePayment> les échéances annulées
      */
     private function cancelOpenDeposit(Lease $lease): array
     {
@@ -150,7 +156,7 @@ class LeaseExitScheduleService
         foreach ($deposits as $deposit) {
             if (! $this->renewals->isEngaged($deposit)) {
                 $deposit->update(['status' => PaymentStatus::Cancelled]);
-                $cancelled[] = $deposit->reference_number;
+                $cancelled[] = $deposit;
             }
         }
 

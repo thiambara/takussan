@@ -4461,7 +4461,8 @@
         "awaiting_signature": "L’état des lieux attend les signatures.",
         "returned_to_draft": "L’état des lieux est revenu en brouillon : il devra être signé de nouveau.",
         "signed_by_party": "{partie, select, tenant {Le locataire a signé l’état des lieux.} landlord {Le bailleur a signé l’état des lieux.} other {Une partie a signé l’état des lieux.}}",
-        "signed": "L’état des lieux est signé par toutes les parties."
+        "signed": "L’état des lieux est signé par toutes les parties.",
+        "disputed": "L’état des lieux a été contesté."
       },
       "lease": {
         "notice_given": "Un préavis a été donné, effectif le {date}.",
@@ -4472,7 +4473,8 @@
         "overdue": "Le loyer du {date} est en retard de {jours, plural, one {# jour} other {# jours}}.",
         "paid": "Le loyer a été payé.",
         "receipt_issued": "La quittance a été émise.",
-        "reminded": "Une relance a été faite pour le loyer du {date}."
+        "reminded": "Une relance a été faite pour le loyer du {date}.",
+        "cancelled": "L’échéance du {date} a été annulée : elle n’est plus à payer."
       },
       "maintenance": {
         "slot_requested": "Un autre moment a été proposé pour le passage.",

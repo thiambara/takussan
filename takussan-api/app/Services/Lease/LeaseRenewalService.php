@@ -305,7 +305,7 @@ class LeaseRenewalService
         foreach ($this->overlappingRentDues($parent, $startDate) as $due) {
             if (in_array($due->status, self::CANCELLABLE_DUE_STATUSES, true)) {
                 $due->update(['status' => PaymentStatus::Cancelled]);
-                $cancelled[] = $due->reference_number;
+                $cancelled[] = $due;
             }
         }
 
@@ -316,6 +316,8 @@ class LeaseRenewalService
         // part aussi pour ce dernier, parent encore `active` : « renouvelé » y serait faux. Écrit dans la
         // salle du PARENT, après le COMMIT (une transaction annulée n'écrit rien) ; le nouveau bail a la
         // sienne (TCK-2960).
+        // TCK-3743 (P321.02) — d'abord les échéances que le fil avait annoncées et que l'enfant reprend.
+        app(FilDeLObjet::class)->clorePourLesEcheances($parent, $cancelled);
         app(FilDeLObjet::class)->parler($parent, 'lease.renewed', [
             'renewed_lease_id' => (int) $child->getKey(),
             'start_date' => $startDate->toDateString(),
@@ -325,7 +327,7 @@ class LeaseRenewalService
             activity('Lease')
                 ->performedOn($parent)
                 ->causedBy($actor)
-                ->withProperties(['child_id' => $child->id, 'cancelled' => $cancelled])
+                ->withProperties(['child_id' => $child->id, 'cancelled' => array_column($cancelled, 'reference_number')])
                 ->event('lease_renewal_schedule_cancelled')
                 ->log('lease_renewal_schedule_cancelled');
         }

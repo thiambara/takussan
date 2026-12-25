@@ -264,6 +264,9 @@ class InventoryService
                 'notes' => trim(($locked->notes ? $locked->notes."\n\n" : '').'[Dispute] '.$reason),
             ]);
 
+            // TCK-3743 (P321.02) — dans la salle du bail : un état des lieux contesté n'attend plus de signature.
+            app(FilDeLObjet::class)->parler($locked, 'inventory.disputed', ['type' => $locked->type?->value]);
+
             return $locked->refresh();
         });
 

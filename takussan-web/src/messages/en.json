@@ -4504,7 +4504,8 @@
         "awaiting_signature": "The inspection is awaiting signatures.",
         "returned_to_draft": "The inspection is a draft again: it will need to be signed again.",
         "signed_by_party": "{partie, select, tenant {The tenant signed the inspection.} landlord {The landlord signed the inspection.} other {A party signed the inspection.}}",
-        "signed": "The inspection is signed by all parties."
+        "signed": "The inspection is signed by all parties.",
+        "disputed": "The inspection has been disputed."
       },
       "lease": {
         "notice_given": "Notice was given, effective {date}.",
@@ -4515,7 +4516,8 @@
         "overdue": "Rent due on {date} is {jours, plural, one {# day} other {# days}} late.",
         "paid": "Rent has been paid.",
         "receipt_issued": "The rent receipt has been issued.",
-        "reminded": "A reminder was sent for rent due on {date}."
+        "reminded": "A reminder was sent for rent due on {date}.",
+        "cancelled": "The payment due on {date} has been cancelled: it is no longer owed."
       },
       "maintenance": {
         "slot_requested": "Another time was suggested for the visit.",

@@ -35,6 +35,13 @@ describe('useTexteMessageSysteme — TCK-2967', () => {
       .toBe('The tenant signed the inspection.');
   });
 
+  it('dit l’état des lieux contesté et l’échéance annulée (TCK-3743)', () => {
+    expect(dire({ object: objet('inventory'), code: 'inventory.disputed', data: { type: 'move_in' } }))
+      .toBe('L’état des lieux a été contesté.');
+    expect(dire({ object: objet('lease_payment'), code: 'lease_payment.cancelled', data: { due_date: '2026-12-28' } }))
+      .toBe('L’échéance du 28 décembre 2026 a été annulée : elle n’est plus à payer.');
+  });
+
   it('dit l’état des lieux signé par tous et la visite annulée', () => {
     expect(dire({ object: objet('inventory'), code: 'inventory.signed', data: { type: 'move_out' } }))
       .toBe('L’état des lieux est signé par toutes les parties.');
