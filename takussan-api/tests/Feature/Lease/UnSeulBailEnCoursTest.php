@@ -5,15 +5,21 @@ namespace Tests\Feature\Lease;
 use App\Jobs\GenerateLeasePaymentSchedule;
 use App\Models\Agency;
 use App\Models\Customer;
+use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\LeaseType;
+use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
+use App\Models\LeasePayment;
+use App\Models\LeaseSignature;
 use App\Models\Property;
 use App\Models\User;
+use App\Notifications\LeaseSignatureCodeNotification;
 use App\Services\Lease\BauxEnCours;
 use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\LeaseSignatureOtpService;
 use App\Services\Pdf\DocumentPdfService;
+use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
@@ -184,6 +190,108 @@ class UnSeulBailEnCoursTest extends TestCase
             $releve->getArrayCopy(),
         )));
         $this->assertSame(['properties', 'leases'], array_slice($verrous, 0, 2));
+    }
+
+    /** TCK-3636 (P308.02) : l'empêchement d'activer se juge avant d'essayer le code, qui sert encore une fois l'obstacle levé. */
+    #[DataProvider('obstacles')]
+    public function test_un_obstacle_a_l_activation_ne_consomme_pas_le_code(string $obstacle, string $refus): void
+    {
+        $bail = $this->bailSigneParLeLocataire();
+        $this->envoyerLeCode($bail)->assertStatus(202);
+        $code = Notification::sent($this->bailleur, LeaseSignatureCodeNotification::class)->last()->code;
+        $signer = fn (): TestResponse => $this->postJson("/api/leases/{$bail->id}/signature", ['role' => 'landlord', 'code' => $code]);
+
+        $lever = $this->{$obstacle}($bail);
+        $signer()->assertStatus(409)->assertJsonPath('code', $refus);
+        $this->assertSame(LeaseStatus::PendingSignature, $bail->fresh()->status);
+
+        $lever();
+        $signer()->assertOk()->assertJsonPath('data.status', 'active');
+        $this->assertSame(LeaseStatus::Renewed, $bail->renewedFrom()->firstOrFail()->status);
+    }
+
+    /** Le même obstacle, déjà là à l'envoi : aucun code ne part, et aucun délai de renvoi n'est posé. */
+    #[DataProvider('obstacles')]
+    public function test_un_obstacle_a_l_activation_arrete_l_envoi_du_code(string $obstacle, string $refus): void
+    {
+        $bail = $this->bailSigneParLeLocataire();
+        $lever = $this->{$obstacle}($bail);
+
+        $this->envoyerLeCode($bail)->assertStatus(409)->assertJsonPath('code', $refus);
+        Notification::assertNotSentTo($this->bailleur, LeaseSignatureCodeNotification::class);
+
+        $lever();
+        $this->envoyerLeCode($bail)->assertStatus(202);
+        Notification::assertSentToTimes($this->bailleur, LeaseSignatureCodeNotification::class, 1);
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function obstacles(): array
+    {
+        return [
+            'bien déjà loué' => ['louerLeBienAUnAutre', 'lease.property_already_leased'],
+            'bail d’origine résilié' => ['resilierLeBailDOrigine', 'lease.renewal_parent_not_renewable'],
+            'échéance déjà réglée' => ['reglerUneEcheanceCommune', 'lease.renewal_overlaps_paid_schedule'],
+        ];
+    }
+
+    /** Rien n'active à la première signature : un bien encore loué ne l'arrête pas. */
+    public function test_la_premiere_signature_reste_ouverte_sur_un_bien_encore_loue(): void
+    {
+        $this->bail('2026-10-01', '2027-09-30', ['status' => LeaseStatus::Active]);
+        $bail = $this->bail('2026-10-01', '2027-09-30');
+        $this->postJson("/api/leases/{$bail->id}/signature-request")->assertOk();
+
+        $this->envoyerLeCode($bail)->assertStatus(202);
+        $code = Notification::sent($this->bailleur, LeaseSignatureCodeNotification::class)->last()->code;
+        $this->postJson("/api/leases/{$bail->id}/signature", ['role' => 'landlord', 'code' => $code])->assertOk();
+        $this->assertSame(LeaseStatus::PendingSignature, $bail->fresh()->status);
+    }
+
+    private function envoyerLeCode(Lease $bail): TestResponse
+    {
+        return $this->postJson("/api/leases/{$bail->id}/signature/otp", ['role' => 'landlord']);
+    }
+
+    /** Un renouvellement en attente du bailleur : il peut se heurter aux trois obstacles. */
+    private function bailSigneParLeLocataire(): Lease
+    {
+        $parent = $this->bail(now()->subYear()->toDateString(), now()->addMonths(2)->toDateString(), ['status' => LeaseStatus::Active]);
+        $bail = $this->bail(now()->addMonth()->toDateString(), now()->addYear()->toDateString(), [
+            'status' => LeaseStatus::PendingSignature, 'renewed_from_lease_id' => $parent->id, 'tenant_id' => $parent->tenant_id,
+        ]);
+        $this->postJson("/api/leases/{$bail->id}/signature-request")->assertOk();
+        LeaseSignature::query()->create([
+            'lease_id' => $bail->id, 'role' => LeaseSignature::ROLE_TENANT, 'method' => LeaseSignature::METHOD_OTP,
+            'user_id' => $bail->tenant->user_id, 'document_sha256' => $bail->fresh()->contract_sha256, 'signed_at' => now(),
+        ]);
+
+        return $bail->fresh();
+    }
+
+    private function louerLeBienAUnAutre(Lease $bail): Closure
+    {
+        $autre = $this->bail(now()->toDateString(), null, ['status' => LeaseStatus::Active]);
+
+        return fn () => $autre->forceFill(['status' => LeaseStatus::Terminated])->save();
+    }
+
+    private function resilierLeBailDOrigine(Lease $bail): Closure
+    {
+        $parent = $bail->renewedFrom()->firstOrFail();
+        $parent->forceFill(['status' => LeaseStatus::Terminated])->save();
+
+        return fn () => $parent->forceFill(['status' => LeaseStatus::Active])->save();
+    }
+
+    private function reglerUneEcheanceCommune(Lease $bail): Closure
+    {
+        $echeance = LeasePayment::factory()->create([
+            'lease_id' => $bail->renewed_from_lease_id, 'payment_type' => LeasePaymentType::Rent, 'status' => PaymentStatus::Paid,
+            'due_date' => now()->addMonth()->addDays(5)->toDateString(),
+        ]);
+
+        return fn () => LeasePayment::query()->whereKey($echeance->id)->toBase()->update(['status' => PaymentStatus::Pending->value]);
     }
 
     /** À la création, on prévient : `leases/defaults` rend les baux en cours, avec leur fin effective ; le brouillon reste possible. */

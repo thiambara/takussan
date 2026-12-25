@@ -129,6 +129,10 @@ class LeaseSignatureService
         // un envoi par e-mail (`•••@`) qui n'avait pas lieu.
         abort_code_if(! $sms && (! is_string($user->email) || $user->email === ''), 422, 'lease_signature.no_destination');
         abort_code_unless($this->otp->canResend($lease, $user, $role), 429, 'lease_signature.resend_too_soon');
+        // TCK-3636 (P308.02) — la dernière signature active : ce qui l'empêcherait se dit avant l'envoi, sans SMS ni délai posé.
+        if ($this->autrePartieASigne($lease, $role)) {
+            $this->leases->jugerLActivation($lease);
+        }
 
         $channel = $sms ? LeaseSignatureCodeNotification::CHANNEL_SMS : LeaseSignatureCodeNotification::CHANNEL_MAIL;
         $destination = $sms ? self::maskPhone((string) $user->phone) : self::maskEmail((string) $user->email);
@@ -173,6 +177,12 @@ class LeaseSignatureService
             $this->assertAwaiting($locked, $role);
             abort_code_if($this->otp->isLocked($locked, $user, $role), 423, 'lease_signature.code_locked');
 
+            // TCK-3636 (P308.02, ADR-0042) — jugé avant d'essayer le code, que le ROLLBACK ne rendrait pas ; rejugé à l'activation.
+            $complete = $this->autrePartieASigne($locked, $role);
+            if ($complete) {
+                $this->leases->jugerLActivation($locked);
+            }
+
             $proof = $this->otp->attempt($locked, $user, $role, $code);
             // Le faux qui pose le verrou le dit tout de suite.
             abort_code_if($proof === null && $this->otp->isLocked($locked, $user, $role), 423, 'lease_signature.code_locked');
@@ -191,12 +201,6 @@ class LeaseSignatureService
                 'otp_channel' => $proof['channel'],
                 'otp_destination' => $proof['destination'],
             ]);
-
-            $other = $role === LeaseSignature::ROLE_TENANT ? LeaseSignature::ROLE_LANDLORD : LeaseSignature::ROLE_TENANT;
-            $complete = $locked->signatures()
-                ->where('document_sha256', $locked->contract_sha256)
-                ->where('role', $other)
-                ->exists();
 
             // ADR-0042 §8 — sous le verrou de la ligne, le statut vient d'être relu : une seule
             // activation, quel que soit l'ordre ou la concurrence des deux signatures.
@@ -380,6 +384,12 @@ class LeaseSignatureService
         // avoir encore cette empreinte (fermé à l'échec, comme le téléchargement).
         abort_code_if($lease->frozenContractBytes() === null, 409, 'lease_signature.contract_missing');
         abort_code_if(in_array($role, GestesDuBail::rolesSignes($lease), true), 409, 'lease_signature.already_signed');
+    }
+
+    /** L'autre rôle a signé l'empreinte courante : la signature de `$role` activera le bail. */
+    private function autrePartieASigne(Lease $lease, string $role): bool
+    {
+        return array_diff(GestesDuBail::rolesSignes($lease), [$role]) !== [];
     }
 
     /** Les parties qui ont un compte : l'utilisateur du locataire, et le bailleur. @return list<User> */
