@@ -5424,7 +5424,12 @@
         "titreLoyer": "Ce loyer était déjà réglé : nous vous remboursons",
         "titreAnnulee": "Cette échéance a été annulée : nous vous remboursons",
         "texte": "Votre paiement est arrivé sur une échéance déjà payée. L’agence vous le rendra.",
-        "texteAnnulee": "Votre paiement est arrivé sur une échéance annulée. L’agence vous le rendra."
+        "texteAnnulee": "Votre paiement est arrivé sur une échéance annulée. L’agence vous le rendra.",
+        "titreReservation": "Cette réservation a été annulée : nous vous remboursons",
+        "texteReservation": "Votre paiement est arrivé sur une réservation annulée. L’agence vous le rendra."
+      },
+      "dejaRembourse": {
+        "titre": "Ce paiement vous a été remboursé"
       },
       "invalide": {
         "titre": "Ce lien de retour ne correspond à aucun paiement",
@@ -5443,7 +5448,9 @@
           "payeLe": "Payé le {date} à {heure}",
           "echec": "Échoué · rien n’a été débité",
           "rembourse": "Remboursement à venir",
-          "annulee": "Échéance annulée"
+          "annulee": "Échéance annulée",
+          "reservationAnnulee": "Réservation annulée",
+          "dejaRembourse": "Remboursé"
         },
         "dontPenalite": "dont pénalité de retard"
       },
@@ -5453,12 +5460,15 @@
         "reessayer": "Réessayer",
         "payerALAgence": "Payer à l’agence",
         "telechargerQuittance": "Télécharger la quittance",
+        "telechargerRecu": "Télécharger le reçu",
         "contacterLAgence": "Contacter l’agence",
         "verifierANouveau": "Vérifier à nouveau"
       },
       "annulee": {
         "titre": "Cette échéance a été annulée",
-        "texte": "Elle n’est plus due. Si vous avez été débité, l’agence vous remboursera."
+        "texte": "Elle n’est plus due. Si vous avez été débité, l’agence vous remboursera.",
+        "titreReservation": "Cette réservation a été annulée",
+        "texteReservation": "Vous n’avez plus à la payer. Si vous avez été débité, l’agence vous remboursera."
       }
     },
     "locataire": {

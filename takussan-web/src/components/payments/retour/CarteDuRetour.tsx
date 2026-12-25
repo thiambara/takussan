@@ -26,6 +26,7 @@ const DISQUES: Record<IssueDuRetour, { readonly icone: ReactNode; readonly class
   echec: { icone: <CircleX className="size-7" strokeWidth={1.5} aria-hidden="true" />, classe: 'bg-destructive/10 text-destructive' },
   annulee: { icone: <CircleSlash className="size-7" strokeWidth={1.5} aria-hidden="true" />, classe: 'bg-muted text-muted-foreground' },
   rembourse: { icone: <RotateCcw className="size-7" strokeWidth={1.5} aria-hidden="true" />, classe: 'bg-muted text-accent' },
+  dejaRembourse: { icone: <RotateCcw className="size-7" strokeWidth={1.5} aria-hidden="true" />, classe: 'bg-muted text-accent' },
   invalide: { icone: <CircleHelp className="size-7" strokeWidth={1.5} aria-hidden="true" />, classe: 'bg-muted text-muted-foreground' },
 };
 
@@ -42,6 +43,7 @@ const TITRES = {
   confirme: 'confirme.titre',
   echec: 'echec.titre',
   annulee: 'annulee.titre',
+  dejaRembourse: 'dejaRembourse.titre',
   invalide: 'invalide.titre',
 } as const;
 
@@ -84,6 +86,7 @@ export function CarteDuRetour({
   const tPasserelle = useTranslations('payments.gateway');
   const f = useFormatteurs();
   const loyer = lien?.type === 'lease-payments';
+  const reservation = lien?.type === 'booking-payments';
   const fournisseur = estFournisseur(paiement?.provider) ? tPasserelle(`picker.providers.${paiement.provider}`) : null;
   // Le grand montant est celui que le fournisseur débite (`checkout_amount`), la ligne seule à défaut.
   // « dont pénalité de retard » est la part que le serveur a figée pour CE checkout
@@ -98,9 +101,13 @@ export function CarteDuRetour({
   const annulee = (statutServeur ?? '').toLowerCase() === 'cancelled';
 
   const titre =
-    issue === 'rembourse' ? t(annulee ? 'rembourse.titreAnnulee' : loyer ? 'rembourse.titreLoyer' : 'rembourse.titre') : t(TITRES[issue]);
+    issue === 'rembourse'
+      ? t(annulee ? (reservation ? 'rembourse.titreReservation' : 'rembourse.titreAnnulee') : loyer ? 'rembourse.titreLoyer' : 'rembourse.titre')
+      : issue === 'annulee' && reservation
+        ? t('annulee.titreReservation')
+        : t(TITRES[issue]);
 
-  let texte: string;
+  let texte: string | null;
   switch (issue) {
     case 'attente':
       // TCK-3525 — seul le payeur d'un loyer est prévenu ; pour un acompte ou une facture, rien ne part.
@@ -114,13 +121,17 @@ export function CarteDuRetour({
       texte = t(loyer && paiement?.lease_id ? 'confirme.texteQuittance' : 'confirme.texte');
       break;
     case 'annulee':
-      texte = t('annulee.texte');
+      texte = t(reservation ? 'annulee.texteReservation' : 'annulee.texte');
       break;
     case 'echec':
       texte = fournisseur ? t('echec.texteNomme', { fournisseur }) : t('echec.texte');
       break;
     case 'rembourse':
-      texte = t(annulee ? 'rembourse.texteAnnulee' : 'rembourse.texte');
+      texte = t(annulee ? (reservation ? 'rembourse.texteReservation' : 'rembourse.texteAnnulee') : 'rembourse.texte');
+      break;
+    case 'dejaRembourse':
+      // Le titre dit tout : l'argent est rendu, il ne reste rien à promettre.
+      texte = null;
       break;
     default:
       texte = t('invalide.texte');
@@ -141,8 +152,8 @@ export function CarteDuRetour({
         : issue === 'echec'
           ? t('detail.statut.echec')
           : issue === 'annulee'
-            ? t('detail.statut.annulee')
-            : t('detail.statut.rembourse');
+            ? t(reservation ? 'detail.statut.reservationAnnulee' : 'detail.statut.annulee')
+            : t(issue === 'dejaRembourse' ? 'detail.statut.dejaRembourse' : 'detail.statut.rembourse');
 
   const disque = DISQUES[issue];
   const lignes: { readonly cle: string; readonly libelle: string; readonly valeur: string; readonly fort?: boolean }[] = [];
@@ -152,10 +163,23 @@ export function CarteDuRetour({
   if (paiement?.reference_number) lignes.push({ cle: 'reference', libelle: t('detail.reference'), valeur: paiement.reference_number });
   if (lignes.length > 0) lignes.push({ cle: 'statut', libelle: t('detail.statutLibelle'), valeur: statut });
 
-  const quittance =
-    issue === 'confirme' && loyer && lien && typeof paiement?.lease_id === 'number'
-      ? { chemin: cheminApi`/api/leases/${paiement.lease_id}/receipts/${lien.id}/pdf`, nom: `quittance-${paiement.reference_number ?? lien.id}.pdf` }
-      : null;
+  // La quittance d'un loyer, le reçu d'un paiement de réservation (TCK-3682) ; une facture n'a ni l'une ni l'autre.
+  const justificatif =
+    issue !== 'confirme' || !lien
+      ? null
+      : loyer && typeof paiement?.lease_id === 'number'
+        ? {
+            chemin: cheminApi`/api/leases/${paiement.lease_id}/receipts/${lien.id}/pdf`,
+            nom: `quittance-${paiement.reference_number ?? lien.id}.pdf`,
+            libelle: t('actions.telechargerQuittance'),
+          }
+        : reservation
+          ? {
+              chemin: cheminApi`/api/booking-payments/${lien.id}/receipt`,
+              nom: `recu-${paiement?.reference_number ?? lien.id}.pdf`,
+              libelle: t('actions.telechargerRecu'),
+            }
+          : null;
   const telephone = isReachable(telephoneDeLAgence) ? telephoneDeLAgence : null;
   const grand = 'w-full';
 
@@ -163,7 +187,7 @@ export function CarteDuRetour({
     <div className="flex flex-col items-center text-center" data-slot="carte-du-retour" data-issue={issue}>
       <span className={cn('inline-flex size-16 items-center justify-center rounded-full', disque.classe)}>{disque.icone}</span>
       <h1 className="mt-5 font-display text-affiche-22 font-semibold leading-tight tracking-titre text-foreground">{titre}</h1>
-      <p className="mt-2 text-corps leading-snug text-muted-foreground">{texte}</p>
+      {texte ? <p className="mt-2 text-corps leading-snug text-muted-foreground">{texte}</p> : null}
       {issue === 'confirme' && partPenaliteARembourser ? (
         <p className="mt-2 text-corps leading-snug text-foreground" data-slot="part-penalite-a-rembourser">
           {t('confirme.partPenalite')}
@@ -189,12 +213,12 @@ export function CarteDuRetour({
       ) : null}
 
       <div className="mt-6 w-full space-y-2.5">
-        {quittance ? (
+        {justificatif ? (
           // L'enveloppe de `BoutonTelechargement` est `inline-flex items-start` : étirée ici, le bouton prend la
           // largeur de la carte comme les autres gestes (maquette : « Bouton taille grand w-full »).
           <div className="*:w-full *:items-stretch">
-            <BoutonTelechargement chemin={quittance.chemin} nomFichier={quittance.nom} variant="default" size="xl" className={grand}>
-              {t('actions.telechargerQuittance')}
+            <BoutonTelechargement chemin={justificatif.chemin} nomFichier={justificatif.nom} variant="default" size="xl" className={grand}>
+              {justificatif.libelle}
             </BoutonTelechargement>
           </div>
         ) : null}
@@ -210,7 +234,7 @@ export function CarteDuRetour({
             ) : null}
           </>
         ) : null}
-        {(issue === 'rembourse' || issue === 'annulee') && telephone ? (
+        {(issue === 'rembourse' || issue === 'dejaRembourse' || issue === 'annulee') && telephone ? (
           <a href={telHref(telephone)} className={cn(LIEN_CONTOUR, grand)}>
             <MessageSquare className="size-icone" strokeWidth={1.75} aria-hidden="true" />
             {t('actions.contacterLAgence')}
