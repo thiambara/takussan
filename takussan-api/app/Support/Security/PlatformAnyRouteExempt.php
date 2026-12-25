@@ -284,6 +284,7 @@ final class PlatformAnyRouteExempt
         InventoryController::class.'@update' => self::NON_GARDE,
         InventoryController::class.'@uploadRoomPhotos' => self::NON_GARDE,
         InvoiceController::class.'@cancel' => self::NON_GARDE,
+        InvoiceController::class.'@credit' => self::NON_GARDE,
         InvoiceController::class.'@markPaid' => self::NON_GARDE,
         InvoiceController::class.'@send' => self::NON_GARDE,
         InvoiceController::class.'@store' => self::NON_GARDE,

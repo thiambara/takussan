@@ -25,6 +25,7 @@
     // légales de l'agence s'impriment quand elles existent, jamais un libellé vide.
     $isCreditNote = ($invoice->kind?->value ?? $invoice->kind) === 'credit_note';
     $credited = $isCreditNote ? $invoice->creditedInvoice : null;
+    $paidOnlineBy = $invoice->paidOnlineBy();
     $legalSource = $issued !== null ? (array) ($issued['agency'] ?? []) : [
         'legal_name' => $agency?->legal_name,
         'ninea' => $agency?->ninea,
@@ -74,8 +75,18 @@
         </tr>
         <tr>
             <th>Statut</th>
-            <td><span class="pill">{{ $invoice->status?->value ?? $invoice->status ?? 'draft' }}</span></td>
+            <td><span class="pill">{{ $isCreditNote ? __('invoices.pdf.credit_note_issued') : __('invoices.pdf.status.'.($invoice->status?->value ?? 'draft')) }}</span></td>
         </tr>
+        {{-- TCK-3750 (P320.05) — la date du règlement, et le moyen s'il a été fait en ligne. --}}
+        @if ($invoice->paid_at)
+        <tr>
+            <th>Règlement</th>
+            <td>{{ __($paidOnlineBy !== null ? 'invoices.pdf.paid_on_by' : 'invoices.pdf.paid_on', [
+                'date' => $invoice->paid_at->translatedFormat('d/m/Y'),
+                'method' => $paidOnlineBy !== null ? __('invoices.pdf.online_methods.'.$paidOnlineBy->value) : '',
+            ]) }}</td>
+        </tr>
+        @endif
     </table>
 
     <h2>Destinataire</h2>

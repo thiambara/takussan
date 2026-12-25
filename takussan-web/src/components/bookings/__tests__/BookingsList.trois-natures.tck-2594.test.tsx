@@ -147,4 +147,17 @@ describe('BookingsList — trois natures (TCK-2594)', () => {
     fireEvent.click(within(telephone()).getByRole('button', { name: fr.bookings.liste.vide.voirConfirmees }));
     expect(nav.replace).toHaveBeenLastCalledWith('?kind=application&status=confirmed', { scroll: false });
   });
+
+  it('TCK-3740 — « Acompte payé » sur un séjour dont l’acompte est couvert, et sur lui seul', () => {
+    const sejour = { ...OFFRE_SARR, kind: 'stay', status: 'confirmed', total_amount: 110_000, deposit_amount: 33_000, start_date: '2026-11-21', end_date: '2026-11-23' } as const;
+    nav.query = 'kind=stay&status=confirmed';
+    etat.reservations = [
+      { ...sejour, id: 1, amount_paid: 33_000 },
+      { ...sejour, id: 2, amount_paid: 10_000 },
+      { ...sejour, id: 3, amount_paid: 0 },
+      { ...OFFRE_SARR, id: 4, amount_paid: 50_000 },
+    ];
+    render(withIntl(<BookingsList titre="Réservations" />));
+    for (const liste of [telephone(), bureau()]) expect(within(liste).getAllByText(fr.bookings.liste.acomptePaye)).toHaveLength(1);
+  });
 });

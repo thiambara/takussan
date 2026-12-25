@@ -3,6 +3,7 @@
 namespace App\Services\Booking;
 
 use App\Models\Booking;
+use App\Models\BookingPayment;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\TaskPriority;
 use App\Models\Enums\TaskStatus;
@@ -10,6 +11,7 @@ use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Payments\DuplicatePayments;
 use App\Services\Payout\PayoutClawbacks;
 use App\Services\Property\PrimaryPropertyContact;
 use Illuminate\Support\Facades\DB;
@@ -53,22 +55,63 @@ class BookingRefundTaskService
                 return null;
             }
 
-            $existing = $this->taskFor($booking);
-            if ($existing !== null) {
-                return $existing;
+            return $this->taskFor($booking) ?? $this->ouvrir($booking, $paidIds, $authorId);
+        });
+    }
+
+    /**
+     * TCK-3742 (P320.02) — un paiement en ligne arrivé APRÈS la fermeture : rien n'est `paid`, la somme est
+     * inscrite en doublon ({@see DuplicatePayments}). La même tâche la porte, rouverte si elle était close.
+     */
+    public function openForDuplicate(Booking $booking): ?Task
+    {
+        return DB::transaction(function () use ($booking): ?Task {
+            Booking::query()->whereKey($booking->getKey())->lockForUpdate()->first();
+
+            $ids = $this->encaissesARendre($booking);
+            if ($ids === []) {
+                return null;
             }
 
-            return Task::create([
-                'title' => __('bookings.refund_task.title', ['reference' => $booking->reference_number ?? (string) $booking->id]),
-                'taskable_type' => $booking->getMorphClass(),
-                'taskable_id' => $booking->getKey(),
-                'assigned_to_id' => $this->assigneeFor($booking)?->id,
-                'created_by_id' => $this->createurInterne($booking, $authorId),
+            $existing = $this->taskFor($booking);
+            if ($existing === null) {
+                return $this->ouvrir($booking, $ids, null);
+            }
+
+            $metadata = is_array($existing->metadata) ? $existing->metadata : [];
+            $existing->update([
                 'status' => TaskStatus::Open,
-                'priority' => TaskPriority::High,
-                'metadata' => ['kind' => self::KIND, 'booking_payment_ids' => $paidIds, 'paid_out' => $this->paidOut($paidIds)],
+                'completed_at' => null,
+                'metadata' => [...$metadata, 'booking_payment_ids' => array_values(array_unique([...($metadata['booking_payment_ids'] ?? []), ...$ids]))],
             ]);
+
+            return $existing;
         });
+    }
+
+    /** @return list<int> les paiements dont un encaissement en double attend d'être rendu */
+    private function encaissesARendre(Booking $booking): array
+    {
+        return $booking->payments()->whereNotNull('metadata')->orderBy('id')->get(['id', 'metadata'])
+            ->filter(fn (BookingPayment $payment): bool => DuplicatePayments::anyRefundPending($payment->metadata))
+            ->map(fn (BookingPayment $payment): int => (int) $payment->id)
+            ->values()
+            ->all();
+    }
+
+    /** @param  list<int>  $paymentIds */
+    private function ouvrir(Booking $booking, array $paymentIds, ?int $authorId): Task
+    {
+        return Task::create([
+            'title' => __('bookings.refund_task.title', ['reference' => $booking->reference_number ?? (string) $booking->id]),
+            'taskable_type' => $booking->getMorphClass(),
+            'taskable_id' => $booking->getKey(),
+            'assigned_to_id' => $this->assigneeFor($booking)?->id,
+            'created_by_id' => $this->createurInterne($booking, $authorId),
+            'status' => TaskStatus::Open,
+            'priority' => TaskPriority::High,
+            'metadata' => ['kind' => self::KIND, 'booking_payment_ids' => $paymentIds, 'paid_out' => $this->paidOut($paymentIds)],
+        ]);
     }
 
     /**
@@ -115,14 +158,15 @@ class BookingRefundTaskService
     }
 
     /**
-     * Clôt la tâche (`done`) quand plus aucun paiement de la réservation n'est `paid` sans remboursement.
+     * Clôt la tâche (`done`) quand plus aucun paiement de la réservation n'est `paid` sans remboursement,
+     * ni aucun encaissement en double à rendre (TCK-3742).
      */
     public function closeIfSettled(Booking $booking): void
     {
         // TCK-1214 (P76.02) — un acompte remboursé en partie reste `paid` : il est traité.
         if ($booking->payments()->where('status', PaymentStatus::Paid->value)
             ->where(fn ($q) => $q->whereNull('refund_amount')->orWhere('refund_amount', 0))
-            ->exists()) {
+            ->exists() || $this->encaissesARendre($booking) !== []) {
             return;
         }
 

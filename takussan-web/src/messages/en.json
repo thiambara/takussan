@@ -5258,7 +5258,14 @@
       "creditNotes": "Credit notes issued against this invoice",
       "actionFailed": "The invoice action failed.",
       "invoicePdf": "Invoice PDF",
-      "creditNotePdf": "Credit note PDF"
+      "creditNotePdf": "Credit note PDF",
+      "remboursementEnCours": "Refund in progress: an extra online payment was received on this invoice.",
+      "remboursementATraiter": "Refund to process: an extra online payment was received on this invoice. Refund the customer, then record it here.",
+      "doublonRembourse": "Duplicate refunded",
+      "payeeLe": "Paid on {date}{moyen, select, wave { by Wave} orange_money { by Orange Money} card { by card} other {}}.",
+      "rembourseeLe": "Refunded by the payment provider: {montant}, on {date}.",
+      "avoirPropose": "The invoice stays paid. A credit note for the same amount cancels it in your books.",
+      "emettreUnAvoir": "Issue a credit note"
     },
     "payoutDialog": {
       "viewStatement": "View the month's statement",
@@ -13239,7 +13246,10 @@
           "reason": "Reason"
         },
         "submit": "Record the refund",
-        "submitting": "Saving…"
+        "submitting": "Saving…",
+        "doublonDescription": "An online payment arrived after this booking was closed. Refund the customer, then record it here.",
+        "doublonAction": "Duplicate refunded",
+        "doublonEchec": "The refund could not be recorded."
       }
     },
     "public": {
@@ -13510,7 +13520,8 @@
       },
       "erreur": "Bookings could not be loaded.",
       "clientSansNom": "Client #{id}",
-      "expireDemain": "Expires tomorrow"
+      "expireDemain": "Expires tomorrow",
+      "acomptePaye": "Deposit paid"
     },
     "client": {
       "titre": "My bookings",
@@ -24969,6 +24980,14 @@
         "duplicate_late_fee": {
           "title": "Late fee collected twice",
           "body": "The late fee of {amount} for {reference}, already settled at the agency, was also collected online. Refund the payer or allocate the amount."
+        },
+        "duplicate_booking_closed": {
+          "title": "To refund: booking {reference}",
+          "body": "An online payment of {amount} arrived for booking {reference} ({property}), which was already closed. Refund the customer, then mark “Duplicate refunded” on the booking."
+        },
+        "duplicate_invoice_cancelled": {
+          "title": "To refund: invoice {reference}",
+          "body": "An online payment of {amount} arrived for invoice {reference}, which was already cancelled. Refund the customer, then mark “Duplicate refunded” on the invoice."
         }
       },
       "platform_payout": {
@@ -25631,6 +25650,38 @@
           "body": "{agency} — rent collected: {paid_count} ({paid_total}). Overdue: {late_count} ({late_total}). Maintenance opened: {maintenance_opened}, closed: {maintenance_closed}. Visits confirmed: {visits}."
         }
       },
+      "booking_payment": {
+        "received": {
+          "title": "Payment received: {property}",
+          "body": "Your payment of {amount} for booking {reference} ({property}) has been received. Your receipt is available on the booking."
+        },
+        "received_staff": {
+          "title": "Booking paid online: {property}",
+          "body": "{customer} paid {amount} online for booking {reference} ({property})."
+        },
+        "refunded": {
+          "title": "Refund: {property}",
+          "body": "A refund of {amount} was made on your payment for booking {reference} ({property}). Your receipt shows the refunded amount."
+        },
+        "refunded_landlord": {
+          "title": "Booking refunded: {property}",
+          "body": "{amount} of {customer}'s payment for booking {reference} ({property}) have been refunded."
+        }
+      },
+      "invoice": {
+        "paid_online": {
+          "title": "Invoice {reference} paid",
+          "body": "Your payment of {amount} for invoice {reference} has been received."
+        },
+        "paid_online_staff": {
+          "title": "Invoice {reference} paid online",
+          "body": "{customer} paid {amount} online for invoice {reference}."
+        },
+        "refunded": {
+          "title": "Invoice {reference} refunded",
+          "body": "The online payment of invoice {reference} ({customer}) was refunded: {amount}. The invoice stays paid; its page shows the refunded amount."
+        }
+      },
       "commitment": {
         "rescheduled": {
           "title": "Commitment postponed: \"{title}\"",
@@ -25714,7 +25765,9 @@
       },
       "payment": {
         "duplicate": "Resolve",
-        "duplicate_late_fee": "Resolve"
+        "duplicate_late_fee": "Resolve",
+        "duplicate_booking_closed": "Resolve",
+        "duplicate_invoice_cancelled": "Resolve"
       },
       "booking": {
         "created": "Respond",

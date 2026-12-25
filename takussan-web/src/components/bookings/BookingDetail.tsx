@@ -1093,7 +1093,7 @@ function GesteDuPaiement({ p, providers }: { readonly p: BookingPayment; readonl
       {sePaieEnLigneIci(p) && (
         <PayOnlineButton paymentType="booking-payments" paymentId={p.id} currency={p.currency} availableProviders={providers} />
       )}
-      {p.status === 'paid' && (
+      {(p.status === 'paid' || p.status === 'refunded') && (
         <BoutonTelechargement chemin={`/api/booking-payments/${p.id}/receipt`} nomFichier={`recu-acompte-${p.id}.pdf`} variant="outline">
           {t('detail.receipt')}
         </BoutonTelechargement>

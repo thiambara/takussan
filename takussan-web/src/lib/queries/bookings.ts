@@ -264,6 +264,24 @@ export type RefundBookingPaymentPayload = {
  * route qui n'avait aucun appelant. Réservé au personnel titulaire de `bookings.refund`, au
  * bailleur direct et au super-admin : le détail l’annonce par `abilities.refund` (TCK-3007).
  */
+/** TCK-3742 (P320.02) — « Doublon remboursé » d'un paiement de réservation, sous second facteur ; 409 s'il n'y a rien à constater. */
+export function useMarkBookingDuplicateRefunded(bookingId: number) {
+  return useApiMutation<ApiResponse<BookingPayment>, { paymentId: number }>(
+    {
+      path: ({ paymentId }) => cheminApi`/api/booking-payments/${paymentId}/duplicate-refunded`,
+      method: 'POST',
+      body: () => ({}),
+    },
+    {
+      relireSurErreur: true,
+      invalidate: [
+        ['bookings', 'detail', bookingId],
+        ['bookings', 'list'],
+      ],
+    },
+  );
+}
+
 export function useRefundBookingPayment(bookingId: number) {
   return useApiMutation<ApiResponse<BookingPayment>, RefundBookingPaymentPayload>(
     {

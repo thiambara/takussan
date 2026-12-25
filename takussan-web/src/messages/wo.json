@@ -3982,7 +3982,14 @@
       "creditNotes": "Avoir yi ñu génne ci factuur bii",
       "actionFailed": "Jëf ji ci factuur bi antuwul.",
       "invoicePdf": "PDF de la facture",
-      "creditNotePdf": "PDF de l'avoir"
+      "creditNotePdf": "PDF de l'avoir",
+      "remboursementEnCours": "Remboursement en cours : un paiement en ligne a été reçu en trop sur cette facture.",
+      "remboursementATraiter": "Remboursement à traiter : un paiement en ligne a été reçu en trop sur cette facture. Rendez-le au client, puis constatez-le ici.",
+      "doublonRembourse": "Doublon remboursé",
+      "payeeLe": "Payée le {date}{moyen, select, wave { par Wave} orange_money { par Orange Money} card { par carte bancaire} other {}}.",
+      "rembourseeLe": "Remboursé par le fournisseur de paiement : {montant}, le {date}.",
+      "avoirPropose": "La facture reste payée. Un avoir de même montant l'annule dans vos comptes.",
+      "emettreUnAvoir": "Émettre un avoir"
     },
     "payoutDialog": {
       "viewStatement": "Voir le relevé du mois",
@@ -12645,7 +12652,10 @@
           "reason": "Lu tax"
         },
         "submit": "Bind delloo bi",
-        "submitting": "Mu ngi bind…"
+        "submitting": "Mu ngi bind…",
+        "doublonDescription": "Un paiement en ligne est arrivé après la fermeture de cette réservation. Rendez-le au client, puis constatez-le ici.",
+        "doublonAction": "Doublon remboursé",
+        "doublonEchec": "Le remboursement n'a pas pu être enregistré."
       }
     },
     "public": {
@@ -12916,7 +12926,8 @@
       },
       "erreur": "Les réservations n’ont pas pu être chargées.",
       "clientSansNom": "Client #{id}",
-      "expireDemain": "Expire demain"
+      "expireDemain": "Expire demain",
+      "acomptePaye": "Acompte payé"
     },
     "client": {
       "titre": "Mes réservations",
@@ -24969,6 +24980,14 @@
         "duplicate_late_fee": {
           "title": "Pénalité bi ñu ko jot ñaari yoon",
           "body": "Pénalité bu {amount} ngir {reference}, bu ñu fey ba noppi ci agence bi, ñu jot na ko itam ci internet. Delloo ko ki fey walla jox ko beneen."
+        },
+        "duplicate_booking_closed": {
+          "title": "À rembourser : réservation {reference}",
+          "body": "Un paiement en ligne de {amount} est arrivé pour la réservation {reference} ({property}), déjà close. Remboursez le client, puis marquez « Doublon remboursé » sur la réservation."
+        },
+        "duplicate_invoice_cancelled": {
+          "title": "À rembourser : facture {reference}",
+          "body": "Un paiement en ligne de {amount} est arrivé pour la facture {reference}, déjà annulée. Remboursez le client, puis marquez « Doublon remboursé » sur la facture."
         }
       },
       "platform_payout": {
@@ -25631,6 +25650,38 @@
           "body": "{agency} — loyers encaissés : {paid_count} ({paid_total}). En retard : {late_count} ({late_total}). Interventions ouvertes : {maintenance_opened}, closes : {maintenance_closed}. Visites confirmées : {visits}."
         }
       },
+      "booking_payment": {
+        "received": {
+          "title": "Paiement reçu : {property}",
+          "body": "Votre paiement de {amount} pour la réservation {reference} ({property}) a bien été reçu. Votre reçu est disponible sur la réservation."
+        },
+        "received_staff": {
+          "title": "Réservation payée en ligne : {property}",
+          "body": "{customer} a payé {amount} en ligne pour la réservation {reference} ({property})."
+        },
+        "refunded": {
+          "title": "Remboursement : {property}",
+          "body": "Un remboursement de {amount} a été fait sur votre paiement pour la réservation {reference} ({property}). Votre reçu porte la somme remboursée."
+        },
+        "refunded_landlord": {
+          "title": "Réservation remboursée : {property}",
+          "body": "{amount} du paiement de {customer} pour la réservation {reference} ({property}) ont été remboursés."
+        }
+      },
+      "invoice": {
+        "paid_online": {
+          "title": "Facture {reference} payée",
+          "body": "Votre paiement de {amount} pour la facture {reference} a bien été reçu."
+        },
+        "paid_online_staff": {
+          "title": "Facture {reference} payée en ligne",
+          "body": "{customer} a payé {amount} en ligne pour la facture {reference}."
+        },
+        "refunded": {
+          "title": "Facture {reference} remboursée",
+          "body": "Le paiement en ligne de la facture {reference} ({customer}) a été remboursé : {amount}. La facture reste payée ; sa fiche porte la somme rendue."
+        }
+      },
       "commitment": {
         "rescheduled": {
           "title": "Engagement reporté : « {title} »",
@@ -25714,7 +25765,9 @@
       },
       "payment": {
         "duplicate": "Régler",
-        "duplicate_late_fee": "Régler"
+        "duplicate_late_fee": "Régler",
+        "duplicate_booking_closed": "Régler",
+        "duplicate_invoice_cancelled": "Régler"
       },
       "booking": {
         "created": "Répondre",

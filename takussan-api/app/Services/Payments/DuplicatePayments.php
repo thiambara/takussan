@@ -54,6 +54,12 @@ final class DuplicatePayments
         return self::refundPending($metadata) || self::lateFeeRefundPending($metadata);
     }
 
+    /** TCK-3742 — un doublon a existé, et tous sont rendus. */
+    public static function rembourse(mixed $metadata): bool
+    {
+        return self::entries($metadata) !== [] && ! self::anyRefundPending($metadata);
+    }
+
     /**
      * Pose `refunded_at` sur chaque doublon qui ne le porte pas, part pénalité comprise (le webhook du
      * fournisseur ne note que la transaction remboursée ; le geste manuel constate tout ce que l'agence a

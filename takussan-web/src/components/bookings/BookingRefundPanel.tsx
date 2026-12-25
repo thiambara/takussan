@@ -13,7 +13,8 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { Locale } from '@/i18n/config';
 import type { Booking, BookingPayment } from '@/types/booking';
 import { useNomDuClient } from './liste/pieces';
-import { gestesDeLaReservation, paiementsRemboursables, plafondDuRemboursement } from './detail/gestes';
+import { DoublonARendre } from './DoublonARendre';
+import { doublonsARendre, gestesDeLaReservation, paiementsRemboursables, plafondDuRemboursement } from './detail/gestes';
 import { Avertissement, FeuilleOuPanneau, PastillesDeChoix, useEnPanneau } from './feuilles/pieces-des-feuilles';
 
 interface BookingRefundPanelProps {
@@ -43,12 +44,14 @@ export function BookingRefundPanel({ booking, locale, isCustomer }: BookingRefun
   const canAct = toProcess && gestesDeLaReservation(booking).rembourser;
   // TCK-3007 — paiement par paiement, ceux que l'API dit remboursables à la main (`refundable`).
   const paid = paiementsRemboursables(booking);
+  // TCK-3742 — un paiement arrivé après la fermeture : l'argent se rend hors de la plateforme, et se constate ici.
+  const doublons = toProcess ? doublonsARendre(booking) : [];
 
   const title = refunded ? t('refundedTitle') : toProcess ? t('toProcessTitle') : t('pendingTitle');
   const description = refunded
     ? t('refundedDescription')
     : toProcess
-      ? t('toProcessDescription')
+      ? t(doublons.length > 0 && paid.length === 0 ? 'doublonDescription' : 'toProcessDescription')
       : t('pendingDescription');
 
   return (
@@ -84,6 +87,13 @@ export function BookingRefundPanel({ booking, locale, isCustomer }: BookingRefun
                 {t('action')}
               </Button>
             </li>
+          ))}
+        </ul>
+      )}
+      {doublons.length > 0 && (
+        <ul className="mt-3 divide-y divide-border text-sm">
+          {doublons.map((p) => (
+            <DoublonARendre key={p.id} bookingId={booking.id} paiement={p} locale={locale} />
           ))}
         </ul>
       )}

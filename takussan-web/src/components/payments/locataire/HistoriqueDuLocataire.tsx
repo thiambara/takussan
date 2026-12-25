@@ -77,8 +77,10 @@ function useLigne() {
         : row.lease_id !== null
           ? cheminApi`/api/leases/${row.lease_id}/receipts/${row.id}/pdf`
           : null;
+    // TCK-3744 (P320.03) — le reçu d'une réservation reste servi une fois tout remboursé, et le dit.
+    const servie = row.status === 'paid' || (nature === 'reservation' && row.status === 'refunded');
     const quittance =
-      row.status === 'paid' && piece !== null && chemin !== null
+      servie && piece !== null && chemin !== null
         ? {
             chemin,
             nom: `${piece}-${row.reference_number ?? row.id}.pdf`,

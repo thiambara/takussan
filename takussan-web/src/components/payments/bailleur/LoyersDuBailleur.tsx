@@ -15,6 +15,7 @@ import { moisCourant } from '@/lib/finances/mois';
 import { useOwnerStatement, usePayouts } from '@/lib/queries/payments';
 
 import { InvoiceDetailDialog } from '../InvoiceDetailDialog';
+import { useFactureOuverte } from '../useFactureOuverte';
 import { InvoicesTable } from '../InvoicesTable';
 import { PaymentsHistoryTable } from '../PaymentsHistoryTable';
 import { PayoutDetailDialog } from '../PayoutDetailDialog';
@@ -61,7 +62,7 @@ export function LoyersDuBailleur() {
   const versements = usePayouts({ page: 1, per_page: 1 });
   const compteVersements = versements.data?.meta?.total;
   const telechargement = useTelechargerLeReleve(t('documents.echec'));
-  const [factureId, setFactureId] = useState<number | null>(null);
+  const { factureOuverte: factureId, ouvrir: setFactureId, fermer: fermerLaFacture } = useFactureOuverte();
   const [versementId, setVersementId] = useState<number | null>(null);
 
   const biens = releve?.properties ?? [];
@@ -137,7 +138,7 @@ export function LoyersDuBailleur() {
         </div>
       ) : null}
 
-      <InvoiceDetailDialog invoiceId={factureId} onClose={() => setFactureId(null)} sansIdentifiants />
+      <InvoiceDetailDialog invoiceId={factureId} onClose={fermerLaFacture} sansIdentifiants />
       <PayoutDetailDialog payoutId={versementId} onClose={() => setVersementId(null)} sansIdentifiants />
     </div>
   );
