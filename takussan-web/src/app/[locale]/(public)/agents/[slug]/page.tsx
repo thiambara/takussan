@@ -466,7 +466,7 @@ export default async function Page({ params, searchParams }: Props) {
 
           {/* Bureau : l'encart de l'agence (propriétaire) puis la carte de contact, collants. Au
               téléphone, la carte devient la barre d'actions fixée en bas (ADR-0091 § 4). */}
-          <aside className="lg:sticky lg:top-[96px] lg:self-start">
+          <aside className="lg:sticky lg:top-[6rem] lg:self-start">
             <div className="hidden lg:block">{encartAgence}</div>
             <ContactDeFiche
               nom={nom}

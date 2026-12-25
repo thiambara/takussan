@@ -20,7 +20,7 @@ function Lien({ href, children }: { readonly href: string | null; readonly child
   return (
     <Link
       href={href}
-      className="inline-flex flex-none items-center gap-0.5 text-[13px] font-medium text-primary hover:underline max-md:text-muted-foreground max-md:after:absolute max-md:after:inset-0"
+      className="inline-flex flex-none items-center gap-0.5 text-ui font-medium text-primary hover:underline max-md:text-muted-foreground max-md:after:absolute max-md:after:inset-0"
     >
       <span className="max-md:sr-only">{children}</span>
       <ChevronRight className="size-3.5 stroke-2 max-md:size-4" aria-hidden="true" />
@@ -54,7 +54,7 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
     return (
       <section className="flex min-h-[44px] items-center gap-3 rounded-xl border border-border bg-card px-4" data-testid="bandeau-sante">
         <Skeleton className="size-2 flex-none rounded-full" aria-hidden="true" />
-        <span className="flex-1 text-[14px] text-muted-foreground">{t('sante.verification')}</span>
+        <span className="flex-1 text-onglet text-muted-foreground">{t('sante.verification')}</span>
       </section>
     );
   }
@@ -71,7 +71,7 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
   const ligneMaintenance = maintenance?.starts_at && maintenance.ends_at ? (
     // Au téléphone, le bandeau tient la santé et les alertes seules (maquettes a-0 à a-6) : la maintenance s'y annonce par
     // le bandeau de la coque, dans sa fenêtre d'annonce.
-    <div className="flex min-h-[38px] items-center gap-3 px-4 text-[13px] text-muted-foreground max-md:hidden" data-testid="bandeau-maintenance">
+    <div className="flex min-h-[38px] items-center gap-3 px-4 text-ui text-muted-foreground max-md:hidden" data-testid="bandeau-maintenance">
       <Info className="size-4 flex-none" strokeWidth={1.75} aria-hidden="true" />
       <span className="flex-1">
         {new Date(maintenance.starts_at).getTime() <= new Date(accueil.generated_at).getTime()
@@ -84,10 +84,10 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
   const ligneAlertes = (
     <div className="relative flex min-h-[44px] items-center gap-3 px-4 max-md:min-h-[52px]" data-testid="bandeau-alertes">
       <TriangleAlert className="size-4 flex-none text-warning" strokeWidth={1.75} aria-hidden="true" />
-      <span className="min-w-0 flex-1 text-[14px] max-md:leading-tight md:truncate">
+      <span className="min-w-0 flex-1 text-onglet max-md:leading-tight md:truncate">
         <strong className="font-semibold max-md:block">{t('alertes.aVoir', { count: aVoir })}</strong>
         {alertes?.latest ? (
-          <span className="text-muted-foreground max-md:block max-md:truncate max-md:text-[13px]">
+          <span className="text-muted-foreground max-md:block max-md:truncate max-md:text-ui">
             <span className="max-md:hidden"> · </span>
             {evenement(alertes.latest.event)}
             {alertes.latest.triggered_at ? ` (${f.heure(alertes.latest.triggered_at)})` : null}
@@ -114,7 +114,7 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
       >
         <div className="relative flex min-h-[52px] max-md:bg-destructive/[0.07] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
           <TriangleAlert className="size-[18px] flex-none text-destructive" strokeWidth={1.75} aria-hidden="true" />
-          <p className="min-w-0 flex-1 text-[14px]">
+          <p className="min-w-0 flex-1 text-onglet">
             <strong className="font-semibold text-destructive">{titre}</strong>
             {aVoir > 0 ? <span className="text-encre-douce max-md:hidden"> · {t('alertes.aVoir', { count: aVoir })}</span> : null}
           </p>
@@ -129,7 +129,7 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
         </div>
         {/* Au téléphone, l'incident tient en une ligne et les alertes gardent la leur, sur la carte (maquette a-6). */}
         {aVoir > 0 ? <div className="bg-card md:hidden">{ligneAlertes}</div> : null}
-        <div className="flex min-h-[44px] items-center gap-3 px-4 text-[13px] text-encre-douce max-md:hidden">
+        <div className="flex min-h-[44px] items-center gap-3 px-4 text-ui text-encre-douce max-md:hidden">
           <span className="w-[18px] flex-none max-md:hidden" aria-hidden="true" />
           <span className="min-w-0 flex-1">{t('sante.detail', { ok: sante.services_total - enCause.length, total: sante.services_total })}</span>
         </div>
@@ -143,7 +143,7 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
       {sante ? (
         <div className="relative flex min-h-[44px] items-center gap-3 px-4 max-md:min-h-[48px]">
           <Point ok />
-          <span className="min-w-0 flex-1 truncate text-[14px]">
+          <span className="min-w-0 flex-1 truncate text-onglet">
             <strong className="font-semibold">{t('sante.ok')}</strong>
             <span className="text-muted-foreground">
               {' · '}

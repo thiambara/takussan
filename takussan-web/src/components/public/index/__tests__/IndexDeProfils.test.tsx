@@ -662,7 +662,7 @@ describe('TCK-2568 — l’en-tête collant est juste avec ou sans la barre du s
     expect(enTeteForce).toHaveBeenCalledWith('/fr/agents');
     const collant = enTeteCollant(container);
     expect(collant.className).toMatch(/(^| )top-0( |$)/);
-    expect(collant.className).not.toContain('top-[69px]');
+    expect(collant.className).not.toContain('top-[var(--en-tete-public-hauteur)]');
     expect(collant.className).toMatch(/(^| )pt-5( |$)/);
     expect(collant.className).not.toMatch(/(^| )pt-3( |$)/);
   });
@@ -674,7 +674,7 @@ describe('TCK-2568 — l’en-tête collant est juste avec ou sans la barre du s
 
     expect(enTeteForce).toHaveBeenCalledWith('/fr/agencies');
     const collant = enTeteCollant(container);
-    expect(collant.className).toContain('top-[69px]');
+    expect(collant.className).toContain('top-[var(--en-tete-public-hauteur)]');
     expect(collant.className).not.toMatch(/(^| )top-0( |$)/);
     expect(collant.className).toMatch(/(^| )pt-3( |$)/);
     expect(collant.className).not.toMatch(/(^| )pt-5( |$)/);

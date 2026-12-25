@@ -340,6 +340,26 @@
   /* TCK-2493 (ADR-0091) — la hauteur de la barre d'onglets du SITE PUBLIC (60 px), zone sûre comprise.
      Lue par la barre (`BarreDOngletsPublique`), par la réserve de `body` et par le dock flottant. */
   --barre-publique-hauteur: calc(3.75rem + env(safe-area-inset-bottom));
+
+  /* TCK-3665 — la hauteur de l'EN-TÊTE du site public (`Navbar`), lue par sa cale et par tout ce qui colle dessous.
+     En `rem`, comme lui : recopiée en pixels, elle laissait l'en-tête couvrir ce qui colle dès que la police du
+     navigateur dépasse 16 px. `hauteurs-de-l-en-tete-public.test.ts` compare ces formules à la barre mesurée.
+     Sous `lg` : 1,5 rem de marges, la pastille de 2,75 rem, la bordure (69 px à 16 px). */
+  --en-tete-public-hauteur: calc(4.25rem + 1px);
+  --en-tete-de-decouverte-hauteur: var(--en-tete-public-hauteur);
+  /* La barre de marque des pages d'erreur, au téléphone (57 px), et les onglets d'une fiche (49 px). */
+  --en-tete-de-marque-hauteur: calc(3.5rem + 1px);
+  --onglets-de-fiche-hauteur: calc(3rem + 1px);
+}
+
+/* TCK-3665 — au bureau, l'en-tête ne grandit pas en proportion : ses pilules font 52 px, et ce sont les boutons de
+   droite (`mt-1.5` et `size-10`) qui l'agrandissent au-delà d'une police de 20 px. Avec la rangée de catégories
+   (accueil, liste), la cale garde les 9 px d'air qu'elle avait sous la barre (136 px pour 127, à 16 px). */
+@media (width >= 64rem) {
+  :root {
+    --en-tete-public-hauteur: calc(var(--spacing) * 6 + max(52px, var(--spacing) * 11.5) + 1px);
+    --en-tete-de-decouverte-hauteur: calc(var(--spacing) * 15 + 82px);
+  }
 }
 
 @media (min-width: 640px) {

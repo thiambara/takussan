@@ -296,7 +296,7 @@ describe('<CompareColonnes> — en-tête collant et colonnes (AC5)', () => {
   it('l’en-tête colle sous l’en-tête de la page au téléphone, sous la barre du site en bureau', () => {
     render(wrap(<CompareColonnes columns={TROIS} onRemove={() => undefined} />));
     const cale = fs.readFileSync(path.join(process.cwd(), 'src/components/home/NavbarSpacer.tsx'), 'utf8');
-    const bureau = cale.match(/[\s'"]lg:h-\[(calc\([^\]]+\))\]/)?.[1];
+    const bureau = cale.match(/[\s'"]lg:h-\[([^\]]+)\]/)?.[1];
     expect(bureau, 'hauteur de bureau (hors découverte) de la cale introuvable').toBeTruthy();
     // TCK-2568 — au téléphone, `/compare` n'a pas la barre du site : sa rangée collante est celle
     // d'`EnTeteDePage` (`sticky top-0 … h-<n>`), et l'en-tête des colonnes colle dessous.

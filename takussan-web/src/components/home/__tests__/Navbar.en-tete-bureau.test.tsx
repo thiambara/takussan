@@ -132,8 +132,8 @@ describe('TCK-2494 — la cale tire sa hauteur de `data-decouverte` (revue)', ()
     etat.chemin = '/fr';
     const { container } = monter();
     const classes = cale(container).className.split(/\s+/);
-    expect(classes).toContain('lg:data-decouverte:h-[136px]');
-    expect(classes).toContain('lg:h-[calc(var(--spacing)*6+53px)]');
+    expect(classes).toContain('lg:data-decouverte:h-[var(--en-tete-de-decouverte-hauteur)]');
+    expect(classes).toContain('lg:h-[var(--en-tete-public-hauteur)]');
   });
 });
 

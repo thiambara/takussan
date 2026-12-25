@@ -42,10 +42,10 @@ export function AccueilDeConsole() {
   return (
     <div className="mx-auto max-w-[1280px] space-y-5 md:space-y-6" data-testid="accueil-console">
       <div className="flex flex-wrap items-end gap-x-4 gap-y-0.5 max-md:mb-2.5">
-        <h1 className="font-display text-[22px] font-semibold leading-normal tracking-[-0.025em] md:text-[26px] md:leading-[1.15]">
+        <h1 className="font-display text-affiche-22 font-semibold leading-normal tracking-[-0.025em] md:text-affiche-26 md:leading-[1.15]">
           {prenom ? t('salut', { prenom }) : t('salutSansNom')}
         </h1>
-        <p className="flex items-center gap-1 pb-0.5 text-[13px] text-muted-foreground md:gap-2">
+        <p className="flex items-center gap-1 pb-0.5 text-ui text-muted-foreground md:gap-2">
           <span>{f.date(maintenant, { dateStyle: undefined, weekday: 'long', day: 'numeric', month: 'long' })}</span>
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">{accueil ? t('aJour', { heure: f.heure(accueil.generated_at) }) : t('miseAJour')}</span>

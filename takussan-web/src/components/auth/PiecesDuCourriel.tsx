@@ -26,7 +26,7 @@ export function ApercuDuMessage({ objet, extrait, className }: { readonly objet:
   const t = useTranslations('auth.boite');
   return (
     <div data-apercu-du-message="" className={cn('relative rounded-2xl bg-secondary/60 px-3.5 pb-3.5 pt-4', className)}>
-      <p className="flex items-center gap-1.5 px-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+      <p className="flex items-center gap-1.5 px-0.5 text-legende font-semibold uppercase tracking-[0.08em] text-muted-foreground">
         <Mail className="size-3.5" strokeWidth={2} aria-hidden="true" />
         {t('titre')}
       </p>
@@ -40,7 +40,7 @@ export function ApercuDuMessage({ objet, extrait, className }: { readonly objet:
             <span className="flex-none text-xs text-muted-foreground">{t('instant')}</span>
           </p>
           <p className="truncate text-sm font-medium">{objet}</p>
-          <p className="truncate text-[13px] text-muted-foreground">{extrait}</p>
+          <p className="truncate text-ui text-muted-foreground">{extrait}</p>
         </div>
       </div>
       <span className="absolute -right-1.5 -top-1.5 inline-flex size-7 items-center justify-center rounded-full bg-accent text-accent-foreground ring-4 ring-background">
@@ -82,8 +82,8 @@ export function RangeeDAction({ icone: I, titre, texte, onClick, href, desactive
     <>
       <I className="size-5 flex-none text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
       <span className="min-w-0 flex-1 leading-tight">
-        <span className="block text-[15px] font-medium">{titre}</span>
-        <span className="mt-0.5 block text-[13px] tabular-nums text-muted-foreground">{texte}</span>
+        <span className="block text-corps font-medium">{titre}</span>
+        <span className="mt-0.5 block text-ui tabular-nums text-muted-foreground">{texte}</span>
       </span>
       <ChevronRight className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
     </>
@@ -134,10 +134,10 @@ export function EncadreCodeSms({ href, className }: { readonly href: string; rea
 export function TitreDEntree({ children, sous, className }: { readonly children: ReactNode; readonly sous?: ReactNode; readonly className?: string }) {
   return (
     <div className={className}>
-      <h1 className="font-display text-[28px] font-semibold leading-[1.12] tracking-[-0.025em] text-balance lg:text-[36px] lg:leading-[1.08]">
+      <h1 className="font-display text-affiche-28 font-semibold leading-[1.12] tracking-[-0.025em] text-balance lg:text-[2.25rem] lg:leading-[1.08]">
         {children}
       </h1>
-      {sous ? <p className="mt-2 text-[15px] leading-normal text-muted-foreground text-pretty lg:mt-3 lg:text-[17px]">{sous}</p> : null}
+      {sous ? <p className="mt-2 text-corps leading-normal text-muted-foreground text-pretty lg:mt-3 lg:text-titre-court">{sous}</p> : null}
     </div>
   );
 }

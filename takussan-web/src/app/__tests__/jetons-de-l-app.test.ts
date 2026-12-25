@@ -13,6 +13,7 @@ import {
   TAILLES_DE_TEXTE,
   TAILLES_FIXES,
 } from '@/lib/jetons-de-l-app';
+import { nommer, RACINE_SRC, sourcesDe } from '@/test/analyse-statique';
 
 /**
  * TCK-2685 (ADR-0106 § 3, ADR-0107 § 4) — les jetons de la partie connectée, lus dans
@@ -124,6 +125,26 @@ describe('TCK-2685 — l’échelle de texte, en rem calculés, hors de l’éch
 
   it('aucun nom ne masque une taille du thème de Tailwind (le site public ne bouge pas)', () => {
     for (const nom of Object.keys(TAILLES_DE_TEXTE)) expect(theme).not.toMatch(new RegExp(`--text-${nom}\\s*:`));
+  });
+});
+
+describe('TCK-3667 (P307.06) — aucun texte du produit en pixels', () => {
+  // Assemblé par morceaux : Tailwind lit aussi les tests.
+  const enPixels = (n: string) => `${T}-[${n}px]`;
+  const TEXTE_EN_PIXELS = new RegExp(`\\b${T}-\\[(?:length:)?[\\d.]+px\\]`, 'g');
+  const SANS_COMMENTAIRES = /\/\*[\s\S]*?\*\/|(?<![:'"`\\])\/\/[^\n]*/g;
+  const textesEnPixels = (source: string) => source.replace(SANS_COMMENTAIRES, '').match(TEXTE_EN_PIXELS) ?? [];
+
+  it('le détecteur voit les tailles en pixels, et elles seules', () => {
+    expect(textesEnPixels(`'lg:${enPixels('36')} ${enPixels('12.5')}'`)).toHaveLength(2);
+    expect(textesEnPixels(`'${T}-ui ${T}-[2.25rem]' /* ${enPixels('13')} */`)).toEqual([]);
+  });
+
+  it('un texte en pixels reste sourd à la police choisie dans le navigateur : un jeton, ou des `rem`', () => {
+    const fautifs = sourcesDe(RACINE_SRC).flatMap((chemin) =>
+      textesEnPixels(readFileSync(chemin, 'utf8')).map((c) => `${nommer(chemin)} : ${c}`),
+    );
+    expect(fautifs).toEqual([]);
   });
 });
 

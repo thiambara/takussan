@@ -107,11 +107,11 @@ export function CeMois({ mois, chargement, deuxColonnes, className }: CeMoisProp
   return (
     <section className={cn('rounded-xl border border-border bg-card', className)} aria-labelledby="accueil-ce-mois" data-testid="ce-mois">
       <div className="flex h-[48px] items-center gap-2 border-b border-border px-4">
-        <h2 id="accueil-ce-mois" className="min-w-0 flex-1 truncate text-[15px] font-semibold first-letter:uppercase">
+        <h2 id="accueil-ce-mois" className="min-w-0 flex-1 truncate text-corps font-semibold first-letter:uppercase">
           {mois ? t('titre', { mois: moisDe(mois.period) }) : t('titreCourt')}
         </h2>
         {rapports ? (
-          <Link href={rapports} className="inline-flex flex-none items-center gap-0.5 text-[13px] font-medium text-primary hover:underline">
+          <Link href={rapports} className="inline-flex flex-none items-center gap-0.5 text-ui font-medium text-primary hover:underline">
             {t('rapports')}
             <ChevronRight className="size-3.5 stroke-2" aria-hidden="true" />
           </Link>
@@ -138,7 +138,7 @@ export function CeMois({ mois, chargement, deuxColonnes, className }: CeMoisProp
                     {tChiffres(c.key)}
                   </span>
                   <span
-                    className={cn('block font-semibold tabular-nums tracking-[-0.01em]', deuxColonnes ? 'font-display text-[22px]' : 'text-[16px]')}
+                    className={cn('block font-semibold tabular-nums tracking-[-0.01em]', deuxColonnes ? 'font-display text-affiche-22' : 'text-action')}
                     data-testid={`chiffre-${c.key}`}
                   >
                     {valeur(c)}
@@ -146,7 +146,7 @@ export function CeMois({ mois, chargement, deuxColonnes, className }: CeMoisProp
                   {texte ? <span className={cn('block truncate text-detail', hausse ? 'text-success' : 'text-muted-foreground')}>{texte}</span> : null}
                 </span>
                 {href ? (
-                  <span className="inline-flex flex-none items-center gap-0.5 text-[11px] text-muted-foreground">
+                  <span className="inline-flex flex-none items-center gap-0.5 text-legende text-muted-foreground">
                     {NOM_DE_LA_DESTINATION[href] ? <span data-slot="destination">{tPages(NOM_DE_LA_DESTINATION[href])}</span> : null}
                     <ChevronRight className="size-3.5 flex-none stroke-2" aria-hidden="true" />
                   </span>
@@ -179,13 +179,13 @@ export function CeMoisTelephone({ mois, className }: { readonly mois: Mois; read
   const rapports = useLienPermis(RAPPORTS);
   const chiffre = (cle: ChiffreDuMois['key']) => nombre(mois.figures.find((c) => c.key === cle)?.value);
   const ligne = (
-    <span className="min-w-0 flex-1 truncate text-[15px] tabular-nums">
+    <span className="min-w-0 flex-1 truncate text-corps tabular-nums">
       {t('telephone', { encaisse: f.montantAbrege(chiffre('collected')), agences: chiffre('agencies') ?? 0 })}
     </span>
   );
   return (
     <div className={className}>
-      <p className="pb-1 pt-1 font-display text-[17px] font-semibold">{t('titreCourt')}</p>
+      <p className="pb-1 pt-1 font-display text-titre-court font-semibold">{t('titreCourt')}</p>
       {rapports ? (
         <Link href={rapports} className="flex min-h-[52px] items-center gap-2 rounded-xl border border-border bg-card px-4">
           {ligne}
@@ -204,10 +204,10 @@ export function CarteRapports({ href, className }: { readonly href: string; read
   return (
     <section className={cn('rounded-xl border border-border bg-card', className)} aria-labelledby="accueil-rapports" data-testid="carte-rapports">
       <div className="flex h-[48px] items-center gap-2 border-b border-border px-4">
-        <h2 id="accueil-rapports" className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+        <h2 id="accueil-rapports" className="min-w-0 flex-1 truncate text-corps font-semibold">
           {t('titre')}
         </h2>
-        <Link href={href} className="inline-flex flex-none items-center gap-0.5 text-[13px] font-medium text-primary hover:underline">
+        <Link href={href} className="inline-flex flex-none items-center gap-0.5 text-ui font-medium text-primary hover:underline">
           {t('tous')}
           <ChevronRight className="size-3.5 stroke-2" aria-hidden="true" />
         </Link>
@@ -218,7 +218,7 @@ export function CarteRapports({ href, className }: { readonly href: string; read
           <li key={cle} className="flex min-h-[52px]">
             <Link href={href} className="flex min-w-0 flex-1 items-center gap-3 px-4 hover:bg-muted/40">
               <span className="min-w-0 flex-1">
-                <span className="block text-[14px] font-medium">{t(`${cle}.titre`)}</span>
+                <span className="block text-onglet font-medium">{t(`${cle}.titre`)}</span>
                 <span className="block truncate text-detail text-muted-foreground">{t(`${cle}.detail`)}</span>
               </span>
               <ChevronRight className="size-4 flex-none text-muted-foreground stroke-2" aria-hidden="true" />
@@ -235,7 +235,7 @@ export function LigneRapportsTelephone({ href, className }: { readonly href: str
   const t = useTranslations('superAdmin.accueil.rapports');
   return (
     <Link href={href} className={cn('flex min-h-[52px] items-center gap-2 rounded-xl border border-border bg-card px-4', className)} data-testid="ligne-rapports">
-      <span className="flex-1 text-[15px] font-medium">{t('titre')}</span>
+      <span className="flex-1 text-corps font-medium">{t('titre')}</span>
       <ChevronRight className="size-4 flex-none text-muted-foreground stroke-2" aria-hidden="true" />
     </Link>
   );

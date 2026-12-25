@@ -97,7 +97,7 @@ export function AutresVoies({
     <div className={className}>
       <div className="flex items-center gap-2 lg:flex-col lg:items-stretch lg:gap-0">
         {/* « ou » : un mot au téléphone, un séparateur entre deux filets au bureau. */}
-        <div className="flex items-center gap-3 pr-1 text-[13px] text-muted-foreground lg:mb-5 lg:pr-0">
+        <div className="flex items-center gap-3 pr-1 text-ui text-muted-foreground lg:mb-5 lg:pr-0">
           <span aria-hidden="true" className="hidden h-px flex-1 bg-border lg:block" />
           {t('ou')}
           <span aria-hidden="true" className="hidden h-px flex-1 bg-border lg:block" />
