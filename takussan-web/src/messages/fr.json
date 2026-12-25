@@ -7233,6 +7233,13 @@
       "statut": "Statut",
       "notesDeResolution": "Notes de résolution",
       "choix": {
+        "invites": {
+          "titre": "Prestataires invités pour cette intervention",
+          "envoyee": "invitation envoyée le {date}",
+          "rejoint": "a rejoint, n’a pas encore répondu",
+          "echeance": "réponse attendue avant le {date}",
+          "sansNom": "Prestataire invité"
+        },
         "titre": "Prestataire et créneau",
         "titreReassigner": "Réassigner",
         "suggestions": "{n, plural, one {Un prestataire du carnet fait ce métier : {metier}.} other {# prestataires du carnet font ce métier : {metier}.}}",

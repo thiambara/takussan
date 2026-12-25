@@ -257,6 +257,20 @@ export interface MaintenanceRequest {
    * du bien, personnel de l'agence), au détail. Clé ABSENTE pour le prestataire et le demandeur.
    */
   readonly quote_alternatives?: readonly MaintenanceQuoteAlternative[];
+  /**
+   * P305.05 (TCK-3593) — les prestataires invités pour CETTE demande, au personnel qui la gère, au détail ; vide dès
+   * qu'elle est prise. Clé ABSENTE pour le locataire, le bailleur et tout prestataire.
+   */
+  readonly invited_providers?: readonly InviteDeLaDemande[];
+}
+
+/** Un invité de la demande : `sent`, l'invitation attend ; `accepted`, il a rejoint sans répondre. `respond_by` est indicatif. */
+export interface InviteDeLaDemande {
+  readonly id: number;
+  readonly name: string | null;
+  readonly state: 'sent' | 'accepted';
+  readonly invited_at: string | null;
+  readonly respond_by: string | null;
 }
 
 /** TCK-2919 — un devis concurrent consulté par l'agence (`quote_alternatives[]`, ADR-0120 § 3). */

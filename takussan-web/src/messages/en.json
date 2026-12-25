@@ -7276,6 +7276,13 @@
       "statut": "Status",
       "notesDeResolution": "Resolution notes",
       "choix": {
+        "invites": {
+          "titre": "Providers invited for this job",
+          "envoyee": "invitation sent on {date}",
+          "rejoint": "has joined, has not answered yet",
+          "echeance": "answer expected by {date}",
+          "sansNom": "Invited provider"
+        },
         "titre": "Provider and time slot",
         "titreReassigner": "Reassign",
         "suggestions": "{n, plural, one {One provider in your directory does this trade: {metier}.} other {# providers in your directory do this trade: {metier}.}}",
