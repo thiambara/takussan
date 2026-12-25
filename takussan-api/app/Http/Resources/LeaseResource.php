@@ -10,6 +10,7 @@ use App\Models\Inventory;
 use App\Models\Lease;
 use App\Models\LeaseSignature;
 use App\Models\User;
+use App\Services\Booking\AvisAuClientSansCompte;
 use App\Services\Lease\EarlyTerminationService;
 use App\Services\Lease\GestesDuBail;
 use App\Services\Lease\LandlordSignatory;
@@ -327,8 +328,13 @@ class LeaseResource extends BaseResource
     /** @return array{id: int, status: string|null}|null */
     private function candidatureDOrigine(): ?array
     {
-        $candidature = Booking::query()->whereKey($this->booking_id)->first(['id', 'status']);
+        $candidature = Booking::query()->with('customer')->whereKey($this->booking_id)->first(['id', 'status', 'customer_id']);
 
-        return $candidature === null ? null : ['id' => $candidature->id, 'status' => $this->enumValue($candidature->status)];
+        return $candidature === null ? null : [
+            'id' => $candidature->id,
+            'status' => $this->enumValue($candidature->status),
+            // TCK-3619 — le dialogue d'abandon ne promet au candidat que l'avis qui part.
+            'customer_reach' => AvisAuClientSansCompte::joint($candidature),
+        ];
     }
 }

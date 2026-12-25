@@ -500,6 +500,8 @@ return [
                 // TCK-2874 (ADR-0110 § 7) — the reason and the staff's note, when there are any.
                 'body_link' => 'Your booking :reference for :property was declined. Reason: :reason_code',
                 'sms' => 'Takussan: booking :reference declined (:property).',
+                // TCK-3619 — à un client sans compte : le motif codé, jamais le message du personnel.
+                'sms_contact' => 'Takussan: booking :reference declined (:property). Reason: :contact_reason.',
             ],
             'cancelled' => [
                 'title' => 'Booking cancelled',

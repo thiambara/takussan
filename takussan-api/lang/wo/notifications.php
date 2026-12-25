@@ -500,6 +500,8 @@ return [
                 // TCK-2874 (ADR-0110 § 7) — wolof en pause : le texte français.
                 'body_link' => 'Votre réservation :reference pour :property a été refusée. Motif : :reason_code',
                 'sms' => 'Takussan : réservation :reference gàntu nañu ko (:property).',
+                // TCK-3619 — à un client sans compte : le motif codé, jamais le message du personnel.
+                'sms_contact' => 'Takussan : réservation :reference refusée (:property). Motif : :contact_reason.',
             ],
             'cancelled' => [
                 'title' => 'Réservation bi neenal nañu ko',
