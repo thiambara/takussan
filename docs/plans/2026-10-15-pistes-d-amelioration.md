@@ -8174,7 +8174,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le dernier administrateur en état d'agir peut être retiré ou rétrogradé quand l'autre est bloqué par la plateforme
 - Réf : P313.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : refuser une sortie permise aujourd'hui, en ne comptant plus un administrateur bloqué ou suspendu
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php:78-91`, `takussan-api/app/Http/Controllers/Api/UserRoleController.php:64-75`, `takussan-api/app/Http/Controllers/Api/AgencyMemberRoleController.php:78-104`, `takussan-api/app/Services/Membership/AdminsDeLAgence.php`
 - Constat :
@@ -8188,10 +8188,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Portée à l'écran : la fiche ne propose pas de se retirer soi-même ; le retrait par un agent qui tient la capacité y est offert (lu, `ConsoleDeLEquipe.tsx:111`).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : une seule définition de « un autre administrateur en état d'agir », profil actif et `canOpenSession()`, lue par les trois gardes ; P293.01 a posé le même filtre pour les approbateurs. Garde : un test qui joue chaque sortie avec l'autre administrateur bloqué, puis suspendu, et exige 422.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu les trois gardes, `AdminsDeLAgence`, l'ADR-0031 § 3, TCK-664 et TCK-3437 ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), P bloqué par la route de la console → retrait de A par un agent qui tient `team.remove` 200, retrait de A par lui-même 200, A passé agent par `users/{u}/role` 200 et par `members/{u}/role` 200 ; chaque fois l'agence reste `active`, P seul profil d'administrateur, `AdminsDeLAgence::destinataires` vide. Même résultat, non mesuré par l'explorateur, quand il reste en plus un administrateur suspendu. Le constat tient en entier. Classement : V2, le correctif refuse des gestes que des membres font aujourd'hui, dont le départ volontaire de A, et la définition actuelle est écrite : TCK-664 compte « les profils non supprimés » dans ses hypothèses, contre son propre objectif (ne pas laisser l'agence sans administrateur). Recommandation : ne compter que les profils actifs dont le compte passe `User::canOpenSession()` (un compte `inactive` compte, comme en P293.01), une seule définition pour P313.01, P313.03 et P313.07. À savoir : la PR 2127, ouverte, déplace la garde des deux portes de rôle dans `ChangementDeRole`, avec le même compte sans statut.
 
 ### La console ne peut pas effacer le seul administrateur bloqué d'une agence qui a du personnel : il faudrait qu'il nomme lui-même un successeur
 - Réf : P313.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : lever ou non l'obligation de succession quand la plateforme efface, ou créer un geste de console (V7)
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/UserLifecycleController.php:104-116`, `takussan-api/app/Services/Account/AccountDeletionService.php:744-753`, `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:36-73`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-25, « Ce qui n'est pas gardé »)
 - Constat :
@@ -8201,10 +8202,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Il ne reste donc que la réactivation du compte bloqué, qui peut être celui d'un fraudeur.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : au choix du porteur, un geste de la console qui nomme un administrateur, ou l'obligation de succession levée quand l'effacement vient de la plateforme, avec l'issue du point 4 de l'ADR (agence `inactive`). Corriger aussi le remède écrit dans l'ADR. Test : bloquer puis effacer le seul administrateur d'une agence avec un agent.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu `UserLifecycleController::erase`, `collectOpenObligations`, `ErasedAgencyAdmin`, `AgencyPolicy::changeMemberRole`, l'ADR-0048 (amendement du 2026-10-25) et les routes d'écriture de `api/admin` sur les agences et les comptes ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs) → P bloqué, un agent dans l'agence : `erase` 422 `account_deletion.has_obligations`, obligation `agency_admin_succession` ; le super-admin sur `members/{u}/role` 403, sur `users/{u}/role` 403, et l'impersonation de P 422 `impersonation.target_inactive` (les deux derniers non mesurés par l'explorateur) ; témoin sans personnel : `erase` 202, agence `inactive` à l'exécution. Aucune route de la console ne nomme un administrateur dans une agence existante. Le constat tient en entier. Classement : V3, il s'agit de ce qui retient un effacement, et la Piste laisse deux issues ; un geste de nomination serait neuf (V7) et demanderait un amendement de l'ADR-0048 (V6). Recommandation : ne pas opposer `agency_admin_succession` à un effacement demandé par la plateforme, l'agence passant `inactive` à l'exécution par le point 4 de l'ADR (P313.04), et corriger le remède écrit dans l'ADR. Limite : l'agence relevée ensuite par la console n'aurait toujours pas d'administrateur.
 
 ### L'effacement d'un administrateur transmet le titre d'administrateur principal à un compte bloqué, et laisse l'agence sans personne
 - Réf : P313.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : retenir l'effacement d'un administrateur quand l'autre est bloqué, et passer le titre au premier joignable
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:36-109`
 - Constat :
@@ -8216,10 +8218,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'obligation de TCK-2166 existe pour empêcher cet état (lu).
   - Établi comment : lecture ; appels de service de test.
 - Piste : la définition de P313.01, lue ici pour le successeur comme pour les autres membres. Test : les trois cas ci-dessus dans `EffacementAdminDAgenceTest`.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu `plan()`, `settle()`, `hasOtherMember()` et l'ADR-0048 (amendements du 2026-10-24 et du 2026-10-25) ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), blocage par la console, agence avec un agent → A bloqué, P efface : aucune obligation, titre à A, agence `active`, aucun joignable ; P bloqué, A efface : aucune obligation, titre toujours à P, aucun joignable ; A bloqué et C valide, P efface : titre à A alors que C est joignable. Le seul autre membre étant un agent bloqué : obligation `agency_admin_succession` quand même (non mesuré par l'explorateur), que P ne lèverait qu'en promouvant un compte bloqué. Le constat tient en entier. Classement : V3, lire `users.status` retient des demandes d'effacement qui passent aujourd'hui, et l'ADR ne parle que du « profil d'administrateur actif », sans dire ce que vaut un compte bloqué. Recommandation : la définition de P313.01 pour le successeur, pour l'obligation et pour les autres membres ; le titre va au plus ancien profil actif dont le compte ouvre une session.
 
 ### Une agence dont l'autre administrateur part pendant les 30 jours de grâce reste active sans aucun administrateur, contre l'ADR-0048
 - Réf : P313.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:74-98`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-24, point 4)
 - Constat :
@@ -8231,10 +8234,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
     - A et P demandent chacun leur effacement : aucune obligation ni pour l'un ni pour l'autre.
   - Établi comment : lecture ; requête HTTP et appels de service de test.
 - Piste : appliquer le point 4. À voir aussi : ne plus compter comme « autre administrateur » un compte dont l'effacement est demandé, et refuser le retrait du dernier par celui qui part. Test : les trois chemins.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu `plan()` et `settle()`, l'ADR-0048 (amendement du 2026-10-24, point 4) et TCK-2166 ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), agence avec un agent → A perd son profil pendant la grâce de P ; P retire A pendant sa propre grâce (200) ; A et P demandent chacun leur effacement (aucune obligation pour A) : après l'exécution, dans les trois cas, agence `active`, aucun profil d'administrateur, titre sur le compte effacé de P. Le constat tient en entier ; l'ADR a bien été commité avant le code, le même jour (relu, `git log`). Classement : A1, le point 4 de l'ADR écrit l'issue mot pour mot, et l'hypothèse contraire de TCK-2166 (« elle est journalisée ») n'est pas une décision du porteur. Correctif attendu : dans `settle()`, l'issue `succession` passe l'agence `inactive`, depuis `active` seulement, et reste journalisée ; l'effacement n'est jamais retardé. Hors de ce classement, car ce sont des choix : ne plus compter un administrateur dont l'effacement est demandé, et refuser à celui qui part de retirer le dernier.
 
 ### L'effacement de son administrateur lève la suspension posée par la plateforme
 - Réf : P313.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:85-87`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-24, point 1)
 - Constat :
@@ -8246,10 +8250,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun cas suspendu dans `EffacementAdminDAgenceTest` (lu).
   - Établi comment : lecture ; requêtes HTTP et appels de service de test.
 - Piste : ne passer `inactive` que depuis `active`, statut relu dans la transaction. Test : espace suspendu, toujours suspendu après l'effacement.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu `settle()` (l'issue `deactivate` écrit `inactive` sans lire le statut) et l'ADR-0048 (amendement du 2026-10-24, point 1) ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), suspension par la route de la console → espace `individual` suspendu avec un bailleur : `POST /api/properties` par lui 423 `agency.suspended` ; l'hôte effacé, l'agence est `inactive` et la même requête rend 422 de validation, le verrou ne répond plus. Même passage à `inactive` pour une agence `standard` suspendue sans autre membre (non mesuré par l'explorateur). Le constat tient en entier. Classement : A1, l'ADR écrit que la transition ne part que d'`active` et qu'une agence `suspended` le reste. Correctif attendu : `settle()` ne passe `inactive` qu'une agence `active`, statut relu dans la transaction ; une agence `suspended` ou déjà `inactive` ne change pas. À faire avec P313.04, même méthode.
 
 ### L'administrateur d'une agence qui n'a plus que des bailleurs ne peut pas effacer son compte sans donner l'agence à l'un d'eux
 - Réf : P313.06
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:53-63,99-109`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-24, points 1 et 3)
 - Constat :
@@ -8258,10 +8263,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - mesuré, le geste que l'obligation demande : le bailleur est promu administrateur → 200, son profil de bailleur est supprimé (voir P310.01), l'obligation tombe et le titre lui passe.
   - Établi comment : lecture ; requête HTTP et appels de service de test.
 - Piste : l'obligation seulement s'il reste du personnel actif, agent ou administrateur ; sinon `inactive`. Test : agence standard avec un seul bailleur.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu `plan()`, `hasOtherMember()` (le bailleur y compte), TCK-2166 et l'ADR-0048 (amendement du 2026-10-24, points 1 et 3) ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), agence `standard`, P seul administrateur et un bailleur → obligation `agency_admin_succession` ; le bailleur promu administrateur par `members/{u}/role` : 200, plus aucun profil de bailleur, obligation tombée, et le titre lui passe à l'exécution. Le constat tient en entier. Classement : A1, l'ADR range ce cas dans ceux où l'agence passe `inactive`, et ne pose l'obligation que s'il reste du personnel actif. Correctif attendu : l'obligation seulement s'il reste un agent ou un administrateur actif ; s'il ne reste que des bailleurs, aucune obligation et agence `inactive` à l'exécution, depuis `active` seulement (P313.05). Les obligations de baux, de loyers et de reversements ne changent pas.
 
 ### Le dernier administrateur qui tient la gestion des rôles peut la perdre quand l'autre est suspendu
 - Réf : P313.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : un administrateur suspendu ne compterait plus comme celui qui garde la gestion des rôles, contre TCK-3437
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Membership/AgencyRoleService.php:308,344-391`
 - Constat :
@@ -8273,10 +8279,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Portée : P, administrateur principal, a encore deux issues (mesuré) : réactiver A, ou promouvoir un agent administrateur, qui lui rend son rôle. Rien ne les lui indique (lu, l'écriture passe sans avis).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : la définition de P313.01 dans `adminsInControl()`. Test : le second administrateur de `LastAdminGuardTest`, suspendu puis bloqué, ne débloque rien.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu `assign()`, `replaceCapabilities()`, `adminsInControl()`, `LastAdminGuardTest`, TCK-279 et TCK-3437 ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs) → A suspendu par P : P se réaffecte à un rôle sans `team.assign_role` 200, ou la retire du rôle qu'il porte 200, puis `GET …/roles` 403 dans les deux cas ; A bloqué par la console : mêmes réponses (non mesuré par l'explorateur) ; témoin sans A : 422 `last_administrator` sur les deux voies. Le constat tient en entier ; les deux issues de P sont reprises de l'explorateur, sauf la promotion d'un agent, rejouée en P313.08 (200). Classement : V2, le correctif refuse un geste permis aujourd'hui, et TCK-3437 écrit dans son hors-périmètre qu'un administrateur suspendu compte comme celui qui reste, « inchangé ici » : ce n'est pas une décision du porteur, mais pas non plus un oubli. Recommandation : la définition de P313.01 dans `adminsInControl()`, qui suit l'ADR-0031 § 3 (un profil non actif ne confère rien). Gravité à revoir : l'administrateur principal garde une issue.
 
 ### Suspendre ou retirer le seul administrateur qui gère les rôles passe, alors que lui ôter la capacité est refusé
 - Réf : P313.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : étendre ou non la règle de TCK-279 au retrait, à la suspension et à la rétrogradation
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Membership/TeamMemberSuspensionService.php:69-90`, `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php:78-91`, `takussan-api/app/Services/Membership/AgencyRoleService.php:330-391`
 - Constat :
@@ -8285,6 +8292,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - P s'en sort en promouvant un agent (mesuré, comme en P313.07). Si P est bloqué, plus personne dans l'agence (déduit, à vérifier).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : décider si la règle vaut pour toute sortie : refuser le retrait, la suspension et la rétrogradation du dernier qui tient la capacité, sauf par l'administrateur principal, qui a une issue. Un test par sortie.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu `TeamMemberSuspensionService`, `AgencyMemberRemovalService`, `adminsInControl()` et `AgencyPolicy::changeMemberRole` ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), P et B sur un rôle d'administrateur sans `team.assign_role`, A seul à la tenir → B suspend A 200, B retire A 200, P passe A agent 200 (cette dernière sortie non mesurée par l'explorateur) ; ensuite `GET …/roles` 403 pour B et pour P, B promeut un agent 403, P promeut un agent 200. P bloqué : B suspend A 200, puis B ne lit ni n'attribue aucun rôle (403). Le « plus personne » du constat vaut donc pour le retrait ; après une suspension, B peut encore réactiver A (200) s'il tient `team.suspend`. Le constat tient, à cette précision près. Classement : V2, refuser ces sorties retire un geste à des membres qui l'ont, et la Piste demande de décider. Recommandation : refuser le retrait, la suspension et la rétrogradation du dernier qui tient `team.assign_role`, sauf quand l'administrateur principal peut ouvrir une session, puisqu'il a alors une issue.
 
 ### Petites améliorations sur les gardes du dernier administrateur
 - Réf : P313.09
