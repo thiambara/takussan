@@ -160,7 +160,7 @@ class ActesPdfEnFrancaisTest extends TestCase
             ->all();
     }
 
-    /** TCK-3684 (P320.07) — la quittance disait `orange_money`. */
+    /** TCK-3691 (P320.07) — la quittance disait `orange_money`. */
     #[DataProvider('moyens')]
     public function test_la_quittance_de_loyer_dit_le_moyen_en_mots(PaymentMethod $moyen, string $libelle): void
     {
@@ -195,7 +195,7 @@ class ActesPdfEnFrancaisTest extends TestCase
         $this->assertSame('n/a', $this->ligne('Méthode'));
     }
 
-    /** TCK-3684 (P320.07) — le client qui a payé était nommé « Bénéficiaire ». */
+    /** TCK-3691 (P320.07) — le client qui a payé était nommé « Bénéficiaire ». */
     public function test_le_recu_de_reservation_nomme_le_payeur(): void
     {
         app(PaymentReceiptPdf::class)->forBookingPayment($this->acompte(PaymentMethod::Wave));

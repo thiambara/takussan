@@ -17,7 +17,7 @@
  *  · une erreur serveur ou réseau n'est ni « invalide » ni « confirmé » : on attend, et on réessaie ;
  *  · TCK-608 — une échéance `cancelled` sans doublon connu n'est pas un échec : « annulée », sans jamais
  *    proposer de réessayer (le locataire a pu être débité : l'agence le remboursera) ;
- *  · TCK-3684 — `refunded` sans remboursement en attente : l'argent est rendu, rien n'est plus promis.
+ *  · TCK-3691 — `refunded` sans remboursement en attente : l'argent est rendu, rien n'est plus promis.
  */
 export const TYPES_DE_PAIEMENT = ['booking-payments', 'lease-payments', 'invoices'] as const;
 export type TypeDePaiement = (typeof TYPES_DE_PAIEMENT)[number];

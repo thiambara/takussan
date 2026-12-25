@@ -1,7 +1,8 @@
 # ADR-0042 — Un bail se signe par un code à usage unique sur un PDF figé et haché ; la preuve garde le signataire, l'empreinte, l'heure, l'IP et le canal ; `activate` devient la voie « papier »
 
 - **Statut** : Accepté, **amendé le 2026-10-25** (cf. § *Amendement du 2026-10-25 — un renouvellement ne reporte pas les garants*) et **le 2026-11-10** (cf. § *Amendement du 2026-11-10 — les charges sont un terme du bail*) et **le 2026-11-14**, deux fois (cf. § *Amendement du 2026-11-14 — « le bailleur » qui signe est celui de `BailleurDuBien`* et § *Amendement du 2026-11-14 (bis) — le personnel signe depuis le profil actif*) et **le 2026-11-16** (cf. § *Amendement du 2026-11-16 (TCK-607) — les garants d'un bail signé sont figés*)
-- **Amendé aussi le 2026-12-25** : l'empêchement d'activer se juge avant le code, et un SMS refusé franchement ne compte pas (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-25** : l'empêchement d'activer se juge avant le code, et un SMS refusé franchement ne compte pas (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : deux routes sans appelant sont retirées (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-596](../backlog/tickets/done/TCK-596-cycle-locatif-conge-annulation-signature-edl.md) (O17), [TCK-2679](../backlog/tickets/done/TCK-2679-charges-du-bail-terme-du-contrat.md) (charges du bail), [TCK-2803](../backlog/tickets/done/TCK-2803-bloc-locataire-des-baux-hors-de-la-fiche.md) (le bailleur qui signe), [TCK-2810](../backlog/tickets/done/TCK-2810-signature-du-personnel-au-profil-actif.md) (le personnel signe depuis le profil actif)
 - **Précise** : [ADR-0031](0031-personnel-de-l-agence-et-cloisonnement-des-bailleurs.md) (qui signe pour
@@ -341,3 +342,12 @@ activation : 409 jugé sous verrou).
    compte toujours.
 3. **La borne atteinte se dit** : un refus codé porte son délai réel, et l'écran l'affiche. L'envoi sans erreur pour l'appelant,
    décrit plus haut, ne vaut plus pour les codes de signature.
+
+## Amendement du 2026-12-25 — deux routes sans appelant sont retirées
+
+*Décisions du porteur du 2026-12-25 (« Je valide les pistes »), pistes P310.06 et P310.07.*
+
+1. **`POST leases/{id}/terminate` et `LeaseService::terminate` sont retirés.** La résiliation anticipée formelle
+   (`EarlyTerminationService`) est la seule voie, avec son préavis et ses avis.
+2. **`DELETE /api/media/{id}` est retirée.** Un contrat signé ne se supprime donc par aucune route, et chaque pièce ne se retire que
+   par sa route propre.

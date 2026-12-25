@@ -2,7 +2,7 @@
  * La carte du retour de passerelle : ce qu'elle dit et ce qu'elle offre, selon le type de paiement.
  *
  * TCK-3682 (P320.06) — un paiement de réservation confirmé offre son reçu.
- * TCK-3684 (P320.07) — une réservation annulée se dit telle, et l'argent déjà rendu n'est plus promis.
+ * TCK-3691 (P320.07) — une réservation annulée se dit telle, et l'argent déjà rendu n'est plus promis.
  */
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -82,7 +82,7 @@ describe('CarteDuRetour — le justificatif d’un paiement confirmé (TCK-3682)
   });
 });
 
-describe('CarteDuRetour — annulé ou remboursé (TCK-3684)', () => {
+describe('CarteDuRetour — annulé ou remboursé (TCK-3691)', () => {
   const texte = () => document.querySelector('[data-slot="carte-du-retour"]')?.textContent ?? '';
 
   it('réservation annulée : la réservation, jamais « échéance »', () => {

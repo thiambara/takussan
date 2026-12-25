@@ -49,11 +49,11 @@ describe('TCK-2650 — l’issue du retour vient du serveur (AC1)', () => {
   it('remboursement : `refund_pending` l’emporte sur `paid`, `cancelled` et `refunded`', () => {
     expect(issueDuRetour({ lien: LIEN, serveur: { status: 'paid', refund_pending: true }, erreur: null, indice: 'success' }).issue).toBe('rembourse');
     expect(issueDuRetour({ lien: LIEN, serveur: { status: 'cancelled', refund_pending: true }, erreur: null, indice: null }).issue).toBe('rembourse');
-    // TCK-3684 — un doublon peut rester à rendre sur un paiement déjà remboursé.
+    // TCK-3691 — un doublon peut rester à rendre sur un paiement déjà remboursé.
     expect(issueDuRetour({ lien: LIEN, serveur: { status: 'refunded', refund_pending: true }, erreur: null, indice: null }).issue).toBe('rembourse');
   });
 
-  it('TCK-3684 — `refunded` sans remboursement en attente : l’argent est rendu, définitif, quel que soit l’indice', () => {
+  it('TCK-3691 — `refunded` sans remboursement en attente : l’argent est rendu, définitif, quel que soit l’indice', () => {
     for (const indice of INDICES) expect(decider('refunded', indice)).toEqual({ issue: 'dejaRembourse', terminale: true });
   });
 

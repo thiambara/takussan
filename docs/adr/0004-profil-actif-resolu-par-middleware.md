@@ -2,7 +2,8 @@
 
 - **Statut** : Accepté, **§ Application amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — le front porte l'indice sur tout appel authentifié*), **§ Décision amendé le 2026-11-10** (cf. § *Amendement du 2026-11-10 — le dernier espace retenu sur le compte*) ; **niveau 5 amendé le 2026-12-16 par [ADR-0144](0144-le-super-admin-n-a-la-vue-plateforme-que-dans-la-console.md)** : le super-admin n'a plus de résolution à part, il est résolu comme tout compte ; la vue plateforme se juge sur la console (`User::agitEnConsole()`), jamais sur le profil
 - **Amendé le 2026-12-23** : une écriture sous un profil perdu est refusée (cf. l'amendement en fin de document)
-- **Amendé aussi le 2026-12-23** : les gestes de la personne passent sous un profil perdu (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-23** : les gestes de la personne passent sous un profil perdu (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : une action serveur écrit dans l'espace de l'onglet (cf. le dernier amendement)
 - **Date de la décision** : 2026-05 · **Rédigé rétroactivement** : 2026-08-12
 - **Tickets** : TCK-138→142
 
@@ -278,3 +279,12 @@ optimisation ratée.
 2. **Payer, donner son préavis et écrire dans un fil passent selon l'objet**, quand l'appelant en est le payeur, le
    locataire ou un participant à titre personnel. La règle d'accès de la route juge ensuite.
 3. **Toute autre écriture garde son 409.** Une route neuve qui n'est rangée nulle part est refusée, et rougit la garde.
+
+## Amendement du 2026-12-25 — une action serveur écrit dans l'espace de l'onglet
+
+*Décisions du porteur du 2026-12-25 (« Je valide les pistes »), piste P316.01.*
+
+1. **Toute écriture d'une action serveur se fait dans l'espace que tient l'onglet**, passé en `activeProfileId`, et non dans celui
+   du cookie, que tous les onglets partagent. L'écriture se range là où l'écran le montre.
+2. **Sous impersonation, l'espace reçu est ignoré** : celui de la cible s'applique.
+3. **Un onglet sans espace le dit.** Il ne retombe pas sur le cookie. Un profil qui n'est plus actif garde son 409.

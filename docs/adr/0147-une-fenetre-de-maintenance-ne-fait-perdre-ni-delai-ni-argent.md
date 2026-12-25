@@ -1,6 +1,7 @@
 # ADR-0147 — Une fenêtre de maintenance ne fait perdre ni délai ni argent, et n'empêche pas de retirer un accès
 
 - **Statut** : Accepté le 2026-12-24 par le porteur (« ok », décisions 144 à 148 de la liste)
+- **Amendé le 2026-12-25** : un paiement en échec protège son échéance sept jours (cf. le dernier amendement)
 - **Date** : 2026-12-24
 - **Pistes** : P294.01, P294.02, P294.05, P294.06, P294.07 et P294.08
 
@@ -29,3 +30,10 @@ jeton reste valable.
 - Une pénalité posée à tort avant la livraison ne se retire pas d'office : elle s'examine au cas par cas.
 - Une tâche planifiée neuve qui pénalise, relance, efface ou fait expirer doit suivre les points 1 et 2.
 - `forgot-password` reste fermé pendant une fenêtre.
+
+## Amendement du 2026-12-25 — un paiement en échec protège son échéance sept jours
+
+*Décisions du porteur du 2026-12-25 (« Je valide les pistes »), piste P315.03.*
+
+Le point 3 s'étend : **un `paid` authentifié dont le traitement a échoué, quel qu'en soit le motif, protège son échéance** de la
+pénalité et de la relance pendant les sept jours qui suivent sa réception. Une pénalité déjà posée ne se retire pas d'office.
