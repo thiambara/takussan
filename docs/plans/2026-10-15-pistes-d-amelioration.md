@@ -7506,7 +7506,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Police agrandie : les textes en pixels de la connexion et de l'accueil de la console ne grandissent pas
 - Réf : P307.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3667
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/auth/VoieEmail.tsx:320,433,457`, `takussan-web/src/components/auth/ConnexionParTelephone.tsx:150-168`, `takussan-web/src/components/auth/IntentionDEntree.tsx:104-222`, `takussan-web/src/components/auth/PiecesDuCourriel.tsx:29-140`, `takussan-web/src/components/admin/super/accueil`, `takussan-web/src/app/globals.css:1866-1873,1916`
 - Constat :
@@ -7517,6 +7517,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : `grep` ; tailles calculées par le navigateur ; lecture.
 - Piste : ces tailles en `rem` à valeur égale à 16 px, rien ne change pour les autres. Garde : un test qui refuse `text-[Npx]`, avec les cas motivés.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; `grep` de `text-[Npx]` sous `src`, hors tests → 65 occurrences dans 12 fichiers, dont une dans un commentaire (`NavigationDeConsole`) : 64 à reprendre dans 11 fichiers ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), voie e-mail à 1366 → « Mot de passe oublié ? » à 13 px aux trois polices, quand « Mot de passe » passe de 12,6 à 15,75 puis 21 ; titre à 36 px à 16 et 20 px de police, à 28 à 24. Console et voie téléphone : lues, non jouées. Le constat tient. Classement : A1, ADR-0107 § 4 l'écrit : « le texte du produit écrit en px (`text-[Npx]`) passe en `rem` calculé, au même rendu » ; correctif : ces 64 tailles en `rem`, valeurs égales à 16 px, et la garde qui refuse `text-[Npx]` (A5). Les étiquettes de la carte n'en sont pas : leur texte est lié à des gabarits et à un calcul de regroupement en pixels (`PropertyMap`, `regroupement.ts`), elles restent à part.
+- Mesure (2026-12-25, 62012ae89, implementeur) : la garde neuve, avant correctif → 64 `text-[Npx]` dans 11 fichiers, 1 rouge ; jetons nommés en `rem` (`2.25rem` pour 36 px) → vert. Au navigateur, connexion à 1366 px : à 24 px de police, « Mot de passe oublié ? » passe de 13 à 19,5 px et le titre de 28 à 42 ; à 16 px, 13 et 36, inchangés. Accueil de la console : tests seulement, non ouvert au navigateur. Les étiquettes de la carte restent en pixels, comme l'écrit le classement.
 
 ### Police à 24 px : « Messagerie » se pose sur le bas du comparateur, parce que le dock compte en pixels
 - Réf : P307.07
