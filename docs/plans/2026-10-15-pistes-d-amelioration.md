@@ -395,7 +395,7 @@ voie d'écriture (angle 13, puis 47).
 | 316 | Navigations que l'application décide seule pendant une saisie (`router.replace`, `router.push` et `location` sans geste de la personne sous `takussan-web/src/components`, `takussan-web/src/context` et `takussan-web/src/hooks` : session expirée, second facteur exigé, espace changé dans un autre onglet, accès perdu), hors de la fenêtre de maintenance de P294.04 et des relectures de l'angle 303 : formulaire modifié démonté sans avertissement, page d'origine oubliée au retour — né de P294.04 | fait |
 | 317 | Droits rendus par l'API (`abilities`, `can_*`, `transitions` des ressources de `takussan-api/app/Http/Resources` et des modules `GestesDe…`) face aux refus posés avant la policy, par un middleware ou une garde de route (`takussan-api/bootstrap/app.php`, `takussan-api/app/Http/Middleware`, second facteur exigé, impersonation, module coupé), hors de l'agence suspendue de P295.05 et des fenêtres de maintenance de l'angle 294 : bouton offert puis refusé, geste possible jamais offert — né de P295.05 | fait |
 | 318 | Agence passée `inactive` par l'effacement de son dernier administrateur (`ErasedAgencyAdmin`, ADR-0048, amendement du 2026-10-24) alors que des baux, réservations et interventions y courent encore, hors de la suspension de l'angle 295 et des gardes du dernier administrateur de l'angle 313 : loyer versé que personne n'enregistre, demande sans destinataire, pénalité et relance qui courent, reversement que personne n'approuve, locataire et bailleur jamais prévenus — né de P295.02 | fait |
-| 319 | Écrans rendus par le cache d'historique du navigateur après un départ vers un autre site (paiement par lien `PayLinkReception.tsx` et `useLancerLePaiement.ts`, WhatsApp dans le même onglet, déconnexion puis « Précédent », sous `takussan-web/src/components`), hors du bouton Google de P296.10 : bouton resté en attente qui empêche de payer, statut ou montant périmé, page d'un compte fermé encore lisible — né de P296.10 | à faire |
+| 319 | Écrans rendus par le cache d'historique du navigateur après un départ vers un autre site (paiement par lien `PayLinkReception.tsx` et `useLancerLePaiement.ts`, WhatsApp dans le même onglet, déconnexion puis « Précédent », sous `takussan-web/src/components`), hors du bouton Google de P296.10 : bouton resté en attente qui empêche de payer, statut ou montant périmé, page d'un compte fermé encore lisible — né de P296.10 | fait |
 | 320 | Facture ou acompte de réservation payé en ligne (`PaymentGatewayService::applyStatusToPayment`, qui n'émet d'événement que pour une échéance de loyer), hors de la phrase de P297.02 et de la date de l'angle 315 : ni reçu ni avis au payeur, à l'émetteur de la facture, à l'agent de la réservation ou au bailleur, réservation que personne ne sait payée — né de P297.02 | à faire |
 | 321 | Gestes dont le seul avis est un événement écrit dans le fil de l'objet (`FilDeLObjet::parler`, `CodesDuFil`, type `event` écarté du compte des non-lus par `NonLus`), hors de l'état des lieux de P297.05 : destinataire qui n'est pas participant, fil absent ou fermé, geste attendu que ni la cloche ni l'e-mail ne signalent — né de P297.05 | à faire |
 | 322 | Page de `/app` rendue au serveur puis restaurée par « Précédent » après une écriture faite sur la page suivante par `apiRequest` ou une mutation React Query, qui n'appellent ni `revalidatePath` ni `router.refresh()` (listes et fiches bien, client et bailleur, « Saisir une demande » qui mène à la réservation, `takussan-web/src/app/(dashboard)`, `useFermeAuRetour`), hors du cache d'historique vers un autre site de l'angle 319 : statut ou compte d'avant le geste au retour — né de P298.02 | à faire |
@@ -8955,3 +8955,62 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : révoquer à la fermeture les invitations en cours de l'agence, ou les mettre en pause comme sous suspension. Pour une agence `inactive` qui garde un administrateur, ne rien changer. Test : agence fermée → 410 ; agence `inactive` avec administrateur → acceptée.
 - Mesure (2026-12-25, 04a117d2d, mesureur) : relu `Invitation::scopeSuspendue` (émetteur `blocked`, agence `suspended`, ou émetteur écarté pour une invitation d'équipe) et l'ouverture du lien dans `InvitationService` ; test PHP temporaire (retiré ; base de test, avis simulés, charge 4 sur 8 cœurs), invitation de bailleur valable, émetteur effacé, agence `inactive` → aperçu 200 avec `verified` vrai et `inviter` nul, acceptation 200, compte créé, `POST /api/properties/{id}/publish` par ce bailleur 403. Le constat tient. L'ADR-0048 ne met en pause que les invitations d'une agence `suspended` et ne dit rien d'une agence `inactive`. Classement : V7, aucune règle écrite ne tranche, et la Piste laisse deux issues. Recommandation : la pause, déjà en place pour la suspension, étendue à une agence `inactive` sans aucun personnel actif ; elle n'écrit rien et se défait si l'agence rouvre.
 - Mesure (2026-12-25, d05a4a145, delegue) : relu l'entrée, `Invitation::scopeSuspendue`, `InvitationService` (`lookupActiveInvitation`, rappels, reprise), `AgencyProvisioningService`, TCK-3609 et l'ADR-0048 ; aucun test lancé → le constat tient par lecture. Un point s'oppose à une validation déléguée : l'amendement du 2026-10-24 dit que les effets de `inactive` sont ceux de l'ADR « sans exception », et la pause des invitations n'y est écrite que pour `suspended` (2026-12-25, point 5). L'étendre demande donc d'amender l'ADR, ce qui touche V6. Recommandation : la pause, comme pour la suspension, quand l'agence `inactive` n'a plus aucun personnel actif : ni rappel ni acceptation, même refus 410 `invitation.token_suspended`, rien d'écrit sur l'invitation, le lien remarche si l'agence rouvre à temps. En exclure les invitations d'équipe : celles d'un émetteur parti sont déjà en pause, et une invitation d'équipe envoyée par la plateforme resterait un moyen de redonner du personnel à l'agence. Il manque l'accord du porteur sur l'amendement de l'ADR-0048.
+
+## Angle 319 — Écrans rendus par l'historique après un départ vers un autre site ou une déconnexion
+
+*Exploré le 2026-12-25 sur `pre-dev` deb94b8bb, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : chaque `location.assign`, `location.href` et `window.open` de `takussan-web/src`, `PayLinkReception`, `useLancerLePaiement`, `PayerUneEcheance`, `ComptesConnectesSection`, `AutresVoies`, `EspaceAccessible`, `AuthContext` et `SessionOuverte`. Mesures dans Chrome 159 sans fenêtre, réglages d'origine : le front par `next dev`, une API simulée, la caisse simulée sur un autre site. Un relais local posait l'en-tête `Cache-Control` que Next écrit pour une page dynamique en production (`no-store`), et la socket de rechargement de `next dev` était détournée, car elle n'existe pas en production. Limites : ni Safari ni Firefox, ni téléphone, ni build de production. La durée de garde n'est pas établie : ce Chrome vidait son cache d'historique en moins de dix secondes, page témoin ordinaire comprise. Scripts retirés.*
+
+*Trouvés justes : les boutons WhatsApp (`WhatsAppButton`, `GesteWhatsApp`) se rendent toujours (`finally`, lu) ; `IndicateurDeNavigation` et `AutresVoies` écoutent `pageshow` (lu). Mesuré sur une page nue `no-store` : Chrome ne la restaure ni quand un cookie `httpOnly` a changé depuis son chargement, ni quand une socket y est ouverte. Une page de `/app` branchée au temps réel n'est donc pas restaurée ainsi par Chrome, et la feuille « Payer » du locataire rend de toute façon son bouton avant le départ (lu).*
+
+### Revenu de la caisse par « Précédent », le payeur sans compte trouve tous les boutons de paiement bloqués
+- Réf : P319.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/pay/PayLinkReception.tsx:825-865` (rendu par `:358` et `:621`), `takussan-web/src/components/auth/AutresVoies.tsx:65-77` (le rattrapage en place ailleurs)
+- Constat :
+  - `payer()` pose `envoi`, puis part chez le fournisseur. Seul un échec remet `envoi` à `null`, et chaque bouton est désactivé tant qu'il ne l'est pas (lu).
+  - mesuré : « Payer avec Wave », caisse ouverte, puis « Précédent » deux secondes après → même document restauré (`pageshow`, `persisted` vrai) ; « Payer avec Wave » tourne et reste désactivé, « Payer avec Orange Money » aussi ; aucun appel à l'API.
+  - Rien ne dit de recharger la page. C'est le geste de qui s'est trompé de moyen ou hésite.
+  - La page de la pénalité seule monte le même composant (lu) ; elle n'a pas été jouée.
+  - Quand le navigateur n'a pas gardé la page, elle se recharge et les boutons marchent (mesuré).
+  - Établi comment : lecture ; parcours joué dans Chrome, API et caisse simulées.
+- Piste : dans `Fournisseurs`, le `pageshow` déjà écrit dans `AutresVoies` (TCK-3592), qui remet `envoi` à `null`. À faire avec P319.02. Test : départ, puis `pageshow` avec `persisted` → les boutons sont actifs.
+
+### Une échéance déjà payée se relit « à payer » en remontant l'historique
+- Réf : P319.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/pay/PayLinkReception.tsx:82-100`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:273`
+- Constat :
+  - La page lit l'échéance une fois, au montage, dans un `useEffect` (lu). Une page restaurée ne se remonte pas.
+  - mesuré : paiement ouvert, réglé à la caisse, retour sur `?status=success` → « réglée », avec la quittance. Deux pas en arrière → la première page restaurée, « 150 000 F CFA » à payer, aucune relecture.
+  - Cela n'arrive que si le navigateur a gardé la page : une exécution sur deux de ce parcours l'a restaurée, l'autre l'a rechargée, et elle disait alors « réglée ».
+  - Aujourd'hui les boutons bloqués de P319.01 empêchent de repayer. Les rendre sans relire la somme rouvrirait le geste sur une échéance réglée ; l'API le refuserait en 409 `payment.not_payable` (lu, `isPayable`).
+  - Établi comment : lecture ; parcours joué dans Chrome, API et caisse simulées.
+- Piste : sur `pageshow` avec `persisted`, relire l'échéance (`tentative`), dans le même geste que P319.01. Test : page restaurée après un règlement → « réglée », sans bouton de paiement.
+
+### Après « Déconnexion », « Précédent » réaffiche la page du compte fermé, avec ses coordonnées
+- Réf : P319.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/context/AuthContext.tsx:288-300` et `logout` dans le même fichier, `takussan-web/src/components/auth/SessionOuverte.tsx:19-21`, `takussan-web/src/components/profile/sommaire/pieces.tsx:32`, `takussan-web/src/components/layout/UserMenu.tsx:99-105`, `takussan-web/src/components/layout/MenuDuCompte.tsx:242`, `takussan-web/src/components/layout/FeuilleDuCompte.tsx:144`, `takussan-web/src/components/layout/console/CompteDeConsole.tsx:142`
+- Constat :
+  - mesuré : `/app/profile/contact`, puis `/app/profile`, « Log out » → accueil du site, cookie de session effacé. « Précédent » → `/app/profile/contact` : le nom, l'e-mail, le numéro et la présentation du compte sont à l'écran, toujours là six secondes après. Même document du début à la fin.
+  - Ce n'est pas le cache d'historique du navigateur. La sortie est une navigation douce (`router.replace`), et Next rend la page gardée dans sa mémoire, sans repasser par le proxy.
+  - `logout` vide React Query, le jeton et le compte, pas ce que le serveur avait rendu (lu). `SessionOuverte` ne ferme l'écran que sur un 401 relu, jamais après `logout`, et l'effet qui relit le compte ne court que s'il y a un compte (lu).
+  - Le mécanisme est connu : TCK-568 l'a relevé, et n'a corrigé que le lien « Retour » de la page de connexion (lu). Le bouton du navigateur est resté.
+  - Sur un téléphone prêté ou un poste d'agence, la personne suivante lit la page. Que les fiches rendues au serveur (client, bail, bailleur) et la console se rouvrent de même est déduit, à vérifier ; comme le cas d'un second compte ouvert dans le même onglet.
+  - Établi comment : lecture ; parcours joué dans Chrome avec un compte client et une API simulée.
+- Piste : finir la déconnexion volontaire par un chargement complet de l'accueil (`window.location.replace`), comme le fait déjà la sortie d'impersonation, dans un seul geste que les menus partagent ; Chrome écarte ensuite de son cache une page dont le cookie `httpOnly` a changé (mesuré sur une page nue). Ou faire rendre à `SessionOuverte` l'invite à se reconnecter dès que le compte et le jeton sont nuls, hors impersonation. Garde : test de la coque, `logout()` puis page encore montée → aucune donnée du compte.
+
+### Petites améliorations des départs vers un autre site
+- Réf : P319.04
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/profile/security/ComptesConnectesSection.tsx:177-202`, `takussan-web/src/components/layout/EspaceAccessible.tsx:87-98`
+- Constat :
+  - « Continuer avec Google » du profil garde `enCours` et le mot de passe saisi après le départ (lu). Une page restaurée les rendrait tels quels, bouton bloqué.
+  - mesuré : Chrome ne la restaure pas, parce que le départ pose un cookie `httpOnly` (`CacheControlNoStoreHTTPOnlyCookieModified`) ; la page revient neuve, champ vide. Safari et Firefox : à vérifier.
+  - « Choisir un espace » (`EspacePerdu`) garde aussi `enCours` après son départ vers `/app` (lu) ; le retour n'a pas été joué.
+  - Trois composants écrivent chacun leur écoute de `pageshow` (lu) ; P319.01 en ajouterait une quatrième.
+- Piste : un crochet partagé (`useRetourDuCache`) pour ces départs, qui vide aussi le mot de passe. Garde : un test qui exige ce crochet dans tout composant qui part par `window.location.assign` avec un état d'attente.
