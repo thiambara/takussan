@@ -460,6 +460,8 @@ export type ServiceProviderBill = {
   exceeds_quote: boolean;
   status: ServiceProviderBillStatus;
   validated_at: string | null;
+  /** TCK-3708 — qui a validé ou rejeté : servi au personnel de l'agence seul. */
+  decided_by?: { readonly id: number; readonly name: string } | null;
   rejection_reason: string | null;
   rechargeable_to_landlord: boolean;
   imputed_payout_id: number | null;

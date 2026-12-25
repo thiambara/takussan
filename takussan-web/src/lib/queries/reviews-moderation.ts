@@ -69,6 +69,8 @@ export interface ModerationReview {
   reviewable_id: number | null;
   status: string | null;
   is_approved: boolean;
+  /** TCK-3708 — qui a publié ou masqué : servi au personnel de l'agence seul, jamais à l'auteur de l'avis. */
+  decided_by?: { readonly id: number; readonly name: string } | null;
   /**
    * TCK-2722 — absent sur une ligne que le lecteur ne modère pas (`viewReports` faux : un avis sur
    * l'agence elle-même, dans la file d'agence) ; présent sur toutes les autres.

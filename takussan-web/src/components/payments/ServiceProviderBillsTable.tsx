@@ -263,6 +263,11 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
                           {bill.status === 'rejected' && bill.rejection_reason ? (
                             <span className="mt-1 block max-w-64 text-muted-foreground">{bill.rejection_reason}</span>
                           ) : null}
+                          {bill.decided_by ? (
+                            <span className="mt-1 block text-muted-foreground">
+                              {t(bill.status === 'rejected' ? 'decidePar.rejected' : 'decidePar.validated', { nom: bill.decided_by.name })}
+                            </span>
+                          ) : null}
                           {(bill.status === 'validated' || bill.status === 'paid') && bill.rechargeable_to_landlord ? (
                             <span className="mt-1 block text-muted-foreground">
                               {bill.imputed_payout_id === null ? t('toRecoverFromLandlord') : t('rechargedToLandlord')}

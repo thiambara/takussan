@@ -81,6 +81,18 @@ describe('ServiceProviderBillsTable — factures d’intervention (TCK-594)', ()
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('TCK-3708 — l’agence lit qui a validé ou rejeté, quand l’API le nomme', () => {
+    const decided_by = { id: 5, name: 'Awa Ndiaye' };
+    avec(
+      { ...FACTURE, id: 503, status: 'validated', decided_by },
+      { ...FACTURE, id: 504, status: 'rejected', rejection_reason: 'Doublon.', decided_by },
+      { ...FACTURE, id: 505, status: 'validated', decided_by: null },
+    );
+    render(withIntl(<ServiceProviderBillsTable mode="agency" />));
+    expect(screen.getAllByText('Validée par Awa Ndiaye')).toHaveLength(1);
+    expect(screen.getAllByText('Rejetée par Awa Ndiaye')).toHaveLength(1);
+  });
+
   it('TCK-2677 — `titreMasque` : la section garde son nom pour les lecteurs d’écran, le titre ne s’affiche pas', () => {
     const { unmount } = render(withIntl(<ServiceProviderBillsTable mode="agency" />));
     expect(screen.getByRole('heading', { level: 2, name: 'Factures des prestataires' })).not.toHaveClass('sr-only');

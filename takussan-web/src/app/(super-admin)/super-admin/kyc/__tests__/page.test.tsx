@@ -483,6 +483,15 @@ describe('KYC — les pièces dans le panneau (AC4, AC8)', () => {
     expect(within(screen.getByTestId('vignette-director_id')).getByText('Sans échéance')).toBeInTheDocument();
   });
 
+  it('TCK-3708 — un dossier décidé dit par qui ; un dossier soumis, non', () => {
+    const reviewer = { id: 5, name: 'Moussa Fall' };
+    const { unmount } = rendre(<KycDecisionPanel dossier={dossier({ status: 'rejected', reviewed_at: ilYa(2), reviewer })} onDone={() => {}} />, { compte: COMPTE, gestes: SUPER });
+    expect(within(panneau()).getByText(/Décidé par Moussa Fall/)).toBeInTheDocument();
+    unmount();
+    rendre(<KycDecisionPanel dossier={dossier({ reviewer })} onDone={() => {}} />, { compte: COMPTE, gestes: SUPER });
+    expect(within(panneau()).queryByText(/Décidé par/)).not.toBeInTheDocument();
+  });
+
   it('un dossier vérifié dit jusqu’à quand (TCK-601)', () => {
     rendre(<KycDecisionPanel dossier={dossier({ status: 'verified', expires_at: `${dansJours(120)}T00:00:00Z` })} onDone={() => {}} />, { compte: COMPTE, gestes: SUPER });
     expect(screen.getByText(/^Vérification valable jusqu'au /)).toBeInTheDocument();

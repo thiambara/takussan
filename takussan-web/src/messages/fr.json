@@ -5394,7 +5394,11 @@
       },
       "rejectionReasonExemple": "Ex. : Montant différent du devis accepté",
       "toRecoverFromLandlord": "À retenir sur un reversement du bailleur",
-      "stopRecharging": "Ne plus refacturer au bailleur"
+      "stopRecharging": "Ne plus refacturer au bailleur",
+      "decidePar": {
+        "validated": "Validée par {nom}",
+        "rejected": "Rejetée par {nom}"
+      }
     },
     "retour": {
       "titre": "Paiement",
@@ -10177,6 +10181,10 @@
             "service_provider": "Autres avis sur ce prestataire",
             "inconnu": "Autres avis sur ce sujet"
           }
+        },
+        "decidePar": {
+          "approved": "Publié par {nom}",
+          "rejected": "Masqué par {nom}"
         }
       }
     },
@@ -10878,7 +10886,10 @@
         "privacy_request_due_soon": "Demande de droits proche de l’échéance",
         "conversation_reports_handled": "Signalements d’une conversation traités",
         "service_provider_bill_recharge_changed": "Refacturation au bailleur modifiée",
-        "service_provider_bill_resubmitted": "Facture d’intervention renvoyée après un rejet"
+        "service_provider_bill_resubmitted": "Facture d’intervention renvoyée après un rejet",
+        "service_provider_bill_validated": "Facture d’intervention validée",
+        "service_provider_bill_rejected": "Facture d’intervention rejetée",
+        "review_published": "Avis publié"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",
@@ -15974,7 +15985,8 @@
         "expirentLien": "{n, plural, one {# dossier expire} other {# dossiers expirent}} sous 30 jours",
         "formatPdf": "PDF",
         "consequenceNeutre": "<b>{nom} deviendra vérifiée.</b>",
-        "introuvable": "Ce dossier est introuvable."
+        "introuvable": "Ce dossier est introuvable.",
+        "decidePar": "Décidé par {nom}"
       },
       "users": {
         "title": "Utilisateurs",

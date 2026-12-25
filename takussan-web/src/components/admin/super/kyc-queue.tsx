@@ -680,6 +680,7 @@ export function KycDecisionPanel({
               agence.data?.data.address?.city,
               dossier.status === 'submitted' && dossier.submitted_at ? t('soumisLe', { date: fmt.date(dossier.submitted_at) }) : null,
               dossier.status !== 'submitted' && dossier.reviewed_at ? t(dossier.status === 'verified' ? 'verifieLe' : 'rejeteLe', { date: fmt.date(dossier.reviewed_at) }) : null,
+              (dossier.status === 'verified' || dossier.status === 'rejected') && dossier.reviewer ? t('decidePar', { nom: dossier.reviewer.name }) : null,
               t('dossierRef', { id: String(dossier.id) }),
             ]
               .filter(Boolean)
