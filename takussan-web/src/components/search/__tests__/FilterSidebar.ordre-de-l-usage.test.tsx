@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -58,6 +60,15 @@ const titresDansLOrdre = (racine: HTMLElement) =>
     .map((h) => h.textContent);
 
 describe('FilterSidebar — l’ordre de l’usage (TCK-2499)', () => {
+  it('TCK-3639 (P307.05) — le rail et son squelette ont la même largeur, en `rem` : police agrandie, les types restent lisibles', () => {
+    monte();
+    const rail = document.querySelector('[data-rail-filtres]')!;
+    expect(rail).toHaveClass('w-[17.5rem]');
+    const squelette = readFileSync(join(process.cwd(), 'src/app/[locale]/(public)/properties/(liste)/loading.tsx'), 'utf8');
+    expect(squelette).toContain('w-[17.5rem] shrink-0');
+    expect(`${rail.className} ${squelette}`).not.toMatch(/\bw-\[\d+px\]/);
+  });
+
   beforeEach(() => {
     apiFetch.mockReset();
     apiFetch.mockResolvedValue(REPARTITION);

@@ -1052,10 +1052,10 @@ export function AppSidebar({
       data-menu={modeIcones}
       className={cn(
         // TCK-2490 (ADR-0090 §1) — la colonne « Atelier » : le lin un cran sous la page (`--muted` à
-        // 45 % sur le fond de la coque), un filet à droite ; 272 px, rail de 60 px (§7).
+        // 45 % sur le fond de la coque), un filet à droite ; 17 rem (272 px), rail de 3,75 (60 px, §7).
         // TCK-2691 (C12) — le filet droit à l'encre de bord pleine, comme la maquette.
         'flex h-full flex-col border-r border-border bg-muted/45 transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
-        tiroir ? 'w-full border-r-0' : 'w-[272px] icones:w-[60px]',
+        tiroir ? 'w-full border-r-0' : 'w-[17rem] icones:w-[3.75rem]',
         // TCK-3424 — sur un écran bas, la colonne entière défile : ses parties fixes ne laissaient que deux ou trois
         // commandes au menu. `relative` : bloc conteneur des `sr-only` de l'en-tête et du pied (TCK-843).
         'md:ecran-bas:relative md:ecran-bas:overflow-y-auto md:ecran-bas:overscroll-contain md:ecran-bas:[scrollbar-width:thin]',
