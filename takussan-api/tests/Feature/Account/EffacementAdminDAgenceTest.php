@@ -7,6 +7,7 @@ use App\Models\Activity;
 use App\Models\Agency;
 use App\Models\Enums\AgencyKind;
 use App\Models\Enums\AgencyStatus;
+use App\Models\Enums\AgentProfileStatus;
 use App\Models\User;
 use App\Services\Account\AccountDeletionService;
 use App\Services\Account\ErasedAgencyAdmin;
@@ -22,7 +23,7 @@ use Tests\Support\FabriqueDemandesEtVisites;
 /**
  * TCK-2166 (P204.02) — l'effacement du seul administrateur, ou de l'administrateur principal,
  * d'une agence (décision du porteur du 2026-10-24) :
- *  - espace `individual`, ou agence sans autre membre actif : l'agence passe `inactive` à l'exécution ;
+ *  - espace `individual`, ou agence sans autre personnel actif : l'agence passe `inactive` à l'exécution ;
  *  - un autre administrateur existe : `primary_admin_id` lui passe à l'exécution ;
  *  - du personnel mais aucun autre administrateur : une obligation, que le compte lève en promouvant un membre.
  */
@@ -87,6 +88,20 @@ class EffacementAdminDAgenceTest extends ApiTestCase
         $this->assertSame(AgencyStatus::Inactive, $agence->fresh()->status);
     }
 
+    /** P313.06 (TCK-3661, ADR-0048, amendement du 2026-10-24, points 1 et 3) — promouvoir un bailleur ne s'impose pas. */
+    public function test_une_agence_qui_n_a_plus_que_des_bailleurs_passe_inactive_sans_obligation(): void
+    {
+        $agence = $this->agenceDe($admin);
+        $this->bailleur($agence);
+        $ancien = $this->personnel($agence);
+        $ancien->agentProfiles()->update(['status' => AgentProfileStatus::Suspended->value]);
+
+        $this->assertSame([], $this->obligationsDAgence($admin));
+        $this->effacer($admin);
+
+        $this->assertSame(AgencyStatus::Inactive, $agence->fresh()->status);
+    }
+
     public function test_le_titre_d_admin_principal_passe_a_l_autre_admin(): void
     {
         $agence = $this->agenceDe($admin);
@@ -133,6 +148,7 @@ class EffacementAdminDAgenceTest extends ApiTestCase
     {
         yield 'espace individuel avec un bailleur' => [AgencyKind::Individual, true];
         yield 'agence sans autre membre' => [AgencyKind::Standard, false];
+        yield 'agence qui n’a plus que des bailleurs' => [AgencyKind::Standard, true];
     }
 
     /** P313.05 (TCK-3657, ADR-0048, amendement du 2026-10-24, point 1) — la transition ne part que d'`active`. */

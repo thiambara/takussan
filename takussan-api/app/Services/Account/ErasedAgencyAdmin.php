@@ -7,7 +7,6 @@ use App\Models\Enums\AgencyKind;
 use App\Models\Enums\AgencyStatus;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
-use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -15,12 +14,13 @@ use Illuminate\Support\Collection;
  * TCK-2166 (P204.02, décision du porteur du 2026-10-24) — l'agence dont le compte effacé est un
  * administrateur actif ou l'administrateur principal (`primary_admin_id`) :
  *
- *  - espace `individual`, ou agence sans autre membre actif (personnel ou bailleur, la règle de
- *    `MembershipCapabilityResolver::isMemberAt()`) : l'agence passe `inactive` à l'exécution, depuis `active`
- *    seulement (ADR-0048, amendement du 2026-10-24, point 1) ;
+ *  - espace `individual`, ou agence sans autre personnel actif (administrateur ou agent), qu'il y reste
+ *    ou non des bailleurs : l'agence passe `inactive` à l'exécution, depuis `active` seulement. Promouvoir
+ *    un bailleur lui donnerait l'agence entière : le geste ne s'impose pas au compte qui part (P313.06,
+ *    TCK-3661 ; ADR-0048, amendement du 2026-10-24, point 1) ;
  *  - un autre administrateur actif : `primary_admin_id` lui passe à l'exécution, si c'était le
  *    compte effacé ;
- *  - d'autres membres, mais aucun autre administrateur : une OBLIGATION, qui retient la demande
+ *  - du personnel actif, mais aucun autre administrateur : une OBLIGATION, qui retient la demande
  *    comme le retrait retient `cannot_remove_last_admin`. Le compte la lève en promouvant un membre.
  */
 class ErasedAgencyAdmin
@@ -51,7 +51,7 @@ class ErasedAgencyAdmin
                     ->orderBy('id')
                     ->value('user_id');
 
-                if ($agency->kind === AgencyKind::Individual || ! $this->hasOtherMember($agency, $user)) {
+                if ($agency->kind === AgencyKind::Individual || ! $this->hasOtherStaff($agency, $user)) {
                     return ['agency' => $agency, 'outcome' => self::DEACTIVATE, 'successor' => null];
                 }
                 if ($otherAdmin !== null) {
@@ -113,9 +113,9 @@ class ErasedAgencyAdmin
         }
     }
 
-    private function hasOtherMember(Agency $agency, User $user): bool
+    private function hasOtherStaff(Agency $agency, User $user): bool
     {
-        foreach ([AgencyAdminProfile::class, AgentProfile::class, OwnerProfile::class] as $class) {
+        foreach ([AgencyAdminProfile::class, AgentProfile::class] as $class) {
             if ($class::query()->where('agency_id', $agency->id)->where('user_id', '!=', $user->id)->active()->exists()) {
                 return true;
             }
