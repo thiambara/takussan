@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Booking;
+use App\Models\Enums\AgencyStatus;
 use App\Notifications\Concerns\RetriesWithBackoff;
 use App\Services\Notifications\PreferenceResolver;
 use App\Support\MarkdownText;
@@ -26,10 +27,18 @@ class BookingExpiredNotification extends Notification implements ShouldQueue
     use Queueable;
     use RetriesWithBackoff;
 
+    /**
+     * TCK-3605 (P295.04) — l'agence ne pouvait pas répondre. Lu à l'expiration, pas à l'envoi : l'avis part en file, et la
+     * suspension peut être levée entre-temps. Une propriété à défaut, pour les avis déjà en file au déploiement.
+     */
+    public bool $agenceSuspendue = false;
+
     public function __construct(
         public Booking $booking,
         public string $recipientType = 'tenant' // 'tenant' or 'agent'
-    ) {}
+    ) {
+        $this->agenceSuspendue = $recipientType === 'tenant' && $booking->agency?->status === AgencyStatus::Suspended;
+    }
 
     public const EVENT_TYPE_TENANT = 'booking_status_changed';
 
@@ -67,16 +76,21 @@ class BookingExpiredNotification extends Notification implements ShouldQueue
         $reference = $this->booking->reference_number ?? (string) $this->booking->id;
         $propertyTitle = $this->booking->property?->title ?? __('notifications.booking_expired.unknown_property');
 
-        return (new MailMessage)
+        $mail = (new MailMessage)
             ->subject(__('notifications.booking_expired.subject', ['reference' => $reference]))
             ->greeting(__('notifications.booking_expired.greeting'))
             ->line(__('notifications.booking_expired.intro', [
                 'reference' => $reference,
                 'property' => MarkdownText::escape($propertyTitle),
             ]))
-            ->line(__('notifications.booking_expired.expired_reason'))
-            ->line(__('notifications.booking_expired.next_steps'))
-            ->salutation(__('notifications.salutation'));
+            ->line(__('notifications.booking_expired.'.($this->agenceSuspendue ? 'agency_suspended_reason' : 'expired_reason')));
+
+        // Le bien n'est plus sur le site : ne pas inviter à refaire la même demande.
+        if (! $this->agenceSuspendue) {
+            $mail->line(__('notifications.booking_expired.next_steps'));
+        }
+
+        return $mail->salutation(__('notifications.salutation'));
     }
 
     /**
@@ -100,7 +114,7 @@ class BookingExpiredNotification extends Notification implements ShouldQueue
             'body' => __('notifications.booking_expired.intro', [
                 'reference' => $reference,
                 'property' => $propertyTitle,
-            ]),
+            ]).($this->agenceSuspendue ? ' '.__('notifications.booking_expired.agency_suspended_reason') : ''),
         ];
     }
 }

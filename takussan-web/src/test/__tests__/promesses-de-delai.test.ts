@@ -107,10 +107,6 @@ const REGISTRE: Readonly<Record<string, string>> = {
   // l'API applique aussi à `open_over_24h_count` de `response-stats`.
   'contactLeads.inbox.lateCount':
     'takussan-web/src/lib/demandes/boite.ts:8 — DELAI_DE_RETARD_MS = 24 h, borne de `borneDuRetard` (:47) ; API : ContactLeadResponseStatsService.php:98, `open_over_24h_count`',
-  // TCK-592 — la clôture contradictoire : `completed_at <= subDays(7)` (:38), passe quotidienne à
-  // 04:00 (routes/console.php:79, sans `--days`) — close au premier passage après le septième jour.
-  'maintenance.intervention.resolution.body':
-    'takussan-api/app/Console/Commands/AutoCloseMaintenanceRequests.php:21 — `--days=7` par défaut',
   // TCK-602 (ADR-0051, décision 4) — la rétention par canal : 90 jours pour les paiements, 30 pour
   // la messagerie. La purge d'IntegrationService (subDays(30) pour tous) a disparu avec ce ticket.
   'superAdmin.integrations.webhooks.retention':
@@ -270,7 +266,6 @@ const CHIFFRE_TENU: Readonly<Record<string, number | readonly number[]>> = {
   'profile.contact.changeProofCodeSent': 5,
   'lease.liste.regle': [3, 4, 7],
   'lease.liste.vide.en_attenteTexte': 7,
-  'maintenance.intervention.resolution.body': 7,
   'superAdmin.integrations.webhooks.retention': [90, 30],
   'superAdmin.personnes.consulter.effet': 15, // TCK-3087
   'superAdmin.operateurs.invitation.texte': 7, // TCK-3088

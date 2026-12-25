@@ -18,6 +18,7 @@ use App\Policies\PropertyVisitPolicy;
 use App\Services\Payments\AmountsByCurrency;
 use App\Services\Payments\TenantRentSummary;
 use App\Services\Visit\VisitSchedulingService;
+use App\Support\Security\DroitsSousSuspension;
 
 /**
  * Tenant-facing dashboard — upcoming payments, active lease, documents.
@@ -205,8 +206,8 @@ class DashboardTenantService
                     : null] : []),
             ] : null,
             'agent' => $v->agent ? ['name' => $v->agent->full_name] : null,
-            'can_reschedule' => in_array($v->status, VisitSchedulingService::ACTIVE_STATUSES, true)
-                && $user->can('reschedule', $v),
+            'can_reschedule' => app(DroitsSousSuspension::class)->rendu($v, in_array($v->status, VisitSchedulingService::ACTIVE_STATUSES, true)
+                && $user->can('reschedule', $v)),
         ];
     }
 }

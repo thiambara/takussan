@@ -101,7 +101,7 @@ class PayoutResource extends BaseResource
             'created_at' => $this->iso($this->created_at),
             // P257.11 (TCK-3209) — chaque geste que l'API accepterait maintenant, et celui que seuls les
             // quatre yeux retiennent (`approve` ou `pay`), que l'écran grise en disant pourquoi.
-            'abilities' => $this->when($this->gestes !== null, fn (): array => $this->gestes['abilities']),
+            'abilities' => $this->when($this->gestes !== null, fn (): array => $this->droits($this->gestes['abilities'])),
             'held_by_segregation' => $this->when($this->gestes !== null, fn (): ?string => $this->gestes['held_by_segregation']),
             ...$this->approbateurManquant,
             ...$this->acteurs,

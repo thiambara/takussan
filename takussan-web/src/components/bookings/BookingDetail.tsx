@@ -1,6 +1,7 @@
 'use client';
 
 // TCK-2878 — le nom d'un garant, par la règle du nom affichable.
+import { AvisDAgenceSuspendue } from '@/components/agency/AvisDAgenceSuspendue';
 import { nomAffichable } from '@/lib/identite';
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
@@ -785,6 +786,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
         {/* TCK-2846 — au téléphone aussi : la fiche entre dans les récents sous son titre. */}
         <RetenirLaFiche type="reservation" id={booking.id} titre={titre} chemin={`/app/bookings/${booking.id}`} />
         <h1 className="sr-only">{titre}</h1>
+        <AvisDAgenceSuspendue suspension={booking.agency_suspension} className="mx-4 mt-4" />
         <div className="p-4">
           {/* TCK-2878 — maquette e6 : le bandeau du dépôt en tête. */}
           {bandeauDOrigine ? <div className="mb-4">{bandeauDOrigine}</div> : null}
@@ -1016,6 +1018,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
           </>
         }
       />
+      <AvisDAgenceSuspendue suspension={booking.agency_suspension} className="mt-6" />
       <div className="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_23.75rem]">
         <div className="min-w-0 space-y-5">
           {gauche.map((carte, i) => (carte ? <div key={i}>{carte}</div> : null))}

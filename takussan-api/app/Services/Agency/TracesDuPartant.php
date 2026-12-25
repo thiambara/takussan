@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Documents\AuteurDuDocument;
 use App\Services\Invitation\InvitationService;
 use App\Services\Model\DocumentShareLinkService;
+use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -39,10 +40,12 @@ class TracesDuPartant
 
         return [
             'open_invitations' => $ouvertes->count(),
-            'can_take_over_invitations' => $ouvertes->isNotEmpty() && ! $actor->is($member)
-                && $ouvertes->every(fn (Invitation $i) => $this->invitations->peutReprendre($actor, $i)),
-            'can_revoke_invitations' => $ouvertes->isNotEmpty() && ! $actor->is($member)
-                && $ouvertes->every(fn (Invitation $i) => $actor->can('revoke', $i)),
+            ...app(DroitsSousSuspension::class)->rendus($actor, $agency, [
+                'can_take_over_invitations' => $ouvertes->isNotEmpty() && ! $actor->is($member)
+                    && $ouvertes->every(fn (Invitation $i) => $this->invitations->peutReprendre($actor, $i)),
+                'can_revoke_invitations' => $ouvertes->isNotEmpty() && ! $actor->is($member)
+                    && $ouvertes->every(fn (Invitation $i) => $actor->can('revoke', $i)),
+            ]),
             'open_share_links' => $this->liensOuverts($agency, $member)->count(),
         ];
     }

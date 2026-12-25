@@ -111,12 +111,13 @@ class VisitNotifier
      * canal mobile une fois une borne atteinte. Il n'était soumis qu'à la limite générique du
      * canal, et le filet « qui protège le destinataire » ne le voyait pas.
      *
-     * @param  array<string, mixed>  $params  les paramètres de `visit.reminder`
+     * TCK-3603 — et l'avis `visit.agency_suspended`, qui prend la place du rappel, par la même borne.
+     *
+     * @param  array<string, mixed>  $params  les paramètres du code
      * @return bool|null le sort du SMS, comme {@see self::confirmed()}
      */
-    public function reminderToContact(PropertyVisit $visit, ContactSansCompte $contact, array $params): ?bool
+    public function reminderToContact(PropertyVisit $visit, ContactSansCompte $contact, array $params, NotificationCode $code = NotificationCode::VisitReminder): ?bool
     {
-        $code = NotificationCode::VisitReminder;
         $sms = $this->borneLeSms($visit, $this->numeroMobile($contact, $code), $code, null);
         $this->notifications->send($contact, $code, $params, null, mobileBorne: $sms === true);
 

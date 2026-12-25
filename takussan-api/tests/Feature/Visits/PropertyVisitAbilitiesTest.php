@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Visits;
 
+use App\Models\Agency;
+use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\VisitStatus;
 use App\Models\PropertyVisit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -114,7 +116,7 @@ class PropertyVisitAbilitiesTest extends ApiTestCase
         $this->assertArrayNotHasKey('abilities', $this->getJson('/api/property-visits')->assertOk()->json('data.0'));
     }
 
-    public function test_les_aptitudes_de_la_liste_ne_coutent_aucune_requete(): void
+    public function test_les_aptitudes_de_la_liste_ne_coutent_aucune_requete_par_ligne(): void
     {
         $agence = $this->agence();
         $visiteur = $this->client();
@@ -134,7 +136,13 @@ class PropertyVisitAbilitiesTest extends ApiTestCase
                 return $n;
             };
             $requetes('id,abilities');
-            $this->assertSame($requetes('id'), $requetes('id,abilities'));
+            // TCK-3617 — une seule pour la page : les agences suspendues. Quatre visites, une requête.
+            $sans = $requetes('id');
+            $this->assertSame($sans + 1, $requetes('id,abilities'));
+            // Et rien de plus par ligne quand une agence de la plateforme est suspendue.
+            $ailleurs = Agency::factory()->create(['status' => AgencyStatus::Suspended]);
+            $this->assertSame($sans + 1, $requetes('id,abilities'));
+            $ailleurs->update(['status' => AgencyStatus::Active]);
         }
     }
 

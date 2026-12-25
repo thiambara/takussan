@@ -71,7 +71,7 @@ class BookingResource extends BaseResource
             fn (array $servi, BookingPayment $paiement): array => [
                 ...$servi,
                 'refundable' => $gestes->seRembourseALaMain($paiement),
-                'abilities' => ['pay' => $gestes->peutPayerEnLigne($this->lecteurDesGestes, $this->resource, $paiement)],
+                'abilities' => $this->droits(['pay' => $gestes->peutPayerEnLigne($this->lecteurDesGestes, $this->resource, $paiement)], $paiement, $this->lecteurDesGestes),
             ],
             $servis,
             $this->payments->values()->all(),
@@ -223,7 +223,11 @@ class BookingResource extends BaseResource
             // P257.12 — sur une ligne de liste, « Annuler » seul, et demandé (`include=abilities`).
             'abilities' => $this->when(
                 $this->gestesDeLaListe !== null || ($this->lecteurDesGestes !== null && $this->resource instanceof Booking),
-                fn (): array => $this->gestesDeLaListe ?? app(GestesDeLaReservation::class)->pour($this->lecteurDesGestes, $this->resource),
+                fn (): array => $this->droits($this->gestesDeLaListe ?? app(GestesDeLaReservation::class)->pour($this->lecteurDesGestes, $this->resource), lecteur: $this->lecteurDesGestes),
+            ),
+            'agency_suspension' => $this->when(
+                $this->lecteurDesGestes !== null && $this->gestesDeLaListe === null && $this->resource instanceof Booking,
+                fn (): ?array => $this->agenceSuspendue($this->lecteurDesGestes),
             ),
         ];
     }

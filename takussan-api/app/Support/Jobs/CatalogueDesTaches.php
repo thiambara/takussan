@@ -34,6 +34,7 @@ use App\Jobs\Media\ConvertPhotoConversionsToWebpJob;
 use App\Jobs\Media\RegenerateAgencyWatermarksJob;
 use App\Jobs\Media\RegeneratePhotoConversionsJob;
 use App\Jobs\Notifications\BuildUserDigestJob;
+use App\Jobs\Notifications\PrevenirLesTiersDeLaSuspension;
 use App\Jobs\Notifications\SendNotificationDigestJob;
 use App\Jobs\NotifyNewMessageJob;
 use App\Jobs\Permissions\ProcessRoleDelegationsJob;
@@ -308,6 +309,8 @@ final class CatalogueDesTaches
         RecordPublicSearchAlert::class => ['public_search_alert', 'notifications', self::UNSAFE],
         // Accusés WhatsApp : le statut est idempotent, mais un échec met en file le SMS de repli — un envoi : unsafe.
         UpdateWhatsappDeliveryStatusJob::class => ['whatsapp_delivery_status', 'notifications', self::UNSAFE],
+        // Rejoué, il ne reprend que ceux qui n'ont rien reçu ; mais ce sont des envois.
+        PrevenirLesTiersDeLaSuspension::class => ['agency_suspension_client_notice', 'notifications', self::UNSAFE],
         // Notifications de compte, d'agence, de bien, d'administration : des envois.
         AgencyAdminActivationNotification::class => ['notification_agency_admin_activation', 'notifications', self::UNSAFE],
         AgencyUpgradeApprovedNotification::class => ['notification_agency_upgrade_approved', 'notifications', self::UNSAFE],

@@ -176,16 +176,17 @@ class LeaseResource extends BaseResource
                     'otp_channel' => $s->otp_channel,
                 ])
                 ->all()),
-            'can_sign_as' => $this->when($this->viewer !== null, fn (): array => LeaseSignatureService::rolesFor($this->viewer, $this->resource)),
-            'can_request_signature' => $this->when($this->viewer !== null, fn (): bool => GestesDuBail::bienEnPlace($this->resource)
-                && $this->viewer->can('requestSignature', $this->resource)),
+            'can_sign_as' => $this->when($this->viewer !== null, fn (): array => $this->droits(['roles' => LeaseSignatureService::rolesFor($this->viewer, $this->resource)], lecteur: $this->viewer)['roles']),
+            'can_request_signature' => $this->when($this->viewer !== null, fn (): bool => $this->droits(['oui' => GestesDuBail::bienEnPlace($this->resource)
+                && $this->viewer->can('requestSignature', $this->resource)])['oui']),
             // VERIF-596 M1 — la voie papier : gestionnaire ET signataire possible pour le bailleur.
-            'can_activate_on_paper' => $this->when($this->viewer !== null, fn (): bool => GestesDuBail::signableSurPapier($this->resource)
+            'can_activate_on_paper' => $this->when($this->viewer !== null, fn (): bool => $this->droits(['oui' => GestesDuBail::signableSurPapier($this->resource)
                 && $this->viewer->can('update', $this->resource)
-                && LandlordSignatory::allows($this->viewer, $this->resource)),
+                && LandlordSignatory::allows($this->viewer, $this->resource)])['oui']),
             // P152.02, TCK-3011 (ADR-0139) — chaque geste que l'API accepterait maintenant pour ce lecteur,
             // policy ET état compris ({@see GestesDuBail}) : la fiche n'y ajoute plus le statut.
-            'abilities' => $this->when($this->viewer !== null, fn (): array => app(GestesDuBail::class)->pour($this->viewer, $this->resource)),
+            'abilities' => $this->when($this->viewer !== null, fn (): array => $this->droits(app(GestesDuBail::class)->pour($this->viewer, $this->resource), lecteur: $this->viewer)),
+            'agency_suspension' => $this->when($this->viewer !== null, fn (): ?array => $this->agenceSuspendue($this->viewer)),
             // TCK-2764 — la candidature d'où le bail est tiré, et son statut, pour que le dialogue
             // d'abandon propose de la fermer par son geste (`reject` si `pending`, `cancel` si
             // `confirmed`). À qui peut abandonner seulement, sur le détail (`forViewer`) ; `null` quand

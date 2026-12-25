@@ -265,6 +265,8 @@ return [
         'greeting' => 'Bonjour,',
         'intro' => 'Votre demande de réservation #:reference pour :property a expiré.',
         'expired_reason' => 'La demande de réservation n\'a pas reçu de réponse dans le délai imparti par l\'agence.',
+        // TCK-3605 — l'agence suspendue n'a pas « tardé » : elle ne pouvait pas répondre.
+        'agency_suspended_reason' => "L'agence qui gère ce bien est suspendue : elle ne pouvait pas répondre à votre demande.",
         'next_steps' => 'Vous pouvez soumettre une nouvelle demande si le bien est toujours disponible.',
         'unknown_property' => 'Bien inconnu',
     ],
@@ -326,6 +328,12 @@ return [
                 'title' => 'Agence suspendue : :agency',
                 'body' => 'L\'agence :agency est suspendue par la plateforme. Motif : :reason. Ses annonces ne sont plus publiées et son espace est en lecture seule.',
                 'sms' => 'Takussan : l\'agence :agency est suspendue. Ses annonces sont retirées du site.',
+            ],
+            // TCK-3617 (P295.05) — au tiers : ce qui lui reste possible, jamais le motif.
+            'suspended_for_client' => [
+                'title' => 'Agence suspendue : :agency',
+                'body' => "L'agence :agency, qui gère votre dossier, est suspendue sur Takussan. Vous pouvez toujours le consulter, payer en ligne ce qui est dû, annuler votre visite ou votre réservation et donner votre préavis.",
+                'sms' => "Takussan : l'agence :agency est suspendue. Votre dossier reste consultable.",
             ],
             'reinstated' => [
                 'title' => 'Suspension levée : :agency',
@@ -644,6 +652,13 @@ return [
                 'body' => 'Le visiteur a annulé la visite demandée le :date, :window (heure non fixée).',
                 'mail_body' => "Le visiteur a annulé sa demande de visite de :property.\nElle était demandée le :date, :window ; l'heure n'avait pas été fixée.",
                 'sms' => 'Takussan : le visiteur a annulé la visite de :property demandée le :date, :window.',
+            ],
+            // TCK-3603 (P295.07) — à la place du rappel : l'agence du bien est suspendue.
+            'agency_suspended' => [
+                'title' => 'Visite non assurée : :property',
+                'body' => "L'agence qui gère ce bien est suspendue : la visite du :scheduled_at n'est pas assurée. Vous pouvez l'annuler depuis vos visites.",
+                'mail_body' => "L'agence qui gère :property est suspendue sur Takussan.\nLa visite prévue le :scheduled_at n'est pas assurée : ne vous déplacez pas sans l'avoir vérifié auprès de l'agence.",
+                'sms' => "Takussan : l'agence est suspendue, votre visite du :scheduled_at n'est pas assurée.",
             ],
             // TCK-2871 — l'agence a marqué le visiteur « Absent » : le jour (pas d'heure), et le lien public
             // du bien quand il l'est encore (variantes `_link`).

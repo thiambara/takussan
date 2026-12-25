@@ -84,11 +84,11 @@ class InventoryResource extends BaseResource
             'room_photos' => $this->whenLoaded('media', fn () => $this->roomPhotos()),
             'can_sign_as' => $this->when(
                 $this->viewer !== null && $this->signatures !== null,
-                fn () => $this->canSignAs(),
+                fn () => $this->droits(['roles' => $this->canSignAs()])['roles'],
             ),
             // P189.02 (TCK-1869), TCK-3011 (ADR-0139) — chaque geste que l'API accepterait maintenant, policy et
             // état compris : l'écran les jugeait sur le statut (puis sur `update && status`).
-            'abilities' => $this->when($this->viewer !== null, fn (): array => app(GestesDeLEtatDesLieux::class)->pour($this->viewer, $this->resource)),
+            'abilities' => $this->when($this->viewer !== null, fn (): array => $this->droits(app(GestesDeLEtatDesLieux::class)->pour($this->viewer, $this->resource), lecteur: $this->viewer)),
             // TCK-2648 — les parties et les signataires NOMMÉS, sous `show` seulement (chargés par le
             // contrôleur) : un id et un nom, jamais un téléphone ni un e-mail.
             'tenant' => $this->when($this->viewer !== null, fn (): ?array => $this->tenant === null ? null : [

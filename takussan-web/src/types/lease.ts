@@ -3,6 +3,7 @@
  * Aligned with `docs/models-spec.md#14-lease-`, `#15-leasepayment-`, `#27-guarantor-`.
  */
 
+import type { AgencySuspension } from '@/types/agency-suspension';
 import type { BookingStatus, CustomerReach } from '@/types/booking';
 import type { VisiteAVenir } from '@/types/demande-ouverte';
 
@@ -114,6 +115,8 @@ export type Lease = {
    * l'utilisateur courant. Rendus par le détail seul ; absents, rien n'est offert.
    */
   abilities?: LeaseAbilities;
+  /** TCK-3617 — l'agence du bail est suspendue, dit au tiers (locataire). */
+  agency_suspension?: AgencySuspension | null;
   /**
    * TCK-2764 — la candidature d'où le bail est tiré et son statut, au seul lecteur qui peut abandonner
    * (détail) ; `null` quand le bail n'est tiré d'aucune réservation. Le dialogue d'abandon propose de

@@ -60,6 +60,8 @@ const visites: DescriptionDeRessource = {
     'duration_minutes', 'feedback', 'rating', 'notes', 'metadata', 'visitor_display', 'report', 'created_at',
     // TCK-2849 — la capacité de confirmer, au détail et nommée en liste ; TCK-3005 — les gestes de la fiche.
     'can_confirm', 'abilities',
+    // TCK-3617 — l'avis au tiers d'une agence suspendue, servi quand les gestes le sont.
+    'agency_suspension',
   ],
   inclusions: { property: ['property'], visitor: ['visitor'], agent: ['agent'], customer: ['customer'] },
   calculees: [],
@@ -98,6 +100,8 @@ const reservations: DescriptionDeRessource = {
     'declared_monthly_income_masked', 'income_to_rent_ratio', 'counter_offer', 'awaiting', 'stage_change', 'abilities',
     // TCK-3619 — servie avec les gestes, jamais au client lui-même.
     'customer_reach',
+    // TCK-3617 — l'avis au tiers d'une agence suspendue : à la fiche seule.
+    'agency_suspension',
   ],
   idToujours: false,
   // Ce que `show` charge est déjà dans `calculees`.
@@ -145,6 +149,8 @@ const baux: DescriptionDeRessource = {
     'signatures', 'early_termination_penalty_months', 'can_sign_as', 'can_request_signature', 'can_activate_on_paper', 'abilities',
     'origin_booking', 'has_inventory', 'rent_review_cap_pct', 'next_revision_date',
     'terms', 'special_conditions',
+    // TCK-3617 — l'avis au tiers d'une agence suspendue : servi au lecteur, comme `abilities`.
+    'agency_suspension',
   ],
   idToujours: false,
   // `LeaseController::show` : `load(['property.address', 'signatures.signer', …])`.

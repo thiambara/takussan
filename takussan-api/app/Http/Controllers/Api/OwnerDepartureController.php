@@ -7,6 +7,7 @@ use App\Http\Requests\Api\Owners\OwnerDepartureRequest;
 use App\Models\Profiles\OwnerProfile;
 use App\Services\Owners\OwnerDeparture;
 use App\Services\Owners\OwnerDepartureService;
+use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -43,7 +44,8 @@ class OwnerDepartureController extends Controller
         return $this->json(['data' => [
             'blocking' => $inventaire['blocking'],
             'balance' => $inventaire['balance'],
-            'can_depart' => OwnerDeparture::estVide($inventaire['blocking']) && $this->departs->peutPartir($profile, $request->user()),
+            'can_depart' => app(DroitsSousSuspension::class)->rendu(
+                $profile, OwnerDeparture::estVide($inventaire['blocking']) && $this->departs->peutPartir($profile, $request->user())),
         ]]);
     }
 

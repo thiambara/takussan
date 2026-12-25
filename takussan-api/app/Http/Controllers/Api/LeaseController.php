@@ -33,6 +33,7 @@ use App\Services\Model\LeaseService;
 use App\Services\Property\ContactDeLAgenceDuBien;
 use App\Sorts\LeaseStatusRankSort;
 use App\Support\Http\ParametreUnique;
+use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -447,7 +448,7 @@ class LeaseController extends Controller
                 'email' => $g->email,
                 'phone' => $g->phone,
                 'role' => $g->pivot->role ?? null,
-                'can_edit' => $modifiable,
+                'can_edit' => app(DroitsSousSuspension::class)->rendu($g, $modifiable),
                 ...($modifiable ? [
                     'id_on_file' => $g->id_type !== null && is_string($g->id_number) && trim($g->id_number) !== '',
                     'leases_count' => (int) $g->leases_pivot_count,

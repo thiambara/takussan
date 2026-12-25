@@ -6,6 +6,7 @@ use App\Events\Maintenance\MaintenanceStatusChanged;
 use App\Exceptions\ApiError;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\MaintenanceRequest;
+use App\Services\Maintenance\MaintenanceQueue;
 use App\Services\Model\MaintenanceRequestService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -17,6 +18,9 @@ use Illuminate\Support\Facades\Log;
  *
  * Idempotente : une demande déjà close n'est plus `completed`. Une contestation remet `completed_at`
  * à nul : le délai repart de la fin de travaux suivante.
+ *
+ * TCK-3611 (P295.03 ; ADR-0048) — rien ne se clôt tant que l'agence du bien est suspendue, puis le délai est repoussé de la
+ * durée de la suspension : le terme est {@see MaintenanceQueue::clotureDOffice()}, que l'écran annonce.
  */
 class AutoCloseMaintenanceRequests extends Command
 {
@@ -47,6 +51,10 @@ class AutoCloseMaintenanceRequests extends Command
             ->where('completed_at', '<=', now()->subDays($days))
             ->orderBy('id')
             ->each(function (MaintenanceRequest $mr) use ($days, &$closed, &$skipped): void {
+                $terme = MaintenanceQueue::clotureDOffice($mr, $days);
+                if ($terme === null || $terme->isFuture()) {
+                    return;
+                }
                 // P211.03 (TCK-2193) — la clôture se juge sur la ligne relue sous verrou : une
                 // demande contestée (ou close) pendant le passage est refusée. Elle se saute, se
                 // compte et se journalise ; le refus ne coupe plus le passage pour les suivantes.

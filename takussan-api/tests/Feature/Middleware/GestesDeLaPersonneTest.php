@@ -110,8 +110,11 @@ class GestesDeLaPersonneTest extends TestCase
         }
     }
 
-    /** Témoin : une écriture dans l'agence suspendue rend 423, quel que soit le profil actif et qui que soit l'appelant. */
-    public function test_toute_ecriture_dans_l_agence_suspendue_rend_423_sauf_le_paiement_de_son_loyer(): void
+    /**
+     * Témoin : une écriture dans l'agence suspendue rend 423, quel que soit le profil actif et qui que soit l'appelant.
+     * Se désengager reste ouvert : `SeDesengagerSousSuspensionTest`.
+     */
+    public function test_toute_ecriture_dans_l_agence_suspendue_rend_423_sauf_ce_qui_reste_ouvert(): void
     {
         $this->suspendre($this->chezB['agency']);
         $bail = $this->chezB['lease'];
@@ -119,7 +122,7 @@ class GestesDeLaPersonneTest extends TestCase
         foreach (['locataire, agent de A' => $this->agent, 'personnel de B' => $this->chezB['agent']] as $qui => $acteur) {
             Sanctum::actingAs($acteur);
             foreach ([
-                $this->preavis($bail), $this->patchJson("/api/leases/{$bail->id}", []),
+                $this->patchJson("/api/leases/{$bail->id}", []),
                 $this->postJson("/api/lease-payments/{$this->chezB['payment']->id}/mark-paid", ['payment_method' => 'cash']),
                 $this->postJson('/api/conversations/'.$this->filDuBail($acteur, $bail)->id.'/messages', ['content' => 'Bonjour']),
             ] as $i => $reponse) {

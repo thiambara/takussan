@@ -10,6 +10,8 @@ use App\Models\Inventory;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
 use App\Models\User;
+use App\Services\Agency\AgenceDeLObjet;
+use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -117,7 +119,8 @@ class MediaController extends Controller
 
         // TCK-600 (ADR-0048 §3, verif-600 O2) — le second chemin d'une pièce d'intervention : le
         // prestataire assigné n'en joint plus à une intervention d'une agence suspendue.
-        abort_code_if($target instanceof MaintenanceRequest && $target->lockedForProvider($user), 423, 'agency.suspended');
+        throw_if($target instanceof MaintenanceRequest && $target->lockedForProvider($user),
+            DroitsSousSuspension::refus($user, $target instanceof MaintenanceRequest ? app(AgenceDeLObjet::class)->pour($target) : null));
 
         // Try policy-based authorization first. TCK-592 (verif-592 passe 2, N3) — une policy qui
         // expose `attachMedia` y porte la règle propre à l'ajout d'une pièce (l'état terminal d'une
