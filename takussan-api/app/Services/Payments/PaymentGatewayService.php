@@ -8,6 +8,7 @@ use App\Domain\Notifications\NotificationTarget;
 use App\Events\Payments\LeasePaymentRefunded;
 use App\Events\Payments\LeasePaymentSettledOnline;
 use App\Exceptions\ApiError;
+use App\Jobs\Accounting\RematchAfterManualSettlementJob;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\BookingPayment;
@@ -1020,6 +1021,12 @@ class PaymentGatewayService
             if ($payment->booking !== null) {
                 app(BookingRefundTaskService::class)->closeIfSettled($payment->booking);
             }
+        }
+
+        // TCK-3739 (P315.04) — un relevé déjà importé porte peut-être son crédit : proposé, jamais confirmé d'office.
+        if (($payment instanceof LeasePayment || $payment instanceof BookingPayment)
+            && $current !== PaymentStatus::Paid && $this->currentPaymentStatus($payment) === PaymentStatus::Paid) {
+            RematchAfterManualSettlementJob::pour($payment);
         }
 
         // TCK-602 (ADR-0051 §2) — UNE quittance par échéance : l'événement part à la seule

@@ -5,6 +5,7 @@ namespace App\Services\Payments;
 use App\Contracts\Payments\PaymentDriverContract;
 use App\Events\Payments\LeasePaymentRefunded;
 use App\Exceptions\ApiError;
+use App\Jobs\Accounting\RematchAfterManualSettlementJob;
 use App\Models\Enums\PaymentProvider;
 use App\Models\Integration;
 use App\Models\LeasePayment;
@@ -383,6 +384,11 @@ trait LateFeeAloneCheckout
 
         $payment->metadata = $meta;
         $payment->save();
+
+        // TCK-3739 (P315.04) — un relevé déjà importé porte peut-être son crédit.
+        if (! $settledByIt && ($meta['gateway']['late_fee_settled_by'] ?? null) === $transactionId) {
+            RematchAfterManualSettlementJob::pourLaPenaliteSeule($payment);
+        }
 
         // TCK-2793 (ADR-0039, amendement du 2026-11-14, point 6) — un remboursement appliqué par cet
         // événement (`refunded`, ou celui qui attendait ce `paid`) a les effets comptables d'un
