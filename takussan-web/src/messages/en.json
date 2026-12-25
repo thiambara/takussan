@@ -15787,6 +15787,11 @@
           "last_name": "Last name",
           "email": "Email"
         },
+        "exemples": {
+          "first_name": "E.g. Awa",
+          "last_name": "E.g. Ndiaye",
+          "email": "E.g. awa@example.sn"
+        },
         "motif": "Reason (kept in the log)",
         "valider": "Appoint",
         "nomme": "Administrator appointed",

@@ -90,6 +90,7 @@ export function NommerUnAdministrateur({ agencyId, surFermeture }: { readonly ag
                     id={`${ids}-${cle}`}
                     profil={cle === 'email' ? 'courriel' : 'nom'}
                     autoComplete="off"
+                    placeholder={t(`exemples.${cle}`)}
                     value={personne[cle]}
                     onChange={(e) => setPersonne((p) => ({ ...p, [cle]: e.target.value }))}
                   />

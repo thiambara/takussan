@@ -15787,6 +15787,11 @@
           "last_name": "Nom",
           "email": "E-mail"
         },
+        "exemples": {
+          "first_name": "Ex. Awa",
+          "last_name": "Ex. Ndiaye",
+          "email": "Ex. awa@exemple.sn"
+        },
         "motif": "Motif (gardé au journal)",
         "valider": "Nommer",
         "nomme": "Administrateur nommé",
