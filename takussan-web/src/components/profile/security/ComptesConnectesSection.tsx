@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { useRetourDuCache } from '@/hooks/useRetourDuCache';
 import { garderLeDepartOAuth, type OAuthProvider } from '@/lib/auth';
 import type { CompteLie, ComptesLies, PreuveDeLiaison } from '@/lib/linked-accounts';
 import { issueDeLiaison } from '@/lib/retour-de-liaison';
@@ -143,6 +144,15 @@ function Preuve({
   const [apercu, setApercu] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
+
+  // La preuve a servi au départ : le code reçu ne vaut plus, et le mot de passe n'attend pas à l'écran.
+  useRetourDuCache(() => {
+    setEnCours(false);
+    setSecret('');
+    setFacteur('');
+    setCodeEnvoye(false);
+    setApercu(null);
+  });
 
   if (attendue === null) {
     return (
