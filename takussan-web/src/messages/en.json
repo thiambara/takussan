@@ -11246,6 +11246,7 @@
         "saving": "Saving…",
         "saved": "Changes saved.",
         "reset": "Discard changes",
+        "identite_seule": "The name and description are saved; the capabilities are not.",
         "system_notice": "This role ships with the platform. Its capabilities are read-only — clone it to create an editable variant.",
         "system_notice_not_clonable": "This role ships with the platform. Its capabilities are read-only.",
         "lecture_seule": "This role is read-only for you: changing it requires the “Edit a custom role” capability.",
@@ -30482,6 +30483,7 @@
       "titre": "Still open on this property",
       "aide": "Nothing in this list is declined or cancelled automatically. Tick what you want to close: each person is notified.",
       "aideSejours": "A confirmed stay is cancelled from its own page.",
+      "closesSansLeStatut": "The ticked requests are closed; the property’s status has not changed.",
       "echec": "One request could not be closed. The property status has not changed."
     },
     "miseEnAvant": {

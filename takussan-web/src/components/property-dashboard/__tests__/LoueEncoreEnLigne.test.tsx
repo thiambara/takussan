@@ -145,6 +145,28 @@ describe('les demandes encore ouvertes', () => {
     expect(clotures()).toEqual([]);
   });
 
+  /** P350.08 (TCK-4042) — le statut refusé après les clôtures : le dialogue dit les deux moitiés. */
+  it('le statut refusé, des demandes closes : la raison, et qu’elles le sont ; au nouvel essai aussi', async () => {
+    api.sur('POST', '/api/bookings/31/reject', { data: {} });
+    vi.mocked(updatePropertyStatusAction).mockResolvedValue({ ok: false, message: 'Refusé par l’API' } as never);
+    const { user, dialogue } = await ouvrirVendu();
+    await user.click(within(dialogue).getByRole('checkbox', { name: /Awa Ndiaye/ }));
+    for (const essai of [1, 2]) {
+      await user.click(within(dialogue).getByRole('button', { name: T.sold.passer }));
+      await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledTimes(essai));
+      expect(await within(dialogue).findByText('Refusé par l’API')).toBeInTheDocument();
+      expect(within(dialogue).getByText('Les demandes cochées sont closes ; le statut du bien n’a pas changé.')).toBeInTheDocument();
+    }
+  });
+
+  it('le statut refusé, rien de coché : la raison seule', async () => {
+    vi.mocked(updatePropertyStatusAction).mockResolvedValue({ ok: false, message: 'Refusé par l’API' } as never);
+    const { user, dialogue } = await ouvrirVendu();
+    await user.click(within(dialogue).getByRole('button', { name: T.sold.passer }));
+    expect(await within(dialogue).findByText('Refusé par l’API')).toBeInTheDocument();
+    expect(within(dialogue).queryByText(/sont closes/)).toBeNull();
+  });
+
   it('une clôture refusée se dit sous sa ligne, et le bien ne bouge pas', async () => {
     api.refuser('POST', '/api/bookings/32/cancel', 422, { message: 'Déjà annulée.' });
     const { user, dialogue } = await ouvrirVendu();
