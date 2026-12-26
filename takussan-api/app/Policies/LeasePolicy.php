@@ -203,6 +203,16 @@ class LeasePolicy extends BasePolicy
     }
 
     /**
+     * P349.01 (ADR-0158, point 3) — annuler un encaissement saisi à la main par erreur : l'administrateur de l'agence du
+     * bail, par la capacité qu'il détient seul par défaut (`payments.refund`). Ni l'agent, ni le bailleur, ni le locataire.
+     */
+    public function annulPayment(User $user, Lease $lease): bool
+    {
+        return $this->isStaffOf($user, $lease->agency_id)
+            && $user->can(Capability::PaymentsRefund->value, $lease);
+    }
+
+    /**
      * TCK-089 — Renouveler un bail (créer un avenant chaîné).
      * Réservé à l'agency-side : landlord, membre d'agence, ou admin.
      * Requiert la capacité `Capability::LeasesRenew` (`leases.renew`) afin

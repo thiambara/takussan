@@ -5,8 +5,10 @@ use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\BookingCounterOfferController;
 use App\Http\Controllers\Api\BookingDossierController;
 use App\Http\Controllers\Api\BookingGuarantorController;
+use App\Http\Controllers\Api\BookingPaymentAnnulmentController;
 use App\Http\Controllers\Api\BookingPaymentController;
 use App\Http\Controllers\Api\BookingPaymentDuplicateRefundController;
+use App\Http\Controllers\Api\PaymentReferenceController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -50,10 +52,15 @@ Route::middleware('auth:sanctum')->group(function () {
     // Nested payments
     Route::get('bookings/{booking}/payments', [BookingPaymentController::class, 'index'])
         ->name('bookings.payments.index');
+    // P349.08 — la référence saisie a-t-elle déjà servi dans l'agence ?
+    Route::get('bookings/{booking}/payment-reference', [PaymentReferenceController::class, 'booking'])->name('bookings.payment-reference');
     // TCK-1400 (ADR-0072) — un acompte rejoué sous la même clé n'est encaissé qu'une fois.
     Route::post('bookings/{booking}/payments', [BookingPaymentController::class, 'store'])
         ->middleware('idempotent')
         ->name('bookings.payments.store');
+    // P349.06 (ADR-0158) — un acompte saisi à la main par erreur : ce n'est pas un remboursement.
+    Route::post('booking-payments/{payment}/annul', [BookingPaymentAnnulmentController::class, 'store'])
+        ->name('booking-payments.annul');
     Route::post('booking-payments/{payment}/refund', [BookingPaymentController::class, 'refund'])
         ->name('booking-payments.refund');
     // TCK-3742 (P320.02) — l'agence constate qu'elle a rendu un encaissement en double (sous 2FA, `ProtectedActions`).

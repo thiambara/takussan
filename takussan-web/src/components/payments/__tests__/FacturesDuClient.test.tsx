@@ -17,6 +17,7 @@ vi.mock('@/lib/queries/payments', () => ({
   useInvoice: (id: number | null) => lecture.fiche(id),
   useInvoiceSend: () => mutation,
   useInvoiceMarkPaid: () => mutation,
+  useInvoiceReopen: () => mutation,
   useInvoiceCancel: () => mutation,
 }));
 vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);

@@ -186,6 +186,12 @@ return [
     'booking_payment' => [
         // TCK-3732 (P318.04)
         'agency_closed' => "L'agence de ce séjour a fermé : il ne se paie plus. Vous pouvez annuler votre réservation.",
+        // P349.06 — « Saisi par erreur » : chaque refus dit quoi défaire.
+        'annul_in_payout' => 'Cet acompte est dans le reversement :reference, pas encore versé : annulez d\'abord ce reversement.',
+        'annul_not_paid' => 'Seul un paiement encaissé s\'annule.',
+        'annul_reconciled' => 'Cet acompte est rapproché de la banque : annulez d\'abord le rapprochement.',
+        'annul_refunded' => 'Cet acompte a déjà été remboursé, en tout ou en partie : il ne s\'annule plus.',
+        'annul_settled_online' => 'Ce paiement a été réglé en ligne : il passe par le fournisseur, il ne s\'annule pas ici.',
         'booking_not_confirmed' => 'Cette demande n\'est pas encore acceptée : l\'acompte se paie une fois la réservation confirmée.',
         'booking_not_payable' => 'Cette réservation n\'est plus en attente ni confirmée : elle ne se paie plus.',
         'exceeds_remaining' => 'Ce montant dépasse le reste dû de la réservation (:remaining).',
@@ -470,11 +476,14 @@ return [
         'cannot_cancel' => 'Facture bii mënuñu ko neenal ni mu nekke léegi.',
         'cannot_credit' => 'Seule une facture payée puis entièrement remboursée, sans avoir, reçoit un avoir.',
         'cannot_mark_paid' => 'Facture bii mënuñu ko màndargaal ni lu ñu fay ni mu nekke léegi.',
+        'cannot_reopen' => 'Seule une facture marquée payée, sans avoir, se remet à payer.',
         'due_date_passed' => 'L\'échéance de la facture est passée. Choisissez-en une nouvelle pour l\'envoyer.',
         'foreign_target' => 'Bii bail walla bii réservation bokkul ci agence bu facture bi.',
         'no_duplicate_to_refund' => 'Aucun encaissement ne reste à rembourser sur cette facture.',
         'not_draft_send' => 'Facture bu nekk brouillon rekk lañu mën a yónni.',
         'recipient_mismatch' => 'Le destinataire de la facture doit être le client de la réservation ou le locataire du bail.',
+        'reopen_reconciled' => 'Ce règlement est rapproché de la banque : annulez d\'abord le rapprochement.',
+        'reopen_settled_online' => 'Cette facture a été réglée en ligne : son paiement passe par le fournisseur, elle ne se remet pas à payer ici.',
         'status_transition_invalid' => 'Soppi statut facture bii nangouñu ko.',
         'target_not_billable' => 'Une réservation annulée, refusée ou expirée, ou un bail non signé, ne se facture pas.',
         'target_not_found' => 'Mbir mi ñuy facturer gisuñu ko.',
@@ -575,6 +584,14 @@ return [
         'cancelled' => 'Fey bii, yeesal bi moo ko far : warul ñu koy fey te duñu ko jël.',
         'cannot_mark_paid' => 'Seule une échéance en attente, en retard ou partiellement payée peut être marquée payée.',
         'cannot_write_off' => 'Seul un loyer ou des charges encore dus, dont rien n\'a été encaissé, s\'abandonnent.', // P345.04
+        // P349.01 — annuler un encaissement : chaque refus dit quoi défaire.
+        'annul_not_paid' => 'Seul un encaissement enregistré sur une échéance payée s\'annule.',
+        'annul_settled_online' => 'Cette échéance a été réglée en ligne : son paiement passe par le fournisseur, il ne s\'annule pas ici.',
+        'annul_reconciled' => 'Cet encaissement est rapproché de la banque : annulez d\'abord le rapprochement.',
+        'annul_deposit_refunded' => 'Cette caution a déjà été restituée, en tout ou en partie : son encaissement ne s\'annule plus.',
+        'annul_in_payout' => 'Cet encaissement est dans le reversement :reference, pas encore versé : annulez d\'abord ce reversement.',
+        'annul_late_fee_not_paid' => 'Seule une pénalité enregistrée comme réglée s\'annule.',
+        'annul_late_fee_settled_online' => 'Cette pénalité a été réglée en ligne : son paiement passe par le fournisseur, il ne s\'annule pas ici.',
         'deposit_refund_paid_by_payout' => 'Kaution bu ñu delloo, ci reversement bi lañu koy fey, du ak loxo.',
         'late_fee_not_due' => 'Amul penalité bu des ci fey bii.',
         'lease_not_active' => 'Seul un bail actif ou en préavis reçoit une ligne de paiement.',

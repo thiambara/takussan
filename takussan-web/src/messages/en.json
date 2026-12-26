@@ -5333,7 +5333,17 @@
       "payeeLe": "Paid on {date}{moyen, select, wave { by Wave} orange_money { by Orange Money} card { by card} other {}}.",
       "rembourseeLe": "Refunded by the payment provider: {montant}, on {date}.",
       "avoirPropose": "The invoice stays paid. A credit note for the same amount cancels it in your books.",
-      "emettreUnAvoir": "Issue a credit note"
+      "emettreUnAvoir": "Issue a credit note",
+      "reglement": {
+        "effet": "The invoice will be recorded as paid on the payment date.",
+        "effetBrouillon": "The invoice will be issued, with its final number, and recorded as paid on the payment date.",
+        "confirmer": "Record the payment"
+      },
+      "remettreAPayer": {
+        "action": "Set back to unpaid",
+        "effet": "Invoice {reference} becomes due again and keeps its number; the payment date and method are cleared. Use this if it was marked as paid by mistake: if you gave money back, this is not the right action.",
+        "fait": "The invoice is due again."
+      }
     },
     "payoutDialog": {
       "viewStatement": "View the month's statement",
@@ -5918,6 +5928,14 @@
         "annuler": "Cancel",
         "confirmer": "Settle"
       }
+    },
+    "saisie": {
+      "referenceDejaUtilisee": "This reference has already been used for another payment in the agency. You can still record it.",
+      "motif": "Reason (kept in the log)",
+      "motifExemple": "E.g. entered on the wrong line, wrong date.",
+      "montant": "Amount",
+      "moyen": "Payment method",
+      "date": "Payment date"
     }
   },
   "lease": {
@@ -6109,6 +6127,14 @@
           "reasonPlaceholder": "E.g. cash received at the counter",
           "submit": "Record anyway",
           "cancel": "Cancel"
+        },
+        "saisie": "{periode}: the late fee will be recorded as paid to the agency, on the payment date. The rent status does not change.",
+        "enregistrer": "Record the payment",
+        "annulation": {
+          "action": "Cancel the late fee payment",
+          "effet": "{periode}, late fee of {montant}: it becomes due again, with no date or method. The rent does not change. If the landlord’s share has already been paid out, it will be taken back from their next payout. No money is returned: if you gave money back, this is not the right action.",
+          "fait": "Payment cancelled: the late fee is due again.",
+          "echec": "The late fee payment could not be cancelled."
         }
       },
       "paymentLink": {
@@ -6388,7 +6414,17 @@
       },
       "installment": "Instalment",
       "noInstallment": "No pending instalment on this lease.",
-      "oldInstallment": "This instalment is more than a month old: enter the day the money was received."
+      "oldInstallment": "This instalment is more than a month old: enter the day the money was received.",
+      "saleDeposit": "Down payment",
+      "types": {
+        "rent": "Rent",
+        "charges": "Charges",
+        "penalty": "Late fee",
+        "deposit": "Deposit",
+        "deposit_refund": "Deposit refund",
+        "regularization": "Adjustment",
+        "autre": "Payment"
+      }
     },
     "guarantor": {
       "title": "Guarantors",
@@ -6712,6 +6748,12 @@
           "confirmer": "Write off",
           "fait": "Payment written off.",
           "echec": "The payment couldn’t be written off."
+        },
+        "annulation": {
+          "action": "Cancel this payment",
+          "effet": "{periode}, {montant}: the instalment is owed again, with no date or method, and its receipt can no longer be downloaded. The tenant and the landlord who were notified of the payment will receive a correction. If the landlord’s share has already been paid out, it will be taken back from their next payout. No money is returned: if you gave money back, this is not the right action.",
+          "fait": "Payment cancelled: the instalment is owed again.",
+          "echec": "The payment could not be cancelled."
         }
       },
       "types": {
@@ -11130,7 +11172,11 @@
         "commission_reopened": "Commission marked as owed again",
         "quote_reopened": "Quote decision reopened",
         "kyc_reopened": "KYC file reopened",
-        "payout_clawback_settled": "Landlord clawback settled by hand"
+        "payout_clawback_settled": "Landlord clawback settled by hand",
+        "lease_payment_annulled": "Payment cancelled",
+        "late_fee_annulled": "Late fee payment cancelled",
+        "invoice_reopened": "Invoice set back to unpaid",
+        "booking_payment_annulled": "Booking payment cancelled"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
@@ -13450,6 +13496,13 @@
         "doublonDescription": "An online payment arrived after this booking was closed. Refund the customer, then record it here.",
         "doublonAction": "Duplicate refunded",
         "doublonEchec": "The refund could not be recorded."
+      },
+      "saisiParErreur": {
+        "action": "Entered by mistake",
+        "effet": "This payment of {montant} was entered by mistake: it will be cancelled and no longer count towards what the client has paid. If you did receive the money and are giving it back, use “Refund”. If the landlord’s share has already been paid out, it will be taken back from their next payout.",
+        "confirmer": "Cancel this payment",
+        "fait": "Payment cancelled: it no longer counts.",
+        "echec": "The payment could not be cancelled."
       }
     },
     "public": {
@@ -14096,7 +14149,8 @@
         "notes": "Notes",
         "notesPlaceholder": "Optional.",
         "recu": "The PDF receipt can then be downloaded from the booking’s payments.",
-        "notesAutre": "Required: what this payment is for."
+        "notesAutre": "Required: what this payment is for.",
+        "date": "Effective date"
       },
       "rembourser": {
         "titre": "Refund {nom}",
@@ -25224,6 +25278,14 @@
         "deposit_received_landlord": {
           "title": "Deposit received: {property}",
           "body": "{tenant} paid the {amount} deposit for {property}. It is held until the end of the lease: it is not rent and is not paid out to you."
+        },
+        "annulled": {
+          "title": "Payment cancelled: {property}",
+          "body": "The {amount} payment recorded on {paid_at} for {property} was entered by mistake: it has been cancelled. The payment due on {due_date} is owed again."
+        },
+        "annulled_landlord": {
+          "title": "Payment cancelled: {property}",
+          "body": "The {amount} payment from {tenant} recorded on {paid_at} for {property} was entered by mistake: it has been cancelled and no longer counts in your income."
         }
       },
       "payment": {

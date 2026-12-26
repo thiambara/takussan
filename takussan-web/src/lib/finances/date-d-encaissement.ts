@@ -19,3 +19,8 @@ export function dateProposee(dueLe: string | null | undefined, aujourdhui: strin
 export function dateEnvoyee(date: string, aujourdhui: string): { readonly paid_at?: string } {
   return date === aujourdhui ? {} : { paid_at: date };
 }
+
+/** Aujourd'hui à Dakar (`AAAA-MM-JJ`). Dakar vit en UTC toute l'année (GMT, sans heure d'été). */
+export function aujourdhuiADakar(maintenant: Date = new Date()): string {
+  return maintenant.toISOString().slice(0, 10);
+}

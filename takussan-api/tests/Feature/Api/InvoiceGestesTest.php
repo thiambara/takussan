@@ -79,7 +79,8 @@ class InvoiceGestesTest extends TestCase
         $emetteur = $this->emetteur();
         $gestes = $this->gestesDe($emetteur, Invoice::factory()->paid()->create(['issued_by_id' => $emetteur->id]));
 
-        $this->assertSame(array_fill_keys(GestesDeLaFacture::GESTES, false), $gestes);
+        // P349.05 — sauf la remettre à payer, si elle a été notée payée par erreur.
+        $this->assertSame(['reopen' => true] + array_fill_keys(GestesDeLaFacture::GESTES, false), ['reopen' => $gestes['reopen']] + $gestes);
     }
 
     public function test_une_facture_annulee_n_offre_plus_aucun_geste(): void
@@ -98,7 +99,7 @@ class InvoiceGestesTest extends TestCase
             'customer_id' => Customer::factory()->create(['user_id' => $client->id])->id,
         ]);
 
-        $this->assertSame(['send' => false, 'mark_paid' => false, 'cancel' => false, 'pay' => true, 'refund_duplicate' => false, 'credit' => false], $this->gestesDe($client, $facture));
+        $this->assertSame(['send' => false, 'mark_paid' => false, 'cancel' => false, 'pay' => true, 'refund_duplicate' => false, 'credit' => false, 'reopen' => false], $this->gestesDe($client, $facture));
     }
 
     public function test_la_reponse_d_un_geste_porte_les_abilities_a_jour(): void

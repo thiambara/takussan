@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use App\Models\User;
 use App\Services\Model\InvoiceService;
 use App\Services\Payments\DuplicatePayments;
+use App\Services\Payments\EncaissementSaisi;
 use App\Services\Payments\InvoiceRefundNote;
 use App\Services\Payments\PaymentGatewayService;
 
@@ -29,7 +30,7 @@ use App\Services\Payments\PaymentGatewayService;
 final class GestesDeLaFacture
 {
     /** Les clés d'`abilities`, dans leur ordre de service. */
-    public const GESTES = ['send', 'mark_paid', 'cancel', 'pay', 'refund_duplicate', 'credit'];
+    public const GESTES = ['send', 'mark_paid', 'cancel', 'pay', 'refund_duplicate', 'credit', 'reopen'];
 
     /** @return array<string, bool> une clé par {@see self::GESTES} */
     public function pour(User $lecteur, Invoice $facture): array
@@ -43,6 +44,8 @@ final class GestesDeLaFacture
             'refund_duplicate' => DuplicatePayments::anyRefundPending($facture->metadata) && $lecteur->can('refundDuplicate', $facture),
             // TCK-3748 (P320.04) — « Émettre un avoir », le droit d'annuler une facture émise, qui passe aussi par un avoir.
             'credit' => self::creditable($facture) && $lecteur->can('cancel', $facture),
+            // P349.05 — « Remettre à payer » ; offert même rapprochée de la banque : le refus dit quoi défaire d'abord.
+            'reopen' => self::rouvrable($facture) && $lecteur->can('reopen', $facture),
         ];
     }
 
@@ -75,9 +78,19 @@ final class GestesDeLaFacture
     {
         $rendu = InvoiceRefundNote::of($facture->metadata)['amount'] ?? 0.0;
 
+        return $rendu > 0 && $rendu >= (float) $facture->total_amount && self::payeeSansAvoir($facture);
+    }
+
+    /** Remettre à payer (`invoice.cannot_reopen`, `invoice.reopen_settled_online`) : payée à la main, sans avoir. */
+    public static function rouvrable(Invoice $facture): bool
+    {
+        return self::payeeSansAvoir($facture) && EncaissementSaisi::aLaMain($facture);
+    }
+
+    public static function payeeSansAvoir(Invoice $facture): bool
+    {
         return $facture->status === InvoiceStatus::Paid
             && $facture->kind !== InvoiceKind::CreditNote
-            && $rendu > 0 && $rendu >= (float) $facture->total_amount
             && ! $facture->creditNotes()->exists();
     }
 }
