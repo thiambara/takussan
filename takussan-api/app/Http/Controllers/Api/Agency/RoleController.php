@@ -140,18 +140,21 @@ class RoleController extends Controller
     }
 
     /**
-     * AC6 — `PUT .../capabilities` remplace l'ensemble des capacités.
+     * AC6 — `PUT .../capabilities` remplace l'ensemble des capacités, ou n'écrit que les gestes (P330.07) :
+     * {@see SyncCapabilitiesRequest}.
      */
     public function syncCapabilities(Agency $agency, AgencyRole $role, SyncCapabilitiesRequest $request): JsonResponse
     {
         abort_unless((int) $role->agency_id === (int) $agency->id, 404);
 
-        $capabilities = array_map(
+        $capacites = static fn (string $cle): array => array_map(
             static fn (string $value): Capability => Capability::from($value),
-            $request->validated()['capabilities'],
+            array_values($request->validated($cle) ?? []),
         );
 
-        $role = $this->service->replaceCapabilities($role, $capabilities, $request->user());
+        $role = $request->parGestes()
+            ? $this->service->changeCapabilities($role, $capacites('add_capabilities'), $capacites('remove_capabilities'), $request->user())
+            : $this->service->replaceCapabilities($role, $capacites('capabilities'), $request->user());
 
         return $this->json([
             'data' => AgencyRoleResource::make($role->load('capabilities'))->resolve($request),

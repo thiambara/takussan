@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\Agency;
 
+use App\Models\Activity;
 use App\Models\Agency;
 use App\Models\AgencyRole;
 use App\Models\Enums\AgencyRoleBaseType;
@@ -258,6 +259,78 @@ class AgencyRoleCapabilitiesTest extends ApiTestCase
         // Une capacité tenue s'ajoute ; `payouts.approve`, qu'il ne tient pas, reste ; `team.remove` se retire.
         $this->remplacer($agent, $role, [Capability::PayoutsApprove, Capability::PropertiesCreate])->assertOk();
         $this->assertEqualsCanonicalizing([Capability::PayoutsApprove, Capability::PropertiesCreate], $role->fresh()->capabilityEnums()->all());
+    }
+
+    /**
+     * @param  list<Capability>  $ajouts
+     * @param  list<Capability>  $retraits
+     */
+    private function changer(User $auteur, AgencyRole $role, array $ajouts = [], array $retraits = []): TestResponse
+    {
+        $valeurs = static fn (array $capacites): array => array_map(static fn (Capability $c): string => $c->value, $capacites);
+
+        return $this->actingAsApi($auteur)->putJson("/api/agencies/{$this->agency->id}/roles/{$role->id}/capabilities", [
+            'add_capabilities' => $valeurs($ajouts),
+            'remove_capabilities' => $valeurs($retraits),
+        ]);
+    }
+
+    /** P330.07 (ADR-0153) — deux administrateurs, une même lecture : la capacité que l'un retire ne revient pas par l'ajout de l'autre. */
+    public function test_une_capacite_retiree_ne_revient_pas_par_l_ajout_d_une_autre(): void
+    {
+        $y = User::factory()->withTwoFactor()->create();
+        AgencyAdminProfile::factory()->create(['user_id' => $y->id, 'agency_id' => $this->agency->id]);
+        $role = AgencyRole::factory()->ofType(AgencyRoleBaseType::Agent)
+            ->withCapabilities([Capability::PropertiesCreate, Capability::TeamInvite])->create(['agency_id' => $this->agency->id]);
+
+        $this->changer($y, $role, retraits: [Capability::TeamInvite])->assertOk();
+        $this->changer($this->admin, $role, ajouts: [Capability::PropertiesPublish])->assertOk();
+
+        $this->assertEqualsCanonicalizing([Capability::PropertiesCreate, Capability::PropertiesPublish], $role->fresh()->capabilityEnums()->all());
+        $journal = Activity::query()->where('event', 'role_capabilities_changed')->where('subject_id', $role->id)->where('causer_id', $this->admin->id)->sole();
+        $this->assertSame(['added' => [Capability::PropertiesPublish->value], 'removed' => []], $journal->properties->only(['added', 'removed'])->all());
+
+        // Recochée par la personne elle-même, elle revient.
+        $this->changer($this->admin, $role, ajouts: [Capability::TeamInvite])->assertOk();
+        $this->assertContains(Capability::TeamInvite, $role->fresh()->capabilityEnums()->all());
+    }
+
+    /** P330.07 — le contrôle d'octroi porte sur ce que la différence ajoute vraiment. */
+    public function test_la_difference_n_accorde_que_ce_qu_on_tient(): void
+    {
+        $agent = $this->agentWith($this->agency, Capability::RolesEditCustom);
+        $role = AgencyRole::factory()->ofType(AgencyRoleBaseType::Agent)
+            ->withCapabilities([Capability::PayoutsApprove, Capability::TeamRemove])->create(['agency_id' => $this->agency->id]);
+
+        $this->changer($agent, $role, ajouts: [Capability::CrmExport, Capability::PropertiesCreate])
+            ->assertForbidden()
+            ->assertJsonPath('code', 'agency_role.capability_not_held')
+            ->assertJsonPath('params.capabilities', [Capability::CrmExport->value]);
+        $this->assertEqualsCanonicalizing([Capability::PayoutsApprove, Capability::TeamRemove], $role->fresh()->capabilityEnums()->all());
+
+        // Déjà là, ou déjà partie : rien à accorder, rien à retirer, rien au journal.
+        $this->changer($agent, $role, ajouts: [Capability::PayoutsApprove], retraits: [Capability::PropertiesPublish])->assertOk();
+        $this->assertFalse(Activity::query()->where('event', 'role_capabilities_changed')->where('subject_id', $role->id)->exists());
+        $this->changer($agent, $role, ajouts: [Capability::PropertiesCreate], retraits: [Capability::TeamRemove])->assertOk();
+        $this->assertEqualsCanonicalizing([Capability::PayoutsApprove, Capability::PropertiesCreate], $role->fresh()->capabilityEnums()->all());
+
+        $sien = $agent->agentProfiles()->sole()->agencyRole;
+        $this->changer($agent, $sien, retraits: [Capability::PropertiesCreate])->assertForbidden()->assertJsonPath('code', 'agency_role.own_role');
+    }
+
+    public function test_la_difference_se_valide(): void
+    {
+        $role = $this->customRole();
+        $this->actingAsApi($this->admin);
+        $url = "/api/agencies/{$this->agency->id}/roles/{$role->id}/capabilities";
+        $create = Capability::PropertiesCreate->value;
+
+        $this->putJson($url, ['add_capabilities' => ['properties.teleport']])->assertJsonValidationErrors(['add_capabilities.0']);
+        $this->putJson($url, ['add_capabilities' => [Capability::platformReserved()[0]->value]])->assertJsonValidationErrors(['add_capabilities.0']);
+        $this->putJson($url, ['add_capabilities' => [$create], 'remove_capabilities' => [$create]])->assertJsonValidationErrors(['remove_capabilities.0']);
+        $this->putJson($url, ['capabilities' => [], 'add_capabilities' => [$create]])->assertJsonValidationErrors(['capabilities']);
+        $this->putJson($url, [])->assertJsonValidationErrors(['capabilities']);
+        $this->assertSame([], $role->fresh()->capabilityEnums()->all());
     }
 
     /** TCK-3507 — une capacité reçue par délégation s'exerce, mais ne s'accorde pas : elle finit avec la délégation. */

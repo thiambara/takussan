@@ -128,10 +128,31 @@ class AgencyRoleService
      */
     public function replaceCapabilities(AgencyRole $role, array $capabilities, ?User $auteur = null): AgencyRole
     {
+        return $this->ecrireEtJournaliser($role, $capabilities, null, $auteur);
+    }
+
+    /**
+     * P330.07 (ADR-0153) — ajoute et retire, sans toucher au reste : une capacité qu'un autre vient de retirer ne revient
+     * que si elle est dans `$ajouts`.
+     *
+     * @param  array<int,Capability>  $ajouts
+     * @param  array<int,Capability>  $retraits
+     */
+    public function changeCapabilities(AgencyRole $role, array $ajouts, array $retraits, ?User $auteur = null): AgencyRole
+    {
+        return $this->ecrireEtJournaliser($role, $ajouts, $retraits, $auteur);
+    }
+
+    /**
+     * @param  array<int,Capability>  $capabilities
+     * @param  array<int,Capability>|null  $retraits
+     */
+    private function ecrireEtJournaliser(AgencyRole $role, array $capabilities, ?array $retraits, ?User $auteur): AgencyRole
+    {
         if ($auteur !== null) {
             $this->octroi->refuserSonPropreRole($auteur, $role);
         }
-        $diff = $this->syncCapabilities($role, $capabilities, $auteur);
+        $diff = $this->syncCapabilities($role, $capabilities, $auteur, $retraits);
 
         // TCK-601 — les lignes de capacités changent sans événement de modèle : le journal s'écrit
         // ici, avec la différence exacte. Un remplacement identique n'écrit rien.
@@ -147,10 +168,11 @@ class AgencyRoleService
     }
 
     /**
-     * @param  array<int,Capability>  $capabilities
+     * @param  array<int,Capability>  $capabilities  l'ensemble voulu ; avec `$retraits`, les seules capacités à ajouter
+     * @param  array<int,Capability>|null  $retraits  `null` : tout ce qui n'est pas dans `$capabilities` se retire
      * @return array{added: list<string>, removed: list<string>}
      */
-    private function syncCapabilities(AgencyRole $role, array $capabilities, ?User $auteur = null): array
+    private function syncCapabilities(AgencyRole $role, array $capabilities, ?User $auteur = null, ?array $retraits = null): array
     {
         // Backstop de l'invariant « ces capacités restent à la plateforme ».
         // `SyncCapabilitiesRequest` le refuse déjà en 422 sur le chemin HTTP ;
@@ -170,15 +192,19 @@ class AgencyRoleService
             ]);
         }
 
-        $values = collect($capabilities)
+        $valeurs = static fn (array $liste): Collection => collect($liste)
             ->map(static fn (Capability $c): string => $c->value)
             ->unique()
             ->values();
+        $demandees = $valeurs($capabilities);
+        $retirees = $retraits === null ? null : $valeurs($retraits);
         // TCK-3437 (P291.02) — un rôle d'admin écrit sans `team.assign_role` peut laisser l'agence sans
         // personne qui attribue les rôles : la même règle que la réaffectation (AC10).
         $dropsControl = $role->base_profile_type === AgencyRoleBaseType::AgencyAdmin
-            && ! $values->contains(Capability::TeamAssignRole->value);
-        $before = DB::transaction(function () use ($role, $values, $dropsControl, $auteur): Collection {
+            && ($retirees === null
+                ? ! $demandees->contains(Capability::TeamAssignRole->value)
+                : $retirees->contains(Capability::TeamAssignRole->value));
+        [$before, $values] = DB::transaction(function () use ($role, $demandees, $retirees, $dropsControl, $auteur): array {
             // L'agence avant le rôle : deux admins qui dégradent chacun LEUR rôle ne partagent pas la
             // ligne du rôle, et se compteraient l'un l'autre comme restants.
             if ($dropsControl) {
@@ -187,11 +213,13 @@ class AgencyRoleService
 
             // TCK-1492 (P92.07) — le rôle verrouillé d'abord : deux enregistrements simultanés
             // supprimaient chacun puis inséraient, et le second heurtait `arc_role_capability_unique`
-            // en 500. Sérialisés, le dernier enregistré gagne, et l'état d'avant se lit sous le verrou.
+            // en 500. L'état d'avant se lit sous le verrou, et la différence s'y applique (P330.07).
             AgencyRole::query()->whereKey($role->getKey())->lockForUpdate()->firstOrFail();
 
             $before = AgencyRoleCapability::query()->where('agency_role_id', $role->id)->pluck('capability')
                 ->map(static fn ($c): string => $c instanceof Capability ? $c->value : (string) $c);
+
+            $values = $retirees === null ? $demandees : $before->merge($demandees)->diff($retirees)->unique()->values();
 
             // Sous le verrou : une capacité qu'un autre vient de retirer ne se remet pas comme « déjà là ».
             if ($auteur !== null) {
@@ -216,7 +244,7 @@ class AgencyRoleService
                 AgencyRoleCapability::query()->insert($rows);
             }
 
-            return $before;
+            return [$before, $values];
         });
 
         // Invalidation synchrone : la spec §52 exige que l'édition prenne
