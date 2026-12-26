@@ -227,7 +227,7 @@ class PropertyModerationService
             return [$property, $reports];
         });
 
-        $this->notifyOutcome($property, $closed, $decision, $reasonCode, $reason);
+        $this->notifyOutcome($property, $closed, $decision, $reasonCode);
 
         return $report->refresh();
     }
@@ -276,7 +276,7 @@ class PropertyModerationService
         });
 
         if ($decision === 'hide') {
-            $this->notifyOutcome($property, $closedReports, 'hide', $reasonCode, $reason);
+            $this->notifyOutcome($property, $closedReports, 'hide', $reasonCode);
         }
 
         return $property;
@@ -330,7 +330,7 @@ class PropertyModerationService
             return [$locked, $reports];
         });
 
-        $this->notifyOutcome($property, $closed, $decision, $reasonCode, $reason);
+        $this->notifyOutcome($property, $closed, $decision, $reasonCode);
 
         return $property;
     }
@@ -401,13 +401,16 @@ class PropertyModerationService
      */
     /**
      * verif-597 m5 — le motif part CODÉ (`reason_code`), traduit au rendu dans la langue du
-     * destinataire ; `reason` ne porte que le texte libre. Avant, le code tenait lieu de texte et
-     * le propriétaire lisait « Motif : personal_data. » en français, en anglais et en wolof.
+     * destinataire. Avant, le code tenait lieu de texte et le propriétaire lisait « Motif :
+     * personal_data. » en français, en anglais et en wolof.
+     *
+     * TCK-4020 (P348.01, ADR-0044) — la précision libre n'en sort plus : l'écran la dit gardée au journal.
+     * Sans motif de la liste, l'avis dit le retrait sans motif (`body_unnamed`).
      *
      * TCK-3531 (P297.04) — l'agence du bien le reçoit aussi : ses administrateurs actifs, une fois chacun. Le titulaire
      * d'un bien confié est le bailleur, et l'agence qui le gère n'apprenait rien.
      */
-    private function notifyOutcome(Property $property, Collection $closed, string $decision, ?string $reasonCode, ?string $reason): void
+    private function notifyOutcome(Property $property, Collection $closed, string $decision, ?string $reasonCode): void
     {
         if (in_array($decision, ['hide', 'remove'], true)) {
             $recipients = collect([$property->owner])->filter()
@@ -416,7 +419,7 @@ class PropertyModerationService
             $recipients->each(fn (User $recipient) => $this->notifications->send(
                 $recipient,
                 $decision === 'hide' ? NotificationCode::ModerationPropertyHidden : NotificationCode::ModerationPropertyRemoved,
-                ['property' => $property->title, 'reason_code' => $reasonCode, 'reason' => $reason !== '' ? $reason : null],
+                ['property' => $property->title, 'reason_code' => $reasonCode],
                 $decision === 'hide' ? NotificationTarget::of('property', $property->id) : null,
             ));
         }

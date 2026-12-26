@@ -15,6 +15,7 @@ import {
   usePhraseDAction,
   useValeurDuJournal,
 } from '@/components/admin/super/PhraseDAction';
+import { useMotifDAudit } from '@/components/admin/MotifDAudit';
 import { lienPermis } from '@/components/admin/super/accueil/liens';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { Pagination } from '@/components/console/Pagination';
@@ -27,7 +28,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { useToast } from '@/components/ui/toast';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
-import { FAMILLES_DU_JOURNAL, commenceParUneVoyelle, type ActiviteNommee } from '@/lib/audit-events';
+import { FAMILLES_DU_JOURNAL, commenceParUneVoyelle, motifDesProprietes, type ActiviteNommee } from '@/lib/audit-events';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import {
@@ -277,6 +278,7 @@ function PanneauDEntree({
   const objet = a ? nomDObjet(a.subject) : null;
   const fiche = a?.subject && a.subject.label !== null && FICHES[a.subject.type] ? lienPermis(FICHES[a.subject.type](a.subject.id), peut) : null;
   const famille = a?.family && t.has(`familles.${a.family}`) ? t(`familles.${a.family}`) : null;
+  const motif = useMotifDAudit({ event: a?.event ?? null, ...(a ? motifDesProprietes(a) : {}) });
   const deAuteur = (nom: string) => (commenceParUneVoyelle(nom) ? t('phrase.deElide', { nom }) : t('phrase.de', { nom }));
 
   return (
@@ -320,6 +322,11 @@ function PanneauDEntree({
                     {t('panneau.filtrerObjet')}
                   </button>
                 ) : null}
+              </Ligne>
+            ) : null}
+            {motif ? (
+              <Ligne libelle={t('panneau.motif')}>
+                <span className="wrap-anywhere whitespace-pre-wrap">{motif}</span>
               </Ligne>
             ) : null}
           </dl>

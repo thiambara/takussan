@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Agency;
+use App\Models\Enums\ModerationReasonCode;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
@@ -379,7 +380,17 @@ class PropertyResource extends BaseResource
             // `properties.show`, authentifiée.
             'rejection_reason' => $this->when(
                 $appelantConnu,
-                fn () => $this->whenHas('rejection_reason'),
+                // TCK-4020 — sous le verrou de la plateforme, la précision de l'opérateur reste à la console.
+                fn () => $this->whenHas('rejection_reason', fn ($valeur) => $this->resource instanceof Property && ! $request->user()->agitEnConsole()
+                    ? $this->resource->motifDeRefusPourLAgence()
+                    : $valeur),
+            ),
+            // TCK-4020 — le bien retiré par la plateforme : le motif de la liste, nul s'il n'y en a pas.
+            'platform_hold' => $this->when(
+                $isDetail && $appelantConnu,
+                fn () => $this->whenHas('platform_hold_at', fn ($valeur): ?array => $valeur === null
+                    ? null
+                    : ['reason_code' => ModerationReasonCode::tryFrom((string) $this->platform_hold_reason)?->value]),
             ),
             // TCK-2672 — le code du motif, rendu à l'auteur avec le texte.
             'rejection_reason_code' => $this->when(

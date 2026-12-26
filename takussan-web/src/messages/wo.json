@@ -5402,7 +5402,8 @@
           "autre": "Événement du bail"
         },
         "chargement": "Lecture de l’historique…",
-        "automatique": "Automatique"
+        "automatique": "Automatique",
+        "plateforme": "Takussan"
       },
       "echeancier": {
         "titre": "Échéancier",
@@ -9637,7 +9638,9 @@
         "dataExport": "Export de données",
         "reportExport": "Export de rapport",
         "alertSubscriber": "Abonné aux alertes",
-        "serviceProviderBill": "Facture d'intervention"
+        "serviceProviderBill": "Facture d'intervention",
+        "inventory": "État des lieux",
+        "tenantOnboardingChecklist": "Liste d'entrée du locataire"
       },
       "filters": {
         "anyAction": "Jëf yépp",
@@ -9871,6 +9874,10 @@
         "commission_reopened": "Commission remise à payer",
         "quote_reopened": "Décision sur le devis reprise",
         "kyc_reopened": "Dossier KYC rouvert",
+        "owner_departed": "Bailleur parti",
+        "super_admin_agency_admin_named": "Administrateur d’agence nommé",
+        "super_admin_agency_reopened": "Agence rouverte",
+        "super_admin_credits_adjusted": "Crédits ajustés",
         "payout_clawback_settled": "Reprise au bailleur soldée à la main",
         "lease_payment_annulled": "Encaissement annulé",
         "late_fee_annulled": "Règlement de la pénalité annulé",
@@ -9879,7 +9886,16 @@
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",
-      "otherSubject": "Autre objet"
+      "otherSubject": "Autre objet",
+      "platform": "Takussan",
+      "detail": {
+        "show": "Voir le motif",
+        "showReference": "Voir la référence",
+        "hide": "Masquer",
+        "reason": "Motif : {text}",
+        "reference": "Référence de paiement : {text}",
+        "codedReason": "{code} — {text}"
+      }
     },
     "businessEnums": {
       "property_type": {
@@ -13387,7 +13403,8 @@
         "saisie": "{nature, select, stay {Demande de séjour saisie} application {Candidature saisie} offer {Offre saisie} other {Réservation saisie}} par {nom}",
         "visite": "{agent, select, aucun {Visite effectuée} other {Visite effectuée avec {agent}}}",
         "citation": "{quoi} — « {texte} »",
-        "demande": "Demande de contact reçue"
+        "demande": "Demande de contact reçue",
+        "annuleePar": "{qui, select, vous {Annulée par vous} customer {Annulée par le client} owner {Annulée par le bailleur} agent {Annulée par l’agence} other {Annulée}}"
       },
       "dossier": {
         "completude": "{recues}/{total} pièces",
@@ -13581,7 +13598,11 @@
           "aideSms": "Facultatif, sauf pour « Autre ». Ce client n'a pas de compte : il reçoit le motif par SMS, pas ce message.",
           "aideSansAvis": "Facultatif, sauf pour « Autre ». Le motif et cette précision restent sur la réservation."
         },
-        "clientAPrevenir": "Ce client n'a pas de compte : prévenez-le vous-même."
+        "clientAPrevenir": "Ce client n'a pas de compte : prévenez-le vous-même.",
+        "annuler": {
+          "luParLeClient": "Le client lira ce motif, dans son avis et sur sa réservation.",
+          "luAvecUnCompte": "Ce client n’a pas de compte : il lira ce motif sur sa réservation s’il en ouvre un."
+        }
       },
       "contreOffre": {
         "titre": "{modifier, select, oui {Modifier la contre-offre} other {Contre-proposer}}",
@@ -14852,7 +14873,7 @@
           "titre": "Marquer le signalement traité",
           "resume": "{sujet} · {n, plural, one {# signalement} other {# signalements}} · {type}, {agence}",
           "ceQuiAEteFait": "Ce qui a été fait",
-          "precision": "Précision (gardée au journal)",
+          "precision": "Précision (gardée avec le signalement)",
           "precisionCourte": "Précision",
           "precisionRequise": "Une précision est requise, sauf pour « Sans suite ».",
           "passentEnsemble": "{n, plural, one {Le signalement de ce fil passe à « Traité ».} other {Les # signalements de ce fil passent ensemble à « Traité ».}} Le fil n’est ni gelé ni restreint.",
@@ -19860,8 +19881,9 @@
         "consultationPar": "par {operateur}",
         "technique": "Détail technique",
         "evenement": "Événement",
-        "immuable": "Une entrée du journal ne se modifie ni ne se supprime.",
-        "filtrerObjet": "Voir les entrées de cet objet"
+        "immuable": "Une entrée du journal ne se modifie pas à la main ; elle s’efface au terme de sa durée de conservation.",
+        "filtrerObjet": "Voir les entrées de cet objet",
+        "motif": "Motif"
       },
       "export": {
         "label": "Exporter…",
@@ -20079,7 +20101,8 @@
         "super_admin_webhook_replayed": "Webhook rejoué",
         "audit_exported": "Journal d’audit exporté",
         "radar_claim_reminder_sent": "Relance de réclamation Radar envoyée",
-        "radar_listing_source_added": "Source ajoutée à une annonce Radar"
+        "radar_listing_source_added": "Source ajoutée à une annonce Radar",
+        "radar_consent_reply_settled": "Réponse de consentement tranchée (Radar)"
       }
     },
     "personnes": {
@@ -29970,7 +29993,9 @@
     "resubmitError": "Njuumte ci yónneeaat bi. Jéemaatal su la neexee.",
     "approvedTitle": "Nangu nañu kër gi te génne ko",
     "approvedOn": "Nangu nañu ko ci {date}",
-    "approvedOfflineTitle": "Bien approuvé, pas encore en ligne"
+    "approvedOfflineTitle": "Bien approuvé, pas encore en ligne",
+    "heldTitle": "Annonce retirée du site par la plateforme",
+    "heldReason": "Motif : {motif}"
   },
   "dictee": {
     "erreurs": {

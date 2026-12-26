@@ -44,6 +44,8 @@ import {
 import { appelDirect } from '@/lib/appel-direct';
 import { jourDeLApiOuRien } from '@/lib/jour-de-l-api';
 
+import { MotifDAudit } from './MotifDAudit';
+
 /**
  * TCK-292 — la DONNÉE porte la clé, le rendu la résout : la liste des types
  * d'objet transporte le FQCN (valeur d'API) et une clé de libellé résolue sous
@@ -527,9 +529,12 @@ function useAuditColumns(): readonly DataTableColumn<ActivityLogEntry>[] {
         const action = libelleDActionAudit(log, t);
         if (!action) return '—';
         return (
-          <span title={action.code ?? undefined}>
-            <StatusBadge label={action.libelle} tone={eventTone(log.event)} />
-          </span>
+          <>
+            <span title={action.code ?? undefined}>
+              <StatusBadge label={action.libelle} tone={eventTone(log.event)} />
+            </span>
+            <MotifDAudit log={log} />
+          </>
         );
       },
     },
@@ -551,6 +556,10 @@ function useAuditColumns(): readonly DataTableColumn<ActivityLogEntry>[] {
  */
 function AuditCauserCell({ log }: { readonly log: ActivityLogEntry }) {
   const t = useTranslations('admin.audit');
+  // TCK-4018 — un opérateur de la plateforme sans nom, ou au compte supprimé : « Takussan ».
+  if (log.by_platform && log.causer_id && !log.causer?.name && !log.causer?.email) {
+    return <span className="font-medium text-foreground">{t('platform')}</span>;
+  }
   if (!log.causer) {
     return (
       <span className="font-medium text-muted-foreground">

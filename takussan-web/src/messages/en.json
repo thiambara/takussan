@@ -6703,7 +6703,8 @@
           "autre": "Lease event"
         },
         "chargement": "Loading history…",
-        "automatique": "Automatic"
+        "automatique": "Automatic",
+        "plateforme": "Takussan"
       },
       "echeancier": {
         "titre": "Schedule",
@@ -10938,7 +10939,9 @@
         "dataExport": "Data export",
         "reportExport": "Report export",
         "alertSubscriber": "Alert subscriber",
-        "serviceProviderBill": "Repair invoice"
+        "serviceProviderBill": "Repair invoice",
+        "inventory": "Inventory",
+        "tenantOnboardingChecklist": "Tenant checklist"
       },
       "filters": {
         "anyAction": "All actions",
@@ -11172,6 +11175,10 @@
         "commission_reopened": "Commission marked as owed again",
         "quote_reopened": "Quote decision reopened",
         "kyc_reopened": "KYC file reopened",
+        "owner_departed": "Landlord departed",
+        "super_admin_agency_admin_named": "Agency administrator appointed",
+        "super_admin_agency_reopened": "Agency reopened",
+        "super_admin_credits_adjusted": "Credits adjusted",
         "payout_clawback_settled": "Landlord clawback settled by hand",
         "lease_payment_annulled": "Payment cancelled",
         "late_fee_annulled": "Late fee payment cancelled",
@@ -11180,7 +11187,16 @@
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
-      "otherSubject": "Other item"
+      "otherSubject": "Other item",
+      "platform": "Takussan",
+      "detail": {
+        "show": "Show the reason",
+        "showReference": "Show the reference",
+        "hide": "Hide",
+        "reason": "Reason: {text}",
+        "reference": "Payment reference: {text}",
+        "codedReason": "{code} — {text}"
+      }
     },
     "businessEnums": {
       "property_type": {
@@ -13986,7 +14002,8 @@
         "saisie": "{nature, select, stay {Stay request recorded} application {Application recorded} offer {Offer recorded} other {Booking recorded}} by {nom}",
         "visite": "{agent, select, aucun {Visit completed} other {Visit completed with {agent}}}",
         "citation": "{quoi} — “{texte}”",
-        "demande": "Contact request received"
+        "demande": "Contact request received",
+        "annuleePar": "{qui, select, vous {Cancelled by you} customer {Cancelled by the customer} owner {Cancelled by the landlord} agent {Cancelled by the agency} other {Cancelled}}"
       },
       "dossier": {
         "completude": "{recues}/{total} documents",
@@ -14180,7 +14197,11 @@
           "aideSms": "Optional, except for “Other”. This customer has no account: they get the reason by SMS, not this message.",
           "aideSansAvis": "Optional, except for “Other”. The reason and this note stay on the booking."
         },
-        "clientAPrevenir": "This customer has no account: please let them know yourself."
+        "clientAPrevenir": "This customer has no account: please let them know yourself.",
+        "annuler": {
+          "luParLeClient": "The customer will read this reason, in their notification and on their booking.",
+          "luAvecUnCompte": "This customer has no account: they will read this reason on their booking if they open one."
+        }
       },
       "contreOffre": {
         "titre": "{modifier, select, oui {Edit the counter-offer} other {Counter-offer}}",
@@ -15451,7 +15472,7 @@
           "titre": "Mark the report as handled",
           "resume": "{sujet} · {n, plural, one {# report} other {# reports}} · {type}, {agence}",
           "ceQuiAEteFait": "What was done",
-          "precision": "Details (kept in the log)",
+          "precision": "Details (kept with the report)",
           "precisionCourte": "Details",
           "precisionRequise": "Details are required, except for “No further action”.",
           "passentEnsemble": "{n, plural, one {The report on this thread becomes “Handled”.} other {The # reports on this thread become “Handled” together.}} The thread is neither frozen nor restricted.",
@@ -20459,8 +20480,9 @@
         "consultationPar": "by {operateur}",
         "technique": "Technical detail",
         "evenement": "Event",
-        "immuable": "A log entry can be neither edited nor deleted.",
-        "filtrerObjet": "See this object’s entries"
+        "immuable": "A log entry cannot be edited by hand; it is erased at the end of its retention period.",
+        "filtrerObjet": "See this object’s entries",
+        "motif": "Reason"
       },
       "export": {
         "label": "Export…",
@@ -20678,7 +20700,8 @@
         "super_admin_webhook_replayed": "Webhook replayed",
         "audit_exported": "Audit log exported",
         "radar_claim_reminder_sent": "Radar claim reminder sent",
-        "radar_listing_source_added": "Source added to a Radar listing"
+        "radar_listing_source_added": "Source added to a Radar listing",
+        "radar_consent_reply_settled": "Consent reply settled (Radar)"
       }
     },
     "personnes": {
@@ -29970,7 +29993,9 @@
     "resubmitError": "Resubmission failed. Please try again.",
     "approvedTitle": "Property approved and published",
     "approvedOn": "Approved on {date}",
-    "approvedOfflineTitle": "Property approved, not online yet"
+    "approvedOfflineTitle": "Property approved, not online yet",
+    "heldTitle": "Listing taken down by the platform",
+    "heldReason": "Reason: {motif}"
   },
   "dictee": {
     "erreurs": {

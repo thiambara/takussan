@@ -110,6 +110,9 @@ export type Booking = {
   response_deadline?: string | null;
   /** TCK-3556 — le jour où la demande a expiré, jamais son échéance (`expires_at`) ; `null` sur une demande ancienne. */
   expired_at?: string | null;
+  /** TCK-4026 — qui a annulé ; l'historique de la fiche le dit. */
+  cancellation_by?: 'customer' | 'owner' | 'agent' | 'system' | null;
+  /** Nul pour le client quand le motif est d'un autre et ne lui a pas été annoncé (TCK-4026). */
   cancellation_reason?: string | null;
   total_amount: number | null;
   deposit_amount: number | null;

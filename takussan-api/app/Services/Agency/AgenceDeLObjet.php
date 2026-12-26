@@ -71,10 +71,6 @@ class AgenceDeLObjet
 
             return $agence === null ? null : (int) $agence;
         }
-        if ($objet instanceof HasAuditAgency) {
-            return $objet->auditAgencyId();
-        }
-
         $porteur = match (true) {
             $objet instanceof Conversation => $objet->maintenanceRequest ?? $objet->objetDuSujet(),
             $objet instanceof Document => $objet->porteur(),
@@ -82,7 +78,11 @@ class AgenceDeLObjet
             $objet instanceof Media => $objet->model,
             default => null,
         };
+        if ($porteur instanceof Model) {
+            return $this->pour($porteur);
+        }
 
-        return $porteur instanceof Model ? $this->pour($porteur) : null;
+        // Après le porteur : l'agence du JOURNAL se tait pour une pièce de profil (TCK-4024), pas celle de l'objet.
+        return $objet instanceof HasAuditAgency ? $objet->auditAgencyId() : null;
     }
 }

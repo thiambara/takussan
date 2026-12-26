@@ -44,7 +44,7 @@ interface MarquerTraiteProps {
 
 /**
  * TCK-3059 (décision 2 ajustée, ADR-0142 § 5) — **« Marquer le signalement traité »** : l'issue déclarée en quatre
- * choix (sans suite, compte bloqué, bien retiré, agence prévenue), la précision gardée au journal — requise hors
+ * choix (sans suite, compte bloqué, bien retiré, agence prévenue), la précision gardée avec le signalement — requise hors
  * « Sans suite » —, et les rappels « aucune mesure sur le fil ». Dialogue au bureau, feuille du bas au téléphone.
  *
  * La décision n'exécute rien : bloquer un compte, retirer un bien ou prévenir l'agence passe par leur page (liens
