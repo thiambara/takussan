@@ -161,6 +161,8 @@ export function PayoutMethodsSection() {
             const etat = etatDeVerification(method);
             // TCK-2864 — un compte bancaire « À confirmer » attend son RIB (maquette `SectionVersement`).
             const ribAttendu = method.kind === 'bank_transfer' && etat === 'to_confirm';
+            // TCK-3977 (P335.02) — plusieurs agences paient et l'une attend encore : l'état se dit agence par agence.
+            const parAgence = method.verified ? [] : (method.agency_verifications ?? []);
             return (
               <li key={method.id} className="flex flex-wrap items-center gap-3 px-4 py-3.5">
                 <span className="inline-flex size-9 flex-none items-center justify-center rounded-full bg-muted text-encre-douce">
@@ -198,6 +200,13 @@ export function PayoutMethodsSection() {
                       </span>
                     ) : null}
                   </p>
+                  {parAgence.length > 1 ? (
+                    <ul aria-label={t('etatParAgence')} className="mt-1 text-ui leading-snug text-muted-foreground">
+                      {parAgence.map(({ agency, status }) => (
+                        <li key={agency.id}>{t(status === 'verified' ? 'agenceVerifiee' : 'agenceEnAttente', { agence: agency.name })}</li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {ribAttendu ? (
