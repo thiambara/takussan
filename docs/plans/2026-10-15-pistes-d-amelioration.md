@@ -9184,7 +9184,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Un agent qui a saisi une réservation pour un client ne peut pas être effacé, ni effacer son compte, sans annuler la réservation de ce client
 - Réf : P345.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : qui l'effacement retient, l'auteur ou le client
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:764-779`, `takussan-api/app/Services/Model/BookingService.php:201`, `takussan-api/app/Jobs/Booking/CompleteEndedBookingsJob.php:18-34`
 - Constat :
@@ -9198,10 +9198,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - `SELECT` sur la base de développement : 21 réservations confirmées et ouvertes saisies par le personnel (12 offres, 9 candidatures), par 13 comptes.
   - Établi comment : lecture ; requêtes HTTP de test ; `SELECT`.
 - Piste : juger l'obligation sur le client de la réservation (`customer.user_id`), non sur l'auteur. Le client d'une réservation saisie par l'agence serait alors retenu comme celui qui réserve seul. Tests : agent auteur → aucune obligation ; client d'une réservation saisie par l'agence → obligation ; client qui a réservé seul → inchangé.
+- Mesure (2026-12-26, d25d3f40e, mesureur) : relu `collectOpenObligations` (`created_by_id` seul), `BookingService::create` et `CompleteEndedBookingsJob` (séjours seuls). Test temporaire (retiré ; routes réelles, avis simulés, charge 8 à 12 sur 8 cœurs) → candidature confirmée d'un client, saisie par un agent : effacement par la console 422, agent bloqué, puis retiré de l'agence, puis deux ans après ; 422 aussi à la demande de l'agent actif ; aucune obligation pour le client. La même réservation en séjour échu passe `completed` et l'effacement passe (202). `SELECT` sur la base de développement → 9 candidatures et 12 offres ouvertes saisies par le personnel. Non rejoué : l'annulation par l'agent. Le constat tient, pour les candidatures et les offres sans limite de durée, pour un séjour jusqu'à son terme. Classement : V3, la règle décide quel compte peut être effacé, et la piste retiendrait des clients qui ne le sont pas aujourd'hui. Recommandation : juger sur le client de la réservation.
 
 ### Un hôte particulier bloqué ne peut pas être effacé tant qu'un bail court : ni lui ni la plateforme ne peuvent y mettre fin
 - Réf : P345.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : effacer malgré un bail en cours, ou un geste neuf de la console
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:690-704`, `takussan-api/app/Policies/LeasePolicy.php` (`requestEarlyTermination`, `confirmEarlyTermination`), `takussan-api/app/Services/Admin/NominationDAdministrateur.php:64-69`
 - Constat :
@@ -9215,10 +9216,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'ADR-0048 (amendement du 2026-12-25, point 1) a levé la succession parce qu'un compte bloqué ne peut nommer personne (lu). Le bail pose la même question, et l'ADR n'en dit rien (lu).
   - Établi comment : lecture ; requêtes HTTP et tâches jouées en test.
 - Piste : à trancher par le porteur. Soit la plateforme efface malgré un bail que le seul compte bloqué pouvait clore, comme pour la succession, et l'agence fermée suit les effets déjà écrits au point 4 ; soit la console obtient un geste motivé et journalisé qui met fin au bail et prévient le locataire. Test : la séquence ci-dessus ; témoin, une agence qui garde un administrateur reste retenue.
+- Mesure (2026-12-26, d25d3f40e, mesureur) : relu `collectOpenObligations`, `LeasePolicy`, `NominationDAdministrateur::exigerAttendue`, `ExpireEndedLeasesJob` et l'ADR-0048 (dernier amendement du 2026-12-25), qui ne dit rien du bail. Test temporaire (retiré ; routes réelles, avis simulés, charge 8 à 12 sur 8 cœurs) → hôte `individual` bloqué, bail sans date de fin : effacement 422, fin du bail par le super-admin 403, nomination 403 `agency.individual_no_team`, effacement encore 422 trois ans après ; congé du locataire 201, bail `terminated` par la tâche, effacement 202. `SELECT` → aucun bail sans date de fin sur la base de développement : le blocage sans limite n'y existe pas encore. Le constat tient. Classement : V3, et la piste laisse deux options au porteur (V7 pour le geste de la console). Recommandation : le geste motivé et journalisé qui met fin au bail et prévient le locataire, pour ne pas laisser un bail en cours sans bailleur.
 
 ### Le locataire d'une agence fermée et vide ne peut plus être effacé, même à sa demande : son loyer impayé n'a plus personne pour le solder
 - Réf : P345.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 et V1 : effacer un compte qui doit un loyer
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:708-744`, `takussan-api/app/Http/Controllers/Api/Admin/AgencyModerationController.php:479-494`, `takussan-api/app/Policies/LeasePaymentPolicy.php`
 - Constat :
@@ -9232,10 +9234,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Sur la base de développement, trois agences `standard` sur trois sont non vérifiées (`SELECT`).
   - Établi comment : lecture ; requêtes HTTP et tâches jouées en test ; `SELECT`.
 - Piste : à trancher par le porteur (argent, droit à l'effacement). Ne plus opposer ce qui est dû à une agence `inactive` sans personnel (`PresenceDansLAgence::fermeeSansPersonnel`) ni à un bailleur absent, en gardant les lignes comptables. Tests : la séquence ci-dessus → 202 ; témoins, agence active, agence fermée qui garde du personnel ou un bailleur actif → retenu.
+- Mesure (2026-12-26, d25d3f40e, mesureur) : relu `collectOpenObligations`, `AgencyModerationController::reopen`, `LeasePolicy::recordPayment`, `AgencyPolicy::updateKyc`. Test temporaire (retiré ; routes réelles, avis simulés, charge 8 à 12 sur 8 cœurs) → agence `standard` non vérifiée, fermée par l'effacement de son seul administrateur ; locataire avec bail et loyer en retard : effacement 422 (bail et loyer) ; super-admin : fin du bail 403, loyer noté payé 403, réouverture 422 `agency.reopen_kyc_not_verified`, nomination 422 `agency.not_active`, envoi du dossier de vérification 403 ; locataire réactivé : 422 sur sa demande, 403 pour noter payé ; deux ans après, bail expiré, 422 pour le loyer seul. Le « à vérifier » du constat est donc établi : la console ne peut pas déposer le dossier. `SELECT` → 3 agences `standard` sur 3 non vérifiées. Non joué : le paiement en ligne. Le constat tient. Classement : V3 et V1, droit à l'effacement contre une somme due. Recommandation : la piste telle qu'écrite, lignes comptables gardées, avec ses deux témoins.
 
 ### Un locataire bloqué qui doit un loyer n'est effaçable que si l'agence note payé un loyer qu'elle n'a pas reçu
 - Réf : P345.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : abandonner une échéance de loyer
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:728-744`, `takussan-api/routes/api/leases.php:69-79`
 - Constat :
@@ -9245,10 +9248,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Voisin de l'angle 349, qui porte sur l'encaissement saisi par erreur.
   - Établi comment : lecture ; `route:list` ; requêtes HTTP de test.
 - Piste : à trancher par le porteur : un geste « abandonner cette échéance » pour l'agence, motivé et journalisé, sans encaissement ; ou un effacement par la plateforme qui laisse la dette sur la fiche client détachée. Test : échéance abandonnée → aucune obligation, rien dans le reversement.
+- Mesure (2026-12-26, d25d3f40e, mesureur) : relu `collectOpenObligations` et les routes de `lease-payments` (`route:list` : `mark-paid`, pénalité, doublon, lien, relances, échéancier ; aucun abandon). Test temporaire (retiré ; routes réelles, avis simulés, charge 8 à 12 sur 8 cœurs) → bail résilié, loyer en retard, locataire bloqué : effacement 422 ; l'agence note le loyer payé en espèces, 200, et l'effacement passe, 202. Ce loyer jamais reçu compte alors comme une pièce à reverser au bailleur (`PiecesNonReversees::compte` rend 1), ce que le constat n'avait pas joué. Le constat tient. Classement : V1, le geste efface une créance, et l'autre option touche V3. Recommandation : le geste « abandonner cette échéance » de l'agence, motivé et journalisé, hors reversement.
 
 ### Un effacement refusé dans la console ne dit ni qui peut lever l'obligation, ni par quel geste, même quand la console a ce geste
 - Réf : P345.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : textes, codes et lien neufs dans la console
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/admin/super/ConfirmActionDialog.tsx:148-156`, `takussan-api/lang/fr/account.php:28-41`, `takussan-api/lang/fr/errors.php:17`, `takussan-web/src/components/admin/super/agency-detail.tsx:696`
 - Constat :
@@ -9259,10 +9263,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Les mêmes libellés servent à la personne et à l'opérateur (lu). « À terminer » s'adresse à la première, qui est ici bloquée.
   - Établi comment : lecture ; requêtes HTTP de test ; l'écran n'a pas été ouvert.
 - Piste : rendre avec chaque obligation l'agence, le rôle du compte et le geste attendu en codes, que la console traduit ; lien vers la fiche de l'agence, et « Nommer un administrateur » proposé quand elle n'en a plus de joignable. Compléter le message général. Test : seul administrateur bloqué et reversement dû → le dialogue mène à la fiche de l'agence.
+- Mesure (2026-12-26, d25d3f40e, mesureur) : relu `ConfirmActionDialog` (liste de `label` nus, aucun lien), `lang/fr/account.php`, `lang/fr/errors.php` (« baux, échéances, factures ou réservations », sans les reversements) et `agency-detail.tsx`. Test temporaire (retiré ; routes réelles, avis simulés, charge 8 à 12 sur 8 cœurs) → seul administrateur bloqué dont l'agence doit un loyer à un bailleur : effacement 422, « Reversement dû par … à Awa Ndoye. », rien d'autre ; reversement préparé par le super-admin ou par le bailleur 403 ; lecture du bail par le super-admin 403 ; nomination d'un administrateur 200. L'écran n'a pas été ouvert. Le constat tient. Classement : V7, comportement visible et textes neufs, sans spec qui les décrive. Recommandation : la piste telle qu'écrite ; l'ajout des reversements au message général en est la part minimale.
 
 ### La plateforme efface le seul administrateur d'une agence qui doit de l'argent à un bailleur, sans le dire, dès qu'il y reste un agent
 - Réf : P345.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 et V1 : ce qui retient un effacement par la plateforme
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:833-871`, `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:67-85`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-12-25, points 1 et 3)
 - Constat :
@@ -9275,10 +9280,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le point 3 de l'amendement dit que l'argent dû à un tiers retient la demande, sans réserver le cas d'un agent resté (lu).
   - Établi comment : lecture ; requêtes HTTP et exécution jouées en test.
 - Piste : quand la plateforme efface, compter aussi les agences dont l'issue est la succession ; ou exiger d'abord la nomination d'un administrateur, possible tant que l'agence est `active`. Tests : les deux cas ci-dessus rendent la même obligation ; témoin, un autre administrateur joignable → aucune.
+- Mesure (2026-12-26, d25d3f40e, mesureur) : relu `argentDuAuxTiers` (ne lit que `closing()`), `ErasedAgencyAdmin::closing` (écarte la succession) et l'ADR-0048, dernier amendement du 2026-12-25, points 1 et 3. Test temporaire (retiré ; routes réelles, avis simulés, charge 8 à 12 sur 8 cœurs) → même loyer dû au même bailleur : administrateur seul 422, bailleur nommé ; administrateur et un agent 202, registre à zéro obligation, puis agence `inactive` à l'exécution ; réouverture 422 `agency.reopen_kyc_not_verified`, nomination de l'agent 422 `agency.not_active`. L'agent au rôle d'origine prépare encore le reversement (201) ; l'agent dont le rôle n'a pas `payouts.create` n'a pas été joué. Le constat tient. Classement : V3 et V1. Le point 3 de l'ADR penche pour retenir, mais le point 1 lève la succession, et la piste laisse deux options. Recommandation : compter aussi les agences en succession quand la plateforme efface ; l'opérateur nomme alors un administrateur, geste ouvert tant que l'agence est `active`.
 
 ### Petite amélioration : le registre des droits compte une réservation ou un reversement comme « paiement en attente »
 - Réf : P345.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : lignes et textes neufs au registre des droits
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:667-675`, `takussan-web/src/components/admin/super/droits/PanneauDeDemande.tsx:500-506`
 - Constat :
@@ -9287,3 +9293,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le panneau écrit alors « 1 paiement en attente » (lu). L'opérateur cherche un paiement qui n'existe pas, ou croit que la personne doit de l'argent.
   - Établi comment : lecture ; appel de service en test.
 - Piste : rendre un compte par famille (baux, sommes dues par la personne, sommes qui lui sont dues ou dues à un tiers, réservations) et une ligne par famille non vide. Test : une réservation seule → aucun « paiement en attente ».
+- Mesure (2026-12-26, d25d3f40e, mesureur) : relu `obligationCounts` (`except(['lease'])`), `PrivacyRequestResource`, `PanneauDeDemande` et les clés `effacement.*` de `fr.json`. Test temporaire (retiré ; routes réelles, avis simulés, charge 8 à 12 sur 8 cœurs) → une seule réservation ouverte, aucun paiement : `{"open_leases":0,"pending_payments":1}` ; un reversement dû par l'agence à un tiers : même compte. Le panneau écrit alors « 1 paiement en attente » (lu, écran non ouvert). Le constat tient. Classement : V7, la piste ajoute des lignes et des textes qu'aucune spec ne décrit. Recommandation : un compte par famille, et une ligne par famille non vide.
