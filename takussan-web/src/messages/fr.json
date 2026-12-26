@@ -25574,6 +25574,20 @@
           "body": "L’agence {agency} demande à passer en mode professionnel. Examinez la demande."
         }
       },
+      "provider_collaboration": {
+        "ended_by_provider": {
+          "title": "Fin de collaboration : {provider}",
+          "body": "{provider} a mis fin à sa collaboration avec {agency}. Ses interventions non terminées ne lui sont plus assignées. Pour retravailler ensemble, envoyez-lui une invitation."
+        },
+        "ended_by_agency": {
+          "title": "Fin de collaboration : {agency}",
+          "body": "{agency} a mis fin à sa collaboration avec vous. Ses interventions non terminées ne vous sont plus assignées."
+        },
+        "resumed": {
+          "title": "Collaboration reprise : {agency}",
+          "body": "{agency} reprend sa collaboration avec vous et peut de nouveau vous confier des interventions."
+        }
+      },
       "platform_operator": {
         "revoked": {
           "title": "Opérateur retiré : {operator}",
