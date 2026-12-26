@@ -27411,7 +27411,8 @@
         "renvoiTropTot": "Un code vient de partir. Patientez un peu avant d’en demander un autre.",
         "rienASigner": "Il ne reste rien à signer de votre côté.",
         "sansNumero": "Aucun numéro ne peut recevoir le code. Répondez à l’agence sur WhatsApp.",
-        "smsNonParti": "Le SMS n’a pas pu partir. Réessayez dans un instant."
+        "smsNonParti": "Le SMS n’a pas pu partir. Réessayez dans un instant.",
+        "passageChange": "La date du passage a changé. Relisez-la avant d’accepter."
       }
     }
   },

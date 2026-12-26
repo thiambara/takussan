@@ -89,8 +89,8 @@ export async function lireLienDAction(jeton: string): Promise<LienDAction> {
   return deballer(await apiFetch<LienDAction | { data: LienDAction }>(cheminApi`/a/${jeton}`));
 }
 
-/** Les paramètres du geste : `scheduled_at` pour accepter, `signature` et `code` pour signer. */
-export type ParametresDuGeste = { readonly scheduled_at?: string } | { readonly signature: string; readonly code: string } | Record<string, never>;
+/** Les paramètres du geste : `expected_scheduled_at`, la date lue, pour accepter (TCK-4044) ; `signature` et `code` pour signer. */
+export type ParametresDuGeste = { readonly expected_scheduled_at: string | null } | { readonly signature: string; readonly code: string } | Record<string, never>;
 
 /** TCK-3177 — la voie de connexion que ce compte peut prendre : par mot de passe (il a une adresse), par numéro, ou aucune. */
 export type VoieDeConnexion = 'password' | 'phone';

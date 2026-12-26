@@ -625,6 +625,8 @@ return [
         'quote_amount_too_large' => 'Le montant total du devis dépasse le maximum enregistrable.',
         'quote_expired' => 'Ce devis n\'est plus valable : sa date de validité est passée.',
         'reassign_after_completion' => 'Les travaux sont terminés : l\'intervention ne se réassigne plus.',
+        // TCK-4044
+        'schedule_changed_since_read' => 'La date du passage a changé. Relisez-la avant d\'accepter.',
         'status_transition_invalid' => 'Ce changement de statut de l\'intervention n\'est pas autorisé.',
         'terminal_request' => 'Une demande clôturée ou annulée ne se modifie plus.',
         // TCK-2786

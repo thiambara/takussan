@@ -625,6 +625,8 @@ return [
         'quote_amount_too_large' => 'The quote total exceeds the largest amount that can be recorded.',
         'quote_expired' => 'This quote is no longer valid: its validity date has passed.',
         'reassign_after_completion' => 'The work is done: the job can no longer be reassigned.',
+        // TCK-4044
+        'schedule_changed_since_read' => 'The visit date has changed. Read it again before accepting.',
         'status_transition_invalid' => 'This maintenance status change is not allowed.',
         'terminal_request' => 'A closed or cancelled request can no longer be changed.',
         // TCK-2786

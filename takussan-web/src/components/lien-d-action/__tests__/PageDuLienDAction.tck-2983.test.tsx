@@ -119,8 +119,8 @@ describe('<PageDuLienDAction> (TCK-2983)', () => {
     expect(texte()).toContain('L’adresse exacte et la personne à demander sur place s’affichent une fois l’intervention acceptée.');
     fireEvent.click(screen.getByRole('button', { name: 'Accepter l’intervention' }));
     await screen.findByText('C’est fait');
-    // Aucun créneau posé : le geste part sans paramètre (TCK-3113 : `CreneauDeLIntervention.test.tsx` pour les autres cas).
-    expect(JSON.parse(appels[1].body ?? '')).toEqual({});
+    // Aucun créneau posé : le geste dit qu'aucune date n'a été lue (TCK-4044 : `CreneauDeLIntervention`).
+    expect(JSON.parse(appels[1].body ?? '')).toEqual({ expected_scheduled_at: null });
     expect(texte()).toContain('Immeuble Les Filaos, 2ᵉ étage, Sacré-Cœur 3, Dakar');
     expect(texte()).toContain('Demander M. Niang');
     expect(texte()).toContain('+221770000000');

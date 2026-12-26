@@ -228,6 +228,10 @@ final class GestesParLien
                     $mr,
                     $acteur,
                     $instant === null ? null : MaintenanceRequest::scheduledInstant($instant),
+                    // TCK-4044 — sans la clé, rien à comparer ; nulle, le prestataire n'a lu aucune date.
+                    array_key_exists('expected_scheduled_at', $parametres)
+                        ? InstantRecu::ouNul($parametres['expected_scheduled_at'])
+                        : false,
                 );
             })(),
             'inventory.sign' => self::signerLEtatDesLieux($acteur, self::attendu($objet, Inventory::class), $parametres),

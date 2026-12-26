@@ -27411,7 +27411,8 @@
         "renvoiTropTot": "A code was just sent. Wait a little before asking for another one.",
         "rienASigner": "There is nothing left for you to sign.",
         "sansNumero": "No number can receive the code. Reply to the agency on WhatsApp.",
-        "smsNonParti": "The SMS could not be sent. Try again in a moment."
+        "smsNonParti": "The SMS could not be sent. Try again in a moment.",
+        "passageChange": "The visit date has changed. Read it again before accepting."
       }
     }
   },
