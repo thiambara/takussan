@@ -2152,6 +2152,7 @@
     },
     "inventoryDetail": {
       "metaTitle": "Inventory",
+      "metaTitleNomme": "{nom} · Inventory",
       "notFound": "Inventory not found",
       "invalidId": "The identifier provided is not valid.",
       "backToList": "Back to the list",
@@ -2166,7 +2167,8 @@
       "title": "Request #{id}",
       "subtitle": "Intervention tracking",
       "back": "Back",
-      "metaTitle": "Maintenance request"
+      "metaTitle": "Maintenance request",
+      "metaTitleNomme": "{nom} · Maintenance request"
     },
     "pages": {
       "bookings": {
@@ -2273,6 +2275,7 @@
       },
       "customerDetail": {
         "metaTitle": "Customer record",
+        "metaTitleNomme": "{nom} · Customer",
         "eyebrow": "Customer · #{id}"
       },
       "profileReviews": {
@@ -2284,6 +2287,7 @@
       },
       "bookingDetail": {
         "metaTitle": "Booking",
+        "metaTitleNomme": "Booking {nom}",
         "notFound": "Booking not found."
       },
       "alerts": {
@@ -2311,6 +2315,7 @@
       },
       "propertyDetail": {
         "metaTitle": "Property record",
+        "metaTitleNomme": "{nom} · Property",
         "eyebrow": "Property · {reference}",
         "forbidden_title": "Property access denied",
         "forbidden_message": "Your active profile cannot open this property record.",
@@ -2332,7 +2337,8 @@
         "metaTitle": "Prospects"
       },
       "documentDetail": {
-        "metaTitle": "Document file"
+        "metaTitle": "Document file",
+        "metaTitleNomme": "{nom} · Document"
       },
       "inventoryNew": {
         "metaTitle": "New inventory"
@@ -2347,7 +2353,8 @@
         "metaTitle": "Payment return"
       },
       "visitDetail": {
-        "metaTitle": "Visit file"
+        "metaTitle": "Visit file",
+        "metaTitleNomme": "{nom} · Visit"
       },
       "notifications": {
         "metaTitle": "Notifications",
@@ -2356,6 +2363,7 @@
       },
       "ownerDetail": {
         "metaTitle": "Landlord profile",
+        "metaTitleNomme": "{nom} · Landlord",
         "forbidden_title": "Landlord access denied",
         "forbidden_message": "Your active profile cannot open this landlord profile.",
         "back_cta": "Back to landlords"
@@ -10073,6 +10081,11 @@
           "photos": "{n, plural, one {photo} other {photos}}"
         },
         "etatGeneral": "Overall condition of the home",
+        "aVerifier": {
+          "titre": "Check these conditions before signing",
+          "piece": "{piece}: condition “{etat}”, {n, plural, one {# damaged or missing item} other {# damaged or missing items}}",
+          "general": "Overall condition “{etat}”, {n, plural, one {# damaged or missing item} other {# damaged or missing items}} in the home"
+        },
         "reserves": "{n, plural, =0 {No reservations} one {# reservation} other {# reservations}}",
         "toutRelire": "Review everything",
         "photoDe": "Photo: {piece}, {element}",
@@ -13045,7 +13058,8 @@
         },
         "remplace": {
           "titre": "{categorie, select, id_card {Replaces the expiring card} passport {Replaces the expiring passport} other {Replaces the expiring document}}",
-          "texte": "The old one stays in the versions."
+          "texte": "The old one stays in the versions.",
+          "sansDate": "Without a new date, the document will no longer have an expiry date."
         }
       },
       "archive": {
@@ -14052,6 +14066,7 @@
         "montantAideEnCours": "The amount of the current counter-offer: the new one replaces it.",
         "validite": "Valid for",
         "jours": "{n, plural, one {# day} other {# days}}",
+        "garder": "Keep {date}",
         "jusquAu": "Until {date}, inclusive.",
         "message": "Message (optional)",
         "messagePlaceholder": "What justifies this price, what remains negotiable…",

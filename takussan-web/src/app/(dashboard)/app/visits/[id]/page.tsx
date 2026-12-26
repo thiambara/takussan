@@ -2,15 +2,17 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
 import { getMeAction } from '@/app/actions/auth';
+import { nomDeLaFiche } from '@/lib/detail/nom-de-la-fiche';
 import { exigerRessource } from '@/lib/detail/ressource-de-detail';
 import { VisitDetail } from '@/components/visits/VisitDetail';
 import { RetenirLaVisite } from './RetenirLaVisite';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   // TCK-2831 — la sonde du layout (mémoïsée) : une fiche absente garde le titre de l'introuvable.
-  await exigerRessource('visits', (await params).id);
+  const id = await exigerRessource('visits', (await params).id);
   const t = await getTranslations('dashboard.pages.visitDetail');
-  return { title: t('metaTitle') };
+  const nom = await nomDeLaFiche('visits', id);
+  return { title: nom ? t('metaTitleNomme', { nom }) : t('metaTitle') };
 }
 
 export default async function Page({

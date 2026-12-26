@@ -314,6 +314,16 @@ describe('Fiche — envoyer au prestataire (AC4)', () => {
     await waitFor(() => expect(ecritures()[0]?.corps).toEqual({ assigned_to: 181, scheduled_at: null }));
   });
 
+  it('sans créneau choisi, un passage à venir déjà fixé reste : la clé ne part pas (TCK-3995)', async () => {
+    reseau.demande = demande({ scheduled_at: '2026-11-16T09:00:00Z' });
+    const u = rendre();
+    await suggestion();
+    await u.click(within(geste()).getByRole('button', { name: /Cheikh Gueye/ }));
+    await u.click(within(geste()).getByRole('button', { name: 'Envoyer à Cheikh Gueye' }));
+    await waitFor(() => expect(ecritures()).toHaveLength(1));
+    expect(ecritures()[0].corps).toEqual({ assigned_to: 181 });
+  });
+
   it('sans suggestion, le carnet s’ouvre de lui-même', async () => {
     reseau.suggestions = [];
     reseau.carnet = [{ id: 3, user_id: 103, status: 'active', specialties: null, service_areas: ['Ouakam'], metadata: null, created_at: null, phone: null, user: { id: 103, first_name: 'Fatou', last_name: 'Sarr', email: 'f@example.test' } }];

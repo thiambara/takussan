@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/feedback';
 import { buttonVariants } from '@/components/ui/button';
 import { getToken } from '@/lib/session';
 import { phrasesDesMotifs } from '@/lib/biens/motifs-hors-ligne';
+import { nomDeLaFiche } from '@/lib/detail/nom-de-la-fiche';
 import { exigerRessource, lireBienDuRendu } from '@/lib/detail/ressource-de-detail';
 import { ApiError } from '@/lib/api';
 import { PropertyMatchingCustomers } from '@/components/crm/PropertyMatchingCustomers';
@@ -45,9 +46,10 @@ import { cn } from '@/lib/utils';
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   // TCK-2831 — la sonde du layout (mémoïsée) : une fiche absente garde le titre de l'introuvable.
-  await exigerRessource('properties', (await params).id);
+  const id = await exigerRessource('properties', (await params).id);
   const t = await getTranslations('dashboard.pages.propertyDetail');
-  return { title: t('metaTitle') };
+  const nom = await nomDeLaFiche('properties', id);
+  return { title: nom ? t('metaTitleNomme', { nom }) : t('metaTitle') };
 }
 
 /**

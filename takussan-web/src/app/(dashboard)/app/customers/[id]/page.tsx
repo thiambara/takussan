@@ -6,6 +6,7 @@ import { getToken } from '@/lib/session';
 import { getMeAction } from '@/app/actions/auth';
 import { isAdmin, isAgencyAdmin, isAgent } from '@/lib/roles';
 import { ApiError } from '@/lib/api';
+import { nomDeLaFiche } from '@/lib/detail/nom-de-la-fiche';
 import { exigerRessource, lireClientDuRendu } from '@/lib/detail/ressource-de-detail';
 import {
   fetchCrmTags,
@@ -24,9 +25,10 @@ import { nomCompletDe } from '@/lib/identite';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   // TCK-2831 — la sonde du layout (mémoïsée) : une fiche absente garde le titre de l'introuvable.
-  await exigerRessource('customers', (await params).id);
+  const id = await exigerRessource('customers', (await params).id);
   const t = await getTranslations('dashboard.pages.customerDetail');
-  return { title: t('metaTitle') };
+  const nom = await nomDeLaFiche('customers', id);
+  return { title: nom ? t('metaTitleNomme', { nom }) : t('metaTitle') };
 }
 
 export const dynamic = 'force-dynamic';

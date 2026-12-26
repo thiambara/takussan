@@ -8,6 +8,7 @@ import { RetenirLaFiche } from '@/components/layout/RetenirLaFiche';
 import { capacitesDuProfilActif } from '@/lib/access/pages-admin-server';
 import { ApiError } from '@/lib/api';
 import { assertCanReachOwnerAccount } from '@/lib/auth/guards';
+import { nomDeLaFiche } from '@/lib/detail/nom-de-la-fiche';
 import { exigerRessource, idDeDetail } from '@/lib/detail/ressource-de-detail';
 import { estMois, moisCourant } from '@/lib/finances/mois';
 import { capacitesPourLaFiche } from '@/lib/owners/capacites-de-la-fiche';
@@ -23,9 +24,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { roles } = await getMeAction();
   assertCanReachOwnerAccount(roles, await capacitesPourLaFiche(roles));
   // TCK-2831 — la sonde du layout (mémoïsée) : une fiche absente garde le titre de l'introuvable.
-  await exigerRessource('owners', (await params).id);
+  const id = await exigerRessource('owners', (await params).id);
   const t = await getTranslations('dashboard.pages.ownerDetail');
-  return { title: t('metaTitle') };
+  const nom = await nomDeLaFiche('owners', id);
+  return { title: nom ? t('metaTitleNomme', { nom }) : t('metaTitle') };
 }
 
 export const dynamic = 'force-dynamic';

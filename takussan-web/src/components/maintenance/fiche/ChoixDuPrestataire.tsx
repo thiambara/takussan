@@ -33,7 +33,8 @@ import type { InviteDeLaDemande } from '@/types/maintenance';
  *  · Le créneau : « Auj. 16 h – 18 h » (avant 16 h à Dakar), « Demain 9 h – 11 h », « Demain 14 h –
  *    16 h », ou « Autre… » au sélecteur.
  *  · « Envoyer à {nom} » : `PATCH …` avec `assigned_to` (le COMPTE du prestataire, `user_id`) et
- *    `scheduled_at` — l'assignation existante (`MaintenanceRequestService::assign()`).
+ *    `scheduled_at` — l'assignation existante (`MaintenanceRequestService::assign()`). Sans créneau
+ *    choisi, un passage à venir déjà fixé reste (TCK-3995).
  */
 export interface Choix {
   readonly userId: number;
@@ -75,7 +76,7 @@ export function useChoixDuPrestataire(request: InterventionEnFile, maintenant: D
     erreur: update.error,
     envoyer: () => {
       if (!choix) return;
-      update.mutate(corpsDAssignation(choix.userId, debut), { onSuccess: () => onEnvoye?.() });
+      update.mutate(corpsDAssignation(choix.userId, debut, request.scheduled_at, maintenant), { onSuccess: () => onEnvoye?.() });
     },
   };
 }

@@ -190,6 +190,7 @@ export function AjoutAuCoffre({ open, onOpenChange, coffre, vu, impose, onAjoute
   // catégorie changée ou la fenêtre fermée l'abandonnent : son résultat tardif est jeté. Une date déjà
   // saisie n'est jamais écrasée.
   const typeChoisi = useWatch({ control: form.control, name: 'type' });
+  const expiration = useWatch({ control: form.control, name: 'expiry_date' });
   // TCK-2898 — la pièce du même genre à remplacer, s'il y en a une (jamais sur un rangement imposé).
   const aRemplacer = vu && !impose ? pieceARemplacer(vu, typeChoisi) : null;
   const versionVisee = aRemplacer !== null && remplace ? aRemplacer.documentId : null;
@@ -343,7 +344,7 @@ export function AjoutAuCoffre({ open, onOpenChange, coffre, vu, impose, onAjoute
   ) : null;
 
   const interrupteurDeRemplacement = aRemplacer ? (
-    <Remplace categorie={typeChoisi} actif={remplace} onChange={setRemplace} />
+    <Remplace categorie={typeChoisi} actif={remplace} sansDate={!expiration} onChange={setRemplace} />
   ) : null;
 
   const champs = (
@@ -791,21 +792,35 @@ function ChoixDeCategorie({
 
 /**
  * TCK-2898 — « Remplace la carte qui expire — L'ancienne reste dans les versions. » (maquette `Remplace`) :
- * la ligne entière bascule l'interrupteur.
+ * la ligne entière bascule l'interrupteur. TCK-4003 — sans nouvelle date, l'API vide l'échéance de la pièce
+ * (TCK-2300) : la phrase le dit avant l'envoi, sans le bloquer.
  */
-function Remplace({ categorie, actif, onChange }: { readonly categorie: string; readonly actif: boolean; readonly onChange: (actif: boolean) => void }) {
+function Remplace({
+  categorie,
+  actif,
+  sansDate,
+  onChange,
+}: {
+  readonly categorie: string;
+  readonly actif: boolean;
+  readonly sansDate: boolean;
+  readonly onChange: (actif: boolean) => void;
+}) {
   const t = useTranslations('documents.coffre.ajout.remplace');
   const id = useId();
   return (
-    <label data-testid="remplace" className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-card px-3 py-3">
-      <span className="min-w-0 flex-1 leading-tight">
-        <span id={`${id}-titre`} className="block text-corps font-medium">
-          {t('titre', { categorie })}
+    <div>
+      <label data-testid="remplace" className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-card px-3 py-3">
+        <span className="min-w-0 flex-1 leading-tight">
+          <span id={`${id}-titre`} className="block text-corps font-medium">
+            {t('titre', { categorie })}
+          </span>
+          <span className="mt-0.5 block text-ui text-muted-foreground">{t('texte')}</span>
         </span>
-        <span className="mt-0.5 block text-ui text-muted-foreground">{t('texte')}</span>
-      </span>
-      <Switch checked={actif} onCheckedChange={(suivant) => onChange(suivant)} aria-labelledby={`${id}-titre`} />
-    </label>
+        <Switch checked={actif} onCheckedChange={(suivant) => onChange(suivant)} aria-labelledby={`${id}-titre`} />
+      </label>
+      <div aria-live="polite">{actif && sansDate ? <p className="mt-1.5 text-ui text-foreground">{t('sansDate')}</p> : null}</div>
+    </div>
   );
 }
 
