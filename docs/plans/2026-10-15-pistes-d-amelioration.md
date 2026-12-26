@@ -410,7 +410,7 @@ voie d'écriture (angle 13, puis 47).
 | 331 | Gestes offerts à côté d'un formulaire modifié et non enregistré, sur la même page (publier, dépublier, archiver, dupliquer, changer de statut, joindre une pièce, changer d'onglet ou de section, sous `takussan-web/src/components`), hors des textes de lieu de P303.05, du mandat de P303.06 et des navigations de l'angle 316 : saisie perdue par le démontage du formulaire, annonce mise en ligne avec le texte d'avant alors que la correction est à l'écran — né de P303.05 et P303.06 | fait |
 | 332 | Deux écrans qui créent le même objet par la même route, dont l'un envoie un corps plus court (panneau, feuille ou geste rapide face au formulaire complet : client, visite, intervention, facture, reversement, demande de réservation, sous `takussan-web/src/components` et `takussan-web/src/lib/queries`), hors du bail repris de P304.01 et des gestes à deux routes de l'angle 310 : champ que le formulaire préremplit et que le raccourci tait, objet né incomplet sans que l'écran le dise, test du raccourci doublé par une réponse réduite — né de P304.01 | fait |
 | 333 | Valeur de repli affichée ou imprimée (`?? '—'`, `?? 0`, ligne omise, sous `takussan-api/resources/views/pdf`, `takussan-api/app/Http/Resources` et les fiches de `takussan-web/src/components`) face à celle que le service exécute pour la même colonne vide, hors du bail de P304.06 et des PDF figés de l'angle 140 : document ou écran qui dit « aucun » quand une règle par défaut s'applique, ou l'inverse — né de P304.06 | fait |
-| 334 | Écritures d'API qui reposent un état `active` ou ouvert sans lire celui qu'elles remplacent (`forceFill(['status' => …Active…])`, `materializeOrRestore`, `restore()`, réouvertures, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`, atteintes par une route que l'intéressé peut rejouer), hors des fins d'assistant de P305.01, de l'acceptation d'invitation de P208.02 et des courses de l'angle 211 : suspension, pause, retrait ou refus posé par un tiers défait sans son accord ni trace — né de P305.01 | à faire |
+| 334 | Écritures d'API qui reposent un état `active` ou ouvert sans lire celui qu'elles remplacent (`forceFill(['status' => …Active…])`, `materializeOrRestore`, `restore()`, réouvertures, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`, atteintes par une route que l'intéressé peut rejouer), hors des fins d'assistant de P305.01, de l'acceptation d'invitation de P208.02 et des courses de l'angle 211 : suspension, pause, retrait ou refus posé par un tiers défait sans son accord ni trace — né de P305.01 | fait |
 | 335 | Écrans communs de `/app` ouverts par un prestataire, dont le profil n'a pas d'agence (`agency_id` et `agency` nuls dans `GET /api/me/profiles`) : sommaire du profil, sélecteur d'espace, réglages, notifications, messagerie, abonnement (`takussan-web/src/components/profile`, `takussan-web/src/components/layout`, `takussan-web/src/lib/profil`, `takussan-web/src/lib/access`), hors du statut tu de P305.02 et des écrans d'intervention : espace dit absent, agence jamais nommée, réglage ou lecture qui suppose une agence — né de P305.02 | à faire |
 | 336 | Gestes dont le succès n'est dit qu'après la relecture de toutes les listes qu'ils touchent (`useApiMutation` de `takussan-web/src/hooks/useApiQuery.ts`, qui attend `invalidateQueries` avant `onSuccess`, et les `await …invalidateQueries` de `takussan-web/src/components`), hors du focus de P306.02 et des relectures en panne de l'angle 284 : sur un réseau lent ou coupé juste après l'écriture, dialogue qui reste en attente alors que l'API a déjà écrit, personne qui recommence ou s'en va — né de P306.02 | à faire |
 | 337 | Passage d'une page à l'autre de `/app` et de `/super-admin` sans rechargement (liens de la colonne et des onglets de section, `router.push` après une création, sous `takussan-web/src/components/layout` et `takussan-web/src/app`), hors du focus après un geste sur la même page de l'angle 306 : place du focus dans la page neuve, titre annoncé à un lecteur d'écran, titre de l'onglet du navigateur — né de P306.01 | à faire |
@@ -450,6 +450,8 @@ voie d'écriture (angle 13, puis 47).
 | 371 | Champs que l'API accepte à la création et remplit d'un défaut quand ils manquent, sans qu'aucun écran les envoie (règles de `takussan-api/app/Http/Requests` et constantes `DEFAULT_*` de `takussan-api/app/Services`, face aux corps composés par `takussan-web/src`), hors de la candidature de P332.05, des replis affichés de l'angle 333 et des valeurs envoyées d'office de l'angle 347 : règle décidée que personne ne peut choisir, défaut montré comme une réponse, colonne toujours vide — né de P332.05 | à faire |
 | 372 | Bail sans date de fin (`end_date` vide, accepté par `StoreLeaseRequest` et `UpdateLeaseRequest`) dans ce qui lit cette date sous `takussan-api/app/Services/Lease`, `takussan-api/app/Console/Commands`, `takussan-api/app/Http/Resources` et `takussan-web/src/components/leases` : préavis, renouvellement, révision du loyer, avis d'expiration, rapports et dialogues qui calculent, promettent ou filtrent comme si le terme existait, hors échéancier et indemnité de départ — né de P333.02 | à faire |
 | 373 | Même somme annoncée à la même personne par deux calculs écrits séparément aux étapes d'un parcours (annonce, candidature, bail, contrat, première facture, reversement ; services de `takussan-api/app/Services` et calculs de `takussan-web/src/lib`), hors du coût d'entrée de P333.01 : montants qui changent d'un écran au suivant sans que rien n'ait été modifié — né de P333.01 | à faire |
+| 374 | Avis, e-mails et lignes d'historique d'un geste que deux parties peuvent faire (`takussan-api/app/Listeners`, `takussan-api/app/Notifications`, `takussan-api/lang/fr/notifications.php`), rédigés sans dire laquelle a agi ou en l'attribuant au destinataire, hors du préavis annulé de P334.01 et de l'effacement de P334.04 : visite, réservation, bail, devis ou intervention « annulé » sans auteur, « votre demande » pour celle d'un autre — né de P334.01 et P334.04 | à faire |
+| 375 | Demandes réécrites en place quand on les renvoie (`updateOrCreate` sur la personne ou l'objet, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`), hors de l'effacement de compte de P334.05 et des courses de l'angle 211 : échéance repoussée, motif, auteur ou décision d'un tiers remplacés par le second envoi — né de P334.05 | à faire |
 
 
 ---
@@ -11095,3 +11097,100 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : « sans terme » et « sans limite de validité » à la place du tiret ; une aide sous l'échéance de la facture ; la commission affichée aussi pendant l'essai.
 - Mesure (2026-12-26, cabc17c87, mesureur) : relu les fichiers cités, `SubmitQuoteRequest.php:39`, `QuoteSubmitForm.tsx`, `InvoiceDetailDialog.tsx:167` et `QuotaResolver` ; test PHP temporaire (retiré, base de test, charge 7 sur 8 cœurs). Messagerie : fin vide → « — » dans le dossier du fil et le bandeau (lu), quand `lease.fiche.duree.sansFin` dit « sans terme » : tient. Devis : ne tient plus pour un devis neuf, la date de validité est obligatoire à l'API comme au formulaire depuis TCK-592 (2026-10-07) ; seul un devis plus ancien imprimerait « — », et la base de dev n'en a aucun. Facture sans échéance : `processOne()` trente jours plus tard → aucune relance (mesuré), PDF et détail « — », échéance facultative sans aide au dialogue (lu) : tient. Console : agence à l'essai sur un plan à 3 %, loyer encaissé → commission de plateforme figée à 3,00 et `GET /api/admin/agencies/{id}` rend `fee_pct_effective` 3,00 (mesuré), que l'en-tête tait au bureau comme au téléphone (`agency-detail.tsx:384-391,469-471`, lu) : tient, et le point « à vérifier » est confirmé. Classement : V7, une aide neuve sous l'échéance, des libellés neufs et une information ajoutée à l'en-tête de la console.
 - Mesure (2026-12-26, c7493cf3a, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation des agents reprise ; textes et information seulement : ni l'échéance facultative, ni les relances, ni la commission appliquée ne changent ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : textes neufs à la place du tiret, et commission montrée pendant l'essai ».
+
+## Angle 334 — Écritures d'API qui reposent un état actif sans lire celui qu'elles remplacent
+
+*Exploré le 2026-12-26 sur `pre-dev` 7a102167a, par l'explorateur, sans sous-agent. Tout a été relu
+par l'explorateur lui-même. Mesures : un test PHP temporaire, retiré, routes réelles sauf le départ
+du bailleur (service), base de test, avis simulés, charge 8 à 9 sur 8 cœurs. Le front a été lu, pas
+ouvert dans un navigateur. Vus sans défaut : verrou de la plateforme sur un bien, avis masqués, KYC,
+suspension de membre et de compte, changement de rôle, invitations révoquées, commissions rouvertes,
+quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est laissé à l'angle 363.*
+
+### Le bailleur annule le congé donné par son locataire, et le locataire annule la rupture demandée par le bailleur
+- Réf : P334.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lease/EarlyTerminationService.php:127-193`, `takussan-api/app/Policies/LeasePolicy.php:230-259`, `takussan-api/app/Services/Lease/GestesDuBail.php:152-163`, `takussan-web/src/components/leases/EarlyTerminationBanner.tsx:17-24`, `takussan-api/lang/fr/notifications.php:231-246`
+- Constat :
+  - `cancelEarlyTermination()` rend la réponse de `requestEarlyTermination()` : locataire, bailleur ou personnel, quel que soit celui qui a demandé. `cancel()` ne lit jamais `early_termination_requested_by` (lu).
+  - mesuré : le locataire donne congé → 201. Le bailleur lit `cancel_early_termination` vrai, puis `DELETE early-termination` → 200 : bail `active`, demandeur et date d'effet vidés, facture d'indemnité annulée.
+  - mesuré, sens inverse : le bailleur demande la rupture, le locataire l'annule → 200, mêmes effets.
+  - L'avis envoyé dit que la demande « a été annulée » et que le bail reste actif, sans dire par qui (lu). Le demandeur le reçoit (mesuré).
+  - Le journal de l'annulation ne garde que `cancelled_invoice_id` : ni le demandeur, ni la date, ni le motif effacés (mesuré).
+  - Le bandeau prévoit pourtant de cacher le bouton au locataire quand l'agent a ouvert la demande (commentaire lu) ; l'API lui répond l'inverse. Il ne dit pas non plus qui a demandé (lu).
+  - Le commentaire de la policy assume que qui peut ouvrir la demande peut la reprendre (lu). L'ADR-0048 et `docs/features.md` ne parlent que du retrait par le locataire du sien (lu).
+  - P326.03 (TCK-3774) a jugé ce retour contre un second contrat, pas contre l'accord du demandeur.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : réserver l'annulation à la partie qui a demandé, et trancher ce que peut le personnel de l'agence ; `cancel_early_termination` suit ; bandeau et avis nomment l'auteur ; le journal garde ce qu'il efface. Tests : congé du locataire annulé par le bailleur → 403, et l'inverse ; chacun annule le sien → 200.
+
+### Une pause posée par l'agence sur un prestataire tombe quand il accepte une invitation envoyée avant elle
+- Réf : P334.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Invitation/InvitationService.php:1394-1445`, `takussan-api/app/Services/Profiles/ServiceProviderCollaborationService.php:19-21,68-88`, `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:96-103`
+- Constat :
+  - L'acceptation passe à `active` toute collaboration qui ne l'est pas, sans lire `metadata.paused_by` (lu).
+  - La fin de l'assistant fait l'inverse : elle écarte une pause qui porte `paused_by`, que seule l'agence lève (lu, code et commentaire).
+  - mesuré : collaboration terminée, l'agence invite, reprend (200), met en pause (200) ; le prestataire accepte l'invitation → 200, collaboration `active`.
+  - mesuré : `metadata` garde `paused_by` et `paused_at` sur cette ligne active.
+  - Le cas demande une invitation encore ouverte au moment de la pause. Aucun écran du front n'appelle la route de pause (`grep` de `/collaboration` dans `takussan-web/src` → rien).
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : refuser l'acceptation, avec un code, sur une pause qui porte `paused_by`, ou révoquer les invitations en attente quand l'agence met en pause ; une réouverture légitime retire les deux clés. Test : invitation, pause, acceptation → pause intacte.
+
+### L'agence rouvre seule une collaboration que le prestataire a quittée, et aucun des deux n'est prévenu du geste de l'autre
+- Réf : P334.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Profiles/ServiceProviderCollaborationService.php:44-115`, `takussan-api/routes/api/agencies.php:133`, `takussan-api/routes/api/me.php:209`
+- Constat :
+  - `resume()` accepte `ended` comme `paused` et ne regarde pas qui a mis fin. `end()` ne l'écrit que dans le journal (lu).
+  - mesuré : le prestataire met fin → 200, aucun avis à l'agence ; l'agence envoie `active` → 200, collaboration `active`, `ended_at` vide, aucun avis au prestataire.
+  - L'invitation, elle, demande son accord au même prestataire (lu).
+  - Le test existant `ServiceProviderCollaborationLifecycleTest` ne couvre que la fin et la reprise faites toutes deux par l'agence (lu).
+  - Aucun écran n'appelle ces deux routes (`grep`) : le défaut n'est atteint que par l'API.
+  - À vérifier : que l'agence puisse aussitôt lui assigner une intervention.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : garder l'auteur de la fin sur la ligne ; une fin posée par le prestataire ne se rouvre que par une invitation acceptée ; prévenir l'autre partie d'une fin et d'une reprise. Test : fin par le prestataire puis `active` par l'agence → refus à code.
+
+### Un effacement décidé par la plateforme est annoncé à la personne comme sa propre demande, et son annulation ne prévient aucun opérateur
+- Réf : P334.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:112-212`, `takussan-api/app/Http/Controllers/Api/Admin/UserLifecycleController.php:104-128`, `takussan-api/app/Notifications/AccountDeletionRequestedNotification.php`, `takussan-api/lang/fr/notifications.php:120-129`, `takussan-api/app/Observers/Privacy/PrivacyRegistryObserver.php:47-86`
+- Constat :
+  - `requestDeletion()` envoie le même courriel, que la demande vienne de la personne ou d'un opérateur (lu). Il parle de « votre demande » et conseille, si elle n'en est pas l'auteur, de l'annuler et de changer son mot de passe (lu, rendu mesuré).
+  - Le registre des demandes de droits l'inscrit comme une demande faite dans l'application (`in_app`, `erasure`), puis `withdrawn` à l'annulation (mesuré).
+  - mesuré : effacement demandé par un opérateur, motif « Compte frauduleux ». La personne lit ce motif, sans l'origine, puis `DELETE /api/auth/me/deletion-request` → 204 : plus aucune demande, aucun avis à l'opérateur.
+  - Le journal de l'annulation ne garde que la date prévue (mesuré).
+  - Que la personne puisse contester est voulu : TCK-600 et le texte de la console le disent (lu). Le défaut est l'attribution et le silence, pas l'annulation.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : garder l'origine sur la demande ; courriel, bandeau et registre propres à une décision de la plateforme ; prévenir l'opérateur d'une contestation. Tests : effacement par un opérateur → texte et canal distincts ; annulation → avis à l'opérateur.
+
+### Redemander l'effacement de son compte repousse celui que la plateforme avait fixé et en efface le motif
+- Réf : P334.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:112-168`
+- Constat :
+  - La demande est réécrite en place (`updateOrCreate` sur `user_id`) : dates, motif et code de motif, sans lire la ligne présente (lu).
+  - mesuré : effacement posé par un opérateur pour le 25 janvier 2027 ; vingt jours plus tard, la personne envoie la sienne → 202, échéance au 14 février 2027, motif de l'opérateur vide.
+  - Rien ne borne le nombre de renvois dans le service (lu) : l'échéance recule à chaque fois. La route n'a qu'une limite de débit (lu, `routes/api/auth.php:148-166`).
+  - Le journal garde les deux demandes ; la ligne lue par la console, non (lu).
+  - Voisin de P334.04 : là, la demande est annulée ; ici, elle est remplacée.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : une demande en cours ne se réécrit pas : rendre celle qui existe, ou garder l'échéance la plus proche et le motif de l'opérateur. Test : seconde demande → échéance et motif inchangés.
+
+### La création automatique d'un espace de publication réactive un profil de bailleur dont le départ a été enregistré, et rend une erreur 500 s'il a été retiré
+- Réf : P334.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Onboarding/HostIndividualOnboardingService.php:133-187,249-277`, `takussan-api/routes/api/onboarding.php:29`, `takussan-api/app/Services/Owners/OwnerDepartureService.php:47-75`
+- Constat :
+  - `createOwnerProfile()` et `createAgencyAdminProfile()` passent à `active` tout profil trouvé qui ne l'est pas, sans lire son statut (lu).
+  - mesuré : administrateur principal d'une agence, aussi bailleur ; un autre administrateur enregistre son départ de bailleur, profil `inactive`. `POST /api/host/individual/auto-onboard` → 200, `created: false`, profil `active`. Le journal n'a qu'une modification de profil, pas un retour.
+  - L'ADR-0108 fait de ce départ un acte enregistré, et `inactive` ne confère rien (lu).
+  - mesuré, même profil supprimé en douceur : même appel → 500. Cause déduite, à vérifier : `firstOrCreate` ne voit pas la ligne supprimée et heurte l'unicité (`user_id`, `agency_id`), que `ProfileMaterializer` sait traiter.
+  - Portée étroite : « Publier » n'appelle la route que si la personne n'a aucun espace de publication (lu, `publish/page.tsx:72`). Un administrateur principal y arrive donc surtout par la route.
+  - Établi comment : lecture, puis test temporaire (départ par le service, reste par HTTP).
+- Piste : quand l'espace existe déjà, le rendre sans toucher aux profils, ou passer par `ProfileMaterializer` avec un refus à code pour un profil parti. Tests : profil `inactive` → statut inchangé ; profil supprimé → jamais 500.
