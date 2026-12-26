@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { ApiError } from '@/lib/api';
 import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
 import type { TexteDeLieu, TexteDuLieuLu } from '@/lib/queries/super-admin-textes-de-lieu';
 import { doublerLApi } from '@/test/api-simulee';
@@ -114,6 +115,7 @@ describe('<TextesDuLieu /> — TCK-3027', () => {
       intro: 'Chapeau relu',
       body: '## Les annonces\n\nUn paragraphe.',
       author_name: 'Rédaction Takussan',
+      updated_at: '2026-11-28T10:00:00+00:00',
     });
     expect(screen.getByRole('button', { name: 'Publier' })).toBeEnabled();
   });
@@ -249,6 +251,92 @@ describe('<TextesDuLieu /> — TCK-3027', () => {
 
       expect(await screen.findByText('Brouillon rédigé : relisez-le avant de publier.')).toBeInTheDocument();
       expect(chapeau()).toHaveValue('Mermoz, quartier de Dakar.');
+    });
+  });
+
+  describe('P330.06 — un texte changé par quelqu’un d’autre', () => {
+    const AUTRE = texte({ intro: 'Chapeau du collègue', author_name: 'Awa Ndiaye', updated_at: '2026-11-28T12:00:00+00:00' });
+    const REFUS = 'Ce texte a été modifié entre-temps : votre saisie n\'est pas enregistrée.';
+
+    /** Un serveur qui juge la version, comme l'API. */
+    function serveurQuiJuge() {
+      const etat = { texte: texte() };
+      monter(texte());
+      api.sur('GET', `${BASE}/fr`, () => lu(etat.texte));
+      const juger = (appel: { corps: unknown }, suite: () => TexteDeLieu) => {
+        if ((appel.corps as { updated_at: string }).updated_at !== etat.texte.updated_at) {
+          throw new ApiError(409, { code: 'place_text.changed', message: 'changed' });
+        }
+        etat.texte = suite();
+        return lu(etat.texte);
+      };
+      api.sur('PUT', `${BASE}/fr`, (appel) => juger(appel, () => texte({ ...(appel.corps as object), updated_at: '2026-11-28T13:00:00+00:00' })));
+      api.sur('POST', `${BASE}/fr/draft`, (appel) => juger(appel, () => texte({ intro: 'Brouillon' })));
+      return etat;
+    }
+
+    async function saisirPuisEnregistrer(user: ReturnType<typeof userEvent.setup>) {
+      await user.clear(await screen.findByLabelText('Chapeau'));
+      await user.type(screen.getByLabelText('Chapeau'), 'Le mien');
+      return () => user.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
+    }
+
+    it('l’enregistrement refusé garde la saisie, montre la version enregistrée, et « Enregistrer la mienne » passe', async () => {
+      const user = userEvent.setup();
+      const serveur = serveurQuiJuge();
+      const enregistrer = await saisirPuisEnregistrer(user);
+      serveur.texte = AUTRE;
+      await enregistrer();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(REFUS);
+      expect(screen.getByLabelText('Chapeau')).toHaveValue('Le mien');
+      const version = screen.getByRole('group', { name: 'Version enregistrée' });
+      expect(version).toHaveTextContent('Chapeau du collègue');
+      expect(version).toHaveTextContent('Awa Ndiaye');
+      expect(screen.getByRole('button', { name: 'Enregistrer le brouillon' })).toBeDisabled();
+
+      await user.click(screen.getByRole('button', { name: 'Enregistrer la mienne' }));
+      expect(await screen.findByText('Brouillon enregistré.')).toBeInTheDocument();
+      expect(serveur.texte.intro).toBe('Le mien');
+      expect(screen.queryByText(REFUS)).toBeNull();
+    });
+
+    it('« Repartir de la version enregistrée » remplace la saisie', async () => {
+      const user = userEvent.setup();
+      const serveur = serveurQuiJuge();
+      const enregistrer = await saisirPuisEnregistrer(user);
+      serveur.texte = AUTRE;
+      await enregistrer();
+
+      await user.click(await screen.findByRole('button', { name: 'Repartir de la version enregistrée' }));
+      expect(screen.getByLabelText('Chapeau')).toHaveValue('Chapeau du collègue');
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('un texte changé pendant la rédaction : rien n’est enregistré, l’écran le dit et montre le texte du collègue', async () => {
+      const user = userEvent.setup();
+      const serveur = serveurQuiJuge();
+      await screen.findByLabelText('Chapeau');
+      serveur.texte = AUTRE;
+      await user.click(screen.getByRole('button', { name: 'Rédiger un brouillon' }));
+      await user.click(within(screen.getByRole('group', { name: 'Remplacer par un brouillon de l\'IA' })).getAllByRole('button')[0]!);
+
+      expect(await screen.findByText('Ce texte a été modifié pendant la rédaction : le brouillon de l\'IA n\'a pas été enregistré.')).toBeInTheDocument();
+      expect(screen.getByLabelText('Chapeau')).toHaveValue('Chapeau du collègue');
+      expect(screen.queryByRole('group', { name: /Remplacer par/ })).toBeNull();
+    });
+
+    it('une relecture qui trouve un autre texte garde la saisie et le dit avant l’envoi', async () => {
+      const { client } = monter(texte());
+      const user = userEvent.setup();
+      await saisirPuisEnregistrer(user);
+      api.sur('GET', `${BASE}/fr`, lu(AUTRE));
+      await act(async () => {
+        await client.refetchQueries({ type: 'active' });
+      });
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(REFUS);
+      expect(screen.getByLabelText('Chapeau')).toHaveValue('Le mien');
     });
   });
 

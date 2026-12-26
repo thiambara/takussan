@@ -12,6 +12,7 @@ use App\Services\Property\PropertyRewriteModeration;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -179,18 +180,35 @@ class PropertyMediaController extends Controller
         return $this->json(['message' => 'deleted'], 204);
     }
 
+    /**
+     * TCK-3822 (P330.09) — le geste (`media_id`, `position`) s'applique à l'ordre enregistré, jamais à celui que
+     * l'écran a lu : la photo qu'un autre vient de mettre en tête y reste. L'ordre entier (`order`) reste admis, et
+     * les photos qu'il ne nomme pas passent à la suite. Les rangs sont refaits de 1 à n dans les deux cas.
+     */
     public function reorder(ReorderPropertyMediaRequest $request, Property $property): JsonResponse
     {
-
         $data = $request->validated();
 
-        // TCK-892 (P10.09) — sans toucher `updated_at` : `version_urls` en fait le `?v=` de chaque
-        // URL, et déplacer une photo en changeait l'URL sans changer le fichier (défaut de cache).
-        $mediaCollection = $property->getMedia('photos');
-        Media::withoutTimestamps(function () use ($data, $mediaCollection): void {
-            foreach ($data['order'] as $position => $mediaId) {
-                $mediaCollection->firstWhere('id', $mediaId)?->update(['order_column' => $position + 1]);
+        DB::transaction(function () use ($data, $property): void {
+            Property::query()->whereKey($property->getKey())->lockForUpdate()->first();
+            $photos = $property->media()->where('collection_name', 'photos')->orderBy('order_column')->orderBy('id')->get()->keyBy('id');
+
+            $ordre = $photos->keys();
+            if (isset($data['order'])) {
+                $nommees = collect($data['order'])->map(intval(...))->unique()->intersect($ordre);
+                $ordre = $nommees->concat($ordre->diff($nommees));
+            } elseif ($ordre->contains((int) $data['media_id'])) {
+                $ordre = $ordre->reject(fn (int $id): bool => $id === (int) $data['media_id'])->values();
+                $ordre->splice((int) $data['position'] - 1, 0, [(int) $data['media_id']]);
             }
+
+            // TCK-892 (P10.09) — sans toucher `updated_at` : `version_urls` en fait le `?v=` de chaque
+            // URL, et déplacer une photo en changeait l'URL sans changer le fichier (défaut de cache).
+            Media::withoutTimestamps(function () use ($ordre, $photos): void {
+                foreach ($ordre->values() as $rang => $id) {
+                    $photos[$id]->update(['order_column' => $rang + 1]);
+                }
+            });
         });
 
         return $this->json(['message' => 'reordered']);

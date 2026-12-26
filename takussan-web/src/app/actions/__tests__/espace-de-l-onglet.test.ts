@@ -82,8 +82,9 @@ const ECRITURES: Record<string, (espace: EspaceDeLOnglet) => Promise<unknown>> =
   bulkAssignPropertiesAction: (e) => biens.bulkAssignPropertiesAction([9], 4, e),
   uploadPropertyPhotosAction: (e) => biens.uploadPropertyPhotosAction(9, photo('photos'), e),
   setPropertyTagsAction: (e) => biens.setPropertyTagsAction(9, [1], [], e),
+  changePropertyTagsAction: (e) => biens.changePropertyTagsAction(9, { ajoutes: [1], retires: [], noms: [] }, e),
   deletePropertyMediaAction: (e) => biens.deletePropertyMediaAction(9, 1, e),
-  reorderPropertyMediaAction: (e) => biens.reorderPropertyMediaAction(9, [1, 2], e),
+  reorderPropertyMediaAction: (e) => biens.reorderPropertyMediaAction(9, { mediaId: 1, position: 2 }, e),
   createKpiConfigAction: (e) => chiffres.createKpiConfigAction(corps, e),
   updateKpiConfigAction: (e) => chiffres.updateKpiConfigAction(3, {}, e),
   deleteKpiConfigAction: (e) => chiffres.deleteKpiConfigAction(3, e),
@@ -99,7 +100,7 @@ const ECRITURES: Record<string, (espace: EspaceDeLOnglet) => Promise<unknown>> =
 const HORS_ESPACE: Record<string, readonly string[]> = {
   'ne fait que lire': [
     'fetchAgencyAction', 'fetchIntegrationsAction', 'fetchPaymentProviderSchemasAction', 'fetchIntegrationWebhookEndpointAction',
-    'fetchTagsAction', 'recipientCandidatesAction', 'fetchListingQuotaAction', 'fetchPropertyMediaAction', 'getReviewEligibility',
+    'fetchTagsAction', 'recipientCandidatesAction', 'lireThresholdAlertAction', 'fetchListingQuotaAction', 'fetchPropertyMediaAction', 'getReviewEligibility',
     'getAccountDeletionRequestAction', 'getAgencesQuiFermentAction', 'getAgentFirstLeadAction', 'getOwnerPropertiesAction',
     'getSpAgenciesAction', 'getMyProfilesAction', 'getMeAction', 'getMeOperateurAction', 'getNotificationsAction',
     'getNotificationPreferencesAction', 'comptesLiesAction', 'listActiveSessionsAction',

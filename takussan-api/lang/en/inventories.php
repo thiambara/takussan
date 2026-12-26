@@ -8,6 +8,9 @@ return [
         'signed_onsite' => 'Signed on site, code sent to :destination',
         // TCK-3423 (P289.01) — intervalles explicites : Laravel n'a pas de règle de pluriel pour `wo`.
         'photos_missing' => '{1} One photo of this room could not be included in this document.|[2,*] :count photos of this room could not be included in this document.',
+        // TCK-3812 — les photos d'une pièce retirée de l'état des lieux.
+        'other_photos' => 'Other photos',
+        'other_photos_missing' => '{1} One of these photos could not be included in this document.|[2,*] :count of these photos could not be included in this document.',
         // P192.04 — libellés des enums imprimés par l'acte, repris mot pour mot du front
         // (`inventory.conditions.*`, `inventory.status.*`).
         'conditions' => [

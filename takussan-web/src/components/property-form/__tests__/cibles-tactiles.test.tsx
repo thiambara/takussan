@@ -24,7 +24,7 @@ vi.mock('@/hooks/useGeoSuggestion', () => ({ useGeoSuggestion: () => geo.valeur 
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ add: vi.fn() }) }));
 vi.mock('@/app/actions/dashboard-properties', () => ({
   updatePropertyAction: vi.fn(),
-  setPropertyTagsAction: vi.fn(),
+  setPropertyTagsAction: vi.fn(), changePropertyTagsAction: vi.fn(),
   createPropertyAction: vi.fn(),
   uploadPropertyPhotosAction: vi.fn(),
 }));

@@ -14,7 +14,10 @@ import {
   fetchListingQuota,
   fetchPropertyMedia,
   reorderPropertyMedia,
+  type DeplacementDePhoto,
+  changePropertyTags,
   setPropertyTags,
+  type GestesSurLesEquipements,
   updateProperty,
   updatePropertyStatus,
   updatePropertyVisibility,
@@ -297,6 +300,24 @@ export async function setPropertyTagsAction(
 }
 
 /**
+ * P330.05 — l'édition d'un bien : les équipements ajoutés et retirés, et non la liste finale, qui effaçait ceux qu'un
+ * collègue venait d'ajouter. L'assistant de création garde `setPropertyTagsAction` : son bien n'a pas d'autre lecteur.
+ */
+export async function changePropertyTagsAction(
+  propertyId: number,
+  gestes: GestesSurLesEquipements,
+  espace: EspaceDeLOnglet,
+): Promise<ActionResult<{ status: string | null }>> {
+  const auth = await requireToken();
+  if (!auth.ok) return auth.result;
+  try {
+    return { ok: true, data: await changePropertyTags(auth.token, propertyId, gestes, await espaceDEcriture(espace)) };
+  } catch (e) {
+    return { ok: false, ...(await mapError(e)) };
+  }
+}
+
+/**
  * TCK-071 — list the current media (used by `MediaManager` on mount).
  */
 export async function fetchPropertyMediaAction(
@@ -331,18 +352,16 @@ export async function deletePropertyMediaAction(
   }
 }
 
-/**
- * TCK-071 — persist a new order. First id = cover photo.
- */
+/** TCK-071, TCK-3822 — déplace UNE photo ; la première place est la couverture. */
 export async function reorderPropertyMediaAction(
   propertyId: number,
-  mediaIds: number[],
+  deplacement: DeplacementDePhoto,
   espace: EspaceDeLOnglet,
 ): Promise<ActionResult> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
   try {
-    await reorderPropertyMedia(auth.token, propertyId, mediaIds, await espaceDEcriture(espace));
+    await reorderPropertyMedia(auth.token, propertyId, deplacement, await espaceDEcriture(espace));
     revalidatePath(`/app/properties/${propertyId}`);
     return { ok: true };
   } catch (e) {

@@ -22,6 +22,9 @@ use Illuminate\Support\Collection;
  */
 class ThresholdAlertController extends Controller
 {
+    /** L'événement du journal d'une alerte de seuil modifiée. */
+    public const EVENT_UPDATED = 'threshold_alert_updated';
+
     public function __construct(private readonly ThresholdAlertReading $reading) {}
 
     public function index(Request $request): JsonResponse
@@ -125,9 +128,39 @@ class ThresholdAlertController extends Controller
             );
         }
 
+        $before = $thresholdAlert->chosenRecipientIds();
         $thresholdAlert->update($validated);
+        $this->traceUpdate($request->user(), $thresholdAlert, $before);
 
         return $this->json(['data' => $this->withReading(collect([$thresholdAlert->fresh()]), $request)[0]]);
+    }
+
+    /**
+     * P330.04 — la modification au journal de l'agence : les champs changés, et combien de destinataires choisis sont
+     * entrés et sortis, jamais lesquels. Une modification qui ne change rien n'y laisse rien.
+     *
+     * @param  list<int>  $before
+     */
+    private function traceUpdate(User $actor, ThresholdAlert $alert, array $before): void
+    {
+        $fields = array_values(array_diff(array_keys($alert->getChanges()), ['updated_at']));
+        if ($fields === []) {
+            return;
+        }
+        $after = $alert->chosenRecipientIds();
+
+        activity('Agency')
+            ->causedBy($actor)
+            ->performedOn($alert)
+            ->withProperties([
+                'agency_id' => (int) $alert->agency_id,
+                'metric' => $alert->metric,
+                'fields' => $fields,
+                'recipients_added' => count(array_diff($after, $before)),
+                'recipients_removed' => count(array_diff($before, $after)),
+            ])
+            ->event(self::EVENT_UPDATED)
+            ->log(self::EVENT_UPDATED);
     }
 
     /**

@@ -75,6 +75,7 @@ class AlertRuleService
 
     public function update(AlertRule $rule, array $payload, User $actor): array
     {
+        $before = $rule->recipients_json ?? [];
         $rule->fill([
             'event' => $payload['event'] ?? $rule->event,
             'channels_json' => $payload['channels'] ?? $rule->channels_json,
@@ -82,7 +83,7 @@ class AlertRuleService
             'is_active' => $payload['is_active'] ?? $rule->is_active,
             'updated_by_id' => $actor->id,
         ])->save();
-        $this->audit($actor, $rule, 'updated');
+        $this->audit($actor, $rule, 'updated', self::recipientsMovement($before, $rule->recipients_json ?? []));
 
         return $this->payload($rule->refresh());
     }
@@ -305,12 +306,34 @@ class AlertRuleService
         ];
     }
 
-    private function audit(User $actor, AlertRule $rule, string $action): void
+    /**
+     * P330.04 — combien d'adresses et de webhooks la modification a ajoutés et retirés. Des comptes seulement : une
+     * adresse est une donnée personnelle, l'URL d'un webhook un secret, et le journal garde ce qu'on y écrit.
+     *
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     * @return array<string, int>
+     */
+    private static function recipientsMovement(array $before, array $after): array
+    {
+        $counts = [];
+        foreach (['emails', 'webhooks'] as $kind) {
+            $old = array_unique((array) ($before[$kind] ?? []));
+            $new = array_unique((array) ($after[$kind] ?? []));
+            $counts[$kind.'_added'] = count(array_diff($new, $old));
+            $counts[$kind.'_removed'] = count(array_diff($old, $new));
+        }
+
+        return $counts;
+    }
+
+    /** @param  array<string, int>  $movement */
+    private function audit(User $actor, AlertRule $rule, string $action, array $movement = []): void
     {
         activity('Admin')
             ->causedBy($actor)
             ->performedOn($rule)
-            ->withProperties(['event' => $rule->event, 'action' => $action])
+            ->withProperties(['event' => $rule->event, 'action' => $action] + $movement)
             ->event('super_admin_alert_rule_'.$action)
             ->log('Règle alerte sensible modifiée');
     }

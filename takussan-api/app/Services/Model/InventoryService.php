@@ -14,6 +14,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Services\Inventory\DestinatairesDeLEtatDesLieux;
 use App\Services\Inventory\GestesDeLEtatDesLieux;
+use App\Services\Inventory\IdentiteDesPieces;
 use App\Services\Inventory\InventoryExitPrefill;
 use App\Services\Inventory\InventorySignatureService;
 use App\Services\Inventory\PhotosDeLEtatDesLieux;
@@ -67,6 +68,9 @@ class InventoryService
                 ));
             }
 
+            // TCK-3812 — les identifiants : ceux de l'entrée pour les pièces qu'elle a déjà, neufs sinon.
+            $rooms = IdentiteDesPieces::poser($rooms, $entry?->rooms);
+
             return Inventory::create([
                 'lease_id' => $lease->id,
                 'property_id' => $lease->property_id,
@@ -91,6 +95,10 @@ class InventoryService
     {
         return $this->underLock($inventory, function (Inventory $locked) use ($data, $presentKeys): Inventory {
             self::assertDraft($locked);
+
+            if (isset($data['rooms']) && is_array($data['rooms'])) {
+                $data['rooms'] = IdentiteDesPieces::poser($data['rooms'], $locked->rooms);
+            }
 
             // TCK-2646 — les états d'entrée d'une sortie sont reposés par le serveur à chaque
             // écriture des pièces : un `PATCH` ne les change pas, ne les retire pas.
@@ -123,7 +131,8 @@ class InventoryService
             // TCK-3553 (ADR-0098, amendement du 2026-12-24 § 1) — une photo perdue se dit ici, tant qu'elle se remplace.
             app(PhotosDeLEtatDesLieux::class)->empreintes($locked);
 
-            $locked->update(['status' => InventoryStatus::PendingSignature]);
+            // TCK-3812 — encore un brouillon : un état des lieux d'avant reçoit ici ses identifiants, plus après.
+            $locked->update(['status' => InventoryStatus::PendingSignature, 'rooms' => IdentiteDesPieces::completer($locked->rooms)]);
 
             // TCK-2961 (ADR-0128 § 3) — l'état des lieux attend ses signatures, dans la salle du bail,
             // après le COMMIT ; le geste (signer) attend chaque partie dont la signature manque.
@@ -291,17 +300,33 @@ class InventoryService
      * TCK-596 — les photos d'une pièce, en brouillon seulement : le PDF est recomposé au
      * téléchargement, une photo ajoutée après signature changerait le document signé.
      *
+     * TCK-3812 — la pièce et l'élément se désignent par identifiant (`room_id`, `element_id`), à défaut par nom
+     * (`room_name`, `element_label`) ; la photo garde les deux. Relus sous verrou : une pièce retirée depuis la
+     * validation ne reçoit pas la photo (422, comme une pièce inconnue).
+     *
      * @param  list<UploadedFile>  $photos
+     * @param  array{room_id?: ?string, room_name?: ?string, element_id?: ?string, element_label?: ?string}  $cible
      */
-    public function addRoomPhotos(Inventory $inventory, array $photos, ?string $roomName, ?string $elementLabel = null): Inventory
+    public function addRoomPhotos(Inventory $inventory, array $photos, array $cible): Inventory
     {
-        return $this->underLock($inventory, function (Inventory $locked) use ($photos, $roomName, $elementLabel): Inventory {
+        return $this->underLock($inventory, function (Inventory $locked) use ($photos, $cible): Inventory {
             self::assertDraft($locked);
+
+            $room = IdentiteDesPieces::trouver(IdentiteDesPieces::completer($locked->rooms), $cible['room_id'] ?? null, isset($cible['room_id']) ? null : ($cible['room_name'] ?? null));
+            if ($room === null) {
+                throw ValidationException::withMessages(['room_id' => __('validation.in', ['attribute' => 'room id'])]);
+            }
+            // TCK-2646 — la photo d'un élément de la pièce, sinon de la pièce.
+            $element = IdentiteDesPieces::trouver($room['elements'] ?? [], $cible['element_id'] ?? null, isset($cible['element_id']) ? null : ($cible['element_label'] ?? null), 'label');
 
             foreach ($photos as $photo) {
                 $locked->addMedia($photo)
-                    // TCK-2646 — `element_label` : la photo d'un élément de la pièce, sinon de la pièce.
-                    ->withCustomProperties(array_filter(['room_name' => $roomName, 'element_label' => $elementLabel], fn ($v) => $v !== null))
+                    ->withCustomProperties(array_filter([
+                        'room_name' => $room['name'],
+                        'room_id' => $room['id'],
+                        'element_label' => $element['label'] ?? null,
+                        'element_id' => $element['id'] ?? null,
+                    ], fn ($v) => $v !== null))
                     ->toMediaCollection('room_photos');
             }
 

@@ -5,6 +5,7 @@ namespace App\Http\Requests\Api;
 use App\Http\Requests\BaseFormRequest;
 use App\Models\Inventory;
 use App\Rules\PixelsAuPlus;
+use App\Services\Inventory\IdentiteDesPieces;
 use Illuminate\Validation\Rule;
 
 /**
@@ -43,42 +44,39 @@ class UploadRoomPhotosInventoryRequest extends BaseFormRequest
             // `memory_limit` dans l'image de l'API (GD embarquée, TCK-1812 ; voir `PixelsAuPlus`).
             'photos.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', new PixelsAuPlus],
             // TCK-596 — une photo appartient à une PIÈCE de cet état des lieux, pas à une chaîne libre.
-            'room_name' => ['required', 'string', Rule::in($this->roomNames())],
-            // TCK-2646 — la photo d'un ÉLÉMENT de cette pièce (son libellé), gardée en propriété du média.
-            'element_label' => ['nullable', 'string', Rule::in($this->elementLabels())],
+            // TCK-3812 — désignée par son identifiant, qu'un renommage ne change pas ; par son nom à défaut.
+            'room_id' => ['nullable', 'string', Rule::in(array_column($this->pieces(), 'id'))],
+            'room_name' => ['required_without:room_id', 'nullable', 'string', Rule::in(array_column($this->pieces(), 'name'))],
+            // TCK-2646 — la photo d'un ÉLÉMENT de cette pièce, gardée en propriété du média.
+            'element_id' => ['nullable', 'string', Rule::in(array_column($this->elements(), 'id'))],
+            'element_label' => ['nullable', 'string', Rule::in(array_column($this->elements(), 'label'))],
         ];
     }
 
-    /** @return list<string> les libellés des éléments de la pièce visée */
-    private function elementLabels(): array
+    /** @return list<array<string, mixed>> les éléments de la pièce visée */
+    private function elements(): array
     {
-        $inventory = $this->route('inventory');
-        $roomName = $this->input('room_name');
-        if (! $inventory instanceof Inventory || ! is_string($roomName)) {
-            return [];
+        $id = $this->input('room_id');
+        $nom = $this->input('room_name');
+        $elements = [];
+        foreach ($this->pieces() as $piece) {
+            $visee = is_string($id) ? $piece['id'] === $id : is_string($nom) && $piece['name'] === $nom;
+            if ($visee && is_array($piece['elements'] ?? null)) {
+                array_push($elements, ...array_filter($piece['elements'], 'is_array'));
+            }
         }
 
-        return collect($inventory->rooms ?? [])
-            ->filter(fn ($room) => is_array($room) && ($room['name'] ?? null) === $roomName)
-            ->flatMap(fn (array $room) => is_array($room['elements'] ?? null) ? $room['elements'] : [])
-            ->map(fn ($element) => is_array($element) ? ($element['label'] ?? null) : null)
-            ->filter(fn ($label) => is_string($label) && $label !== '')
-            ->values()
-            ->all();
+        return $elements;
     }
 
-    /** @return list<string> */
-    private function roomNames(): array
+    /** @return list<array<string, mixed>> les pièces nommées de l'état des lieux, avec leur identifiant */
+    private function pieces(): array
     {
         $inventory = $this->route('inventory');
-        if (! $inventory instanceof Inventory) {
-            return [];
-        }
 
-        return collect($inventory->rooms ?? [])
-            ->map(fn ($room) => is_array($room) ? ($room['name'] ?? null) : null)
-            ->filter(fn ($name) => is_string($name) && $name !== '')
-            ->values()
-            ->all();
+        return array_values(array_filter(
+            IdentiteDesPieces::completer($inventory instanceof Inventory ? $inventory->rooms : []),
+            fn ($room): bool => is_array($room) && is_string($room['name'] ?? null) && $room['name'] !== '',
+        ));
     }
 }
