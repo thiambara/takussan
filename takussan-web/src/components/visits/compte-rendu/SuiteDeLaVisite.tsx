@@ -13,6 +13,7 @@ import { ActionDuToast, useToast } from '@/components/ui/toast';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { ApiError } from '@/lib/api';
 import { cheminApi } from '@/lib/chemin-api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomAffichable } from '@/lib/identite';
@@ -330,15 +331,39 @@ function useRelanceDuLendemain(visite: PropertyVisit) {
   );
   const enVol = useRef(false);
 
-  async function annuler(tacheId: number, toastId: string) {
-    toast.close(toastId);
-    try {
-      await retirer.mutateAsync(tacheId);
-      await suite.mutateAsync({ follow_up: null });
-      toast.add({ title: t('retiree'), type: 'success' });
-    } catch (err) {
-      toast.add({ title: messageErreur(err), type: 'error' });
-    }
+  /**
+   * P350.04 (TCK-4038) — « Annuler » efface d'abord le choix, puis la tâche : coupé entre les deux, il reste une tâche
+   * visible, et non une visite « à relancer » sans relance. L'échec reste affiché et porte à nouveau « Annuler », qui ne
+   * rejoue que ce qui manque.
+   */
+  function boutonAnnuler(tacheId: number): (toastId: string) => ReactNode {
+    const fait = { choix: false, essais: 0 };
+    const annuler = async (toastId: string) => {
+      toast.close(toastId);
+      try {
+        if (!fait.choix) {
+          await suite.mutateAsync({ follow_up: null });
+          fait.choix = true;
+        }
+        await retirer.mutateAsync(tacheId).catch((err: unknown) => {
+          // Déjà supprimée ailleurs : c'est ce qu'on voulait.
+          if (!(err instanceof ApiError && err.status === 404)) throw err;
+        });
+        toast.add({ title: t('retiree'), type: 'success' });
+      } catch (err) {
+        fait.essais += 1;
+        // Un `id` par essai : celui qu'on vient de fermer porte peut-être le même texte.
+        const id = `annuler-la-relance:${tacheId}:${fait.essais}`;
+        toast.add({ id, title: messageErreur(err), type: 'error', data: { action: bouton(id) } });
+      }
+    };
+    const bouton = (toastId: string) => (
+      <ActionDuToast onClick={() => void annuler(toastId)}>
+        <Undo2 aria-hidden="true" />
+        {t('annuler')}
+      </ActionDuToast>
+    );
+    return bouton;
   }
 
   async function passer(compteRendu: CompteRendu, prenom: string | null, bien: string, ensuite: () => void) {
@@ -362,19 +387,8 @@ function useRelanceDuLendemain(visite: PropertyVisit) {
       // Le choix tracé empêche un second « Passer » de reposer la tâche ; s'il échoue, la tâche reste
       // posée et « Annuler » la retire quand même.
       await suite.mutateAsync({ follow_up: 'remind' }).catch(() => undefined);
-      const id: string = toast.add({
-        title: t('posee'),
-        type: 'success',
-        timeout: 8000,
-        data: {
-          action: (
-            <ActionDuToast onClick={() => void annuler(tache.data.id, id)}>
-              <Undo2 aria-hidden="true" />
-              {t('annuler')}
-            </ActionDuToast>
-          ),
-        },
-      });
+      const id = `relance-posee:${tache.data.id}`;
+      toast.add({ id, title: t('posee'), type: 'success', timeout: 8000, data: { action: boutonAnnuler(tache.data.id)(id) } });
       ensuite();
     } catch (err) {
       toast.add({ title: messageErreur(err), type: 'error' });
