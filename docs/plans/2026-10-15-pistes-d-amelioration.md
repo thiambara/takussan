@@ -7686,7 +7686,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'heure d'une visite proposée depuis un fil est lue au fuseau du navigateur, et les créneaux libres n'y sont pas montrés
 - Réf : P332.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3896 — reste : la liste des créneaux libres du bien dans la feuille (V7), et l'heure des créneaux d'intervention, que `lireLesCreneaux` lit volontairement à l'heure du poste
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/messages/poser/PoserDansLeFil.tsx:14,177,201`, `takussan-web/src/lib/maintenance/mes-demandes.ts:100-101`, `takussan-web/src/components/visits/PlanifierUneVisite.tsx:231-232,275`
 - Constat :
@@ -7697,6 +7697,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lu, non joué.
 - Piste : une seule conversion, `instantADakar`, et la liste des créneaux du bien choisi. Garde : un test de la feuille joué avec `TZ=Europe/Paris`.
 - Mesure (2026-12-25, a6e1afff0, mesureur) : relu `PoserDansLeFil.tsx`, `lireLesCreneaux` et ses trois appelants, `PlanifierUneVisite.tsx`, `heure-de-dakar.ts`, TCK-590 et TCK-2586 (l. 46) ; test Vitest temporaire (retiré, charge 10,1 sur 8 cœurs), « 2027-07-15 15:00 » saisi dans la feuille du fil → sous `TZ=Africa/Dakar`, `scheduled_at` 15:00Z ; sous `TZ=Europe/Paris`, 13:00Z, soit une visite confirmée deux heures trop tôt. Le point « à vérifier » tient. Les créneaux libres ne sont pas montrés dans la feuille (lu). Classement : A1, la règle est écrite : l'heure d'une visite se construit à Dakar, jamais dans le fuseau du navigateur (TCK-590, en tête de `heure-de-dakar.ts`), et les heures se saisissent en heure de Dakar (TCK-2586). Correctif : dans « Proposer un créneau », convertir par `instantADakar` et juger « déjà passé » sur cet instant, avec un test joué sous `TZ=Europe/Paris`. Hors de ce classement, à laisser en reste : la liste des créneaux libres dans la feuille (V7), et l'heure des créneaux d'intervention, que `lireLesCreneaux` lit volontairement à l'heure du poste, comme son commentaire le dit.
+- Mesure (2026-12-26, cd268d7e3, implementeur) : « 2027-07-15T15:00 » sous `TZ=Europe/Paris` → `scheduled_at` à 13:00Z avant correctif → `PoserDansLeFil.paris.tck-3896.test.tsx` (3) et `PoserDansLeFil.tck-2964.test.tsx` (12) verts ; ancien composant remis → 2 rouges sur 3.
 
 ### Une alerte créée depuis le profil ne dit pas si l'on cherche à louer ou à acheter
 - Réf : P332.08
