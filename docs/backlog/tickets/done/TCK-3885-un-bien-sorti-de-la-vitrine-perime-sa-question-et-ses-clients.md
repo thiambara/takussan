@@ -9,7 +9,7 @@ wave: null
 created: 2026-12-26
 updated: 2026-12-26
 depends_on: []
-blocks: [TCK-3887, TCK-3889, TCK-3891, TCK-3893, TCK-3895, TCK-3897]
+blocks: []
 spec_refs:
   features:
     - "docs/features.md#11-gestion-des-biens"
