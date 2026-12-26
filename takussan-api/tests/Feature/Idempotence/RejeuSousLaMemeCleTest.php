@@ -62,6 +62,9 @@ class RejeuSousLaMemeCleTest extends TestCase
             // TCK-1410 (P144.08, lot 3) — le contact anonyme : 201, 201, deux demandes.
             'contact d\'un bien' => ['contact d\'un bien'],
             'contact d\'un agent' => ['contact d\'un agent'],
+            // TCK-4032 (P350.07) — deux biens au nom du bailleur, prévenu deux fois ; deux baux brouillons.
+            'bien saisi pour un bailleur' => ['bien'],
+            'bail' => ['bail'],
         ];
     }
 
@@ -106,6 +109,8 @@ class RejeuSousLaMemeCleTest extends TestCase
             'message de la fiche' => $this->messageDeLaFiche(),
             'contact d\'un bien' => $this->contactDUnBien(),
             'contact d\'un agent' => $this->contactDUnAgent(),
+            'bien' => $this->bien(),
+            'bail' => $this->bail(),
         };
     }
 
@@ -252,6 +257,43 @@ class RejeuSousLaMemeCleTest extends TestCase
         return [
             '/api/public/agents/awa-diop/contact-lead', self::CONTACT,
             'b1c2d3e4-f5a6-4b7c-8d9e-lead00000002', fn () => PropertyContactLead::query()->count(), null, false,
+        ];
+    }
+
+    private function bien(): array
+    {
+        $agency = Agency::factory()->create();
+        $bailleur = User::factory()->withOwnerProfile($agency)->create();
+        Sanctum::actingAs(User::factory()->withAgentProfile($agency)->create());
+
+        return [
+            '/api/properties', [
+                'title' => 'Villa aux Almadies',
+                'type' => 'apartment',
+                'contract_type' => 'rent',
+                'rent_period' => 'monthly',
+                'price' => 300_000,
+                'owner_id' => $bailleur->id,
+            ],
+            'c2d3e4f5-a6b7-4c8d-9e0f-bien00000001', fn () => Property::query()->count(), 'data.id', true,
+        ];
+    }
+
+    private function bail(): array
+    {
+        $agency = Agency::factory()->create();
+        Sanctum::actingAs(User::factory()->withAgentProfile($agency)->create());
+
+        return [
+            '/api/leases', [
+                'property_id' => Property::factory()->create(['agency_id' => $agency->id])->id,
+                'tenant_id' => Customer::factory()->create(['agency_id' => $agency->id])->id,
+                'type' => 'residential_rent',
+                'start_date' => now()->addMonth()->toDateString(),
+                'end_date' => now()->addMonths(13)->toDateString(),
+                'monthly_rent' => 300_000,
+            ],
+            'c2d3e4f5-a6b7-4c8d-9e0f-bail00000001', fn () => Lease::query()->count(), 'data.reference_number', false,
         ];
     }
 

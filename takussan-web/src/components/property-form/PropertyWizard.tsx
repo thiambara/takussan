@@ -14,6 +14,7 @@ import type { LectureRelancable } from '@/components/feedback';
 import { FormGlobalError } from '@/components/forms';
 import { fieldDensityScope } from '@/components/ui/field-density';
 import { useApiForm } from '@/hooks/useApiForm';
+import { useCleIdempotence } from '@/hooks/useCleIdempotence';
 import { useEcriture } from '@/hooks/useEcriture';
 import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -422,6 +423,8 @@ export function AssistantDePublication({
   const finDEnvoi = useFinDEnvoi();
   // `finDEnvoi` relit la page, une fois, après la dernière étape.
   const ecrire = useEcriture('bien');
+  /** TCK-4032 (ADR-0072 § 7) — réessayer après une réponse perdue rend le bien déjà créé, sans en créer un second. */
+  const cleDeCreation = useCleIdempotence();
   const messageErreur = useMessageErreurApi();
   const toast = useToast();
   const { save: sauverBrouillon, flush: viderFileBrouillon, clear: effacerBrouillon } = brouillon;
@@ -599,7 +602,9 @@ export function AssistantDePublication({
           bailleurInvite?.profileId ?? null,
         ),
         espaceDuBien.current,
+        cleDeCreation.cle(),
       ), { relirePage: false });
+      cleDeCreation.apres(resultat);
       if (!resultat.ok) {
         throw new ApiError(resultat.status ?? 500, {
           message: resultat.message,
