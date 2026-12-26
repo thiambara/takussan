@@ -145,9 +145,10 @@ describe('FeuilleDesTermes (TCK-3578)', () => {
     expect(api.appels('/api/leases/7')).toHaveLength(0);
   });
 
-  it('une vente ne montre que ce qui la concerne : ni charges, ni pénalité, ni préavis', () => {
+  it('une vente ne montre que ce qui la concerne : ni charges, ni pénalité, ni préavis, ni date de fin', () => {
     rendre(<FeuilleDesTermes lease={{ ...BROUILLON, type: 'sale' } as LeaseWithRelations} onFermer={onFermer} />);
     expect(screen.getByLabelText(fr.lease.form.deposit)).toBeInTheDocument();
+    expect(screen.queryByLabelText(fr.lease.form.fin)).not.toBeInTheDocument();
     expect(screen.getByLabelText(fr.lease.form.paymentDay)).toBeInTheDocument();
     expect(screen.queryByLabelText(fr.lease.form.charges)).toBeNull();
     expect(screen.queryByLabelText(T.penalite)).toBeNull();

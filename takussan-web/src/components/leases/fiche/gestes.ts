@@ -29,9 +29,18 @@ export type GestePrincipal =
   | { readonly type: 'quittance'; readonly paiement: LeasePayment }
   | { readonly type: 'contrat' };
 
-/** Le lecteur est le locataire de CE bail (décision 12). */
-export function estLeLocataireDuBail(lease: Pick<LeaseWithRelations, 'abilities'>): boolean {
-  return lease.abilities?.give_notice === true;
+/**
+ * Le lecteur est le locataire de CE bail (décision 12), ou l'acheteur de cette vente : il ne donne pas de préavis
+ * (TCK-3780, ADR-0151), et se reconnaît au rôle que l'API lui sert pour signer.
+ */
+export function estLeLocataireDuBail(lease: Pick<LeaseWithRelations, 'abilities' | 'type' | 'can_sign_as'>): boolean {
+  if (!lease.abilities) return false;
+  return lease.abilities.give_notice === true || estLAcheteur(lease);
+}
+
+/** TCK-3780 (P326.06) — l'acheteur : il n'annule pas la vente, il écrit à l'agence. */
+export function estLAcheteur(lease: Pick<LeaseWithRelations, 'type' | 'can_sign_as'>): boolean {
+  return lease.type === 'sale' && lease.can_sign_as?.includes('tenant') === true;
 }
 
 /** Une échéance qui compte : ni annulée, ni restitution de caution. */
@@ -152,6 +161,7 @@ export type GesteSecondaire =
   | 'loyersManquants'
   | 'preavis'
   | 'resilier'
+  | 'annulerLaVente'
   | 'abandonner';
 
 /** Ce qui empêche l'abandon d'un brouillon : une échéance saisie, ou un état des lieux. */
@@ -190,7 +200,7 @@ export function abandonEmpeche(lease: LeaseWithRelations, paiements: readonly Le
  * ou la résiliation, dernier et séparé — sur un brouillon, l'abandon (TCK-2764) tient cette place.
  *
  * TCK-3011 — chacun sur sa clé, que l'API juge avec l'état du bail : la fonction ne choisit que l'ordre,
- * et « préavis » ou « résiliation » selon que le lecteur est le locataire.
+ * et « préavis », « résiliation » ou « annuler la vente » selon le lecteur et le contrat (TCK-3780).
  */
 export function gestesSecondaires(lease: LeaseWithRelations): GesteSecondaire[] {
   const a = lease.abilities;
@@ -204,7 +214,7 @@ export function gestesSecondaires(lease: LeaseWithRelations): GesteSecondaire[] 
   if (a.generate_schedule) gestes.push('generer');
   // TCK-3758 — les mois signalés sans loyer.
   if (a.issue_missing_rents) gestes.push('loyersManquants');
-  if (a.request_early_termination) gestes.push(estLeLocataireDuBail(lease) ? 'preavis' : 'resilier');
+  if (a.request_early_termination) gestes.push(lease.type === 'sale' ? 'annulerLaVente' : estLeLocataireDuBail(lease) ? 'preavis' : 'resilier');
   if (a.abandon) gestes.push('abandonner');
   return gestes;
 }

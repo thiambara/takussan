@@ -189,7 +189,7 @@ class DocumentPdfController extends Controller
         }
         $lease->loadMissing(['property' => fn ($q) => $q->withTrashed(), 'property.address', 'tenant', 'landlord', 'agency', 'guarantors']);
 
-        return self::streamContract($pdf, $lease, 'Contrat de bail '.($lease->reference_number ?? $lease->id), sprintf('bail-%s.pdf', $lease->reference_number ?? $lease->id));
+        return self::streamContract($pdf, $lease, $lease->nomDuContrat()['titre'].' '.($lease->reference_number ?? $lease->id), sprintf('bail-%s.pdf', $lease->reference_number ?? $lease->id));
     }
 
     /**
@@ -202,7 +202,7 @@ class DocumentPdfController extends Controller
     {
         $lease = $leases->preview($request->property(), $request->user(), $request->validated());
 
-        return self::streamContract($this->pdf, $lease, 'Aperçu du contrat de bail', 'apercu-du-bail.pdf');
+        return self::streamContract($this->pdf, $lease, 'Aperçu du '.lcfirst($lease->nomDuContrat()['titre']), 'apercu-du-bail.pdf');
     }
 
     /** Le gabarit du contrat, ses relations déjà posées (bail lu, ou bail en mémoire de l'aperçu). */
@@ -210,7 +210,7 @@ class DocumentPdfController extends Controller
     {
         return $pdf->stream('pdf.leases.contract', [
             'title' => $title,
-            'document_label' => 'Bail',
+            'document_label' => $lease->nomDuContrat()['etiquette'],
             'lease' => $lease,
             'tenant' => $lease->tenant,
             'landlord' => $lease->landlord,

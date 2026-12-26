@@ -7,6 +7,7 @@ use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\SettingScope;
 use App\Models\Guarantor;
 use App\Models\Lease;
@@ -85,8 +86,8 @@ class LeaseContractTermsTest extends TestCase
         $lease->load(['property.address', 'tenant', 'landlord', 'agency', 'guarantors']);
 
         $html = view('pdf.leases.contract', [
-            'title' => 'Contrat de bail',
-            'document_label' => 'Bail',
+            'title' => $lease->nomDuContrat()['titre'],
+            'document_label' => $lease->nomDuContrat()['etiquette'],
             'lease' => $lease,
             'tenant' => $lease->tenant,
             'landlord' => $lease->landlord,
@@ -190,7 +191,6 @@ class LeaseContractTermsTest extends TestCase
             'payment_day' => null, 'notice_period_days' => null,
         ]);
 
-        $this->assertSame('—', $this->printedPaymentDay($sale));
         Sanctum::actingAs($sale->landlord);
         $this->getJson("/api/leases/{$sale->id}")->assertOk()
             ->assertJsonPath('data.payment_day', null)
@@ -1010,5 +1010,70 @@ class LeaseContractTermsTest extends TestCase
 
         $this->assertSame(LeaseStatus::PendingSignature, $grandChild->status);
         $this->assertNull($grandChild->signed_at);
+    }
+
+    /**
+     * TCK-3784 (P326.08, ADR-0151 § 7) — le contrat d'une vente dit une vente : ses mots, et aucune ligne de location. Celui
+     * d'une location garde ses mots et ses lignes.
+     */
+    public function test_a_sale_prints_a_contract_of_sale_without_any_rental_line(): void
+    {
+        $termes = [
+            'deposit_amount' => 5_000_000, 'monthly_rent' => 300_000, 'monthly_charges' => 10_000, 'late_fee_percent' => 5, 'payment_day' => 5,
+            'start_date' => '2026-12-25', 'end_date' => '2027-12-24', 'renewal_date' => '2027-12-25', 'terms' => 'Clauses générales A.',
+        ];
+        $lignes = fn (Lease $contrat): string => html_entity_decode($this->render($contrat), ENT_QUOTES);
+        $deVente = ['<h1>Contrat de vente</h1>', '<th>Vendeur</th>', '<th>Acheteur</th>', 'Bien vendu', 'Prix de vente', '<th>Acompte</th>', '<th>Date de la vente</th>', '25/12/2026', 'Le vendeur', "L'acheteur", 'Clauses générales A.'];
+        $deLocation = ['Contrat de bail', 'Bailleur', 'Locataire', 'Bien loué', 'Loyer', 'Charges', 'Dépôt de garantie', 'Fréquence', 'Jour de paiement', 'Pénalité de retard', '<th>Début</th>', '<th>Fin</th>', 'renouvellement', 'Préavis', 'Indemnité', 'Révision', 'Le bailleur', 'Le locataire'];
+
+        $vente = $lignes($this->lease($termes + ['type' => LeaseType::Sale, 'sale_price' => 45_000_000]));
+        foreach ($deVente as $ligne) {
+            $this->assertStringContainsString($ligne, $vente);
+        }
+        foreach ([...$deLocation, '24/12/2027'] as $ligne) {
+            $this->assertStringNotContainsStringIgnoringCase($ligne, $vente);
+        }
+        $this->assertStringNotContainsString('Acompte', $lignes($this->lease(['type' => LeaseType::Sale, 'sale_price' => 45_000_000, 'deposit_amount' => null])));
+
+        $location = $lignes($this->lease($termes));
+        foreach ($deLocation as $ligne) {
+            $this->assertStringContainsString($ligne, $location);
+        }
+        foreach (array_diff($deVente, ['25/12/2026', 'Clauses générales A.']) as $ligne) {
+            $this->assertStringNotContainsString($ligne, $location);
+        }
+    }
+
+    /** Le titre et l'étiquette du document, sur les trois rendus : le contrat figé, lu à la volée, et l'aperçu. */
+    #[TestWith(['sale', 'Contrat de vente', 'Vente', 'Aperçu du contrat de vente'])]
+    #[TestWith(['residential_rent', 'Contrat de bail', 'Bail', 'Aperçu du contrat de bail'])]
+    public function test_the_document_is_titled_after_the_contract(string $type, string $titre, string $etiquette, string $apercu): void
+    {
+        $bail = $this->signableLease(['type' => $type, 'sale_price' => $type === 'sale' ? 45_000_000 : null, 'end_date' => null]);
+        $rendus = [];
+        $this->mock(DocumentPdfService::class, function ($mock) use (&$rendus): void {
+            $retenir = function (string $vue, array $donnees) use (&$rendus): void {
+                $rendus[] = [$donnees['title'], $donnees['document_label']];
+            };
+            $mock->shouldReceive('render')->andReturnUsing(function (string $vue, array $donnees) use ($retenir): string {
+                $retenir($vue, $donnees);
+
+                return 'contrat';
+            });
+            $mock->shouldReceive('stream')->andReturnUsing(function (string $vue, array $donnees) use ($retenir) {
+                $retenir($vue, $donnees);
+
+                return response('contrat');
+            });
+        });
+        Sanctum::actingAs($bail->landlord);
+
+        $this->get("/api/leases/{$bail->id}/contract/pdf")->assertOk();
+        app(LeaseSignatureService::class)->request($bail->fresh(), $bail->landlord);
+        $this->postJson('/api/leases/contract-preview', [
+            'property_id' => $bail->property_id, 'tenant_id' => $bail->tenant_id, 'type' => $type, 'start_date' => now()->toDateString(),
+        ] + ($type === 'sale' ? ['sale_price' => 45_000_000] : ['monthly_rent' => 200_000]))->assertOk();
+
+        $this->assertSame([["{$titre} {$bail->reference_number}", $etiquette], ["{$titre} {$bail->reference_number}", $etiquette], [$apercu, $etiquette]], $rendus);
     }
 }

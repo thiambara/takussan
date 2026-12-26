@@ -80,7 +80,7 @@ class UserDetailController extends Controller
                 // `leases.status` qualifié : `customers` porte aussi un `status` (piège n° 7).
                 // `customer` n'est pas servi : chaque compte en est un, le filtre vaudrait « Tous ».
                 'tenant' => $query->whereHas('tenantLeases', fn (Builder $q) => $q
-                    ->whereIn('leases.status', User::ACTIVE_TENANT_LEASE_STATUSES)),
+                    ->locationsEnCours()),
                 default => $query->whereRaw('1 = 0'),
             };
         }
@@ -311,7 +311,7 @@ class UserDetailController extends Controller
         $baux = Lease::query()
             ->join('customers', 'customers.id', '=', 'leases.tenant_id')
             ->where('customers.user_id', $user->id)
-            ->whereIn('leases.status', User::ACTIVE_TENANT_LEASE_STATUSES)
+            ->locationsEnCours()
             ->with(['agency:id,name', 'property:id,title'])
             ->orderBy('leases.id')
             ->get(['leases.id', 'leases.reference_number', 'leases.agency_id', 'leases.property_id', 'leases.status']);

@@ -97,7 +97,14 @@ export function EntreeDInvitation({ jeton, connecte, apercu, prerempliDuCompte =
   const parSms = apercu.destinataire?.canal === 'phone';
   // TCK-2941 (ADR-0094, amendement § 4) — le numéro d'une invitation par SMS se corrige, sauf partagée (`code_only`).
   const numeroModifiable = parSms && !apercu.codeSeul;
-  const entree = useEntreeParInvitation({ jeton, parSms, numeroModifiable, noms: () => ({ prenom, nom }), onMotDePasse: () => setVoie('mot-de-passe') });
+  const entree = useEntreeParInvitation({
+    jeton,
+    parSms,
+    numeroModifiable,
+    motDePasseEnIssue: apercu.destinataire?.canal === 'email' && !apercu.codeSeul,
+    noms: () => ({ prenom, nom }),
+    onMotDePasse: () => setVoie('mot-de-passe'),
+  });
   // TCK-2941 — à droite de la barre : le compte connecté (e3), sinon l'aide de l'agence (son téléphone public),
   // sinon rien de déclaré — la coque garde « Retour au site ».
   const aide = useAideDeLAgence(apercu.agence);

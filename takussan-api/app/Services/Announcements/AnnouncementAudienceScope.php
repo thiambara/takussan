@@ -6,7 +6,6 @@ use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Enums\AnnouncementAudience;
 use App\Models\Enums\PlatformProfileLevel;
-use App\Models\Lease;
 use App\Models\Property;
 use App\Models\PropertyVisit;
 use App\Models\User;
@@ -103,9 +102,9 @@ final class AnnouncementAudienceScope
     private function critere(Builder $query, string $audience, array $agences): void
     {
         match (AnnouncementAudience::tryFrom($audience)) {
-            // Titulaire d'un bail EN COURS (`active`, `terminating`) : `hasActiveTenantLease()`.
+            // Titulaire d'une LOCATION en cours, jamais l'acheteur d'une vente : `hasActiveTenantLease()`.
             AnnouncementAudience::Tenants => $query->whereHas('tenantLeases', fn (Builder $l) => $l
-                ->whereIn('leases.status', Lease::ONGOING_STATUSES)
+                ->locationsEnCours()
                 ->when($agences !== [], fn (Builder $l) => $l->whereIn('leases.property_id', $this->biensDesAgences($agences)))),
             // Une réservation par sa fiche client, ou une visite comme visiteur ou par sa fiche client.
             AnnouncementAudience::Clients => $query->where(fn (Builder $q) => $q

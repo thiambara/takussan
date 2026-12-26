@@ -146,11 +146,13 @@ final class GestesDuBail
 
     /**
      * Annuler le préavis (`EarlyTerminationService::cancel`) : en préavis, avant sa date d'effet, et tant
-     * que l'indemnité n'est pas payée (`lease_early_termination_penalty_paid`).
+     * que l'indemnité n'est pas payée (`lease_early_termination_penalty_paid`), ni qu'un autre contrat a pris la place
+     * ({@see BauxEnCours::refuserLeRetour()}, TCK-3774).
      */
     public function peutAnnulerLePreavis(User $lecteur, Lease $bail): bool
     {
-        if (! self::preavisEnCours($bail) || ! self::annulationDuPreavisOuverte($bail) || ! $lecteur->can('cancelEarlyTermination', $bail)) {
+        if (! self::preavisEnCours($bail) || ! self::annulationDuPreavisOuverte($bail) || ! $lecteur->can('cancelEarlyTermination', $bail)
+            || BauxEnCours::placePrise($bail)) {
             return false;
         }
 
@@ -253,10 +255,13 @@ final class GestesDuBail
 
     /* ─────────────── Les prédicats d'état, relus par les services sous leur verrou ─────────────── */
 
-    /** `LeaseRenewalService::guardParentStatus` — `lease_renewal_status_not_renewable`. */
+    /**
+     * `LeaseRenewalService::guardParentStatus` — `lease_renewal_status_not_renewable`. TCK-3778 (P326.05, ADR-0151) — une vente
+     * ne se renouvelle pas (`lease.sale_not_renewable`) : pour la corriger, elle s'annule et se refait.
+     */
     public static function renouvelable(Lease $bail): bool
     {
-        return in_array($bail->status, LeaseRenewalService::RENEWABLE_PARENT_STATUSES, true);
+        return $bail->type !== LeaseType::Sale && in_array($bail->status, LeaseRenewalService::RENEWABLE_PARENT_STATUSES, true);
     }
 
     /**
@@ -291,11 +296,12 @@ final class GestesDuBail
 
     /**
      * `EarlyTerminationService::request` — `after_end_date` : la première date d'effet possible
-     * ({@see EarlyTerminationService::premiereDateDEffet()}) tombe avant la fin du bail, ou il n'en a pas.
+     * ({@see EarlyTerminationService::premiereDateDEffet()}) tombe avant la fin du bail, ou il n'en a pas. Une vente
+     * n'en a jamais (ADR-0151 § 2).
      */
     public static function preavisTientAvantLaFin(Lease $bail): bool
     {
-        return $bail->end_date === null
+        return $bail->end_date === null || $bail->type === LeaseType::Sale
             || app(EarlyTerminationService::class)->premiereDateDEffet($bail)->lt(Carbon::parse($bail->end_date)->startOfDay());
     }
 
@@ -345,10 +351,26 @@ final class GestesDuBail
             && in_array($echeance->status, [PaymentStatus::Pending, PaymentStatus::Late, PaymentStatus::PartiallyPaid], true);
     }
 
-    /** `LeaseService::generateSchedule` — `lease.not_active_schedule` : l'échéancier d'un bail actif. */
+    /**
+     * `LeaseService::generateSchedule` — `lease.not_active_schedule` : l'échéancier d'un bail actif. TCK-3770 (P326.01,
+     * ADR-0151 § 1) — une vente n'a pas de loyer : son échéancier est l'échéance de son acompte, tant qu'elle manque.
+     */
     public static function echeancierGenerable(Lease $bail): bool
     {
-        return $bail->status === LeaseStatus::Active;
+        return $bail->status === LeaseStatus::Active
+            && ($bail->type !== LeaseType::Sale || self::cautionAEmettre($bail));
+    }
+
+    /** L'échéance `deposit` manque : caution (ou acompte) prévue, hors renouvellement, non déclarée versée avant Takussan (ADR-0152), sans échéance non annulée. */
+    public static function cautionAEmettre(Lease $bail): bool
+    {
+        return (float) ($bail->deposit_amount ?? 0) > 0
+            && $bail->renewed_from_lease_id === null
+            && ! $bail->deposit_settled
+            && ! $bail->payments()
+                ->where('payment_type', LeasePaymentType::Deposit->value)
+                ->where('status', '!=', PaymentStatus::Cancelled->value)
+                ->exists();
     }
 
     /** `LeaseService::abandonDraft` — `lease.not_draft_abandon`. */

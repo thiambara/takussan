@@ -84,7 +84,7 @@ class DashboardTenantTest extends ApiTestCase
 
     /**
      * TCK-1001 (P48.04) — un bail en préavis (`terminating`) est encore en cours pour le
-     * locataire (`HasProfiles::ACTIVE_TENANT_LEASE_STATUSES`) : l'accueil le compte. Un bail
+     * locataire (`Lease::scopeLocationsEnCours()`) : l'accueil le compte. Un bail
      * résilié, non.
      */
     public function test_lease_under_notice_counts_as_active(): void

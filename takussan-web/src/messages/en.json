@@ -939,7 +939,8 @@
       "termsTitle": "Accept the terms of use",
       "termsIntro": "Before entering your space, read the Takussan terms of use and accept them.",
       "termsAccept": "I accept the Takussan <terms>terms of use</terms>.",
-      "termsContinue": "Accept and continue"
+      "termsContinue": "Accept and continue",
+      "countryNotServed": "Text message codes are not sent to this country code. Use an email address instead."
     },
     "otpPreview": {
       "title": "Test environment",
@@ -5928,7 +5929,23 @@
       "cancelled_toast_title": "Termination cancelled",
       "cancelled_toast_body": "The lease has been reactivated.",
       "cancel_failed_title": "Failed to cancel",
-      "cta_tenant": "Give notice"
+      "cta_tenant": "Give notice",
+      "sale": {
+        "dialog_title": "Cancel the sale",
+        "dialog_subtitle": "Choose the effective date and the reason. The property can be sold again as soon as you ask.",
+        "field_effective_date": "Effective date",
+        "field_reason_placeholder": "E.g. financing refused, mutual agreement…",
+        "notice_hint": "Minimum delay: {days} days. Earliest date: {min}.",
+        "notice_too_short": "Delay too short — choose a later date.",
+        "submit": "Cancel the sale",
+        "banner_eyebrow": "Sale being cancelled",
+        "banner_cancel_request": "Keep the sale",
+        "confirm_cancel": "Yes, keep the sale",
+        "cancelled_toast_title": "Sale kept",
+        "cancelled_toast_body": "The sale is active again.",
+        "cancel_failed_title": "The sale could not be kept",
+        "cancel": "Close"
+      }
     },
     "error_generic": "Action failed.",
     "list": {
@@ -6476,6 +6493,10 @@
         "abandonEmpeche": "This draft carries a recorded due, such as a deposit: it cannot be abandoned. Cancel or refund it first.",
         "abandonEmpecheEtatDesLieux": "A committed inventory — sent for signature, signed or disputed — has been drawn up on this draft: it cannot be abandoned, as the inventory cannot disappear with it.",
         "encaisserMontant": "Record {montant}",
+        "annulerLaVente": "Cancel the sale",
+        "annulerLAchat": "To cancel this purchase, write to the agency.",
+        "ecrire": "Write",
+        "messageA": "Message to {nom}",
         "loyersManquants": "Issue missing rents"
       },
       "dossier": {
@@ -26411,7 +26432,10 @@
       "bloque": "This account is suspended.",
       "codeInvalide": "That is not the right code. Check it, or ask for another one.",
       "appelIndisponible": "Calls are not available right now. Resend the code by text message.",
-      "codeInvalideEssais": "{n, plural, =0 {That’s not the right code. You have no attempts left: request a new code.} one {That’s not the right code. You have # attempt left before requesting another one.} other {That’s not the right code. You have # attempts left before requesting another one.}}"
+      "codeInvalideEssais": "{n, plural, =0 {That’s not the right code. You have no attempts left: request a new code.} one {That’s not the right code. You have # attempt left before requesting another one.} other {That’s not the right code. You have # attempts left before requesting another one.}}",
+      "indicatifNonServi": "Text message codes are not sent to this country code.",
+      "indicatifNonServiMotDePasse": "Text message codes are not sent to this country code. Use a password instead.",
+      "numeroDUnAutreCompte": "The account for this number is not the one this invitation expects. Use another number."
     },
     "rejoindre": "Join {agence}",
     "meConnecter": "Sign in",
@@ -27013,7 +27037,10 @@
         "traceTitre": "Your signature",
         "traceAide": "Sign with your finger in the box, then confirm.",
         "signer": "Sign the inventory",
-        "effacer": "Clear"
+        "effacer": "Clear",
+        "renvoyer": "Resend the code",
+        "renvoyerDans": "Resend the code in {temps}",
+        "verrouille": "Too many wrong codes. Ask for another code in {minutes} min."
       },
       "fait": {
         "titre": "Done",
@@ -27053,7 +27080,7 @@
       },
       "codes": {
         "codeRequis": "Enter the 6-digit code you received by SMS.",
-        "codeFaux": "This code is not correct. Check it, then try again.",
+        "codeFaux": "This code is incorrect or has expired. Ask for another one.",
         "codeVerrouille": "Too many wrong codes: signing is blocked for now. Try again later.",
         "renvoiTropTot": "A code was just sent. Wait a little before asking for another one.",
         "rienASigner": "There is nothing left for you to sign.",

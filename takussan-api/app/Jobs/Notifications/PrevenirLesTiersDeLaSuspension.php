@@ -72,7 +72,7 @@ class PrevenirLesTiersDeLaSuspension implements ShouldBeUnique, ShouldQueue
     {
         return LazyCollection::make(function () {
             $baux = Lease::query()->where('agency_id', $this->agencyId)
-                ->whereIn('status', User::ACTIVE_TENANT_LEASE_STATUSES)->with('tenant.user');
+                ->locationsEnCours()->with('tenant.user');
             foreach ($baux->lazyById(200) as $bail) {
                 yield $this->duClient($bail->tenant);
             }

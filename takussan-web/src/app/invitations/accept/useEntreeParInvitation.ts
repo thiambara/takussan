@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { LONGUEUR_DU_CODE } from '@/components/auth/CasesDuCode';
 import { useAuth } from '@/context/AuthContext';
 import { useCurrentLocale } from '@/i18n/hooks';
-import { ApiError } from '@/lib/api';
+import { ApiError, messageErreurApi, refusDitQuandReessayer } from '@/lib/api';
 import { exigeConditions, exigeDoubleFacteur, secondFacteurRefuse } from '@/lib/connexion-telephone';
 import { destinationDInvitation } from '@/lib/invitation-destination';
 import { demanderCodeDInvitation, verifierCodeDInvitation, type CanalDuCode, type ReponseDeVerification } from '@/lib/invitation-code';
@@ -38,13 +38,18 @@ interface Options {
    * sauf sur une invitation partagée (`code_only`, 422 côté API). Faux : `modifierNumero` ne fait rien.
    */
   readonly numeroModifiable?: boolean;
+  /**
+   * TCK-3789 (P329.05) — un indicatif non servi renvoie au mot de passe : invitation par e-mail seulement, dont le compte
+   * naît avec une adresse. Par SMS ou partagée, il ouvrirait un compte sans voie de connexion (P329.02).
+   */
+  readonly motDePasseEnIssue?: boolean;
   /** Prénom et nom confirmés par l'invité ; l'API ne les écrit que sur un compte sans nom. */
   readonly noms: () => { readonly prenom: string; readonly nom: string };
   /** Drapeau éteint entre l'affichage et l'envoi (404) : la voie mot de passe reste la seule. */
   readonly onMotDePasse: () => void;
 }
 
-/** Le refus qui demande de se connecter à un AUTRE compte : son adresse masquée, s'il y en a une. */
+/** Le refus dont l'issue est de se connecter : l'adresse masquée du compte, si l'API la donne. */
 export interface ConnexionDemandee {
   readonly emailMasque: string | null;
 }
@@ -64,8 +69,9 @@ function essaisRestants(err: ApiError): number | null {
   return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : null;
 }
 
-export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false, noms, onMotDePasse }: Options) {
+export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false, motDePasseEnIssue = false, noms, onMotDePasse }: Options) {
   const t = useTranslations('invitationAccept.errors');
+  const tRacine = useTranslations();
   const router = useRouter();
   const locale = useCurrentLocale();
   const { openSession } = useAuth();
@@ -101,8 +107,11 @@ export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false
   }, [attente]);
 
   function messageDemande(err: unknown): string {
+    // TCK-3787 — la borne du numéro ou de la route dit son délai (jusqu'à 24 h) ; un 429 muet garde la phrase d'ici.
+    if (refusDitQuandReessayer(err)) return messageErreurApi(err, tRacine, t('echec'));
     if (err instanceof ApiError) {
       if (err.status === 429) return t('tropDeDemandes');
+      if (err.codeMetier === 'phone_country_not_allowed') return t(motDePasseEnIssue ? 'indicatifNonServiMotDePasse' : 'indicatifNonServi');
       if (err.status === 422) return t('numeroInvalide');
     }
     return t('echec');
@@ -200,6 +209,10 @@ export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false
         setErreur(t('echec'));
         return;
       }
+      if (refusDitQuandReessayer(err)) {
+        setErreur(messageErreurApi(err, tRacine, t('echec')));
+        return;
+      }
       if (secondFacteurRefuse(err)) {
         setErreur(t('secondFacteurInvalide'));
         return;
@@ -217,8 +230,15 @@ export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false
         revenirSurUnRefus(t('fermee'));
         return;
       }
+      if (codeErreur === 'invitation.email_mismatch' || codeErreur === 'invitation.phone_mismatch') {
+        // TCK-3791 — personne n'est connecté ici : le compte en cause est celui du numéro.
+        revenirSurUnRefus(t('numeroDUnAutreCompte'));
+        return;
+      }
       if (err.status === 403 || err.status === 409) {
-        revenirSurUnRefus(err.status === 403 ? t('mauvaisCompte') : t('fermee'));
+        // TCK-3791 (P329.06) — la phrase de l'API dit la raison, comme par le mot de passe ; un membre n'a qu'à se connecter.
+        if (codeErreur === 'invitation.already_member') setConnexionDemandee({ emailMasque: null });
+        revenirSurUnRefus(messageErreurApi(err, tRacine, t('fermee')));
         return;
       }
       if (err.status === 423 || codeErreur === 'account_locked') setErreur(t('verrouille'));

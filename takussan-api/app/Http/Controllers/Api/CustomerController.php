@@ -268,8 +268,8 @@ class CustomerController extends Controller
         // courir sans locataire — relances vers personne, pénalités qui s'appliquent — et le
         // locataire à compte perdait l'accès à son bail, ses quittances et ses factures.
         abort_code_if(
-            // P162.03 (TCK-1716) — préavis compris.
-            $customer->leases()->whereIn('status', Lease::OPEN_STATUSES)->exists(),
+            // P162.03 (TCK-1716) — préavis compris. TCK-3782 — hors vente conclue.
+            $customer->leases()->whereIn('status', Lease::OPEN_STATUSES)->saufVentesConclues()->exists(),
             422,
             'customer.attached_to_open_lease',
         );

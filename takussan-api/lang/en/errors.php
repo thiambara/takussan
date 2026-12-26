@@ -512,6 +512,9 @@ return [
         'property_already_leased' => 'Another lease is in force on this property for these dates: this one cannot take effect. Change its dates, or wait for the other lease to end.',
         // ADR-0148, amendement du 2026-12-25 (TCK-3610)
         'property_already_sold' => 'A sale of this property is already signed: this one cannot take effect. Cancel the other sale first if it falls through.',
+        // TCK-3774 (P326.03) — annuler une rupture quand un autre contrat a pris la place.
+        'notice_cancel_property_leased' => 'A new lease on this property has been signed since the notice was given: it can no longer be withdrawn.',
+        'notice_cancel_property_sold' => 'Another sale of this property has been signed since: this cancellation can no longer be undone.',
         'rent_review_above_contract_cap' => 'The signed contract caps the rent review at :max %: this cap cannot be forced. Use a renewal or a signed amendment.',
         'renewal_overlaps_paid_schedule' => 'A due of the current lease, in the period the renewal takes over, is already paid or being paid: the renewal does not cancel it. Refund it, or start the renewal after it; a renewal already awaiting signature must be terminated, then a new one created.',
         'termination_overlaps_paid_schedule' => 'A rent due after the move-out date is already paid or being paid: the termination does not cancel it. Refund it, then terminate.',
@@ -519,6 +522,8 @@ return [
         // TCK-2753 (r0) — un bail échu ne se renouvelle ni sur un bien supprimé, ni au nom d'un bailleur parti.
         'renewal_property_deleted' => 'This lease\'s property has been deleted: the lease can no longer be renewed. Create a new lease on one of the agency\'s properties.',
         'renewal_owner_departed' => 'This lease\'s owner has left the agency, or their access is suspended: the lease can no longer be renewed in their name.',
+        // TCK-3778 (P326.05, ADR-0151).
+        'sale_not_renewable' => 'A sale cannot be renewed. To correct it, cancel it, then create a new contract.',
         // ADR-0152 § 5 (TCK-3758)
         'month_not_missing' => 'One of these months is not reported without rent, or its rent has just been issued: reload the lease.',
         'schedule_exists' => 'The payment schedule has already been generated.',
@@ -528,6 +533,8 @@ return [
         // TCK-3622 (P304.07)
         'rent_required' => 'Enter a monthly rent above 0.',
         'sale_price_required' => 'Enter a sale price above 0.',
+        // TCK-3772 (P326.02, ADR-0151 § 2)
+        'sale_without_end_date' => 'A sale has no end date.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
         // TCK-3697 (P309.04)
         'tenant_unavailable' => 'This customer record does not belong to the property\'s agency, or you do not have access to it.',

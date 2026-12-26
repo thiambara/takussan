@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Console\Commands\RemindTenantOnboarding;
 use App\Listeners\Lease\CreateTenantOnboardingChecklist;
 use App\Models\Bases\AbstractModel;
+use App\Models\Enums\LeaseType;
 use App\Services\Tenant\TenantOnboardingService;
 use Database\Factories\TenantOnboardingChecklistFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -122,7 +123,7 @@ class TenantOnboardingChecklist extends AbstractModel
     /**
      * TCK-2642 — une entrée EN ATTENTE : ouverte, créée il y a plus de {@see self::PENDING_AFTER_DAYS}
      * jours, et dont le bail a commencé depuis autant de jours (TCK-3545, P299.07) : un bail signé cinq
-     * semaines avant l'entrée n'est pas en retard sur elle. Une seule règle, que lisent le rappel J+7
+     * semaines avant l'entrée n'est pas en retard sur elle. Jamais celle d'une vente, née avant TCK-3776. Une seule règle, que lisent le rappel J+7
      * (`tenant-onboarding:remind`), la file de l'agence (`GET /api/agencies/{agency}/tenant-onboarding-pending`,
      * TCK-266), le filtre `filter[onboarding_pending]` de la liste des baux et le motif
      * `onboarding_incomplete` de sa file « À traiter » (`LeaseAttention`).
@@ -137,7 +138,9 @@ class TenantOnboardingChecklist extends AbstractModel
         return $query->incomplete()
             ->where($query->qualifyColumn('created_at'), '<', $seuil)
             // `start_date` est un jour : le septième jour après l'entrée est atteint dès son matin.
-            ->whereDoesntHave('lease', fn (Builder $bail) => $bail->where('start_date', '>', $seuil->toDateString()));
+            ->whereDoesntHave('lease', fn (Builder $bail) => $bail->where(fn (Builder $q) => $q
+                ->where('start_date', '>', $seuil->toDateString())
+                ->orWhere('type', LeaseType::Sale->value)));
     }
 
     /**

@@ -268,7 +268,7 @@ describe('<PageDuLienDAction> — refus nommés par la page (TCK-2983, contrat T
     fireEvent.change(await screen.findByTestId('code-de-signature'), { target: { value: '000000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Signer l’état des lieux' }));
     const refus = await screen.findByTestId('refus-du-geste');
-    expect(refus.textContent).toBe('Ce code n’est pas le bon. Vérifiez-le, puis réessayez.');
+    expect(refus.textContent).toBe('Ce code est incorrect ou a expiré. Demandez-en un autre.');
     expect(screen.getByRole('button', { name: 'Signer l’état des lieux' })).not.toBeDisabled();
   });
 

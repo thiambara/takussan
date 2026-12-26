@@ -83,7 +83,8 @@ describe('<TwoFactorSection> — remplacer l’appareil (TCK-610)', () => {
 
     await waitFor(() => expect(screen.getByText('Second facteur requis.')).toBeInTheDocument());
     expect(screen.queryByText('NOUVEAUSECRET')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Continuer' })).toBeInTheDocument();
+    // Le message s'affiche avant la fin de la transition : le bouton dit encore « Initialisation… ».
+    expect(await screen.findByRole('button', { name: 'Continuer' })).toBeEnabled();
   });
 
   it('abandonner après le QR : retour aux gestes d’un facteur actif, rien n’est confirmé', async () => {

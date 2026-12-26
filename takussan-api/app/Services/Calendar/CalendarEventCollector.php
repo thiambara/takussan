@@ -412,7 +412,7 @@ class CalendarEventCollector
     }
 
     /**
-     * La fin et le renouvellement des baux vivants, en journée entière. Le titre est celui du bien :
+     * La fin et le renouvellement des locations vivantes (jamais d'une vente, TCK-3788), en journée entière. Le titre est celui du bien :
      * ni le nom du locataire ni son téléphone (données d'un tiers).
      *
      * @return Collection<int, array<string, mixed>>
@@ -420,6 +420,7 @@ class CalendarEventCollector
     private function leaseEvents(Carbon $start, Carbon $end, \Closure $restrict): Collection
     {
         $query = Lease::query()
+            ->locations()
             ->whereIn('status', [LeaseStatus::Active, LeaseStatus::PendingSignature, LeaseStatus::Terminating])
             ->where(function (Builder $q) use ($start, $end) {
                 $q->whereBetween('end_date', [$start->toDateString(), $end->toDateString()])

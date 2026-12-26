@@ -13,6 +13,7 @@ use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\LeaseType;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentFrequency;
+use App\Models\Enums\PropertyStatus;
 use App\Services\Lease\LeaseAttention;
 use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\LeaseSearch;
@@ -48,9 +49,8 @@ class Lease extends AbstractModel implements HasMedia
 
     /**
      * P162.02 (TCK-1714) — les baux EN COURS : `active`, et `terminating`, dont le loyer reste dû
-     * jusqu'à la date d'effet du préavis (`LeaseStatus`). Une seule définition, que lisent le
-     * locataire (`HasProfiles::ACTIVE_TENANT_LEASE_STATUSES`), le bailleur, l'agence, ses
-     * statistiques, son compteur `active_leases_count` et l'instantané plateforme.
+     * jusqu'à la date d'effet du préavis (`LeaseStatus`). Une seule définition, qui comprend les
+     * ventes : « locataire » et « baux actifs » se lisent par {@see self::scopeLocationsEnCours()}.
      */
     public const ONGOING_STATUSES = [LeaseStatus::Active->value, LeaseStatus::Terminating->value];
 
@@ -294,6 +294,52 @@ class Lease extends AbstractModel implements HasMedia
     }
 
     /**
+     * TCK-3786 (P326.09, ADR-0151 § 7) — les LOCATIONS en cours, préavis compris : la seule définition de « locataire »
+     * (rôle `tenant`, demande d'intervention, annonces, cartes du logement et du loyer) et de « bail actif » dans les comptes (P326.10). L'acheteur d'une vente n'en est
+     * pas un. Colonnes qualifiées : elle se lit aussi à travers une jointure de `customers`, qui porte un `status`.
+     *
+     * @param  Builder<Lease>  $query
+     * @return Builder<Lease>
+     */
+    public function scopeLocationsEnCours(Builder $query): Builder
+    {
+        return $query->whereIn($query->qualifyColumn('status'), self::ONGOING_STATUSES)->locations();
+    }
+
+    /**
+     * TCK-3788 (P326.10, ADR-0151 § 8) — hors ventes, de tout statut. `$table` : l'alias sous lequel la requête lit les baux.
+     *
+     * @param  Builder<Lease>  $query
+     * @return Builder<Lease>
+     */
+    public function scopeLocations(Builder $query, ?string $table = null): Builder
+    {
+        return $query->where(($table ?? $query->getModel()->getTable()).'.type', '!=', LeaseType::Sale->value);
+    }
+
+    /** {@see self::scopeLocationsEnCours()}, sur une ligne déjà lue (`status` et `type` chargés). */
+    public function estUneLocationEnCours(): bool
+    {
+        return in_array($this->status?->value, self::ONGOING_STATUSES, true) && $this->type !== LeaseType::Sale;
+    }
+
+    /**
+     * TCK-3782 (P326.07, ADR-0151 § 6) — hors ventes CONCLUES : une vente `active` dont le bien est passé « Vendu », supprimé
+     * depuis ou non. Elle ne retient plus ni un compte, ni une fiche, ni le bien, et reste `active` : le bien ne se revend
+     * pas (`BauxEnCours::ventesActives()`). La seule définition, à ajouter à une lecture d'{@see self::OPEN_STATUSES}.
+     *
+     * @param  Builder<Lease>  $query
+     * @return Builder<Lease>
+     */
+    public function scopeSaufVentesConclues(Builder $query): Builder
+    {
+        return $query->whereNot(fn (Builder $q) => $q
+            ->where($q->qualifyColumn('type'), LeaseType::Sale->value)
+            ->where($q->qualifyColumn('status'), LeaseStatus::Active->value)
+            ->whereIn($q->qualifyColumn('property_id'), Property::withTrashed()->where('status', PropertyStatus::Sold->value)->select('id')));
+    }
+
+    /**
      * TCK-2637 — le bail COURANT de son bien ({@see Occupation::current()}).
      *
      * @param  Builder<Lease>  $query
@@ -528,7 +574,8 @@ class Lease extends AbstractModel implements HasMedia
      * TCK-596 (VERIF-596 M2) — les colonnes que le contrat IMPRIME, parce que le bail les exécute
      * après activation (échéancier, pénalités, préavis, conditions). `pdf.leases.contract` a une
      * ligne pour chacune ; `LeaseContractTermsTest` rougit si l'une manque au gabarit, et
-     * `LeaseController::update` refuse de les changer une fois le bail signé.
+     * `LeaseController::update` refuse de les changer une fois le bail signé. Le contrat d'une VENTE n'imprime que les siens
+     * (TCK-3784) : ni loyer, ni durée, ni préavis, ni pénalité, ni révision, qu'elle n'exécute pas.
      */
     public const CONTRACT_PRINTED_TERMS = [
         'type', 'start_date', 'end_date', 'renewal_date',
@@ -538,6 +585,18 @@ class Lease extends AbstractModel implements HasMedia
         'early_termination_penalty_months', 'rent_review_max_pct',
         'terms', 'special_conditions',
     ];
+
+    /**
+     * TCK-3784 (P326.08, ADR-0151 § 7) — le nom du contrat et son étiquette dans les documents : une vente n'est pas un bail.
+     *
+     * @return array{titre: string, etiquette: string}
+     */
+    public function nomDuContrat(): array
+    {
+        return $this->type === LeaseType::Sale
+            ? ['titre' => 'Contrat de vente', 'etiquette' => 'Vente']
+            : ['titre' => 'Contrat de bail', 'etiquette' => 'Bail'];
+    }
 
     /**
      * TCK-3624 — des termes imprimés, ceux que `PATCH /api/leases/{lease}` ne change que sur un brouillon ; les autres

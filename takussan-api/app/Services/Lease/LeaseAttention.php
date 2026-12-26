@@ -113,7 +113,8 @@ final class LeaseAttention
                 ->whereIn('att.status', array_map(fn (LeaseStatus $s) => $s->value, self::DEPOSIT_REFUND_STATUSES))
                 ->whereRaw(DepositRemaining::sql('att').' > 0'),
                 'COALESCE(att.terminated_at::date, att.end_date)'),
-            'ending_soon' => $this->onLease($table, fn (Builder $l) => $l
+            // TCK-3788 (P326.10) — une vente ne finit pas, même si une fin est restée sur sa ligne.
+            'ending_soon' => $this->onLease($table, fn (Builder $l) => $l->locations('att')
                 ->where('att.status', LeaseStatus::Active->value)
                 ->whereRaw('att.end_date >= ?::date', [$this->today])
                 ->whereRaw('att.end_date < ?::date + make_interval(months => ?)', [$this->today, self::ENDING_WITHIN_MONTHS])

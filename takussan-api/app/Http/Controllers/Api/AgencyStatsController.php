@@ -38,7 +38,7 @@ class AgencyStatsController extends Controller
 
         // P162.02 (TCK-1714) — le bail en préavis reste en cours.
         $activeLeasesCount = Lease::where('agency_id', $agency->id)
-            ->whereIn('status', Lease::ONGOING_STATUSES)
+            ->locationsEnCours()
             ->count();
 
         // TCK-595 (ADR-0049 §5) — la même règle que la tuile du tableau de bord d'agence.

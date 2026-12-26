@@ -24,7 +24,7 @@ use Tests\TestCase;
  * P248.01 (TCK-2374) — ADR-0031, amendement du 2026-10-25 : le demandeur dont le bail a pris
  * fin garde la LECTURE de ses interventions, comme celle de son bail passé ; confirmer, contester,
  * ajouter des photos et écrire dans le fil exigent un bail en cours du bien
- * (`User::ACTIVE_TENANT_LEASE_STATUSES`, la liste de `store`).
+ * (`Lease::scopeLocationsEnCours()`, la règle de `store`).
  *
  * Avant : bail `terminated`, nouveau locataire arrivé, l'ancien locataire confirmait la réparation
  * (200, la demande passait `closed`), ajoutait des photos (201) et écrivait dans le fil.

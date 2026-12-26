@@ -592,8 +592,8 @@ class AccountDeletionService
 
     /**
      * TCK-1147 (P81.04) — les baux en cours qui bloquent l'effacement : ceux que
-     * `User::ACTIVE_TENANT_LEASE_STATUSES` juge en cours (préavis compris), et ceux qui attendent
-     * leur signature.
+     * `Lease::ONGOING_STATUSES` juge en cours (préavis compris), et ceux qui attendent
+     * leur signature. Une vente conclue n'en est plus un (TCK-3782, `Lease::scopeSaufVentesConclues()`).
      *
      * @return list<string>
      */
@@ -635,6 +635,7 @@ class AccountDeletionService
         // bail d'un bien qu'il a saisi comme agent, actif compris, n'est pas son obligation.
         $activeLandlordLeases = BailleurDuBien::restreindre(Lease::query(), $user, 'landlord_id')
             ->whereIn('status', self::openLeaseStatuses())
+            ->saufVentesConclues()
             ->get(['id', 'reference_number']);
         foreach ($activeLandlordLeases as $lease) {
             $obligations[] = [
@@ -655,6 +656,7 @@ class AccountDeletionService
             $tenantLeases = Lease::query()
                 ->whereIn('tenant_id', $tenantCustomerIds)
                 ->whereIn('status', self::openLeaseStatuses())
+                ->saufVentesConclues()
                 ->get(['id', 'reference_number']);
             foreach ($tenantLeases as $lease) {
                 $obligations[] = [

@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Document;
 use App\Models\Enums\Capability;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Lease;
 use App\Models\LeaseSignature;
 use App\Models\Property;
@@ -221,11 +222,14 @@ class LeasePolicy extends BasePolicy
      *     `leases.terminate` permission — covers an agent acting on the
      *     bailleur's behalf.
      *
+     * TCK-3780 (P326.06, ADR-0151 § 5) — a signed SALE is undone by the agency staff or the seller only: the buyer
+     * asks them, he does not « give notice ».
+     *
      * `super_admin` is granted globally via `Gate::before`.
      */
     public function requestEarlyTermination(User $user, Lease $lease): bool
     {
-        if ($lease->tenant && $lease->tenant->user_id === $user->id) {
+        if ($lease->type !== LeaseType::Sale && $lease->tenant && $lease->tenant->user_id === $user->id) {
             return true;
         }
 
@@ -333,11 +337,11 @@ class LeasePolicy extends BasePolicy
     /**
      * TCK-2642 — « donner congé » : le préavis venu du LOCATAIRE ({@see requestEarlyTermination()}
      * juge le droit de le poser ; celle-ci dit qui le pose comme partie). Même lecture hors de
-     * `Gate::before` que {@see leaveReview()}.
+     * `Gate::before` que {@see leaveReview()}. Un acheteur ne donne pas congé (TCK-3780).
      */
     public function giveNotice(User $user, Lease $lease): bool
     {
-        return $this->isTenantOf($user, $lease);
+        return $lease->type !== LeaseType::Sale && $this->isTenantOf($user, $lease);
     }
 
     private function isTenantOf(User $user, Lease $lease): bool

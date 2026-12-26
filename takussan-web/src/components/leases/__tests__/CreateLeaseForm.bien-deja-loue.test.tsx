@@ -93,8 +93,24 @@ describe('CreateLeaseForm — un bien déjà vendu', () => {
     expect(screen.getByRole('button', { name: 'Créer le brouillon' })).toBeEnabled();
   });
 
+  // TCK-3772 (P326.02, ADR-0151 § 2) — la fin de l'offre ou d'une saisie de location ne part pas, même avant le début.
+  it('une vente ne demande ni n’envoie de date de fin', async () => {
+    api.sur('POST', '/api/leases', { data: { id: 91 } }, 201);
+    await monter({ debut: '2030-01-01', fin: '2029-01-01', type: 'sale', baux: [] });
+    expect(screen.queryByLabelText(/^Fin/)).not.toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/^Prix de vente/), '45000000');
+    await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
+    await api.auRepos();
+    const [envoi] = api.appels('/api/leases').filter((a) => a.methode === 'POST');
+    expect(envoi?.corps).toMatchObject({ type: 'sale', sale_price: 45_000_000 });
+    expect(envoi?.corps).not.toHaveProperty('end_date');
+  });
+
   it('ne dit rien à une location', async () => {
     await monter({ debut: '2026-10-01', fin: '2027-09-30', baux: [], ventes: [VENTE] });
+    expect(screen.getByLabelText(/^Fin/)).toBeInTheDocument();
     expect(screen.queryByText(/est déjà signée/)).not.toBeInTheDocument();
   });
 });

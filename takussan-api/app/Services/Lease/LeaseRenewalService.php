@@ -7,6 +7,7 @@ use App\Exceptions\ApiError;
 use App\Jobs\GenerateLeasePaymentSchedule;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
@@ -255,6 +256,8 @@ class LeaseRenewalService
         if ($child->renewed_from_lease_id === null) {
             return null;
         }
+        // TCK-3778 (P326.05) — un renouvellement de vente né avant la règle ne prend plus effet.
+        abort_code_if($child->type === LeaseType::Sale, 409, 'lease.sale_not_renewable');
 
         // `FOR NO KEY UPDATE` : même raison que dans `renew` (m-j).
         $parent = Lease::query()->whereKey($child->renewed_from_lease_id)->lock('for no key update')->firstOrFail();
@@ -495,6 +498,7 @@ class LeaseRenewalService
 
     protected function guardParentStatus(Lease $parent): void
     {
+        abort_code_if($parent->type === LeaseType::Sale, 422, 'lease.sale_not_renewable');
         if (! GestesDuBail::renouvelable($parent)) {
             throw ValidationException::withMessages([
                 'status' => [__('messages.lease_renewal_status_not_renewable')],

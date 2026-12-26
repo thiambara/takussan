@@ -103,7 +103,7 @@ describe('useTenantWelcomeOnce', () => {
 
   it('opens the modale for an active lease that has not been seen', async () => {
     mockAuth(true);
-    mockLeases([42]);
+    const api = mockLeases([42]);
     setupFetchMap({
       '/api/me/welcome-seen': { body: { data: ['customer-welcome'] } },
     });
@@ -112,6 +112,8 @@ describe('useTenantWelcomeOnce', () => {
 
     await waitFor(() => expect(result.current.open).toBe(true));
     expect(result.current.currentLeaseId).toBe(42);
+    // TCK-3776 — les locations seules : l'acheteur d'une vente active n'est pas accueilli en locataire.
+    expect(decodeURIComponent(String(api.mock.calls[0][0]))).toContain('filter[type]=residential_rent,commercial_rent,seasonal_rent&');
   });
 
   it('does NOT open the modale when the lease key has already been seen', async () => {

@@ -115,8 +115,12 @@ export async function faireLeGeste(jeton: string, parametres: ParametresDuGeste)
 /**
  * La signature : le code à 6 chiffres part par SMS au numéro qui a reçu le lien. Refus par code :
  * 409 `action_link.nothing_to_sign`, 423 `code_locked`, 429 `resend_too_soon`, 422 `no_phone`, 503
- * `sms_not_sent` — leur message, localisé par l'API, s'affiche tel quel.
+ * `sms_not_sent` — nommés par l'écran. Le 423 et le 429 portent `retry_after` (`ApiError.retryAfter`).
+ *
+ * @returns les secondes avant de pouvoir en redemander un (TCK-3785).
  */
-export async function demanderLeCode(jeton: string): Promise<void> {
-  await apiFetch<unknown>(cheminApi`/a/${jeton}/code`, { method: 'POST' });
+export async function demanderLeCode(jeton: string): Promise<number> {
+  const rendu = await apiFetch<{ readonly data?: { readonly retry_after?: unknown } }>(cheminApi`/a/${jeton}/code`, { method: 'POST' });
+  const attente = rendu?.data?.retry_after;
+  return typeof attente === 'number' && Number.isFinite(attente) && attente > 0 ? Math.ceil(attente) : 60;
 }
