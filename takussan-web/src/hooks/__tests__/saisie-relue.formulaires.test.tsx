@@ -325,11 +325,27 @@ describe.each(FORMULAIRES)('un formulaire relu pendant qu’il est ouvert — $n
   });
 });
 
+/**
+ * P330.04 — un dialogue qui prend `useSaisieRelue` mais dit la version ENTIÈRE (`VersionChangeeAilleurs`, ADR-0153), et non
+ * champ par champ : ses cas sont dans son propre test, nommé ici.
+ */
+const DIALOGUES: Readonly<Record<string, string>> = {
+  'components/admin/super/alertes/DialogueDeRegle.tsx': 'components/admin/super/alertes/__tests__/alertes.test.tsx',
+  'components/rapports/alertes/AlertList.tsx': 'components/rapports/alertes/__tests__/AlertList.destinataires.tck-2868.test.tsx',
+};
+
+it('chaque dialogue qui dit la version entière a son test', () => {
+  for (const [fichier, test] of Object.entries(DIALOGUES)) {
+    expect(readFileSync(path.join(process.cwd(), 'src', fichier), 'utf8')).toContain('<VersionChangeeAilleurs');
+    expect(readFileSync(path.join(process.cwd(), 'src', test), 'utf8')).toContain('Repartir de la version enregistrée');
+  }
+});
+
 it('chaque formulaire qui prend la brique est dans ce test', () => {
   const racine = path.join(process.cwd(), 'src');
   const preneurs = (readdirSync(racine, { recursive: true }) as string[])
     .filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__') && !estIgnoreParGit(path.join(racine, f)))
     .filter((f) => !['lib/saisie-relue.ts', 'hooks/useSaisieRelue.ts', 'hooks/useFormulaireRelu.ts'].includes(f))
     .filter((f) => /\b(useSaisieRelue|useFormulaireRelu|suivreLaRelecture)[<(]/.test(readFileSync(path.join(racine, f), 'utf8')));
-  expect(preneurs.sort()).toEqual(FORMULAIRES.map((f) => f.fichier).sort());
+  expect(preneurs.sort()).toEqual([...FORMULAIRES.map((f) => f.fichier), ...Object.keys(DIALOGUES)].sort());
 });

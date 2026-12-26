@@ -94,7 +94,7 @@ final class AuditFamilies
             'super_admin_announcement_updated', 'super_admin_feature_flag_updated', 'super_admin_integration_tested',
             'super_admin_integration_updated', 'super_admin_maintenance_cancelled',
             'super_admin_maintenance_scheduled', 'super_admin_notification_template_updated',
-            'super_admin_setting_updated', 'webhook_token_rotated',
+            'super_admin_setting_updated', 'threshold_alert_updated', 'webhook_token_rotated',
         ],
         'account_consultation' => [
             'personal_data_viewed', 'super_admin_impersonation_started', 'super_admin_impersonation_stopped',

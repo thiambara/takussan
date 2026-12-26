@@ -315,7 +315,9 @@ describe('AC4 — l’interrupteur, et une modification qui ne réactive pas', (
     monter(<ReglesDesAlertes />, SUPER);
 
     await user.click(await screen.findByRole('button', { name: 'Modifier la règle : Rafale d’échecs de tâches' }));
-    await user.click(within(await screen.findByTestId('dialogue-de-regle')).getByRole('button', { name: 'Enregistrer' }));
+    const dialogue = within(await screen.findByTestId('dialogue-de-regle'));
+    await user.type(dialogue.getByLabelText('Adresses e-mail'), 'astreinte@takussan.sn ');
+    await user.click(dialogue.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(api.appels('/api/admin/alert-rules/8')).toHaveLength(1));
     expect(api.appels('/api/admin/alert-rules/8')[0].corps).not.toHaveProperty('is_active');
@@ -464,9 +466,12 @@ describe('AC5 — le dialogue par canal', () => {
     monter(<ReglesDesAlertes />, SUPER);
 
     await user.click(await screen.findByRole('button', { name: /^Modifier la règle/ }));
-    await user.click(within(await screen.findByTestId('dialogue-de-regle')).getByRole('button', { name: 'Enregistrer' }));
+    const dialogue = within(await screen.findByTestId('dialogue-de-regle'));
+    await user.click(dialogue.getByRole('switch', { name: 'E-mail' }));
+    await user.type(dialogue.getByLabelText('Adresses e-mail'), 'ops@takussan.sn ');
+    await user.click(dialogue.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(api.appels('/api/admin/alert-rules/3')).toHaveLength(1));
-    expect((api.appels('/api/admin/alert-rules/3')[0].corps as { recipients: unknown }).recipients).toEqual({ emails: [], webhooks: [SLACK, slack2, autre] });
+    expect((api.appels('/api/admin/alert-rules/3')[0].corps as { recipients: unknown }).recipients).toEqual({ emails: ['ops@takussan.sn'], webhooks: [SLACK, slack2, autre] });
   });
 
   it('« Envoyer un test » sur une règle enregistrée : « Test envoyé », ou le refus de l’API', async () => {
@@ -616,5 +621,65 @@ describe('le refus de l’API reste dans le flux (`ApiError`)', () => {
     expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
     expect(screen.queryByText('boom')).toBeNull();
     expect(ApiError).toBeDefined();
+  });
+});
+
+describe('P330.04 — le dialogue relit la règle à l’ouverture et n’envoie que ce qui change', () => {
+  const ASTREINTE = { emails: ['ops@takussan.sn', 'astreinte@takussan.sn'], webhooks: [] };
+
+  async function monterLesRegles() {
+    chemin = '/super-admin/alerts/rules';
+    servirLeJournal();
+    const serveur = servirLesRegles([regle({ id: 5, event: 'ops_failed_jobs_spike' })]);
+    const user = userEvent.setup();
+    const { client } = monter(<ReglesDesAlertes />, SUPER);
+    const modifier = await screen.findByRole('button', { name: /^Modifier la règle/ });
+    const changerAilleurs = () => {
+      serveur.regles = [regle({ id: 5, event: 'ops_failed_jobs_spike', recipients: ASTREINTE })];
+    };
+    const ouvrir = async () => {
+      await user.click(modifier);
+      return within(await screen.findByTestId('dialogue-de-regle'));
+    };
+    return { user, client, changerAilleurs, ouvrir };
+  }
+
+  it('l’adresse ajoutée par un collègue se voit, et survit à l’ajout d’un canal avec son webhook', async () => {
+    const { user, changerAilleurs, ouvrir } = await monterLesRegles();
+    changerAilleurs();
+    const dialogue = await ouvrir();
+    expect(await dialogue.findByText('astreinte@takussan.sn')).toBeInTheDocument();
+
+    await user.click(dialogue.getByRole('switch', { name: 'Slack' }));
+    await user.type(dialogue.getByLabelText('Adresse du webhook Slack'), SLACK);
+    await user.click(dialogue.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(api.appels('/api/admin/alert-rules/5')).toHaveLength(1));
+    expect(api.appels('/api/admin/alert-rules/5')[0].corps).toEqual({ channels: ['email', 'slack'], recipients: { ...ASTREINTE, webhooks: [SLACK] } });
+  });
+
+  it('les adresses touchées ici et changées ailleurs : la saisie reste, l’écran dit la version et propose d’en repartir', async () => {
+    const { user, client, changerAilleurs, ouvrir } = await monterLesRegles();
+    const dialogue = await ouvrir();
+    await user.type(dialogue.getByLabelText('Adresses e-mail'), 'nuit@takussan.sn ');
+    expect(dialogue.queryByText(/Ce réglage a changé/)).toBeNull();
+
+    changerAilleurs();
+    await client.refetchQueries({ queryKey: ['super-admin', 'alert-rules'] });
+    expect(await dialogue.findByText(/Ce réglage a changé pendant que la fenêtre était ouverte/)).toHaveTextContent('astreinte@takussan.sn');
+    expect(dialogue.getByText('nuit@takussan.sn')).toBeInTheDocument();
+
+    await user.click(dialogue.getByRole('button', { name: 'Repartir de la version enregistrée' }));
+    expect(dialogue.queryByText('nuit@takussan.sn')).toBeNull();
+    expect(dialogue.getByText('astreinte@takussan.sn')).toBeInTheDocument();
+    expect(dialogue.queryByText(/Ce réglage a changé/)).toBeNull();
+  });
+
+  it('rien de changé : « Enregistrer » ferme sans rien envoyer', async () => {
+    const { user, ouvrir } = await monterLesRegles();
+    const dialogue = await ouvrir();
+    await user.click(dialogue.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(screen.queryByTestId('dialogue-de-regle')).toBeNull());
+    expect(api.appels('/api/admin/alert-rules/5')).toHaveLength(0);
   });
 });
