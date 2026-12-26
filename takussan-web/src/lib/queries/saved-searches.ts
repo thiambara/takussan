@@ -90,10 +90,10 @@ export function useSavedSearchesQuery(options: { enabled?: boolean } = {}) {
   );
 }
 
-export function useCreateSavedSearchMutation() {
+export function useCreateSavedSearchMutation({ attendreLaRelecture = false }: { readonly attendreLaRelecture?: boolean } = {}) {
   return useApiMutation<{ data: SavedSearch }, SavedSearchPayload>(
     { path: '/api/saved-searches', method: 'POST' },
-    { invalidate: [savedSearchesQueryKeys.all] },
+    { attendreLaRelecture, invalidate: [savedSearchesQueryKeys.all] },
   );
 }
 
@@ -123,7 +123,11 @@ export function useUpdateSavedSearchMutation() {
       method: 'PATCH',
       body: ({ id: _id, ...rest }) => rest,
     },
-    { invalidate: [savedSearchesQueryKeys.all] },
+    {
+      // La fréquence et les préférences montrent la lecture : elles reviendraient aux anciennes.
+      attendreLaRelecture: true,
+      invalidate: [savedSearchesQueryKeys.all],
+    },
   );
 }
 
@@ -134,7 +138,10 @@ export function useDeleteSavedSearchMutation() {
       method: 'DELETE',
       body: () => undefined,
     },
-    { invalidate: [savedSearchesQueryKeys.all] },
+    {
+      invalidate: [savedSearchesQueryKeys.all],
+      retirer: ({ variables }) => [{ cle: savedSearchesQueryKeys.list(), estElle: (r: SavedSearch) => r.id === variables.id }],
+    },
   );
 }
 

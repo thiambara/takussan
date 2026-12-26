@@ -28,7 +28,7 @@ vi.mock('@/lib/queries/inventory', () => ({
   }),
   useSubmitInventory: () => envoi,
   useDisputeInventory: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false }),
-  useUploadInventoryRoomPhotos: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false }),
+  useUploadInventoryRoomPhotos: () => ({ mutateAsync: vi.fn(), relire: vi.fn(), isPending: false, isError: false }),
   useDeleteInventoryRoomPhoto: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false }),
   useSignInventory: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));

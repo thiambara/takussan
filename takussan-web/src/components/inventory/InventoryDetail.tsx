@@ -266,6 +266,7 @@ function RoomCard({
     } catch (e) {
       setErreurEnvoi(e);
     } finally {
+      void upload.relire();
       setEnvoi(false);
     }
   };

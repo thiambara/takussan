@@ -106,3 +106,39 @@ describe('TCK-3165 — une question posée pendant une autre', () => {
     expect(screen.queryByText('Une question est déjà en cours.')).toBeNull();
   });
 });
+
+/** TCK-3918 (P336.02) — reçue, la question a quitté le champ, sans attendre l'état relu ; la suivante, tapée entre-temps, reste. */
+describe('TCK-3918 — la question partie quitte le champ, la suivante reste', () => {
+  const champ = () => screen.getByRole<HTMLInputElement>('textbox');
+
+  it.each([
+    ['rien de tapé entre-temps', 'Quel loyer ?', ''],
+    ['une question à la suite', 'Quel loyer ? Et la caution ?', 'Et la caution ?'],
+    ['une autre question', 'Et la caution ?', 'Et la caution ?'],
+  ])('%s', async (_cas, tape, garde) => {
+    let lectures = 0;
+    let rendreLEtat = () => {};
+    const etat = new Promise<void>((fin) => (rendreLEtat = fin));
+    api.sur('GET', ETAT, async () => {
+      lectures += 1;
+      if (lectures > 1) await etat;
+      return etatDeLaQuestion({ statut: 'aucun' });
+    });
+    let recevoir = () => {};
+    const envoi = new Promise<void>((fin) => (recevoir = fin));
+    api.sur('POST', `${ETAT}/question`, async () => {
+      await envoi;
+      return {};
+    });
+    ouvrir();
+    await waitFor(() => expect(lectures).toBe(1));
+    fireEvent.change(champ(), { target: { value: 'Quel loyer ?' } });
+    fireEvent.submit(champ().closest('form')!);
+    fireEvent.change(champ(), { target: { value: tape } });
+    await act(async () => recevoir());
+
+    await waitFor(() => expect(lectures).toBe(2));
+    await waitFor(() => expect(champ()).toHaveValue(garde));
+    await act(async () => rendreLEtat());
+  });
+});

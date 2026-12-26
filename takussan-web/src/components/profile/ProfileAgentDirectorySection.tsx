@@ -187,6 +187,8 @@ function FormulaireAnnuaire({
   const enregistrement = useApiMutation<DirectoryResponse, DirectoryPayload>(
     { path: `/api/me/agent-profiles/${profil.numeric_id}/directory`, method: 'PATCH' },
     {
+      // La saisie se compare à la fiche relue (`useSaisieRelue`) : elle paraîtrait encore à enregistrer.
+      attendreLaRelecture: true,
       invalidate: [profilesKeys.all],
       onSuccess: () => {
         setErreurs({});

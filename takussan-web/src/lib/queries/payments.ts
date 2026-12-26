@@ -441,7 +441,11 @@ export function useBeneficiaryPayoutMethods(userId: number | null | undefined, e
 export function useVerifyPayoutMethod() {
   return useApiMutation<ApiResponse<PayoutMethod>, { id: number }>(
     { path: ({ id }) => cheminApi`/api/payout-methods/${id}/verify`, method: 'POST', body: () => undefined },
-    { invalidate: [['payout-methods'], agenceKeys.preparationDUnReversement()] },
+    {
+      // Le reversement choisit sa destination dans la préparation relue : jamais dans l'ancienne.
+      attendreLaRelecture: true,
+      invalidate: [['payout-methods'], agenceKeys.preparationDUnReversement()],
+    },
   );
 }
 
@@ -449,7 +453,11 @@ export function useVerifyPayoutMethod() {
 export function useUnverifyPayoutMethod() {
   return useApiMutation<ApiResponse<PayoutMethod>, { id: number }>(
     { path: ({ id }) => cheminApi`/api/payout-methods/${id}/verification`, method: 'DELETE', body: () => undefined },
-    { invalidate: [['payout-methods'], agenceKeys.preparationDUnReversement()] },
+    {
+      // Le reversement choisit sa destination dans la préparation relue : celle-ci n'est plus vérifiée.
+      attendreLaRelecture: true,
+      invalidate: [['payout-methods'], agenceKeys.preparationDUnReversement()],
+    },
   );
 }
 
@@ -574,7 +582,10 @@ export function useSendPayoutBankStatement() {
 export function useDeleteMyPayoutMethod() {
   return useApiMutation<null, { id: number }>(
     { path: ({ id }) => cheminApi`/api/me/payout-methods/${id}`, method: 'DELETE', body: () => undefined },
-    { invalidate: [['payout-methods']] },
+    {
+      invalidate: [['payout-methods']],
+      retirer: ({ variables }) => [{ cle: paymentsQueryKeys.myPayoutMethods, estElle: (m: PayoutMethod) => m.id === variables.id }],
+    },
   );
 }
 

@@ -19,7 +19,7 @@ import type { Inventory } from '@/types/inventory';
 
 const { etat, upload, remove } = vi.hoisted(() => ({
   etat: { inventory: null as Inventory | null },
-  upload: { mutateAsync: vi.fn(), isPending: false, isError: false },
+  upload: { mutateAsync: vi.fn(), relire: vi.fn(), isPending: false, isError: false },
   remove: { mutateAsync: vi.fn(), isPending: false, isError: false },
 }));
 

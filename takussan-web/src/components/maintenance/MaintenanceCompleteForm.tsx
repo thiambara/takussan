@@ -65,10 +65,14 @@ export function MaintenanceCompleteForm({
     onSubmit: async (values) => {
       // Réduites dans le navigateur avant l'envoi (TCK-542), dans l'ordre de la sélection.
       const reduites = photos.length > 0 ? await reduirePhotos(photos) : [];
-      for (const [index, photo] of reduites.entries()) {
-        await upload.mutateAsync({ id, files: [photo], collection: 'completion_photos' });
-        const jointe = photos[index];
-        setPhotos((restantes) => restantes.filter((p) => p !== jointe));
+      try {
+        for (const [index, photo] of reduites.entries()) {
+          await upload.mutateAsync({ id, files: [photo], collection: 'completion_photos' });
+          const jointe = photos[index];
+          setPhotos((restantes) => restantes.filter((p) => p !== jointe));
+        }
+      } finally {
+        if (reduites.length > 0) void upload.relire();
       }
       return complete.mutateAsync({
         ...values,

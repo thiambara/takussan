@@ -118,9 +118,9 @@ function AssistantDeCreation() {
 
   const mutation = useMutation({
     mutationFn: () => postAgencyOnboarding(payload),
-    onSuccess: async (response) => {
+    onSuccess: (response) => {
       setCreatedAgencyId(response.data.agency.id);
-      await queryClient.invalidateQueries({ queryKey: ['super-admin', 'agencies'] });
+      void queryClient.invalidateQueries({ queryKey: ['super-admin', 'agencies'] });
       toast.add({
         title: t('toastCreatedTitle'),
         description: t('toastCreatedDescription', { email: response.data.admin.email }),

@@ -260,6 +260,8 @@ function FormulaireDuLocataire({ logement, onChanger }: { readonly logement: Log
         } catch {
           // La demande est créée : un second envoi la doublerait. L'avertissement persiste (TCK-2146).
           toast.add({ title: tForm('photos_failed_title'), description: tForm('photos_failed_body'), type: 'warning', timeout: 0 });
+        } finally {
+          void envoyerPhotos.relire();
         }
       }
       finDEnvoi(`/app/maintenance/${demande}/envoyee`);

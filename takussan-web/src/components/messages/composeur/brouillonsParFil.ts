@@ -44,6 +44,27 @@ const VIDE: BrouillonDUnFil = {
 
 export type Changement = Partial<BrouillonDUnFil> | ((avant: BrouillonDUnFil) => Partial<BrouillonDUnFil>);
 
+/**
+ * TCK-3918 (P336.02) — ce qui reste du champ une fois `envoye` parti : ce qui a été tapé pendant l'envoi, sans le texte
+ * envoyé s'il est encore au début (sinon il partirait deux fois).
+ */
+export function resteApresEnvoi(champ: string, envoye: string): string {
+  const reste = champ.trimStart();
+  const parti = envoye.trim();
+  return (reste.startsWith(parti) ? reste.slice(parti.length) : reste).trimStart();
+}
+
+/**
+ * TCK-3918 — l'envoi reçu : le champ garde la suite, AVEC sa destination et ses mentions — une note gardée partirait
+ * sinon au client. Vide, il revient à « Fil » (TCK-2968).
+ */
+export function apresEnvoi(envoye: string): (avant: BrouillonDUnFil) => Partial<BrouillonDUnFil> {
+  return (avant) => {
+    const texte = resteApresEnvoi(avant.texte, envoye);
+    return { texte, envoiEnCours: false, ...(texte === '' ? { choisies: [], equipe: false } : {}) };
+  };
+}
+
 export interface BrouillonsParFil {
   lire(fil: number): BrouillonDUnFil;
   ecrire(fil: number, changement: Changement): void;

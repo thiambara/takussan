@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { codeMetierDe } from '@/lib/api';
+import { attendreLaRelecture } from '@/lib/attendre-la-relecture';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { lireMarkdownRestreint, type Enligne } from '@/lib/places/markdown-restreint';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console'; // TCK-3057
@@ -194,7 +195,7 @@ function Editeur({
         return;
       }
       // P330.06 — on relit la version enregistrée : l'écran la montre, et le geste suivant la nomme.
-      await queryClient.invalidateQueries({ queryKey: textesDeLieuKeys.texte(type, id, locale) });
+      await attendreLaRelecture(queryClient, textesDeLieuKeys.texte(type, id, locale));
       if (g === 'save') {
         setRefuse(true);
         return;
