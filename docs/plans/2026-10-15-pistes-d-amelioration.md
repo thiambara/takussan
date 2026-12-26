@@ -9077,7 +9077,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Un équipement refusé ou fusionné depuis le brouillon fait perdre tous les équipements et empêche de publier
 - Réf : P344.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3962 — reste : dire à la reprise qu'un équipement du brouillon a été retiré
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/ChampEquipements.tsx:64-90`, `takussan-web/src/components/property-form/PropertyWizard.tsx:537-545,591-594`, `takussan-api/app/Http/Requests/Api/SyncPropertyTagRequest.php:56-80`, `takussan-api/app/Services/Tags/TagModeration.php` (`rejeter`, `fusionner`)
 - Constat :
@@ -9089,10 +9089,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, test d'écran (refus de l'action doublé), test HTTP.
 - Piste : le catalogue une fois lu, oublier à la reprise les identifiants qu'il ne connaît pas et le dire, comme `ChampsLieu` le fait pour le quartier (TCK-3656). Garde : brouillon `[1, 999]`, catalogue `[1]` → envoi `[1]` ; catalogue illisible → rien n'est oublié (P286.02).
 - Mesure (2026-12-26, 66e97ac20, mesureur) : relu `ChampEquipements`, `SyncPropertyTagRequest`, `TagModeration` (`rejeter` garde la ligne, `fusionner` la supprime) et `TagController::index` ; test Vitest temporaire (retiré ; vrai assistant, refus de l'action doublé, charge 5 à 9 sur 8 cœurs), brouillon `[1, 999]`, catalogue `[1]` → le champ ne montre qu'« Ascenseur » ; « Publier » envoie `[1, 999]`, l'alerte dit que les équipements n'ont pas pu partir ; un second « Publier » renvoie `[1, 999]` sans recréer le bien ; « Continuer sans » mène à la fiche sans aucun appel de publication. Test HTTP temporaire (retiré, base de test) → un approuvé avec un refusé, ou avec un identifiant absent : 422 sur `tag_ids.1`, aucun posé ; l'approuvé seul : 200. Le constat tient. Classement : A1, le contrat du champ l'écrit déjà (TCK-3382 : catalogue lu, un équipement qu'il ne sert plus tombe, l'API le refuserait), mais seulement à l'écriture ; TCK-3656 fait de même à la reprise pour le quartier. Correctif attendu : le catalogue une fois lu, retirer de `tag_ids`, à la reprise d'un brouillon et sans attendre une modification du champ, les identifiants qu'il ne sert pas ou sert comme refusés ; catalogue illisible (`null`) : tout garder. Sans texte neuf, comme pour le quartier ; le dire à l'écran, que propose la `Piste`, reste à part.
+- Mesure (2026-12-26, 24ff4949f, implementeur) : test Vitest (vrai assistant, brouillon à l'étape 6, actions doublées), brouillon `[7, 8, 999]`, catalogue servant 7 et 8 (refusé) : avant correctif, l'envoi porte `[7, 8, 999]`. → L'assistant retire à la reprise ce que le catalogue lu ne sert plus ou sert refusé : `[7]` part et s'écrit au brouillon ; catalogue `null` : les trois restent. Trois ablations, un test rouge à chacune.
 
 ### Un brouillon de bail dont le bien ou le locataire n'est plus proposé affiche un numéro nu à la place du nom
 - Réf : P344.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3966 — reste : dire à la reprise que le locataire du brouillon n'est plus disponible, et séparer par agence la clé du brouillon `lease-new`
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:256-277,609,645,725-737,1660-1715`, `takussan-web/src/lib/queries/leases.ts:85-142`, `takussan-api/app/Services/Model/LeaseService.php:50-60,143-185`
 - Constat :
@@ -9106,10 +9107,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, test d'écran, test HTTP.
 - Piste : à la reprise, juger le bien et le locataire comme `?property=` et `?customer=` ; écarter celui qui ne vaut plus, dire pourquoi, et rouvrir à son étape. Le choix ne doit jamais afficher un identifiant. Test : brouillon sur un bien archivé, supprimé, puis loué ; brouillon sur un client supprimé.
 - Mesure (2026-12-26, 66e97ac20, mesureur) : relu `CreateLeaseForm` (reprise, `raisonDeNePasRetenir`, `CreateLeaseFormAvecLocataire`), `cleDuBrouillonDeBail` et `WizardDraftController` ; test Vitest temporaire (retiré ; vrai formulaire, listes doublées, charge 5 à 9 sur 8 cœurs) → bien 99 hors liste, réglages lus : le choix affiche « 99 », aucune alerte, « Créer le brouillon » ouvert et l'envoi part avec `property_id: 99` ; réglages absents : les deux boutons fermés, sans un mot ; client 98 : le choix affiche « 98 », envoi parti avec `tenant_id: 98`. Test HTTP temporaire (retiré, base de test) → bien archivé ou vendu : réglages 200, création 422 `lease.property_closed` ; loué sans bail : 200 puis 201 ; supprimé : 403 et 403 ; client supprimé : création 403 `lease.tenant_unavailable`, lecture 404. Le constat tient ; les tirets du récapitulatif n'ont pas été rejoués. La clé est bien commune à toutes les agences du compte (lu : `user_id` et `key` seuls), le passage d'une agence à l'autre n'a pas été joué. Classement : A1, le comportement attendu est celui que TCK-3604 a écrit pour `?property=` et TCK-2643 pour `?customer=`, textes compris. Correctif attendu : à la reprise, un bien hors de la liste se lit seul et passe par `raisonDeNePasRetenir` ; retenu, il est nommé ; sinon il est retiré du formulaire avec ses montants, le message `bienNonRetenu` existant s'affiche et on rouvre à l'étape « Bien ». Un client refusé (403) ou absent (404) est retiré et on rouvre à son étape ; une panne de lecture ne retire rien. Le choix n'affiche jamais un identifiant nu.
+- Mesure (2026-12-26, 24ff4949f, implementeur) : test Vitest (vrai formulaire et vrai brouillon, API doublée au niveau de `fetch`), brouillon à « Vérifier » sur le bien 99 hors liste et le client 98 : avant correctif, onze cas sur onze rouges, dont « 99 » et « 98 » affichés nus. → Bien archivé, vendu, loué avec bail en cours ou supprimé : retiré avec ses montants, la raison de TCK-3604 dite, à l'étape « Bien » ; « Loué » sans bail : gardé et nommé ; client en 403 ou 404 : retiré, à son étape ; panne : rien n'est retiré, l'échec se dit et les envois restent fermés. Au bailleur, que l'API empêche de lire une fiche, c'est la liste de ses clients qui juge. Quatre ablations, 1 à 5 rouges à chacune. Le passage réel d'une agence à l'autre n'a pas été joué.
 
 ### Des frais d'agence restés au brouillon bloquent « Publier » sans aucun message dans un espace particulier
 - Réf : P344.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3964 — reste : un refus de l'API sur un champ d'une autre étape y ramène, ou se dit en tête
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/wizard/EncadreCoutDEntree.tsx:91-97`, `takussan-web/src/components/property-form/PropertyWizard.tsx:105,515`, `takussan-web/src/hooks/useApiForm.ts` (`mapValidationErrorsToForm`), `takussan-api/app/Http/Requests/Api/StorePropertyRequest.php`
 - Constat :
@@ -9121,6 +9123,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, test d'écran. Le passage réel d'une agence à l'autre n'a pas été joué.
 - Piste : retirer les frais à la reprise, ou dans `toCreatePayload`, et non à l'affichage d'une étape. Plus largement, un refus de l'API sur un champ d'une autre étape doit y ramener ou se dire en tête. Tests : reprise à l'étape 6 sans frais admis → corps sans frais ; 422 sur un champ non affiché → message visible.
 - Mesure (2026-12-26, 66e97ac20, mesureur) : relu `useRetirerLesFraisDAgence` (appelé par l'étape du prix, démontée à l'étape 6) et `mapValidationErrorsToForm` ; test Vitest temporaire (retiré ; vrai assistant, action doublée, charge 5 à 9 sur 8 cœurs), brouillon à l'étape 6 avec un mois de frais, `fraisDAgence` faux → le corps porte `agency_fee_months: 1` ; refus 422 sur ce champ : aucune alerte, ni le message du champ ni le message général à l'écran, qui reste à l'étape 6. Test HTTP temporaire (retiré, base de test), agence `individual` → 422 sur `agency_fee_months`. Le constat tient ; le passage réel d'une agence à l'autre n'a pas été joué. Classement : A1, la règle est écrite (TCK-633, docblock de `useRetirerLesFraisDAgence` : une valeur déjà là, brouillon compris, est retirée) et gardée par `AgencyFeeIndividualTest` ; aucun montant ne change, l'API refuse déjà celui-ci. Correctif attendu : dans un espace sans frais d'agence, retirer `agency_fee_months` quelle que soit l'étape où le brouillon rouvre (dans l'assistant, non dans la seule étape du prix), si bien que le corps ne le porte jamais. La partie plus large de la `Piste`, un refus sur un champ d'une autre étape qui y ramène ou se dit en tête, touche tous les champs et demande un choix d'écran : elle reste à écrire en reste.
+- Mesure (2026-12-26, 24ff4949f, implementeur) : test Vitest (vrai assistant, actions doublées), brouillon à l'étape 6 avec un mois de frais, espace sans frais d'agence : avant correctif, le corps porte `agency_fee_months: 1`. → Le retrait de TCK-633 se fait dans l'assistant, à toute étape : le corps ne le porte plus et garde la caution ; dans une agence, les frais partent encore. Ablation : sans l'appel, rouge. Le passage réel d'une agence à l'autre n'a pas été joué.
 
 ### Après une publication faite sur un autre appareil, `/publish` rouvre un assistant vide avec les photos de l'ancienne annonce
 - Réf : P344.05
@@ -9154,7 +9157,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Sans compte, une panne du catalogue d'équipements passe encore pour un catalogue vide
 - Réf : P344.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3960
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/publication/PublierSansCompte.tsx:123-132`, `takussan-web/src/components/property-form/ChampEquipements.tsx:64-90`
 - Constat :
@@ -9164,6 +9167,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; l'écran sans compte n'a pas été joué avec un catalogue en panne.
 - Piste : passer `null` tant que le catalogue n'est pas lu. Garde : `/api/public/amenities` en 500, brouillon `[1, 2]`, retrait d'un nom proposé → `tag_ids` inchangé et l'échec est dit.
 - Mesure (2026-12-26, 66e97ac20, mesureur) : relu `PublierSansCompte` (`equipements.data?.data ?? []`) et `ChampEquipements` ; test Vitest temporaire (retiré ; vrai assistant sans compte, stockage en mémoire, charge 5 à 9 sur 8 cœurs), brouillon `tag_ids: [1, 2]` et le nom proposé « Puits » → catalogue en échec : seul « Puits » s'affiche, aucune alerte, et le retirer écrit `tag_ids: []` au brouillon ; catalogue lu : les trois s'affichent et le même geste garde `[1, 2]`. Le constat, jusqu'ici lu, est donc joué, et il tient. Classement : A1, le contrat du champ est écrit (TCK-3382, P286.02 : `null` quand le catalogue n'a pas pu être lu, les choix restent et l'échec se dit). Correctif attendu : l'assistant sans compte passe `null` tant que le catalogue n'est pas lu. Deux points à tenir : pendant une lecture normale, les choix sont gardés sans afficher l'échec ; et « Réessayer » doit relancer la requête du navigateur, car `EchecDuRendu` ne relit que la page serveur.
+- Mesure (2026-12-26, 24ff4949f, implementeur) : test Vitest (vrai assistant sans compte, API doublée au niveau de `fetch`, brouillon `[1, 2]` et le nom « Puits ») : avant correctif, catalogue en 500 → aucune alerte ; catalogue en cours de lecture, « Puits » retiré → `tag_ids: []`. → Le catalogue vaut `null` tant qu'il n'est pas lu, et le champ reçoit sa requête : `[1, 2]` gardé dans les deux cas, l'échec se dit, « Réessayer » relit le catalogue sans relire la page, la lecture en cours ne dit rien. Deux ablations, deux tests rouges à chacune.
 
 ### Petites améliorations : repartir de zéro, date du brouillon, reprise annoncée
 - Réf : P344.08

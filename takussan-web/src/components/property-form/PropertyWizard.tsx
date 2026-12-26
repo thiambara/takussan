@@ -10,6 +10,7 @@ import { Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
+import type { LectureRelancable } from '@/components/feedback';
 import { FormGlobalError } from '@/components/forms';
 import { fieldDensityScope } from '@/components/ui/field-density';
 import { useApiForm } from '@/hooks/useApiForm';
@@ -40,6 +41,7 @@ import { StepBien } from './wizard/steps/StepBien';
 import { StepLieu } from './wizard/steps/StepLieu';
 import { StepCaracteristiques } from './wizard/steps/StepCaracteristiques';
 import { StepPrix } from './wizard/steps/StepPrix';
+import { useRetirerLesFraisDAgence } from './wizard/EncadreCoutDEntree';
 import { StepPhotos } from './wizard/steps/StepPhotos';
 import { StepFinition } from './wizard/steps/StepFinition';
 import { BarreApercu, CarteApercu, ListePourPublier, RappelDeLAnnonce, useResumeDeLApercu } from './wizard/ApercuAnnonce';
@@ -238,6 +240,8 @@ type EtatBrouillon = 'attente' | 'vide' | 'restaure';
  * - le départ : son titre et ce qui suit la première question (`depart`).
  */
 export interface ModeAnonyme {
+  /** TCK-3960 — la requête du catalogue d'équipements, que ce navigateur lit : son échec s'y dit et s'y relance. */
+  readonly lectureDesTags?: LectureRelancable;
   readonly photosInitiales: readonly PhotoGardee[];
   readonly surPhotos: (photos: readonly PhotoGardee[]) => void;
   readonly surPublier: (
@@ -654,6 +658,9 @@ export function AssistantDePublication({
   });
 
   const { control, watch, trigger, reset } = form;
+  // TCK-3964 (P344.04) — ici et non dans la seule étape du prix : un brouillon repris à l'étape 6 ne la monte pas, et l'API
+  // refusait un champ que l'écran n'affiche nulle part.
+  useRetirerLesFraisDAgence(form, fraisDAgence);
 
   /**
    * TCK-2600 — sans compte, les photos vivent au brouillon local : chaque ajout et chaque retrait y
@@ -785,6 +792,19 @@ export function AssistantDePublication({
     );
     return () => abonnement.unsubscribe();
   }, [watch, sauverBrouillon, index]);
+
+  /**
+   * TCK-3962 (P344.02) — un équipement du brouillon que le catalogue lu ne sert plus (fusionné) ou sert refusé sort du
+   * formulaire à la reprise, quelle que soit l'étape : l'API refuserait la liste entière, et « Publier » échouerait à chaque
+   * essai. Catalogue illisible (`null`) : rien n'est oublié. Après l'abonnement ci-dessus, pour que le brouillon suive.
+   */
+  useEffect(() => {
+    if (etatBrouillon !== 'restaure' || tags === null) return;
+    const servis = new Set(tags.filter((tag) => tag.status !== 'rejected').map((tag) => tag.id));
+    const choisis = form.getValues('tag_ids') ?? [];
+    const gardes = choisis.filter((id) => servis.has(id));
+    if (gardes.length < choisis.length) form.setValue('tag_ids', gardes);
+  }, [etatBrouillon, tags, form]);
 
   // TCK-2600 — l'avancement de la barre de la coque suit l'étape (les pastilles « 3 sur 6 »).
   const surEtape = anonyme?.surEtape;
@@ -954,7 +974,7 @@ export function AssistantDePublication({
           ? 'steps.caracteristiques.subtitle'
           : 'steps.caracteristiques.subtitleShort',
       ),
-      body: <StepCaracteristiques form={form} tags={tags} />,
+      body: <StepCaracteristiques form={form} tags={tags} lectureDesTags={anonyme?.lectureDesTags} />,
     },
     {
       id: 'prix',
