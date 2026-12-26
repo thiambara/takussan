@@ -99,13 +99,12 @@ export function PropertyBookingCard({
         {canMessage && <PropertyMessageButton onClick={onMessage} className="w-full" />}
       </div>
 
-      {secondaire === 'apply' && (
-        <PropertyApplyAfterVisit onRequestBooking={onRequestBooking} className="border-t border-border pt-3" />
-      )}
-
-      <p className="text-xs text-muted-foreground text-center text-pretty">
-        {t('noChargeNotice')}
-      </p>
+      <div className={secondaire === 'apply' ? 'border-t border-border pt-1' : undefined}>
+        {secondaire === 'apply' && <PropertyApplyAfterVisit onRequestBooking={onRequestBooking} />}
+        <p className="text-xs text-muted-foreground text-center text-pretty">
+          {t('noChargeNotice')}
+        </p>
+      </div>
     </section>
   );
 }

@@ -117,7 +117,7 @@ export function PropertyApplyAfterVisit({
       <button
         type="button"
         onClick={onRequestBooking}
-        className="inline-flex min-h-10 items-center font-medium text-foreground underline underline-offset-4"
+        className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4"
       >
         {t('submitApplication')}
       </button>

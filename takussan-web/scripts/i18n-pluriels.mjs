@@ -32,6 +32,7 @@ export const INVARIABLES = {
     'property.cards.bedroomsShort': 'abréviation « ch », invariable',
     'property.cards.bedroomsAbbrev': 'abréviation « Ch. », invariable',
     'property.cards.bathroomsShort': 'abréviation « sdb », invariable',
+    'propertyDetail.specs.inline.bathrooms': 'abréviation « SDB », invariable',
     // TCK-2659 — « 34 j de retard » : l'abréviation de la maquette d'« Argent » (colonne étroite d'« À faire »).
     'admin.finances.argent.aFaire.joursDeRetardCourt': 'abréviation « j », invariable',
     // TCK-2660 — les impayés : « 34 j de retard », « 34 j », « 3 j après l'échéance » (abréviation de la maquette).

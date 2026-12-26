@@ -50,7 +50,7 @@ export function PropertyMobileContact({
 
   return (
     <div className="space-y-3">
-      <PropertyEntryCost entryCost={property.entry_cost} currency={property.currency} repliable />
+      <PropertyEntryCost entryCost={property.entry_cost} currency={property.currency} compact />
       <PropertyAgentCard contact={contact} agency={agency} className="p-3" />
 
       {(appelerIci || ecrireIci) && (
@@ -62,7 +62,7 @@ export function PropertyMobileContact({
       {appel.numeros ? <ListeDeNumeros numeros={appel.numeros} /> : null}
 
       {secondaire === 'apply' ? (
-        <PropertyApplyAfterVisit onRequestBooking={onRequestBooking} />
+        <PropertyApplyAfterVisit onRequestBooking={onRequestBooking} className="-my-1.5" />
       ) : (
         <PropertyActionButton
           action="visit"

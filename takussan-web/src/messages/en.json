@@ -29255,7 +29255,13 @@
       "area": "Area",
       "floors": "Floors",
       "year": "Year",
-      "parking": "Parking"
+      "parking": "Parking",
+      "inline": {
+        "bedrooms": "{count, plural, one {# bedroom} other {# bedrooms}}",
+        "bathrooms": "{count, plural, one {# bath} other {# baths}}",
+        "floor": "floor {value}",
+        "floors": "{count, plural, one {# floor} other {# floors}}"
+      }
     },
     "description": "Description",
     "collapse": "Show less",
@@ -29328,9 +29334,7 @@
       "agencyFee": "Agency fee",
       "monthlyCharges": "Monthly charges",
       "months": "{count, plural, one {# month} other {# months}}",
-      "total": "Total to move in",
-      "showDetails": "See the breakdown",
-      "hideDetails": "Hide the breakdown"
+      "total": "Total to move in"
     },
     "trust": {
       "phoneVerified": "Phone verified",
