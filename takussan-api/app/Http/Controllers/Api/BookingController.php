@@ -39,7 +39,8 @@ class BookingController extends Controller
         // TCK-3006 (ADR-0138) — la règle de la fiche, en SQL : `ReservationsLisibles`.
         $base = ReservationsLisibles::restreindre(
             // TCK-2873 — `latestCounterOffer` : `counter_offer` et `awaiting`, en une requête pour la page.
-            Booking::query()->with(['property.address', 'property.media', 'customer', 'agency', 'createdBy:'.self::AUTEUR, 'latestCounterOffer']),
+            // TCK-3853 — `piecesDemandees` : `response_deadline`, de même.
+            Booking::query()->with(['property.address', 'property.media', 'customer', 'agency', 'createdBy:'.self::AUTEUR, 'latestCounterOffer', 'piecesDemandees']),
             $request->user(),
         );
 
