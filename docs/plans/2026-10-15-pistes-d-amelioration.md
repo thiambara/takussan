@@ -10974,7 +10974,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations
 - Réf : P332.09
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/lib/queries/agent-crm.ts:337`, `takussan-web/src/lib/queries/conversations.ts:829-835`, `takussan-web/src/lib/queries/customer-gestures.ts:20-35`, `takussan-web/src/lib/queries/taches.ts:151-178`, `takussan-web/src/components/crm/CustomerTasksPanel.tsx:57`, `takussan-web/src/components/customer-dashboard/fiche/FilDuClient.tsx:321`
 - Constat :
@@ -10983,3 +10983,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - « Nouvelle tâche » ne relit pas les tâches de la fiche client ; la fiche et le fil ne relisent ni la liste des tâches ni l'agenda (lu). La donnée reste périmée jusqu'à la relecture suivante.
   - Établi comment : lu et `grep`.
 - Piste : retirer la fonction morte ; une seule mutation « créer une tâche » qui porte toutes les relectures, et la même règle pour le contact consigné.
+- Mesure (2026-12-25, acf30c4e4, mesureur) : relu les six endroits cités, `query-client.ts` (cinq minutes de fraîcheur par défaut), `journee.ts`, `EtMaintenant.tsx`, `SuiteDeLaVisite.tsx`, P298.03 ; `grep` de `createTask` dans `takussan-web` → sa seule définition ; `setTaskDone`, juste au-dessous (`agent-crm.ts:354`), est morte aussi. Test Vitest temporaire (retiré ; API simulée au niveau de `fetch`, vrais hooks, cache rempli pour le client 7), clés relues ou périmées après chaque geste : « Nouvelle tâche » → liste des tâches et agenda, ni le fil ni les tâches de la fiche ; panneau de la fiche et saisie du fil → fil, tâches de la fiche et activité, ni la liste ni l'agenda ; contact noté depuis une conversation → aucune ; le même depuis la fiche → le fil. Tout le constat tient. En plus, lu et non joué : cocher, reporter, modifier ou supprimer depuis « Tâches » et « Ma journée » ont le même oubli que la création, et la tâche créée au compte rendu d'une visite ne relit ni l'agenda, ni le fil, ni les tâches de la fiche. Classement : A1 (et A3 pour les deux fonctions mortes), l'en-tête de `taches.ts` écrit déjà qu'un geste sur une tâche relit « Ma journée » et la fiche client, et inversement, et TCK-3516 que le fil se relit après un contact ; seules des relectures manquent, sans texte ni comportement à choisir.
