@@ -1,7 +1,7 @@
 ---
 id: TCK-3958
 title: "Dans l'espace de bailleur, « Baux », « Interventions », l'agenda et « Biens » ne montrent que ses biens"
-status: doing
+status: done
 phase: P1
 family: full
 estimate: M
@@ -59,10 +59,10 @@ Réf : **P342.09** du fichier de pistes. Ces pages choisissaient leur vue sur l'
 
 ## Critères d'acceptation
 
-- [ ] API : pour un agent et un administrateur aussi bailleurs, le filtre rend leurs seuls biens, baux et évènements ; sans lui, ceux de l'agence.
-- [ ] API : un agent qui a saisi un bien sans en être bailleur ne lit rien sous le filtre.
-- [ ] Front : chaque page, sous chacun des deux profils, pour les deux doubles.
-- [ ] Front : bailleur seul, agent seul et hôte `individual` : mêmes vues, mêmes requêtes.
+- [x] API : pour un agent et un administrateur aussi bailleurs, le filtre rend leurs seuls biens, baux et évènements ; sans lui, ceux de l'agence.
+- [x] API : un agent qui a saisi un bien sans en être bailleur ne lit rien sous le filtre.
+- [x] Front : chaque page, sous chacun des deux profils, pour les deux doubles.
+- [x] Front : bailleur seul, agent seul et hôte `individual` : mêmes vues, mêmes requêtes.
 
 ## Hors périmètre
 
@@ -70,4 +70,7 @@ Réf : **P342.09** du fichier de pistes. Ces pages choisissaient leur vue sur l'
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- Une seule règle décide pour les quatre pages : `dansSonEspaceDeBailleur` (`src/lib/profil/espace-de-bailleur.ts`). « Paiements » garde la sienne : l'administrateur y est mené à « Argent » avant elle (TCK-2749).
+- Ablations, une mutation à la fois : API, 4 mutations, 4 rouges ; front, 16 mutations, 16 rouges. Le compte des séjours du jour, lu à part par l'agenda, avait d'abord survécu : un cas (`?types=visit`) le tient.
+- Le profil lu est `active_profile_id` de `/api/auth/me`, pas le cookie : c'est celui sous lequel l'API juge.
+- Pages non ouvertes dans un navigateur.

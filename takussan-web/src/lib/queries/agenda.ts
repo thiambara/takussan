@@ -22,23 +22,26 @@ export interface BienDeLAgenda {
 
 export const BIEN_DE_L_AGENDA_FIELDS = ['id', 'title'];
 
+/** TCK-3958 — la fin d'une clé de cache bornée aux biens dont le lecteur est le bailleur. */
+const portee = (commeBailleur: boolean) => (commeBailleur ? (['bailleur'] as const) : ([] as const));
+
 export const agendaQueryKeys = {
-  biens: (recherche: string) => ['properties', 'agenda', 'biens', recherche] as const,
+  biens: (recherche: string, commeBailleur = false) => ['properties', 'agenda', 'biens', recherche, ...portee(commeBailleur)] as const,
   bien: (id: number) => ['properties', 'agenda', 'bien', id] as const,
 };
 
 /** Vingt biens par ordre de titre ; dès deux caractères, ceux que la recherche trouve. */
-export function useBiensDeLAgenda(recherche: string, enabled = true) {
+export function useBiensDeLAgenda(recherche: string, { commeBailleur = false }: { readonly commeBailleur?: boolean } = {}) {
   const terme = recherche.trim().length >= 2 ? recherche.trim() : '';
-  return useApiQuery<PaginatedResponse<BienDeLAgenda>>(agendaQueryKeys.biens(terme), '/api/properties', {
+  const filter = { ...(terme ? { search: terme } : {}), ...(commeBailleur ? { as_landlord: 1 } : {}) };
+  return useApiQuery<PaginatedResponse<BienDeLAgenda>>(agendaQueryKeys.biens(terme, commeBailleur), '/api/properties', {
     params: {
       fields: { properties: BIEN_DE_L_AGENDA_FIELDS },
-      ...(terme ? { filter: { search: terme } } : {}),
+      ...(Object.keys(filter).length > 0 ? { filter } : {}),
       sort: ['title'],
       page: 1,
       per_page: 20,
     },
-    enabled,
     staleTime: 5 * 60_000,
   });
 }
@@ -68,13 +71,13 @@ export const PAR_PAGE_DES_BIENS_LIBRES = 20;
  * Les biens en location du portefeuille, par ordre de titre et par pages (« Voir plus de biens ») :
  * l'occupation montre aussi les biens libres, sans événement dans la fenêtre.
  */
-export function useBiensLocatifs(enabled = true) {
+export function useBiensLocatifs(enabled = true, commeBailleur = false) {
   const { token } = useAuth();
   return useInfiniteQuery({
-    queryKey: ['properties', 'agenda', 'locatifs'],
+    queryKey: ['properties', 'agenda', 'locatifs', ...portee(commeBailleur)],
     queryFn: ({ pageParam, signal }) =>
       apiRequest<PaginatedResponse<BienDeLAgenda>>(
-        cheminApi`/api/properties${requete(buildQueryString({ fields: { properties: BIEN_DE_L_AGENDA_FIELDS }, include: ['address'], filter: { contract_type: 'rent' }, sort: ['title'], page: pageParam, per_page: PAR_PAGE_DES_BIENS_LIBRES }))}`,
+        cheminApi`/api/properties${requete(buildQueryString({ fields: { properties: BIEN_DE_L_AGENDA_FIELDS }, include: ['address'], filter: { contract_type: 'rent', ...(commeBailleur ? { as_landlord: 1 } : {}) }, sort: ['title'], page: pageParam, per_page: PAR_PAGE_DES_BIENS_LIBRES }))}`,
         { token: token ?? '', signal },
       ),
     initialPageParam: 1,

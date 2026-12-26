@@ -53,6 +53,8 @@ export interface MaintenanceListProps {
    * remonte plus en tête (P1 de l'audit).
    */
   readonly urgencesAPart?: boolean;
+  /** TCK-3958 — les seules interventions des biens dont la personne est le bailleur (`filter[as_landlord]`). */
+  readonly commeBailleur?: boolean;
 }
 
 /** TCK-2919 — `filter[lease_id]` de l'URL : un entier positif, sinon `null`. */
@@ -60,7 +62,7 @@ export function leaseIdDeLUrl(brut: string | null | undefined): number | null {
   return brut && /^[1-9]\d{0,9}$/.test(brut) ? Number(brut) : null;
 }
 
-export function MaintenanceList({ urgencesAPart = true }: MaintenanceListProps = {}) {
+export function MaintenanceList({ urgencesAPart = true, commeBailleur = false }: MaintenanceListProps = {}) {
   const locale = useLocale() as Locale;
   const t = useTranslations('maintenance.list');
   const tStatus = useTranslations('maintenance.status');
@@ -93,9 +95,10 @@ export function MaintenanceList({ urgencesAPart = true }: MaintenanceListProps =
     ...(statuses.length ? { status: statuses } : {}),
     ...(priority ? { priority } : {}),
     ...(leaseId !== null ? { lease_id: leaseId } : {}),
+    ...(commeBailleur ? { as_landlord: true } : {}),
     ...(isProvider ? { sort: 'scheduled_at' } : {}),
     page,
-  }), [statuses, priority, leaseId, page, isProvider]);
+  }), [statuses, priority, leaseId, page, isProvider, commeBailleur]);
 
   const query = useMaintenanceRequests(params);
 
