@@ -7786,7 +7786,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une visite sans durée occupe l'agent trente minutes, mais l'agenda la montre finie à l'heure où elle commence
 - Réf : P333.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3869 — reste : la ligne de `docs/models-spec.md` (§ 17, TCK-2744) qui écrit « 60 min par défaut » pour la durée d'une visite doit dire 30 ; ce fichier est fermé à l'implémenteur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Visit/VisitSchedulingService.php:35,115,155,179,244`, `takussan-api/app/Services/Calendar/CalendarEventCollector.php:284-286,328`, `takussan-api/app/Http/Controllers/Api/PropertyVisitController.php:421,496`, `takussan-web/src/components/agenda/FicheDEvenement.tsx:39-69`, `takussan-web/src/components/visits/VisitsList.tsx:272-274`, `takussan-web/src/components/journee/Chronologie.tsx:171-174`
 - Constat :
@@ -7798,6 +7798,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lu, `grep`, et mesuré par les routes ci-dessus.
 - Piste : l'API sert la durée appliquée, et l'agenda en tire la fin ; le front ne recopie plus la constante. Test d'une visite sans durée dans l'agenda.
 - Mesure (2026-12-26, cabc17c87, mesureur) : relu `VisitSchedulingService`, `CalendarEventCollector`, `IcsCalendarRenderer`, `lib/agenda/agenda.ts`, `lib/visites/par-le-temps.ts`, `FicheDEvenement.tsx`, `VisitsList.tsx`, `Chronologie.tsx` ; test PHP temporaire (retiré, base de test, charge 7 sur 8 cœurs), visite posée à 10:00 par `POST /api/property-visits` sans durée → 201, durée nulle ; `GET /api/calendar` → début et fin à 10:00, durée nulle ; seconde visite du même agent à 10:20 → 422 `visit.agent_overlap`, à 10:30 → 201. Le constat tient en partie : la grille de l'agenda et le temps libre comptent déjà 30 minutes (`agenda.ts:134-139`), et le flux `.ics` aussi (mesuré : `DTEND` à 10:30) ; ce qui se tait, ce sont la fiche d'un événement, la ligne de « Ma journée » et la liste des visites. Le 30 est recopié dans `agenda.ts`, `par-le-temps.ts`, `cartes.tsx` (3 fois), `TableDesVisites.tsx`, `MesVisites.tsx`, `FicheDeLaVisite.tsx` et le rendu `.ics`. `docs/models-spec.md:2087` écrit « 60 min par défaut », ce que le code ne fait pas. Correctif : l'événement de l'agenda sert la fin et la durée appliquées, tirées de `DEFAULT_DURATION_MINUTES` ; au front, une seule fonction rend la durée appliquée et tous ces écrans la lisent ; la spec dit 30 ; la colonne reste vide, rien ne s'écrit en base. Classement : A1, `VisitAgentOverlapTest` fixe qu'« une durée absente compte pour 30 minutes » et la fiche comme le tableau des visites l'affichent déjà ; A6 pour la ligne de la spec.
+- Mesure (2026-12-26, 1a5a5bbc2, implementeur) : visite confirmée à 10:00 sans durée : l'agenda rendait 10:00 → 10:00 et une durée nulle, et trois écrans se taisaient (1 rouge à l'API, 3 au front) → l'agenda sert 10:00 → 10:30 et 30 minutes, tirées de `DEFAULT_DURATION_MINUTES` ; au front, `dureeAppliquee()` remplace toutes les copies du 30 ; une visite de 45 minutes ne change pas ; la colonne reste vide.
 
 ### Petites améliorations
 - Réf : P333.06
