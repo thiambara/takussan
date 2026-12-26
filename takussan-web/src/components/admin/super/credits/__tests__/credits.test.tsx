@@ -339,6 +339,22 @@ describe('Crédits — le portefeuille', () => {
     expect(container.textContent).not.toMatch(/espace/i);
   });
 
+  it('P338.03 (TCK-3932) — sous `xl`, le panneau passe sous les tables ; aucune table sous 36 rem', async () => {
+    const user = userEvent.setup();
+    monterLePortefeuille();
+    // jsdom ne mesure pas une colonne : le relevé au navigateur est dans le ticket, ce test tient les classes qui le portent.
+    const disposition = await screen.findByTestId('portefeuille');
+    expect(disposition).toHaveClass('xl:flex');
+    expect(disposition).not.toHaveClass('flex');
+    const panneau = screen.getByTestId('ajuster-le-solde');
+    expect(panneau).toHaveClass('xl:w-[20rem]');
+    expect(panneau).not.toHaveClass('w-[20rem]');
+    await user.click(screen.getByRole('button', { name: /Historique des lots/ }));
+    for (const table of ['lots-actifs', 'historique-des-lots-table', 'journal']) {
+      expect(screen.getByTestId(table)).toHaveClass('[&_table]:min-w-[36rem]');
+    }
+  });
+
   it('AC6 — au téléphone : ni panneau d’ajustement, ni historique ; les lots actifs en lignes, rien de coupé', async () => {
     auTelephone();
     monterLePortefeuille();

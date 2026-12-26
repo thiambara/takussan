@@ -23,6 +23,9 @@ import { cn } from '@/lib/utils';
 import { AjusterLeSolde } from './AjusterLeSolde';
 import { classeDesCredits, CLASSES_DE_TABLE, creditsSignes, useDetailDuMouvement } from './pieces';
 
+/** 36 rem au moins : en dessous, la table défile dans son conteneur plutôt que d'écraser « Motif » et « Détail » (P338.03). */
+const CLASSES_DU_PORTEFEUILLE = `${CLASSES_DE_TABLE} [&_table]:min-w-[36rem]`;
+
 /**
  * TCK-3049 (audit 10, chantier G) — **le portefeuille d'une agence**, à deux colonnes : à gauche les lots ACTIFS, puis
  * l'« Historique des lots » replié (consommés ou expirés, crédits perdus dits), puis le journal paginé avec le solde
@@ -129,7 +132,9 @@ export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
         />
       ) : null}
       {donnees && agence ? (
-        <div className={cn(!telephone && 'flex items-start gap-6')} data-testid="portefeuille">
+        // P338.03 — le panneau se pose à côté des tables dès `xl` seulement, comme aux reversements (ADR-0106 § 4) : à côté,
+        // de 768 à 1024 px, « Motif » et « Détail » tombaient à 0 px.
+        <div className={cn(!telephone && 'xl:flex xl:items-start xl:gap-6')} data-testid="portefeuille">
           <div className="min-w-0 flex-1 space-y-6 max-md:space-y-4">
             {/* Clôture 2026-12-04 — au téléphone, la maquette ouvre sur une carte « Solde » (le lot qui expire le premier
                 dessous) à la place de l'en-tête et de la liste des lots. */}
@@ -244,7 +249,7 @@ function TableDesLots({ lots, caption, testid }: { readonly lots: readonly LotDe
       rowKey={(l) => l.id}
       rowProps={(l) => ({ 'data-testid': `lot-${l.id}`, className: 'h-[2.5rem] [&>td]:align-middle' })}
       density="compact"
-      className={CLASSES_DE_TABLE}
+      className={CLASSES_DU_PORTEFEUILLE}
       data-testid={testid}
     />
   );
@@ -346,7 +351,7 @@ function Journal({ mouvements }: { readonly mouvements: readonly MouvementDeLaCo
       rowKey={(m) => m.id}
       rowProps={(m) => ({ 'data-testid': `mouvement-${m.id}`, className: 'h-[2.5rem] [&>td]:align-middle' })}
       density="compact"
-      className={CLASSES_DE_TABLE}
+      className={CLASSES_DU_PORTEFEUILLE}
       data-testid="journal"
     />
   );
