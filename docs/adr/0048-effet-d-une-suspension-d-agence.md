@@ -7,7 +7,8 @@
 - **Amendé aussi le 2026-12-24** : les lectures gardées par une capacité de geste passent aussi (§ 4) (cf. l'amendement daté de ce jour)
 - **Amendé aussi le 2026-12-25** : ce qu'une suspension ne fait plus subir au locataire, au client et au bailleur, et les liens qu'elle ferme (cf. l'amendement daté de ce jour)
 - **Amendé aussi le 2026-12-25** : l'agence qui ferme avec un compte, et comment la rouvrir (cf. le dernier amendement)
-- **Amendé le 2026-12-26** : ce qui retient un effacement, et la fin de bail par la console (cf. le dernier amendement)
+- **Amendé le 2026-12-26** : ce qui retient un effacement, et la fin de bail par la console (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-26** : un doublon à rendre retient l'agence qui ferme, et s'annonce au locataire (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-600](../backlog/tickets/done/TCK-600-console-plateforme-gouvernance-et-exploitation.md)
 
@@ -442,3 +443,14 @@ Ceci remplace, au point 3 de l'amendement du 2026-12-23, « le paiement du locat
    échéance, ni facture. Les lignes comptables restent, détachées de l'identité.
 4. **L'argent dû à un tiers retient aussi l'effacement par la plateforme quand l'agence garde du personnel** (précise les points 1 et 3 de
    l'amendement du 2026-12-25). L'opérateur nomme d'abord un administrateur. Sans dette, la succession ne retient toujours pas la plateforme.
+
+## Amendement du 2026-12-26 — une somme payée deux fois et pas encore rendue
+
+*Décisions du porteur du 2026-12-26 (« ok pour tout »), pistes P352.05 et P352.06.*
+
+1. **Un doublon non rendu que l'agence a encaissé retient l'effacement qui la fermerait**, et le payeur est nommé. Vaut pour la demande de la personne comme
+   pour celle de la plateforme, et pour une agence `individual` : son hôte a le geste pour le rendre. Un doublon encaissé par la plateforme ne retient pas
+   ([ADR-0159](0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md)).
+2. **Une agence sans personnel actif ne reçoit plus l'avis d'un doublon** : il va à la plateforme.
+3. **Une somme due au titulaire du compte ne le retient pas, elle lui est annoncée** avant la confirmation : doublons et caution à rendre, sans nommer
+   qui doit.
