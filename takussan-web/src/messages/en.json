@@ -26639,7 +26639,8 @@
     },
     "placeholders": {
       "prenom": "e.g. Awa",
-      "nom": "e.g. Diop"
+      "nom": "e.g. Diop",
+      "courriel": "name@example.com"
     }
   },
   "radarClaim": {

@@ -26639,7 +26639,8 @@
     },
     "placeholders": {
       "prenom": "Ex. : Awa",
-      "nom": "Ex. : Diop"
+      "nom": "Ex. : Diop",
+      "courriel": "nom@exemple.sn"
     }
   },
   "radarClaim": {

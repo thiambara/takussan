@@ -259,7 +259,8 @@ export function AccepterInvitation({
       {adresseDemandee ? (
         <div className="flex flex-col gap-2">
           <Label htmlFor="invitation-courriel">{t('adresse')}</Label>
-          <Input id="invitation-courriel" profil="courriel" autoComplete="email" maxLength={255} value={adresse}
+          <Input id="invitation-courriel" profil="courriel" autoComplete="email" placeholder={t('placeholders.courriel')} maxLength={255}
+            value={adresse}
             onChange={(e) => setAdresse(e.target.value)} disabled={enCours} aria-describedby="invitation-courriel-aide" />
           <p id="invitation-courriel-aide" className="text-xs text-muted-foreground">{t('adresseAide')}</p>
         </div>
