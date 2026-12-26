@@ -5,6 +5,7 @@ namespace App\Services\Dashboard;
 use App\Contracts\DashboardMetrics;
 use App\Models\Agency;
 use App\Models\Enums\AgencyKind;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Dashboard\Adapters\AgencyMeMetrics;
@@ -16,13 +17,14 @@ use App\Services\Property\BailleurDuBien;
 /**
  * Picks the right DashboardMetrics adapter for GET /api/dashboard/me.
  *
- * Priority (per TCK-032 contract, amended by TCK-595):
+ * Priority (per TCK-032 contract, amended by TCK-595 and TCK-3950):
  *   1. super_admin with agency_id                     → agency view
- *   2. agency_admin of a `standard` agency            → agency view
- *   3. agency_admin of an `individual` agency (host)  → owner view
- *   4. agent with agency                              → agent view
- *   5. owner role OR landlord of a property (BailleurDuBien, TCK-2275) → owner view
- *   6. anyone else                                    → tenant view, never null
+ *   2. active profile is an owner profile             → owner view (ADR-0096)
+ *   3. agency_admin of a `standard` agency            → agency view
+ *   4. agency_admin of an `individual` agency (host)  → owner view
+ *   5. agent with agency                              → agent view
+ *   6. owner role OR landlord of a property (BailleurDuBien, TCK-2275) → owner view
+ *   7. anyone else                                    → tenant view, never null
  *
  * TCK-595 — l'hôte créé par « Publier » est `agency_admin` + `owner` d'une agence `individual`
  * (`docs/features.md` §2.5 réserve le tableau de bord d'agence aux agences `standard`) : il atterrissait
@@ -48,6 +50,12 @@ class DashboardRoleResolver
 
         if ($agencyId !== null && $user->agitEnConsole()) {
             return $this->agency;
+        }
+
+        // TCK-3950 (P342.05, ADR-0096) — l'espace ouvert décide : le personnel aussi bailleur, sous son
+        // profil de bailleur, a l'accueil du bailleur, sur ses seuls biens.
+        if ($user->activeProfile() instanceof OwnerProfile) {
+            return $this->owner;
         }
 
         if ($agencyId !== null && $user->isAgencyAdminAt((int) $agencyId)) {
