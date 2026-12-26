@@ -1472,7 +1472,7 @@ export function AssistantDePublication({
             {titulairePerdu ? (
               <p
                 role="alert"
-                className="mb-4 rounded-lg border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-foreground"
+                className="mb-4 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-foreground"
                 data-testid="titulaire-perdu"
               >
                 {t(agenceDuChoixDuBailleur === null ? 'owner.lost.removed' : 'owner.lost.choose')}
