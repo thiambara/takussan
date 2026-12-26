@@ -11107,7 +11107,15 @@
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
       "otherSubject": "Other item",
-      "platform": "Takussan"
+      "platform": "Takussan",
+      "detail": {
+        "show": "Show the reason",
+        "showReference": "Show the reference",
+        "hide": "Hide",
+        "reason": "Reason: {text}",
+        "reference": "Payment reference: {text}",
+        "codedReason": "{code} — {text}"
+      }
     },
     "businessEnums": {
       "property_type": {

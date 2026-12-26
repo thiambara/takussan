@@ -48,6 +48,21 @@ final class LectureDeLAgence
     /** @var list<string> le dernier segment d'une clé de texte libre ; `reason_code` finit par `code` et reste servi */
     private const TEXTES_LIBRES = ['reason', 'reasons', 'motif', 'note', 'notes', 'comment', 'precision', 'justification'];
 
+    /**
+     * TCK-4022 — où un geste range son motif : clé du texte → clé du code. L'ordre compte : une commission remise à
+     * payer garde aussi le motif de l'annulation qu'elle efface, et c'est celui du geste qui se lit.
+     *
+     * @var array<string, string|null>
+     */
+    private const MOTIFS = [
+        'reason' => 'reason_code', 'cancel_reason' => 'cancel_reason_code', 'rejection_reason' => 'rejection_reason_code',
+        'cancellation_reason' => null, 'refund_reason' => null, 'deposit_refund_reason' => null, 'quote_rejection_reason' => null,
+        'early_termination_reason' => null, 'termination_reason' => null, 'failed_reason' => null,
+    ];
+
+    /** @var list<string> les gestes dont `reason` est un CODE, les mots éventuels étant dans `note` */
+    private const MOTIF_EN_CODE = ['payment_ignored', 'payment_unignored', 'booking_expired', 'maintenance.cancelled_property_deleted'];
+
     /** @var array<int, true> */
     private array $operateurs;
 
@@ -96,6 +111,40 @@ final class LectureDeLAgence
     public function attributeChanges(Activity $ligne): mixed
     {
         return $this->sansMotifRetenu($ligne, PropertyRedactor::redact($ligne->attribute_changes, $ligne->subject_type), []);
+    }
+
+    /**
+     * TCK-4022 (point 3) — ce qu'une ligne ouverte montre : le motif, en mots et en code, et la référence de paiement ;
+     * rien d'autre du contenu. Ils se lisent APRÈS l'expurgation et la retenue du motif de la plateforme.
+     *
+     * @return array{reason: string|null, reason_code: string|null, payment_reference: string|null}
+     */
+    public function motifEtReference(Activity $ligne): array
+    {
+        $apres = $this->attributeChanges($ligne);
+        $sources = array_filter([$this->properties($ligne), is_array($apres) ? ($apres['attributes'] ?? null) : null], is_array(...));
+        $motif = $code = $reference = null;
+        foreach ($sources as $source) {
+            $reference ??= self::texte($source['payment_reference'] ?? null);
+            foreach (self::MOTIFS as $cle => $cleDuCode) {
+                if ($motif === null && $code === null) {
+                    $motif = self::texte($source[$cle] ?? null);
+                    $code = self::texte($source[$cleDuCode ?? ''] ?? null);
+                }
+            }
+        }
+        if (in_array($ligne->event, self::MOTIF_EN_CODE, true)) {
+            [$motif, $code] = [self::texte($sources[0]['note'] ?? null), $motif];
+        }
+
+        return ['reason' => $motif, 'reason_code' => $code, 'payment_reference' => $reference];
+    }
+
+    private static function texte(mixed $valeur): ?string
+    {
+        $texte = is_string($valeur) ? trim($valeur) : '';
+
+        return $texte === '' || $texte === PropertyRedactor::REDACTED ? null : $texte;
     }
 
     /** @param  list<string>  $transmis */

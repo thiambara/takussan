@@ -112,7 +112,8 @@ class GesteDeLaPlateformeLuParLAgenceTest extends ApiTestCase
         $lu = $this->lecturesDeLAgence('agency', $this->agence->id);
         $this->assertStringContainsString('super_admin_agency_reopened', $lu);
         $this->assertStringNotContainsString('INTERNE-', $lu);
-        $this->assertSame(3, substr_count($lu, 'TRANSMIS-suspension'), 'un motif annoncé transmis se lit dans les trois lectures');
+        // Quatre fois en trois lectures : la liste le sert aussi à part, pour la ligne ouverte (TCK-4022).
+        $this->assertSame(4, substr_count($lu, 'TRANSMIS-suspension'), 'un motif annoncé transmis se lit dans les trois lectures');
         $this->assertStringNotContainsString(self::ADRESSE, $lu);
     }
 

@@ -9806,7 +9806,15 @@
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",
       "otherSubject": "Autre objet",
-      "platform": "Takussan"
+      "platform": "Takussan",
+      "detail": {
+        "show": "Voir le motif",
+        "showReference": "Voir la référence",
+        "hide": "Masquer",
+        "reason": "Motif : {text}",
+        "reference": "Référence de paiement : {text}",
+        "codedReason": "{code} — {text}"
+      }
     },
     "businessEnums": {
       "property_type": {

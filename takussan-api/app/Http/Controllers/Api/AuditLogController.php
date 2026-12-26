@@ -204,6 +204,8 @@ class AuditLogController extends Controller
                 'subject_type' => $log->subject_type,
                 'subject_id' => $log->subject_id,
                 'properties' => $lecture->properties($log),
+                // TCK-4022 (P348.03) — ce que l'écran montre d'une ligne ouverte.
+                ...$lecture->motifEtReference($log),
                 'created_at' => $this->instant($log->created_at),
             ];
         })->all();

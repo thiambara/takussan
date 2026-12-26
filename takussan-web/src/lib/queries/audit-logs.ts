@@ -12,6 +12,10 @@ export interface ActivityLogEntry {
   causer: { id: number; name: string | null; email: string | null } | null;
   /** TCK-4018 — un geste de la plateforme : l'opérateur sans nom s'y dit « Takussan ». */
   by_platform?: boolean;
+  /** TCK-4022 — ce qu'une ligne ouverte montre : le motif, en mots et en code, et la référence de paiement. */
+  reason?: string | null;
+  reason_code?: string | null;
+  payment_reference?: string | null;
   subject_type: string | null;
   subject_id: number | null;
   properties: Record<string, unknown> | null;
