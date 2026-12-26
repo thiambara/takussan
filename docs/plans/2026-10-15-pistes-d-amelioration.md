@@ -9944,7 +9944,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Une réponse perdue à la création d'un bien ou d'un bail laisse le bouton actif, et l'API crée un second objet
 - Réf : P350.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-4032
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/property-form/PropertyWizard.tsx:546-566`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:514-534`, `takussan-web/src/lib/queries/leases.ts:414-419`, `takussan-api/routes/api` (biens, baux)
 - Constat :
@@ -9955,6 +9955,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; test d'écran ; requêtes HTTP de test.
 - Piste : ajouter `idempotent` aux deux routes et envoyer la clé (`useCleIdempotence` pour le bien, `idempotence: true` pour le bail). Elle ne couvre que le réessai sur la même page ; la reprise du brouillon relève de P350.01. Test : même clé deux fois → un seul objet, la même réponse.
 - Mesure (2026-12-26, f6aee28fe, mesureur) : relu `routes/api/properties.php` et `routes/api/leases.php` (`properties.store` et `leases.store` sans `idempotent`), `IdempotentRoutesTest` (neuf routes, sans ces deux-là), `useCreateLease` (sans `idempotence`), `createPropertyAction` (aucune clé reçue) ; test PHPUnit temporaire (requêtes HTTP, base de test ; retiré ; charge 12 sur 8 cœurs) : même corps et même `Idempotency-Key` → deux biens (201, 201) et deux baux (201, 201, deux références) ; test Vitest temporaire (retiré ; vrai composant, actions ou `fetch` doublés ; charge 10 à 17 sur 8 cœurs) : création du bien qui lève → « Le serveur est injoignable pour le moment. Réessayez dans un instant. », « Publier l’annonce » actif, seconde création sans clé. Le constat tient ; le bail à l'écran et le délai de 30 s sont lus, non joués. Classement : A1, l'ADR-0072 (accepté) écrit le comportement attendu d'une écriture rejouée, l'intergiciel et les deux moyens d'envoyer la clé, et sa liste de routes « grandit à chaque lot » ; aucun montant n'est calculé ni changé.
+- Mesure (2026-12-26, 26d517456, implementeur) : deux scènes ajoutées à `RejeuSousLaMemeCleTest`, rouges avant (« Header [Idempotent-Replayed] not present ») → vertes avec l'intergiciel sur les deux routes : un bien, un bail, un seul avis au bailleur ; côté écran, la même clé repart après une coupure, et se renouvelle sur `idempotency.key_reused` ou au succès ; quatre ablations, un rouge chacune.
 
 ### Petites améliorations sur les gestes en deux temps
 - Réf : P350.08
