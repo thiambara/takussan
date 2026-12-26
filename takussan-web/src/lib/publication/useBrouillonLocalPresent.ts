@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
+import { brouillonServeurExiste } from './brouillon-de-publication';
 import { ouvrirBrouillonLocal, type BrouillonLocal } from './brouillon-local';
 
 /**
@@ -14,15 +15,29 @@ import { ouvrirBrouillonLocal, type BrouillonLocal } from './brouillon-local';
  * vérification de l'adresse) avec une annonce gardée retrouve l'assistant et sa feuille réduite à ce
  * qui manque, au lieu d'être mené ailleurs, l'annonce oubliée. La page n'agit qu'une fois la réponse
  * connue.
+ *
+ * TCK-3990 (P344.05) — `'verse'` pour le SEUL compte qui l'a versée, et tant que son brouillon du serveur existe. Disparu
+ * (publiée d'un autre appareil), la marque et ses photos s'effacent ici. À un autre compte ou à un visiteur, elle n'est
+ * rien : ni reprise ni effacée.
+ *
+ * `compte` : `undefined` tant que la session n'est pas lue, `null` pour un visiteur.
  */
-export function useBrouillonLocalPresent(ouvrir: () => BrouillonLocal = () => ouvrirBrouillonLocal()): boolean | 'verse' | null {
+export function useBrouillonLocalPresent(
+  compte: number | null | undefined,
+  ouvrir: () => BrouillonLocal = () => ouvrirBrouillonLocal(),
+): boolean | 'verse' | null {
   const [present, setPresent] = useState<boolean | 'verse' | null>(null);
+  // Une lecture, pour la session trouvée à l'arrivée : la page ne relit pas le brouillon que l'assistant écrit ensuite, ni
+  // quand la session s'ouvre sous lui.
+  const [arrivee, setArrivee] = useState(compte);
+  if (arrivee === undefined && compte !== undefined) setArrivee(compte);
+
   useEffect(() => {
+    if (arrivee === undefined) return;
     let annule = false;
-    ouvrir()
-      .ouvrir()
-      .then((b) => {
-        if (!annule) setPresent(b.verse ? 'verse' : b.valeurs !== null || b.photos.length > 0);
+    lire(ouvrir(), arrivee)
+      .then((reponse) => {
+        if (!annule) setPresent(reponse);
       })
       .catch(() => {
         if (!annule) setPresent(false);
@@ -30,8 +45,19 @@ export function useBrouillonLocalPresent(ouvrir: () => BrouillonLocal = () => ou
     return () => {
       annule = true;
     };
-    // Une lecture, au montage : la page ne relit pas le brouillon que l'assistant écrit ensuite.
+    // `ouvrir` est neuve à chaque rendu.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [arrivee]);
   return present;
+}
+
+async function lire(brouillon: BrouillonLocal, compte: number | null): Promise<boolean | 'verse'> {
+  const enCours = await brouillon.ouvrir();
+  // L'annonce commencée depuis, jamais versée, passe avant une ancienne.
+  if (!enCours.verse && (enCours.valeurs !== null || enCours.photos.length > 0)) return true;
+  const versee = compte === null ? null : await brouillon.annonceVersee(compte);
+  if (compte === null || versee === null) return false;
+  if ((await brouillonServeurExiste()) !== false) return 'verse';
+  if (versee.marque.compte === compte) await brouillon.effacerVersee(compte);
+  return false;
 }

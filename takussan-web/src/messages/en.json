@@ -971,7 +971,8 @@
       "useApp": "Use my app",
       "useRecovery": "Use a recovery code",
       "cancel": "Cancel",
-      "invalidCode": "Invalid code."
+      "invalidCode": "Invalid code.",
+      "reconnect": "Sign in again"
     },
     "resetPassword": {
       "title": "New password",
@@ -1755,7 +1756,18 @@
         "empty": "No active landlord matches.",
         "invite": "Invite a new landlord",
         "invited": "Invitation sent to {name}. The property stays with the agency until {name} accepts; it will then pass to them.",
-        "unlink": "Do not link this property to this invitation"
+        "unlink": "Do not link this property to this invitation",
+        "unnamed": "Previously chosen landlord",
+        "invitedUnnamed": "This property is linked to an invited landlord. It stays with the agency until the invitation is accepted; it will then pass to them.",
+        "recap": {
+          "owner": "This property will be published on behalf of {name}.",
+          "agency": "This property will be published on behalf of the agency.",
+          "unnamed": "This property will be published on behalf of the previously chosen landlord."
+        },
+        "lost": {
+          "choose": "The landlord chosen for this listing is no longer available in this agency. Choose on whose behalf you are entering this property.",
+          "removed": "The landlord chosen for this listing cannot be kept in this space and has been removed from it."
+        }
       },
       "feuille": {
         "titre": "Last step",
@@ -13547,14 +13559,6 @@
           "title": "Test environment",
           "body": "Code sent by text:",
           "use": "Use this code"
-        },
-        "errors": {
-          "tooMany": "Too many requests in a short time. Please wait a moment before trying again.",
-          "invalidPhone": "This number isn’t valid. Check the country code and the digits.",
-          "codeInvalid": "Incorrect or expired code. Check it, or request a new one.",
-          "locked": "Too many attempts: access is paused for a few minutes. Please try again a little later.",
-          "blocked": "This account is suspended. Contact support to find out more.",
-          "failed": "Something went wrong. Please try again in a moment."
         }
       },
       "login": {
@@ -23003,7 +23007,8 @@
           "continuer": "Continue",
           "nouvelAppareil": "Scan this code with the new device.",
           "confirmer": "Confirm the new device",
-          "fait": "Device replaced: the old one no longer generates valid codes."
+          "fait": "Device replaced: the old one no longer generates valid codes.",
+          "nouveauSecret": "Generate a new secret"
         }
       },
       "title": "Security",

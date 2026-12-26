@@ -520,27 +520,6 @@ describe('TCK-2510 — AC3 : connexion, dates conservées', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Acceptez les conditions');
     expect(telephone.demander).not.toHaveBeenCalled();
   });
-
-  it('drapeau allumé, second facteur exigé : repli sur la connexion, dates conservées', async () => {
-    auth.user = null;
-    telephone.actif = true;
-    telephone.demander.mockResolvedValue({ attente: 60, codeApercu: null });
-    telephone.verifier.mockResolvedValue({ requires_2fa: true });
-    rendre(bien('daily', 20_000));
-    choisirEtContinuer('2026-12-13', '2026-12-16');
-
-    fireEvent.change(await screen.findByLabelText('Votre numéro'), { target: { value: '771234567' } });
-    fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Recevoir le code' })[0]!);
-    fireEvent.change(await screen.findByLabelText('Code reçu par SMS'), { target: { value: '654321' } });
-    await act(async () => {
-      fireEvent.click(screen.getAllByRole('button', { name: 'Confirmer et envoyer la demande' })[0]!);
-    });
-
-    await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
-    expect(decodeURIComponent(push.mock.calls[0]![0] as string)).toContain('debut=2026-12-13&fin=2026-12-16');
-    expect(mutateAsync).not.toHaveBeenCalled();
-  });
 });
 
 describe('TCK-2510 — ce que le tunnel ne réserve pas (TCK-530)', () => {

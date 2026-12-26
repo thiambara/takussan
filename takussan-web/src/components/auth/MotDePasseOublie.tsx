@@ -17,6 +17,7 @@ import { LIEN_GMAIL, adresseMasquee, estUneAdresseGmail } from './adresse-e-mail
 import { cheminDEntree, intentionDeLUrl } from './liens-de-l-entree';
 import { ApercuDuMessage, DisqueDIcone, EncadreCodeSms, ListeDActions, RangeeDAction, TitreDEntree } from './PiecesDuCourriel';
 import { RetourDEntree } from './RetourDEntree';
+import { memoriserIntentionDOubli } from './memoire-de-l-intention';
 import { DELAI_DE_RENVOI_S, useCompteARebours } from './useCompteARebours';
 import { useConnexionParTelephone } from './useConnexionParTelephone';
 
@@ -49,6 +50,8 @@ export function MotDePasseOublie({ intention = null }: { readonly intention?: In
   async function envoyer() {
     if (envoi) return;
     setEnvoi(true);
+    // TCK-3998 — le lien du message ne porte pas la page de départ : ce navigateur la garde un jour.
+    memoriserIntentionDOubli(origine);
     try {
       await forgotPassword(email.trim());
     } catch {

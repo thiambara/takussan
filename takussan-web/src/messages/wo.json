@@ -907,7 +907,8 @@
       "useApp": "Jëfandikoo sama application",
       "useRecovery": "Jëfandikoo kodd bu reccu",
       "cancel": "Bàyyi",
-      "invalidCode": "Kodd bi baaxul."
+      "invalidCode": "Kodd bi baaxul.",
+      "reconnect": "Se reconnecter"
     },
     "register": {
       "acceptTerms": "Nangu naa <terms>sart yi</terms> ak <privacy>politigu sutura</privacy>.",
@@ -11988,7 +11989,18 @@
         "empty": "Aucun bailleur actif ne correspond.",
         "invite": "Inviter un nouveau bailleur",
         "invited": "Invitation envoyée à {name}. Le bien reste à l'agence jusqu'à ce que {name} accepte ; il lui passera alors.",
-        "unlink": "Ne pas lier ce bien à cette invitation"
+        "unlink": "Ne pas lier ce bien à cette invitation",
+        "unnamed": "Bailleur choisi auparavant",
+        "invitedUnnamed": "Ce bien est lié à un bailleur invité. Il reste à l'agence jusqu'à ce que l'invitation soit acceptée ; il lui passera alors.",
+        "recap": {
+          "owner": "Ce bien sera publié au nom de {name}.",
+          "agency": "Ce bien sera publié au nom de l'agence.",
+          "unnamed": "Ce bien sera publié au nom du bailleur choisi auparavant."
+        },
+        "lost": {
+          "choose": "Le bailleur choisi pour cette annonce n'est plus proposé dans cette agence. Choisissez au nom de qui vous saisissez ce bien.",
+          "removed": "Le bailleur choisi pour cette annonce ne peut pas être repris dans cet espace : il en est retiré."
+        }
       },
       "feuille": {
         "titre": "Dernière étape",
@@ -12948,14 +12960,6 @@
           "title": "Environnement de test",
           "body": "Code envoyé par SMS :",
           "use": "Utiliser ce code"
-        },
-        "errors": {
-          "tooMany": "Trop de demandes en peu de temps. Patientez un instant avant de réessayer.",
-          "invalidPhone": "Ce numéro n’est pas valide. Vérifiez l’indicatif et les chiffres.",
-          "codeInvalid": "Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau.",
-          "locked": "Trop de tentatives : l’accès est suspendu quelques minutes. Réessayez un peu plus tard.",
-          "blocked": "Ce compte est suspendu. Contactez le support pour en savoir plus.",
-          "failed": "Une erreur est survenue. Réessayez dans un instant."
         }
       },
       "login": {
@@ -22404,7 +22408,8 @@
           "continuer": "Continuer",
           "nouvelAppareil": "Scannez ce code avec le nouvel appareil.",
           "confirmer": "Confirmer le nouvel appareil",
-          "fait": "Appareil remplacé : l'ancien ne génère plus de codes valides."
+          "fait": "Appareil remplacé : l'ancien ne génère plus de codes valides.",
+          "nouveauSecret": "Générer un nouveau secret"
         }
       },
       "title": "Kaaraange",
