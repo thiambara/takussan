@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { withIntl } from '@/test/intl';
 import { MaintenanceDetail } from '../MaintenanceDetail';
 import type { MaintenanceAbilities, MaintenanceRequest } from '@/types/maintenance';
@@ -212,7 +213,7 @@ describe('<MaintenanceDetail>', () => {
       expect(transitionMutation.mutateAsync).not.toHaveBeenCalled();
     });
 
-    it("agence : pas de formulaire de devis, et un bloc d'assignation qui PATCH assigned_to et scheduled_at", async () => {
+    it("agence : pas de formulaire de devis, et un bloc d'assignation qui PATCH le champ changé, lui seul (TCK-3961)", async () => {
       maintenanceQuery.data = {
         data: makeRequest({
           status: 'open',
@@ -225,12 +226,13 @@ describe('<MaintenanceDetail>', () => {
       expect(screen.queryByRole('heading', { name: /soumettre un/i })).not.toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Prestataire et créneau' })).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('combobox', { name: 'Prestataire' }));
+      await user.click(await screen.findByRole('option', { name: 'Aucun prestataire' }));
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
       expect(updateMutation.mutateAsync).toHaveBeenCalledTimes(1);
-      const payload = updateMutation.mutateAsync.mock.calls[0][0];
-      expect(payload.assigned_to).toBe(13);
-      expect(new Date(payload.scheduled_at).toISOString()).toBe('2026-05-08T09:00:00.000Z');
+      expect(updateMutation.mutateAsync).toHaveBeenCalledWith({ assigned_to: null });
     });
 
     // verif-592, mineur 9 (F1) — sans `can_assign`, pas de bloc d'assignation : seul un test de
