@@ -66,3 +66,4 @@ Réf : **P335.05** du fichier de pistes. « Mes espaces » n'affiche que « Pres
 - La réponse du `PATCH` écrit le cache avant la relecture : « Quitter » ne se remontre pas.
 - Ablation : sans la liste, 7 rouges sur 9 ; sans la confirmation, 3 ; sans l'exclusion du brouillon, sans l'échec de lecture ou sans le focus, 1 chacun.
 - `MyProfilesSection.vocabulaire.tck-2635.test.tsx` passe au harnais (`rendre`, `doublerLApi`) : la section lit désormais deux routes.
+- Réparation de CI (2026-12-26) : deux gardes transverses ont relevé la section. Le bouton qui confirme portait `disabled` pendant l'envoi et perdait le focus (`enAttente`, P306.01) ; une relecture des espaces en panne remplaçait la section, donc fermait la confirmation ouverte (`erreurRemplaceLEcran`, P284.11). Un cas pour chaque défaut dans `AgencesDuPrestataire.test.tsx`, chacun rouge sans son correctif.

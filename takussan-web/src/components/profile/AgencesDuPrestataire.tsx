@@ -128,7 +128,7 @@ function LigneDAgence({ ligne, titreRef }: LigneDAgenceProps) {
             <Button variant="outline" onClick={() => setOuvert(false)} disabled={quitter.isPending}>
               {tCommon('cancel')}
             </Button>
-            <Button variant="destructive" onClick={confirmer} disabled={quitter.isPending}>
+            <Button variant="destructive" onClick={confirmer} enAttente={quitter.isPending}>
               {quitter.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
               {t('leave.confirm')}
             </Button>

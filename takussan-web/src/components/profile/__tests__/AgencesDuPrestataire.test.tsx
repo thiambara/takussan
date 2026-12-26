@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { CLE_PROFILS } from '@/lib/cache-d-espace';
 import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
 
@@ -124,6 +125,41 @@ describe('<AgencesDuPrestataire>', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const rouvert = await ouvrirLaConfirmation('Dakar Immo');
     expect(within(rouvert.dialogue).queryByRole('alert')).toBeNull();
+  });
+
+  it('pendant l’envoi, le bouton qui confirme est inerte mais garde le focus', async () => {
+    let repondre = () => {};
+    const reponse = new Promise<object>((resoudre) => {
+      repondre = () => resoudre({ data: { id: 3, agency_id: 30, status: 'ended', started_at: '2026-01-05', ended_at: '2026-12-26' } });
+    });
+    api.sur('PATCH', '/api/me/service-provider/collaborations/3', () => reponse);
+    rendre(<MyProfilesSection />, COMPTE);
+
+    const { user, dialogue } = await ouvrirLaConfirmation('Dakar Immo');
+    const confirmer = within(dialogue).getByRole('button', { name: 'Quitter l’agence' });
+    await user.click(confirmer);
+
+    await waitFor(() => expect(confirmer).toHaveAttribute('aria-disabled', 'true'));
+    // jsdom garde le focus sur un bouton `disabled`, un navigateur non : c'est l'attribut qui juge.
+    expect(confirmer).not.toHaveAttribute('disabled');
+    await user.keyboard('{Enter}');
+    expect(envois()).toHaveLength(1);
+
+    repondre();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('une relecture des espaces en panne ne ferme pas la confirmation ouverte', async () => {
+    const { client } = rendre(<MyProfilesSection />, COMPTE);
+    await ouvrirLaConfirmation('Dakar Immo');
+
+    api.refuser('GET', '/api/me/profiles', 500, {});
+    await act(() => client.invalidateQueries({ queryKey: CLE_PROFILS }));
+
+    // React Query prévient ses lecteurs au tour suivant : sans cette attente, le cas est vert quoi que fasse l'écran.
+    await api.auRepos();
+    expect(client.getQueryState(CLE_PROFILS)?.status).toBe('error');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Quitter Dakar Immo ?');
   });
 
   it('une lecture en échec se dit, jamais « aucune agence »', async () => {

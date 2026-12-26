@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useMyProfiles } from '@/hooks/useProfiles';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { HREF_DES_PIECES } from '@/lib/profil/sommaire';
 import type { Profile, ProfileType } from '@/types/profile';
 import { AgencesDuPrestataire } from './AgencesDuPrestataire';
@@ -41,7 +42,8 @@ export function MyProfilesSection() {
   const t = useTranslations('profile.myProfiles');
   const tTypes = useTranslations('profile.types');
   const tCommon = useTranslations('common.status');
-  const { data, isLoading, isError } = useMyProfiles();
+  const lecture = useMyProfiles();
+  const { data, isLoading } = lecture;
 
   if (isLoading) {
     return (
@@ -55,7 +57,8 @@ export function MyProfilesSection() {
     );
   }
 
-  if (isError || !data) {
+  // TCK-3975 — la section porte la confirmation de « Quitter » : une relecture en panne ne la ferme pas.
+  if (erreurRemplaceLEcran(lecture) || !data) {
     return (
       <section className="space-y-3 rounded-2xl bg-card p-6">
         <header>
