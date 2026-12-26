@@ -107,7 +107,7 @@ class InventoryGestesSousVerrouTest extends TestCase
         $perime = $this->brouillonSigneDerriere();
 
         $this->assertRefus(
-            fn () => app(InventoryService::class)->addRoomPhotos($perime, [UploadedFile::fake()->image('a.jpg')], 'Living room'),
+            fn () => app(InventoryService::class)->addRoomPhotos($perime, [UploadedFile::fake()->image('a.jpg')], ['room_name' => 'Living room']),
             422,
             'inventory.not_draft',
         );
@@ -135,7 +135,7 @@ class InventoryGestesSousVerrouTest extends TestCase
         $service = app(InventoryService::class);
 
         $rendu = $service->update($inventory, ['notes' => 'ok'], ['notes' => true]);
-        $service->addRoomPhotos($inventory, [UploadedFile::fake()->image('a.jpg')], 'Living room');
+        $service->addRoomPhotos($inventory, [UploadedFile::fake()->image('a.jpg')], ['room_name' => 'Living room']);
 
         $this->assertSame('ok', $rendu->notes);
         $this->assertCount(1, $inventory->refresh()->getMedia('room_photos'));

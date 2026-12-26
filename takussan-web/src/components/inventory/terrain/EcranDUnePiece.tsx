@@ -21,19 +21,13 @@ import {
   type InventoryElement,
   type InventoryElementState,
   type InventoryRoom,
-  type InventoryRoomPhoto,
 } from '@/types/inventory';
 
 import { CLE_D_ETAT, Pastilles } from './Pastilles';
-import { curseurALApparition, degrade, estAbime, ETAT_MANQUANT, ETAT_USE, montant, retenueProposable } from './parcours';
+import { curseurALApparition, degrade, estAbime, estLeMeme, ETAT_MANQUANT, ETAT_USE, montant, nouvelIdentifiant, photoDeLElement, photosDeLaPiece, retenueProposable } from './parcours';
 import type { PhotoEnAttente } from './useFileDePhotos';
 
 const ACCEPTE_IMAGE = 'image/jpeg,image/png,image/webp,image/heic,image/heif';
-
-/** Les photos d'une pièce, jointes : celles de la pièce, puis celles d'un élément nommé. */
-function photosDe(inventory: Inventory, piece: string): readonly InventoryRoomPhoto[] {
-  return inventory.room_photos?.find((g) => g.room_name === piece)?.photos ?? [];
-}
 
 const TON: Record<InventoryElementState, 'success' | 'attention' | 'danger'> = {
   bon: 'success',
@@ -51,7 +45,7 @@ export interface EcranDUnePieceProps {
   readonly onRetirerLaPiece?: () => void;
   readonly onAjouterUnePiece: (nom: string) => void;
   readonly attente: readonly PhotoEnAttente[];
-  readonly onPhotos: (fichiers: readonly File[], element?: string) => void;
+  readonly onPhotos: (fichiers: readonly File[], element?: InventoryElement) => void;
   readonly onReessayer: () => void;
   readonly bureau: boolean;
   /** Sortie : l'entrée reprise (sa date, le compte de ses photos), quand elle est lue. */
@@ -84,7 +78,7 @@ export function EcranDUnePiece(props: EcranDUnePieceProps) {
 
   const ajouterElement = () => {
     const label = (nouveau ?? '').trim();
-    if (label) onChange({ ...room, elements: [...elements, { label, state: null, notes: null }] });
+    if (label) onChange({ ...room, elements: [...elements, { id: nouvelIdentifiant(), label, state: null, notes: null }] });
     setNouveau(null);
   };
 
@@ -398,7 +392,7 @@ function BoutonDeFichier({ cible, className, children, label }: { readonly cible
 function PhotosAuTelephone({ inventory, room, attente, onPhotos, onReessayer, entree }: EcranDUnePieceProps) {
   const t = useTranslations('inventory.terrain.piece');
   const id = useId();
-  const jointes = photosDe(inventory, room.name).filter((p) => !p.element_label);
+  const jointes = photosDeLaPiece(inventory, room).filter((p) => !p.element_label);
   const enAttente = attente.filter((p) => !p.element);
   const enPanne = enAttente.some((p) => p.statut === 'attente');
   const sortie = inventory.type === 'move_out';
@@ -428,7 +422,7 @@ function PhotosAuTelephone({ inventory, room, attente, onPhotos, onReessayer, en
           <p className="pl-1 text-ui leading-snug text-muted-foreground">
             {t('photosDeSortie', { n: jointes.length + enAttente.length })}
             <br />
-            {t('photosDEntree', { n: entree ? photosDe(entree, room.name).length : 0 })}
+            {t('photosDEntree', { n: entree ? photosDeLaPiece(entree, room).length : 0 })}
           </p>
         ) : null}
       </div>
@@ -451,7 +445,7 @@ function PhotosAuBureau({ inventory, room, attente, onPhotos, onReessayer }: Ecr
   const t = useTranslations('inventory.terrain.piece');
   const id = useId();
   const [survol, setSurvol] = useState(false);
-  const jointes = photosDe(inventory, room.name).filter((p) => !p.element_label);
+  const jointes = photosDeLaPiece(inventory, room).filter((p) => !p.element_label);
   const enAttente = attente.filter((p) => !p.element);
   return (
     <div className="grid grid-cols-5 gap-3">
@@ -532,8 +526,8 @@ interface LigneProps extends EcranDUnePieceProps {
 function PhotoDeLElement({ inventory, room, attente, onPhotos, element, taille }: LigneProps & { readonly taille: 'size-9' | 'size-12' }) {
   const t = useTranslations('inventory.terrain.piece');
   const id = useId();
-  const jointe = photosDe(inventory, room.name).find((p) => p.element_label === element.label);
-  const enAttente = attente.find((p) => p.element === element.label);
+  const jointe = photoDeLElement(photosDeLaPiece(inventory, room), element);
+  const enAttente = attente.find((p) => p.element && estLeMeme(p.element, { id: element.id, nom: element.label }));
   if (jointe || enAttente) {
     return (
       <span className={cn('relative block flex-none overflow-hidden rounded-lg bg-muted', taille)}>
@@ -548,7 +542,7 @@ function PhotoDeLElement({ inventory, room, attente, onPhotos, element, taille }
   }
   return (
     <>
-      <EntreePhoto id={`${id}-element`} appareil onFichiers={(f) => onPhotos(f.slice(0, 1), element.label)} />
+      <EntreePhoto id={`${id}-element`} appareil onFichiers={(f) => onPhotos(f.slice(0, 1), element)} />
       <BoutonDeFichier
         cible={`${id}-element`}
         label={t('photoElement', { element: element.label })}

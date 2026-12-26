@@ -12,8 +12,9 @@ import { INVENTORY_PHOTO_MAX_BYTES } from './parcours';
 export interface PhotoEnAttente {
   readonly id: number;
   readonly fichier: File;
-  readonly piece: string;
-  readonly element?: string;
+  /** TCK-3812 — par identifiant : renommée pendant l'attente, la pièce garde sa photo. */
+  readonly piece: { readonly id?: string; readonly nom: string };
+  readonly element?: { readonly id?: string; readonly nom: string };
   readonly apercu: string;
   readonly statut: 'envoi' | 'attente';
 }
@@ -75,7 +76,7 @@ export function useFileDePhotos(inventoryId: number, avantEnvoi?: () => Promise<
   const envoyerUne = async (p: PhotoEnAttente): Promise<boolean> => {
     poser(fileRef.current.map((x) => (x.id === p.id ? { ...x, statut: 'envoi' } : x)));
     try {
-      await upload.mutateAsync({ files: [p.fichier], roomName: p.piece, elementLabel: p.element });
+      await upload.mutateAsync({ files: [p.fichier], roomId: p.piece.id, roomName: p.piece.nom, elementId: p.element?.id, elementLabel: p.element?.nom });
       retirer(p);
       return true;
     } catch (e) {
@@ -126,7 +127,7 @@ export function useFileDePhotos(inventoryId: number, avantEnvoi?: () => Promise<
     return fileRef.current.length;
   };
 
-  const ajouter = async (fichiers: readonly File[], piece: string, element?: string) => {
+  const ajouter = async (fichiers: readonly File[], piece: PhotoEnAttente['piece'], element?: PhotoEnAttente['element']) => {
     if (fichiers.length === 0) return;
     setRefus(null);
     const reduites = await reduirePhotosSousPlafond(Array.from(fichiers), INVENTORY_PHOTO_MAX_BYTES);

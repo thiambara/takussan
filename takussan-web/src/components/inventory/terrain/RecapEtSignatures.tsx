@@ -26,7 +26,7 @@ import type { Inventory, InventoryCondition, InventoryElementState, InventoryRoo
 
 import { ContexteDuBail, LigneDuType, ligneDuBail } from './ContexteDuBail';
 import { CLE_D_ETAT } from './Pastilles';
-import { ETAT_ENDOMMAGE, ETAT_MANQUANT, ETAT_USE, nomDuLocataire } from './parcours';
+import { ETAT_ENDOMMAGE, ETAT_MANQUANT, ETAT_USE, nomDuLocataire, photoDeLElement, photosDeLaPiece } from './parcours';
 import { MentionFigee, SignatureDeLAgence, SignatureDuBailleurAttendue, SignatureDuLocataire, elide } from './SignaturesSurPlace';
 
 /**
@@ -60,7 +60,7 @@ interface Reserve {
 /** Les éléments Usé, Abîmé ou Manquant, avec leur note et la photo de l'élément (la première). */
 export function reservesDe(inventory: Inventory): Reserve[] {
   return inventory.rooms.flatMap((room) => {
-    const photos = inventory.room_photos?.find((g) => g.room_name === room.name)?.photos ?? [];
+    const photos = photosDeLaPiece(inventory, room);
     return (room.elements ?? [])
       .filter((e) => e.state != null && RESERVES.includes(e.state))
       .map((e) => ({
@@ -68,7 +68,7 @@ export function reservesDe(inventory: Inventory): Reserve[] {
         element: e.label,
         etat: e.state as InventoryElementState,
         note: e.notes ?? null,
-        photo: photos.find((p) => p.element_label === e.label) ?? null,
+        photo: photoDeLElement(photos, e) ?? null,
       }));
   });
 }
