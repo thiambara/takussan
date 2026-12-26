@@ -419,7 +419,7 @@ voie d'écriture (angle 13, puis 47).
 | 340 | Étapes d'un parcours en plusieurs temps dont la preuve ou la réponse de l'étape d'avant n'est plus valable (code expiré, défi périmé, lien fermé, brouillon effacé, sous `takussan-web/src/components/auth`, `takussan-web/src/components/onboarding`, `takussan-web/src/components/bookings` et `takussan-web/src/app/invitations`), hors du second facteur de l'entrée par téléphone de P308.01 : écran sans retour ni renvoi, seule issue le rechargement, saisie perdue — né de P308.01 | fait |
 | 341 | Tests de `takussan-api/tests/Feature` qui posent par fabrique un état qu'aucune route ne donne à l'acteur (client ajouté par le bailleur, auteur ou agence qu'aucun écrivain ne pose), hors du locataire du bailleur de P309.01 : parcours vert en test et refusé à toute personne réelle, geste offert dont l'étape d'avant est fermée à ce rôle — né de P309.01 et P309.02 | fait |
 | 342 | Personne qui tient deux profils dans la même agence (agent ou administrateur, et bailleur) face à ce qui n'en suppose qu'un (`memberProfileTypesAt`, `X-Profile-Id` et le sélecteur d'espace, `AgentPortfolio::held_properties`, suspension qui bloque les deux d'un coup, `takussan-web/src/components/admin/equipe`, `takussan-web/src/lib/profil`), hors du changement de rôle de P310.01 et P310.02 : biens à soi mêlés à ceux de l'agence, droit ou refus du mauvais profil, contrôle à deux personnes tenu par une seule — né de P310.01 | fait |
-| 343 | Formulaires d'édition qui renvoient tout l'objet, face aux règles qui jugent chaque valeur selon l'auteur ou l'état du jour, même quand elle n'a pas changé (`Rule::exists(…)->where`, `Rule::in`, listes bornées aux objets actifs, sous `takussan-api/app/Http/Requests`, et les corps composés par `takussan-web/src/components`), hors du quartier de P312.02 et P312.03 et des champs omis de l'angle 185 : objet qu'un collègue ne peut plus enregistrer, refus sur un champ que personne n'a touché — né de P312.02 | à faire |
+| 343 | Formulaires d'édition qui renvoient tout l'objet, face aux règles qui jugent chaque valeur selon l'auteur ou l'état du jour, même quand elle n'a pas changé (`Rule::exists(…)->where`, `Rule::in`, listes bornées aux objets actifs, sous `takussan-api/app/Http/Requests`, et les corps composés par `takussan-web/src/components`), hors du quartier de P312.02 et P312.03 et des champs omis de l'angle 185 : objet qu'un collègue ne peut plus enregistrer, refus sur un champ que personne n'a touché — né de P312.02 | fait |
 | 344 | Brouillons gardés longtemps qui portent des identifiants devenus invalides (`wizard_drafts`, 90 jours ; brouillon du navigateur de `takussan-web/src/lib/publication/brouillon-local.ts`, 30 jours : équipements, bailleur, client, type), hors du quartier de P312.03 et des étapes expirées de l'angle 340 : reprise qui affiche un choix disparu, refus au dernier geste sans champ désigné — né de P312.03 | à faire |
 | 345 | Effacement ou fermeture décidés par la plateforme (`UserLifecycleController::erase`, `AccountDeletionService::collectOpenObligations`) sur un compte qui ne peut plus agir : obligations de bail, de loyer, de facture ou de reversement que seul ce compte ou un tiers absent peut lever, hors de la succession d'administrateur de P313.02 : effacement refusé sans fin, console qui ne dit pas quel geste le débloque — né de P313.02 | à faire |
 | 346 | Amendements d'ADR écrits avant leur ticket et plus précis que lui (`docs/adr`, amendements d'octobre à décembre 2026, face aux « Hypothèses » des tickets de `docs/backlog/tickets/done` et au code livré), hors de l'effacement d'un administrateur de P313.04 à P313.06 : cas chiffré ou nommé par l'ADR que ni le code ni le test ne tiennent — né de P313.04 | à faire |
@@ -463,6 +463,7 @@ voie d'écriture (angle 13, puis 47).
 | 384 | Colonnes et lignes que seuls les seeders remplissent, hors statuts de l'angle 115 (`takussan-api/database/seeders`, face aux écrivains de `takussan-api/app` : dates, rattachements, préférences, objets liés), hors de `accepted_at` de P341.01 : écran ou avis juste sur la base de démonstration et vide ou muet pour toute personne réelle — né de P341.01 | à faire |
 | 385 | Fiche client née de la conversion d'une demande par le bailleur (`ContactLeadService::convert`, `refuseDuplicate` qui ne juge que le personnel, `ClientsLisibles` branche de l'auteur), hors du choix du locataire de P341.03 : doublon créé sans avertissement dans le CRM de l'agence, fiche sans référent que personne ne suit, fiche que le bailleur perd ou garde à son départ — né de P341.02 et P341.03 | à faire |
 | 386 | Membre du personnel qui est aussi locataire, candidat ou acheteur d'un bien de sa propre agence (`leases.tenant_id`, `customers.user_id`, `bookings.customer_id` face aux gestes du personnel : loyer noté payé, pénalité remise, caution restituée, candidature acceptée, état des lieux signé, sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors des menus de l'angle 376 et des sorties d'argent déjà tenues par `SegregationOfDuties` : geste qui décide de son propre dossier, signature des deux côtés, avis envoyé à soi seul — né de l'angle 342 | à faire |
+| 387 | Listes d'identifiants rangées dans une colonne JSON, donc sans clé étrangère (`threshold_alerts.recipient_ids`, `alert_rules.recipients_json`, `announcements.segment`, `agent_profiles.neighborhood_ids`, réglages d'agence, sous `takussan-api/app/Models`), quand la personne ou l'objet cité est suspendu, retiré ou supprimé : ce que chaque lecteur sous `takussan-api/app/Services` fait d'une liste devenue vide (tous, personne, erreur) et si un écran le dit, hors des destinataires de seuil de P343.03 et P343.04 et de la vitrine de P343.06 — né de P343.03 | à faire |
 
 
 ---
@@ -8918,3 +8919,100 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Les défauts P342.01 à P342.07 ne se voient donc pas dans l'application de développement.
   - Établi comment : `SELECT`, lecture.
 - Piste : un persona de démonstration, administrateur et bailleur d'une agence standard, avec un bien à lui et un bien d'un autre bailleur ; une fabrique du même cas dans `CreatesAgencyMembers`.
+
+## Angle 343 — Valeurs inchangées que l'enregistrement rejuge
+
+*Exploré le 2026-12-26 sur `pre-dev` 17279d82a, par l'explorateur. Tout a été relu par l'explorateur lui-même, sans sous-agent : les formulaires d'édition sous `takussan-web/src/components`, leurs schémas `zod`, et les règles, politiques et services de l'API en face. Mesures : un test HTTP et quatre tests Vitest temporaires, retirés. Limites : pages non ouvertes dans un navigateur ; sur la base de développement, lue en `SELECT`, aucune ligne ne porte ces états (344 clients tous nommés et joignables, 2 alertes de seuil sans destinataire choisi). La plupart des formulaires n'envoient plus que leurs différences (TCK-3633) ; restent ceux ci-dessous, et les schémas du front, qui jugent tout l'objet avant d'en envoyer une partie.*
+
+### Le créneau d'une intervention ne se change plus depuis la fiche quand son prestataire est en pause ou son agent bloqué
+- Réf : P343.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/maintenance/MaintenanceAssignmentBlock.tsx:64-71`, `takussan-web/src/components/maintenance/MaintenanceAssignmentBlock.tsx:171-177`, `takussan-api/app/Http/Requests/Api/UpdateMaintenanceRequestRequest.php:114`, `takussan-api/app/Rules/AssignableProvider.php:32-56`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:156-165`, `takussan-api/app/Services/Profiles/ServiceProviderCollaborationService.php:93`
+- Constat :
+  - « Enregistrer » envoie toujours `assigned_to` et `scheduled_at` (mesuré par Vitest : `{"assigned_to":103,"scheduled_at":"…"}`, sans que l'assigné ait été touché).
+  - mesuré, administrateur de l'agence, collaboration du prestataire assigné passée à `paused` : `PATCH /api/maintenance-requests/{id}` avec l'assigné inchangé et un créneau → 422 sur `assigned_to` ; le même créneau seul → 200. Témoin, collaboration `active` : 200 dans les deux cas.
+  - mesuré : même 422 quand l'assigné est un agent de l'agence dont le compte est `blocked`.
+  - La mise en pause ne retire pas les interventions du prestataire ; seule la fin de collaboration le fait (lu, l. 83 et 93).
+  - Le service rend la demande telle quelle quand l'assigné ne change pas (lu, `assign`) : seule la règle de la requête refuse.
+  - La liste garde exprès l'assigné absent du carnet, sous son nom, sans dire qu'il n'est plus assignable (lu). Le refus parle du compte, alors que la personne n'a touché que la date.
+  - Établi comment : lecture, test HTTP, test Vitest du composant avec un assigné hors du carnet.
+- Piste : n'envoyer que ce qui change, comme les autres formulaires, et dire à côté du nom que l'assigné est en pause ou suspendu. Côté API, admettre l'assigné déjà porté, comme `TaskController::update` le fait pour une tâche. Tests : assigné en pause et créneau seul → 200 et corps sans `assigned_to` ; un autre prestataire en pause → 422 toujours.
+
+### La fiche d'un client sans nom de famille ne s'enregistre plus sans en inventer un
+- Réf : P343.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/lib/schemas/customer.ts:58-65`, `takussan-web/src/lib/schemas/customer.ts:110-134`, `takussan-web/src/components/customer-form/CustomerForm.tsx:253-261`, `takussan-api/app/Services/Lead/ContactLeadService.php:376-386`, `takussan-api/app/Services/Lead/ContactLeadService.php:563-568`, `takussan-api/app/Services/Model/CustomerService.php:85-95`, `takussan-api/app/Http/Requests/Api/UpdateCustomerRequest.php:89`
+- Constat :
+  - mesuré par Vitest, seule la profession changée : fiche nommée → un envoi, `{"occupation":"Couturier"}` ; fiche au seul prénom → aucun envoi, « Le nom est requis. » ; fiche sans nom → aucun envoi, deux erreurs ; fiche sans e-mail ni téléphone → aucun envoi.
+  - mesuré : la même modification, sur une fiche sans prénom ni nom, passe à l'API (`PATCH /api/customers/{id}` `occupation` → 200).
+  - L'application crée elle-même ces fiches. Une demande de contact signée d'un seul mot (« Fatou »), convertie en client, a un nom vide (lu : `name` est un champ unique du formulaire public, `splitName` rend `''`). La candidature d'un compte créé par téléphone donne une fiche sans aucun nom, choix assumé de P220.03 (mesuré : `findOrCreateFromUser` rend `["",""]`).
+  - Établi comment : lecture, test HTTP, quatre rendus du vrai formulaire.
+- Piste : en édition, n'exiger le nom et le contact que s'ils étaient remplis à l'ouverture ou si la personne les modifie. Le nom reste exigé à la création. Tests : les quatre fiches ci-dessus ; et vider un nom rempli reste refusé. Voisins : P220.03 (la fiche sans nom), P195.09 (longueurs des mêmes champs).
+
+### Modifier le seuil d'une alerte dont tous les destinataires sont partis la fait envoyer à tous les administrateurs
+- Réf : P343.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/rapports/alertes/AlertList.tsx:435`, `takussan-web/src/components/rapports/alertes/AlertList.tsx:482-494`, `takussan-web/src/components/rapports/alertes/AlertList.tsx:583-594`, `takussan-api/app/Services/Dashboard/ThresholdAlertRecipients.php:57-65`
+- Constat :
+  - Le formulaire retire du choix, sans le dire, ceux qui ne sont plus des destinataires possibles ; s'il n'en reste aucun, il envoie `null`, qui veut dire « tous » (lu).
+  - mesuré par Vitest, alerte au seul destinataire parti, seuil passé de 80 à 70 : corps envoyé `{"threshold":70,"recipient_ids":null}`. Avant tout geste, le champ dit déjà « Tous les administrateurs », alors que l'alerte ne prévient plus personne.
+  - L'API tient la règle inverse : un choix qui n'a plus personne ne revient pas à tous (lu, `forAlert`).
+  - Le code du front dit pourquoi il retire ces choix : l'API les refuserait (voir P343.04).
+  - Établi comment : lecture, test Vitest du vrai composant.
+- Piste : distinguer « aucun choisi » de « les choisis sont partis » : le dire dans le champ (« Personne : Oumy Samb ne peut plus recevoir cette alerte »), et demander un choix avant d'envoyer `null`. Tests : tous partis et seuil changé → pas de `recipient_ids: null` sans geste ; un seul parti sur deux → l'autre reste. Un test existant (`AlertList.destinataires.tck-2868`, changement de mesure) attend aujourd'hui ce retour à tous : à trancher avec lui.
+
+### L'API refuse de changer le seuil d'une alerte, ou de l'éteindre, tant qu'un ancien destinataire y figure
+- Réf : P343.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/ThresholdAlertController.php:111-129`, `takussan-api/app/Services/Dashboard/ThresholdAlertRecipients.php:74-84`
+- Constat :
+  - `update` rejuge les destinataires enregistrés à chaque modification, même quand ni la mesure ni les destinataires ne sont envoyés (lu). Le commentaire ne vise que le changement de mesure (TCK-2866).
+  - mesuré, destinataire choisi dont le profil d'administrateur passe à `suspended` : `PATCH /api/threshold-alerts/{id}` avec `threshold` seul → 422 `threshold_alert.recipient_not_allowed` ; avec `is_enabled: false` seul → 422 aussi. Avant la suspension : 200.
+  - Le refus nomme des numéros de compte (« These recipients cannot receive this alert: 15. »), pas des personnes (mesuré).
+  - À l'écran, le refus est évité par le retrait silencieux de P343.03 ; il reste visible si la liste des possibles n'a pas pu être relue (lu, non rejoué).
+  - Établi comment : lecture, test HTTP.
+- Piste : ne rejuger que si `metric` ou `recipient_ids` change vraiment. À corriger avec P343.03. Tests : seuil seul et extinction → 200, destinataires intacts ; changement de mesure → 422 toujours.
+
+### Un numéro de téléphone d'agence accepté à l'ouverture bloque toute la fiche de l'agence
+- Réf : P343.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/lib/schemas/agency.ts:19-45`, `takussan-web/src/components/admin-agency/fiche/FicheDeLAgence.tsx:216`, `takussan-api/app/Http/Requests/Api/Admin/StoreAgencyOnboardingRequest.php:40`, `takussan-api/app/Http/Requests/Api/AgencyUpdateRequest.php:84-104`
+- Constat :
+  - Un seul formulaire porte toutes les sections de la fiche, et son schéma juge tous les champs avant l'envoi (lu).
+  - L'API et l'ouverture d'agence par la console prennent un téléphone libre de 30 caractères au plus (lu). Le schéma du front en admet 8 à 20, en chiffres et ponctuation, sans barre oblique (lu).
+  - mesuré par Vitest, agence au téléphone « 33 800 00 00 / 77 123 45 67 », nom seul modifié : aucun envoi, « Numéro de téléphone invalide. ». Témoin `+221338000000` : un envoi, `{"name":…}`. Côté API, ce double numéro → 200 (mesuré).
+  - Même effet pour un numéro d'agrément de plus de 100 caractères (API : 255) et une description de plus de 2 000 (API : sans borne) (lu).
+  - Le même fichier évite déjà ce piège pour le `slug` : « un contrôle ici bloquerait l'enregistrement du reste » (lu, l. 16-18).
+  - Établi comment : lecture, tests. Aucune des 4 agences de la base de développement n'a un tel numéro (`SELECT`).
+- Piste : ne juger au front que les champs modifiés, et aligner les bornes sur l'API (voir P195.10, aucun test ne les compare). Dire à l'ouverture d'agence la même règle de téléphone. Test : les deux numéros ci-dessus.
+
+### Un bien supprimé qui reste dans la vitrine empêche d'en ajouter ou d'en réordonner d'autres
+- Réf : P343.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Requests/Api/AgencyUpdateRequest.php:96-102`, `takussan-web/src/components/admin-agency/fiche/SectionFichePublique.tsx:232-245`, `takussan-api/app/Services/Public/AgencyShowcase.php:140-148`
+- Constat :
+  - La sélection part en entier dès qu'elle change, et la règle refuse un bien supprimé (lu, `whereNull('deleted_at')`).
+  - mesuré : vitrine d'un bien, ce bien supprimé, puis `PATCH /api/agencies/{id}` avec lui et un bien neuf → 422, « The selected showcase_property_ids.0 is invalid. ».
+  - Supprimer un bien ne le retire pas de la vitrine : aucun autre code n'écrit cette colonne (lu, `grep`).
+  - L'écran dit de ce bien « N'est plus en ligne : la fiche ne le montre pas. », la même phrase que pour un bien dépublié, qui, lui, est admis (lu). Rien ne dit qu'il faut le retirer ; le refus parle d'un nom de champ.
+  - Établi comment : lecture, test HTTP ; l'écran n'a pas été rejoué sur ce cas.
+- Piste : écarter à l'enregistrement les biens supprimés déjà portés par la sélection, ou les retirer à la suppression du bien. Garder le refus pour un bien d'une autre agence. Test : la séquence ci-dessus → 200, le bien neuf seul.
+
+### Petites améliorations : le garant et le bien sont jugés plus sévèrement par le formulaire que par l'API
+- Réf : P343.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/lib/schemas/lease.ts:210-252`, `takussan-api/app/Http/Requests/Concerns/BorneLesChampsDuGarant.php:13-20`, `takussan-web/src/lib/schemas/property.ts:95-133`, `takussan-web/src/lib/schemas/property.ts:233-236`, `takussan-api/app/Http/Requests/UpdatePropertyRequest.php:57-89`, `takussan-api/app/Services/Property/PropertyDuplicationService.php:52-73`
+- Constat :
+  - Ces deux formulaires n'envoient que les champs modifiés, mais leur schéma juge tout (lu).
+  - Garant : un téléphone « 33 800 00 00 / 77 123 45 67 » et des notes de 1 500 caractères sont refusés par `guarantorSchema` (mesuré) ; l'API borne le téléphone à 30 caractères libres (lu).
+  - Bien : un titre de 208 caractères et une ville vide sont refusés par `propertyFormSchema` (mesuré) ; l'API admet 255 caractères, un prix à 0 et un bien sans adresse (lu).
+  - La duplication ajoute « (copie) » au titre sans juger sa longueur (lu) : un titre de 193 à 200 caractères donne une copie que le formulaire refuse (déduit, à vérifier).
+  - Établi comment : lecture, appels directs aux deux schémas. Aucun cas sur la base de développement (582 biens, titre le plus long 46 caractères, `SELECT`).
+- Piste : aligner ces bornes sur l'API, ou ne juger en édition que les champs touchés, par une règle commune à `useApiForm` qui réglerait aussi P343.02 et P343.05. Test : un objet enregistré par l'API se réenregistre par son formulaire.
