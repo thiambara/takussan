@@ -215,39 +215,6 @@ class LeaseDefaultsTest extends ApiTestCase
             ->assertJsonPath('data.early_termination_penalty_months', ['value' => 12, 'source' => 'agency']);
     }
 
-    /**
-     * P304.05 (TCK-3618) — un bien sans agence : le bail entre dans l'agence de l'appelant, et les réglages lus sont
-     * ceux de cette agence-là, pas ceux de la plateforme.
-     */
-    public function test_pour_un_bien_sans_agence_les_reglages_sont_ceux_de_l_agence_du_bail(): void
-    {
-        $this->bien = $this->bien(['agency_id' => null]);
-        foreach (['lease.late_fee_percent' => 5, 'lease.late_fee_grace_days' => 6, EarlyTerminationService::SETTING_KEY => 4, RentReviewService::SETTING_KEY => 8] as $cle => $valeur) {
-            $this->reglageDAgence($cle, $valeur);
-        }
-
-        $this->defaults($this->bailleur)->assertOk()
-            ->assertJsonPath('data.late_fee_percent', ['value' => 5, 'source' => 'agency'])
-            ->assertJsonPath('data.late_fee_grace_days', ['value' => 6, 'source' => 'agency'])
-            ->assertJsonPath('data.early_termination_penalty_months', ['value' => 4, 'source' => 'agency'])
-            ->assertJsonPath('data.rent_review_max_pct', ['value' => 8, 'source' => 'agency'])
-            ->assertJsonPath('data.can_edit_agency_settings', false);
-
-        $bail = $this->postJson('/api/leases', [
-            'property_id' => $this->bien->id,
-            'tenant_id' => Customer::factory()->create(['agency_id' => $this->agence->id, 'added_by_id' => $this->bailleur->id])->id,
-            'type' => 'residential_rent',
-            'start_date' => now()->addDays(5)->toDateString(),
-            'monthly_rent' => 670_000,
-        ])->assertCreated()->json('data.id');
-        $this->assertSame($this->agence->id, (int) Lease::query()->findOrFail($bail)->agency_id);
-
-        // Au personnel sur son propre bien sans agence, le taux de commission se tait : la création refuserait une commission.
-        $this->bien = $this->bien(['agency_id' => null, 'user_id' => $this->agent->id]);
-        $lus = $this->defaults()->assertOk()->assertJsonPath('data.late_fee_percent.value', 5)->json('data');
-        $this->assertArrayNotHasKey('agency_commission_rate', $lus);
-    }
-
     /** Le corps d'une création qui tait tous ses termes. @return array<string, mixed> */
     private function bailMuet(string $type = 'residential_rent'): array
     {

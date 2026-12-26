@@ -89,7 +89,7 @@ class ReviewEligibility
     /**
      * TCK-2062 (P160.05, ADR-0043 amendement du 2026-10-23) — les sujets « agent » d'un bail ou d'une
      * réservation honorés : l'agent du bail (`leases.agent_id`, une réservation n'en a pas), les
-     * collaborateurs acceptés `agent`/`manager` encore du personnel de l'agence du bien, le créateur
+     * collaborateurs `agent`/`manager` encore du personnel de l'agence du bien, le créateur
      * du bien s'il en est du personnel. Jamais le bailleur, même s'il figure parmi eux : le bailleur
      * du bail, et quiconque tient un profil propriétaire dans l'agence du bien (l'hôte d'une agence
      * `individual` compris). Tout statut de profil propriétaire écarte : c'est la voie la plus
@@ -116,7 +116,6 @@ class ReviewEligibility
             $collaborators = PropertyCollaborator::query()
                 ->with('user')
                 ->where('property_id', $property->id)
-                ->whereNotNull('accepted_at')
                 ->whereIn('role', [CollaboratorRole::Agent->value, CollaboratorRole::Manager->value])
                 ->orderBy('id')
                 ->get();

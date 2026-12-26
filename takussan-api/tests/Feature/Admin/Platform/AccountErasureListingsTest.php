@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin\Platform;
 
 use App\Domain\Notifications\NotificationCode;
 use App\Models\AccountDeletionRequest;
+use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
@@ -26,7 +27,7 @@ use Tests\TestCase;
  *
  * Trois biens publics `available`, et un compte effacé par `account:execute-deletions` sur une
  * demande échue :
- *  (a) bien sans agence dont il est propriétaire → dépublié ;
+ *  (a) bien de son espace d'hôte individuel → hors ligne avec l'espace, qui ferme avec le compte ;
  *  (b) bien d'agence dont il est le seul agent et le propriétaire → dépublié, admins prévenus ;
  *  (c) bien d'agence où un second agent, B, reste → public, B répond, personne n'est prévenu.
  *
@@ -126,10 +127,16 @@ class AccountErasureListingsTest extends TestCase
             $this->getJson("/api/public/properties/{$bien->slug}")->assertNotFound();
             $this->assertNotContains($bien->id, $publics);
             $frais = $bien->fresh();
+            $this->assertFalse($frais->shouldBeSearchable());
+            if ($bien->is($this->a)) {
+                // Son espace a fermé : rien à dépublier (`EffacementAdminDAgenceTest`).
+                $this->assertSame(AgencyStatus::Inactive, $frais->agency->status);
+
+                continue;
+            }
             $this->assertSame(PropertyStatus::Draft, $frais->status);
             $this->assertSame(PropertyVisibility::Private, $frais->visibility);
             $this->assertNull($frais->published_at);
-            $this->assertFalse($frais->shouldBeSearchable());
             $this->assertTrue(Activity::query()
                 ->where('event', 'property.unpublished_on_account_erasure')
                 ->where('subject_id', $bien->id)
@@ -146,6 +153,6 @@ class AccountErasureListingsTest extends TestCase
         $this->assertSame([$this->b->id], $avis->map(fn (CodedNotification $n) => $n->target['id'] ?? null)->all());
 
         $execution = Activity::query()->where('event', 'account.deletion.executed')->sole();
-        $this->assertEqualsCanonicalizing([$this->a->id, $this->b->id], $execution->properties['unpublished_property_ids']);
+        $this->assertSame([$this->b->id], $execution->properties['unpublished_property_ids']);
     }
 }

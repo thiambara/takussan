@@ -3,6 +3,7 @@
 namespace Tests\Feature\Public;
 
 use App\Models\Enums\CollaboratorRole;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\PropertyCollaborator;
 use App\Models\User;
@@ -48,6 +49,10 @@ class PropertyPrimaryContactTest extends TestCase
         $property = Property::factory()->published()->create(['user_id' => $owner->id]);
 
         foreach ($agents as [$user, $inviteLe]) {
+            // Les biens d'un même hôte partagent son espace : l'agent peut déjà en être.
+            if (! $user->isAgentAt($property->agency_id)) {
+                AgentProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $property->agency_id]);
+            }
             PropertyCollaborator::create([
                 'property_id' => $property->id,
                 'user_id' => $user->id,
@@ -245,6 +250,9 @@ class PropertyPrimaryContactTest extends TestCase
         $date = User::factory()->create();
 
         $property = Property::factory()->published()->create(['user_id' => $owner->id]);
+        foreach ([$sansDate, $date] as $agent) {
+            AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $property->agency_id]);
+        }
         PropertyCollaborator::create([
             'property_id' => $property->id,
             'user_id' => $sansDate->id,

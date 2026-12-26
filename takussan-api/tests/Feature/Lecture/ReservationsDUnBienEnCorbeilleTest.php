@@ -19,8 +19,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 
 /**
- * TCK-3243 (P267.04, ADR-0138 amendé) — supprimer un bien ne change pas qui agit sur ses réservations : le bailleur, d'agence ou
- * sans agence, lit, refuse, annule et rembourse comme avant ; un autre bailleur reste refusé ; le suspendu lit et n'agit pas.
+ * TCK-3243 (P267.04, ADR-0138 amendé) — supprimer un bien ne change pas qui agit sur ses réservations : le bailleur, d'agence
+ * ou hôte individuel, lit, refuse, annule et rembourse comme avant ; un autre bailleur reste refusé ; le suspendu lit et n'agit pas.
  */
 class ReservationsDUnBienEnCorbeilleTest extends ApiTestCase
 {
@@ -34,7 +34,8 @@ class ReservationsDUnBienEnCorbeilleTest extends ApiTestCase
     {
         parent::setUp();
         Notification::fake();
-        $this->bailleur = User::factory()->create();
+        // La 2FA : l'hôte individuel administre son espace, et rembourser l'exige de lui (`RequireTwoFactor`).
+        $this->bailleur = User::factory()->withTwoFactor()->create();
     }
 
     /** @return array<string, array{bool, bool}> [bien d'une agence, bien supprimé] */
@@ -42,7 +43,7 @@ class ReservationsDUnBienEnCorbeilleTest extends ApiTestCase
     {
         return [
             'agence, en place' => [true, false], 'agence, supprimé' => [true, true],
-            'sans agence, en place' => [false, false], 'sans agence, supprimé' => [false, true],
+            'hôte individuel, en place' => [false, false], 'hôte individuel, supprimé' => [false, true],
         ];
     }
 
@@ -52,7 +53,7 @@ class ReservationsDUnBienEnCorbeilleTest extends ApiTestCase
         if ($agenceDuBien !== null) {
             OwnerProfile::factory()->create(['user_id' => $this->bailleur->id, 'agency_id' => $agenceDuBien->id]);
         }
-        $this->bien = Property::factory()->create(['agency_id' => $agenceDuBien?->id, 'user_id' => $this->bailleur->id]);
+        $this->bien = Property::factory()->create([...($agenceDuBien !== null ? ['agency_id' => $agenceDuBien->id] : []), 'user_id' => $this->bailleur->id]);
         if ($supprime) {
             $this->bien->delete();
         }
@@ -104,7 +105,7 @@ class ReservationsDUnBienEnCorbeilleTest extends ApiTestCase
         $this->poser($agence, $supprime);
         [$demande, $acompte] = [$this->reservation(), $this->acompte()];
         $autre = User::factory()->create();
-        OwnerProfile::factory()->create(['user_id' => $autre->id, 'agency_id' => $this->bien->agency_id ?? Agency::factory()->create()->id]);
+        OwnerProfile::factory()->create(['user_id' => $autre->id, 'agency_id' => $this->bien->agency_id]);
         $this->actingAsApi($autre);
 
         $this->assertSame([], $this->getJson('/api/bookings')->assertOk()->json('data'));

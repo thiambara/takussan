@@ -12,12 +12,12 @@ use App\Models\LeasePayment;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
-use App\Models\PropertyCollaborator;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\View;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\DesignatesPropertyCollaborators;
 use Tests\Support\LeaseDueFixture;
 use Tests\TestCase;
 
@@ -26,8 +26,8 @@ use Tests\TestCase;
  */
 class ReceiptPdfTest extends TestCase
 {
+    use DesignatesPropertyCollaborators, RefreshDatabase;
     use LeaseDueFixture;
-    use RefreshDatabase;
 
     public function test_tenant_can_download_own_receipt(): void
     {
@@ -82,26 +82,20 @@ class ReceiptPdfTest extends TestCase
     }
 
     /**
-     * TCK-1154 (P86.04) — la quittance s'ouvre au collaborateur `agent` ou `manager` accepté qui est
+     * TCK-1154 (P86.04) — la quittance s'ouvre au collaborateur `agent` ou `manager` qui est
      * encore personnel de l'agence du bail, comme `BookingStakeholders::collaboratorsOf`. Jusque-là,
      * ce test l'ouvrait à un compte sans aucun profil.
      *
      * TCK-3480 (P290.07) — depuis l'espace ouvert de cette agence, comme la fiche du bail. Un bail sans agence sur
      * un bien d'agence montre la branche collaborateur seule : celle du personnel ne le connaît pas.
      */
-    public function test_accepted_collaborator_can_download_receipt(): void
+    public function test_the_agent_designated_through_the_route_can_download_receipt(): void
     {
         [$lease, $payment, $agency] = $this->bailDAgencePaye();
         $collaborateur = User::factory()->create();
         $ici = AgentProfile::factory()->create(['user_id' => $collaborateur->id, 'agency_id' => $agency->id]);
         $ailleurs = AgentProfile::factory()->create(['user_id' => $collaborateur->id, 'agency_id' => Agency::factory()->create()->id]);
-        PropertyCollaborator::create([
-            'property_id' => $lease->property_id,
-            'user_id' => $collaborateur->id,
-            'role' => CollaboratorRole::Agent,
-            'invited_at' => now()->subDay(),
-            'accepted_at' => now(),
-        ]);
+        $this->parLaRoute($lease->property, $collaborateur);
         Sanctum::actingAs($collaborateur);
         $quittance = "/api/leases/{$lease->id}/receipts/{$payment->id}/pdf";
 
@@ -119,18 +113,25 @@ class ReceiptPdfTest extends TestCase
     }
 
     /**
-     * TCK-1154 (P86.04) — un `viewer` accepté (bailleur de l'agence) ou un agent qui n'est plus du
+     * TCK-1154 (P86.04) — un `viewer` ou un `co_owner` (bailleurs de l'agence), ou un agent qui n'est plus du
      * personnel de l'agence ne télécharge pas la quittance d'un bail du bien.
      */
-    public function test_accepted_collaborator_outside_the_staff_cannot_download_receipt(): void
+    public function test_a_collaborator_outside_the_staff_or_without_the_role_cannot_download_receipt(): void
     {
         [$lease, $payment, $agency] = $this->bailDAgencePaye();
-        $viewer = User::factory()->create();
-        OwnerProfile::factory()->create(['user_id' => $viewer->id, 'agency_id' => $agency->id]);
-        $ancienAgent = User::factory()->create();
+        [$viewer, $coOwner, $parti, $suspendu] = User::factory()->count(4)->create()->all();
+        foreach ([[$viewer, CollaboratorRole::Viewer], [$coOwner, CollaboratorRole::CoOwner]] as [$user, $role]) {
+            OwnerProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $agency->id]);
+            $this->parLaRoute($lease->property, $user, $role);
+        }
+        foreach ([$parti, $suspendu] as $user) {
+            AgentProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $agency->id]);
+            $this->parLaRoute($lease->property, $user, CollaboratorRole::Manager);
+        }
+        AgentProfile::query()->where('user_id', $parti->id)->delete();
+        AgentProfile::query()->where('user_id', $suspendu->id)->update(['status' => 'suspended']);
 
-        foreach ([[$viewer, CollaboratorRole::Viewer], [$ancienAgent, CollaboratorRole::Agent]] as [$user, $role]) {
-            PropertyCollaborator::create(['property_id' => $lease->property_id, 'user_id' => $user->id, 'role' => $role, 'accepted_at' => now()]);
+        foreach ([$viewer, $coOwner, $parti, $suspendu] as $user) {
             Sanctum::actingAs($user);
             $this->get("/api/leases/{$lease->id}/receipts/{$payment->id}/pdf")->assertForbidden();
         }
@@ -156,40 +157,6 @@ class ReceiptPdfTest extends TestCase
         ]);
 
         return [$lease, $payment, $agency];
-    }
-
-    public function test_pending_collaborator_cannot_download_receipt(): void
-    {
-        $landlord = User::factory()->create();
-        $property = Property::factory()->create(['user_id' => $landlord->id]);
-
-        $tenantUser = User::factory()->create();
-        $tenant = Customer::factory()->create(['user_id' => $tenantUser->id]);
-
-        $lease = Lease::factory()->create([
-            'landlord_id' => $landlord->id,
-            'property_id' => $property->id,
-            'tenant_id' => $tenant->id,
-        ]);
-
-        $payment = LeasePayment::factory()->create([
-            'lease_id' => $lease->id,
-            'payer_id' => $tenant->id,
-        ]);
-
-        $pendingUser = User::factory()->create();
-        PropertyCollaborator::create([
-            'property_id' => $property->id,
-            'user_id' => $pendingUser->id,
-            'role' => CollaboratorRole::Agent,
-            'invited_at' => now(),
-            'accepted_at' => null,
-        ]);
-
-        Sanctum::actingAs($pendingUser);
-
-        $this->get("/api/leases/{$lease->id}/receipts/{$payment->id}/pdf")
-            ->assertForbidden();
     }
 
     // ─── TCK-593 — pas de quittance pour un impayé, et la pénalité sur sa ligne ──────

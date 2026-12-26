@@ -36,7 +36,7 @@ class ConducteurEncoreMembreTest extends ApiTestCase
         $this->agency = Agency::factory()->create();
     }
 
-    private function etatDesLieuxConduitPar(User $conducteur, ?int $agencyId): Inventory
+    private function etatDesLieuxConduitPar(User $conducteur, int $agencyId): Inventory
     {
         return Inventory::factory()->create([
             'conducted_by' => $conducteur->id,
@@ -99,15 +99,5 @@ class ConducteurEncoreMembreTest extends ApiTestCase
         $this->actingAsApi($bailleur)->getJson("/api/inventories/{$inventory->id}")->assertOk();
         $this->assertContains((string) $inventory->id, $this->idsListes($bailleur));
         $this->assertFalse((new InventoryPolicy)->update($bailleur, $inventory));
-    }
-
-    public function test_temoin_un_bien_sans_agence_reste_a_son_conducteur(): void
-    {
-        $conducteur = User::factory()->create();
-        $inventory = $this->etatDesLieuxConduitPar($conducteur, null);
-
-        $this->actingAsApi($conducteur)->getJson("/api/inventories/{$inventory->id}")->assertOk();
-        $this->assertContains((string) $inventory->id, $this->idsListes($conducteur));
-        $this->assertTrue((new InventoryPolicy)->update($conducteur, $inventory));
     }
 }

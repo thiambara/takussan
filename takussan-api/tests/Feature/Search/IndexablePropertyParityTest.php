@@ -23,7 +23,7 @@ class IndexablePropertyParityTest extends TestCase
 
     public function test_le_scope_et_should_be_searchable_rendent_le_meme_verdict_sur_chaque_combinaison(): void
     {
-        $agences = [null];
+        $agences = [];
         foreach (AgencyStatus::cases() as $statut) {
             $agences[] = Agency::factory()->create(['status' => $statut])->id;
         }

@@ -422,7 +422,7 @@ class PropertyCollaboratorTest extends TestCase
     public function test_store_refuse_tout_collaborateur_sur_un_bien_sans_agence(): void
     {
         $bailleur = User::factory()->create();
-        $property = Property::factory()->create(['user_id' => $bailleur->id, 'agency_id' => null]);
+        $property = Property::factory()->create(['user_id' => $bailleur->id]);
         $agent = $this->agentDe(Agency::factory()->create()->id);
 
         Sanctum::actingAs($bailleur);

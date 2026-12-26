@@ -860,7 +860,7 @@ class LeaseSignatureTest extends TestCase
     public function test_a_viewer_collaborator_of_the_property_cannot_sign_as_landlord(): void
     {
         $collaborator = User::factory()->create();
-        $this->lease->property->collaborators()->create(['user_id' => $collaborator->id, 'role' => 'viewer', 'accepted_at' => now()]);
+        $this->lease->property->collaborators()->create(['user_id' => $collaborator->id, 'role' => 'viewer']);
         $this->requestSignature()->assertOk();
 
         $this->sendCode($collaborator, 'landlord')->assertForbidden();

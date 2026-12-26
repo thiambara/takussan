@@ -60,7 +60,7 @@ class PropertyPhotoExposureTest extends TestCase
 
     private function bien(?Agency $agency = null): Property
     {
-        return Property::factory()->published()->create(['agency_id' => $agency?->id]);
+        return Property::factory()->published()->create([...($agency !== null ? ['agency_id' => $agency->id] : [])]);
     }
 
     private function photo(Property $property): Media

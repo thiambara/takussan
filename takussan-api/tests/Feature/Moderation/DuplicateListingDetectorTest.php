@@ -62,7 +62,7 @@ class DuplicateListingDetectorTest extends ApiTestCase
 
     private function listing(?Agency $agency, array $attributes = []): Property
     {
-        return Property::factory()->published()->create(array_merge(['agency_id' => $agency?->id], $attributes));
+        return Property::factory()->published()->create(array_merge([...($agency !== null ? ['agency_id' => $agency->id] : [])], $attributes));
     }
 
     private function addPhoto(Property $property, string $png): void

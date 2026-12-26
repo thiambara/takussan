@@ -290,19 +290,6 @@ class DocumentShareLinkTest extends TestCase
         $this->getJson("/api/share/{$lien->token}")->assertOk();
     }
 
-    /** TCK-3227 (P263.05) — sans agence, il n'y a pas de personnel : le créateur est un particulier. */
-    public function test_le_lien_d_un_bien_sans_agence_suit_son_createur_bloque(): void
-    {
-        $proprietaire = User::factory()->create();
-        $document = $this->createDocument($proprietaire);
-        $document->documentable->forceFill(['agency_id' => null])->save();
-        $lien = $this->lienDe($document, $proprietaire);
-
-        $proprietaire->forceFill(['status' => UserStatus::Blocked])->save();
-
-        $this->getJson("/api/share/{$lien->token}")->assertStatus(410);
-    }
-
     /** TCK-3227 (P263.05) — le lien d'un membre du personnel appartient à l'agence : ouvert, et révocable par elle. */
     public function test_le_lien_d_un_agent_bloque_reste_ouvert_et_l_agence_le_revoque(): void
     {

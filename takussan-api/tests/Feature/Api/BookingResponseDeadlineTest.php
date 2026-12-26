@@ -45,10 +45,10 @@ class BookingResponseDeadlineTest extends TestCase
      * @param  array<string,mixed>|null  $settings
      * @param  array<string,mixed>  $corps
      */
-    private function reserverChez(?array $settings, array $corps = [], bool $sansAgence = false): array
+    private function reserverChez(?array $settings, array $corps = []): array
     {
         $property = Property::factory()->create([
-            'agency_id' => $sansAgence ? null : Agency::factory()->create(['settings' => $settings])->id,
+            'agency_id' => Agency::factory()->create(['settings' => $settings])->id,
             'contract_type' => ContractType::Rent,
             'rent_period' => RentPeriod::Daily,
             'price' => '20000',
@@ -117,13 +117,6 @@ class BookingResponseDeadlineTest extends TestCase
         (new ExpireBookings)->handle();
 
         $this->assertSame(BookingStatus::Expired, Booking::query()->findOrFail($data['id'])->status);
-    }
-
-    public function test_un_bien_sans_agence_garde_les_7_jours(): void
-    {
-        $data = $this->reserverChez(null, sansAgence: true);
-
-        $this->assertSame(now()->addDays(7)->utc()->format(DATE_ATOM), $data['response_deadline']);
     }
 
     public function test_la_demande_publique_sans_expires_at_rend_le_seuil_de_l_agence(): void

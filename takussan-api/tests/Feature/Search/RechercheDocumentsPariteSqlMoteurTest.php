@@ -94,7 +94,6 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
         $p['bien A'] = $this->piece($bienA, $lecteur, 'bien A');
         $p['bien B'] = $this->piece(Property::factory()->create(['agency_id' => $b->id]), $lecteur, 'bien B');
         $p['bien C'] = $this->piece(Property::factory()->create(['agency_id' => $c->id]), $lecteur, 'bien C');
-        $p['bien sans agence'] = $this->piece(Property::factory()->create(['agency_id' => null]), $lecteur, 'bien sans agence');
         $p['interne d un bien A'] = $this->piece($bienA, $lecteur, 'interne d un bien A', interne: true);
         $supprime = Property::factory()->create(['agency_id' => $c->id]);
         $inventaireOrphelin = Inventory::factory()->create(['property_id' => $supprime->id]);
@@ -200,7 +199,7 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
 
     /** Les porteurs que la règle d'auteur ne juge pas, ou qui l'épargnent : lus de tout téléverseur. */
     private const TOUJOURS = [
-        'bien sans agence', 'bail C dont il est locataire', 'réservation C dont il est client',
+        'bail C dont il est locataire', 'réservation C dont il est client',
         'fiche A dont il est le sujet', 'fiche B dont il est le sujet', 'fiche C dont il est le sujet', 'fiche sans agence',
         // TCK-3251 — un porteur en corbeille se juge comme en place : « bien C supprimé » n'est lu de personne ici.
         // P257.02 — le locataire lit l'état des lieux, donc sa pièce ; un bien de C en corbeille reste de C, et

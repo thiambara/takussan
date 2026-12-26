@@ -1082,6 +1082,8 @@ class LeaseContractTermsTest extends TestCase
     public function test_the_document_is_titled_after_the_contract(string $type, string $titre, string $etiquette, string $apercu): void
     {
         $bail = $this->signableLease(['type' => $type, 'sale_price' => $type === 'sale' ? 45_000_000 : null, 'end_date' => null]);
+        // L'aperçu juge comme la création : le locataire est une fiche de l'agence du bien.
+        $bail->tenant->update(['agency_id' => $bail->property->agency_id]);
         $rendus = [];
         $this->mock(DocumentPdfService::class, function ($mock) use (&$rendus): void {
             $retenir = function (string $vue, array $donnees) use (&$rendus): void {

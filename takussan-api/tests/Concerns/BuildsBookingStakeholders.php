@@ -16,7 +16,7 @@ use App\Models\Property;
 use App\Models\User;
 
 /**
- * TCK-596 — une réservation et ses parties nommées : le bailleur, l'agent collaborateur accepté du
+ * TCK-596 — une réservation et ses parties nommées : le bailleur, l'agent collaborateur du
  * bien, le client. Les tests de demande, d'annulation et de remboursement vérifient leurs
  * destinataires PAR IDENTIFIANT : chacun doit exister sous son nom.
  */
@@ -53,12 +53,11 @@ trait BuildsBookingStakeholders
         $this->collaborate($this->agent, CollaboratorRole::Agent);
     }
 
-    protected function collaborate(User $user, CollaboratorRole $role, bool $accepted = true): void
+    protected function collaborate(User $user, CollaboratorRole $role): void
     {
         $this->property->collaborators()->create([
             'user_id' => $user->id,
             'role' => $role->value,
-            'accepted_at' => $accepted ? now() : null,
         ]);
     }
 

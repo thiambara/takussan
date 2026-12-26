@@ -495,7 +495,7 @@ class ScopedSettingTest extends TestCase
     {
         return Lease::factory()->active()->create([
             'agency_id' => $agence,
-            'property_id' => Property::factory()->create(['agency_id' => $agence])->id,
+            'property_id' => Property::factory()->create($agence !== null ? ['agency_id' => $agence] : [])->id,
             'tenant_id' => Customer::factory()->create()->id,
             'start_date' => now()->subYear(),
             'end_date' => now(),

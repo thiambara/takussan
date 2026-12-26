@@ -10,6 +10,7 @@ use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
 use App\Models\Enums\CollaboratorRole;
 use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\PropertyCollaborator;
 use App\Models\PropertyContactLead;
@@ -66,11 +67,11 @@ class PropertyContactLeadTest extends TestCase
         $owner = User::factory()->create();
         $agent = User::factory()->create();
         $property = Property::factory()->published()->create(['user_id' => $owner->id]);
+        AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $property->agency_id]);
         PropertyCollaborator::create([
             'property_id' => $property->id,
             'user_id' => $agent->id,
             'role' => CollaboratorRole::Agent->value,
-            'accepted_at' => now(),
         ]);
 
         $this->postJson("/api/public/properties/{$property->slug}/contact-lead", [

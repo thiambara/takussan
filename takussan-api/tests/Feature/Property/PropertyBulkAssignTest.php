@@ -223,31 +223,4 @@ class PropertyBulkAssignTest extends ApiTestCase
             ->assertJsonPath('failed', [['id' => $this->q->id, 'reason' => 'invalid_target']]);
         $this->assertSame($this->y->id, $this->contactDe($this->p));
     }
-
-    /**
-     * verif-603 m5 (A1a) — sur un bien SANS agence, l'éligibilité de `designate()` admet tout compte
-     * joignable : seule la règle de cible garde le lot. Ablation de la règle → rouge ici aussi.
-     *
-     * ADR-0144 — le super-admin, qui atteignait la règle depuis `/app`, n'y passe plus : c'est l'admin
-     * d'une agence, titulaire d'un bien sans agence, qui l'atteint (la cible se juge alors sur l'agence de
-     * son profil actif, `ResponsibleAgentAssigner::cibleAdmise`).
-     */
-    public function test_un_bien_sans_agence_refuse_la_cible_dans_le_lot(): void
-    {
-        $particulier = User::factory()->create();
-        $libre = $this->bienDe(null, $particulier);
-
-        // TCK-817 — le particulier sans agence active n'entre plus dans la route ; sans agence déterminée,
-        // la règle de cible refuse de toute façon (ADR-0059 § 1).
-        $this->lot([$libre->id], $particulier, $particulier)->assertForbidden();
-        $this->assertFalse(app(ResponsibleAgentAssigner::class)->cibleAdmise($libre, $this->y, $particulier));
-
-        // Sans agence au bien, la cible se juge sur l'agence du profil actif de l'acteur : le bailleur de
-        // cette agence, membre mais pas personnel, n'y est pas admis.
-        $sien = $this->bienDe(null, $this->admin);
-        $this->lot([$sien->id], $this->b)->assertOk()
-            ->assertJsonPath('updated', 0)
-            ->assertJsonPath('failed', [['id' => $sien->id, 'reason' => 'invalid_target']]);
-        $this->assertDatabaseMissing('property_collaborators', ['property_id' => $sien->id]);
-    }
 }

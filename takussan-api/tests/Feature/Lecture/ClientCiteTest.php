@@ -8,11 +8,13 @@ use App\Models\Customer;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Capability;
+use App\Models\Enums\ContactLeadChannel;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\RentPeriod;
 use App\Models\Lease;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
+use App\Models\PropertyContactLead;
 use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Services\Lecture\ClientCite;
@@ -47,10 +49,10 @@ class ClientCiteTest extends ApiTestCase
         return $bailleur;
     }
 
-    private function bienA(User $bailleur, ?Agency $agence): Property
+    private function bienA(User $bailleur, Agency $agence): Property
     {
         return Property::factory()->create([
-            'user_id' => $bailleur->id, 'agency_id' => $agence?->id, 'contract_type' => ContractType::Rent,
+            'user_id' => $bailleur->id, 'agency_id' => $agence->id, 'contract_type' => ContractType::Rent,
             'rent_period' => RentPeriod::Monthly, 'price' => 250_000,
         ]);
     }
@@ -82,18 +84,11 @@ class ClientCiteTest extends ApiTestCase
         ];
     }
 
-    /** @return array<string, array{bool}> */
-    public static function avecEtSansAgence(): array
-    {
-        return ['bien d\'agence' => [true], 'bien sans agence' => [false]];
-    }
-
     /** TCK-3695 (P309.01) — le candidat accepté devient locataire par le bailleur : aperçu, puis bail. */
-    #[DataProvider('avecEtSansAgence')]
-    public function test_le_bailleur_cree_le_bail_du_candidat_qu_il_a_accepte(bool $avecAgence): void
+    public function test_le_bailleur_cree_le_bail_du_candidat_qu_il_a_accepte(): void
     {
-        $agence = $avecAgence ? Agency::factory()->create() : null;
-        $bailleur = $agence !== null ? $this->bailleurDe($agence) : User::factory()->create();
+        $agence = Agency::factory()->create();
+        $bailleur = $this->bailleurDe($agence);
         $bien = $this->bienA($bailleur, $agence);
         $candidature = $this->candidature($bien, BookingStatus::Pending);
         Sanctum::actingAs($bailleur);
@@ -254,17 +249,16 @@ class ClientCiteTest extends ApiTestCase
     }
 
     /** TCK-3699 (P309.02) — la liste du bailleur : ses réservations et ses baux, dans l'agence du bien, et rien du CRM. */
-    #[DataProvider('avecEtSansAgence')]
-    public function test_le_bailleur_choisit_parmi_les_clients_de_ses_reservations_et_de_ses_baux(bool $avecAgence): void
+    public function test_le_bailleur_choisit_parmi_les_clients_de_ses_reservations_et_de_ses_baux(): void
     {
-        $agence = $avecAgence ? Agency::factory()->create() : null;
-        $bailleur = $agence !== null ? $this->bailleurDe($agence) : User::factory()->create();
+        $agence = Agency::factory()->create();
+        $bailleur = $this->bailleurDe($agence);
         [$bien, $autreBien] = [$this->bienA($bailleur, $agence), $this->bienA($bailleur, $agence)];
-        $autreBailleur = $agence !== null ? $this->bailleurDe($agence) : User::factory()->create();
+        $autreBailleur = $this->bailleurDe($agence);
         $candidat = Customer::query()->findOrFail($this->candidature($autreBien)->customer_id);
         $locataire = $this->locataireDe($bailleur, $autreBien, ['first_name' => 'Ndeye', 'last_name' => 'Sarr', 'phone' => '+221771234567']);
         $etrangers = [
-            'client du CRM' => Customer::factory()->create(['agency_id' => $agence?->id])->id,
+            'client du CRM' => Customer::factory()->create(['agency_id' => $agence->id])->id,
             'candidat d\'un autre bailleur' => $this->candidature($this->bienA($autreBailleur, $agence))->customer_id,
             'locataire d\'un autre bailleur' => $this->locataireDe($autreBailleur, $this->bienA($autreBailleur, $agence))->id,
         ];
@@ -296,6 +290,45 @@ class ClientCiteTest extends ApiTestCase
 
         $this->assertSame([], $this->candidatsAuBail($bien));
         $this->postJson('/api/leases', $this->corpsDuBail($bien, $ailleurs->id))->assertForbidden();
+    }
+
+    /** La demande déposée sur le bien, convertie en fiche par la vraie route. */
+    private function convertitUneDemande(User $auteur, Property $bien): int
+    {
+        $demande = PropertyContactLead::factory()->create([
+            'property_id' => $bien->id, 'agency_id' => $bien->agency_id, 'recipient_user_id' => $auteur->id,
+            'channel' => ContactLeadChannel::Form, 'handled_at' => null, 'customer_id' => null,
+        ]);
+        Sanctum::actingAs($auteur);
+
+        return $this->postJson("/api/contact-leads/{$demande->id}/convert")->assertCreated()->json('customer.id');
+    }
+
+    /** TCK-4031 (P341.03) — la fiche née de la demande qu'il a convertie : proposée, puis admise au bail. */
+    public function test_le_bailleur_choisit_le_client_de_la_demande_qu_il_a_convertie(): void
+    {
+        [$agence, $autre] = Agency::factory()->count(2)->create()->all();
+        $bailleur = $this->bailleurDe($agence);
+        OwnerProfile::factory()->create(['user_id' => $bailleur->id, 'agency_id' => $autre->id]);
+        $bien = $this->bienA($bailleur, $agence);
+        $laSienne = $this->convertitUneDemande($bailleur, $bien);
+        $etrangeres = [
+            'convertie par l\'agent' => $this->convertitUneDemande($this->agencyAgent($agence), $bien),
+            'fiche d\'une autre agence' => $this->convertitUneDemande($bailleur, $this->bienA($bailleur, $autre)),
+            // Sans demande : ajoutée à son nom, elle n'est pas née d'une conversion.
+            'fiche sans demande' => Customer::factory()->create(['agency_id' => $agence->id, 'added_by_id' => $bailleur->id])->id,
+        ];
+        Sanctum::actingAs($bailleur);
+
+        $this->assertSame([$laSienne], $this->candidatsAuBail($bien));
+        $this->getJson("/api/leases/tenant-options?property_id={$bien->id}")
+            ->assertExactJsonStructure(['data' => [['id', 'first_name', 'last_name', 'user_id']]]);
+
+        unset($etrangeres['fiche sans demande']); // non proposée, mais lue par son auteur : l'API l'admet déjà.
+        foreach ($etrangeres as $cas => $client) {
+            $this->assertSame(403, $this->postJson('/api/leases', $this->corpsDuBail($bien, $client))->getStatusCode(), $cas);
+        }
+        $this->postJson('/api/leases', $this->corpsDuBail($bien, $laSienne))->assertCreated();
     }
 
     /** TCK-3699 — la liste s'ouvre à qui ouvre un bail sur ce bien ; le personnel n'y lit que les siens, jamais ceux du bailleur. */

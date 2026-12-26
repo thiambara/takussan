@@ -335,7 +335,7 @@ class InventorySignatureTest extends TestCase
     }
 
     /**
-     * AC23 — un collaborateur accepté du bien, sans autre lien, n'engage pas le bailleur : ni
+     * AC23 — un collaborateur du bien, sans autre lien, n'engage pas le bailleur : ni
      * `viewer` ni `co_owner` (ni aucun rôle de collaborateur).
      */
     #[DataProvider('collaboratorRoles')]
@@ -347,7 +347,6 @@ class InventorySignatureTest extends TestCase
         $property->collaborators()->create([
             'user_id' => $collaborator->id,
             'role' => $role,
-            'accepted_at' => now(),
         ]);
 
         Sanctum::actingAs($collaborator);
@@ -562,7 +561,7 @@ class InventorySignatureTest extends TestCase
     private function scaffoldLease(?Agency $agency = null): array
     {
         $owner = $agency !== null ? User::factory()->withOwnerProfile($agency)->create() : User::factory()->create();
-        $property = Property::factory()->create(['user_id' => $owner->id, 'agency_id' => $agency?->id]);
+        $property = Property::factory()->create(['user_id' => $owner->id, ...($agency !== null ? ['agency_id' => $agency->id] : [])]);
         $tenantUser = User::factory()->create();
         $tenant = Customer::factory()->create(['user_id' => $tenantUser->id]);
         $lease = Lease::factory()->create([
