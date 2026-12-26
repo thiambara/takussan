@@ -14,7 +14,7 @@ return [
     'account_deletion' => [
         'already_executed' => 'La suppression a déjà été exécutée.',
         'grace_expired' => 'Le délai d\'annulation a expiré.',
-        'has_obligations' => 'Ce compte a encore des engagements en cours (baux, échéances, factures ou réservations) : ils doivent être soldés avant l\'effacement.',
+        'has_obligations' => 'Ce compte a encore des engagements en cours (baux, échéances, factures, réservations ou reversements) : ils doivent être soldés avant l\'effacement.',
         'no_channel' => 'Ajoutez d\'abord une adresse e-mail ou un numéro à votre profil : nous y enverrons le code.',
         'step_up_obligations' => 'Votre compte a encore des engagements en cours : terminez-les, puis redemandez un code.',
     ],
@@ -502,6 +502,7 @@ return [
     'lease' => [
         'commission_forbidden' => 'Seul le personnel de l\'agence autorisé à ouvrir des baux fixe la commission et le négociateur.',
         'commission_locked' => 'La commission et le négociateur se fixent sur un bail en brouillon : une fois activé, sa commission est déjà répartie.',
+        'console_end_not_open' => 'La console ne met fin qu\'au bail en cours d\'un hôte particulier bloqué, quand personne d\'autre ne peut agir du côté du bailleur.', // P345.02
         'currency_mismatch' => 'Le bail doit être dans la devise de l\'agence.',
         'guarantor_already_attached' => 'Ce garant est déjà rattaché au bail.',
         // TCK-607 (n3) — ADR-0042, amendement du 2026-11-16.
@@ -571,8 +572,9 @@ return [
         'tenant_without_name' => 'Le locataire de ce bail n\'a pas de nom : complétez sa fiche (prénom et nom), puis relancez la demande de signature.',
     ],
     'lease_payment' => [
-        'cancelled' => 'Cette échéance a été annulée par un renouvellement : elle n\'est plus due et ne s\'encaisse pas.',
+        'cancelled' => 'Cette échéance a été annulée : elle n\'est plus due et ne s\'encaisse pas.',
         'cannot_mark_paid' => 'Seule une échéance en attente, en retard ou partiellement payée peut être marquée payée.',
+        'cannot_write_off' => 'Seul un loyer ou des charges encore dus, dont rien n\'a été encaissé, s\'abandonnent.', // P345.04
         'deposit_refund_paid_by_payout' => 'Une caution rendue se règle par son reversement, jamais à la main.',
         'late_fee_not_due' => 'Aucune pénalité de retard ne reste due sur cette échéance.',
         'lease_not_active' => 'Seul un bail actif ou en préavis reçoit une ligne de paiement.',

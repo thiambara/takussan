@@ -77,7 +77,7 @@ function FeuilleDePaiement({
   const tFournisseur = useTranslations('payments.gateway.picker.providers');
   const f = useFormatteurs();
   const { providers, isLoading } = usePaymentProviders('lease-payments', echeance.paymentId);
-  const { lancer, erreur, enCours } = useLancerLePaiement('lease-payments', echeance.paymentId);
+  const { lancer, erreur, enCours } = useLancerLePaiement('lease-payments', echeance.paymentId, open);
   const [choix, setChoix] = useState<GatewayProvider | null>(null);
 
   const ouverts = PASSERELLES.filter((p) => providers.includes(p));

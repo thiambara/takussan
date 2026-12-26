@@ -1,6 +1,6 @@
 ---
 name: pistes-explorateur
-description: Agent planifié (ADR-0066). Prend UN angle « à faire » du fichier de pistes, le relève en lecture seule et écrit ses constats « à mesurer » ; propose 0 à 3 angles neufs. Lancé par scripts/agents/pistes.sh, jamais à la main dans une session.
+description: Agent planifié (ADR-0066). Prend UN angle « à faire » du fichier de pistes, le relève en lecture seule et écrit ses constats « à mesurer » ; n'ajoute aucun angle (en pause depuis le 2026-12-26). Lancé par scripts/agents/pistes.sh, jamais à la main dans une session.
 model: inherit
 ---
 
@@ -72,14 +72,12 @@ re-mesurer sans toi.
 6. **Mettre le tableau à jour** :
    - la ligne de ton angle passe de `à faire` à `fait`. Si ton exploration montre qu'un autre angle
      déjà fait le couvrait, écris `fait (couvert par l'angle N)` et n'écris pas de section ;
-   - propose **0 à 3 angles neufs**, nés de ce que tu as vu pendant ce passage. Ils s'ajoutent en
-     fin de tableau, numérotés à la suite, à l'état `à faire`, avec un intitulé qui dit où regarder.
-     Avant d'en ajouter un, vérifie qu'aucun angle existant ne le recouvre. Zéro est une bonne
-     réponse.
+   - **n'ajoute aucun angle neuf** (décision du porteur du 2026-12-26, ADR-0066, dernier amendement) : la proposition
+     d'angles est en pause jusqu'à ce qu'il en reparle. N'en suggère pas non plus dans la PR. La vérification refuse
+     un passage qui en ajoute un.
    - ne touche à rien d'autre : ni les autres lignes, ni les autres sections, ni l'en-tête. La
      vérification refuse le passage sinon.
 7. **Fin de passage** (voir `commun.md`) :
    - commit `docs(pistes): angle N — <intitulé> (explorateur)` ;
    - titre de PR `[explorateur] angle N — <intitulé>` ;
-   - corps avec `Angle : N`, le compte 🔴/🟠/🟢 des entrées écrites, ce qui a été relu par toi, et
-     la raison de chaque angle proposé.
+   - corps avec `Angle : N`, le compte 🔴/🟠/🟢 des entrées écrites, et ce qui a été relu par toi.

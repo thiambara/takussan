@@ -8,6 +8,8 @@
  * antérieur du compte (`property-create-wizard`, une autre annonce commencée connecté) n'est ni écrasé
  * ni effacé (AC4). La route n'admet que `[A-Za-z0-9._:-]{1,255}`.
  */
+import { ApiError } from '@/lib/api';
+import { appelBff } from '@/lib/bff';
 import { cheminApi } from '@/lib/chemin-api';
 
 export const CLE_BROUILLON_DE_PUBLICATION = 'property-create-wizard:publication';
@@ -20,6 +22,19 @@ export type IssueDuVersement =
   | { readonly ok: true }
   /** `plafond` : 20 brouillons au compte (`MAX_BROUILLONS`) ; `taille` : plus de 256 Ko ; `echec` : le reste. */
   | { readonly ok: false; readonly raison: 'plafond' | 'taille' | 'echec' };
+
+/**
+ * TCK-3990 (P344.05) — l'annonce versée attend-elle encore au brouillon du compte ? Publiée ou effacée d'un autre appareil,
+ * elle n'y est plus. `null` : on n'a pas pu le savoir, et rien ne s'efface sur ce doute.
+ */
+export async function brouillonServeurExiste(): Promise<boolean | null> {
+  try {
+    await appelBff(cheminApi`/api/me/wizard-drafts/${CLE_BROUILLON_DE_PUBLICATION}`);
+    return true;
+  } catch (erreur) {
+    return erreur instanceof ApiError && erreur.status === 404 ? false : null;
+  }
+}
 
 /**
  * `PUT /api/me/wizard-drafts/{clé}` (relais BFF). Un refus laisse l'annonce dans ce navigateur : rien

@@ -303,9 +303,9 @@ describe('AC4 — le départ, puis le retour', () => {
     expect(await revenirDeGoogle({ code: 'c', state: 's' })).toBe('/publish?reprise=echec');
   });
 
-  it('un échec venu d’ailleurs que /publish garde la connexion, comme avant', async () => {
+  it('un échec venu d’ailleurs que /publish mène à la connexion, qui garde la page demandée (TCK-3996)', async () => {
     window.sessionStorage.setItem(CLE_INTENTION_OAUTH, '/properties/x?action=reserver');
-    expect(await revenirDeGoogle({ error: 'access_denied' })).toBe('/auth/login?error=oauth_invalid');
+    expect(await revenirDeGoogle({ error: 'access_denied' })).toBe(`/auth/login?error=oauth_invalid&redirect=${encodeURIComponent('/properties/x?action=reserver')}`);
   });
 
   it('revenu par « Précédent » (page du cache d’historique) : la feuille n’est plus figée', async () => {

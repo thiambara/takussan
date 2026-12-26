@@ -343,6 +343,7 @@
       "publicProfileIndex"
     ],
     "[locale]/(public)/bookings": [
+      "auth",
       "bookings",
       "contact",
       "propertyContact"

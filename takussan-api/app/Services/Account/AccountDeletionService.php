@@ -14,6 +14,7 @@ use App\Models\Customer;
 use App\Models\DataExport;
 use App\Models\Document;
 use App\Models\Enums\AccountDeletionOrigin;
+use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\DataExportStatus;
 use App\Models\Enums\InvitationStatus;
@@ -46,6 +47,7 @@ use App\Observers\Privacy\PrivacyRegistryObserver;
 use App\Services\Agency\AgencyMemberRemovalService;
 use App\Services\Agency\PresenceDansLAgence;
 use App\Services\Auth\AccountTokenRevoker;
+use App\Services\Membership\MembresJoignables;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\Sms\PhoneNumber;
 use App\Services\Payout\BeneficiaireDuReversement;
@@ -58,6 +60,7 @@ use App\Support\CaseInsensitive;
 use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -91,6 +94,14 @@ class AccountDeletionService
         'quality_issue',
         'privacy',
         'other',
+    ];
+
+    /** TCK-3985 — la famille de chaque obligation au registre des droits ; `agency_admin_succession` n'y vient jamais (TCK-3725). */
+    private const FAMILLES_D_OBLIGATIONS = [
+        'open_leases' => ['lease'],
+        'payments_due' => ['lease_payment', 'invoice'],
+        'payouts_due' => ['payout', 'payout_due', 'third_party_payout_due', 'third_party_payout'],
+        'open_bookings' => ['booking'],
     ];
 
     public function graceDays(): int
@@ -662,16 +673,16 @@ class AccountDeletionService
      * TCK-3081 — les obligations qui retiennent l'effacement, comptées pour le registre des demandes de droits :
      * la MÊME liste que le refus de la plateforme ({@see self::collectOpenObligations()}), une seule fonction.
      *
-     * @return array{open_leases: int, pending_payments: int}
+     * P345.07 (TCK-3985) — un compte par famille : baux, sommes dues par la personne, reversements qui lui sont dus ou que son
+     * agence doit à un tiers, réservations.
+     *
+     * @return array{open_leases: int, payments_due: int, payouts_due: int, open_bookings: int}
      */
     public function obligationCounts(User $user): array
     {
-        $types = collect($this->collectOpenObligations($user, parLaPlateforme: true))->countBy('type');
+        $types = array_column($this->collectOpenObligations($user, parLaPlateforme: true), 'type');
 
-        return [
-            'open_leases' => (int) ($types['lease'] ?? 0),
-            'pending_payments' => (int) $types->except(['lease'])->sum(),
-        ];
+        return array_map(static fn (array $famille): int => count(array_intersect($types, $famille)), self::FAMILLES_D_OBLIGATIONS);
     }
 
     /**
@@ -680,10 +691,27 @@ class AccountDeletionService
      *
      * @param  bool  $parLaPlateforme  TCK-3725 (P313.02 ; ADR-0048, amendement du 2026-12-25, point 1) — l'effacement
      *                                 vient de la console : la succession n'est pas opposée, un compte bloqué ne
-     *                                 pouvant nommer personne. L'agence passe `inactive` à l'exécution.
+     *                                 pouvant nommer personne. L'agence passe `inactive` à l'exécution : ce qu'elle
+     *                                 doit à un tiers retient donc l'effacement (P345.06).
      * @return array<int,array{type:string,id:int,reference:?string,label:string}>
      */
     public function collectOpenObligations(User $user, bool $parLaPlateforme = false): array
+    {
+        return array_map(static fn (array $o): array => Arr::except($o, ['agency_id', 'role']), $this->relever($user, $parLaPlateforme));
+    }
+
+    /**
+     * P345.05 (TCK-3987) — les mêmes obligations, dites à l'opérateur : l'agence, le rôle du compte et le geste attendu.
+     *
+     * @return list<array{type: string, id: int, reference: ?string, label: string, role: string, gesture: string, agency: array{id: int, name: string, needs_administrator: bool}|null}>
+     */
+    public function obligationsPourLaConsole(User $user): array
+    {
+        return app(IssueDesObligations::class)->de($this->relever($user, parLaPlateforme: true));
+    }
+
+    /** @return list<array{type: string, id: int, reference: ?string, label: string, agency_id: ?int, role: string}> */
+    private function relever(User $user, bool $parLaPlateforme): array
     {
         $obligations = [];
 
@@ -692,7 +720,7 @@ class AccountDeletionService
         $activeLandlordLeases = BailleurDuBien::restreindre(Lease::query(), $user, 'landlord_id')
             ->whereIn('status', self::openLeaseStatuses())
             ->saufVentesConclues()
-            ->get(['id', 'reference_number']);
+            ->get(['id', 'reference_number', 'agency_id']);
         foreach ($activeLandlordLeases as $lease) {
             $obligations[] = [
                 'type' => 'lease',
@@ -701,6 +729,7 @@ class AccountDeletionService
                 'label' => __('account.deletion.obligations.lease_active', [
                     'reference' => $lease->reference_number ?? '#'.$lease->id,
                 ]),
+                'agency_id' => $lease->agency_id, 'role' => 'landlord',
             ];
         }
 
@@ -713,7 +742,8 @@ class AccountDeletionService
                 ->whereIn('tenant_id', $tenantCustomerIds)
                 ->whereIn('status', self::openLeaseStatuses())
                 ->saufVentesConclues()
-                ->get(['id', 'reference_number']);
+                ->get(['id', 'reference_number', 'agency_id', 'landlord_id'])
+                ->reject(fn (Lease $bail): bool => $this->plusPersonneNeSolde($bail->agency_id, $bail->landlord_id));
             foreach ($tenantLeases as $lease) {
                 $obligations[] = [
                     'type' => 'lease',
@@ -722,6 +752,7 @@ class AccountDeletionService
                     'label' => __('account.deletion.obligations.lease_active', [
                         'reference' => $lease->reference_number ?? '#'.$lease->id,
                     ]),
+                    'agency_id' => $lease->agency_id, 'role' => 'tenant',
                 ];
             }
 
@@ -732,7 +763,9 @@ class AccountDeletionService
                 ->whereIn('payer_id', $tenantCustomerIds)
                 ->whereIn('status', [PaymentStatus::Pending->value, PaymentStatus::Late->value, PaymentStatus::PartiallyPaid->value])
                 ->exceptDepositRefunds()
-                ->get(['id', 'reference_number']);
+                ->with(['lease' => fn ($bail) => $bail->withTrashed()->select(['id', 'agency_id', 'landlord_id'])])
+                ->get(['id', 'reference_number', 'lease_id'])
+                ->reject(fn (LeasePayment $echeance): bool => $this->plusPersonneNeSolde($echeance->lease?->agency_id, $echeance->lease?->landlord_id));
             foreach ($pendingLeasePayments as $payment) {
                 $obligations[] = [
                     'type' => 'lease_payment',
@@ -741,6 +774,7 @@ class AccountDeletionService
                     'label' => __('account.deletion.obligations.payment_pending', [
                         'reference' => $payment->reference_number ?? '#'.$payment->id,
                     ]),
+                    'agency_id' => $payment->lease?->agency_id, 'role' => 'tenant',
                 ];
             }
 
@@ -748,7 +782,10 @@ class AccountDeletionService
             $pendingInvoices = Invoice::query()
                 ->whereIn('customer_id', $tenantCustomerIds)
                 ->whereIn('status', [InvoiceStatus::Sent->value, InvoiceStatus::Overdue->value])
-                ->get(['id', 'reference_number']);
+                ->get(['id', 'reference_number', 'agency_id', 'invoiceable_type', 'invoiceable_id'])
+                ->reject(fn (Invoice $facture): bool => $this->plusPersonneNeSolde($facture->agency_id, $facture->invoiceable_type === Lease::class
+                    ? Lease::withTrashed()->whereKey($facture->invoiceable_id)->value('landlord_id')
+                    : null));
             foreach ($pendingInvoices as $invoice) {
                 $obligations[] = [
                     'type' => 'invoice',
@@ -757,15 +794,23 @@ class AccountDeletionService
                     'label' => __('account.deletion.obligations.invoice_pending', [
                         'reference' => $invoice->reference_number ?? '#'.$invoice->id,
                     ]),
+                    'agency_id' => $invoice->agency_id, 'role' => $invoice->invoiceable_type === Lease::class ? 'tenant' : 'customer',
                 ];
             }
         }
 
-        // Bookings created by the user that are still in flight.
+        // P345.01 (TCK-3979 ; ADR-0048, amendement du 2026-12-26, point 1) — une réservation ouverte retient son client. Sans
+        // fiche reliée à un compte, elle retient son auteur, sauf s'il est ou a été du personnel de l'agence du bien.
         $openBookings = Booking::query()
-            ->where('created_by_id', $user->id)
+            ->where(fn ($q) => $q
+                ->whereIn('customer_id', $tenantCustomerIds)
+                ->orWhere(fn ($auteur) => $auteur
+                    ->where('created_by_id', $user->id)
+                    ->whereDoesntHave('customer', fn ($fiche) => $fiche->whereNotNull('user_id'))
+                    ->whereDoesntHave('property', fn ($bien) => $bien->withTrashed()->whereIn('agency_id', $this->agencesDontIlAEteDuPersonnel($user)))))
             ->whereIn('status', [BookingStatus::Pending->value, BookingStatus::Confirmed->value])
-            ->get(['id', 'reference_number']);
+            ->with(['property' => fn ($bien) => $bien->withTrashed()->select(['id', 'agency_id'])])
+            ->get(['id', 'reference_number', 'property_id']);
         foreach ($openBookings as $booking) {
             $obligations[] = [
                 'type' => 'booking',
@@ -774,6 +819,7 @@ class AccountDeletionService
                 'label' => __('account.deletion.obligations.booking_open', [
                     'reference' => $booking->reference_number ?? '#'.$booking->id,
                 ]),
+                'agency_id' => $booking->property?->agency_id, 'role' => 'customer',
             ];
         }
 
@@ -783,7 +829,7 @@ class AccountDeletionService
         $upcomingPayouts = Payout::query()
             ->where('landlord_id', $user->id)
             ->whereIn('status', array_map(fn (PayoutStatus $s) => $s->value, PayoutStatus::upcoming()))
-            ->get(['id', 'reference_number']);
+            ->get(['id', 'reference_number', 'agency_id']);
         foreach ($upcomingPayouts as $payout) {
             $obligations[] = [
                 'type' => 'payout',
@@ -792,6 +838,7 @@ class AccountDeletionService
                 'label' => __('account.deletion.obligations.payout_upcoming', [
                     'reference' => $payout->reference_number ?? '#'.$payout->id,
                 ]),
+                'agency_id' => $payout->agency_id, 'role' => 'landlord',
             ];
         }
 
@@ -801,10 +848,11 @@ class AccountDeletionService
                 'id' => $agency->id,
                 'reference' => null,
                 'label' => __('account.deletion.obligations.payout_due', ['agency' => $agency->name]),
+                'agency_id' => $agency->id, 'role' => 'landlord',
             ];
         }
 
-        array_push($obligations, ...$this->argentDuAuxTiers($user));
+        array_push($obligations, ...$this->argentDuAuxTiers($user, $parLaPlateforme));
 
         // TCK-2166 (P204.02) — une agence qui garde du personnel sans autre administrateur : le
         // compte nomme d'abord un autre administrateur (décision du porteur, 2026-10-24).
@@ -814,10 +862,29 @@ class AccountDeletionService
                 'id' => $agency->id,
                 'reference' => null,
                 'label' => __('account.deletion.obligations.agency_admin_succession', ['agency' => $agency->name]),
+                'agency_id' => $agency->id, 'role' => 'agency_admin',
             ];
         }
 
         return $obligations;
+    }
+
+    /**
+     * P345.03 (TCK-3981 ; ADR-0048, amendement du 2026-12-26, point 3) — l'agence est fermée et vide, et le bailleur du bail ne
+     * peut plus agir : personne ne peut encaisser ni clore, le locataire n'est plus retenu. Les lignes comptables restent.
+     */
+    private function plusPersonneNeSolde(?int $agence, ?int $bailleur): bool
+    {
+        return PresenceDansLAgence::fermeeSansPersonnel($agence)
+            && ($bailleur === null || ! MembresJoignables::profils(AgencyRoleBaseType::Owner, (int) $agence)->where('user_id', $bailleur)->exists());
+    }
+
+    /** @return list<int> les agences où le compte est, ou a été, agent ou administrateur : un retrait clôt le profil. */
+    private function agencesDontIlAEteDuPersonnel(User $user): array
+    {
+        return collect([AgentProfile::class, AgencyAdminProfile::class])
+            ->flatMap(fn (string $classe) => $classe::withTrashed()->where('user_id', $user->id)->pluck('agency_id'))
+            ->filter()->unique()->values()->all();
     }
 
     /**
@@ -828,12 +895,12 @@ class AccountDeletionService
      * Une agence `individual` ne reverse qu'à son hôte ({@see BeneficiaireDuReversement::verifierPour()}) : une pièce au nom
      * d'un tiers n'y retient rien, l'hôte n'ayant aucun geste pour la solder.
      *
-     * @return list<array{type: string, id: int, reference: ?string, label: string}>
+     * @return list<array{type: string, id: int, reference: ?string, label: string, agency_id: ?int, role: string}>
      */
-    private function argentDuAuxTiers(User $user): array
+    private function argentDuAuxTiers(User $user, bool $parLaPlateforme): array
     {
         $obligations = [];
-        foreach (app(ErasedAgencyAdmin::class)->closing($user) as $agency) {
+        foreach (app(ErasedAgencyAdmin::class)->closing($user, $parLaPlateforme) as $agency) {
             $creanciers = $agency->kind?->isIndividual() ? collect() : app(PiecesNonReversees::class)->creanciers((int) $agency->id, (int) $user->id);
             foreach ($creanciers as $tiers) {
                 $obligations[] = [
@@ -844,6 +911,7 @@ class AccountDeletionService
                         'agency' => $agency->name,
                         'name' => $tiers->nameWithoutContact(),
                     ]),
+                    'agency_id' => $agency->id, 'role' => 'agency_admin',
                 ];
             }
 
@@ -866,6 +934,7 @@ class AccountDeletionService
                         'reference' => $payout->reference_number ?? '#'.$payout->id,
                         'name' => $nom !== '' ? $nom : '—',
                     ]),
+                    'agency_id' => $agency->id, 'role' => 'agency_admin',
                 ];
             }
         }

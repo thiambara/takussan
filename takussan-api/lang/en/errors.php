@@ -14,7 +14,7 @@ return [
     'account_deletion' => [
         'already_executed' => 'Deletion has already been executed.',
         'grace_expired' => 'The cancellation window has expired.',
-        'has_obligations' => 'This account still has open commitments (leases, instalments, invoices or bookings): they must be settled before erasure.',
+        'has_obligations' => 'This account still has open commitments (leases, instalments, invoices, bookings or payouts): they must be settled before erasure.',
         'no_channel' => 'First add an email address or a phone number to your profile: we will send the code there.',
         'step_up_obligations' => 'Your account still has open commitments: settle them, then request a code again.',
     ],
@@ -502,6 +502,7 @@ return [
     'lease' => [
         'commission_forbidden' => 'Only agency staff allowed to open leases can set the commission and the negotiator.',
         'commission_locked' => 'The commission and the negotiator are set on a draft lease: once activated, its commission is already split.',
+        'console_end_not_open' => 'The console can only end a running lease of a blocked individual host, when no one else can act on the landlord\'s side.', // P345.02
         'currency_mismatch' => 'The lease must be in the agency\'s currency.',
         'guarantor_already_attached' => 'This guarantor is already attached to the lease.',
         // TCK-607 (n3) — ADR-0042, amendement du 2026-11-16.
@@ -571,8 +572,9 @@ return [
         'tenant_without_name' => 'The tenant of this lease has no name: complete their record (first and last name), then request the signature again.',
     ],
     'lease_payment' => [
-        'cancelled' => 'This instalment was cancelled by a renewal: it is no longer due and cannot be collected.',
+        'cancelled' => 'This instalment was cancelled: it is no longer due and cannot be collected.',
         'cannot_mark_paid' => 'Only a pending, late or partially paid instalment can be marked paid.',
+        'cannot_write_off' => 'Only rent or charges still owed, with nothing collected, can be written off.', // P345.04
         'deposit_refund_paid_by_payout' => 'A refunded deposit is settled by its payout, never by hand.',
         'late_fee_not_due' => 'No late fee remains due on this instalment.',
         'lease_not_active' => 'Only an active lease, or one under notice, can take a payment line.',

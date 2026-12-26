@@ -85,7 +85,7 @@ export function PaymentProviderPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [selected, setSelected] = useState<GatewayProvider | null>(initialPreference);
-  const { lancer, erreur: error, enCours } = useLancerLePaiement(paymentType, paymentId);
+  const { lancer, erreur: error, enCours } = useLancerLePaiement(paymentType, paymentId, open);
 
   const isProviderAvailable = useMemo(() => {
     return (provider: GatewayProvider): boolean => {

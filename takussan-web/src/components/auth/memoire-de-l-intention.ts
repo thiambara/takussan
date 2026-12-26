@@ -20,24 +20,31 @@ import type { IntentionDeLUrl } from './liens-de-l-entree';
  */
 export const CLE_INTENTION_VERIFICATION = 'takussan:intention-verification';
 
+/**
+ * TCK-3998 (P340.08) — la même mémoire pour « Mot de passe oublié » : le lien du message ne porte que son jeton, et le
+ * nouveau mot de passe menait à la connexion sans la page de départ. Une clé à elle : une demande ne doit pas effacer
+ * l'intention d'une vérification en attente.
+ */
+export const CLE_INTENTION_OUBLI = 'takussan:intention-oubli';
+
 const DUREE_DE_VIE_MS = 24 * 60 * 60 * 1000;
 
-export function memoriserIntentionDeVerification({ redirect, action }: IntentionDeLUrl, maintenant = Date.now()): void {
+function memoriser(cle: string, { redirect, action }: IntentionDeLUrl, maintenant: number): void {
   const destination = destinationInterne(redirect, '');
   try {
     if (destination === '') {
-      window.localStorage.removeItem(CLE_INTENTION_VERIFICATION);
+      window.localStorage.removeItem(cle);
       return;
     }
-    window.localStorage.setItem(CLE_INTENTION_VERIFICATION, JSON.stringify({ redirect: destination, action, le: maintenant }));
+    window.localStorage.setItem(cle, JSON.stringify({ redirect: destination, action, le: maintenant }));
   } catch {
     // Stockage indisponible (navigation privée, bloqué) : la sortie reste celle d'avant.
   }
 }
 
-export function intentionDeVerificationMemorisee(maintenant = Date.now()): IntentionDeLUrl | null {
+function relire(cle: string, maintenant: number): IntentionDeLUrl | null {
   try {
-    const brute = window.localStorage.getItem(CLE_INTENTION_VERIFICATION);
+    const brute = window.localStorage.getItem(cle);
     if (!brute) return null;
     const lue: unknown = JSON.parse(brute);
     if (typeof lue !== 'object' || lue === null) return null;
@@ -51,10 +58,20 @@ export function intentionDeVerificationMemorisee(maintenant = Date.now()): Inten
   }
 }
 
-export function oublierIntentionDeVerification(): void {
+function oublier(cle: string): void {
   try {
-    window.localStorage.removeItem(CLE_INTENTION_VERIFICATION);
+    window.localStorage.removeItem(cle);
   } catch {
     // Rien à oublier.
   }
 }
+
+export const memoriserIntentionDeVerification = (intention: IntentionDeLUrl, maintenant = Date.now()): void =>
+  memoriser(CLE_INTENTION_VERIFICATION, intention, maintenant);
+export const intentionDeVerificationMemorisee = (maintenant = Date.now()): IntentionDeLUrl | null =>
+  relire(CLE_INTENTION_VERIFICATION, maintenant);
+export const oublierIntentionDeVerification = (): void => oublier(CLE_INTENTION_VERIFICATION);
+
+export const memoriserIntentionDOubli = (intention: IntentionDeLUrl): void => memoriser(CLE_INTENTION_OUBLI, intention, Date.now());
+export const intentionDOubliMemorisee = (): IntentionDeLUrl | null => relire(CLE_INTENTION_OUBLI, Date.now());
+export const oublierIntentionDOubli = (): void => oublier(CLE_INTENTION_OUBLI);

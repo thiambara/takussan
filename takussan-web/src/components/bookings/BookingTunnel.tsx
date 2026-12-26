@@ -51,9 +51,11 @@ import {
 } from './calendrier-des-nuits';
 import { CalendrierDesNuits } from './CalendrierDesNuits';
 import { hrefConnexionPour } from '@/components/auth/lien-connexion';
+import { useDrapeauConnexionParTelephone } from '@/components/auth/useDrapeauConnexionParTelephone';
+import { useEntreeParTelephone, type EntreeParTelephone } from '@/components/auth/useEntreeParTelephone';
 
+import { garderLeMessage, reprendreLeMessage } from './message-a-l-hote';
 import { cheminDuTunnel, PERSONNES_MAX, PERSONNES_MIN, type SejourDemande } from './tunnel-de-reservation';
-import { useDrapeauConnexionParTelephone, useIdentiteParTelephone } from './useIdentiteParTelephone';
 import { useNuitsPrises } from './useNuitsPrises';
 
 /** Cibles d'au moins 44 px : une page publique, lue au doigt (revue design 2026-09-16). */
@@ -81,8 +83,9 @@ interface BookingTunnelProps {
  *    côte à côte en bureau) où les nuits prises sont barrées, et le total en barre basse, recalculé
  *    à chaque toucher.
  * 2. **Votre demande** — récapitulatif, « c'est une demande » dit AVANT l'envoi, identité (numéro
- *    et code SMS quand `phone_login` est ouvert, sinon le renvoi vers la connexion, dates
- *    conservées), message, conditions, envoi.
+ *    et code SMS quand `phone_login` est ouvert, avec le second facteur et les conditions du compte s'il
+ *    en faut (TCK-3994) ; sinon le renvoi vers la connexion, dates et message conservés), message,
+ *    conditions, envoi.
  * 3. **Envoyée** — la référence et le montant ENREGISTRÉS par l'API, l'échéance de réponse, et ce
  *    qui se passe ensuite.
  *
@@ -94,6 +97,7 @@ export function BookingTunnel({ property, sejourInitial }: BookingTunnelProps) {
   const router = useRouter();
   const locale = useLocale() as Locale;
   const t = useTranslations('bookings.tunnel');
+  const tEntree = useTranslations('auth.phoneLogin');
   const fmt = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const { user, isLoading: authLoading } = useAuth();
@@ -128,7 +132,6 @@ export function BookingTunnel({ property, sejourInitial }: BookingTunnelProps) {
   const resolution = usePropertyConversation(user && sejourCourt ? property.slug : null);
   const place = placeSurLeBien(resolution.data?.data);
   const placeConnue = resolution.isFetched || resolution.failureCount > 0;
-  const identite = useIdentiteParTelephone();
   const drapeau = useDrapeauConnexionParTelephone();
 
   // Les nuits prises arrivent après le premier rendu : des dates rapportées par l'URL, ou gardées
@@ -163,7 +166,14 @@ export function BookingTunnel({ property, sejourInitial }: BookingTunnelProps) {
     }
   }, [ecran, selection, personnes, property.slug, locale]);
 
+  // Le message gardé pendant un détour par la connexion revient ; un texte déjà retapé reste.
+  useEffect(() => {
+    const garde = reprendreLeMessage(property.id);
+    if (garde !== null) void Promise.resolve().then(() => setMessage((saisi) => (saisi === '' ? garde : saisi)));
+  }, [property.id]);
+
   const envoiApresConnexion = useRef(false);
+  const [connexions, setConnexions] = useState(0);
 
   const money = (value: number) => fmt.montant(value, property.currency ?? 'XOF');
   const cheminRetour = hrefLocalise(
@@ -174,9 +184,21 @@ export function BookingTunnel({ property, sejourInitial }: BookingTunnelProps) {
   // TCK-2604 — une seule porte (`/auth/register` y redirige), et l'action interrompue : la
   // connexion montre le bien de ce séjour. Sans la voie téléphone, « Créer un compte » y ouvre
   // l'inscription par e-mail (`voie=inscription`).
-  function versLaConnexion(page: 'login' | 'register' = 'login'): void {
-    router.push(`${hrefConnexionPour(cheminRetour, 'reservation')}${page === 'register' ? '&voie=inscription' : ''}`);
+  function versLaConnexion(voie?: 'inscription' | 'email'): void {
+    garderLeMessage(property.id, message);
+    router.push(`${hrefConnexionPour(cheminRetour, 'reservation')}${voie ? `&voie=${voie}` : ''}`);
   }
+
+  // TCK-3994 — la même entrée que la porte et la feuille de publication : numéro, code, conditions du
+  // compte, second facteur, tous ici. La demande part une fois la session ouverte (l'effet plus bas).
+  const identite = useEntreeParTelephone({
+    auSixiemeChiffre: false,
+    onEmail: () => versLaConnexion(),
+    onConnecte: () => {
+      envoiApresConnexion.current = true;
+      setConnexions((n) => n + 1);
+    },
+  });
 
   function choisir(jour: string): void {
     setAvisDates(null);
@@ -254,16 +276,9 @@ export function BookingTunnel({ property, sejourInitial }: BookingTunnelProps) {
       versLaConnexion();
       return;
     }
-    if (identite.etape === 'numero') {
-      if ((await identite.demanderCode()) === 'repli') versLaConnexion();
-      return;
-    }
-    // Posé AVANT la vérification : `openSession` change le compte pendant qu'elle s'achève, et
-    // l'effet qui envoie peut passer avant que `verifier()` ne rende la main.
-    envoiApresConnexion.current = true;
-    const issue = await identite.verifier();
-    if (issue !== 'connecte') envoiApresConnexion.current = false;
-    if (issue === 'repli') versLaConnexion();
+    if (identite.etape === 'numero') await identite.envoyerCode();
+    else if (identite.etape === 'conditions') identite.accepterConditions();
+    else await identite.verifier(identite.etape === 'double-facteur');
   }
 
   // Après une connexion par numéro, l'envoi part au rendu suivant : la mutation lit le jeton
@@ -276,9 +291,9 @@ export function BookingTunnel({ property, sejourInitial }: BookingTunnelProps) {
       // Au tour suivant : l'envoi pose un état, ce qu'un effet ne fait pas de suite.
       if (place === null) void Promise.resolve().then(envoyer);
     }
-    // `envoyer` est recréée à chaque rendu : seule l'arrivée du compte, sa place lue, déclenche l'envoi.
+    // `envoyer` est recréée à chaque rendu : seule la session ouverte ici, sa place lue, déclenche l'envoi.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, placeConnue]);
+  }, [user, placeConnue, connexions]);
 
   // ─── Ce que le tunnel ne réserve pas ─────────────────────────────────────────────────────────
   if (quote.kind !== 'stay') {
@@ -514,7 +529,7 @@ export function BookingTunnel({ property, sejourInitial }: BookingTunnelProps) {
   }
 
   // ─── 2. Votre demande ─────────────────────────────────────────────────────────────────────────
-  const enCours = createBooking.isPending || identite.enCours;
+  const enCours = createBooking.isPending || identite.envoi;
   const anonyme = !authLoading && !user;
   const libelleAction = enCours
     ? createBooking.isPending
@@ -527,15 +542,16 @@ export function BookingTunnel({ property, sejourInitial }: BookingTunnelProps) {
       : drapeau === true
         ? identite.etape === 'numero'
           ? t('identity.sendCode')
-          : t('identity.verifyAndSend')
+          : identite.etape === 'conditions'
+            ? tEntree('termsContinue')
+            : t('identity.verifyAndSend')
         : t('login.submit');
   const actionBloquee =
     enCours ||
     authLoading ||
     // Le drapeau `phone_login` pas encore lu : ni le numéro, ni le renvoi — on ne sait pas lequel.
     (anonyme && drapeau === null) ||
-    (anonyme && drapeau === true && identite.etape === 'numero' && !numeroComposable(identite.telephone)) ||
-    (anonyme && drapeau === true && identite.etape === 'code' && identite.code.length !== 6);
+    (anonyme && drapeau === true && !etapeRemplie(identite));
 
   const resumeDuSejour = (
     <div className="flex items-start justify-between gap-3">
@@ -604,14 +620,14 @@ export function BookingTunnel({ property, sejourInitial }: BookingTunnelProps) {
           <FormGlobalError>{erreurGlobale}</FormGlobalError>
 
           {anonyme && drapeau === true ? (
-            <Identite identite={identite} />
+            <Identite identite={identite} onEmail={() => versLaConnexion('email')} />
           ) : anonyme && drapeau === false ? (
             <div className="space-y-1" data-testid="booking-login-notice">
               <p className="text-[0.9375rem] font-medium">{t('login.title')}</p>
               <p className="text-pretty text-sm text-muted-foreground">{t('login.body')}</p>
               <button
                 type="button"
-                onClick={() => versLaConnexion('register')}
+                onClick={() => versLaConnexion('inscription')}
                 className="-ml-2 min-h-11 rounded-lg px-2 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
               >
                 {t('login.register')}
@@ -841,12 +857,23 @@ function Etape({ numero, titre, detail, actif = false }: { readonly numero: numb
   );
 }
 
-function Identite({ identite }: { readonly identite: ReturnType<typeof useIdentiteParTelephone> }) {
+/** Ce que l'étape demande est saisi : le geste peut partir. */
+function etapeRemplie(identite: EntreeParTelephone): boolean {
+  if (identite.etape === 'numero') return numeroComposable(identite.telephone);
+  if (identite.etape === 'code') return identite.code.length === 6;
+  if (identite.etape === 'conditions') return identite.caseConditions;
+  return identite.secondFacteur.length >= (identite.codeDeSecours ? 11 : 6);
+}
+
+function Identite({ identite, onEmail }: { readonly identite: EntreeParTelephone; readonly onEmail: () => void }) {
   const t = useTranslations('bookings.tunnel.identity');
-  // Le code envoyé, le champ du code prend la main — une fois, pas à chaque seconde du compte à rebours.
-  const champDuCode = useRef<HTMLInputElement>(null);
+  const tEntree = useTranslations('auth.phoneLogin');
+  const t2fa = useTranslations('auth.twoFactorChallenge');
+  const tPorte = useTranslations('auth.porte');
+  // L'étape passée, son champ prend la main — une fois, pas à chaque seconde du compte à rebours.
+  const champDeLEtape = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (identite.etape === 'code') champDuCode.current?.focus();
+    champDeLEtape.current?.focus();
   }, [identite.etape]);
   const lienSecondaire =
     'min-h-11 rounded-lg px-2 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:text-muted-foreground disabled:no-underline';
@@ -870,6 +897,55 @@ function Identite({ identite }: { readonly identite: ReturnType<typeof useIdenti
               l'envoi. Il est porté par la case du récapitulatif (conditions ET confidentialité),
               qu'`agir()` exige avant `demanderCode` — une seule fois, pas deux mentions à la suite. */}
         </div>
+      ) : identite.etape === 'conditions' ? (
+        <div className="space-y-3">
+          <p className="text-[0.9375rem] font-medium">{tEntree('termsTitle')}</p>
+          <p className="text-pretty text-sm text-muted-foreground">{tEntree('termsIntro')}</p>
+          <label className="flex cursor-pointer items-start gap-3 text-sm text-foreground">
+            <input
+              ref={champDeLEtape}
+              type="checkbox"
+              checked={identite.caseConditions}
+              disabled={identite.envoi}
+              onChange={(e) => identite.setCaseConditions(e.target.checked)}
+              className="mt-0.5 size-5 shrink-0 cursor-pointer rounded border-input accent-primary"
+            />
+            <span className="text-pretty leading-snug">
+              {tEntree.rich('termsAccept', {
+                terms: (chunks) => (
+                  <LienLocalise href={ROUTES_LEGALES.terms} target="_blank" rel="noopener" className="font-medium underline underline-offset-4">
+                    {chunks}
+                  </LienLocalise>
+                ),
+              })}
+            </span>
+          </label>
+        </div>
+      ) : identite.etape === 'double-facteur' ? (
+        <div className="space-y-1.5">
+          <label htmlFor="booking-second-facteur" className="block text-[0.9375rem] font-medium">
+            {identite.codeDeSecours ? t2fa('recoveryLabel') : t2fa('codeLabel')}
+          </label>
+          <p className="text-pretty text-sm text-muted-foreground">{identite.codeDeSecours ? t2fa('recoveryIntro') : t2fa('appIntro')}</p>
+          <Input
+            ref={champDeLEtape}
+            id="booking-second-facteur"
+            profil={identite.codeDeSecours ? 'identifiant' : 'code'}
+            value={identite.secondFacteur}
+            onChange={(e) =>
+              identite.setSecondFacteur(
+                identite.codeDeSecours ? e.target.value.toUpperCase().slice(0, 11) : e.target.value.replace(/\D/g, '').slice(0, 6),
+              )
+            }
+            autoComplete="one-time-code"
+            placeholder={identite.codeDeSecours ? t2fa('recoveryPlaceholder') : t2fa('codePlaceholder')}
+            className="tabular-nums tracking-widest"
+            required
+          />
+          <button type="button" className={cn('-ml-2', lienSecondaire)} onClick={identite.basculerCodeDeSecours}>
+            {identite.codeDeSecours ? t2fa('useApp') : t2fa('useRecovery')}
+          </button>
+        </div>
       ) : (
         <div className="space-y-1.5">
           <label htmlFor="booking-code" className="block text-[0.9375rem] font-medium">
@@ -880,14 +956,14 @@ function Identite({ identite }: { readonly identite: ReturnType<typeof useIdenti
             profil="code"
             id="booking-code"
             value={identite.code}
-            onChange={(e) => identite.setCode(e.target.value)}
+            onChange={(e) => identite.saisirCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
             autoComplete="one-time-code"
             pattern="\d{6}"
             maxLength={6}
             placeholder="123456"
             className="tabular-nums tracking-widest"
             required
-            ref={champDuCode}
+            ref={champDeLEtape}
           />
           {identite.apercu ? (
             <WarningBanner role="status" icon={<FlaskConical className="size-4" aria-hidden />} data-testid="code-de-preproduction">
@@ -899,27 +975,36 @@ function Identite({ identite }: { readonly identite: ReturnType<typeof useIdenti
                 <button
                   type="button"
                   className="min-h-11 rounded-lg px-2 font-medium underline underline-offset-4 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
-                  onClick={() => identite.setCode(identite.apercu ?? '')}
+                  onClick={() => identite.saisirCode(identite.apercu ?? '')}
                 >
                   {t('preview.use')}
                 </button>
               </p>
             </WarningBanner>
           ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <button type="button" className={cn('-ml-2', lienSecondaire)} disabled={identite.enCours || identite.attente > 0} onClick={() => void identite.demanderCode()}>
-              {identite.attente > 0 ? t('resendIn', { seconds: identite.attente }) : t('resend')}
-            </button>
-            <button type="button" className={cn('-mr-2 text-muted-foreground', lienSecondaire)} onClick={identite.changerDeNumero}>
-              {t('changeNumber')}
-            </button>
-          </div>
         </div>
       )}
+      {/* Le code peut expirer pendant la lecture des conditions, ou mourir au second facteur : ces deux gestes restent. */}
+      {identite.etape !== 'numero' ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" className={cn('-ml-2', lienSecondaire)} disabled={identite.envoi || identite.attente > 0} onClick={() => void identite.envoyerCode()}>
+            {identite.attente > 0 ? t('resendIn', { seconds: identite.attente }) : t('resend')}
+          </button>
+          <button type="button" className={cn('-mr-2 text-muted-foreground', lienSecondaire)} onClick={identite.revenirAuNumero}>
+            {t('changeNumber')}
+          </button>
+        </div>
+      ) : null}
       {identite.erreur ? (
         <p role="alert" className="text-sm text-destructive">
-          {t(`errors.${identite.erreur}`)}
+          {identite.erreur}
         </p>
+      ) : null}
+      {/* « Utilisez plutôt un e-mail » : le tunnel n'a pas cette voie, elle est à la connexion. */}
+      {identite.erreur === tEntree('countryNotServed') ? (
+        <button type="button" className={cn('-ml-2', lienSecondaire)} onClick={onEmail}>
+          {tPorte('utiliserEmail')}
+        </button>
       ) : null}
     </div>
   );

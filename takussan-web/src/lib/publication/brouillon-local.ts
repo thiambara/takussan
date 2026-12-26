@@ -11,6 +11,8 @@
  *   pas mise ne s'écrit pas, quoi que l'appelant passe.
  * - **Purge** (§ 5) : un brouillon que personne n'a touché depuis 30 jours est effacé à l'ouverture ;
  *   `effacer()` le fait à la demande.
+ * - **Une annonce versée est à son compte** (TCK-3990) : la marque dit lequel. Un visiteur, ou un autre compte, ne la reprend
+ *   ni ne l'efface : quand il commence la sienne, `mettreDeCote()` la range à part, où son compte la retrouve.
  * - **Quand le stockage manque** (§ 4) : IndexedDB refusé (navigation privée) ou quota atteint
  *   (`QuotaExceededError`) → l'annonce reste EN MÉMOIRE le temps de l'onglet, et `etat()` le dit
  *   (`persistance: 'memoire'`, avec sa raison) pour que l'écran l'écrive. Rien n'est perdu sans
@@ -97,15 +99,32 @@ export interface MarqueDeVersement {
   /** En millisecondes. */
   readonly le: number;
   readonly cle: string;
+  /** Le compte qui l'a versée ; absent d'une marque d'avant TCK-3990. */
+  readonly compte?: number;
 }
 
-type Rangement = { readonly valeurs?: ValeursGardees; readonly photos?: readonly PhotoRangee[]; readonly verse?: MarqueDeVersement };
+/** Une annonce versée, rangée à part de l'annonce en cours : ce qui n'existe que dans ce navigateur, ses photos. */
+interface AnnonceDeCote {
+  readonly verse: MarqueDeVersement;
+  readonly photos: readonly PhotoRangee[];
+  /** Le dernier geste : elle se purge à 30 jours, comme l'annonce en cours. */
+  readonly majLe: number;
+}
+
+export interface Rangement {
+  readonly valeurs?: ValeursGardees;
+  readonly photos?: readonly PhotoRangee[];
+  readonly verse?: MarqueDeVersement;
+  readonly deCote?: readonly AnnonceDeCote[];
+}
+const CLES_RANGEES = ['valeurs', 'photos', 'verse', 'deCote'] as const satisfies readonly (keyof Rangement)[];
 type Cle = keyof Rangement;
 
 export interface MoteurDeStockage {
   lire<C extends Cle>(cle: C): Promise<Rangement[C] | undefined>;
   ecrire<C extends Cle>(cle: C, valeur: NonNullable<Rangement[C]>): Promise<void>;
-  effacer(): Promise<void>;
+  /** Relit tout, et range ce que `suite` rend, d'un seul tenant : une clé absente du résultat s'efface. */
+  modifier(suite: (rangement: Rangement) => Rangement): Promise<void>;
 }
 
 export type RaisonDuRepli = 'refus' | 'quota';
@@ -126,12 +145,28 @@ export interface BrouillonOuvert {
   readonly verse: MarqueDeVersement | null;
 }
 
+/** Ce que `annonceVersee` rend d'une annonce versée par un compte. */
+export interface AnnonceVersee {
+  readonly marque: MarqueDeVersement;
+  readonly photos: readonly PhotoGardee[];
+}
+
 export interface BrouillonLocal {
   ouvrir(): Promise<BrouillonOuvert>;
   ecrireValeurs(etape: number, valeurs: Readonly<Record<string, unknown>>): Promise<void>;
   ecrirePhotos(photos: readonly PhotoGardee[]): Promise<void>;
-  /** TCK-2601 (r1) — l'annonce est passée au brouillon serveur `cle` : la marque, sans rien effacer. */
-  marquerVerse(cle: string): Promise<void>;
+  /** TCK-2601 (r1) — l'annonce est passée au brouillon serveur `cle` de ce compte : la marque, sans rien effacer. */
+  marquerVerse(cle: string, compte?: number): Promise<void>;
+  /**
+   * TCK-3990 — l'annonce versée par ce compte, en cours ou de côté ; à défaut, une marque d'avant, qui ne dit pas le sien
+   * (`marque.compte` absent) : l'appelant ne la suit que si le brouillon du serveur existe.
+   */
+  annonceVersee(compte: number): Promise<AnnonceVersee | null>;
+  /** Efface celle qu'`annonceVersee` rend, et rien d'autre : l'annonce d'une autre personne reste. */
+  effacerVersee(compte: number): Promise<void>;
+  /** TCK-3990 — range à part l'annonce versée, pour en commencer une autre sans l'écraser. */
+  mettreDeCote(): Promise<void>;
+  /** Efface l'annonce en cours ; celles de côté restent. */
   effacer(): Promise<void>;
   etat(): EtatDuStockage;
 }
@@ -166,14 +201,14 @@ function depuisRangee(rangee: PhotoRangee): PhotoGardee {
 
 /** Un moteur en mémoire : celui des tests, et celui du repli quand le navigateur refuse. */
 export function moteurEnMemoire(): MoteurDeStockage {
-  const donnees = new Map<Cle, unknown>();
+  let donnees: Rangement = {};
   return {
-    lire: async (cle) => donnees.get(cle) as never,
+    lire: async (cle) => donnees[cle],
     ecrire: async (cle, valeur) => {
-      donnees.set(cle, valeur);
+      donnees = { ...donnees, [cle]: valeur };
     },
-    effacer: async () => {
-      donnees.clear();
+    modifier: async (suite) => {
+      donnees = suite(donnees);
     },
   };
 }
@@ -189,7 +224,7 @@ function requete<T>(r: IDBRequest<T>): Promise<T> {
 }
 
 /**
- * IndexedDB : une base, un magasin, trois clés (les valeurs, les photos, la marque de versement). Ouvrir peut échouer (navigation privée, stockage
+ * IndexedDB : une base, un magasin, quatre clés (les valeurs, les photos, la marque de versement, les annonces de côté). Ouvrir peut échouer (navigation privée, stockage
  * bloqué) : l'erreur remonte à `ouvrirBrouillonLocal`, qui bascule en mémoire.
  */
 export function moteurIndexedDB(fabrique: IDBFactory = indexedDB): MoteurDeStockage {
@@ -223,10 +258,20 @@ export function moteurIndexedDB(fabrique: IDBFactory = indexedDB): MoteurDeStock
       tx.objectStore(MAGASIN).put(valeur, cle);
       await terminee(tx);
     },
-    effacer: async () => {
+    modifier: async (suite) => {
       const tx = await transaction('readwrite');
-      tx.objectStore(MAGASIN).clear();
-      await terminee(tx);
+      const fin = terminee(tx);
+      // Un abandon rejette `fin` ET les lectures ci-dessous : une seule des deux erreurs est lue.
+      fin.catch(() => undefined);
+      const magasin = tx.objectStore(MAGASIN);
+      const lues = await Promise.all(CLES_RANGEES.map((cle) => requete(magasin.get(cle))));
+      const avant = Object.fromEntries(CLES_RANGEES.map((cle, i) => [cle, lues[i]])) as Rangement;
+      const apres = suite(avant);
+      for (const cle of CLES_RANGEES) {
+        if (apres[cle] === undefined) magasin.delete(cle);
+        else if (apres[cle] !== avant[cle]) magasin.put(apres[cle], cle);
+      }
+      await fin;
     },
   };
 }
@@ -259,6 +304,20 @@ export function ouvrirBrouillonLocal({
     if (connu.photos) await actif.ecrire('photos', connu.photos);
     if (connu.verse) await actif.ecrire('verse', connu.verse);
   };
+  const perime = (majLe: number) => maintenant() - majLe > DUREE_DE_GARDE_MS;
+  const modifier = async (suite: (rangement: Rangement) => Rangement) => {
+    try {
+      await actif.modifier(suite);
+    } catch (erreur) {
+      await replier(estQuota(erreur) ? 'quota' : 'refus', {});
+    }
+  };
+  /** Où est l'annonce versée par ce compte : la sienne d'abord, puis une marque qui ne dit pas de compte. */
+  const reperer = ({ valeurs, photos, verse, deCote }: Rangement, compte: number) => {
+    const enCours: AnnonceDeCote[] = verse ? [{ verse, photos: photos ?? [], majLe: valeurs?.majLe ?? verse.le }] : [];
+    const toutes = [...enCours, ...(deCote ?? [])].filter((a) => !perime(a.majLe));
+    return toutes.find((a) => a.verse.compte === compte) ?? toutes.find((a) => a.verse.compte === undefined) ?? null;
+  };
   // Ce que la couche a écrit ou lu en dernier : la copie que le repli emporte.
   const connu: { valeurs?: ValeursGardees; photos?: readonly PhotoRangee[]; verse?: MarqueDeVersement } = {};
 
@@ -284,12 +343,8 @@ export function ouvrirBrouillonLocal({
         await replier('refus', connu);
         return { valeurs: null, photos: [], purge: false, verse: null };
       }
-      if (valeurs && maintenant() - valeurs.majLe > DUREE_DE_GARDE_MS) {
-        try {
-          await actif.effacer();
-        } catch {
-          await replier('refus', {});
-        }
+      if (valeurs && perime(valeurs.majLe)) {
+        await modifier(({ deCote }) => ({ deCote: deCote?.filter((a) => !perime(a.majLe)) }));
         return { valeurs: null, photos: [], purge: true, verse: null };
       }
       if (valeurs) connu.valeurs = valeurs;
@@ -310,18 +365,49 @@ export function ouvrirBrouillonLocal({
       // Une photo ajoutée ou retirée est un geste : la purge se compte depuis lui.
       if (connu.valeurs) await ecrire('valeurs', { ...connu.valeurs, majLe: maintenant() });
     },
-    async marquerVerse(cle) {
-      await ecrire('verse', { le: maintenant(), cle });
+    async marquerVerse(cle, compte) {
+      await ecrire('verse', { le: maintenant(), cle, ...(compte === undefined ? {} : { compte }) });
+    },
+    async annonceVersee(compte) {
+      try {
+        const rangement: Rangement = {
+          valeurs: await actif.lire('valeurs'),
+          photos: await actif.lire('photos'),
+          verse: await actif.lire('verse'),
+          deCote: await actif.lire('deCote'),
+        };
+        const trouvee = reperer(rangement, compte);
+        return trouvee && { marque: trouvee.verse, photos: trouvee.photos.slice(0, PHOTOS_MAX).map(depuisRangee) };
+      } catch {
+        await replier('refus', connu);
+        return null;
+      }
+    },
+    async effacerVersee(compte) {
+      await modifier((rangement) => {
+        const trouvee = reperer(rangement, compte);
+        if (!trouvee) return rangement;
+        const { deCote } = rangement;
+        return trouvee.verse === rangement.verse ? { deCote } : { ...rangement, deCote: deCote?.filter((a) => a !== trouvee) };
+      });
+    },
+    async mettreDeCote() {
+      await modifier((rangement) => {
+        const { valeurs, photos, verse, deCote = [] } = rangement;
+        if (!verse) return rangement;
+        // Un compte n'a qu'un brouillon serveur sous cette clé : sa dernière annonce versée remplace la précédente.
+        const autres = deCote.filter((a) => a.verse.compte !== verse.compte && !perime(a.majLe));
+        return { deCote: [...autres, { verse, photos: photos ?? [], majLe: valeurs?.majLe ?? verse.le }] };
+      });
+      delete connu.valeurs;
+      delete connu.photos;
+      delete connu.verse;
     },
     async effacer() {
       delete connu.valeurs;
       delete connu.photos;
       delete connu.verse;
-      try {
-        await actif.effacer();
-      } catch {
-        await replier('refus', {});
-      }
+      await modifier(({ deCote }) => ({ deCote }));
     },
     etat: () => etat,
   };
