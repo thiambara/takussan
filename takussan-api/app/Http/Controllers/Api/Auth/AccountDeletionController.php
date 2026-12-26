@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Auth;
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Auth\RequestAccountDeletionRequest;
 use App\Models\Agency;
+use App\Models\Enums\AccountDeletionOrigin;
 use App\Models\User;
 use App\Services\Account\AccountDeletionService;
 use App\Services\Account\DeletionStepUpService;
@@ -37,6 +38,8 @@ class AccountDeletionController extends Controller
                 'id' => $deletionRequest->id,
                 'requested_at' => $this->instant($deletionRequest->requested_at),
                 'scheduled_for' => $this->instant($deletionRequest->terme()),
+                // TCK-3908 — qui l'a décidé : le bandeau ne dit pas « votre demande » d'une décision de la plateforme.
+                'origin' => $deletionRequest->decidedByPlatform() ? AccountDeletionOrigin::Platform->value : AccountDeletionOrigin::User->value,
                 'reason' => $deletionRequest->reason,
                 'reason_code' => $deletionRequest->reason_code,
                 'days_remaining' => $deletionRequest->daysRemaining(),

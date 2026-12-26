@@ -591,6 +591,7 @@ return [
         'already_accepted' => 'L\'intervention est déjà acceptée.',
         'amount_too_large' => 'Ce montant, arrondi à l\'unité de la devise, dépasse le maximum enregistrable.',
         'before_photos_requires_acceptance' => 'Les photos « avant » sont réservées au prestataire qui a accepté l\'intervention.',
+        'collaboration_ended_by_provider' => 'Ce prestataire a mis fin à la collaboration : envoyez-lui une invitation, qu\'il devra accepter.',
         'collaboration_transition' => 'Ce changement de statut de collaboration n\'est pas permis.',
         'cost_ambiguous' => 'Indiquez le coût ou le coût réel, pas les deux.',
         'decline_after_accept' => 'L\'intervention a déjà été acceptée ou démarrée : elle ne se refuse plus.',

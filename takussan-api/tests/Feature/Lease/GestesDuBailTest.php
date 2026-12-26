@@ -14,12 +14,16 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\User;
 use App\Services\Lease\DepositRefundService;
+use App\Services\Lease\EarlyTerminationService;
 use App\Services\Lease\GestesDuBail;
 use App\Services\Model\LeasePaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Activitylog\Models\Activity;
 use Tests\Concerns\BuildsBookingStakeholders;
 use Tests\TestCase;
 
@@ -176,15 +180,84 @@ class GestesDuBailTest extends TestCase
 
     public function test_le_preavis_s_annule_avant_sa_date_d_effet_seulement(): void
     {
-        $enPreavis = $this->bail(['status' => LeaseStatus::Terminating, 'early_termination_effective_date' => '2026-12-20']);
+        $enPreavis = $this->bail(['status' => LeaseStatus::Terminating, 'early_termination_effective_date' => '2026-12-20', 'early_termination_requested_by' => $this->landlord->id]);
         $gestes = $this->gestesDe($this->landlord, $enPreavis);
         $this->assertFalse($gestes['request_early_termination']);
         $this->assertTrue($gestes['cancel_early_termination']);
         $this->assertTrue($gestes['add_payment']);
 
-        $echu = $this->bail(['status' => LeaseStatus::Terminating, 'early_termination_effective_date' => '2026-11-20']);
+        $echu = $this->bail(['status' => LeaseStatus::Terminating, 'early_termination_effective_date' => '2026-11-20', 'early_termination_requested_by' => $this->landlord->id]);
         $this->assertFalse($this->geste($echu, 'cancel_early_termination'));
         $this->deleteJson("/api/leases/{$echu->id}/early-termination")->assertStatus(422);
+    }
+
+    /**
+     * TCK-3902 (P334.01) — chaque partie n'annule que la rupture qu'elle a demandée ; l'agence annule la sienne et celle
+     * du bailleur, jamais le congé du locataire. La capacité servie et la réponse HTTP disent la même chose.
+     *
+     * @param  array<string, bool>  $permis
+     */
+    #[DataProvider('rupturesParDemandeur')]
+    public function test_chaque_partie_n_annule_que_la_rupture_qu_elle_a_demandee(?string $demandeur, bool $agence, ?string $partie, array $permis): void
+    {
+        $qui = ['locataire' => $this->client, 'bailleur' => $this->landlord, 'agent' => $this->agent];
+
+        foreach ($permis as $nom => $permise) {
+            $bail = $this->bail([
+                'agency_id' => $agence ? $this->agency->id : null,
+                'status' => LeaseStatus::Terminating,
+                'early_termination_effective_date' => '2026-12-31',
+                'early_termination_requested_by' => $demandeur === null ? null : $qui[$demandeur]->id,
+            ]);
+            Sanctum::actingAs($qui[$nom]);
+            $fiche = $this->getJson("/api/leases/{$bail->id}")->assertOk();
+
+            $this->assertSame($partie, $fiche->json('data.early_termination_requested_by_party'));
+            $this->assertSame($permise, $fiche->json('data.abilities.cancel_early_termination'), "capacité : {$nom}");
+            $this->deleteJson("/api/leases/{$bail->id}/early-termination")->assertStatus($permise ? 200 : 403);
+            $this->assertSame($permise ? LeaseStatus::Active : LeaseStatus::Terminating, $bail->fresh()->status);
+            $bail->forceDelete();
+        }
+    }
+
+    /** @return iterable<string, array{0: ?string, 1: bool, 2: ?string, 3: array<string, bool>}> */
+    public static function rupturesParDemandeur(): iterable
+    {
+        yield 'congé du locataire' => ['locataire', true, 'tenant', ['bailleur' => false, 'agent' => false, 'locataire' => true]];
+        yield 'rupture du bailleur' => ['bailleur', true, 'landlord', ['locataire' => false, 'bailleur' => true, 'agent' => true]];
+        yield 'rupture de l\'agence' => ['agent', true, 'agency', ['locataire' => false, 'bailleur' => false, 'agent' => true]];
+        yield 'auteur inconnu, avec agence' => [null, true, null, ['locataire' => false, 'bailleur' => false, 'agent' => true]];
+        yield 'congé du locataire, sans agence' => ['locataire', false, 'tenant', ['bailleur' => false, 'locataire' => true]];
+        yield 'rupture du bailleur, sans agence' => ['bailleur', false, 'landlord', ['locataire' => false, 'bailleur' => true]];
+        yield 'auteur inconnu, sans agence' => [null, false, null, ['locataire' => false, 'bailleur' => true]];
+    }
+
+    /** TCK-3902 — la demande jugée n'est plus celle de la ligne : l'annulation relit l'auteur sous verrou. */
+    public function test_une_autre_demande_posee_entre_temps_ne_s_annule_pas(): void
+    {
+        $bail = $this->bail(['status' => LeaseStatus::Terminating, 'early_termination_effective_date' => '2026-12-31', 'early_termination_requested_by' => $this->landlord->id]);
+        Lease::query()->whereKey($bail->id)->update(['early_termination_requested_by' => $this->client->id]);
+
+        $this->assertThrows(fn () => app(EarlyTerminationService::class)->cancel($bail, $this->landlord), ValidationException::class);
+        $this->assertSame(LeaseStatus::Terminating, $bail->fresh()->status);
+    }
+
+    /** TCK-3902 — le journal garde ce que l'annulation efface de la ligne. */
+    public function test_l_annulation_garde_au_journal_la_demande_qu_elle_efface(): void
+    {
+        $bail = $this->bail(['monthly_rent' => 200_000, 'early_termination_penalty_months' => 2, 'end_date' => '2027-11-20']);
+        Sanctum::actingAs($this->client);
+        $this->postJson("/api/leases/{$bail->id}/early-termination", ['effective_date' => '2027-01-15', 'reason' => 'Mutation'])->assertCreated();
+        $facture = $bail->fresh()->early_termination_invoice_id;
+        $this->assertNotNull($facture);
+        $this->deleteJson("/api/leases/{$bail->id}/early-termination")->assertOk();
+
+        $ligne = Activity::query()->where('event', 'lease_early_termination_cancelled')->sole();
+        $this->assertSame($this->client->id, $ligne->causer_id);
+        $this->assertEquals([
+            'requested_by' => $this->client->id, 'requested_by_party' => 'tenant', 'effective_date' => '2027-01-15',
+            'reason' => 'Mutation', 'cancelled_invoice_id' => $facture,
+        ], $ligne->properties->only(['requested_by', 'requested_by_party', 'effective_date', 'reason', 'cancelled_invoice_id'])->all());
     }
 
     /** D3 — une indemnité payée ferme l'annulation du préavis (`lease_early_termination_penalty_paid`). */
@@ -195,6 +268,7 @@ class GestesDuBailTest extends TestCase
             'status' => LeaseStatus::Terminating,
             'early_termination_effective_date' => '2026-12-20',
             'early_termination_invoice_id' => $facture->id,
+            'early_termination_requested_by' => $this->landlord->id,
         ]);
         $this->assertTrue($this->geste($enPreavis, 'cancel_early_termination'));
 

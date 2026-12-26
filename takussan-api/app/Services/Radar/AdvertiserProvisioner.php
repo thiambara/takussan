@@ -51,7 +51,7 @@ final class AdvertiserProvisioner
             // Publier encore dans le compte du Radar verserait des biens dans un compte que plus personne n'ouvre.
             abort_code_if($this->phoneRegistered($lockedAdvertiser), 422, 'radar.advertiser.phone_registered');
 
-            return ['created' => false, 'user' => $user, 'agency' => $this->onboarding->autoOnboard($user)['agency']];
+            return ['created' => false, 'user' => $user, 'agency' => $this->onboarding->autoOnboard($user, reactivateOwner: true)['agency']];
         }
 
         // Un STOP pose `do_not_contact_at`, et la purge (TCK-2391) efface son numéro dès qu'il ne lui reste aucune annonce : l'annonceur ne se
@@ -60,7 +60,7 @@ final class AdvertiserProvisioner
         abort_code_if($this->phoneRegistered($lockedAdvertiser), 422, 'radar.advertiser.phone_registered');
 
         $user = $this->createUser($lockedAdvertiser);
-        $agency = $this->onboarding->autoOnboard($user)['agency'];
+        $agency = $this->onboarding->autoOnboard($user, reactivateOwner: true)['agency'];
         $lockedAdvertiser->forceFill(['user_id' => $user->id])->save();
 
         return ['created' => true, 'user' => $user, 'agency' => $agency];

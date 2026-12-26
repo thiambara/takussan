@@ -10,6 +10,8 @@ export type AccountDeletionRequest = {
   id: number;
   requested_at: string | null;
   scheduled_for: string | null;
+  /** TCK-3908 (P334.04) — qui l'a décidée : la personne, ou la plateforme par la console. */
+  origin?: 'user' | 'platform';
   reason?: string | null;
   reason_code?: string | null;
   days_remaining: number;

@@ -127,11 +127,14 @@ class EarlyTerminationService
 
     public function cancel(Lease $lease, User $actor): Lease
     {
-        return DB::transaction(function () use ($lease, $actor) {
+        // TCK-3902 — la demande que l'appelant a jugée : c'est elle, et pas une autre, qui s'annule.
+        $demandeur = $lease->early_termination_requested_by;
+
+        return DB::transaction(function () use ($lease, $actor, $demandeur) {
             // ADR-0148 (TCK-3774) — le bien avant le bail : le retour se juge comme une activation, sous le même verrou.
             $lease = LeaseService::verrouillerLeBienPuisLeBail($lease);
 
-            if (! GestesDuBail::preavisEnCours($lease)) {
+            if (! GestesDuBail::preavisEnCours($lease) || $lease->early_termination_requested_by !== $demandeur) {
                 throw ValidationException::withMessages([
                     'status' => [__('messages.lease_early_termination_not_in_progress')],
                 ])->status(422);
@@ -166,6 +169,15 @@ class EarlyTerminationService
                 app(InvoiceService::class)->cancel($invoice, $actor);
             }
 
+            // TCK-3902 — ce que la ligne va perdre, gardé au journal.
+            $efface = [
+                'requested_by' => $lease->early_termination_requested_by,
+                'requested_by_party' => PartieDeLaRupture::demandeur($lease),
+                'effective_date' => $lease->early_termination_effective_date?->toDateString(),
+                'reason' => $lease->early_termination_reason,
+                'cancelled_invoice_id' => $invoiceId,
+            ];
+
             $lease->forceFill([
                 'status' => LeaseStatus::Active,
                 'early_termination_requested_at' => null,
@@ -181,7 +193,7 @@ class EarlyTerminationService
             activity('Lease')
                 ->performedOn($lease)
                 ->causedBy($actor)
-                ->withProperties(['cancelled_invoice_id' => $invoiceId])
+                ->withProperties($efface)
                 ->event('lease_early_termination_cancelled')
                 ->log('lease_early_termination_cancelled');
 

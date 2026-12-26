@@ -17,6 +17,7 @@ use App\Services\Lease\LandlordSignatory;
 use App\Services\Lease\LeaseDefaults;
 use App\Services\Lease\LeaseSignatureService;
 use App\Services\Lease\LoyersManquants;
+use App\Services\Lease\PartieDeLaRupture;
 use App\Services\Lease\RentReviewSchedule;
 use App\Services\Lease\RentReviewService;
 use App\Services\Lease\RepriseDuBail;
@@ -137,6 +138,9 @@ class LeaseResource extends BaseResource
             // the row, so the round-trip cost is zero.
             'early_termination_requested_at' => $this->iso($this->early_termination_requested_at),
             'early_termination_requested_by' => $this->early_termination_requested_by,
+            // TCK-3902 — la partie qui a demandé (`tenant`, `landlord`, `agency`), que le bandeau nomme : à la fiche seule.
+            'early_termination_requested_by_party' => $this->when($this->viewer !== null,
+                fn (): ?string => PartieDeLaRupture::demandeur($this->resource)),
             'early_termination_effective_date' => $this->calendarDate($this->early_termination_effective_date),
             'early_termination_penalty_amount' => $this->early_termination_penalty_amount !== null
                 ? (float) $this->early_termination_penalty_amount

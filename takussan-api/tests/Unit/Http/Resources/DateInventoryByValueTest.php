@@ -281,6 +281,8 @@ class DateInventoryByValueTest extends TestCase
             .'seul (TCK-3863) : un BOOLÉEN (`penaltyApplies(): bool`), jamais une date. `LeaseContractTermsTest`.',
         'App\Http\Resources\LeaseResource::early_termination_penalty_months' => '`when()` sur le même lecteur posé par '
             .'`forViewer()` (P98.05, TCK-1166) : un nombre de mois ENTIER (`penaltyMonthsFor(): int`), jamais une date.',
+        'App\Http\Resources\LeaseResource::early_termination_requested_by_party' => '`when()` sur le même lecteur posé par '
+            .'`forViewer()` (TCK-3902) : un code de partie (`tenant`, `landlord`, `agency`) ou `null`, jamais une date. `GestesDuBailTest`.',
         // TCK-2764 r1 (2881df543) — déclarée ici par back-4 (TCK-2648) : la garde rougissait sur HEAD sans elle.
         'App\Http\Resources\LeaseResource::has_inventory' => '`when()` sur le lecteur d\'`origin_booking` (qui peut '
             .'abandonner le brouillon) : un booléen, jamais une date.',

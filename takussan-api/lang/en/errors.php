@@ -591,6 +591,7 @@ return [
         'already_accepted' => 'The request is already accepted.',
         'amount_too_large' => 'This amount, rounded to the currency unit, exceeds the largest amount that can be recorded.',
         'before_photos_requires_acceptance' => '"Before" photos are reserved to the service provider who accepted the request.',
+        'collaboration_ended_by_provider' => 'This provider ended the collaboration: send them an invitation, which they will have to accept.',
         'collaboration_transition' => 'This collaboration status change is not allowed.',
         'cost_ambiguous' => 'Provide either the cost or the actual cost, not both.',
         'decline_after_accept' => 'The request has already been accepted or started: it can no longer be declined.',

@@ -128,4 +128,13 @@ describe('le bandeau de suppression, lecture du layout en échec (P286.09)', () 
     expect(screen.getByText(TITRE)).toBeInTheDocument();
     expect(lire).toHaveBeenCalledTimes(1);
   });
+
+  it('décidée par la plateforme : elle le dit, avec la date et la façon de la contester (TCK-3908)', async () => {
+    lire.mockResolvedValue({ ok: true, data: { ...DEMANDE.data, scheduled_for: '2027-01-25T10:00:00+00:00', origin: 'platform' } });
+    await ouvrir();
+    expect(screen.getByText('Suppression décidée par Takussan')).toBeInTheDocument();
+    expect(screen.getByText(/décidé de supprimer votre compte le 25 janv\. 2027/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Contester et annuler la suppression' })).toBeInTheDocument();
+    expect(screen.queryByText(TITRE)).not.toBeInTheDocument();
+  });
 });

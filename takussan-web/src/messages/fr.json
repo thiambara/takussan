@@ -3902,7 +3902,10 @@
         "message": "Votre compte sera supprimé dans {days} jours.",
         "messageSingular": "Votre compte sera supprimé demain.",
         "messageToday": "Votre compte sera supprimé aujourd'hui.",
-        "cancel": "Annuler la suppression"
+        "cancel": "Annuler la suppression",
+        "decidedTitle": "Suppression décidée par Takussan",
+        "decidedMessage": "Takussan a décidé de supprimer votre compte le {date}. Si vous contestez cette décision, annulez la suppression avant cette date : la personne qui l'a décidée en sera prévenue.",
+        "decidedCancel": "Contester et annuler la suppression"
       },
       "errors": {
         "generic": "Une erreur est survenue, veuillez réessayer.",
@@ -5891,6 +5894,11 @@
       "banner_countdown": "Fin dans {days} jours",
       "banner_due_today": "Fin aujourd'hui",
       "banner_effective": "Date effective : {date}",
+      "banner_requested_by": {
+        "tenant": "Demandée par le locataire",
+        "landlord": "Demandée par le bailleur",
+        "agency": "Demandée par l'agence"
+      },
       "banner_penalty_label": "Pénalité",
       "banner_invoice_label": "Facture pénalité",
       "banner_reason_label": "Motif",
@@ -5908,6 +5916,11 @@
         "notice_too_short": "Délai insuffisant — choisissez une date plus tardive.",
         "submit": "Annuler la vente",
         "banner_eyebrow": "Vente en cours d'annulation",
+        "banner_requested_by": {
+          "tenant": "Demandée par l'acheteur",
+          "landlord": "Demandée par le vendeur",
+          "agency": "Demandée par l'agence"
+        },
         "banner_cancel_request": "Maintenir la vente",
         "confirm_cancel": "Oui, maintenir la vente",
         "cancelled_toast_title": "Vente maintenue",
@@ -25111,6 +25124,10 @@
         }
       },
       "account": {
+        "deletion_contested": {
+          "title": "Effacement contesté : {member}",
+          "body": "{member} conteste l'effacement de compte que vous aviez décidé, prévu le {scheduled_for}. L'effacement est annulé et le compte reste ouvert."
+        },
         "phone_changed": {
           "title": "Numéro de téléphone remplacé",
           "body": "Le numéro de téléphone vérifié de votre compte a été remplacé. Si ce n'est pas vous, contactez le support."
@@ -25570,6 +25587,20 @@
         "upgrade_requested": {
           "title": "Nouvelle demande d’upgrade d’agence : {agency}",
           "body": "L’agence {agency} demande à passer en mode professionnel. Examinez la demande."
+        }
+      },
+      "provider_collaboration": {
+        "ended_by_provider": {
+          "title": "Fin de collaboration : {provider}",
+          "body": "{provider} a mis fin à sa collaboration avec {agency}. Ses interventions non terminées ne lui sont plus assignées. Pour retravailler ensemble, envoyez-lui une invitation."
+        },
+        "ended_by_agency": {
+          "title": "Fin de collaboration : {agency}",
+          "body": "{agency} a mis fin à sa collaboration avec vous. Ses interventions non terminées ne vous sont plus assignées."
+        },
+        "resumed": {
+          "title": "Collaboration reprise : {agency}",
+          "body": "{agency} reprend sa collaboration avec vous et peut de nouveau vous confier des interventions."
         }
       },
       "platform_operator": {

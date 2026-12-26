@@ -19,6 +19,7 @@ use App\Models\Enums\RadarSourceKind;
 use App\Models\Enums\UserStatus;
 use App\Models\GeoNeighborhood;
 use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\PropertyContactLead;
 use App\Models\RadarAdvertiser;
@@ -523,6 +524,21 @@ class RadarClaimTest extends TestCase
         $this->assertSame($titulaire->id, $this->annonceur->fresh()->user_id);
         $this->assertSame(1, RadarConsent::query()->where('proof', 'otp')->count());
         $this->assertNull($reponse->json('is_new_account'));
+    }
+
+    /** TCK-3912 (P334.06) — la réclamation garde sa règle : elle rouvre le profil de bailleur du titulaire dans son espace. */
+    public function test_tck3912_la_reclamation_rouvre_le_profil_de_bailleur_du_titulaire(): void
+    {
+        $annonce = $this->annonce();
+        $titulaire = User::factory()->create(['phone' => self::NUMERO, 'phone_verified_at' => now()]);
+        $espace = Agency::factory()->create(['primary_admin_id' => $titulaire->id, 'kind' => 'individual']);
+        $profil = OwnerProfile::query()->create(['user_id' => $titulaire->id, 'agency_id' => $espace->id, 'status' => 'inactive']);
+        Sanctum::actingAs($titulaire);
+
+        $this->demanderLeCode()->assertStatus(202);
+        $this->confirmer([['id' => $annonce->id]])->assertOk();
+
+        $this->assertSame('active', $profil->fresh()->status->value);
     }
 
     public function test_connecte_le_titulaire_doit_encore_saisir_le_code(): void
