@@ -46,6 +46,7 @@ import { AttribuerDialog } from './AttribuerDialog';
 import { bienEtQuartier } from './message-whatsapp';
 import {
   ageAffiche,
+  aDesGestesAuTelephone,
   BarreDeLaDemande,
   CitationDuMessage,
   GestesDuBureau,
@@ -290,7 +291,7 @@ export function DemandeOuverte(props: DemandeOuverteProps) {
         {/* La barre collante du téléphone, dans l'emplacement de la coque. `md:flex` : de 768 à 1023 la
             boîte garde son régime téléphone (deux panneaux dès `lg` seulement) — sans elle, les gestes
             n'y seraient nulle part. */}
-        <BarreDAction className="md:flex">{pied ?? <BarreDeLaDemande {...props} />}</BarreDAction>
+        {pied || aDesGestesAuTelephone(props) ? <BarreDAction className="md:flex">{pied ?? <BarreDeLaDemande {...props} />}</BarreDAction> : null}
       </div>
     );
   }

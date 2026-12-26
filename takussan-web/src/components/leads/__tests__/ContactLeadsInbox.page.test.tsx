@@ -55,6 +55,7 @@ vi.mock('@/hooks/useCan', () => ({ useCan: () => ({ can: false, isLoading: false
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 7, roles: ['agent'], agency_id: 3 } }) }));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ add: vi.fn(), close: vi.fn() }), ActionDuToast: (p: Record<string, unknown>) => <button type="button" {...p} /> }));
 vi.mock('@/hooks/useNomDeLAgenceActive', () => ({ useNomDeLAgenceActive: () => null }));
+vi.mock('@/hooks/usePersonnelActif', () => ({ useAgenceDuPersonnelActif: () => 3 }));
 
 beforeEach(() => {
   etat.recherche = 'filtre=all';
