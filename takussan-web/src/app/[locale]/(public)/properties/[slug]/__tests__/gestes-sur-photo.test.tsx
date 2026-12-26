@@ -208,4 +208,11 @@ describe('fiche au téléphone : partager et favori posés sur la photo', () => 
     expect(enTeteDuBien.contains(pied!)).toBe(false);
     expect(pied!.className.split(/\s+/)).toContain('md:hidden');
   });
+
+  it('TCK-3850 — au clavier, la décision vient avant le reste de la fiche, comme à l’écran', () => {
+    render(withIntl(<PropertyDetailContent property={bien()} />));
+    const decision = screen.getByRole('button', { name: 'Visiter' });
+    const pied = screen.getAllByText('Réf. T-7 · 0 vue').find((l) => l.className.includes('md:hidden'))!;
+    expect(decision.compareDocumentPosition(pied) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

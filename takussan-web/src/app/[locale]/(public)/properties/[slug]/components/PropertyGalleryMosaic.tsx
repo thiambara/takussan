@@ -21,6 +21,14 @@ interface TileProps {
 }
 
 /**
+ * L'anneau de focus se peint PAR-DESSUS la photo, dans `::after` : le contour du bouton lui-même est recouvert
+ * par l'image, positionnée (TCK-3850, vu au navigateur). Vers l'intérieur, car la galerie rogne ses bords ;
+ * un filet clair le double pour qu'il se lise sur une photo sombre comme sur une photo rousse.
+ */
+const ANNEAU =
+  'after:pointer-events-none after:absolute after:inset-0 focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-ring focus-visible:after:ring-5 focus-visible:after:ring-inset focus-visible:after:ring-card';
+
+/**
  * TCK-1088 (P69.06) — aucune tuile n'est `priority` (TCK-3019 : la première est préchargée au bureau
  * seulement, cf. `prechargerAuBureau`). La fiche monte AUSSI `PropertyMobileGallery`
  * (`md:hidden`), qui précharge sa première photo : avec la mosaïque, le `<head>` portait deux
@@ -33,7 +41,7 @@ function Tile({ photo, alt, index, sizes, className, onOpen }: TileProps) {
     <button
       type="button"
       onClick={() => onOpen(index)}
-      className={`relative group overflow-hidden bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${className ?? ''}`}
+      className={`relative group overflow-hidden bg-muted outline-none ${ANNEAU} ${className ?? ''}`}
     >
       <Image
         src={photo.full}
@@ -54,14 +62,16 @@ function Tile({ photo, alt, index, sizes, className, onOpen }: TileProps) {
  * l'écran moins ces trois-là ; de `md` à `lg`, une seule colonne, l'écran moins 48 px. Une tuile en
  * occupe une `part`. Rien n'est utile sous `md` : `PropertyMobileGallery` y sert, en `100vw`.
  *
+ * `partDeMdALg` : de `md` à `lg`, les tuiles se rangent autrement (cf. la galerie plus bas), donc leur part change.
+ *
  * ⚠ La part se compte sur ce que l'image DEMANDE, pas sur la largeur de la tuile : sous
  * `object-cover`, une photo 4:3 dans une tuile plus haute que large est mise à l'échelle par la hauteur.
  *
  * ⚠ TCK-356 — toutes les tuiles lisent `photo.full` (1600 px), jamais `preview` (800) : un `sizes`
  * juste sur une source trop petite rend une image floue, sans qu'aucun outil le dise.
  */
-function tailles(part: number): string {
-  return `(min-width: 1152px) ${Math.round(678 * part)}px, (min-width: 1024px) calc((100vw - 474px) * ${part}), calc((100vw - 48px) * ${part})`;
+function tailles(part: number, partDeMdALg: number): string {
+  return `(min-width: 1152px) ${Math.round(678 * part)}px, (min-width: 1024px) calc((100vw - 474px) * ${part}), calc((100vw - 48px) * ${partDeMdALg})`;
 }
 
 /** Le seuil `md` de Tailwind (48rem, racine à 16 px à toute largeur) : celui du `hidden md:block` qui monte la mosaïque. */
@@ -90,11 +100,14 @@ function prechargerAuBureau(photo: PropertyPhoto, alt: string, sizes: string): v
   });
 }
 
-/** Le cadre de la grande photo. De `md` à `lg` elle prend toute la largeur : 2:1, pour garder le coût d'entrée au premier écran. */
-const CADRE = 'aspect-[2/1] lg:aspect-[16/9]';
+/** Le cadre des photos. De `md` à `lg` la galerie prend toute la largeur : un cadre bas, pour garder le coût d'entrée au premier écran. */
+const CADRE = 'aspect-[160/63] lg:aspect-[16/9]';
 
 /** Vignettes de la bande : cinq au plus, le reste derrière « Voir toutes les photos ». */
 const VIGNETTES_MAX = 5;
+
+/** De `md` à `lg`, les vignettes tiennent dans deux colonnes de deux rangées. */
+const VIGNETTES_DE_MD_A_LG = 4;
 
 /**
  * La galerie à partir de `md` (TCK-3850) : une grande photo, et les autres en bande dessous.
@@ -102,6 +115,10 @@ const VIGNETTES_MAX = 5;
  * La bande partage sa largeur entre les photos restantes, sans jamais de case vide. À deux ou trois
  * photos elle n'en aurait qu'une ou deux, étirées sur 678 × 86 px : les photos restantes se rangent
  * alors à droite de la grande, dans le même cadre.
+ *
+ * De `md` à `lg`, la carte de décision est SOUS la galerie : une bande de plus la pousserait hors du premier
+ * écran. Les vignettes passent à droite de la grande photo, sur deux rangées (la bande est en `contents`, ses
+ * tuiles se placent dans la grille du parent) ; à trois, la première tient toute la rangée du haut.
  */
 export function PropertyGalleryMosaic({ photos, title, onOpenLightbox }: PropertyGalleryMosaicProps) {
   const t = useTranslations('propertyDetail');
@@ -117,19 +134,19 @@ export function PropertyGalleryMosaic({ photos, title, onOpenLightbox }: Propert
     );
   }
 
-  const tuile = (i: number, part: number, className: string) => (
+  const tuile = (i: number, part: number, partDeMdALg: number, className: string) => (
     <Tile
       key={photos[i].id}
       photo={photos[i]}
       alt={i === 0 ? title : t('gallery.photoAlt', { title, index: i + 1 })}
       index={i}
-      sizes={tailles(part)}
+      sizes={tailles(part, partDeMdALg)}
       onOpen={onOpenLightbox}
       className={className}
     />
   );
 
-  if (photos.length === 1) return tuile(0, 1, `block w-full rounded-xl ${CADRE}`);
+  if (photos.length === 1) return tuile(0, 1, 1, `block w-full rounded-xl ${CADRE}`);
 
   const voirTout = (
     <button
@@ -147,15 +164,15 @@ export function PropertyGalleryMosaic({ photos, title, onOpenLightbox }: Propert
       <div className={`grid grid-cols-3 grid-rows-2 gap-2 ${CADRE}`}>
         {/* Le bouton reste sur la grande photo : sur la petite, il en cachait la moitié. */}
         <div className="relative col-span-2 row-span-2">
-          {tuile(0, 0.8, 'block size-full rounded-l-xl')}
+          {tuile(0, 0.8, 0.67, 'block size-full rounded-l-xl')}
           {voirTout}
         </div>
         {photos.length === 2 ? (
-          tuile(1, 0.75, 'row-span-2 rounded-r-xl')
+          tuile(1, 0.75, 0.53, 'row-span-2 rounded-r-xl')
         ) : (
           <>
-            {tuile(1, 0.4, 'rounded-tr-xl')}
-            {tuile(2, 0.4, 'rounded-br-xl')}
+            {tuile(1, 0.4, 0.33, 'rounded-tr-xl')}
+            {tuile(2, 0.4, 0.33, 'rounded-br-xl')}
           </>
         )}
       </div>
@@ -163,14 +180,19 @@ export function PropertyGalleryMosaic({ photos, title, onOpenLightbox }: Propert
   }
 
   const vignettes = photos.slice(1, 1 + VIGNETTES_MAX);
+  const partDeLaBande = Number((1 / vignettes.length).toFixed(2));
   return (
-    <div className="space-y-2">
-      <div className="relative">
-        {tuile(0, 1, `block w-full rounded-t-xl ${CADRE}`)}
+    <div className="grid aspect-[160/63] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-xl lg:flex lg:aspect-auto lg:flex-col">
+      <div className="relative col-span-2 row-span-2 lg:aspect-[16/9]">
+        {tuile(0, 1, 0.53, 'block size-full')}
         {voirTout}
       </div>
-      <div data-slot="bande-de-photos" className="grid h-24 auto-cols-fr grid-flow-col gap-2">
-        {vignettes.map((_, i) => tuile(i + 1, Number((1 / vignettes.length).toFixed(2)), 'min-w-0 first:rounded-bl-xl last:rounded-br-xl'))}
+      <div data-slot="bande-de-photos" className="contents lg:grid lg:h-24 lg:auto-cols-fr lg:grid-flow-col lg:gap-2">
+        {vignettes.map((_, i) => {
+          const enLargeur = vignettes.length === 3 && i === 0;
+          const placement = enLargeur ? 'col-span-2 lg:col-span-1' : i >= VIGNETTES_DE_MD_A_LG ? 'hidden lg:block' : '';
+          return tuile(i + 1, partDeLaBande, enLargeur ? 0.5 : 0.26, `min-w-0 ${placement}`);
+        })}
       </div>
     </div>
   );

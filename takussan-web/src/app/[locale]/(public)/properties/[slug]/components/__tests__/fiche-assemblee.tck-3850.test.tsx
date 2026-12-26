@@ -85,6 +85,29 @@ describe('la galerie du bureau, selon le nombre de photos (AC3)', () => {
     expect(within(bande).getAllByRole('button')).toHaveLength(vignettes);
   });
 
+  // De `md` à `lg` : deux colonnes de deux rangées à droite de la grande, toutes remplies, rien de plus.
+  it.each([[4, 3], [5, 4], [6, 4], [9, 4]])('tablette, %i photos : %i vignettes sur quatre cases, sans case vide', (n, visibles) => {
+    const bande = monter(n).container.querySelector<HTMLElement>('[data-slot="bande-de-photos"]')!;
+    const classes = [...bande.children].map((c) => c.className.split(/\s+/));
+    expect(bande.className.split(/\s+/)).toEqual(expect.arrayContaining(['contents', 'lg:grid']));
+    const montrees = classes.filter((c) => !c.includes('hidden'));
+    expect(montrees).toHaveLength(visibles);
+    expect(montrees.reduce((cases, c) => cases + (c.includes('col-span-2') ? 2 : 1), 0)).toBe(4);
+    // Une vignette masquée ou élargie retrouve sa place dans la bande à partir de `lg`.
+    for (const c of classes) {
+      if (c.includes('hidden')) expect(c).toContain('lg:block');
+      if (c.includes('col-span-2')) expect(c).toContain('lg:col-span-1');
+    }
+  });
+
+  it.each([1, 3, 6])('%i photo(s) : l’anneau de focus se peint au-dessus de l’image, pas dessous', (n) => {
+    const { images } = monter(n);
+    for (const image of images) {
+      const classes = image.closest('button')!.className.split(/\s+/);
+      expect(classes).toEqual(expect.arrayContaining(['after:absolute', 'after:inset-0', 'focus-visible:after:outline-ring']));
+    }
+  });
+
   it('« Voir toutes les photos » garde le compte ENTIER ; une vignette ouvre SA photo', async () => {
     const { container, onOpen } = monter(9);
     const user = userEvent.setup();
