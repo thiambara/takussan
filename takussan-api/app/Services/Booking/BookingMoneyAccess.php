@@ -75,6 +75,16 @@ final class BookingMoneyAccess
             || self::staffHolding($user, $booking, Capability::PaymentsRecord);
     }
 
+    /**
+     * P349.06 (ADR-0158, point 3) — l'administrateur de l'agence de la réservation, jugé par `$capability`, que lui seul
+     * tient par défaut ; sans agence, le bailleur direct.
+     */
+    public static function administre(User $user, Booking $booking, Capability $capability): bool
+    {
+        return $user->agitEnConsole()
+            || (self::agencyId($booking) === null ? self::isDirectLandlord($user, $booking) : self::staffHolding($user, $booking, $capability));
+    }
+
     /** Du personnel de l'agence de la réservation, titulaire de `$capability` dans CETTE agence. */
     private static function staffHolding(User $user, Booking $booking, Capability $capability): bool
     {

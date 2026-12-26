@@ -185,6 +185,12 @@ return [
     'booking_payment' => [
         // TCK-3732 (P318.04)
         'agency_closed' => "L'agence de ce séjour a fermé : il ne se paie plus. Vous pouvez annuler votre réservation.",
+        // P349.06 — « Saisi par erreur » : chaque refus dit quoi défaire.
+        'annul_in_payout' => 'Cet acompte est dans le reversement :reference, pas encore versé : annulez d\'abord ce reversement.',
+        'annul_not_paid' => 'Seul un paiement encaissé s\'annule.',
+        'annul_reconciled' => 'Cet acompte est rapproché de la banque : annulez d\'abord le rapprochement.',
+        'annul_refunded' => 'Cet acompte a déjà été remboursé, en tout ou en partie : il ne s\'annule plus.',
+        'annul_settled_online' => 'Ce paiement a été réglé en ligne : il passe par le fournisseur, il ne s\'annule pas ici.',
         'booking_not_confirmed' => 'Cette demande n\'est pas encore acceptée : l\'acompte se paie une fois la réservation confirmée.',
         'booking_not_payable' => 'Cette réservation n\'est plus en attente ni confirmée : elle ne se paie plus.',
         'exceeds_remaining' => 'Ce montant dépasse le reste dû de la réservation (:remaining).',

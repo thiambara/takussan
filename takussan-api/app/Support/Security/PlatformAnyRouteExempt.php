@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\BookingCounterOfferController;
 use App\Http\Controllers\Api\BookingDossierController;
 use App\Http\Controllers\Api\BookingGuarantorController;
+use App\Http\Controllers\Api\BookingPaymentAnnulmentController;
 use App\Http\Controllers\Api\BookingPaymentController;
 use App\Http\Controllers\Api\CalendarFeedController;
 use App\Http\Controllers\Api\CommitmentController;
@@ -51,6 +52,7 @@ use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\KpiConfigController;
 use App\Http\Controllers\Api\LeaseController;
 use App\Http\Controllers\Api\LeaseEarlyTerminationController;
+use App\Http\Controllers\Api\LeasePaymentAnnulmentController;
 use App\Http\Controllers\Api\LeasePaymentController;
 use App\Http\Controllers\Api\LeasePaymentLinkController;
 use App\Http\Controllers\Api\LeasePaymentReminderController;
@@ -185,6 +187,8 @@ final class PlatformAnyRouteExempt
         BookingDossierController::class.'@upload' => self::NON_GARDE,
         BookingGuarantorController::class.'@destroy' => self::NON_GARDE,
         BookingGuarantorController::class.'@store' => self::NON_GARDE,
+        // P349 (ADR-0158) — « Saisi par erreur » défait une saisie : rangé comme la saisie, aucun argent ne sort.
+        BookingPaymentAnnulmentController::class.'@store' => self::NON_GARDE,
         BookingPaymentController::class.'@store' => self::NON_GARDE,
         CalendarFeedController::class.'@destroy' => self::SOI,
         CalendarFeedController::class.'@store' => self::SOI,
@@ -286,6 +290,7 @@ final class PlatformAnyRouteExempt
         InvoiceController::class.'@cancel' => self::NON_GARDE,
         InvoiceController::class.'@credit' => self::NON_GARDE,
         InvoiceController::class.'@markPaid' => self::NON_GARDE,
+        InvoiceController::class.'@reopen' => self::NON_GARDE,
         InvoiceController::class.'@send' => self::NON_GARDE,
         InvoiceController::class.'@store' => self::NON_GARDE,
         KpiConfigController::class.'@destroy' => self::NON_GARDE,
@@ -300,6 +305,8 @@ final class PlatformAnyRouteExempt
         LeaseController::class.'@store' => self::NON_GARDE,
         LeaseController::class.'@update' => self::NON_GARDE,
         LeaseEarlyTerminationController::class.'@destroy' => self::NON_GARDE,
+        LeasePaymentAnnulmentController::class.'@lateFee' => self::NON_GARDE,
+        LeasePaymentAnnulmentController::class.'@store' => self::NON_GARDE,
         LeasePaymentController::class.'@markLateFeePaid' => self::NON_GARDE,
         LeasePaymentController::class.'@markPaid' => self::NON_GARDE,
         LeasePaymentController::class.'@store' => self::NON_GARDE,

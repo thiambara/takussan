@@ -185,6 +185,12 @@ return [
     'booking_payment' => [
         // TCK-3732 (P318.04)
         'agency_closed' => 'The agency for this stay has closed: it can no longer be paid. You can cancel your booking.',
+        // P349.06 — « Saisi par erreur » : chaque refus dit quoi défaire.
+        'annul_in_payout' => 'This payment is in payout :reference, not paid out yet: cancel that payout first.',
+        'annul_not_paid' => 'Only a received payment can be cancelled.',
+        'annul_reconciled' => 'This payment is matched to the bank: undo the match first.',
+        'annul_refunded' => 'This payment has already been refunded, in full or in part: it can no longer be cancelled.',
+        'annul_settled_online' => 'This payment was made online: it goes through the provider and cannot be cancelled here.',
         'booking_not_confirmed' => 'This request has not been accepted yet: the deposit is paid once the booking is confirmed.',
         'booking_not_payable' => 'This booking is no longer pending or confirmed: it can no longer be paid.',
         'exceeds_remaining' => 'This amount exceeds what is left to pay on the booking (:remaining).',

@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\BookingPayment;
 use App\Models\User;
+use App\Services\Booking\AnnulationDUnAcompte;
 use App\Services\Booking\GestesDeLaReservation;
 use App\Services\Property\BailleurDuBien;
 use Illuminate\Database\Eloquent\Model;
@@ -52,5 +53,11 @@ class BookingPaymentPolicy extends BasePolicy
     public function pay(User $user, BookingPayment $payment): bool
     {
         return $payment->booking !== null && GestesDeLaReservation::estLePayeurClient($user, $payment->booking);
+    }
+
+    /** P349.06 — « Saisi par erreur » : {@see AnnulationDUnAcompte::permis()}. */
+    public function annul(User $user, BookingPayment $payment): bool
+    {
+        return AnnulationDUnAcompte::permis($user, $payment);
     }
 }

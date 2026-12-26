@@ -94,6 +94,7 @@ agence POST api/announcements/{announcement}/dismiss
 agence POST api/bank-statement-lines/{line}/ignore
 agence POST api/bank-statement-lines/{line}/match
 agence POST api/bank-statements/{statement}/finalize
+agence POST api/booking-payments/{payment}/annul
 agence POST api/booking-payments/{payment}/duplicate-refunded
 agence POST api/booking-payments/{payment}/refund
 agence POST api/bookings

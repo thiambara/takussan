@@ -9814,7 +9814,8 @@
         "quote_reopened": "Décision sur le devis reprise",
         "kyc_reopened": "Dossier KYC rouvert",
         "late_fee_annulled": "Règlement de la pénalité annulé",
-        "invoice_reopened": "Facture remise à payer"
+        "invoice_reopened": "Facture remise à payer",
+        "booking_payment_annulled": "Paiement de réservation annulé"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",
@@ -12825,6 +12826,13 @@
         "doublonDescription": "Un paiement en ligne est arrivé après la fermeture de cette réservation. Rendez-le au client, puis constatez-le ici.",
         "doublonAction": "Doublon remboursé",
         "doublonEchec": "Le remboursement n'a pas pu être enregistré."
+      },
+      "saisiParErreur": {
+        "action": "Saisi par erreur",
+        "effet": "Ce paiement de {montant} a été saisi par erreur : il sera annulé et ne comptera plus dans ce que le client a réglé. Si vous avez reçu l’argent et que vous le rendez, utilisez « Rembourser ». Si la part du bailleur lui a déjà été versée, elle sera reprise sur son prochain reversement.",
+        "confirmer": "Annuler ce paiement",
+        "fait": "Paiement annulé : il ne compte plus.",
+        "echec": "Le paiement n’a pas pu être annulé."
       }
     },
     "public": {

@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\BookingCounterOfferController;
 use App\Http\Controllers\Api\BookingDossierController;
 use App\Http\Controllers\Api\BookingGuarantorController;
+use App\Http\Controllers\Api\BookingPaymentAnnulmentController;
 use App\Http\Controllers\Api\BookingPaymentController;
 use App\Http\Controllers\Api\BookingPaymentDuplicateRefundController;
 use App\Http\Controllers\Api\PaymentReferenceController;
@@ -57,6 +58,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('bookings/{booking}/payments', [BookingPaymentController::class, 'store'])
         ->middleware('idempotent')
         ->name('bookings.payments.store');
+    // P349.06 (ADR-0158) — un acompte saisi à la main par erreur : ce n'est pas un remboursement.
+    Route::post('booking-payments/{payment}/annul', [BookingPaymentAnnulmentController::class, 'store'])
+        ->name('booking-payments.annul');
     Route::post('booking-payments/{payment}/refund', [BookingPaymentController::class, 'refund'])
         ->name('booking-payments.refund');
     // TCK-3742 (P320.02) — l'agence constate qu'elle a rendu un encaissement en double (sous 2FA, `ProtectedActions`).

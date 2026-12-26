@@ -11104,7 +11104,8 @@
         "quote_reopened": "Quote decision reopened",
         "kyc_reopened": "KYC file reopened",
         "late_fee_annulled": "Late fee payment cancelled",
-        "invoice_reopened": "Invoice set back to unpaid"
+        "invoice_reopened": "Invoice set back to unpaid",
+        "booking_payment_annulled": "Booking payment cancelled"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
@@ -13424,6 +13425,13 @@
         "doublonDescription": "An online payment arrived after this booking was closed. Refund the customer, then record it here.",
         "doublonAction": "Duplicate refunded",
         "doublonEchec": "The refund could not be recorded."
+      },
+      "saisiParErreur": {
+        "action": "Entered by mistake",
+        "effet": "This payment of {montant} was entered by mistake: it will be cancelled and no longer count towards what the client has paid. If you did receive the money and are giving it back, use “Refund”. If the landlord’s share has already been paid out, it will be taken back from their next payout.",
+        "confirmer": "Cancel this payment",
+        "fait": "Payment cancelled: it no longer counts.",
+        "echec": "The payment could not be cancelled."
       }
     },
     "public": {

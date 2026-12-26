@@ -42,6 +42,7 @@ import { BookingPaymentDialog } from './BookingPaymentDialog';
 import { BookingRefundDialog, BookingRefundPanel } from './BookingRefundPanel';
 // TCK-3007 (ADR-0139) — les gestes de la fiche, lus dans `abilities` par une fonction pure.
 import { gestesDeLaReservation, paiementsRemboursables } from './detail/gestes';
+import { SaisiParErreur } from './detail/SaisiParErreur';
 import { REFUS_DITS_AU_CLIENT, contreOffreSansBien, demandeSansBien } from '@/lib/reservations/appel-du-client';
 // TCK-2877 — les nuits du bien autour du séjour, au bureau.
 import { NuitsDuBien } from './detail/nuits-du-bien';
@@ -1107,6 +1108,7 @@ function GesteDuPaiement({ p, providers }: { readonly p: BookingPayment; readonl
           {t('detail.receipt')}
         </BoutonTelechargement>
       )}
+      {p.abilities?.annul === true ? <SaisiParErreur paiement={p} /> : null}
     </>
   );
 }

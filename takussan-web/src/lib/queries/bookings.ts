@@ -287,6 +287,23 @@ export function useMarkBookingDuplicateRefunded(bookingId: number) {
   );
 }
 
+/** P349.06 — « Saisi par erreur » : un paiement entré à la main s'annule, motif obligatoire. Aucun argent rendu. */
+export function useAnnulBookingPayment(bookingId: number) {
+  return useApiMutation<ApiResponse<BookingPayment>, { paymentId: number; reason: string }>(
+    {
+      path: ({ paymentId }) => cheminApi`/api/booking-payments/${paymentId}/annul`,
+      method: 'POST',
+      body: ({ reason }) => ({ reason }),
+    },
+    {
+      invalidate: [
+        ['bookings', 'detail', bookingId],
+        ['bookings', 'list'],
+      ],
+    },
+  );
+}
+
 export function useRefundBookingPayment(bookingId: number) {
   return useApiMutation<ApiResponse<BookingPayment>, RefundBookingPaymentPayload>(
     {
