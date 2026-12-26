@@ -53,6 +53,7 @@ function ligne(id: number, prenom: string, profils: Partial<AdminAgencyUserRow> 
 }
 const ADMIN = (statut = 'active') => [{ agency_id: AGENCE, status: statut }];
 const AGENT = (statut = 'active') => [{ agency_id: AGENCE, status: statut }];
+const BAILLEUR = (statut = 'active') => [{ agency_id: AGENCE, status: statut }];
 
 let lignes: AdminAgencyUserRow[] = [];
 let affectations: AgencyRoleAssignment[] = [];
@@ -311,6 +312,27 @@ describe('suspendre dans l’agence (TCK-587, TCK-1203, TCK-1412)', () => {
     expect(dialogue).toHaveTextContent(/Son compte n.est pas touché/);
     await user.click(within(dialogue).getByRole('button', { name: S.confirmSuspend }));
     await waitFor(() => expect(postTeamSuspension).toHaveBeenCalledWith(AGENCE, 3, 'suspend', 'jeton-de-test'));
+  });
+
+  it.each([
+    ['agent et bailleur, actifs', { agent_profiles: AGENT(), owner_profiles: BAILLEUR() }, 'suspend', true],
+    ['administrateur et bailleur, actifs', { agency_admin_profiles: ADMIN(), owner_profiles: BAILLEUR() }, 'suspend', true],
+    ['agent et bailleur, suspendus', { agent_profiles: AGENT('suspended'), owner_profiles: BAILLEUR('blocked') }, 'reactivate', true],
+    ['agent seul', { agent_profiles: AGENT() }, 'suspend', false],
+    ['agent seul, suspendu', { agent_profiles: AGENT('suspended') }, 'reactivate', false],
+    ['agent, et bailleur parti', { agent_profiles: AGENT(), owner_profiles: BAILLEUR('inactive') }, 'suspend', false],
+    ['agent, et bailleur ailleurs', { agent_profiles: AGENT(), owner_profiles: [{ ...BAILLEUR()[0], agency_id: AGENCE + 1 }] }, 'suspend', false],
+  ] as const)('TCK-3954 — %s : la confirmation nomme les deux accès si le geste les prend', async (_cas, profils, action, deux) => {
+    lignes = [ligne(8, 'Awa', profils)];
+    const user = userEvent.setup();
+    monter();
+    const boutons = within(await screen.findByTestId('membre-8')).getAllByRole('button');
+    await user.click(boutons[boutons.length - 1]);
+    await user.click(await screen.findByRole('menuitem', { name: S[action] }));
+    const dialogue = await screen.findByRole('dialog');
+    const attendu = S[action === 'suspend' ? 'suspendBothAccesses' : 'reactivateBothAccesses'].replaceAll('{name}', 'Awa Test');
+    expect(attendu).toMatch(/accès à l’équipe.*accès de bailleur/);
+    expect(within(dialogue).queryAllByText(attendu)).toHaveLength(deux ? 1 : 0);
   });
 
   it('un refus de second facteur ouvre la garde, puis la suspension est rejouée', async () => {

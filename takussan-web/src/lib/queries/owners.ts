@@ -329,6 +329,8 @@ export interface OwnerProfileDetail {
   readonly agency_commission_rate: number | null;
   /** TCK-3867 — l'appelant écrit le taux de l'agence : la fiche mène au réglage quand il manque. */
   readonly can_edit_commission_rate?: boolean;
+  /** TCK-3954 — le geste d'accès offert (suspendre, réactiver) prend aussi son accès à l'équipe. */
+  readonly suspension_includes_staff_access?: boolean;
   readonly lease_commission_rates: readonly number[];
   /** TCK-2641 — les masques seulement (ADR-0044 § 1) ; la valeur passe par {@link fetchOwnerSensitive}. */
   readonly rib_masked: string | null;

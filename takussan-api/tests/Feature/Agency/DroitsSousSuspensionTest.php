@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Bus;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\FabriqueDemandesEtVisites;
 use Tests\Support\LeaseDueFixture;
+use Tests\Support\SessionsDImpersonation;
 use Tests\Support\SuspensionDAgence;
 use Tests\TestCase;
 
@@ -28,7 +29,7 @@ use Tests\TestCase;
  */
 class DroitsSousSuspensionTest extends TestCase
 {
-    use FabriqueDemandesEtVisites, LeaseDueFixture, RefreshDatabase, SuspensionDAgence;
+    use FabriqueDemandesEtVisites, LeaseDueFixture, RefreshDatabase, SessionsDImpersonation, SuspensionDAgence;
 
     public function test_le_bail_ne_garde_au_locataire_que_son_preavis_et_la_lecture(): void
     {
@@ -93,6 +94,23 @@ class DroitsSousSuspensionTest extends TestCase
             ->assertJsonPath('data.agency_suspension', $contact)->json('data.abilities');
         $this->assertSame([], array_diff($this->vrais($droits), ['can_view_quote_pdf', 'can_view_journal']));
         $this->assertSame([], $droits['transitions']);
+        $this->getJson('/api/maintenance-requests')->assertOk()
+            ->assertJsonPath('meta.abilities.can_create', false)->assertJsonPath('meta.agency_suspension', $contact);
+    }
+
+    /** TCK-3925 (P317.06) — suspension et session d'impersonation se cumulent : ce que la première laisse, la seconde le ferme. */
+    public function test_sous_impersonation_le_preavis_laisse_au_locataire_est_faux_et_l_avis_reste(): void
+    {
+        ['agency' => $agence, 'lease' => $bail, 'tenant' => $locataire] = $this->bailEnCours();
+        $this->suspendreParLaConsole($agence);
+        $propre = $locataire->createToken('mobile')->plainTextToken;
+        $this->avecLeJeton($propre)->getJson("/api/leases/{$bail->id}")->assertOk()->assertJsonPath('data.abilities.give_notice', true);
+
+        ['jeton' => $jeton] = $this->ouvrirUneSession(cible: $locataire);
+        $contact = ['phone' => null, 'email' => null];
+        $droits = $this->avecLeJeton($jeton)->getJson("/api/leases/{$bail->id}")->assertOk()
+            ->assertJsonPath('data.agency_suspension', $contact)->json('data.abilities');
+        $this->assertSame(['download_contract'], $this->vrais($droits));
         $this->getJson('/api/maintenance-requests')->assertOk()
             ->assertJsonPath('meta.abilities.can_create', false)->assertJsonPath('meta.agency_suspension', $contact);
     }

@@ -57,9 +57,12 @@ vi.mock('@/lib/invitation-apercu', () => ({ lireInvitation: (j: string) => lireI
 
 import { CoqueDEntree } from '@/components/entree/CoqueDEntree';
 
+import { phoneSendOtpAction, phoneVerifyOtpAction } from '@/app/actions/security';
+
 import { EtapePro, type CompteDuPro } from '../EtapePro';
 
 const P = frMessages.onboarding.orientation.pro;
+const N = frMessages.onboarding.invite.numero;
 const C = frMessages.coqueDEntree;
 const JETON = 'a'.repeat(64);
 
@@ -205,6 +208,84 @@ describe('TCK-2938 — la porte du professionnel : créer', () => {
     monter({ ...VERIFIE, telephoneVerifie: false });
     expect(screen.getByRole('button', { name: P.numero.envoyer })).toBeInTheDocument();
     expect(bouton(P.creerBouton)).toBeDisabled();
+  });
+});
+
+/** P340.01 (TCK-3944) — un code perdu, expiré ou refusé, ou un numéro mal tapé, ne ferme plus l'écran. */
+describe('TCK-3944 — le numéro à vérifier : renvoyer, corriger', () => {
+  const NON_VERIFIE: CompteDuPro = { ...VERIFIE, telephoneVerifie: false };
+  const REFUS_DU_CODE = 'Code de vérification invalide ou expiré.';
+  const cases = () => screen.queryByLabelText(P.numero.code);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(phoneSendOtpAction).mockReset().mockResolvedValue({ ok: true, data: { sent: true, codeApercu: null, attente: 1 } });
+    vi.mocked(phoneVerifyOtpAction).mockReset().mockResolvedValue({ ok: false, message: REFUS_DU_CODE });
+  });
+
+  async function codeRefuse() {
+    const user = userEvent.setup();
+    monter(NON_VERIFIE);
+    await user.type(screen.getByLabelText(new RegExp(P.nom)), 'Keur Immo');
+    await user.click(screen.getByRole('button', { name: P.numero.envoyer }));
+    await user.type(await screen.findByLabelText(P.numero.code), '111111');
+    expect(await screen.findByText(REFUS_DU_CODE)).toBeInTheDocument();
+    return user;
+  }
+
+  it('code refusé : le renvoi attend le délai de l’API, puis renvoie, vide le code et garde le nom', async () => {
+    const user = await codeRefuse();
+    // Le délai (`retry_after`) se lit d'abord ; le bouton n'existe qu'une fois passé.
+    await user.click(await screen.findByRole('button', { name: N.renvoyer }));
+    expect(phoneSendOtpAction).toHaveBeenCalledTimes(2);
+    expect(phoneSendOtpAction).toHaveBeenLastCalledWith('+221771234567');
+    await waitFor(() => expect(cases()).toHaveValue(''));
+    expect(screen.queryByText(REFUS_DU_CODE)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(new RegExp(P.nom))).toHaveValue('Keur Immo');
+  });
+
+  it('le délai de l’API se décompte, sans bouton tant qu’il court', async () => {
+    vi.mocked(phoneSendOtpAction).mockResolvedValue({ ok: true, data: { sent: true, codeApercu: null, attente: 60 } });
+    await codeRefuse();
+    expect(screen.getByText(/^(1:00|0:5\d)$/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: N.renvoyer })).not.toBeInTheDocument();
+  });
+
+  it('« Modifier » rouvre le champ, retire le code ; le numéro corrigé exige un nouvel envoi, puis l’agence s’ouvre', async () => {
+    const user = await codeRefuse();
+    expect(screen.getByLabelText(P.numero.libelle)).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: N.modifier }));
+    const champ = screen.getByLabelText(P.numero.libelle);
+    expect(champ).toBeEnabled();
+    expect(champ).toHaveFocus();
+    expect(cases()).not.toBeInTheDocument();
+    expect(screen.queryByText(REFUS_DU_CODE)).not.toBeInTheDocument();
+
+    await user.clear(champ);
+    await user.type(champ, '776543210');
+    const envoyer = screen.getByRole('button', { name: P.numero.envoyer });
+    await waitFor(() => expect(envoyer).toBeEnabled());
+    await user.click(envoyer);
+    expect(phoneSendOtpAction).toHaveBeenLastCalledWith('+221776543210');
+
+    const neuves = await screen.findByLabelText(P.numero.code);
+    expect(neuves).toHaveValue('');
+    vi.mocked(phoneVerifyOtpAction).mockResolvedValue({ ok: true, data: null });
+    await user.type(neuves, '222222');
+    await waitFor(() => expect(bouton(P.creerBouton)).toBeEnabled());
+    await user.click(bouton(P.creerBouton));
+    await waitFor(() =>
+      expect(ouvrirMonAgenceAction).toHaveBeenCalledWith({ name: 'Keur Immo', geo_city_id: 7, phone: '+221776543210' }),
+    );
+  });
+
+  it('un 429 dit son délai sous le champ, et le renvoi attend', async () => {
+    const user = await codeRefuse();
+    vi.mocked(phoneSendOtpAction).mockResolvedValue({ ok: false, message: 'Trop tôt.', attente: 90 });
+    await user.click(await screen.findByRole('button', { name: N.renvoyer }));
+    const message = await screen.findByText(N.trop.replace('{minutes}', '2'));
+    expect(screen.getByLabelText(P.numero.libelle)).toHaveAccessibleDescription(expect.stringContaining(message.textContent!));
+    expect(screen.queryByRole('button', { name: N.renvoyer })).not.toBeInTheDocument();
   });
 });
 

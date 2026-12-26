@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { useMyProfiles } from '@/hooks/useProfiles';
 import { ApiError, messageCorpsErreurBff, messageErreurApi } from '@/lib/api';
+import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { jourRelatif } from '@/lib/maintenance/mes-demandes';
 import {
@@ -162,8 +163,10 @@ export function VosPieces() {
       try {
         if ('fichier' in prepare) {
           await envoyerLaPiece(profil, code, prepare.fichier);
+          marquerUneEcriture();
         } else if (token) {
           await enregistrerLeNinea(token, profil.id, prepare.numero);
+          marquerUneEcriture();
           setNinea('');
         }
         reussies += 1;

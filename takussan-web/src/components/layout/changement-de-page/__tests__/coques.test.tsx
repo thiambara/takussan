@@ -9,9 +9,10 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '@/components/ui/toast';
+import { marquerUneEcriture, prendreLaMarque } from '@/lib/marque-d-ecriture';
 import { doublerLApi } from '@/test/api-simulee';
 import { SUPER_ADMIN } from '@/test/habilitations';
-import { navigationDeTest } from '@/test/navigation-url';
+import { moduleNavigation, navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
 import type { User } from '@/types/user';
 import { AppShell } from '../../AppShell';
@@ -114,6 +115,18 @@ describe.each(COQUES)('la coque $nom', (coque) => {
     expect(main()).toHaveFocus();
     await waitFor(() => expect(annonce()).toBe(`Titre de ${coque.cible}`));
     expect(document.querySelectorAll('[data-slot="annonce-de-la-page"]')).toHaveLength(1);
+  });
+
+  // TCK-3948 (ADR-0149) — le détail de la règle : `RelectureAuRetour.test.tsx`.
+  it(`un retour après une écriture réussie ${coque.nom === '/app' ? 'relit la page une fois' : 'ne relit rien : la règle est celle de /app'}`, async () => {
+    const { refresh } = moduleNavigation.useRouter();
+    refresh.mockClear();
+    prendreLaMarque();
+    const { rendrePage, historique } = monter(coque);
+    await rendrePage(coque.cible);
+    marquerUneEcriture();
+    await historique(-1);
+    expect(refresh).toHaveBeenCalledTimes(coque.nom === '/app' ? 1 : 0);
   });
 
   it('une page choisie dans la palette prend le focus', async () => {

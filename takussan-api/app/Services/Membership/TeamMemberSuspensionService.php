@@ -56,6 +56,23 @@ class TeamMemberSuspensionService
         return $this->apply($agency, $target, $actor, suspend: false);
     }
 
+    /**
+     * TCK-3954 (P342.08) — le geste offert sur la fiche de ce bailleur (suspendre s'il est actif, réactiver
+     * s'il est bloqué) prend-il aussi un profil du personnel de la même personne ici ? La confirmation le dit.
+     */
+    public function includesStaffAccess(OwnerProfile $owner): bool
+    {
+        $suspend = $owner->status === OwnerProfileStatus::Active;
+        if ($owner->agency === null || $owner->user === null || ! $this->changes($owner, $suspend)) {
+            return false;
+        }
+
+        return array_any(
+            $this->profilesIn($owner->agency, $owner->user),
+            fn (Model $p): bool => ! $p instanceof OwnerProfile && $this->changes($p, $suspend),
+        );
+    }
+
     private function assertSuspendable(Agency $agency, User $target, User $actor): void
     {
         abort_code_if($target->id === $actor->id, 422, 'team.suspension_self');

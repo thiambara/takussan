@@ -11379,8 +11379,10 @@
         "suspendedBadge": "Suspended in agency",
         "suspendTitle": "Suspend {name} from the agency?",
         "suspendDescription": "{name} will no longer be able to act in this agency, and their sessions open here will be closed. Their account is not affected: it stays active, and their other agencies do not change.",
+        "suspendBothAccesses": "{name} is both on the team and a landlord in this agency: their team access and their landlord access will be cut off together. Until they are reactivated, {name} will not be able to give their approval on their own properties.",
         "reactivateTitle": "Reactivate {name} in the agency?",
         "reactivateDescription": "{name} will regain the rights of their role in this agency.",
+        "reactivateBothAccesses": "{name} is both on the team and a landlord in this agency: their team access and their landlord access will come back together.",
         "cancel": "Cancel",
         "confirmSuspend": "Suspend",
         "confirmReactivate": "Reactivate"

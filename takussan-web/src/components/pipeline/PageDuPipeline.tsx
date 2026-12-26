@@ -17,6 +17,7 @@ import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { ETAPES_VIVANTES, type EtapeVivante, JOURS_DES_SORTIES, type LecteurDuPipeline, type PorteeDuPipeline, lirePipeline, porteeEnUrl, totalDUneEtape } from '@/lib/crm/pipeline';
 import { initiales } from '@/lib/fiche-publique';
+import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 import { fetchAgencyAgents } from '@/lib/queries/agent-crm';
 import { type CanalDeContactClient, useEnregistrerContactClient } from '@/lib/queries/customer-gestures';
 import { updateTask } from '@/lib/queries/pipeline';
@@ -158,6 +159,7 @@ export function PageDuPipeline({ lecteur, moi, agence, crmTags }: PageDuPipeline
     const demain = new Date(Date.parse(`${jourADakar(maintenant)}T09:00:00Z`) + 86_400_000).toISOString();
     try {
       await updateTask(token, x.next_action.id, { due_at: demain });
+      marquerUneEcriture();
       for (const queryKey of [PIPELINE_QUERY_KEY.root(), ...relecturesDUneTache(x.id)]) void queryClient.invalidateQueries({ queryKey });
     } catch (err) {
       dire(messageErreur(err, t('errors.moveFailed')));

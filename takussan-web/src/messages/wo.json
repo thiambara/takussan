@@ -10104,8 +10104,10 @@
         "suspendedBadge": "Taxawal nañu ko ci ajaas bi",
         "suspendTitle": "Taxawal {name} ci ajaas bi ?",
         "suspendDescription": "{name} dootul mën a def dara ci ajaas bii, te ay jokkoom yu ubbiku fii dañuy tëju. Kontam soppikuwul : mu ngi dox rekk, te ay ajaasam yu ci des soppikuwuñu.",
+        "suspendBothAccesses": "{name} est à la fois de l’équipe et bailleur dans cette agence : son accès à l’équipe et son accès de bailleur seront coupés ensemble. D’ici sa réactivation, {name} ne pourra plus donner son accord sur ses propres biens.",
         "reactivateTitle": "Doxalaat {name} ci ajaas bi ?",
         "reactivateDescription": "{name} dina délluwaat ci sañ-sañi rolam ci ajaas bii.",
+        "reactivateBothAccesses": "{name} est à la fois de l’équipe et bailleur dans cette agence : son accès à l’équipe et son accès de bailleur reviendront ensemble.",
         "cancel": "Neenal",
         "confirmSuspend": "Taxawal",
         "confirmReactivate": "Doxalaat"

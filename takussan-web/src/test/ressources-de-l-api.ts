@@ -76,7 +76,7 @@ const visites: DescriptionDeRessource = {
   php: 'app/Http/Resources/PropertyVisitResource.php',
   filtresPermis: [
     'property_id', 'visitor_id', 'customer_id', 'agent_id', 'type', 'status', 'scheduled_at_min', 'scheduled_at_max',
-    'unassigned', 'mine', 'to_close', 'search', 'day',
+    'unassigned', 'mine', 'as_landlord', 'to_close', 'search', 'day',
   ],
   modele: 'app/Models/PropertyVisit.php',
 };

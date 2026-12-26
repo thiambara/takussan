@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { appelBff } from '@/lib/bff';
+import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 
 interface ProfileDirectorySectionProps {
   /** `users.listed_in_public_directory`, servi pour SOI par `GET /api/auth/me` ; absent vaut « non ». */
@@ -30,6 +31,7 @@ export function ProfileDirectorySection({ listed = false }: ProfileDirectorySect
       let ok = false;
       try {
         await appelBff('/api/me', { method: 'PATCH', body: { listed_in_public_directory: valeur } });
+        marquerUneEcriture();
         ok = true;
       } catch {
         ok = false;

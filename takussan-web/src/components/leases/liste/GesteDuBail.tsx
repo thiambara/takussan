@@ -18,6 +18,7 @@ import { cheminApi } from '@/lib/chemin-api';
 import type { BailDeLaListe, ElementDEntree, EntreeDAttention, MotifDAttention } from '@/lib/queries/leases-file';
 import { fetchAllLeasePayments, useDemanderLaSignature, useLease, useLeasePayments } from '@/lib/queries/leases';
 import { nomCompletDe } from '@/lib/identite';
+import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 import { cn } from '@/lib/utils';
 import type { ApiResponse } from '@/types/api';
 import type { PaymentHistoryRow } from '@/types/invoice';
@@ -268,6 +269,7 @@ function RelancerLaPenalite({
         body: {},
         token: token ?? undefined,
       });
+      marquerUneEcriture();
       await navigator.clipboard?.writeText(lien.data.url);
       setCopie(true);
     } catch (e) {
@@ -348,6 +350,7 @@ function RelancerLeLoyer({
         body: {},
         token: token ?? undefined,
       });
+      marquerUneEcriture();
       await navigator.clipboard?.writeText(lien.data.url);
       setCopie(true);
     } catch (e) {
