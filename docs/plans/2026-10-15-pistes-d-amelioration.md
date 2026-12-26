@@ -7618,7 +7618,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un garant ajouté sans revenu est enregistré avec un revenu de 0, que la fiche présente ensuite comme un revenu connu
 - Réf : P332.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3888 — reste : les revenus à 0 déjà stockés, et les champs que la feuille des garants d'une réservation ne demande pas
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/fiche/FeuilleDesGarants.tsx:53,193,282,325,390`, `takussan-web/src/components/bookings/detail/garants.tsx:121-150`
 - Constat :
@@ -7629,6 +7629,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : test Vitest sur la feuille, test PHPUnit sur la route.
 - Piste : monter l'ajout à vide, comme la modification ; décider des zéros déjà stockés. Garde : un test qui ajoute un garant sans revenu et vérifie que la clé ne part pas.
 - Mesure (2026-12-25, a6e1afff0, mesureur) : relu `FeuilleDesGarants.tsx`, `guarantorSchema`, `AttachGuarantorLeaseRequest` (`monthly_income` `nullable`), `GuarantorController`, `garants.tsx` et TCK-954 ; test Vitest et test PHPUnit temporaires (retirés, charge 10,1 et 9,8 sur 8 cœurs) → ajout avec les seuls prénom et nom : le champ montre « 0 » et le corps porte `monthly_income: 0` ; côté API, 0 → stocké « 0 », `monthly_income_masked` = « •••• » ; clé absente ou `null` → `null` et `null`. La modification dirait alors « Un revenu est enregistré. Laissez vide pour le garder. » (lu). Le constat tient. La feuille d'une réservation demande moins de champs (lu), mais n'envoie aucun revenu : elle n'a pas ce défaut. Classement : A1, le contrat est écrit (revenu facultatif dans la requête, `null` quand il est inconnu selon TCK-954) et la modification de la même feuille le suit déjà. Correctif : monter l'ajout à `''` et lire ce vide comme absent, comme `schemaDeModification` ; un 0 saisi reste un 0. Ni texte neuf, ni API. Hors de ce classement, à laisser en reste : les zéros déjà stockés (V4) et les champs de la feuille d'une réservation (V7).
+- Mesure (2026-12-26, cd268d7e3, implementeur) : ajout avec les seuls prénom et nom → `monthly_income: 0` envoyé avant correctif → `FeuilleDesGarants.tck-2762.test.tsx` (14 cas, dont 3 neufs) verts ; valeur initiale remise à 0 → les 3 cas neufs rouges.
 
 ### Le locataire créé depuis le bail peut n'avoir ni téléphone ni e-mail, ce que le formulaire client refuse, et l'écran ne le dit pas
 - Réf : P332.04
