@@ -8764,7 +8764,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Le membre du personnel aussi bailleur qui saisit un bien pour l'agence en devient le bailleur, et rien ne le corrige
 - Réf : P342.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1, V4 et V7 : à qui est le bien saisi par un double décide à qui vont ses loyers
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Property/TitulaireALaSaisie.php:45-70,151-158`, `takussan-api/app/Services/Property/PropertyOwnerTransfer.php:44-60`, `takussan-api/app/Services/Agency/AgentPortfolio.php:126-133`, `takussan-web/src/components/property-form/ChoixDuBailleur.tsx:100-104`
 - Constat :
@@ -8778,10 +8778,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - mesuré : même suite quand le double n'est plus bailleur. Profil `inactive` après `DELETE /api/owners/{p}`, bien créé ensuite → 201, transfert refusé pour la même raison.
   - Établi comment : lecture, tests HTTP ; l'assistant de saisie n'a pas été joué.
 - Piste : que la saisie dise pour qui est le bien quand l'auteur est aussi bailleur (« à moi » ou « à l'agence »), et le garder, au lieu de le déduire de ses profils. À défaut, laisser l'administrateur changer le titulaire d'un bien tenu par un double, avec l'accord de celui-ci. Un profil `inactive` ne devrait jamais rendre bailleur d'un bien saisi après le départ. Tests : double qui saisit pour l'agence, transfert vers un bailleur admis ; bien réellement à lui, transfert refusé.
+- Mesure (2026-12-26, f486ed15d, mesureur) : relu `TitulaireALaSaisie::resoudre()` et `tenuParUnBailleur()`, `PropertyOwnerTransfer::refus()`, `AgentPortfolio` (`held_properties`) et ADR-0036 ; test temporaire (retiré, base de test, avis simulés, charge 7 à 10 sur 8 cœurs), trois auteurs sans `owner_id`, puis `PUT /api/properties/{id}/owner` par l'administrateur → double : 201 puis 422 `property.owner_transfer_forbidden` ; agent simple (témoin) : 201 puis 200 ; double dont le profil de bailleur est `inactive` après `DELETE /api/owners/{p}` : 201 puis 422, même code. Le constat tient ; le carnet, le portefeuille et le retrait de l'équipe n'ont pas été rejoués. Classement : V1, ADR-0036 dit que le titulaire « décide à qui vont des loyers » ; V7, demander « à moi ou à l'agence » est un choix neuf à la saisie, et V4 s'il se garde en base. Recommandation : un seul marqueur sur le bien pour P342.01 et P342.02 ; le cas du profil `inactive` se corrige à part, un bailleur parti ne devenant plus titulaire d'un bien neuf.
 
 ### Un agent invité comme bailleur devient d'un coup le bailleur de tous les biens qu'il avait saisis pour l'agence
 - Réf : P342.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 et V4 : garder à l'agence les biens saisis avant l'invitation change leur bénéficiaire et demande un marqueur
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Invitation/OwnerInvitationService.php:168-200`, `takussan-api/app/Services/Invitation/InvitationService.php:1300-1316`, `takussan-api/app/Services/Property/BailleurDuBien.php`, `takussan-api/app/Services/Agency/AgentPortfolio.php:126-133`
 - Constat :
@@ -8794,10 +8795,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le chemin inverse est gardé : devenir seulement bailleur par « Type de profil » passe par le retrait, portefeuille compris (lu, TCK-3694).
   - Établi comment : lecture, test HTTP ; les biens sont posés par fabrique.
 - Piste : à l'invitation ou à l'acceptation, si l'invité tient des biens saisis pour l'agence, les faire passer d'abord à un collègue, ou marquer qu'ils restent à l'agence. Le même marqueur que P342.01 fermerait les deux. Test : agent à biens saisis devenu bailleur → ses biens saisis restent à l'agence et se transmettent.
+- Mesure (2026-12-26, f486ed15d, mesureur) : relu `OwnerInvitationService` (les deux refus ne lisent que `OwnerProfile`), `InvitationService::finalizeAccept`, `BailleurDuBien::restreindre()` et `AgentPortfolio` (`held_properties` exclut tout tenant d'un profil de bailleur) ; test temporaire (retiré, base de test, avis simulés, charge 7 à 10 sur 8 cœurs), agent qui saisit deux biens par `POST /api/properties`, invité comme bailleur (201), qui accepte connecté (200) → `BailleurDuBien` lui rend exactement ces deux biens, et le transfert de l'un d'eux vers un vrai bailleur rend 422 `property.owner_transfer_forbidden`. Le constat tient, avec des biens saisis par la route et non par fabrique ; le compte « à transmettre » passé à 0 est lu, non rejoué. Classement : V1, le geste change à qui reviennent les loyers de ces biens ; V4, le marqueur commun avec P342.01 est une colonne. Recommandation : à trancher avec P342.01 ; sans marqueur, exiger la passation des biens saisis avant l'acceptation.
 
 ### Le choix du bailleur propose un collègue aussi bailleur, puis l'API le refuse en disant qu'il n'est pas bailleur
 - Réf : P342.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 et V7 : TCK-997 a écrit et testé qu'un bailleur aussi du personnel n'est pas désignable
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/ChoixDuBailleur.tsx:45-68`, `takussan-web/src/components/property-dashboard/ChangerLeTitulaire.tsx:84`, `takussan-api/app/Services/Property/TitulaireALaSaisie.php:219-228`, `takussan-api/lang/fr/errors.php:834`
 - Constat :
@@ -8807,10 +8809,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Conséquence : le bien d'un double ne peut être saisi que par lui. Un collègue le crée au nom de l'agence, sans pouvoir le lui passer ensuite (mesuré, même refus : P342.04).
   - Établi comment : lecture, test HTTP ; l'écran n'a pas été joué.
 - Piste : admettre tout profil de bailleur actif, personnel ou non, à la saisie comme au transfert. Sinon, ne pas le proposer, et dire le vrai motif. Test : chaque bailleur que la liste propose est accepté par la création.
+- Mesure (2026-12-26, f486ed15d, mesureur) : relu `useBailleursActifs` (`filter[status]=active`, lu par le formulaire et par « Changer le titulaire »), `TitulaireALaSaisie::bailleurActif()`, ADR-0036, ADR-0031 (amendement du 2026-12-25, point 3) et TCK-997 ; test temporaire (retiré, base de test, avis simulés, charge 7 à 10 sur 8 cœurs) → `GET /api/owners?filter[status]=active` rend le double, et `POST /api/properties` avec lui pour `owner_id` rend 422 `property.owner_not_in_agency`, « The chosen landlord is not an active landlord of the property's agency », alors que son profil est actif. Le constat tient ; l'écran n'a pas été joué. Classement : V7, lever un refus que TCK-997 écrit (« n'est pas désignable ») et que `PropertyOwnerDesignationTest` garde, ou retirer un choix de la liste ; V1, admettre un membre du personnel comme titulaire lui donne les loyers du bien. Recommandation : admettre tout profil de bailleur actif, puisque l'ADR-0036 n'écrit que « un bailleur actif de l'agence du bien » ; cela règle aussi le transfert de P342.04.
 
 ### Le bien saisi pour un bailleur invité ne lui passe pas s'il est déjà du personnel, et personne n'en est averti
 - Réf : P342.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 et V7 : dépend de P342.03, et l'avis au personnel serait un texte neuf
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Property/PropertyOwnerTransfer.php:121-145`, `takussan-api/app/Services/Property/TitulaireALaSaisie.php:219-228`, `takussan-web/src/messages/fr.json` (`property.wizard.owner.invited`)
 - Constat :
@@ -8821,10 +8824,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le code laisse le bien « en silence », pour ne pas faire échouer l'acceptation (lu, docblock) : ni avis, ni journal.
   - Établi comment : lecture, test HTTP.
 - Piste : la règle de P342.03 réglerait ce cas. Reste le silence : quand un bien lié n'est pas passé, avertir l'auteur du bien et l'écrire au journal. Test : bailleur invité déjà agent → le bien lui passe ; bien refusé pour un autre motif → un avis.
+- Mesure (2026-12-26, f486ed15d, mesureur) : relu `PropertyOwnerTransfer::aLAcceptation()` (« Un bien refusé reste à l'agence, en silence »), ADR-0036 voie 2 et `fr.json:1707` ; test temporaire (retiré, base de test, avis simulés, charge 7 à 10 sur 8 cœurs), l'administrateur invite un de ses agents comme bailleur, saisit un bien lié à cette invitation (201), l'agent accepte connecté (200) → le bien reste au nom de l'administrateur, `pending_owner_profile_id` est nul, le journal du bien ne porte que `created`, et `PUT /api/properties/{id}/owner` vers lui rend 422 `property.owner_not_in_agency`. Le constat tient. Classement : V1, faire passer le bien donne ses loyers à un membre du personnel, ce que refuse la règle de TCK-997 (P342.03) ; V7, l'avis à l'auteur est un message neuf. Recommandation : suivre la décision de P342.03, qui fait passer le bien ; pour les autres refus, une entrée au journal du bien et un avis à son auteur.
 
 ### L'agent qui ouvre son espace de bailleur trouve sa journée d'agent, et l'administrateur les chiffres de l'agence
 - Réf : P342.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Dashboard/DashboardRoleResolver.php:43-85`, `takussan-web/src/app/(dashboard)/app/(accueil)/page.tsx:185-215`
 - Constat :
@@ -8840,10 +8844,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le menu, lui, est celui du bailleur (lu, `personas.ts`).
   - Établi comment : lecture, test HTTP, test de la page.
 - Piste : que `DashboardRoleResolver` parte du type du profil actif, et ne retombe sur l'ordre d'aujourd'hui que sans profil actif ou pour l'hôte. Tests : les trois comptes ci-dessus, sous chacun de leurs profils.
+- Mesure (2026-12-26, f486ed15d, mesureur) : relu `DashboardRoleResolver::resolve()` (aucune lecture du profil actif), la page `(accueil)/page.tsx` (`payload.data.role === 'agent'` rend « Ma journée » ; `loyers` exige le rôle `owner`), ADR-0096, ADR-0089 et `ResolveActiveProfile` ; test temporaire (retiré, base de test, avis simulés, charge 7 à 10 sur 8 cœurs) sous `X-Profile-Id: owner:N`, profil lié vérifié (`active_profile_id` rend `owner:N`, `request()->activeProfile()` un `OwnerProfile`) → `GET /api/dashboard/me` rend `owner` au bailleur seul, `agent` au double agent, `agency_admin` au double administrateur. Sans en-tête, le profil du personnel est lié et la vue est la sienne. `DashboardMeTest` : 15 verts. Le constat tient ; la page n'a pas été rendue de nouveau. Classement : A1, l'attendu est écrit (ADR-0096 : « `/app` rend la journée de la persona du profil actif » ; ADR-0089 : « le profil actif décide de la disposition »), aucun droit ne change, la vue `owner` ne porte que sur ses propres biens. Correctif : hors console, quand le profil actif est un `OwnerProfile`, rendre la vue `owner` ; dans tous les autres cas, l'ordre d'aujourd'hui, `test_priority_agent_wins_over_owner_when_user_has_both` compris.
 
 ### L'accueil du bailleur propose au double de valider les devis des autres bailleurs
 - Réf : P342.06
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/queries/maintenance-signalement.ts:96-143`, `takussan-web/src/components/accueil/bailleur/AFaireBailleur.tsx:64-68,349-375`, `takussan-api/app/Services/Lecture/InterventionsLisibles.php`, `takussan-api/app/Policies/MaintenanceRequestPolicy.php:219-225`
 - Constat :
@@ -8855,10 +8860,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'administrateur le voit sur son accueil de bailleur. L'agent n'y arrive pas (P342.05), mais retrouve ce bloc dans « Rapports » (lu, `EnsembleBailleur.tsx`).
   - Établi comment : lecture, test HTTP ; le bloc n'a pas été rendu avec ces données.
 - Piste : un filtre d'API « dont je suis le bailleur » (`BailleurDuBien`) pour les interventions et les visites, envoyé par les blocs du bailleur. Test : personnel et bailleur, un devis à lui, un à un autre → un seul rendu.
+- Mesure (2026-12-26, f486ed15d, mesureur) : relu `PARAMETRES_DES_DEVIS_DU_BAILLEUR` et `PARAMETRES_DES_EN_COURS_DU_BAILLEUR` (statut seul), `parametresDesVisitesAConfirmer`, `InterventionsLisibles::restreindreDans()` (la branche du personnel ajoute toute l'agence) et TCK-2624 ; test temporaire (retiré, base de test, avis simulés, charge 7 à 10 sur 8 cœurs) sous `X-Profile-Id: owner:N`, un devis en attente et une visite `scheduled` sur le bien de chacun de trois bailleurs, dont un double agent et un double administrateur → devis : 1 pour le bailleur seul, 3 pour chaque double ; `can_decide_quote` faux et approbation 403 sur celui d'autrui, 200 sur le sien ; visites : 1 pour le bailleur seul, 3 pour chaque double, `can_confirm` vrai sur les trois. Le constat tient ; le bloc n'a pas été rendu. Classement : A1, TCK-2624 l'écrit (AC5 : « Un devis d'un bien d'un autre bailleur n'apparaît jamais » ; « visites à confirmer sur ses biens » ; « le bailleur que ses biens »), et aucun droit de lecture ne change. Correctif : un filtre facultatif des deux listes, « dont je suis le bailleur » (`BailleurDuBien::restreindre` sur le bien), envoyé par les seules lectures du bailleur (`AFaireBailleur`, `ResumeDuBailleur`, `EnCoursSurVosBiens`, `InterventionsDuBailleur`) ; la file de visites de l'administrateur et la pastille restent sans filtre, donc sous une autre clé de cache.
 
 ### Un membre qui a cessé d'être bailleur ne peut plus changer de rôle, et le message l'envoie vers une réactivation refusée
 - Réf : P342.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : TCK-664 compte par écrit le profil « inactif » parmi les membres non actifs
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Membership/ChangementDeRole.php:85-91`, `takussan-api/app/Services/Membership/TeamMemberSuspensionService.php:146-164`, `takussan-api/lang/fr/errors.php:1012`
 - Constat :
@@ -8871,10 +8877,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'agent garde son poste, mais « Type de profil » ne peut plus en faire un administrateur. Les autres chemins (retrait puis nouvelle invitation) n'ont pas été joués : à vérifier.
   - Établi comment : lecture, test HTTP.
 - Piste : ne refuser que sur ce qui est une suspension : profil du personnel non actif, ou bailleur `blocked`. Un bailleur `inactive` ne compte pas. Tests : bailleur parti et agent actif → promu ; bailleur `blocked` → refus.
+- Mesure (2026-12-26, f486ed15d, mesureur) : relu `ChangementDeRole::exigerModifiable()` (tout profil de statut autre que `active`, bailleur compris), `TeamMemberSuspensionService::changes()`, ADR-0108 § 5 et § 9, TCK-664 et TCK-3644 ; test temporaire (retiré, base de test, avis simulés, charge 7 à 10 sur 8 cœurs) → double agent, `DELETE /api/owners/{p}` 200, puis `PUT /api/users/{u}/role` vers `agency_admin` 422 `user.role_member_not_active`, puis `reactivate` 422 `team.nothing_to_reactivate` ; agent simple (témoin) : promu, 200. Chemin laissé à vérifier par le constat, joué : retrait de l'équipe 200, nouvelle invitation comme administrateur 201, acceptation 200, il est administrateur. Le constat tient, et ce détour existe. Classement : V7, TCK-664 écrit « inactif » dans la définition du membre non actif, antérieure au départ d'ADR-0108 ; la resserrer change une règle écrite de la promotion. Recommandation : ne plus compter un `OwnerProfile` `inactive` quand le rôle demandé est `agent` ou `agency_admin` ; le garder comme refus vers `owner`, puisqu'un bailleur parti ne revient pas (ADR-0108 § 9), et garder `blocked` et `draft` comme refus.
 
 ### Suspendre l'agent suspend aussi le bailleur : ses biens restent, mais il ne décide plus rien sur eux
 - Réf : P342.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 et V7 : TCK-587 a écrit que la suspension prend tous les profils de la personne dans l'agence
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Membership/TeamMemberSuspensionService.php:133-164`, `takussan-web/src/components/owners/fiche/AccesEtDepart.tsx:120-140`, `takussan-web/src/messages/fr.json` (`suspendreDetail`, `owners.fiche.acces`)
 - Constat :
@@ -8885,6 +8892,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Les écrans préviennent qu'il « ne pourra plus agir » dans l'agence, mais aucun ne dit que l'autre profil suit (lu). Depuis la fiche du bailleur, « Suspendre l'accès » coupe un agent ou un administrateur sans le nommer.
   - Établi comment : lecture, test HTTP ; les écrans n'ont pas été joués.
 - Piste : au choix du porteur, suspendre le seul profil visé (Équipe : le personnel ; fiche du bailleur : le bailleur), ou garder les deux et le dire avant de confirmer. Test : suspendre l'agent d'un double, et ce que son profil de bailleur garde.
+- Mesure (2026-12-26, f486ed15d, mesureur) : relu `TeamMemberSuspensionService::profilesIn()` et `changes()`, `AccesEtDepart.tsx`, les textes `effetSuspendre`, `suspendreDetail` et `suspendDescription` (aucun ne nomme l'autre profil) et TCK-587 § 5 ; test temporaire (retiré, base de test, avis simulés, charge 7 à 10 sur 8 cœurs), double suspendu par la page Équipe → profils `suspended` et `blocked` ; il lit son bien (200), son approbation du devis en attente rend 403, celle de l'administrateur aussi ; retiré de l'équipe (200), il reste `blocked` comme bailleur. Le constat tient ; les écrans n'ont pas été joués. Classement : V2, ne suspendre que le profil visé change qui peut agir après une suspension, et TCK-587 a écrit « **tous** les profils de la cible dans l'agence » ; V7, le dire avant de confirmer est un texte neuf. Recommandation : garder la suspension des deux profils et la dire dans la confirmation quand la personne en tient deux.
 
 ### Dans l'espace de bailleur du double, les biens, les baux, les interventions et l'agenda restent ceux de l'agence
 - Réf : P342.09
