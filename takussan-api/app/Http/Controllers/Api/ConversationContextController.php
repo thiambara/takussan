@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Conversation\ListGroupContextLeasesRequest;
+use App\Http\Requests\Conversation\ListGroupContextPropertiesRequest;
 use App\Http\Resources\Messaging\GroupContextLeaseResource;
 use App\Http\Resources\Messaging\GroupContextPropertyResource;
+use App\Models\Conversation;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Lease;
 use App\Models\Property;
@@ -13,11 +15,11 @@ use App\Models\User;
 use App\Policies\LeasePolicy;
 use App\Policies\PropertyPolicy;
 use App\Services\Messaging\ConversationAccess;
+use App\Services\Messaging\ConversationThreadContext;
 use App\Services\Property\BailleurDuBien;
 use App\Support\CaseInsensitive;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\QueryBuilder;
 
@@ -62,7 +64,12 @@ class ConversationContextController extends Controller
     /** Au-delà, la saisie est une phrase, pas une recherche : on ne garde que les premiers mots. */
     private const MAX_TERMS = 6;
 
-    public function properties(Request $request): JsonResponse
+    /**
+     * TCK-3894 (P332.06) — `filter[conversation_id]`, demandé par la seule feuille « Proposer un créneau » :
+     * les biens que l'agence DU FIL gère, et où l'acteur est personnel. Sans lui, la liste rend aussi les
+     * biens dont l'acteur est le bailleur : une visite y naissait à son nom, sans la fiche du client.
+     */
+    public function properties(ListGroupContextPropertiesRequest $request): JsonResponse
     {
         $user = $request->user();
 
@@ -74,11 +81,14 @@ class ConversationContextController extends Controller
 
         $paginator = QueryBuilder::for($base, $request)
             ->allowedFields('id', 'title', 'reference_number')
-            ->allowedFilters(AllowedFilter::callback('search', function (Builder $q, mixed $value) {
-                $this->matchEveryTerm($q, $value, fn (Builder $inner, string $motif) => $inner
-                    ->whereRaw(CaseInsensitive::sql('properties.title').' LIKE ?', [$motif])
-                    ->orWhereRaw(CaseInsensitive::sql('properties.reference_number').' LIKE ?', [$motif]));
-            }))
+            ->allowedFilters(
+                AllowedFilter::callback('conversation_id', fn (Builder $q, mixed $value) => $this->duFil($q, $user, (int) $value)),
+                AllowedFilter::callback('search', function (Builder $q, mixed $value) {
+                    $this->matchEveryTerm($q, $value, fn (Builder $inner, string $motif) => $inner
+                        ->whereRaw(CaseInsensitive::sql('properties.title').' LIKE ?', [$motif])
+                        ->orWhereRaw(CaseInsensitive::sql('properties.reference_number').' LIKE ?', [$motif]));
+                }),
+            )
             ->allowedSorts('title')
             ->allowedIncludes()
             ->defaultSort('title')
@@ -159,6 +169,27 @@ class ConversationContextController extends Controller
                 $q->orWhere('properties.agency_id', $staffAgencyId);
             }
         });
+    }
+
+    /**
+     * Les biens de l'agence du fil ({@see ConversationThreadContext::agence()}). Rien pour un fil que l'acteur
+     * ne lit pas, ni quand il n'est pas personnel de cette agence : la visite n'y serait pas la sienne à poser.
+     *
+     * @param  Builder<Property>  $q
+     */
+    private function duFil(Builder $q, User $user, int $conversationId): void
+    {
+        $fil = Conversation::query()->find($conversationId);
+        $agence = $fil !== null && app(ConversationAccess::class)->allows($user, $fil)
+            ? ConversationThreadContext::agence($user, $fil)
+            : null;
+
+        if ($agence === null || $agence !== $user->staffAgencyId()) {
+            $q->whereRaw('1 = 0');
+
+            return;
+        }
+        $q->where('properties.agency_id', $agence);
     }
 
     /**

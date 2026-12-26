@@ -14,7 +14,8 @@ import { cheminApi } from '@/lib/chemin-api';
 import { lireLesCreneaux } from '@/lib/maintenance/mes-demandes';
 import { useConversationContext } from '@/lib/queries/conversations';
 import { messagesInfiniteQueryKey, nouveauxMessagesQueryKey } from '@/lib/queries/conversations-cles';
-import type { ApiResponse } from '@/types/api';
+import { usePlanVisit } from '@/lib/queries/visits';
+import { canauxRemis } from '@/lib/visites/canaux-remis';
 
 import { GroupPropertyPicker, type GroupContextOption } from '../GroupContextPicker';
 
@@ -144,8 +145,8 @@ export function PartagerUnBien({ conversationId, open, onOpenChange }: FeuillePr
   );
 }
 
-/** Ce que la création rend et que la feuille relit : la visite, sa fiche et son statut. */
-type VisiteCreee = { readonly id: number; readonly status?: string | null; readonly customer_id?: number | null };
+/** La visite créée, et si AUCUN avis n'a été remis au client (`notification`, TCK-2871). */
+type VisiteCreee = { readonly id: number; readonly sansAvis: boolean };
 
 /**
  * « Proposer un créneau de visite » : la visite est d'abord créée par SA route (`POST /api/property-visits`,
@@ -154,24 +155,30 @@ type VisiteCreee = { readonly id: number; readonly status?: string | null; reado
  *
  * Si la carte échoue après la visite, la visite n'est JAMAIS recréée : la feuille garde son identifiant et
  * ne rejoue que la pose.
+ *
+ * TCK-3894 — quand ni SMS, ni e-mail, ni WhatsApp n'est parti, la feuille reste ouverte, carte posée, et le
+ * dit : elle ne se ferme que sur un geste de la personne. Le bien se choisit parmi ceux que l'agence DU FIL
+ * gère ; le contrôle de la réponse (`horsAgence`) reste le filet.
  */
 export function ProposerUnCreneau({ conversationId, open, onOpenChange }: FeuilleProps) {
   const t = useTranslations('messaging.poser');
+  const tAvis = useTranslations('visitPlanning.plan.notified');
+  const tActions = useTranslations('common.actions');
   const messageErreur = useMessageErreurApi();
   const contexte = useConversationContext(conversationId, { enabled: open });
-  const ficheId = contexte.data?.data.customer?.id ?? null;
+  const client = contexte.data?.data.customer ?? null;
+  const ficheId = client?.id ?? null;
   const sansFiche = contexte.isSuccess && ficheId === null;
   const [bien, setBien] = useState<GroupContextOption | null>(null);
   const [moment, setMoment] = useState('');
   const [visite, setVisite] = useState<VisiteCreee | null>(null);
   const [horsAgence, setHorsAgence] = useState(false);
+  /** La carte est posée, mais aucun avis n'est parti : la feuille reste sur cette phrase. */
+  const [aPrevenir, setAPrevenir] = useState(false);
   const idBien = useId();
   const idMoment = useId();
 
-  const creer = useApiMutation<ApiResponse<VisiteCreee>, { readonly property_id: number; readonly customer_id: number; readonly scheduled_at: string }>(
-    { path: '/api/property-visits', method: 'POST' },
-    { invalidate: [['visits', 'list']] },
-  );
+  const creer = usePlanVisit();
   const poser = usePoserUneCarte(conversationId);
 
   const { instants, passes } = lireLesCreneaux([moment], new Date());
@@ -184,17 +191,18 @@ export function ProposerUnCreneau({ conversationId, open, onOpenChange }: Feuill
       setMoment('');
       setVisite(null);
       setHorsAgence(false);
+      setAPrevenir(false);
       creer.reset();
       poser.reset();
     }
     onOpenChange(o);
   };
-  const poserLaCarte = (id: number) =>
-    poser.mutate({ type: 'property_visit', id }, { onSuccess: () => fermer(false) });
+  const poserLaCarte = ({ id, sansAvis }: VisiteCreee) =>
+    poser.mutate({ type: 'property_visit', id }, { onSuccess: () => (sansAvis ? setAPrevenir(true) : fermer(false)) });
   const envoyer = () => {
     if (!pret || enCours) return;
     if (visite !== null) {
-      poserLaCarte(visite.id);
+      poserLaCarte(visite);
       return;
     }
     creer.mutate(
@@ -207,8 +215,10 @@ export function ProposerUnCreneau({ conversationId, open, onOpenChange }: Feuill
             setHorsAgence(true);
             return;
           }
-          setVisite({ id: reponse.data.id });
-          poserLaCarte(reponse.data.id);
+          const canaux = canauxRemis(reponse);
+          const creee = { id: reponse.data.id, sansAvis: canaux !== null && !canaux.sms && !canaux.email && !canaux.whatsapp };
+          setVisite(creee);
+          poserLaCarte(creee);
         },
       },
     );
@@ -221,57 +231,70 @@ export function ProposerUnCreneau({ conversationId, open, onOpenChange }: Feuill
       onOpenChange={fermer}
       titre={t('proposerUnCreneau')}
       pied={
-        <Button type="button" size="lg" className="w-full" disabled={!pret || enCours} aria-busy={enCours || undefined} onClick={envoyer}>
-          {visite !== null ? t('creneau.reposer') : t('creneau.envoyer')}
-        </Button>
+        aPrevenir ? (
+          <Button type="button" size="lg" className="w-full" onClick={() => fermer(false)}>
+            {tActions('close')}
+          </Button>
+        ) : (
+          <Button type="button" size="lg" className="w-full" disabled={!pret || enCours} aria-busy={enCours || undefined} onClick={envoyer}>
+            {visite !== null ? t('creneau.reposer') : t('creneau.envoyer')}
+          </Button>
+        )
       }
     >
-      <div className="space-y-3">
-        <p className="text-sm leading-relaxed text-muted-foreground">{t('creneau.texte')}</p>
-        {sansFiche ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {t('creneau.sansFiche')}
-          </p>
-        ) : null}
-        {visite === null ? (
-          <>
-            <label htmlFor={idBien} className="block text-sm font-medium">
-              {t('bien.champ')}
-            </label>
-            <GroupPropertyPicker
-              inputId={idBien}
-              value={bien}
-              onChange={(b) => {
-                setBien(b);
-                setHorsAgence(false);
-              }}
-            />
-            <label htmlFor={idMoment} className="block text-sm font-medium">
-              {t('creneau.moment')}
-            </label>
-            <DateTimePicker id={idMoment} value={moment} onValueChange={setMoment} />
-            {passes > 0 ? (
-              <p role="alert" className="text-xs text-destructive">
-                {t('creneau.passe')}
-              </p>
-            ) : null}
-          </>
-        ) : (
-          <p role="status" className="text-sm text-foreground">
-            {t('creneau.visiteCreee')}
-          </p>
-        )}
-        {horsAgence ? (
-          <p role="alert" className="text-xs text-destructive">
-            {t('creneau.horsAgence')}
-          </p>
-        ) : null}
-        {erreur ? (
-          <p role="alert" className="text-xs text-destructive">
-            {messageErreur(erreur, t('echec'))}
-          </p>
-        ) : null}
-      </div>
+      {aPrevenir ? (
+        <p role="status" className="text-sm leading-relaxed text-foreground">
+          {tAvis('aucun', { name: client?.full_name || tAvis('leVisiteur') })}
+        </p>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-sm leading-relaxed text-muted-foreground">{t('creneau.texte')}</p>
+          {sansFiche ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              {t('creneau.sansFiche')}
+            </p>
+          ) : null}
+          {visite === null ? (
+            <>
+              <label htmlFor={idBien} className="block text-sm font-medium">
+                {t('bien.champ')}
+              </label>
+              <GroupPropertyPicker
+                inputId={idBien}
+                conversationId={conversationId}
+                value={bien}
+                onChange={(b) => {
+                  setBien(b);
+                  setHorsAgence(false);
+                }}
+              />
+              <label htmlFor={idMoment} className="block text-sm font-medium">
+                {t('creneau.moment')}
+              </label>
+              <DateTimePicker id={idMoment} value={moment} onValueChange={setMoment} />
+              {passes > 0 ? (
+                <p role="alert" className="text-xs text-destructive">
+                  {t('creneau.passe')}
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <p role="status" className="text-sm text-foreground">
+              {t('creneau.visiteCreee')}
+            </p>
+          )}
+          {horsAgence ? (
+            <p role="alert" className="text-xs text-destructive">
+              {t('creneau.horsAgence')}
+            </p>
+          ) : null}
+          {erreur ? (
+            <p role="alert" className="text-xs text-destructive">
+              {messageErreur(erreur, t('echec'))}
+            </p>
+          ) : null}
+        </div>
+      )}
     </FeuilleDuBas>
   );
 }

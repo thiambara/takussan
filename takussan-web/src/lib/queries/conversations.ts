@@ -965,15 +965,20 @@ export type GroupContextLease = {
   property?: GroupContextProperty | null;
 };
 
-export function useGroupPropertyOptions(search: string, options: { enabled?: boolean } = {}) {
+/**
+ * TCK-3894 — `conversationId` : ne rendre que les biens que l'agence de CE fil gère (« Proposer un créneau »).
+ * Sans lui, tous les biens de la personne, les siens compris (groupes, « Partager un bien »).
+ */
+export function useGroupPropertyOptions(search: string, options: { enabled?: boolean; conversationId?: number } = {}) {
   const terme = search.trim();
+  const { conversationId } = options;
   return useApiQuery<PaginatedResponse<GroupContextProperty>>(
-    ['conversations', 'group-context', 'properties', terme],
+    ['conversations', 'group-context', 'properties', terme, conversationId ?? null],
     '/api/conversations/context/properties',
     {
       params: {
         fields: { properties: GROUP_CONTEXT_PROPERTY_FIELDS },
-        filter: terme ? { search: terme } : {},
+        filter: { ...(terme ? { search: terme } : {}), ...(conversationId === undefined ? {} : { conversation_id: conversationId }) },
         per_page: GROUP_CONTEXT_PER_PAGE,
       },
       enabled: options.enabled ?? true,

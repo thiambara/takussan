@@ -23,9 +23,9 @@ import { creneauxProposes, etiquetteDuJour, joursProposes, jourEnClair } from '@
 import type { CriteresDuBien } from '@/lib/visites/criteres-du-bien';
 import { jourDuMessage } from '@/lib/visites/jour-du-message';
 import { smsRetenu } from '@/lib/visites/sort-du-sms';
+import { canauxRemis } from '@/lib/visites/canaux-remis';
 import { cn } from '@/lib/utils';
 import {
-  canauxRemis,
   CarteDeLaDemande,
   ChoixDuBien,
   ChoixDuClient,
