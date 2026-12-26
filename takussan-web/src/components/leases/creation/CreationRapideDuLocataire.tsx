@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
 import type { CustomerListItem } from '@/types/customer';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
+import { customerFormSchema } from '@/lib/schemas/customer';
+import { traduireMessageValidation } from '@/lib/schemas/messages';
 
 /** Ce que la création rapide rend au formulaire du bail : assez pour le nommer et juger la signature. */
 export type LocataireRetenu = Pick<CustomerListItem, 'id' | 'first_name' | 'last_name'> & Partial<Pick<CustomerListItem, 'phone' | 'email'>> & {
@@ -17,12 +19,16 @@ export type LocataireRetenu = Pick<CustomerListItem, 'id' | 'first_name' | 'last
   readonly user_id?: number | null;
 };
 
+/** Les champs de la fiche complète que ce bloc ne demande pas, à leur valeur de création. */
+const SANS_LE_RESTE = { occupation: '', pipeline_stage: 'lead', status: 'active', id_type: '', id_number: '' } as const;
+
 /**
- * TCK-2643 (étape « Locataire ») — créer le locataire SANS quitter le bail : prénom, nom et
- * téléphone, par l'action de création de client existante (`POST /api/customers`).
+ * TCK-2643 (étape « Locataire ») — créer le locataire SANS quitter le bail : prénom, nom, et un
+ * téléphone ou un e-mail, par l'action de création de client existante (`POST /api/customers`).
  *
  * Décision 8 de la session : au personnel seul (l'appelant ne monte ce bloc que pour lui) ; prénom
- * ET nom, l'API les exige. Une fiche au même téléphone (409 `customer.duplicate`) est PROPOSÉE —
+ * ET nom, l'API les exige. TCK-3890 — la saisie passe par le schéma de la fiche complète : sans contact, le
+ * locataire ne pourrait être ni invité ni prévenu. Une fiche au même téléphone (409 `customer.duplicate`) est PROPOSÉE —
  * « Choisir » la retient pour le bail — avant « Créer quand même ».
  *
  * Écrit dans le `<form>` du bail : ses champs ne portent pas de `name` et ses boutons sont
@@ -38,12 +44,15 @@ export function CreationRapideDuLocataire({
 }) {
   const t = useTranslations('lease.form.creationRapide');
   const tDoublon = useTranslations('lease.form.creationRapide.doublon');
+  const tFiche = useTranslations('crm.form');
+  const tRacine = useTranslations();
   const id = useId();
   const [ouvert, setOuvert] = useState(false);
   const [prenom, setPrenom] = useState('');
   const [nom, setNom] = useState('');
   const [telephone, setTelephone] = useState('');
-  const [erreurs, setErreurs] = useState<{ prenom?: string; nom?: string; global?: string }>({});
+  const [email, setEmail] = useState('');
+  const [erreurs, setErreurs] = useState<{ prenom?: string; nom?: string; telephone?: string; email?: string; global?: string }>({});
   const [doublons, setDoublons] = useState<CustomerDuplicateMatch[] | null>(null);
   const [enCours, setEnCours] = useState(false);
 
@@ -57,18 +66,23 @@ export function CreationRapideDuLocataire({
   }
 
   const creer = async (malgreLeDoublon: boolean) => {
-    const manque = {
-      prenom: prenom.trim() === '' ? t('prenomRequis') : undefined,
-      nom: nom.trim() === '' ? t('nomRequis') : undefined,
-    };
-    setErreurs(manque);
-    if (manque.prenom || manque.nom) return;
+    const verdict = customerFormSchema.safeParse({ ...SANS_LE_RESTE, first_name: prenom, last_name: nom, phone: telephone, email });
+    const refus = (champ: string) =>
+      traduireMessageValidation(verdict.error?.issues.find((i) => i.path[0] === champ)?.message, tRacine);
+    setErreurs({
+      prenom: prenom.trim() === '' ? t('prenomRequis') : refus('first_name'),
+      nom: nom.trim() === '' ? t('nomRequis') : refus('last_name'),
+      telephone: refus('phone'),
+      email: refus('email'),
+    });
+    if (!verdict.success) return;
 
     setEnCours(true);
     const resultat = await createCustomerAction({
       first_name: prenom.trim(),
       last_name: nom.trim(),
-      phone: telephone || null,
+      phone: telephone.trim() || null,
+      email: email.trim().toLowerCase() || null,
       ...(malgreLeDoublon ? { allow_duplicate: true } : {}),
     }, espaceDeLOnglet());
     setEnCours(false);
@@ -131,11 +145,45 @@ export function CreationRapideDuLocataire({
           ) : null}
         </div>
       </div>
-      <div>
-        <label htmlFor={`${id}-telephone`} className="mb-1.5 block text-sm font-medium">
-          {t('telephone')}
-        </label>
-        <PhoneInput id={`${id}-telephone`} value={telephone} onValueChange={setTelephone} autoComplete="off" />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor={`${id}-telephone`} className="mb-1.5 block text-sm font-medium">
+            {t('telephone')}
+          </label>
+          <PhoneInput
+            id={`${id}-telephone`}
+            value={telephone}
+            onValueChange={setTelephone}
+            autoComplete="off"
+            aria-invalid={erreurs.telephone ? true : undefined}
+            aria-describedby={erreurs.telephone ? `${id}-telephone-erreur` : undefined}
+          />
+          {erreurs.telephone ? (
+            <p id={`${id}-telephone-erreur`} role="alert" className="mt-1 text-xs text-destructive">
+              {erreurs.telephone}
+            </p>
+          ) : null}
+        </div>
+        <div>
+          <label htmlFor={`${id}-email`} className="mb-1.5 block text-sm font-medium">
+            {tFiche('email')}
+          </label>
+          <Input
+            id={`${id}-email`}
+            profil="courriel"
+            placeholder={tFiche('emailPlaceholder')}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="off"
+            aria-invalid={erreurs.email ? true : undefined}
+            aria-describedby={erreurs.email ? `${id}-email-erreur` : undefined}
+          />
+          {erreurs.email ? (
+            <p id={`${id}-email-erreur`} role="alert" className="mt-1 text-xs text-destructive">
+              {erreurs.email}
+            </p>
+          ) : null}
+        </div>
       </div>
 
       {doublons ? (

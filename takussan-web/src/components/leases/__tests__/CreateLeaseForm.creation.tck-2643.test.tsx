@@ -456,10 +456,10 @@ describe('CreateLeaseForm — la commission de l’agence (TCK-3626, P304.04)', 
 });
 
 describe('CreateLeaseForm — création rapide du locataire (TCK-2643, décision 8)', () => {
-  it('au personnel : prénom, nom et téléphone créent le locataire, retenu pour le bail', async () => {
+  it('au personnel : prénom, nom et e-mail créent le locataire, retenu pour le bail', async () => {
     CREER_CLIENT.mockResolvedValueOnce({
       ok: true,
-      data: { id: 8, first_name: 'Awa', last_name: 'Diop', full_name: 'Awa Diop', phone: '+221770000001', email: null, user_id: null },
+      data: { id: 8, first_name: 'Awa', last_name: 'Diop', full_name: 'Awa Diop', phone: null, email: 'awa.diop@exemple.sn', user_id: null },
     });
     const user = userEvent.setup();
     render(withIntl(<CreateLeaseForm propertyId={11} personnel />));
@@ -467,13 +467,14 @@ describe('CreateLeaseForm — création rapide du locataire (TCK-2643, décision
     await user.click(screen.getByRole('button', { name: 'Nouveau locataire' }));
     await user.type(screen.getByLabelText('Prénom'), 'Awa');
     await user.type(screen.getByLabelText('Nom'), 'Diop');
+    await user.type(screen.getByLabelText('E-mail'), 'awa.diop@exemple.sn');
     await user.click(screen.getByRole('button', { name: 'Créer le locataire' }));
 
     // Le récapitulatif ET le sélecteur le nomment.
     // Retenu pour le bail : il se montre en une ligne, la liste se referme.
     await waitFor(() => expect(screen.getByRole('button', { name: 'Changer le locataire' })).toBeInTheDocument());
     expect(screen.getAllByText('Awa Diop').length).toBeGreaterThan(0);
-    expect(CREER_CLIENT).toHaveBeenCalledWith({ first_name: 'Awa', last_name: 'Diop', phone: null }, null);
+    expect(CREER_CLIENT).toHaveBeenCalledWith({ first_name: 'Awa', last_name: 'Diop', phone: null, email: 'awa.diop@exemple.sn' }, null);
     // Sans compte : le brouillon, pas la signature.
     expect(screen.getByRole('button', { name: 'Envoyer à la signature' })).toBeDisabled();
   });
@@ -486,6 +487,7 @@ describe('CreateLeaseForm — création rapide du locataire (TCK-2643, décision
     await user.click(screen.getByRole('button', { name: 'Nouveau locataire' }));
     await user.type(screen.getByLabelText('Prénom'), 'Ndèye');
     await user.type(screen.getByLabelText('Nom'), 'Thiam');
+    await user.type(screen.getByLabelText('Téléphone'), '765182207');
     await user.click(screen.getByRole('button', { name: 'Créer le locataire' }));
     await user.click(await screen.findByRole('button', { name: 'Choisir' }));
 
