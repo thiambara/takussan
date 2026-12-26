@@ -3,7 +3,7 @@ id: TCK-4014
 title: "Une reprise au bailleur s'annonce à l'agence et au bailleur, à son montant net"
 status: done
 phase: P1
-family: feature
+family: evolution
 estimate: S
 wave: null
 created: 2026-12-26

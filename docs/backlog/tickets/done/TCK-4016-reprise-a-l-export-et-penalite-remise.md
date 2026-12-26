@@ -3,7 +3,7 @@ id: TCK-4016
 title: "L'export des reversements porte la reprise ; la pénalité rendue se dit remise à la quittance et à l'échéancier"
 status: done
 phase: P1
-family: polish
+family: bug
 estimate: S
 wave: null
 created: 2026-12-26

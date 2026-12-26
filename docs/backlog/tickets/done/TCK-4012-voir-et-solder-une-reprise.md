@@ -3,7 +3,7 @@ id: TCK-4012
 title: "L'agence voit ce qu'un bailleur doit encore après un remboursement, et le solde à la main"
 status: done
 phase: P1
-family: feature
+family: evolution
 estimate: M
 wave: null
 created: 2026-12-26
