@@ -16,6 +16,7 @@ import { apiRequest, buildQueryString, ApiError, type RequestOptions } from '@/l
 import { useAuth } from '@/context/AuthContext';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
+import { retirerDuCache, type LigneRetiree } from '@/lib/retirer-du-cache';
 import type { SpatieQueryParams } from '@/types/api';
 
 type UseApiQueryOptions<T> = Omit<
@@ -108,6 +109,18 @@ type UseApiMutationOptions<TData, TVariables> = Omit<
    * requête relue : un 422 de validation le remettrait à zéro.
    */
   relireSurErreur?: boolean;
+  /**
+   * TCK-3916 (ADR-0155) — le succès se dit dès la réponse de l'API : la relecture part au même moment, sans être
+   * attendue. Cette option garde l'attente, pour un écran qui a besoin des données neuves AVANT la suite : un formulaire
+   * rempli depuis la lecture (il remontrerait l'ancienne valeur), un geste qu'un second clic referait. Sa raison
+   * s'écrit à côté. Le geste reste alors « en cours » tant que la relecture n'a pas fini.
+   */
+  attendreLaRelecture?: boolean;
+  /**
+   * ADR-0155 § 2 — les lignes que l'écriture supprime : elles quittent les lectures gardées dès la réponse, avant
+   * `onSuccess` (le focus et les compteurs partent d'une liste sans elles). La relecture suit.
+   */
+  retirer?: (args: { data: TData; variables: TVariables }) => readonly LigneRetiree<never>[];
 };
 
 /** TCK-1396 — ce que `useApiMutation` rend en plus de `useMutation`. */
@@ -146,7 +159,7 @@ type MutationShape<TVariables> = {
  *
  * - calls `apiRequest` with typed errors (`ApiError`)
  * - forwards the active locale to `Accept-Language`
- * - invalidates the listed query keys on success
+ * - invalidates the listed query keys on success, sans attendre leur relecture (ADR-0155 ; `attendreLaRelecture`)
  * - TCK-589 — résout sur place un refus `two_factor_required` / `two_factor_step_up_required`
  *   (garde des consoles, `GardeDoubleFacteur`), puis rejoue la requête
  *
@@ -171,7 +184,7 @@ export function useApiMutation<TData, TVariables = void>(
   const { token } = useAuth();
   const queryClient = useQueryClient();
   const garde = useGardeDoubleFacteur();
-  const { invalidate, request, onSuccess, onError, idempotence, relireSurErreur, ...rest } = options;
+  const { invalidate, request, onSuccess, onError, idempotence, relireSurErreur, attendreLaRelecture, retirer, ...rest } = options;
   // TCK-1396 — la clé vit hors de l'état React : la renouveler ne re-rend rien.
   const cle = useRef<string | null>(null);
   const cleCourante = (): string => {
@@ -211,12 +224,14 @@ export function useApiMutation<TData, TVariables = void>(
     },
     onSuccess: async (data, variables, ...rest2) => {
       if (idempotence) renouvelerCleIdempotence();
+      for (const ligne of retirer?.({ data, variables }) ?? []) retirerDuCache(queryClient, ligne);
       const keys = typeof invalidate === 'function'
         ? invalidate({ data, variables })
         : invalidate ?? [];
-      await Promise.all(
+      const relecture = Promise.all(
         keys.map((key) => queryClient.invalidateQueries({ queryKey: key })),
       );
+      if (attendreLaRelecture) await relecture;
       await onSuccess?.(data, variables, ...rest2);
     },
     onError: async (error, variables, ...rest2) => {

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { ChevronDown, ChevronRight } from 'lucide-react';
@@ -13,6 +13,7 @@ import { StatusBadge } from '@/components/console/StatusBadge';
 import { EmptyState } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { LigneDeListe, MontantDeLigne } from '@/components/ui/ligne-de-liste';
+import { useTitreDeLOnglet } from '@/hooks/useTitreDeLOnglet';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
@@ -54,10 +55,7 @@ export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
   });
   const donnees = lecture.data;
   const agence = donnees?.data.agency;
-  const titreDuDocument = agence ? tPage('metaTitlePortefeuille', { agence: agence.name }) : tPage('metaTitlePortefeuilleSansNom');
-  useEffect(() => {
-    document.title = titreDuDocument;
-  }, [titreDuDocument]);
+  useTitreDeLOnglet(agence ? tPage('metaTitlePortefeuille', { agence: agence.name }) : null);
 
   const lots = donnees?.data.lots ?? [];
   const actifs = lots.filter((l) => l.state === 'active');
@@ -104,7 +102,6 @@ export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
       {...entete}
       lecture={{ chargement: lecture.isPending, erreur: lecture.error, donnee: lecture.data, onRetry: () => void lecture.refetch(), lignesDeSquelette: 6 }}
     >
-      <title>{titreDuDocument}</title>
       {/* Clôture du 2026-12-04 — au téléphone, « ← Dakar Immo » dans la barre de la coque, onglets GARDÉS (maquette
           `f10-credits` : `EnTeteConsole retour` sans `sansOnglets`). */}
       {/* Coque gelée (2026-12-04) — et les deux sorties que le bureau porte dans sa tête (« Mise en avant », la fiche de

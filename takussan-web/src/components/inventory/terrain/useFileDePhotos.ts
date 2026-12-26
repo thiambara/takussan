@@ -4,11 +4,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { ApiError } from '@/lib/api';
 import { reduirePhotosSousPlafond } from '@/lib/reduire-photo';
-import { useUploadInventoryRoomPhotos } from '@/lib/queries/inventory';
+import { useUploadInventoryRoomPhotos, type PhotoDeLEnvoi } from '@/lib/queries/inventory';
 
 import { INVENTORY_PHOTO_MAX_BYTES } from './parcours';
 
-/** Une photo prise et pas encore jointe : en cours d'envoi, ou en attente du réseau. */
+/** Une photo prise que la fiche ne rend pas encore : en cours d'envoi, en attente du réseau, ou reçue par l'API. */
 export interface PhotoEnAttente {
   readonly id: number;
   readonly fichier: File;
@@ -16,7 +16,20 @@ export interface PhotoEnAttente {
   readonly piece: { readonly id?: string; readonly nom: string };
   readonly element?: { readonly id?: string; readonly nom: string };
   readonly apercu: string;
-  readonly statut: 'envoi' | 'attente';
+  readonly statut: 'envoi' | 'attente' | 'recue';
+  /** Reçue : son identifiant dans la fiche, quand l'API le rend. */
+  readonly jointe?: number;
+}
+
+/**
+ * TCK-3920 — la photo que l'API vient de recevoir : la réponse rend toutes celles de l'état des lieux, la dernière née de
+ * cette pièce (et de cet élément) est la nôtre.
+ */
+function identifiantDeLaJointe(p: PhotoEnAttente, photos: unknown): number | undefined {
+  const siennes = (Array.isArray(photos) ? (photos as readonly PhotoDeLEnvoi[]) : []).filter(
+    (x) => (p.piece.id ? x.room_id === p.piece.id : x.room_name === p.piece.nom) && (p.element ? (p.element.id ? x.element_id === p.element.id : x.element_label === p.element.nom) : !x.element_label),
+  );
+  return siennes.length > 0 ? Math.max(...siennes.map((x) => x.id)) : undefined;
 }
 
 /**
@@ -45,6 +58,9 @@ function estUnRefus(e: unknown): boolean {
  *
  * Un REFUS (4xx) n'attend pas le réseau : la photo quitte la file, et `refus` le dit.
  *
+ * TCK-3920 (P336.05, ADR-0155) — aucune relecture entre deux photos : la fiche se relit une fois, quand la file n'a plus rien
+ * à envoyer. Une photo reçue quitte la file (`recues`) mais sa vignette reste, jusqu'à ce que la fiche la rende.
+ *
  * La file vit au niveau du parcours, pas de la pièce : passer à la pièce suivante pendant un envoi
  * n'en perd rien. Quitter le parcours, si : `vider()` rend le nombre de photos restées, que le
  * parcours lit avant de partir.
@@ -53,6 +69,8 @@ export function useFileDePhotos(inventoryId: number, avantEnvoi?: () => Promise<
   const upload = useUploadInventoryRoomPhotos(inventoryId);
   const [file, setFile] = useState<readonly PhotoEnAttente[]>([]);
   const [refus, setRefus] = useState<unknown>(null);
+  const [recues, setRecues] = useState<readonly PhotoEnAttente[]>([]);
+  const aRelire = useRef<readonly number[] | null>(null);
   const fileRef = useRef<readonly PhotoEnAttente[]>([]);
   const passe = useRef<Promise<void> | null>(null);
   const prochainId = useRef(1);
@@ -75,10 +93,10 @@ export function useFileDePhotos(inventoryId: number, avantEnvoi?: () => Promise<
   /** `true` quand la photo a quitté la file (envoyée, ou refusée) ; `false` quand elle attend le réseau. */
   const envoyerUne = async (p: PhotoEnAttente): Promise<boolean> => {
     poser(fileRef.current.map((x) => (x.id === p.id ? { ...x, statut: 'envoi' } : x)));
+    aRelire.current ??= [];
+    let reponse: Awaited<ReturnType<typeof upload.mutateAsync>>;
     try {
-      await upload.mutateAsync({ files: [p.fichier], roomId: p.piece.id, roomName: p.piece.nom, elementId: p.element?.id, elementLabel: p.element?.nom });
-      retirer(p);
-      return true;
+      reponse = await upload.mutateAsync({ files: [p.fichier], roomId: p.piece.id, roomName: p.piece.nom, elementId: p.element?.id, elementLabel: p.element?.nom });
     } catch (e) {
       if (estUnRefus(e)) {
         setRefus(e);
@@ -88,6 +106,11 @@ export function useFileDePhotos(inventoryId: number, avantEnvoi?: () => Promise<
       poser(fileRef.current.map((x) => (x.id === p.id ? { ...x, statut: 'attente' } : x)));
       return false;
     }
+    // Hors du `try` : reçue, une photo ne repart plus, quoi que porte la réponse.
+    aRelire.current = [...(aRelire.current ?? []), p.id];
+    setRecues((avant) => [...avant, { ...p, statut: 'recue', jointe: identifiantDeLaJointe(p, reponse?.data) }]);
+    poser(fileRef.current.filter((x) => x.id !== p.id));
+    return true;
   };
 
   /** Les pièces enregistrées d'abord ; `false` : la file entière attend le réseau. */
@@ -112,6 +135,19 @@ export function useFileDePhotos(inventoryId: number, avantEnvoi?: () => Promise<
     }
   };
 
+  /** La relecture de fin de lot, sans l'attendre ; la fiche relue, elle montre elle-même les photos reçues avant elle. */
+  const relire = async () => {
+    const duLot = aRelire.current;
+    if (duLot === null) return;
+    aRelire.current = null;
+    if ((await upload.relire()) === false) return;
+    setRecues((avant) => {
+      const rendues = avant.filter((x) => duLot.includes(x.id));
+      rendues.forEach((x) => URL.revokeObjectURL(x.apercu));
+      return avant.filter((x) => !duLot.includes(x.id));
+    });
+  };
+
   /**
    * Le passage en cours, ou un neuf, jusqu'à ce qu'aucune photo n'attende son tour : une photo prise
    * pendant la fin d'un passage (son second tour) n'y est plus ramassée, le passage suivant la prend.
@@ -124,6 +160,7 @@ export function useFileDePhotos(inventoryId: number, avantEnvoi?: () => Promise<
       });
       await passe.current;
     } while (fileRef.current.some((x) => x.statut === 'envoi'));
+    void relire();
     return fileRef.current.length;
   };
 
@@ -158,5 +195,5 @@ export function useFileDePhotos(inventoryId: number, avantEnvoi?: () => Promise<
     return () => window.removeEventListener('online', auRetour);
   });
 
-  return { file, refus, ajouter, reessayer };
+  return { file, recues, refus, ajouter, reessayer };
 }

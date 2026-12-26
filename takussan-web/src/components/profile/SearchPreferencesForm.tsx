@@ -168,7 +168,8 @@ export function SearchPreferencesForm({
     Number(values.alertsEnabled !== baseline.alertsEnabled) +
     Number(values.alertsEnabled && values.frequency !== baseline.frequency);
 
-  const createMutation = useCreateSavedSearchMutation();
+  // Le formulaire crée tant que la lecture est vide : sans l'attendre, un second envoi créerait une seconde recherche.
+  const createMutation = useCreateSavedSearchMutation({ attendreLaRelecture: true });
   const updateMutation = useUpdateSavedSearchMutation();
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 

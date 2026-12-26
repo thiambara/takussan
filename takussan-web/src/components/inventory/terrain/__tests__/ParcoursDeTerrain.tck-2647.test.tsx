@@ -25,7 +25,7 @@ import type { Inventory, InventoryRoom } from '@/types/inventory';
 const { etat, patch, upload, routeur, reduire, journal } = vi.hoisted(() => ({
   etat: { bureau: false, bail: null as unknown, entree: null as unknown, contexte: [] as unknown[] },
   patch: { mutateAsync: vi.fn(), isPending: false },
-  upload: { mutateAsync: vi.fn(), isPending: false },
+  upload: { mutateAsync: vi.fn(), relire: vi.fn(), isPending: false },
   routeur: { push: vi.fn(), replace: vi.fn() },
   reduire: vi.fn(),
   // L'ordre des appels au réseau, `PATCH` et `POST …/room-photos` mêlés.

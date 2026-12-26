@@ -6,11 +6,12 @@
 // ne change jamais le titulaire (ADR-0036, amendement du 2026-10-19), et n'a pas de choix du bailleur.
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import { useFormState, useWatch } from 'react-hook-form';
 
+import type { ContactsAEnregistrer } from '@/components/contact/ContactsSurPlaceDuBien';
 import { useFloatingDockSlot } from '@/components/floating-dock';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { REQUETE_DE_LA_BARRE } from '@/components/layout/plein-ecran';
@@ -79,6 +80,8 @@ interface PropertyFormProps {
   readonly affiche?: boolean;
   /** Rouvre la section qui le porte : un enregistrement lancé d'ailleurs a été refusé (TCK-3801). */
   readonly onMontrer?: () => void;
+  /** Les contacts sur place de la même section : modifiés, ils partent après le bien (P331.04). */
+  readonly contactsSurPlace?: RefObject<ContactsAEnregistrer | null>;
 }
 
 function toDefaults(property: PropertyDetail): PropertyFormValues {
@@ -214,7 +217,7 @@ const CHAMPS_SOLIDAIRES = [
 /** Hauteur de la barre d'enregistrement (bordure + `pt-4` + bouton `lg` + `pb-4`), mesurée. */
 const SAVE_BAR_HEIGHT_PX = 73;
 
-export function PropertyForm({ property, tags = [], affiche = true, onMontrer }: PropertyFormProps) {
+export function PropertyForm({ property, tags = [], affiche = true, onMontrer, contactsSurPlace }: PropertyFormProps) {
   const t = useTranslations('property.form');
   // TCK-292 — les six vocabulaires d'enum viennent du dictionnaire ; `./options` ne porte plus que
   // l'espace de noms et la fabrique. Les hooks sont posés AVANT toute sortie anticipée.
@@ -235,7 +238,8 @@ export function PropertyForm({ property, tags = [], affiche = true, onMontrer }:
     ...conditionValues.map((v) => ({ value: v, label: tCondition(v) })),
   ];
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [tagsWarning, setTagsWarning] = useState<string | null>(null);
+  // Le bien est enregistré, et ce qui devait le suivre a été refusé : ses équipements, ou ses contacts sur place.
+  const [resteARefaire, setResteARefaire] = useState<string | null>(null);
   // La barre d'enregistrement colle au bas de l'écran : elle revendique le bord bas auprès du
   // dock, sans quoi la bulle de messagerie recouvrait « Enregistrer les modifications » à 390
   // comme à 1366 px (mesuré le 2026-09-16). Sous `md`, rien ne colle ici (TCK-3145) : le bord bas est à la coque.
@@ -260,7 +264,7 @@ export function PropertyForm({ property, tags = [], affiche = true, onMontrer }:
       defaultValues: lues,
       onSubmit: async (values) => {
         setSuccessMessage(null);
-        setTagsWarning(null);
+        setResteARefaire(null);
         const payload = values as unknown as PropertyFormPayload;
         const basePayload = corpsDesChampsModifies(payload, form.formState.dirtyFields);
         const address = withAddressErasures(
@@ -324,27 +328,30 @@ export function PropertyForm({ property, tags = [], affiche = true, onMontrer }:
           if (!resultatTags.ok) {
             // Le bien EST enregistré : quitter la page ou parler d'échec enverrait ressaisir des
             // modifications déjà en base. On reste ici, c'est d'ici qu'on réessaie.
-            setTagsWarning(t('amenities.saveFailed'));
+            setResteARefaire(t('amenities.saveFailed'));
             return;
           }
           statutRendu = resultatTags.data?.status ?? statutRendu;
         }
+        const contactsEnregistres = (await contactsSurPlace?.current?.enregistrer(espaceDeLEnvoi.current)) ?? true;
         espaceDeLEnvoi.current = null;
 
         if (property.status !== 'pending_review' && statutRendu === 'pending_review') {
           // TCK-3361 (P279.07) — l'agence modère : la retouche a retiré l'annonce du site (ADR-0043). Dit par un toast, que
           // porte la coque : le message sur place partirait avec la page.
           toast.add({ title: t('updatedOffline'), type: 'success', timeout: 10000 });
-        } else {
+        } else if (contactsEnregistres) {
           setSuccessMessage(t('updated'));
         }
         // Sur place, ce qui vient de partir n'est plus une modification : la base des champs suit.
         // P330.05 — le départ des équipements aussi, sans attendre que le bien soit relu.
-        if (surPlace.current.demande) {
+        if (surPlace.current.demande || !contactsEnregistres) {
           form.reset(form.getValues());
           departDesEquipements.current = choisis;
         } else router.push('/app/properties');
-        surPlace.current.abouti = true;
+        // P331.04 — contacts refusés : la page reste, leur saisie aussi, et leur bloc en dit la raison.
+        if (!contactsEnregistres) setResteARefaire(t('contactsSaveFailed'));
+        surPlace.current.abouti = contactsEnregistres;
         router.refresh();
       },
     });
@@ -432,12 +439,12 @@ export function PropertyForm({ property, tags = [], affiche = true, onMontrer }:
           {successMessage}
         </p>
       ) : null}
-      {tagsWarning ? (
+      {resteARefaire ? (
         <p
           role="status"
           className="rounded-md border border-warning/30 bg-warning/10 px-4 py-3 text-sm font-medium text-warning-foreground"
         >
-          {tagsWarning}
+          {resteARefaire}
         </p>
       ) : null}
 

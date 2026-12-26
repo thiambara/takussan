@@ -118,6 +118,7 @@ function BeforePhotosUpload({ id }: { readonly id: number }) {
     } catch (e) {
       setErreur(e);
     } finally {
+      void upload.relire();
       setEnvoi(false);
     }
   };

@@ -14,6 +14,9 @@ import { EmptyState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ApiError } from '@/lib/api';
+import { useFocusFinal } from '@/hooks/useFocusFinal';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { cibleDeLigne } from '@/lib/focus-de-ligne';
 import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
 
 /** CLO-11 — « 2 nov. » dans l'année en cours, « 9 oct. 2024 » au-delà (maquette `console-biens`). */
@@ -37,6 +40,9 @@ import { ArchivageDialog, type BienAArchiver } from './ArchivageDialog';
 import { FicheDuBien } from './FicheDuBien';
 import { PastilleDeStatut, PastillesDeConfiance } from './pieces';
 import { RetraitDuSiteDialog } from './RetraitDuSiteDialog';
+
+/** Le nom de la liste, pour le focus (P306.02). */
+const LISTE = 'catalogue-des-biens';
 
 /**
  * TCK-3053 (audit 11 § 2, chantier B ; décision 3a) — **la page Biens de la console** : tous les biens de toutes les
@@ -63,6 +69,10 @@ export function CatalogueDesBiens() {
   const [archivage, setArchivage] = useState<readonly BienAArchiver[] | null>(null);
   const [resultats, setResultats] = useState<{ readonly liste: readonly ResultatDArchivage[]; readonly titres: ReadonlyMap<number, string> } | null>(null);
   const [annonce, setAnnonce] = useState<string | null>(null);
+
+  // Au téléphone la table cède la place aux cartes : le repère du focus va au contrôle affiché, jamais aux deux.
+  const telephone = useMatchesMedia('(width < 48rem)');
+  const focus = useFocusFinal(LISTE, 'declencheur');
 
   const lecture = useQuery<Reponse, ApiError>({
     queryKey: cleDuCatalogue(filtres),
@@ -146,6 +156,7 @@ export function CatalogueDesBiens() {
       className: 'w-full max-w-0 min-w-48',
       cell: (b) => (
         <button
+          {...(telephone ? {} : cibleDeLigne(LISTE, b.id))}
           type="button"
           onClick={(e) => {
             e.stopPropagation();
@@ -194,7 +205,7 @@ export function CatalogueDesBiens() {
   ];
 
   const carte = (b: BienDuCatalogue) => (
-    <button type="button" onClick={() => ouvrir(b.id)} className="flex w-full min-w-0 items-start gap-3 text-left" aria-label={t('table.ouvrir', { titre: b.title })}>
+    <button {...(telephone ? cibleDeLigne(LISTE, b.id) : {})} type="button" onClick={() => ouvrir(b.id)} className="flex w-full min-w-0 items-start gap-3 text-left" aria-label={t('table.ouvrir', { titre: b.title })}>
       {/* TCK-3053 — la vignette de 64 px de la maquette (`console-biens`, téléphone) ; un fond seul sans photo. */}
       <span className="block size-16 flex-none overflow-hidden rounded-lg bg-muted" data-testid="catalogue-vignette">
         {b.main_photo_url ? (
@@ -264,7 +275,10 @@ export function CatalogueDesBiens() {
               size="sm"
               variant="secondary"
               className="ml-auto"
-              onClick={() => setArchivage(cochesDeLaPage.map((b) => ({ id: b.id, title: b.title, agence: b.agency?.name ?? null })))}
+              onClick={() => {
+                focus.retenir(cochesDeLaPage[0]!.id);
+                setArchivage(cochesDeLaPage.map((b) => ({ id: b.id, title: b.title, agence: b.agency?.name ?? null })));
+              }}
             >
               <Archive className="size-3.5 stroke-2" aria-hidden="true" />
               {t('lot.archiver', { count: cochesDeLaPage.length })}
@@ -355,8 +369,14 @@ export function CatalogueDesBiens() {
                   key={bienOuvert}
                   id={bienOuvert}
                   onFermer={fermer}
-                  onRetirer={(fiche) => setRetrait(fiche)}
-                  onArchiver={(fiche) => setArchivage([{ id: fiche.id, title: fiche.title, agence: fiche.agency?.name ?? null }])}
+                  onRetirer={(fiche) => {
+                    focus.retenir(fiche.id);
+                    setRetrait(fiche);
+                  }}
+                  onArchiver={(fiche) => {
+                    focus.retenir(fiche.id);
+                    setArchivage([{ id: fiche.id, title: fiche.title, agence: fiche.agency?.name ?? null }]);
+                  }}
                 />
               </aside>
             ) : null}
@@ -369,7 +389,9 @@ export function CatalogueDesBiens() {
           ouvert
           surChangementOuvert={(o) => !o && setRetrait(null)}
           bien={{ id: retrait.id, title: retrait.title, agence: retrait.agency?.name ?? null }}
+          finalFocus={focus.finalFocus}
           surRetire={(decision) => {
+            focus.marquerPartie();
             setAnnonce(t(decision === 'hide' ? 'retrait.annonceMasque' : 'retrait.annonceSupprime', { titre: retrait.title }));
             if (decision === 'remove') fermer();
           }}
@@ -380,7 +402,9 @@ export function CatalogueDesBiens() {
           ouvert
           surChangementOuvert={(o) => !o && setArchivage(null)}
           biens={archivage}
+          finalFocus={focus.finalFocus}
           surTermine={(liste) => {
+            if (liste.some((r) => r.ok)) focus.marquerPartie();
             setResultats({ liste, titres: new Map([...titresDeLaPage, ...archivage.map((b) => [b.id, b.title] as const)]) });
             const ok = liste.filter((r) => r.ok).length;
             setAnnonce(t('lot.archives', { count: ok }));

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, type ComponentProps } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -11,7 +11,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import type { ApiError } from '@/lib/api';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
-import { CLE_DU_CATALOGUE, archiverDesBiens, type ResultatDArchivage } from '@/lib/queries/catalogue-des-biens';
+import { CLE_DU_CATALOGUE, LISTES_DU_CATALOGUE, archiverDesBiens, type BienDuCatalogue, type ResultatDArchivage } from '@/lib/queries/catalogue-des-biens';
+import { retirerDuCache } from '@/lib/retirer-du-cache';
 import { cn } from '@/lib/utils';
 
 /** Les motifs proposés ; l'API garde un texte libre (≤ 500), composé du motif et de la précision. */
@@ -28,6 +29,7 @@ interface ArchivageDialogProps {
   readonly ouvert: boolean;
   readonly surChangementOuvert: (ouvert: boolean) => void;
   readonly biens: readonly BienAArchiver[];
+  readonly finalFocus?: ComponentProps<typeof DialogContent>['finalFocus'];
   /** Le résultat par bien, à dire sous la table : un refus n'annule pas les autres. */
   readonly surTermine: (resultats: readonly ResultatDArchivage[]) => void;
 }
@@ -36,7 +38,7 @@ interface ArchivageDialogProps {
  * TCK-3053 (AC7) — « Archiver N biens ? » : un motif exigé, gardé au journal de chaque bien, et le rappel
  * qu'archiver n'est pas retirer (sans verrou, l'agence peut rouvrir). Un appel pour le lot, un résultat par bien.
  */
-export function ArchivageDialog({ ouvert, surChangementOuvert, biens, surTermine }: ArchivageDialogProps) {
+export function ArchivageDialog({ ouvert, surChangementOuvert, biens, finalFocus, surTermine }: ArchivageDialogProps) {
   const t = useTranslations('superAdmin.biens.archivage');
   const messageErreur = useMessageErreurApi();
   const queryClient = useQueryClient();
@@ -52,8 +54,10 @@ export function ArchivageDialog({ ouvert, surChangementOuvert, biens, surTermine
 
   const archivage = useMutation({
     mutationFn: () => archiverDesBiens(biens.map((b) => b.id), raison),
-    onSuccess: async ({ data }) => {
-      await queryClient.invalidateQueries({ queryKey: CLE_DU_CATALOGUE });
+    onSuccess: ({ data }) => {
+      const archives = new Set(data.filter((r) => r.ok).map((r) => r.id));
+      retirerDuCache(queryClient, { cle: LISTES_DU_CATALOGUE, estElle: (b: BienDuCatalogue) => archives.has(b.id) });
+      void queryClient.invalidateQueries({ queryKey: CLE_DU_CATALOGUE });
       surChangementOuvert(false);
       surTermine(data);
     },
@@ -62,7 +66,7 @@ export function ArchivageDialog({ ouvert, surChangementOuvert, biens, surTermine
 
   return (
     <Dialog open={ouvert} onOpenChange={(o) => !archivage.isPending && surChangementOuvert(o)}>
-      <DialogContent className="gap-0 p-0 sm:max-w-[32.5rem]" data-testid="archivage">
+      <DialogContent finalFocus={finalFocus} className="gap-0 p-0 sm:max-w-[32.5rem]" data-testid="archivage">
         <DialogHeader className="border-b border-border px-5 py-3.5 pr-12">
           <DialogTitle className="text-base">{t('titre', { count: biens.length })}</DialogTitle>
         </DialogHeader>

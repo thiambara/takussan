@@ -147,6 +147,20 @@ describe('AC1 — renouveler la pièce du dirigeant d’un dossier vérifié', (
     chaqueBoutonDesactiveDitPourquoi();
   });
 
+  it('TCK-3924 — la pièce acceptée, le bouton se rend sans attendre la relecture du dossier', async () => {
+    const user = userEvent.setup();
+    monter(VERIFIE_20_JOURS);
+    const remplacer = await screen.findByRole('button', { name: V.actions.remplacerPieceIdentite });
+    kyc.fetchAgencyKyc.mockReturnValue(new Promise(() => {}));
+    fireEvent.change(champFichier(screen.getByRole('button', { name: /Choisir un fichier : Pièce du dirigeant/ })), { target: { files: [fichier()] } });
+    fireEvent.change(screen.getByLabelText(/^Date d.expiration : Pièce du dirigeant$/), { target: { value: '2031-05-01' } });
+    await user.click(remplacer);
+
+    await waitFor(() => expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ title: V.envoi.reussiExamen })));
+    expect(await screen.findByRole('button', { name: V.actions.remplacerPieceIdentite })).not.toHaveAttribute('aria-busy');
+    expect(kyc.fetchAgencyKyc).toHaveBeenCalledTimes(2);
+  });
+
   it('loin de l’échéance, le dossier vérifié n’offre aucun remplacement (verrou de l’API)', async () => {
     monter(
       dossier({

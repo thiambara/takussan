@@ -26,7 +26,7 @@ import { isAgencyAdmin, isAgent } from '@/lib/roles';
 import { typeDuProfilActif } from '@/lib/navigation/personas';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { REQUETE_DES_XL, REQUETE_SOUS_LG } from '@/lib/seuils-d-ecran';
-import { useBrouillonDuFil, useBrouillonsParFil, type BrouillonsParFil } from './composeur/brouillonsParFil';
+import { apresEnvoi, useBrouillonDuFil, useBrouillonsParFil, type BrouillonsParFil } from './composeur/brouillonsParFil';
 import { ApercuDeLaPiece, BoutonDePieceJointe, useGestesDeLaPiece } from './composeur/PieceJointeDuComposeur';
 import { ReponsesRapides, insererLaReponse } from './composeur/ReponsesRapides';
 // TCK-2968 — la note d'équipe et les @mentions dans le composeur et dans le fil.
@@ -535,9 +535,10 @@ function FilOuvert({ conversationId, variant = 'page', onBack, contexte, onPlusD
           contexteDAppel,
         ).then(relireLeCopilote, relireLeCopilote);
       }
-      // TCK-2968 — après CHAQUE envoi, la destination revient à « Fil » : aucune note ne part ensuite à
-      // l'insu de son auteur.
-      ecrireLeBrouillon({ texte: '', choisies: [], equipe: false, envoiEnCours: false, ...(duCopilote ? { attente: null, recu: null } : {}) });
+      // TCK-2968 — un envoi qui vide le champ ramène la destination à « Fil » : aucun message ne devient ensuite une
+      // note à l'insu de son auteur. TCK-3918 — ce qui a été tapé pendant l'envoi reste, avec sa destination.
+      const vider = apresEnvoi(content);
+      ecrireLeBrouillon((b) => ({ ...vider(b), ...(duCopilote ? { attente: null, recu: null } : {}) }));
       setMention(null);
     } catch (err) {
       // La saisie et la destination ne changent pas ; l'échec s'affiche au-dessus du champ, dans ce fil seulement.
@@ -598,7 +599,7 @@ function FilOuvert({ conversationId, variant = 'page', onBack, contexte, onPlusD
     ecrireLeBrouillon({ envoiEnCours: true, refus: null });
     try {
       await sendAttachment.mutateAsync({ file: piece.fichier, type: piece.nature, content: contenu });
-      ecrireLeBrouillon({ texte: '', envoiEnCours: false });
+      ecrireLeBrouillon(apresEnvoi(contenu));
       pieceJointe.retirer();
     } catch (err) {
       ecrireLeBrouillon({ envoiEnCours: false, refus: messageErreurApi(err, tRacine, t('chat.uploadFailed')) });
@@ -1058,7 +1059,9 @@ function FilOuvert({ conversationId, variant = 'page', onBack, contexte, onPlusD
       ) : estSalle && salle ? (
         // TCK-2963 — la salle dit POURQUOI (bail fini, réservation close, fil fermé), en code composé ici.
         salle.lectureSeule
-      ) : (
+      ) : lectureSeuleDesEngagements ? null : (
+        // TCK-3925 — sous impersonation, l'API rend tout droit d'écriture faux : le bandeau de session le dit déjà,
+        // et la fin d'un bail n'y est pour rien.
         <p role="status" className="border-t border-border bg-card p-3 text-sm text-muted-foreground">
           {t('chat.readOnly')}
         </p>

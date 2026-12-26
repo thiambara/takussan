@@ -428,6 +428,25 @@ describe('les gestes, sans quitter l’accueil', () => {
     expect(within(bureau()).queryByRole('region', { name: 'Visites à confirmer' })).toBeNull();
   });
 
+  // P336.01 (TCK-3914) — la ligne part avec la relecture de la liste : ce qui se dit ne dépend pas d'elle.
+  it('la liste relue avant la pastille retire la ligne : « Visite confirmée » et le SMS retenu se disent quand même', async () => {
+    etat.visites = 1;
+    let lirePastille = () => {};
+    monter();
+    await waitFor(() => expect(screen.getByTestId('pastille-visites').textContent).toBe('1'));
+    api.sur('POST', '/api/property-visits/501/confirm', () => {
+      etat.visites = 0;
+      return { data: {}, sms_sent: false };
+    });
+    const vide = page([], 0);
+    api.sur('GET', '/api/property-visits', ({ requete }) => (requete.get('per_page') === '1' ? new Promise<typeof vide>((r) => (lirePastille = () => r(vide))) : vide));
+    fireEvent.click(within(groupe('Visites à confirmer')).getByRole('button', { name: 'Confirmer' }));
+
+    await waitFor(() => expect(within(bureau()).queryByRole('region', { name: 'Visites à confirmer' })).toBeNull());
+    lirePastille();
+    await waitFor(() => expect(etat.toasts).toEqual([expect.stringMatching(/^Visite confirmée/), 'Le SMS au visiteur n’est pas parti.']));
+  });
+
   it('une visite en tranche se confirme à la première heure libre de son agent : l’heure part dans `scheduled_at`', async () => {
     etat.tranche = true;
     etat.visites = 1;

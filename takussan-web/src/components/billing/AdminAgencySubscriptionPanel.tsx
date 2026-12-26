@@ -13,6 +13,7 @@ import {
   fetchAdminPlans,
   updateAdminAgencySubscriptionOverrides,
 } from '@/lib/queries/super-admin';
+import { attendreLaRelecture } from '@/lib/attendre-la-relecture';
 import { lireNombre } from '@/lib/clavier';
 import { erreursSansChamp } from '@/lib/erreurs-sans-champ';
 import { ApiError } from '@/lib/api';
@@ -503,7 +504,8 @@ function OverridesCard({
     }), garde),
     onSuccess: async () => {
       toast.add({ title: t('toast.overridesSaved'), type: 'success' });
-      await queryClient.invalidateQueries({ queryKey: cleAbonnement(agencyId) });
+      // Le formulaire se remplit de la lecture : rouvert, il remontrerait les anciennes dérogations.
+      await attendreLaRelecture(queryClient, cleAbonnement(agencyId));
       onSaved?.();
     },
     onMutate: () => setErreurs({}),

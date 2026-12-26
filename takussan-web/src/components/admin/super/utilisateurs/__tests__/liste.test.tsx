@@ -8,7 +8,7 @@ import { doublerLApi, type AppelSimule } from '@/test/api-simulee';
 import { SUPER_ADMIN } from '@/test/habilitations';
 import { navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
-import SuperAdminUsersPage from '@/app/(super-admin)/super-admin/users/page';
+import { ListeDesUtilisateurs } from '../ListeDesUtilisateurs';
 
 /**
  * TCK-3087 (audit 09, chantier D ; décision 4a) — la liste des personnes : la recherche d'abord, des jetons d'état,
@@ -86,7 +86,7 @@ const monter = (url = '', gestes: PlatformAbilities = SUPER_ADMIN) => {
   lignes = [AWA, MOUSSA, OUSMANE, PAPE, BINETA];
   return rendre(
     <ToastProvider>
-      <SuperAdminUsersPage />
+      <ListeDesUtilisateurs />
     </ToastProvider>,
     { compte: { utilisateur: { id: 1, roles: [] } }, gestes, url },
   );
@@ -147,7 +147,6 @@ describe('AC2 — 4a : aucune impersonation dans la liste', () => {
       'Les gestes (débloquer, réinitialiser, consulter en tant que…) sont sur la fiche de la personne.',
     );
     expect(api.appels('/api/impersonation/start')).toEqual([]);
-    expect(document.title).toBe('Utilisateurs · Console Takussan');
   });
 });
 
@@ -177,7 +176,7 @@ describe('Arrivée, jetons, vide', () => {
 
   it('aucun résultat : la recherche est redite, et l’aide nomme les autres clés', async () => {
     lignes = [];
-    rendre(<SuperAdminUsersPage />, { compte: { utilisateur: { id: 1 } }, gestes: SUPPORT, url: 'search=77 999' });
+    rendre(<ListeDesUtilisateurs />, { compte: { utilisateur: { id: 1 } }, gestes: SUPPORT, url: 'search=77 999' });
     lignes = [];
     expect(await screen.findByText('Aucune personne pour « 77 999 »')).toBeInTheDocument();
     expect(screen.getByText('Vérifiez le numéro, ou cherchez par nom, par e-mail ou par référence de bail (B-2024-031).')).toBeInTheDocument();

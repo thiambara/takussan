@@ -21,6 +21,7 @@ import { ApiError } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
+import { attendreLaRelecture } from '@/lib/attendre-la-relecture';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { fetchAdminAgencyDetail, postKycReview } from '@/lib/queries/super-admin';
 import { fetchDossierKyc, JOURS_D_ECHEANCE, postRappelKyc, type DossierKyc, type OngletKyc } from '@/lib/queries/file-kyc';
@@ -373,11 +374,8 @@ export function KycDecisionPanel({
        * La file ET le compteur (`['super-admin', 'kyc']` est un préfixe : pages, compte de la coque), et les tuiles de
        * l'accueil (une vérification bascule l'agence en `is_verified`).
        */
-      await Promise.all([
-        invaliderLaFile(),
-        queryClient.invalidateQueries({ queryKey: ['super-admin', 'system-metrics'] }),
-        agenceId !== null ? queryClient.invalidateQueries({ queryKey: ['super-admin', 'agency', agenceId] }) : null,
-      ]);
+      // Attendues : la page choisit le dossier suivant dans la file relue, l'ancienne lui rendrait celui-ci.
+      await attendreLaRelecture(queryClient, ['super-admin', 'kyc'], ['super-admin', 'system-metrics'], ...(agenceId !== null ? [['super-admin', 'agency', agenceId]] : []));
       onDone();
     },
     /*

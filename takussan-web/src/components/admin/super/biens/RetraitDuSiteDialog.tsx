@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, type ComponentProps } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
@@ -14,13 +14,15 @@ import type { ApiError } from '@/lib/api';
 import { MODERATION_REASON_CODES, reasonTextRequired, type ModerationReasonCode } from '@/lib/moderation-reasons';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { CLE_ACCUEIL_CONSOLE } from '@/lib/queries/accueil-console-cles';
-import { CLE_DU_CATALOGUE, retirerDuSite, type RetraitDuSite } from '@/lib/queries/catalogue-des-biens';
+import { CLE_DU_CATALOGUE, LISTES_DU_CATALOGUE, retirerDuSite, type BienDuCatalogue, type RetraitDuSite } from '@/lib/queries/catalogue-des-biens';
+import { retirerDuCache } from '@/lib/retirer-du-cache';
 import { cn } from '@/lib/utils';
 
 interface RetraitDuSiteDialogProps {
   readonly ouvert: boolean;
   readonly surChangementOuvert: (ouvert: boolean) => void;
   readonly bien: { readonly id: number; readonly title: string; readonly agence: string | null };
+  readonly finalFocus?: ComponentProps<typeof DialogContent>['finalFocus'];
   /** Après le retrait : la décision prise (`remove` ferme la fiche, le bien n'existe plus). */
   readonly surRetire: (decision: RetraitDuSite['decision']) => void;
 }
@@ -32,7 +34,7 @@ interface RetraitDuSiteDialogProps {
  * verrou plateforme, ferme les signalements et soupçons ouverts et prévient l'agence ; un bien déjà verrouillé rend
  * 409, dit ici.
  */
-export function RetraitDuSiteDialog({ ouvert, surChangementOuvert, bien, surRetire }: RetraitDuSiteDialogProps) {
+export function RetraitDuSiteDialog({ ouvert, surChangementOuvert, bien, finalFocus, surRetire }: RetraitDuSiteDialogProps) {
   const t = useTranslations('superAdmin.biens.retrait');
   const tMotifs = useTranslations('common.moderationReasons');
   const messageErreur = useMessageErreurApi();
@@ -54,11 +56,10 @@ export function RetraitDuSiteDialog({ ouvert, surChangementOuvert, bien, surReti
         reason_code: code as ModerationReasonCode,
         ...(precision.trim() !== '' ? { reason: precision.trim() } : {}),
       }),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: CLE_DU_CATALOGUE }),
-        queryClient.invalidateQueries({ queryKey: CLE_ACCUEIL_CONSOLE }),
-      ]);
+    onSuccess: () => {
+      retirerDuCache(queryClient, { cle: LISTES_DU_CATALOGUE, estElle: (b: BienDuCatalogue) => b.id === bien.id });
+      void queryClient.invalidateQueries({ queryKey: CLE_DU_CATALOGUE });
+      void queryClient.invalidateQueries({ queryKey: CLE_ACCUEIL_CONSOLE });
       surChangementOuvert(false);
       surRetire(decision);
     },
@@ -67,7 +68,7 @@ export function RetraitDuSiteDialog({ ouvert, surChangementOuvert, bien, surReti
 
   return (
     <Dialog open={ouvert} onOpenChange={(o) => !retrait.isPending && surChangementOuvert(o)}>
-      <DialogContent className="gap-0 p-0 sm:max-w-[32.5rem]" data-testid="retrait-du-site">
+      <DialogContent finalFocus={finalFocus} className="gap-0 p-0 sm:max-w-[32.5rem]" data-testid="retrait-du-site">
         <DialogHeader className="border-b border-border px-5 py-3.5 pr-12">
           <DialogTitle className="truncate text-base">{t('titre', { titre: bien.title })}</DialogTitle>
         </DialogHeader>

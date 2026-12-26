@@ -121,7 +121,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
 
   /** Relit la liste entière : une fusion change le compte de l'équipement qui reste, une création ses drapeaux. */
   const relire = async () => {
-    const result = await fetchConsoleTagsAction();
+    const result = await fetchConsoleTagsAction().catch(() => ({ ok: false as const, data: null }));
     if (result.ok && result.data) setTags(result.data.data);
   };
 
@@ -196,7 +196,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
       setGlobalError(result.message);
       return { ok: false as const, errors: result.errors ?? {} };
     }
-    await relire();
+    void relire();
     return { ok: true as const };
   };
 
@@ -405,7 +405,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
           onMerged={async () => {
             setTags((prev) => prev.filter((e) => e.id !== fusion.id));
             setFusion(null);
-            await relire();
+            void relire();
           }}
         />
       ) : null}
