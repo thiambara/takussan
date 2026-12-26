@@ -44,6 +44,10 @@ export type AccountDeletionObligation = {
   label: string;
 };
 
+/** P339.01 (TCK-4007) — ce que l'API dit des obligations avant la preuve : leurs natures, et rien d'autre. */
+export const NATURES_D_OBLIGATION = ['lease', 'payment', 'booking', 'payout'] as const;
+export type NatureDObligation = (typeof NATURES_D_OBLIGATION)[number];
+
 /**
  * TCK-272 — deux modes de step-up mutuellement exclusifs, et c'est le
  * SERVEUR qui tranche : `password` pour les comptes qui en ont un,

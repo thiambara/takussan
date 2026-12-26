@@ -124,13 +124,14 @@ describe.each(CAS)('$nom — échecs', ({ lancer, appel, repli }) => {
     const obligations = [{ type: 'lease', id: 9, reference: 'BAIL-9', label: 'Bail en cours' }];
     const errors = { password: ['Mot de passe incorrect.'] };
     appel.mockRejectedValue(
-      new ApiError(422, { message: 'Des obligations bloquent la suppression.', obligations, errors }),
+      new ApiError(422, { message: 'Des obligations bloquent la suppression.', obligations, natures: ['lease'], errors }),
     );
 
     expect(await lancer()).toEqual({
       ok: false,
       message: 'Des obligations bloquent la suppression.',
       obligations,
+      natures: ['lease'],
       errors,
     });
   });

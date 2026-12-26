@@ -2653,6 +2653,12 @@
         "confirmCta": "Suufeel sax-sax",
         "obligationsTitle": "Am nga obligation yu nekk ci ñu",
         "obligationsHint": "Defalu leen ba pare laata nga suufeel sa kont.",
+        "obligationNature": {
+          "lease": "Un bail",
+          "payment": "Un paiement",
+          "booking": "Une réservation",
+          "payout": "Un reversement"
+        },
         "successTitle": "Nañu jot sa ndogal",
         "successBody": "Sa kont di nañu ko suufeel ci {days} fan. Manga ko aju saa su nekk.",
         "step2CodeTitle": "Dëggal ak kod bi nga jot ci e-mail",

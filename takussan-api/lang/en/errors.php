@@ -16,6 +16,7 @@ return [
         'grace_expired' => 'The cancellation window has expired.',
         'has_obligations' => 'This account still has open commitments (leases, instalments, invoices or bookings): they must be settled before erasure.',
         'no_channel' => 'First add an email address or a phone number to your profile: we will send the code there.',
+        'step_up_obligations' => 'Your account still has open commitments: settle them, then request a code again.',
     ],
     'activity_log' => [
         'export_too_large' => 'Too many rows to export: narrow the filters.',

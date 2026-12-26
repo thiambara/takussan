@@ -3900,6 +3900,12 @@
         "confirmCta": "Supprimer définitivement",
         "obligationsTitle": "Vous avez des obligations en cours",
         "obligationsHint": "Vous devez d'abord les terminer pour pouvoir supprimer votre compte.",
+        "obligationNature": {
+          "lease": "Un bail",
+          "payment": "Un paiement",
+          "booking": "Une réservation",
+          "payout": "Un reversement"
+        },
         "successTitle": "Demande enregistrée",
         "successBody": "Votre compte sera supprimé dans {days} jours. Vous pouvez encore annuler à tout moment depuis cette page.",
         "step2CodeTitle": "Confirmer avec le code reçu par e-mail",

@@ -19,10 +19,12 @@ import {
   requestAccountDeletionAction,
   sendAccountDeletionStepUpCodeAction,
 } from '@/app/actions/account-deletion';
-import type {
-  AccountDeletionObligation,
-  AccountDeletionRequest,
-  AgenceQuiFerme,
+import {
+  NATURES_D_OBLIGATION,
+  type AccountDeletionObligation,
+  type AccountDeletionRequest,
+  type AgenceQuiFerme,
+  type NatureDObligation,
 } from '@/lib/account-deletion';
 import { CodeDePreproduction } from '@/components/auth/CodeDePreproduction';
 
@@ -91,6 +93,8 @@ export function AccountDeletionDialog({
   /** P296.04 (TCK-3598) — ni adresse ni numéro vérifié : aucun code ne peut partir, le chemin est au profil. */
   const [sansCanal, setSansCanal] = useState(false);
   const [obligations, setObligations] = useState<AccountDeletionObligation[] | null>(null);
+  /** P339.01 (TCK-4007) — le code refusé avant l'envoi : l'API n'en dit que les natures. */
+  const [natures, setNatures] = useState<readonly NatureDObligation[]>([]);
   const [pending, startTransition] = useTransition();
 
   function reset() {
@@ -106,18 +110,25 @@ export function AccountDeletionDialog({
     setError(null);
     setSansCanal(false);
     setObligations(null);
+    setNatures([]);
   }
 
   async function handleSendCode() {
     setSendingCode(true);
     setError(null);
     setSansCanal(false);
+    setObligations(null);
+    setNatures([]);
     const result = await sendAccountDeletionStepUpCodeAction();
     setSendingCode(false);
     if (!result.ok) {
       const aucunCanal = result.code === 'account_deletion.no_channel';
+      const retenues = NATURES_D_OBLIGATION.filter((nature) => result.natures?.includes(nature));
       setSansCanal(aucunCanal);
-      setError(aucunCanal ? tErr('noChannel') : result.message || tErr('generic'));
+      setNatures(retenues);
+      setError(
+        aucunCanal ? tErr('noChannel') : retenues.length > 0 ? tErr('obligations') : result.message || tErr('generic'),
+      );
       return;
     }
     setCodeSent(true);
@@ -134,6 +145,7 @@ export function AccountDeletionDialog({
     setError(null);
     setSansCanal(false);
     setObligations(null);
+    setNatures([]);
     startTransition(async () => {
       const result = await requestAccountDeletionAction({
         // Une seule des deux preuves part sur le fil : le backend refuse
@@ -287,6 +299,16 @@ export function AccountDeletionDialog({
               <Link href="/app/profile/contact" className="mt-2 block font-semibold underline">
                 {tErr('noChannelCta')}
               </Link>
+            ) : null}
+            {natures.length > 0 ? (
+              <div className="mt-2">
+                <p className="text-xs">{t('obligationsHint')}</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  {natures.map((nature) => (
+                    <li key={nature}>{t(`obligationNature.${nature}`)}</li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
             {obligations && obligations.length > 0 ? (
               <div className="mt-2">

@@ -3,11 +3,13 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\AccountDeletionRequest;
+use App\Models\Customer;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
 use App\Models\User;
 use App\Notifications\AccountDeletionStepUpCodeNotification;
 use App\Services\Account\DeletionStepUpService;
+use App\Services\Account\NaturesDesObligations;
 use App\Services\Auth\TwoFactorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -518,5 +520,44 @@ class AccountDeletionStepUpTest extends TestCase
         $this->assertTrue($stepUp->sendCode($user));
         $this->assertFalse($stepUp->sendCode($user));
         Notification::assertSentToTimes($user, AccountDeletionStepUpCodeNotification::class, 1);
+    }
+
+    /**
+     * P339.01 (TCK-4007 ; ADR-0033, amendement du 2026-12-26) — une obligation refuse l'envoi du code : rien ne part, et la
+     * réponse ne dit que les natures en cause. Une fois l'obligation levée, le code part tout de suite.
+     */
+    public function test_une_obligation_refuse_le_code_avant_l_envoi_et_ne_dit_que_sa_nature(): void
+    {
+        $sms = FakeSmsRouter::install();
+        $user = $this->machinePasswordUser([
+            'email' => null, 'email_verified_at' => null, 'phone' => '+221770009703', 'phone_verified_at' => now(),
+        ]);
+        $bail = Lease::factory()->create([
+            'tenant_id' => Customer::factory()->create(['user_id' => $user->id])->id,
+            'status' => LeaseStatus::Active->value,
+        ]);
+        Sanctum::actingAs($user);
+
+        $refus = $this->postJson('/api/auth/me/deletion-request/step-up')
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'account_deletion.step_up_obligations')
+            ->assertJsonPath('natures', ['lease']);
+
+        $this->assertSame([], $sms->sent);
+        $this->assertEqualsCanonicalizing(['code', 'message', 'natures'], array_keys($refus->json()));
+        $this->assertStringNotContainsString((string) $bail->reference_number, (string) $refus->getContent());
+
+        $bail->forceFill(['status' => LeaseStatus::Terminated->value])->save();
+        $this->postJson('/api/auth/me/deletion-request/step-up')->assertStatus(202);
+        $this->assertCount(1, $sms->sentTo('+221770009703'));
+    }
+
+    /** P339.01 — chaque obligation a une des quatre natures ; la succession, que la décision ne nomme pas, reste derrière la preuve. */
+    public function test_les_natures_sans_doublon_et_la_succession_tue(): void
+    {
+        $de = fn (string ...$types): array => NaturesDesObligations::de(array_map(fn (string $type): array => ['type' => $type], $types));
+
+        $this->assertSame(['lease', 'payment', 'booking', 'payout'], $de('payout_due', 'invoice', 'lease', 'booking', 'lease_payment', 'lease', 'third_party_payout_due', 'third_party_payout', 'payout'));
+        $this->assertSame([], $de('agency_admin_succession'));
     }
 }

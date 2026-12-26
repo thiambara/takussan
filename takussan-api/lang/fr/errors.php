@@ -16,6 +16,7 @@ return [
         'grace_expired' => 'Le délai d\'annulation a expiré.',
         'has_obligations' => 'Ce compte a encore des engagements en cours (baux, échéances, factures ou réservations) : ils doivent être soldés avant l\'effacement.',
         'no_channel' => 'Ajoutez d\'abord une adresse e-mail ou un numéro à votre profil : nous y enverrons le code.',
+        'step_up_obligations' => 'Votre compte a encore des engagements en cours : terminez-les, puis redemandez un code.',
     ],
     'activity_log' => [
         'export_too_large' => 'Trop de lignes pour un export : resserrez les filtres.',

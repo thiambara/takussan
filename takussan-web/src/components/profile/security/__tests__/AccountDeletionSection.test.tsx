@@ -182,6 +182,22 @@ describe('AccountDeletionDialog step-up branches (TCK-272)', () => {
     expect(screen.queryByRole('link', { name: 'Compléter mon profil' })).not.toBeInTheDocument();
   });
 
+  /** P339.01 (TCK-4007) — l'API refuse avant l'envoi et ne donne que les natures : l'écran les nomme, sans annoncer de code. */
+  it('dit quelles obligations retiennent la suppression quand le code est refusé', async () => {
+    const user = userEvent.setup();
+    sendAccountDeletionStepUpCodeActionMock.mockResolvedValue({
+      ok: false, code: 'account_deletion.step_up_obligations', message: 'texte de l’API', natures: ['lease', 'payout'],
+    });
+    renderSection('fr', false);
+    await openStepTwo(user);
+
+    await user.click(screen.getByRole('button', { name: "M'envoyer un code par e-mail" }));
+
+    expect(await screen.findByText(/obligations en cours qui empêchent la suppression/)).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Un bail', 'Un reversement']);
+    expect(screen.queryByText(/Code envoyé/)).not.toBeInTheDocument();
+  });
+
   it('sends the code on demand and confirms it to the user', async () => {
     const user = userEvent.setup();
     renderSection('fr', false);

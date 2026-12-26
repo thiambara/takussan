@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Auth;
 
+use App\Exceptions\ApiError;
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Auth\RequestAccountDeletionRequest;
 use App\Models\Agency;
@@ -10,6 +11,7 @@ use App\Models\User;
 use App\Services\Account\AccountDeletionService;
 use App\Services\Account\DeletionStepUpService;
 use App\Services\Account\ErasedAgencyAdmin;
+use App\Services\Account\NaturesDesObligations;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -104,6 +106,8 @@ class AccountDeletionController extends Controller
      *
      * P296.04 (TCK-3598) — sauf quand aucun code ne peut partir : ni adresse, ni numéro vérifié. Le
      * profil le dit déjà au porteur du jeton, et le 202 promettait un message que personne n'envoie.
+     *
+     * P339.01 (TCK-4007) — ni quand une obligation retient l'effacement : le refus en donne les seules natures.
      */
     public function sendStepUpCode(Request $request, DeletionStepUpService $stepUp): JsonResponse
     {
@@ -117,6 +121,11 @@ class AccountDeletionController extends Controller
         }
 
         abort_code_unless($stepUp->peutRecevoirUnCode($user), 422, 'account_deletion.no_channel');
+
+        $natures = NaturesDesObligations::de($this->service->collectOpenObligations($user));
+        if ($natures !== []) {
+            throw (new ApiError(422, 'account_deletion.step_up_obligations'))->with(['natures' => $natures]);
+        }
 
         $stepUp->sendCode($user);
 
