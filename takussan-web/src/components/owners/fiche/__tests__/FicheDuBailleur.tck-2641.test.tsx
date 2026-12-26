@@ -221,6 +221,23 @@ describe('TCK-2641 — la fiche du bailleur', () => {
     await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
+  it.each([
+    ['active', 'Suspendre l’accès', /coupés ensemble.*ne pourra plus donner son accord sur ses propres biens/],
+    ['blocked', 'Réactiver', /reviendront ensemble/],
+  ] as const)('TCK-3954 — bailleur %s aussi du personnel : la confirmation nomme les deux accès ; bailleur seul, le texte actuel', async (status, geste, phrase) => {
+    const user = userEvent.setup();
+    const { unmount } = monter({ owner: owner({ status, suspension_includes_staff_access: true }) });
+    await user.click(screen.getByRole('button', { name: geste }));
+    const dialogue = await screen.findByRole('dialog');
+    expect(dialogue).toHaveTextContent(/son accès à l’équipe et son accès de bailleur/i);
+    expect(dialogue).toHaveTextContent(phrase);
+    unmount();
+
+    monter({ owner: owner({ status, suspension_includes_staff_access: false }) });
+    await user.click(screen.getByRole('button', { name: geste }));
+    expect(await screen.findByRole('dialog')).not.toHaveTextContent(/accès de bailleur/);
+  });
+
   it('un accès suspendu se réactive ; sans team.suspend, la section n’existe pas', async () => {
     const user = userEvent.setup();
     const { unmount } = monter({ owner: owner({ status: 'blocked' }) });

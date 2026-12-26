@@ -11378,8 +11378,10 @@
         "suspendedBadge": "Suspendu dans l'agence",
         "suspendTitle": "Suspendre {name} de l'agence ?",
         "suspendDescription": "{name} ne pourra plus agir dans cette agence et ses sessions ouvertes ici seront fermées. Son compte n'est pas touché : il reste actif, et ses autres agences ne changent pas.",
+        "suspendBothAccesses": "{name} est à la fois de l’équipe et bailleur dans cette agence : son accès à l’équipe et son accès de bailleur seront coupés ensemble. D’ici sa réactivation, {name} ne pourra plus donner son accord sur ses propres biens.",
         "reactivateTitle": "Réactiver {name} dans l'agence ?",
         "reactivateDescription": "{name} retrouvera les droits de son rôle dans cette agence.",
+        "reactivateBothAccesses": "{name} est à la fois de l’équipe et bailleur dans cette agence : son accès à l’équipe et son accès de bailleur reviendront ensemble.",
         "cancel": "Annuler",
         "confirmSuspend": "Suspendre",
         "confirmReactivate": "Réactiver"

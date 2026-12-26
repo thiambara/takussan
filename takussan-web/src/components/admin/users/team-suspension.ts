@@ -23,13 +23,23 @@ export function suspensionOffer(
 ): TeamSuspensionAction | null {
   if (row.id === currentUserId || row.id === primaryAdminId) return null;
 
-  const here = [
-    ...(row.agent_profiles ?? []),
-    ...(row.owner_profiles ?? []),
-    ...(row.agency_admin_profiles ?? []),
-  ].filter((p) => p.agency_id === agencyId);
+  const here = [...personnelIci(row, agencyId), ...bailleurIci(row, agencyId)];
 
   if (here.some((p) => p.status === 'active')) return 'suspend';
   if (here.some((p) => SUSPENDED.has(p.status))) return 'reactivate';
   return null;
+}
+
+const personnelIci = (row: AdminAgencyUserRow, agencyId: number) =>
+  [...(row.agent_profiles ?? []), ...(row.agency_admin_profiles ?? [])].filter((p) => p.agency_id === agencyId);
+const bailleurIci = (row: AdminAgencyUserRow, agencyId: number) => (row.owner_profiles ?? []).filter((p) => p.agency_id === agencyId);
+
+/**
+ * TCK-3954 (P342.08) — le geste change-t-il ici l'accès à l'équipe ET l'accès de bailleur ? La confirmation le dit
+ * alors. Même règle que l'API (`TeamMemberSuspensionService::changes`) : suspendre prend les profils actifs,
+ * réactiver ceux que la suspension a posés.
+ */
+export function prendLesDeuxAcces(row: AdminAgencyUserRow, agencyId: number, action: TeamSuspensionAction): boolean {
+  const change = (p: { readonly status: string }) => (action === 'suspend' ? p.status === 'active' : SUSPENDED.has(p.status));
+  return personnelIci(row, agencyId).some(change) && bailleurIci(row, agencyId).some(change);
 }

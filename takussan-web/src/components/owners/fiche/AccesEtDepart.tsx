@@ -29,6 +29,9 @@ import { RetirerLeBailleur } from './RetirerLeBailleur';
  *  · Mêmes gardes que l'Équipe : confirmation qui dit l'effet avant d'agir (`ConfirmSuspendDialog`),
  *    double authentification de l'agence (TCK-1203, `avecGardeDoubleFacteur`).
  *
+ * TCK-3954 (P342.08) — la suspension prend tous les profils de la personne dans l'agence : du personnel aussi
+ * bailleur, la confirmation nomme les deux accès.
+ *
  * TCK-2753 (ADR-0108) — « Retirer de l'agence » met fin au mandat (`RetirerLeBailleur`) : séparé de
  * la suspension, plus bas, en ton destructif, rendu à l'administrateur de l'agence seul (`peutRetirer`).
  * Après le départ (`inactive`), la section dit « Parti le … » et ne propose plus aucun geste : ni
@@ -145,6 +148,7 @@ export function AccesEtDepart({ owner, agencyId, peutSuspendre, peutRetirer, dev
         }}
         onConfirm={(_m, action) => suspension.mutate(action)}
         isPending={suspension.isPending}
+        deuxAcces={owner.suspension_includes_staff_access === true}
         refus={<RefusDansLaSurface titre={t('echec')} raisons={suspension.error ? [messageErreur(suspension.error)] : []} />}
       />
     </section>
