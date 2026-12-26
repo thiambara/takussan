@@ -41,7 +41,7 @@ Réf : **P346.04** du fichier de pistes, `validé`. Les colonnes du solde à la 
 
 ## Delta à produire
 
-- [x] `App\\Services\\Payout\\ReprisesEnCours` : la liste et le solde, sous verrou, journalisé (`payout_clawback_settled`)
+- [x] `App\Services\Payout\ReprisesEnCours` : la liste et le solde, sous verrou, journalisé (`payout_clawback_settled`)
 - [x] `ProtectedActions::AGENCY_TWO_FACTOR` : le geste, sans step-up
 - [x] Écran : la section « Reprises en cours » au-dessus des reversements (`/app/payments` et « Argent »), son dialogue de solde, et la dette dite dans la préparation
 
