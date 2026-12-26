@@ -22241,6 +22241,12 @@
       "defaultName": "Samay tànneef",
       "saved": "Tànneef yi ñu leen denc.",
       "saveError": "Denc bi antuwul.",
+      "contractLabel": "Vous cherchez à",
+      "contract": {
+        "rent": "Louer",
+        "sale": "Acheter",
+        "both": "Les deux"
+      },
       "typeLabel": "Xeetu kër bi nga gënal",
       "budgetLabel": "Xaalis bu mag (FCFA)",
       "budgetPlaceholder": "misaal: 200000",

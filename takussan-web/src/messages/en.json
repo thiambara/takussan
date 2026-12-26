@@ -22834,6 +22834,12 @@
       "defaultName": "My preferences",
       "saved": "Preferences saved.",
       "saveError": "Saving failed.",
+      "contractLabel": "You are looking to",
+      "contract": {
+        "rent": "Rent",
+        "sale": "Buy",
+        "both": "Both"
+      },
       "typeLabel": "Preferred property type",
       "budgetLabel": "Max budget (FCFA)",
       "budgetPlaceholder": "e.g. 200000",

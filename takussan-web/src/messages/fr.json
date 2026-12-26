@@ -22834,6 +22834,12 @@
       "defaultName": "Mes préférences",
       "saved": "Préférences enregistrées.",
       "saveError": "Échec de la sauvegarde.",
+      "contractLabel": "Vous cherchez à",
+      "contract": {
+        "rent": "Louer",
+        "sale": "Acheter",
+        "both": "Les deux"
+      },
       "typeLabel": "Type de bien préféré",
       "budgetLabel": "Budget max (FCFA)",
       "budgetPlaceholder": "ex: 200000",
