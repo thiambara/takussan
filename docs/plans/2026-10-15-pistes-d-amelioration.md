@@ -10464,7 +10464,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### L'indemnité de départ anticipé payée par le locataire n'entre ni au relevé du bailleur ni à son reversement
 - Réf : P355.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : l'indemnité entre-t-elle au reversement du bailleur, avec commission ou non, et que faire de celles déjà payées
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Lease/EarlyTerminationService.php:96,382-418`, `takussan-api/app/Services/Payout/PayoutCalculator.php:30-36,55`, `docs/adr/0039-les-sorties-d-argent.md:90,564`
 - Constat :
@@ -10476,10 +10476,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - mesuré, aucun avis au bailleur quand la facture est payée. L'avis de résiliation lui a pourtant été envoyé, et son courriel annonce le montant (lu).
   - Établi comment : lecture ; requêtes HTTP de test et relevé lu par son service.
 - Piste : faire entrer la facture d'indemnité payée au calcul du bailleur, une seule fois, et à son relevé ; à trancher : porte-t-elle commission, et que fait-on des indemnités déjà payées. Prévenir le bailleur du règlement. Test : indemnité payée → une ligne au relevé et à la préparation ; reversée → plus proposée.
+- Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `EarlyTerminationService::createPenaltyInvoice`, `PayoutCalculator` et ADR-0039 § 3 ; `grep` de `LeasePaymentType::Penalty` dans `app` → plus aucun code n'écrit une échéance de ce type pour une indemnité (seul `EncaissementDejaVerse` l'emploie, pour une pénalité de retard) ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs) → congé du locataire, indemnité de 400 000 F payée : relevé de 2026 à 0 brut et 0 net, préparation de décembre sans ligne, aucun avis à personne, et le bailleur qui ouvre la facture reçoit 403 ; témoin, la même somme en échéance `penalty` : 400 000 brut, 40 000 de commission, 360 000 net. Le constat tient en entier. Classement : V1, le correctif change ce qui est reversé au bailleur. Recommandation : suivre ADR-0039 § 3, qui met ce type au brut avec commission, par une ligne propre du reversement ; lister d'abord les indemnités déjà payées, sans les reprendre d'office.
 
 ### Quand l'agence annule la facture d'indemnité, le bail reste en préavis pour toujours, et personne n'en est averti
 - Réf : P355.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : annuler la facture d'indemnité vaut-il remise, et l'agence peut-elle y renoncer seule
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Lease/EarlyTerminationService.php:208-235,420-429`, `takussan-api/app/Services/Invoice/GestesDeLaFacture.php:68-71`, `takussan-api/app/Services/Model/InvoiceService.php:242-265`, `takussan-api/app/Jobs/Lease/ConfirmEarlyTerminationsJob.php:62-85`, `takussan-web/src/components/payments/InvoiceDetailDialog.tsx:293-300`
 - Constat :
@@ -10490,10 +10491,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - mesuré, la caution ne peut donc pas être rendue : 422 `deposit_refund.lease_not_ended`.
   - Établi comment : lecture ; requêtes HTTP et tâche jouées en test.
 - Piste : tenir l'indemnité annulée pour remise : la clôture passe, le journal garde qui a renoncé, et le bailleur et le locataire en sont avertis. À trancher : l'agence peut-elle y renoncer seule, l'argent étant celui du bailleur (P355.01). Test : facture annulée, date passée → bail `terminated` ; facture encore due → toujours `terminating`.
+- Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `isPenaltyPaid`, `confirm`, `cancel`, `GestesDeLaFacture::annulable` et `ExpireEndedLeasesJob` (ne prend que les baux `active` : un bail `terminating` n'expire pas non plus à sa fin) ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs) → facture annulée par l'administrateur : 200, aucun avis ; le 20 février 2027, la tâche laisse `terminating`, confirmer rend 422 à l'administrateur et au bailleur ; annuler le préavis : 403 pour eux, 422 pour le locataire, la date étant passée ; facture à payer, à rouvrir, à envoyer, nouvelle résiliation, caution : 422 chacun. Le constat tient, à une précision près : avant la date d'effet, le locataire peut encore annuler son congé (200, mesuré) ; après elle, aucune des voies essayées n'ouvre. Classement : V1, tenir la facture annulée pour remise efface une somme due. Recommandation : la `Piste`, par un geste de remise avec motif et avis aux deux parties, et le refus d'annuler cette facture par la voie ordinaire tant que le préavis court.
 
 ### L'agence rend la caution et en retient une part, sans que le bailleur l'apprenne
 - Réf : P355.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : textes neufs au bailleur et au locataire, et avant ou après le versement
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Listeners/Lease/NotifyTenantOfDepositRefund.php`, `takussan-api/app/Services/Lease/DepositRefundService.php:206`, `takussan-api/app/Services/Model/PayoutService.php:973-1007`, `takussan-web/src/components/leases/DepositRefundBanner.tsx`
 - Constat :
@@ -10504,10 +10506,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Son logement porte les dégâts : il ne peut contester ni une retenue trop faible, ni une restitution entière, avant que l'argent soit sorti.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : un avis au bailleur, montant rendu, montant retenu et motif, sauf s'il est l'auteur ; le même aux deux parties quand la restitution est annulée ou échoue. À trancher : l'avertir après, ou avant le versement. Tests : restitution par l'agence → bailleur averti ; par lui → locataire seul ; annulée → les deux.
+- Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `NotifyTenantOfDepositRefund` (locataire seul, unique écouteur d'avis de la restitution) et `PayoutService::releaseDeposit` (journal, aucun avis) ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs) → 100 000 F rendus sur 400 000 F avec motif : 201, un avis au locataire, aucun au bailleur ; versement annulé : 200, aucun avis à personne ; le bailleur lit pourtant le montant rendu et le motif sur `deposit-refund`. Le constat tient en entier. Classement : V7, deux avis neufs et leurs textes, et le moment de l'avis au bailleur. Recommandation : avertir après le geste, sans rien bloquer, montant rendu, montant retenu et motif, sauf s'il en est l'auteur ; un avis rectificatif aux deux parties quand la restitution est annulée ou échoue, comme pour un encaissement annulé (ADR-0158).
 
 ### La part retenue sur la caution reste « détenue » au tableau de bord du bailleur, et n'entre dans aucun de ses comptes
 - Réf : P355.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : à qui revient la retenue sur la caution, et quand elle quitte les cautions détenues
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/DepositRefundService.php:110-135`, `takussan-api/app/Services/Dashboard/PortfolioMetrics.php:391-425`, `takussan-api/app/Services/Payout/PayoutCalculator.php:30-36`, `docs/adr/0039-les-sorties-d-argent.md:134-162`
 - Constat :
@@ -10518,10 +10521,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Voir P351.02 pour la caution reçue par le bailleur lui-même : ici l'agence l'a bien encaissée.
   - Établi comment : lecture ; requêtes HTTP de test ; versement joué par son service, la route demandant un second facteur.
 - Piste : à trancher : la retenue revient-elle au bailleur, à l'agence qui paie les travaux, ou selon le cas. Ensuite, la sortir des cautions détenues une fois réglée, et la porter au relevé si elle lui revient. Test : retenue réglée → cautions détenues à 0.
+- Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `DepositRefundService::refund`, `PortfolioMetrics::depositsHeldByCurrency` (dépôts payés moins restitutions payées) et `PayoutCalculator` ; cherché « retenue » dans ADR-0039, `docs/features.md`, TCK-088 et TCK-594 → son calcul y est réglé, son bénéficiaire ne l'est nulle part (le point laissé « à vérifier ») ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs), versement de 100 000 F passé par son service, la route demandant un second facteur, puis facture de retenue de 300 000 F payée → `deposits_held` du bailleur toujours à 300 000, reste à rendre du bail à 0, relevé à 0 ; facture : 403, sa liste de factures vide. Le constat tient en entier. Classement : V1, le bénéficiaire de la retenue change un reversement. Recommandation : retenue au bailleur, sur une ligne propre du relevé, les travaux payés par l'agence restant des frais refacturés ; la sortie des cautions détenues au règlement de la facture ne dépend pas de ce choix et peut se décider à part.
 
 ### Un bail activé par un contrat papier entre en vigueur sans que le bailleur en soit averti
 - Réf : P355.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un avis neuf au bailleur et son texte
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:244-290`, `takussan-api/app/Services/Model/LeaseService.php:580-620`, `takussan-api/app/Listeners/Lease/SendTenantWelcomeNotification.php`
 - Constat :
@@ -10533,10 +10537,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Base de développement : 196 signatures papier sur 318, semées par les seeders ; ce n'est pas un usage réel.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : un avis au bailleur à l'activation papier, avec le bien, les dates, le loyer et le lien vers le contrat, sauf s'il est l'auteur. Tests : activé par l'agent → bailleur averti ; par le bailleur → locataire seul ; en ligne → pas de second avis.
+- Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `LeaseSignatureService::signOnPaper` et `LeaseService::completeActivation` ; `ls app/Listeners/Lease` → aucun écouteur n'avertit le bailleur d'une activation ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs) → l'agent dépose le contrat d'un brouillon : 200, bail `active`, preuve `paper` écrite pour le bailleur et le locataire, un avis de bienvenue au locataire, rien au bailleur. Le constat tient ; l'usage réel de la voie papier n'a pas été re-mesuré. Classement : V7, avis et texte neufs. Recommandation : la `Piste`, sur le modèle de `renewed_landlord` (TCK-3753), qui dit déjà bien, dates et loyer au bailleur dans le cas voisin.
 
 ### Un terme ou un garant changé pendant la signature annule la signature du bailleur sans le lui dire
 - Réf : P355.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un avis distinct à qui avait signé, et la liste de ce qui a changé
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Models/Lease.php:573-578,662-677`, `takussan-api/app/Http/Controllers/Api/LeaseController.php:197-250,386,412`, `takussan-api/app/Services/Lease/LeaseSignatureService.php:115-117`, `takussan-api/lang/fr/notifications.php:1208-1212`, `takussan-web/src/components/leases/LeaseSignaturePanel.tsx:60,111`
 - Constat :
@@ -10547,10 +10552,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - À l'écran, la feuille des termes ne s'ouvre que sur un brouillon (lu, `peutModifierLesTermes`) : le changement de termes ne passe que par l'API. Les garants, eux, se changent pendant la signature (lu ; mesuré à l'API, 201 et 200, aucun avis).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : au nouvel envoi, un avis propre à qui avait signé (« le contrat a changé, votre signature est à refaire »), et la liste des termes modifiés. Test : signé, garant ajouté, renvoyé → avis distinct au signataire, avis ordinaire à l'autre.
+- Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `Lease::unfreezeContract`, la garde `updating`, `LeaseController::update` et `attachGuarantor`, `peutModifierLesTermes` (brouillon seul) ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs), bail en signature et signature du bailleur posés par le test → charges, pénalité et plafond de révision écrits par l'agent : 200, empreinte vidée, aucun avis ; code demandé par le bailleur : 409 `lease_signature.not_requested` ; garant ajouté sur le contrat figé de nouveau : 201, empreinte vidée, aucun avis ; nouvel envoi : le bailleur reçoit `lease.signature_requested`, « Le bail … est prêt. Lisez le contrat, puis signez-le », sans rien sur sa signature tombée. Le constat tient en entier. Classement : V7, texte neuf, et la liste des termes changés est un contenu à choisir. Recommandation : au nouvel envoi, l'avis distinct au signataire d'avant ; la liste des termes modifiés peut attendre, l'écran ne permettant de changer que les garants.
 
 ### Une ligne ajoutée à l'échéancier par l'agence n'est annoncée à personne
 - Réf : P355.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un avis neuf au locataire, et le bailleur averti ou non
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/LeasePaymentService.php:34-60`, `takussan-api/app/Services/Lease/AvisDEcheancierTardif.php:29-56`, `takussan-api/app/Services/Lease/LoyersManquants.php:36-60`
 - Constat :
@@ -10559,10 +10565,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - La régularisation entre au reversement du bailleur une fois payée (lu, ADR-0039 § 3) : une somme demandée en son nom, qu'il découvre au relevé.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : prévenir le locataire d'une ligne neuve qu'il doit, montant, motif et date ; à trancher : le bailleur aussi, ou au relevé seulement. Test : régularisation ajoutée → un avis au locataire.
+- Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `LeasePaymentService::create` (écrit la ligne, n'envoie rien) et `AvisDEcheancierTardif` (locataire seul) ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs) → régularisation de 50 000 F ajoutée par l'administrateur, due le 20 décembre : 201, aucun avis à personne ; échéancier émis à la main : un avis `lease_payment.schedule_issued` au locataire, aucun au bailleur. Le constat tient en entier ; les loyers manquants n'ont pas été rejoués. Classement : V7, avis et texte neufs. Recommandation : avertir le locataire, montant, motif et date ; laisser le bailleur au relevé, une ligne ajoutée n'étant pas encore encaissée.
 
 ### Petites améliorations sur la pénalité de retard et le brouillon abandonné
 - Réf : P355.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que disent les avis au bailleur, et un avis à l'auteur d'un brouillon
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Listeners/Lease/NotifyTenantOfLateFee.php`, `takussan-api/app/Services/Lease/LateFeeSettlement.php:24-87`, `takussan-api/app/Services/Lease/AnnulationDeLaPenalite.php:19-22`, `takussan-api/app/Services/Model/LeaseService.php` (`abandonDraft`)
 - Constat :
@@ -10572,3 +10579,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - **Brouillon abandonné** : mesuré, par l'agent → aucun avis au bailleur. La règle est la même quand c'est lui qui a ouvert le brouillon (lu, `LeasePolicy::abandon`).
   - Établi comment : lecture ; tâche et requêtes HTTP jouées en test.
 - Piste : dire la pénalité au bailleur dans l'avis d'encaissement et dans celui d'abandon, plutôt que par un avis de plus ; prévenir l'auteur d'un brouillon qu'un autre abandonne. Un test par point.
+- Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `NotifyTenantOfLateFee`, `LateFeeSettlement`, `AbandonDEcheance` (la pénalité va au journal, l'avis ne porte que `amount`) et `LeaseService::abandonDraft` (journal seul) ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs) → pénalité de 10 000 F appliquée, événement émis par le test : avis au locataire seul ; réglée par l'agent : aucun avis, 9 000 F nets de plus au relevé, quand un loyer encaissé prévient le bailleur et le locataire ; loyer de 200 000 F et pénalité de 10 000 F abandonnés : l'avis au bailleur dit 200 000 F ; brouillon abandonné par l'agent : aucun avis. Les quatre points tiennent. Classement : V7, les avis changent de contenu et un avis naît. Recommandation : la `Piste`, la pénalité dite dans les avis existants d'encaissement et d'abandon ; pour une pénalité réglée seule, reprendre l'avis d'encaissement plutôt que la taire.
