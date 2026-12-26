@@ -9764,7 +9764,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### « Marquer payée » sur une facture part au premier clic, et plus rien ne la reprend, pas même un avoir
 - Réf : P349.05
-- Statut : validé — ADR-0158, points 3 à 6 et 8 : « Marquer payée » demande la date, au plus tard le jour même, et le moyen, puis une confirmation, et l'API les garde ; « Remettre à payer », pour l'administrateur de l'agence, avec un motif obligatoire, rend la facture due, garde son numéro et vide la date et le moyen ; fermé à une facture réglée en ligne ou rapprochée de la banque ; un brouillon marqué payé par erreur garde le numéro reçu et devient une facture émise ; tests : ouverture → aucun appel ; payée puis remise à payer → même numéro, annulation, envoi et relance rouverts, indemnité d'un préavis comprise ; réglée en ligne → 422 ; sans motif → 422 ; agent → 403 ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4027
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/payments/InvoiceDetailDialog.tsx:270-289`, `takussan-api/app/Services/Invoice/GestesDeLaFacture.php:56-83`, `takussan-api/app/Services/Model/InvoiceService.php:169-191`, `takussan-api/app/Services/Lease/GestesDuBail.php:152-166`
 - Constat :
@@ -9776,6 +9776,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : une confirmation avec date et moyen, puis un geste « Remettre à payer », motivé et journalisé, qui garde le numéro. Test : payée par erreur, remise à payer → relances et annulation du préavis rouvertes.
 - Mesure (2026-12-26, 476faf5d3, mesureur) : relu `InvoiceDetailDialog.tsx` (envoi au clic, sans corps), `GestesDeLaFacture`, `InvoiceService::markPaid` ; test PHPUnit temporaire (requêtes HTTP, base de test, horloge au 10 décembre 2026 ; retiré ; charge 5,5 sur 8 cœurs) : brouillon marqué payé → `paid`, numéro `FA-2026-00001` attribué ; puis `mark-paid`, `cancel`, `send`, `credit-note` → quatre refus (`invoice.cannot_mark_paid`, `cannot_cancel`, `not_draft_send`, `cannot_credit`) et les six gestes à faux ; facture rattachée au préavis d'un bail : `cancel_early_termination` vrai avant, 422 « The penalty has already been paid » après. Le constat tient. Classement : V1, « Remettre à payer » réécrit le statut d'une facture numérotée. Recommandation : une confirmation avec date et moyen, puis « Remettre à payer », motivé, journalisé, numéro gardé, fermé à une facture réglée en ligne ; l'API n'accepte aujourd'hui ni date ni moyen sur ce geste.
 - Mesure (2026-12-26, a056a25c3, humain) : décision 328 du porteur du 2026-12-26 (« je valide tous les nouveaux points », points 324 à 330), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : rouvrir une facture payée ».
+- Mesure (2026-12-26, 2072c09e8, implementeur) : avant correctif, `mark-paid` ignorait la date et le moyen, et aucune route ne rouvrait une facture payée → `RemettreUneFactureAPayerTest` 6 verts, 117 verts avec neuf classes voisines, et au front `InvoiceDetailDialog.argent.test.tsx` avec ses voisins ; ablation : 2 rouges.
 
 ### Un acompte saisi par erreur ne se corrige que par un remboursement qui n'a pas eu lieu, annoncé au client et au bailleur
 - Réf : P349.06
