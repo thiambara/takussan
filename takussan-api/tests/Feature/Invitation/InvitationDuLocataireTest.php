@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Invitation;
 
+use App\Exceptions\ApiError;
 use App\Mail\InvitationMailable;
 use App\Models\Agency;
 use App\Models\Customer;
@@ -15,8 +16,10 @@ use App\Services\Notifications\Sms\DeferredSmsGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\ApiTestCase;
 use Tests\Concerns\CreatesAgencyMembers;
+use Tests\Support\FakeSmsRouter;
 
 /**
  * P15.01 (TCK-2351, décision du porteur du 2026-10-25) — « inviter le locataire à créer son
@@ -127,22 +130,63 @@ class InvitationDuLocataireTest extends ApiTestCase
         $this->assertSame(0, Invitation::query()->count());
     }
 
-    public function test_une_fiche_liee_entre_l_envoi_et_l_acceptation_refuse_l_acceptation(): void
+    /**
+     * P339.02 (TCK-4009) — la fiche est liée à un compte qui n'est pas celui de l'invité : l'aperçu, le code et l'acceptation
+     * disent le lien révoqué, et aucun code ne part. `tenant_already_linked` reste le refus sous verrou.
+     */
+    public function test_une_fiche_liee_a_un_autre_compte_ferme_le_lien_des_l_apercu(): void
     {
-        $fiche = $this->fiche();
+        config(['auth.phone_login.enabled' => true]);
+        $sms = FakeSmsRouter::install();
+        $fiche = $this->fiche(['email' => null]);
         $this->inviter($fiche)->assertCreated();
         $invitation = Invitation::query()->sole();
+        $lue = app(InvitationService::class)->lookupActiveInvitation($invitation->token);
+        $smsDeLaNuit = DeferredSmsGuard::forInvitation($invitation);
         $autre = User::factory()->create();
         $fiche->update(['user_id' => $autre->id]);
-
+        $this->assertFalse(app(DeferredSmsGuard::class)->stillValid($smsDeLaNuit));
+        $sms->sent = [];
         $this->app['auth']->forgetGuards();
+        $lien = "/api/public/invitations/{$invitation->token}";
+
+        $this->getJson($lien)->assertStatus(410)->assertJsonPath('code', 'invitation.token_revoked');
+        $this->postJson("{$lien}/code")->assertStatus(410)->assertJsonPath('code', 'invitation.token_revoked');
         $this->postJson("/api/invitations/{$invitation->token}/accept", [
             'first_name' => 'Awa', 'last_name' => 'Diop', 'password' => 'sup3r-secret-Pass',
-        ])->assertStatus(409)->assertJsonPath('code', 'invitation.tenant_already_linked');
+        ])->assertStatus(410)->assertJsonPath('code', 'invitation.token_revoked');
+        $this->assertSame([], $sms->sent);
+
+        // Liée entre la lecture du lien et l'acceptation.
+        $invite = User::factory()->create(['phone' => '+221771234567', 'phone_verified_at' => now()]);
+        try {
+            app(InvitationService::class)->acceptByVerifiedPhone($lue, $invite);
+            $this->fail('L\'acceptation aurait dû être refusée.');
+        } catch (ApiError $e) {
+            $this->assertSame([409, 'invitation.tenant_already_linked'], [$e->getStatusCode(), $e->errorCode]);
+        }
 
         $this->assertSame($autre->id, $fiche->refresh()->user_id);
         $this->assertSame(InvitationStatus::Sent, $invitation->refresh()->status);
-        $this->assertSame(0, User::query()->where('email', 'awa@example.test')->count());
+    }
+
+    /** P339.02 — liée au compte de l'invité lui-même, par son adresse ou par son numéro : le lien s'ouvre et s'accepte. */
+    #[TestWith([['email' => 'awa@example.test'], ['email' => 'AWA@example.test']])]
+    #[TestWith([['email' => null], ['phone' => '771234567']])]
+    public function test_une_fiche_liee_au_compte_de_l_invite_garde_son_lien_ouvert(array $fiche, array $compte): void
+    {
+        config(['auth.phone_login.enabled' => true]);
+        FakeSmsRouter::install();
+        $fiche = $this->fiche($fiche);
+        $this->inviter($fiche)->assertCreated();
+        $invitation = Invitation::query()->sole();
+        $invite = User::factory()->create($compte + ['phone_verified_at' => now()]);
+        $fiche->update(['user_id' => $invite->id]);
+
+        $this->getJson("/api/public/invitations/{$invitation->token}")->assertOk();
+        $this->actingAsApi($invite)->postJson("/api/invitations/{$invitation->token}/accept", [])->assertOk();
+
+        $this->assertSame(InvitationStatus::Accepted, $invitation->refresh()->status);
     }
 
     public function test_sans_e_mail_ni_numero_joignable_rien_ne_part(): void

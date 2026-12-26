@@ -156,6 +156,7 @@ Route::prefix('auth')->middleware('auth:sanctum')->group(function () {
     // de la convention du fichier (littéral d'abord) même si aucune des deux
     // n'est paramétrée. Limiteur NOMMÉ : il n'y a pas de `throttle:api`
     // global, et un envoi d'e-mail non borné est un canal d'abus.
+    Route::get('/me/deletion-request/step-up', [AccountDeletionController::class, 'stepUpChannel']);
     Route::post('/me/deletion-request/step-up', [AccountDeletionController::class, 'sendStepUpCode'])
         ->middleware('throttle:account-deletion-step-up');
     Route::post('/me/deletion-request', [AccountDeletionController::class, 'store'])

@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers\Api\Auth;
 
+use App\Exceptions\ApiError;
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Auth\RequestAccountDeletionRequest;
 use App\Models\Agency;
 use App\Models\Enums\AccountDeletionOrigin;
 use App\Models\User;
+use App\Notifications\LeaseSignatureCodeNotification;
 use App\Services\Account\AccountDeletionService;
 use App\Services\Account\DeletionStepUpService;
 use App\Services\Account\ErasedAgencyAdmin;
+use App\Services\Account\NaturesDesObligations;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -90,6 +93,19 @@ class AccountDeletionController extends Controller
     }
 
     /**
+     * GET /api/auth/me/deletion-request/step-up
+     *
+     * P339.07 (TCK-4013) — par où partira le code, pour que l'écran l'annonce avant l'envoi. `null` : ce compte n'en reçoit pas,
+     * il a un mot de passe ou aucun canal.
+     */
+    public function stepUpChannel(Request $request, DeletionStepUpService $stepUp): JsonResponse
+    {
+        $user = $request->user();
+
+        return $this->json(['data' => $user->hasUsablePassword() ? null : $stepUp->voie($user)]);
+    }
+
+    /**
      * POST /api/auth/me/deletion-request/step-up
      *
      * TCK-272 — émet le code à 6 chiffres qui remplace le mot de passe pour
@@ -104,6 +120,8 @@ class AccountDeletionController extends Controller
      *
      * P296.04 (TCK-3598) — sauf quand aucun code ne peut partir : ni adresse, ni numéro vérifié. Le
      * profil le dit déjà au porteur du jeton, et le 202 promettait un message que personne n'envoie.
+     *
+     * P339.01 (TCK-4007) — ni quand une obligation retient l'effacement : le refus en donne les seules natures.
      */
     public function sendStepUpCode(Request $request, DeletionStepUpService $stepUp): JsonResponse
     {
@@ -118,10 +136,20 @@ class AccountDeletionController extends Controller
 
         abort_code_unless($stepUp->peutRecevoirUnCode($user), 422, 'account_deletion.no_channel');
 
+        $natures = NaturesDesObligations::de($this->service->collectOpenObligations($user));
+        if ($natures !== []) {
+            throw (new ApiError(422, 'account_deletion.step_up_obligations'))->with(['natures' => $natures]);
+        }
+
         $stepUp->sendCode($user);
 
+        // P339.07 (TCK-4013) — le canal réel et sa destination masquée : ceux du compte, qu'un code soit parti ou non.
+        $voie = $stepUp->voie($user);
+        $texte = $voie['channel'] === LeaseSignatureCodeNotification::CHANNEL_SMS ? 'code_sent_sms' : 'code_sent';
+
         return $this->json([
-            'message' => __('account.deletion.step_up.code_sent'),
+            'message' => __("account.deletion.step_up.{$texte}", ['destination' => $voie['destination']]),
+            ...$voie,
             'expires_in_seconds' => DeletionStepUpService::CODE_TTL_SECONDS,
         ], 202);
     }

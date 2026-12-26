@@ -44,6 +44,10 @@ export type AccountDeletionObligation = {
   label: string;
 };
 
+/** P339.01 (TCK-4007) — ce que l'API dit des obligations avant la preuve : leurs natures, et rien d'autre. */
+export const NATURES_D_OBLIGATION = ['lease', 'payment', 'booking', 'payout'] as const;
+export type NatureDObligation = (typeof NATURES_D_OBLIGATION)[number];
+
 /**
  * TCK-272 — deux modes de step-up mutuellement exclusifs, et c'est le
  * SERVEUR qui tranche : `password` pour les comptes qui en ont un,
@@ -89,21 +93,35 @@ export async function requestAccountDeletion(
   return res.data;
 }
 
+/** P339.07 (TCK-4013) — par où part le code de confirmation : son canal, et sa destination masquée par l'API. */
+export type VoieDuCode = { readonly channel: 'mail' | 'sms'; readonly destination: string };
+
+/** La voie d'un code, ou `null` : aucun n'arriverait, ou l'API en rend une que cet écran ne connaît pas. */
+function voieDe(corps: unknown): VoieDuCode | null {
+  const { channel, destination } = (corps ?? {}) as Partial<VoieDuCode>;
+  return (channel === 'mail' || channel === 'sms') && typeof destination === 'string' ? { channel, destination } : null;
+}
+
+export async function getVoieDuCodeDeSuppression(token: string): Promise<VoieDuCode | null> {
+  const res = await apiRequest<{ data: unknown }>('/api/auth/me/deletion-request/step-up', { token });
+  return voieDe(res.data);
+}
+
 /**
- * TCK-272 — demande l'envoi du code de step-up par e-mail. Le préfixe
+ * TCK-272 — demande l'envoi du code de step-up, par la voie du compte. Le préfixe
  * `/api` est écrit ici : `apiRequest` ne l'ajoute pas (contrairement à
  * `apiFetch`), et l'oublier produit un `net::ERR_FAILED` par CORS.
  */
 export async function sendAccountDeletionStepUpCode(
   token: string,
-): Promise<{ codeApercu: string | null }> {
+): Promise<{ codeApercu: string | null; voie: VoieDuCode | null }> {
   const res = await apiRequest('/api/auth/me/deletion-request/step-up', {
     method: 'POST',
     token,
   });
   // TCK-620 (ADR-0060) — un compte sans e-mail reçoit son code par SMS ; hors production, l'API
   // le rend aussi.
-  return { codeApercu: codeApercu(res) };
+  return { codeApercu: codeApercu(res), voie: voieDe(res) };
 }
 
 export async function cancelAccountDeletion(token: string): Promise<void> {

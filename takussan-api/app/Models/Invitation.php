@@ -12,6 +12,8 @@ use App\Models\Profiles\AgentProfile;
 use App\Services\Admin\TempsDeMaintenance;
 use App\Services\Agency\PresenceDansLAgence;
 use App\Services\Invitation\AgentInvitationService;
+use App\Services\Invitation\InvitationService;
+use App\Support\CanonicalPhone;
 use App\Support\CaseInsensitive;
 use Carbon\CarbonInterface;
 use Database\Factories\InvitationFactory;
@@ -37,7 +39,7 @@ use Spatie\QueryBuilder\AllowedFilter;
  *  - un état (`InvitationStatus`) et une expiration glissante (defaut +7j)
  *
  * Toute la logique métier (envoi, acceptation, expiration, rappel, révocation)
- * vit dans {@see \App\Services\Invitation\InvitationService} — ce modèle
+ * vit dans {@see InvitationService} — ce modèle
  * reste un simple porteur de données + scopes de lookup.
  */
 class Invitation extends AbstractModel
@@ -328,6 +330,37 @@ class Invitation extends AbstractModel
     public function cibleDisparue(): bool
     {
         return $this->invitable_type !== null && $this->invitable_id !== null && $this->invitable === null;
+    }
+
+    /**
+     * P208.02, P339.02 (TCK-4009) — le profil visé n'est ni un brouillon ni actif : personne n'entre par lui tant qu'il n'est
+     * pas rétabli. Une fiche client n'est pas un profil : son statut est celui du CRM.
+     */
+    public function profilFerme(): bool
+    {
+        $cible = $this->invitable;
+        if ($cible === null || $cible instanceof Customer || ! array_key_exists('status', $cible->getAttributes())) {
+            return false;
+        }
+
+        return ! in_array($cible->status instanceof \BackedEnum ? $cible->status->value : $cible->status, ['draft', 'active'], true);
+    }
+
+    /**
+     * P339.02 (TCK-4009) — la fiche invitée est déjà liée à un compte qui n'a ni le numéro ni l'adresse de l'invitation : elle
+     * n'est plus à prendre. Liée au compte de l'invité, elle s'accepte ({@see InvitationService::lierLaFiche()}).
+     */
+    public function ficheDUnAutreCompte(): bool
+    {
+        $fiche = $this->invitable;
+        if (! $fiche instanceof Customer || $fiche->user_id === null) {
+            return false;
+        }
+        $compte = $fiche->user;
+        $memeAdresse = $this->email !== null && CaseInsensitive::fold(trim((string) $compte?->email)) === CaseInsensitive::fold($this->email);
+        $memeNumero = $this->phone !== null && CanonicalPhone::fold((string) $compte?->phone) === CanonicalPhone::fold($this->phone);
+
+        return ! $memeAdresse && ! $memeNumero;
     }
 
     public function inviter(): BelongsTo

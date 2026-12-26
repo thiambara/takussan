@@ -115,7 +115,8 @@ export async function faireLeGeste(jeton: string, parametres: ParametresDuGeste)
 /**
  * La signature : le code à 6 chiffres part par SMS au numéro qui a reçu le lien. Refus par code :
  * 409 `action_link.nothing_to_sign`, 423 `code_locked`, 429 `resend_too_soon`, 422 `no_phone`, 503
- * `sms_not_sent` — nommés par l'écran. Le 423 et le 429 portent `retry_after` (`ApiError.retryAfter`).
+ * `sms_not_sent` — nommés par l'écran ; 429 `sms_limit_reached` (P339.07) et 422 `inventory.photo_missing` (P339.04)
+ * gardent la phrase de l'API. Le 423 et le 429 portent `retry_after` (`ApiError.retryAfter`).
  *
  * @returns les secondes avant de pouvoir en redemander un (TCK-3785).
  */
