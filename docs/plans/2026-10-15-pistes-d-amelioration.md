@@ -7756,7 +7756,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La fiche du bailleur ne dit pas à l'agence le jour de versement que le bailleur, lui, voit
 - Réf : P333.03
-- Statut : validé — `GET /api/owners/{id}` rend, à côté du jour propre au mandat, le jour de versement résolu et sa source, par `PayoutDay` que lit déjà le bailleur ; la fiche écrit « le 10, réglage de l'agence » quand il vient de l'agence, le jour seul quand il vient du mandat, et rien si aucun des deux n'est réglé ; la modification du mandat continue de lire la valeur propre, vide comprise ; test : les deux routes rendent le même jour et la même source, mandat vide puis réglé ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-3865
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutDay.php`, `takussan-api/app/Services/Owners/OwnerDirectory.php:580`, `takussan-api/app/Http/Controllers/Api/Me/PayoutMethodController.php:36-45`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:786`, `takussan-web/src/components/payments/bailleur/RevenusDuBailleur.tsx:249-259`
 - Constat :
@@ -7766,6 +7766,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : `OwnerDirectory` rend aussi le jour résolu et sa source ; la fiche écrit « le 10, réglage de l'agence » ; un test compare les deux réponses. Voisin : P283.07.
 - Mesure (2026-12-26, cabc17c87, mesureur) : relu `PayoutDay`, `OwnerDirectory::mandateOf()`, `PayoutMethodController::index()`, `useLigneDuVersement()` et `docs/features.md:264` ; test PHP temporaire (retiré, base de test, charge 7 sur 8 cœurs), agence réglée au 10, mandat sans jour → `GET /api/owners/{id}` : `mandate.payout_day` nul, sans clé de provenance ; `GET /api/me/payout-methods` du même bailleur : 10, source `agency`. Le constat tient. Précision : la fiche tait alors le jour, et toute la ligne « Versement » si le moyen manque aussi (`FicheDuBailleur.tsx:785-794`) ; la spec nomme le relevé et les moyens de versement du bailleur comme lecteurs du jour résolu, pas cette fiche. Classement : V7, la mention « réglage de l'agence » est un texte neuf ; servir le jour résolu à côté du jour du mandat ne pose pas d'autre question.
 - Mesure (2026-12-26, c7493cf3a, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation des agents reprise ; l'agence lit chez elle ce que le bailleur lit déjà ; aucune date de versement ne change ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : ligne et texte neufs sur la fiche du bailleur ».
+- Mesure (2026-12-26, 1a5a5bbc2, implementeur) : agence réglée au 10, mandat sans jour : la fiche rendait `payout_day` nul sans provenance quand le bailleur lisait 10, source `agency` → `mandate.payout_rule`, tiré de `PayoutDay` ; un test compare les deux routes, mandat vide puis réglé ; la fiche écrit « le 10, réglage de l'agence », l'édition garde le champ vide ; ablations : jour de l'agence ignoré, 1 rouge à l'API et 2 au front.
 
 ### Une commission d'agence non réglée s'affiche « — », alors que 0 % s'applique et se fige sur chaque loyer
 - Réf : P333.04
