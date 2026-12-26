@@ -146,6 +146,7 @@ final class ResumeDuLundi
                 ->on('owner_profiles.agency_id', '=', 'properties.agency_id'))
             ->whereNull('properties.deleted_at')
             ->whereNotNull('properties.agency_id')
+            ->where('properties.held_by_agency', false)
             ->where('owner_profiles.status', OwnerProfileStatus::Active->value)
             ->orderBy('properties.user_id')->orderBy('properties.agency_id')->orderBy('properties.id')
             ->get(['properties.id', 'properties.user_id', 'properties.agency_id']);

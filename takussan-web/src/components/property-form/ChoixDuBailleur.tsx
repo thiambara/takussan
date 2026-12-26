@@ -75,11 +75,16 @@ export function useBailleursActifs(agencyId: number) {
  * feuille d'invitation de `/app/owners`. L'invitation partie, le bien est lié au profil invité
  * (`invite`, `pending_owner_profile_id` du corps) : il reste à l'agence jusqu'à l'acceptation.
  * Choisir un bailleur inscrit retire ce lien — les deux ne vont jamais ensemble.
+ *
+ * TCK-3982 (P342.01 ; ADR-0036, amendement du 2026-12-26) — l'auteur est aussi bailleur actif de l'agence : la
+ * question se pose à lui, « à moi » (`owner_id` = son compte) ou « à l'agence ». Sans réponse, l'API marque le
+ * bien gardé par l'agence.
  */
 export function ChoixDuBailleur({
   agencyId,
   valeur,
   onChange,
+  aMoiSeulement = false,
   peutInviter = false,
   invite = null,
   onInvite,
@@ -87,6 +92,8 @@ export function ChoixDuBailleur({
   readonly agencyId: number;
   readonly valeur: number | null;
   readonly onChange: (ownerId: number | null) => void;
+  /** TCK-3982 — l'auteur ne désigne que lui-même : « à moi » ou « à l'agence », sans les autres bailleurs. */
+  readonly aMoiSeulement?: boolean;
   /** TCK-1000 — l'admin, ou `team.invite` (la règle de `/app/owners`) : la page en juge. */
   readonly peutInviter?: boolean;
   readonly invite?: BailleurInvite | null;
@@ -95,12 +102,15 @@ export function ChoixDuBailleur({
   const t = useTranslations('property.wizard.owner');
   const id = useId();
   const bailleurs = useBailleursActifs(agencyId);
+  const { user } = useAuth();
   const options = (bailleurs.data?.data ?? []).filter((b) => b.user_id !== null);
+  const moi = options.find((b) => b.user_id === user?.id);
   const [feuilleOuverte, setFeuilleOuverte] = useState(false);
   const invitationOfferte = peutInviter && onInvite !== undefined;
   const optionsBailleur = [
     { value: AGENCE, label: t('agency') },
-    ...options.map((b) => ({ value: String(b.user_id), label: nomDuBailleur(b) })),
+    ...(moi === undefined ? [] : [{ value: String(moi.user_id), label: t('mine', { name: nomDuBailleur(moi) }) }]),
+    ...(aMoiSeulement ? [] : options.filter((b) => b !== moi)).map((b) => ({ value: String(b.user_id), label: nomDuBailleur(b) })),
   ];
 
   return (
@@ -108,7 +118,7 @@ export function ChoixDuBailleur({
       <label htmlFor={id} className="block text-sm font-medium text-foreground">
         {t('label')}
       </label>
-      <p className="text-xs text-muted-foreground">{t('hint')}</p>
+      <p className="text-xs text-muted-foreground">{moi === undefined ? t('hint') : t('hint_mine')}</p>
       <Select
         value={valeur === null ? AGENCE : String(valeur)}
         onValueChange={(next) => {

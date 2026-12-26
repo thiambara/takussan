@@ -38,7 +38,7 @@ final class BookingMoneyAccess
 
         // TCK-1718 (P160.01) — le créateur du bien n'en est bailleur que s'il y est propriétaire :
         // l'agent qui a saisi un bien d'agence rembourse au titre du personnel, sous `bookings.refund`.
-        if ($property === null || ! BailleurDuBien::est($user, $property->user_id, $agencyId)) {
+        if ($property === null || ! BailleurDuBien::est($user, $property->user_id, $agencyId, $property)) {
             return false;
         }
 

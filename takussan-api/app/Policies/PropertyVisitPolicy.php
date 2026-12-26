@@ -4,10 +4,12 @@ namespace App\Policies;
 
 use App\Http\Resources\PropertyVisitResource;
 use App\Models\Agency;
+use App\Models\Property;
 use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Property\BailleurDuBien;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Visit\VisitesLisibles;
 use Illuminate\Database\Eloquent\Model;
@@ -172,7 +174,7 @@ class PropertyVisitPolicy extends BasePolicy
         $property = VisitesLisibles::bien($visit);
 
         return self::agitPourLeBien($user, $visit)
-            || ($property !== null && self::bailleurConfirme($user, $property->agency_id, $property->user_id));
+            || ($property !== null && self::bailleurConfirme($user, $property->agency_id, $property->user_id, $property));
     }
 
     /**
@@ -180,10 +182,11 @@ class PropertyVisitPolicy extends BasePolicy
      * désigné par `properties.user_id`, ET {@see bailleurConfirmeDans()} cette agence. Un bien sans
      * agence n'en relève pas : son hôte confirme déjà par {@see agitPourLeBien()}.
      */
-    public static function bailleurConfirme(User $user, mixed $agencyId, mixed $ownerId): bool
+    public static function bailleurConfirme(User $user, mixed $agencyId, mixed $ownerId, Property $bien): bool
     {
         return $agencyId !== null && $ownerId !== null && (int) $ownerId === (int) $user->id
-            && self::bailleurConfirmeDans($user, (int) $agencyId);
+            && self::bailleurConfirmeDans($user, (int) $agencyId)
+            && ! BailleurDuBien::gardeParLAgence($bien);
     }
 
     /**

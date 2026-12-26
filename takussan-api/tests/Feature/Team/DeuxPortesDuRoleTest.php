@@ -7,6 +7,7 @@ use App\Models\Agency;
 use App\Models\Enums\AgentProfileStatus;
 use App\Models\Enums\CollaboratorRole;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Enums\RoleDelegationStatus;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
@@ -210,6 +211,55 @@ class DeuxPortesDuRoleTest extends ApiTestCase
 
         $this->assertNotSoftDeleted($profil);
         $this->assertTrue($bailleur->fresh()->isOwnerAt((int) $this->agency->id));
+    }
+
+    /**
+     * TCK-3980 (P342.07 ; ADR-0108, amendement du 2026-12-26) — le départ d'un bailleur n'est pas une suspension : son profil
+     * `inactive` n'empêche plus l'agent ou l'administrateur ACTIF de changer de rôle, et ne se réactive pas.
+     */
+    #[DataProvider('portes')]
+    public function test_un_membre_actif_qui_a_cesse_d_etre_bailleur_change_de_role(string $porte): void
+    {
+        $agent = $this->agencyAgent($this->agency);
+        $profil = OwnerProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $this->agency->id]);
+        $this->actingAsApi($this->admin)->deleteJson("/api/owners/{$profil->id}")->assertOk();
+
+        foreach (['agency_admin' => 'isAgencyAdminAt', 'agent' => 'isAgentAt'] as $role => $tient) {
+            $this->changer($porte, $agent, $role)->assertOk()->assertJsonPath('data.role', $role);
+            $this->assertTrue($agent->fresh()->{$tient}((int) $this->agency->id), $role);
+            $this->assertSame(OwnerProfileStatus::Inactive, $profil->fresh()->status);
+        }
+
+        $this->changer($porte, $agent, 'owner')->assertStatus(422)->assertJsonPath('code', 'user.role_member_not_active');
+        $this->assertTrue($agent->fresh()->isAgentAt((int) $this->agency->id));
+    }
+
+    /** @return iterable<string, array{string, ?string, string}> porte, statut du profil d'agent, statut du profil de bailleur */
+    public static function membresNonActifs(): iterable
+    {
+        foreach (self::portes() as $nom => [$porte]) {
+            yield "bailleur parti seul, {$nom}" => [$porte, null, 'inactive'];
+            yield "agent actif et bailleur bloqué, {$nom}" => [$porte, 'active', 'blocked'];
+            yield "agent actif et bailleur en brouillon, {$nom}" => [$porte, 'active', 'draft'];
+            yield "agent suspendu et bailleur parti, {$nom}" => [$porte, 'suspended', 'inactive'];
+        }
+    }
+
+    /** TCK-3980 — ce que TCK-664 protège reste refusé : nul ne reçoit un profil actif neuf sans en tenir un. */
+    #[DataProvider('membresNonActifs')]
+    public function test_un_membre_non_actif_au_profil_de_bailleur_reste_refuse(string $porte, ?string $agent, string $bailleur): void
+    {
+        $membre = User::factory()->create();
+        OwnerProfile::factory()->create(['user_id' => $membre->id, 'agency_id' => $this->agency->id, 'status' => $bailleur]);
+        if ($agent !== null) {
+            AgentProfile::factory()->create(['user_id' => $membre->id, 'agency_id' => $this->agency->id, 'status' => $agent]);
+        }
+
+        foreach (['agent', 'agency_admin'] as $role) {
+            $this->changer($porte, $membre, $role)->assertStatus(422)->assertJsonPath('code', 'user.role_member_not_active');
+        }
+        $this->assertDatabaseMissing('agency_admin_profiles', ['user_id' => $membre->id]);
+        $this->assertSame($agent === null ? [] : [$agent], AgentProfile::query()->where('user_id', $membre->id)->get()->map(fn (AgentProfile $p) => $p->status->value)->all());
     }
 
     /** @return array{User, OwnerProfile, Property} un bailleur au plafond de travaux de 50 000, son bien, son bail en cours */

@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\Account\AccountDeletionService;
 use App\Services\Invitation\InvitationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
@@ -248,6 +249,89 @@ class PropertyPendingOwnerTest extends ApiTestCase
         $this->assertSame($d->id, (int) $rendu->fresh()->user_id);
         $this->assertNull($rendu->fresh()->pending_owner_profile_id);
         $this->assertNull($repris->fresh()->pending_owner_profile_id);
+    }
+
+    /** Le bien lié, devenu depuis un lot sous le bien d'un autre bailleur : il ne peut plus passer à l'invité. */
+    private function lotSousUnAutreBailleur(Invitation $invitation): Property
+    {
+        $bien = $this->bienLie($invitation);
+        $d = User::factory()->withOwnerProfile($this->agency)->create();
+        $parent = Property::factory()->create(['agency_id' => $this->agency->id, 'user_id' => $d->id]);
+        $bien->disableLogging()->forceFill(['parent_id' => $parent->id])->save();
+
+        return $bien;
+    }
+
+    private function avisDuRefus(): Collection
+    {
+        return AppNotification::query()->where('code', 'property.owner_not_transferred')->get();
+    }
+
+    /** TCK-3986 (P342.04) — le refus s'écrit au journal du bien, et la personne qui l'a saisi en est avertie. */
+    public function test_un_bien_qui_ne_peut_pas_passer_reste_a_l_agence_et_son_auteur_est_averti(): void
+    {
+        $this->agencyAdmin($this->agency);
+        $invitation = $this->inviter();
+        $bien = $this->lotSousUnAutreBailleur($invitation);
+        $passe = $this->bienLie($invitation);
+
+        $this->accepter($invitation)->assertOk();
+
+        $c = User::query()->where('email', 'awa.diop@example.sn')->sole();
+        $this->assertSame($this->agent->id, (int) $bien->fresh()->user_id);
+        $this->assertNull($bien->fresh()->pending_owner_profile_id);
+        $this->assertSame($c->id, (int) $passe->fresh()->user_id);
+
+        $ligne = Activity::query()->where('log_name', 'Property')->where('event', 'owner_transfer_refused')->sole();
+        $this->assertSame($bien->id, (int) $ligne->subject_id);
+        $this->assertSame('property.parent_owner_mismatch', $ligne->properties['reason']);
+        $this->assertSame($c->id, $ligne->properties['to_user_id']);
+
+        $avis = $this->avisDuRefus();
+        $this->assertSame([$this->agent->id], $avis->pluck('user_id')->map(intval(...))->all());
+        $this->assertStringContainsString('Awa Diop', (string) $avis->first()->body);
+        $this->assertStringContainsString($bien->title, (string) $avis->first()->body);
+    }
+
+    public function test_l_auteur_parti_ce_sont_les_administrateurs_joignables_qui_sont_avertis(): void
+    {
+        $admin = $this->agencyAdmin($this->agency);
+        $ferme = $this->agencyAdmin($this->agency);
+        $invitation = $this->inviter();
+        $this->lotSousUnAutreBailleur($invitation);
+        $ferme->forceFill(['status' => 'blocked'])->save();
+        $this->agent->agentProfiles()->update(['status' => 'inactive']);
+
+        $this->accepter($invitation)->assertOk();
+
+        $this->assertSame([$admin->id], $this->avisDuRefus()->pluck('user_id')->map(intval(...))->all());
+    }
+
+    /** L'auteur du bien, pas son titulaire d'après la passation : le journal le dit. */
+    public function test_la_passation_du_bien_ne_change_pas_la_personne_avertie(): void
+    {
+        $invitation = $this->inviter();
+        $bien = $this->lotSousUnAutreBailleur($invitation);
+        $bien->disableLogging()->forceFill(['user_id' => $this->agencyAgent($this->agency)->id])->save();
+
+        $this->accepter($invitation)->assertOk();
+
+        $this->assertSame([$this->agent->id], $this->avisDuRefus()->pluck('user_id')->map(intval(...))->all());
+    }
+
+    /** Le transfert rejuge sous verrou : un refus né entre-temps laisse le bien à l'agence, il n'annule pas l'acceptation. */
+    public function test_un_refus_ne_pendant_le_transfert_n_annule_pas_l_acceptation(): void
+    {
+        $invitation = $this->inviter();
+        $bien = $this->bienLie($invitation);
+        Property::updating(fn (Property $b) => $b->isDirty('user_id') ? abort_code(422, 'property.owner_not_in_agency') : null);
+
+        $this->accepter($invitation)->assertOk();
+
+        $this->assertSame($this->agent->id, (int) $bien->fresh()->user_id);
+        $this->assertNull($bien->fresh()->pending_owner_profile_id);
+        $this->assertSame(1, Activity::query()->where('event', 'owner_transfer_refused')->where('subject_id', $bien->id)->count());
+        $this->assertCount(1, $this->avisDuRefus());
     }
 
     public function test_ac5_le_down_de_la_migration_retire_la_colonne_et_le_up_la_rend(): void

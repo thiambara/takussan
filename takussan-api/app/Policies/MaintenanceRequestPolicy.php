@@ -220,7 +220,7 @@ class MaintenanceRequestPolicy extends BasePolicy
     {
         return $user->agitEnConsole()
             || ($request->bienSuivi() !== null
-                && BailleurDuBien::est($user, $request->bienSuivi()->user_id, $request->bienSuivi()->agency_id)
+                && BailleurDuBien::est($user, $request->bienSuivi()->user_id, $request->bienSuivi()->agency_id, $request->bienSuivi())
                 && $this->landlordWrites($user, $request->bienSuivi()->user_id, $request->bienSuivi()->agency_id));
     }
 
@@ -416,7 +416,7 @@ class MaintenanceRequestPolicy extends BasePolicy
             return false;
         }
 
-        if ($user->agitEnConsole() || ! BailleurDuBien::est($user, $property->user_id, $property->agency_id)) {
+        if ($user->agitEnConsole() || ! BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property)) {
             return true;
         }
 
@@ -434,7 +434,7 @@ class MaintenanceRequestPolicy extends BasePolicy
     {
         return $property !== null
             && ! $user->agitEnConsole()
-            && ! BailleurDuBien::est($user, $property->user_id, $property->agency_id)
+            && ! BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property)
             && self::isPrincipalFor($user, $property);
     }
 
@@ -477,7 +477,7 @@ class MaintenanceRequestPolicy extends BasePolicy
         // TCK-1720 (P160.02) — le créateur du bien n'y est donneur d'ordre AU TITRE DE BAILLEUR que s'il
         // en est le bailleur ({@see BailleurDuBien}) ; l'agent qui l'a saisi l'est au titre du personnel,
         // par la branche ci-dessous, et ses capacités `maintenance.*` le jugent.
-        if (BailleurDuBien::est($user, $property->user_id, $property->agency_id)) {
+        if (BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property)) {
             return true;
         }
 

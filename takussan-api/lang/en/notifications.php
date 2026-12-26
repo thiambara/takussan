@@ -1278,6 +1278,11 @@ return [
                 'body' => 'Your agency has saved the property “:property” in your name. You will find it among your properties, with its leases and your owner statement.',
                 'sms' => 'Takussan: the property “:property” is saved in your name.',
             ],
+            'owner_not_transferred' => [
+                'title' => 'Property still with the agency: :property',
+                'body' => ':owner accepted your invitation, but the property “:property” could not be transferred to them. Open the property page to check its landlord.',
+                'sms' => 'Takussan: “:property” could not be transferred to :owner.',
+            ],
             'submitted_for_review' => [
                 'title' => 'Property to review: :property',
                 'body' => 'The property “:property” is awaiting your approval before it goes live.',
