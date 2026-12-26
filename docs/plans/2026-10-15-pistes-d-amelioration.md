@@ -9545,7 +9545,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Un client qui ne touche pas aux étoiles donne cinq sur cinq à sa visite
 - Réf : P347.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3999 — reste : fondre les deux écrans de l'avis du client en un seul formulaire
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/visits/VisitFeedbackForm.tsx:28`, `takussan-web/src/components/visits/VisitDetail.tsx:404`, `takussan-web/src/components/visits/client/AvisDuClient.tsx:52,66,141`, `takussan-api/app/Http/Controllers/Api/PropertyVisitController.php:669-730`
 - Constat :
@@ -9555,6 +9555,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture des deux écrans et test Vitest temporaire.
 - Piste : un seul formulaire d'avis, sans note de départ, qui refuse l'envoi tant qu'elle manque. Test : envoi sans note choisie → aucune requête.
 - Mesure (2026-12-26, 01d3d805d, mesureur) : relu `VisitFeedbackForm.tsx`, `VisitDetail.tsx:404`, `AvisDuClient.tsx`, `PropertyVisitController::feedback`, TCK-075 et `docs/features.md:186` ; test Vitest temporaire (retiré, charge 6 à 8 sur 8 cœurs), commentaire seul, étoiles non touchées → `{"role":"customer","rating":5,"comment":"Agent en retard, bien sale"}`. Point « à vérifier » : `grep` de `rating` sous `takussan-api/app` → les moyennes lisent toutes `reviews`, aucune la note d'une visite, qui ne sert qu'à l'affichage de cette visite. Le constat tient. Classement : A1, l'autre écran du même avis (`AvisDuClient`, TCK-2587) part sans note et tient l'envoi fermé tant qu'elle manque, et TCK-075 ne dit facultatif que le commentaire. Correctif attendu : `VisitFeedbackForm` part sans note, aucune étoile n'est pressée, et « Envoyer » reste désactivé tant qu'aucune n'est choisie, sans texte neuf ; le test existant du refus de l'API, qui envoie sans choisir, choisit d'abord une note. Non confié : fondre les deux écrans en un seul formulaire (V7).
+- Mesure (2026-12-26, 6dec6e001, implementeur) : avant correctif, les étoiles sont colorées à l'ouverture et l'envoi est ouvert : tests neufs rouges, client et agent. Correctif : aucune note de départ, envoi fermé sans note → `VisitFeedbackForm.test.tsx`, 7 verts ; `rating: 1` part une fois l'étoile choisie.
 
 ### Petites améliorations sur les valeurs de départ des formulaires
 - Réf : P347.06
