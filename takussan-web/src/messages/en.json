@@ -4691,6 +4691,8 @@
         "passe": "This time has already passed.",
         "envoyer": "Suggest this time",
         "sansFiche": "This client has no record in your agency: a viewing can’t be suggested from here.",
+        "aucunAvis": "No text message or email was sent: let {name} know another way.",
+        "leClient": "the client",
         "visiteCreee": "The viewing is created, but its card couldn’t be posted.",
         "reposer": "Post the viewing card",
         "horsAgence": "This property isn’t managed by your agency: the viewing wasn’t suggested to the client."

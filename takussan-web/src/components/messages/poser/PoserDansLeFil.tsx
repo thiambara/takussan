@@ -162,7 +162,6 @@ type VisiteCreee = { readonly id: number; readonly sansAvis: boolean };
  */
 export function ProposerUnCreneau({ conversationId, open, onOpenChange }: FeuilleProps) {
   const t = useTranslations('messaging.poser');
-  const tAvis = useTranslations('visitPlanning.plan.notified');
   const tActions = useTranslations('common.actions');
   const messageErreur = useMessageErreurApi();
   const contexte = useConversationContext(conversationId, { enabled: open });
@@ -246,7 +245,7 @@ export function ProposerUnCreneau({ conversationId, open, onOpenChange }: Feuill
     >
       {aPrevenir ? (
         <p role="status" className="text-sm leading-relaxed text-foreground">
-          {tAvis('aucun', { name: client?.full_name || tAvis('leVisiteur') })}
+          {t('creneau.aucunAvis', { name: client?.full_name || t('creneau.leClient') })}
         </p>
       ) : (
         <div className="space-y-3">

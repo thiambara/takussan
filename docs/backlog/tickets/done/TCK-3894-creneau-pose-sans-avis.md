@@ -58,4 +58,5 @@ le type de visite et la note dans la feuille, et les visites hors agence déjà 
 
 - L'agence du fil est désormais écrite une fois, `ConversationThreadContext::agence()`, partagée par la colonne de contexte et le filtre.
 - `canauxRemis` quitte `PiecesDeLaPlanification` pour `lib/visites/canaux-remis.ts` : le composeur n'embarque pas l'écran de planification.
+- La phrase est recopiée sous `messaging.poser.creneau` et un test la tient égale à celle de l'écran de planification : lire `visitPlanning` depuis le composeur l'aurait servie à toutes les pages.
 - Un SMS retenu par la borne, sans e-mail, compte comme aucun avis : la règle de `canauxRemis`.

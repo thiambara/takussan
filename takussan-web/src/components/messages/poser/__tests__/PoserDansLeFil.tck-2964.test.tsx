@@ -14,6 +14,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api';
 import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
 import { withIntl } from '@/test/intl';
+import en from '@/messages/en.json';
+import fr from '@/messages/fr.json';
+import wo from '@/messages/wo.json';
 
 const apiRequest = vi.fn();
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -165,6 +168,10 @@ describe('Proposer un créneau', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Proposer ce créneau' }));
   }
   const PREVENEZ = 'Ni SMS ni e-mail n’est parti : prévenez Malick Seck par un autre moyen.';
+
+  it('TCK-3894 — la phrase est celle de l’écran de planification, dans les trois langues', () => {
+    for (const langue of [fr, en, wo]) expect(langue.messaging.poser.creneau.aucunAvis).toBe(langue.visitPlanning.plan.notified.aucun);
+  });
 
   it('TCK-3894 — aucun avis parti : la carte est posée, la feuille reste et le dit, jusqu’à ce qu’on la ferme', async () => {
     visiteAvec({ channels: [], sms: null });
