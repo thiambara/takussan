@@ -228,6 +228,64 @@ class PayoutClawbackTest extends TestCase
         ];
     }
 
+    /**
+     * P346.01 (TCK-4006 ; ADR-0039, amendement du 2026-10-24, point 7) — un remboursement qui rend la pénalité et le
+     * loyer donne une reprise par part, chacune jugée sur ce que le bailleur a reçu de CETTE part.
+     *
+     * @param  list<array{string, int, int}>  $expected  part, base rendue, net repris
+     */
+    #[DataProvider('penalitesRendues')]
+    public function test_each_part_of_a_refund_is_clawed_back_on_what_the_landlord_received_of_it(
+        int $lateFee, bool $feePaidOut, int $refund, array $expected,
+    ): void {
+        [$agency, $landlord, , $rent] = $this->rentWithLateFee($lateFee);
+        Sanctum::actingAs($this->agencyAgent($agency));
+        $id = (int) $this->postJson('/api/payouts', array_filter([
+            'landlord_id' => $landlord->id,
+            'lease_payment_ids' => [$rent->id],
+            'late_fee_lease_payment_ids' => $feePaidOut ? [$rent->id] : [],
+        ]))->assertCreated()->json('data.id');
+        $this->complete($id, '2026-09-30 09:00:00');
+
+        $this->travelTo('2026-10-10 11:00:00');
+        $this->refundByWebhook($rent, $refund);
+
+        $this->assertSame($expected, DB::table('payout_clawbacks')->orderBy('part', 'desc')->get()
+            ->map(fn (object $row): array => [$row->part, (int) $row->refund_amount, (int) $row->amount])->all());
+    }
+
+    /** @return array<string, array{int, bool, int, list<array{string, int, int}>}> */
+    public static function penalitesRendues(): array
+    {
+        return [
+            'pénalité jamais reversée' => [7_500, false, 7_500, []],
+            'pénalité jamais reversée, loyer entamé' => [7_500, false, 57_500, [['payment', 50_000, 45_000]]],
+            'loyer et pénalité reversés, tout rendu' => [7_500, true, 157_500, [['payment', 150_000, 135_000], ['late_fee', 7_500, 6_750]]],
+            'pénalité reversée, elle seule rendue' => [7_500, true, 7_500, [['late_fee', 7_500, 6_750]]],
+            'loyer sans pénalité' => [0, false, 150_000, [['payment', 150_000, 135_000]]],
+        ];
+    }
+
+    /**
+     * Un loyer de 150 000 à 10 % et sa pénalité, réglés le 15 septembre par le même checkout chez l'agence.
+     *
+     * @return array{0: Agency, 1: User, 2: Lease, 3: LeasePayment}
+     */
+    private function rentWithLateFee(int $lateFee): array
+    {
+        $this->travelTo('2026-09-30 08:00:00');
+        $agency = $this->moneyAgency();
+        $landlord = $this->landlordOf($agency);
+        $lease = $this->leaseOf($agency, $landlord, 10);
+        $rent = $this->leasePayment($lease, 150_000, LeasePaymentType::Rent, '2026-09-15 10:00:00');
+        if ($lateFee > 0) {
+            $rent->forceFill(['late_fee_amount' => $lateFee, 'late_fee_applied_at' => '2026-09-08 00:00:00', 'late_fee_paid_at' => '2026-09-15 10:00:00'])->save();
+        }
+        $this->soldePar($rent, Integration::factory()->create(['provider' => 'wave', 'agency_id' => $agency->id]), $lateFee);
+
+        return [$agency, $landlord, $lease, $rent];
+    }
+
     /** @param  list<int>  $leaseIds  @param  list<int>  $bookingIds */
     private function payout(Agency $agency, User $landlord, array $leaseIds, int $net, array $bookingIds = []): int
     {
