@@ -9497,7 +9497,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Choisir un prestataire sans créneau efface le passage déjà fixé et annoncé au locataire
 - Réf : P347.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3995 — reste : montrer le passage déjà fixé dans le choix du créneau, avec un choix « sans créneau » explicite, et avertir le demandeur quand un créneau est effacé
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/maintenance/fiche.ts:124-126`, `takussan-web/src/components/maintenance/fiche/ChoixDuPrestataire.tsx:56-80`, `takussan-api/app/Http/Controllers/Api/MaintenanceRequestController.php:323`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:156-192,252-257`
 - Constat :
@@ -9509,6 +9509,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture des deux côtés, test PHPUnit temporaire avec témoin.
 - Piste : ne joindre `scheduled_at` que si un créneau est choisi ; montrer le passage déjà fixé, présélectionné, avec un choix « sans créneau » explicite. Côté API, avertir le demandeur quand un créneau est effacé. Tests : corps sans la clé ; avis au locataire à l'effacement.
 - Mesure (2026-12-26, 01d3d805d, mesureur) : relu `corpsDAssignation`, `ChoixDuPrestataire.tsx`, `MaintenanceRequestController::update`, `MaintenanceRequestService::assign` et TCK-3749. Test Vitest temporaire de la fiche (retiré), passage fixé au 16 novembre, aucun créneau choisi → `{"assigned_to":181,"scheduled_at":null}`, et le bloc du choix ne dit pas le passage. Test HTTP temporaire (retiré ; base de test, charge 6 sur 8 cœurs), passage fixé à J+3 par le bailleur et annoncé, puis assignation par un agent → avec `null` : 200, créneau effacé, le locataire ne reçoit que `maintenance.step_assigned` ; sans la clé : créneau gardé, `maintenance.step_assigned_scheduled`. Même mesure, créneau passé de deux jours et prestataire remplacé → avec `null` : file `en_cours` ; sans la clé : file `en_retard`, et la date passée est annoncée. Le constat tient pour un passage à venir ; pour un passage déjà dépassé, l'effacement d'aujourd'hui sert. Classement : A1, le porteur a décidé dans TCK-3749 (P321.05) qu'« une réassignation directe à un autre prestataire garde la date ». Correctif attendu : sans créneau choisi, `scheduled_at` ne part pas quand la demande porte un passage à venir ; un passage dépassé reste effacé comme aujourd'hui ; les tests `fiche-d-intervention.tck-2653` et `kanban-des-files.tck-2918`, qui attendent `null` sans passage fixé, restent valables. Non confié : montrer le passage fixé avec un choix « sans créneau », et avertir le demandeur d'un créneau effacé (V7).
+- Mesure (2026-12-26, 6dec6e001, implementeur) : avant correctif, passage fixé au 16 novembre, aucun créneau choisi → corps avec `scheduled_at: null`, test de la fiche rouge. Correctif : la clé ne part pas quand le passage est à venir ; dépassé ou absent, `null` comme avant → `fiche.tck-2653`, `fiche-d-intervention.tck-2653` et `kanban-des-files.tck-2918`, 56 verts.
 
 ### Corriger le message d'une contre-offre ramène sa validité à trois jours
 - Réf : P347.03
