@@ -9404,7 +9404,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Un reversement que la reprise ramène à zéro ne se clôt qu'en déclarant un paiement qui n'a pas eu lieu
 - Réf : P346.02
-- Statut : validé — un reversement à `net_amount = 0` se marque versé sans moyen de paiement, sans référence, sans destination et sans appel au fournisseur, et son approbation ne fige aucune destination (ADR-0039, amendement du 2026-10-24, point 2.6) ; un moyen envoyé quand même n'est pas enregistré ; second facteur, séparation des tâches et approbations inchangés ; la fiche ne demande rien et dit « compensé par une reprise » ; tests, par la route : net 0 et corps vide → 200, aucun moyen ni appel ; net positif et corps vide → 422 ; destination non vérifiée et net 0 → 200 ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4008
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/Api/MarkProcessedPayoutRequest.php:50-65`, `takussan-api/app/Services/Model/PayoutService.php:261-330`, `takussan-web/src/components/payments/PayoutDetailDialog.tsx:380-455`, `docs/adr/0039-les-sorties-d-argent.md:622-638`
 - Constat :
@@ -9419,6 +9419,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : à net nul, ne rien exiger, ne pas appeler le décaissement, ne figer aucune destination, et le dire dans la fiche (compensé par une reprise). Tests par la route : net 0 et corps vide → 200, sans moyen ni appel au fournisseur ; témoin, net positif et corps vide → 422.
 - Mesure (2026-12-26, 3c803d6a2, mesureur) : relu `MarkProcessedPayoutRequest::rules()`, `PayoutService::markProcessed` (moyen, référence, destination et `disburse` sans cas pour un net nul), `PayoutDetailDialog.tsx` et l'ADR-0039, amendement du 2026-10-24, point 2.6. Sonde temporaire (retirée ; base créée par le test, charge 6 à 7 sur 8 cœurs), loyer neuf de 20 000 face à une reprise de 135 000 → reversement à net 0, `clawback_amount` 18 000 ; `mark-processed` : corps vide 422 (moyen et référence requis), `wave` avec référence 422 `payout.unverified_destination`, `cash` avec note 200, `payment_method = cash` et `completed` ; avis de versement ensuite rendu, 200. Le constat tient ; l'écran est lu, pas ouvert. Classement : V1, le geste qui enregistre un paiement change. Recommandation : la piste telle quelle, l'ADR l'écrit déjà ; `approve` ne doit pas non plus figer de destination.
 - Mesure (2026-12-26, 14373d349, humain) : décision 315 du porteur du 2026-12-26 (« ok pour tout », points 301 et 314 à 317), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : écriture du paiement d'un reversement à net nul ».
+- Mesure (2026-12-26, bd85176cb, implementeur) : tests par les routes dans `PayoutClawbackTest`, fournisseur factice qui lève s'il est appelé, destination citée non vérifiée → avant correctif, `approve` rend 422, 2 rouges ; après, `approve` et `mark-processed` rendent 200, corps vide ou moyen envoyé quand même, et rien ne s'enregistre ; net positif et corps vide : 422 ; ablation du seul paiement : 2 rouges ; fiche : 4 tests verts ; les six classes du reversement : 138 verts.
 
 ### Le relevé de gérance en PDF et en CSV affiche un total négatif sans la reprise qui l'explique
 - Réf : P346.03
