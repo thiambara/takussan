@@ -27,7 +27,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // TCK-4012 (ADR-0039, point 2.9) — les reprises en cours de l'agence, et leur solde à la main.
     Route::get('payout-clawbacks', [PayoutClawbackController::class, 'index'])->name('payout-clawbacks.index');
     Route::post('payout-clawbacks/{clawback}/settle', [PayoutClawbackController::class, 'settle'])
-        ->whereNumber('clawback')->name('payout-clawbacks.settle');
+        ->where('clawback', '[0-9]{1,18}')->name('payout-clawbacks.settle');
 
     // TCK-594 (ADR-0039 §6) — les destinations d'un bénéficiaire, côté agence (masquées).
     Route::get('payout-methods', [PayoutMethodController::class, 'index'])->name('payout-methods.index');

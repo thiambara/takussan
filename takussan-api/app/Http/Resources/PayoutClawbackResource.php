@@ -28,7 +28,7 @@ class PayoutClawbackResource extends BaseResource
             'currency' => $this->currency,
             // Un reversement pas encore versé en impute une part : elle ne se solde pas à la main.
             'held_by_payout' => (bool) $this->held_by_payout,
-            'abilities' => ['settle' => (bool) $this->can_settle],
+            'abilities' => $this->droits(['settle' => (bool) $this->can_settle]),
         ];
     }
 }
