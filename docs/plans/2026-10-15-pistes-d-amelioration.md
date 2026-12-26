@@ -9479,7 +9479,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Changer son budget de recherche coupe ses alertes quand l'adresse e-mail n'est pas vérifiée
 - Réf : P347.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/profile/SearchPreferencesForm.tsx:190-206,353-360`, `takussan-web/src/components/onboarding/orientation/EtapeChercheur.tsx:128`, `takussan-api/app/Notifications/SavedSearchMatchesNotification.php:61-80`, `takussan-api/app/Http/Resources/SavedSearchResource.php:39-60`
 - Constat :
@@ -9490,10 +9490,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - TCK-136 a voulu cette condition pour ACTIVER une alerte ; il ne dit rien d'en couper une qui existe (lu). La condition n'est posée que par cet écran.
   - Établi comment : lecture, test Vitest temporaire (corps du `PATCH`), test PHPUnit temporaire (canaux et création).
 - Piste : n'envoyer `notification_frequency` que si la personne a touché l'interrupteur ou la fréquence, et montrer l'état réel de l'alerte. Reste à trancher : l'adresse vérifiée est-elle exigée ? Si oui, l'API doit le dire aussi. Test : adresse non vérifiée, budget changé → fréquence absente du corps.
+- Mesure (2026-12-26, 01d3d805d, mesureur) : relu `SearchPreferencesForm.tsx`, `EtapeChercheur.tsx`, `SavedSearchMatchesNotification::via`, TCK-136 et TCK-1839 ; test Vitest temporaire (retiré, charge 6 à 8 sur 8 cœurs), recherche `daily`, seul le budget changé → adresse vérifiée : `notification_frequency: "daily"` ; non vérifiée : `"off"`, interrupteur montré éteint, et « Préférences enregistrées. » dans les deux cas. Test HTTP temporaire (retiré, base de test), adresse non vérifiée → création `daily` 201, canaux `inapp` et `email`, `via` = `mail`, `database` ; `PATCH` sans la clé : 200, `daily` gardé ; avec `off` : aucun canal. Le constat tient. Classement : A1, TCK-136 n'exige l'adresse vérifiée que pour ACTIVER les alertes, et TCK-1839 écrit que ce formulaire ne remplace que ce qu'il porte. Correctif attendu : à la modification d'une recherche existante, `notification_frequency` ne part que si l'interrupteur ou la fréquence a changé ; la création et la garde d'activation restent telles quelles. Non confié : montrer allumée une alerte active d'un compte non vérifié et permettre de l'éteindre ici, et décider si l'API exige l'adresse vérifiée (V7).
 
 ### Choisir un prestataire sans créneau efface le passage déjà fixé et annoncé au locataire
 - Réf : P347.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/maintenance/fiche.ts:124-126`, `takussan-web/src/components/maintenance/fiche/ChoixDuPrestataire.tsx:56-80`, `takussan-api/app/Http/Controllers/Api/MaintenanceRequestController.php:323`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:156-192,252-257`
 - Constat :
@@ -9504,10 +9505,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'autre écran d'assignation a reçu cette correction (P343.01, `MaintenanceAssignmentBlock` n'envoie que ce qui change). L'angle 354 vise l'inverse : un créneau gardé quand le prestataire change.
   - Établi comment : lecture des deux côtés, test PHPUnit temporaire avec témoin.
 - Piste : ne joindre `scheduled_at` que si un créneau est choisi ; montrer le passage déjà fixé, présélectionné, avec un choix « sans créneau » explicite. Côté API, avertir le demandeur quand un créneau est effacé. Tests : corps sans la clé ; avis au locataire à l'effacement.
+- Mesure (2026-12-26, 01d3d805d, mesureur) : relu `corpsDAssignation`, `ChoixDuPrestataire.tsx`, `MaintenanceRequestController::update`, `MaintenanceRequestService::assign` et TCK-3749. Test Vitest temporaire de la fiche (retiré), passage fixé au 16 novembre, aucun créneau choisi → `{"assigned_to":181,"scheduled_at":null}`, et le bloc du choix ne dit pas le passage. Test HTTP temporaire (retiré ; base de test, charge 6 sur 8 cœurs), passage fixé à J+3 par le bailleur et annoncé, puis assignation par un agent → avec `null` : 200, créneau effacé, le locataire ne reçoit que `maintenance.step_assigned` ; sans la clé : créneau gardé, `maintenance.step_assigned_scheduled`. Même mesure, créneau passé de deux jours et prestataire remplacé → avec `null` : file `en_cours` ; sans la clé : file `en_retard`, et la date passée est annoncée. Le constat tient pour un passage à venir ; pour un passage déjà dépassé, l'effacement d'aujourd'hui sert. Classement : A1, le porteur a décidé dans TCK-3749 (P321.05) qu'« une réassignation directe à un autre prestataire garde la date ». Correctif attendu : sans créneau choisi, `scheduled_at` ne part pas quand la demande porte un passage à venir ; un passage dépassé reste effacé comme aujourd'hui ; les tests `fiche-d-intervention.tck-2653` et `kanban-des-files.tck-2918`, qui attendent `null` sans passage fixé, restent valables. Non confié : montrer le passage fixé avec un choix « sans créneau », et avertir le demandeur d'un créneau effacé (V7).
 
 ### Corriger le message d'une contre-offre ramène sa validité à trois jours
 - Réf : P347.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : validité proposée quand on modifie une contre-offre
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/bookings/feuilles/FeuilleDeContreOffre.tsx:54-70`, `takussan-web/src/components/bookings/BookingDetail.tsx:728-733`, `takussan-api/app/Services/Booking/BookingCounterOfferService.php:66-115`
 - Constat :
@@ -9517,10 +9519,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - La feuille affiche « Jusqu'au mar. 29 déc. inclus. », donc la date se voit, mais rien ne dit que l'offre en cours allait plus loin (mesuré au rendu).
   - Établi comment : lecture et test Vitest temporaire.
 - Piste : partir de l'échéance de l'offre en cours, avec un choix « garder le 20 janvier », et ne la changer que sur un geste. Test : message seul modifié → `valid_until` inchangé.
+- Mesure (2026-12-26, 01d3d805d, mesureur) : relu `FeuilleDeContreOffre.tsx`, `BookingCounterOfferService::propose`, TCK-2876 et `docs/features.md:198` ; test Vitest temporaire de la fiche (retiré, charge 6 à 8 sur 8 cœurs), le 2026-11-12, offre en cours valable jusqu'au 2026-12-10, message seul changé → `valid_until: "2026-11-15"`, soit 25 jours de moins ; la feuille dit « Jusqu'au dim. 15 nov. inclus. » et « la nouvelle la remplace », jamais l'échéance en cours. Le constat tient. Classement : V7, la spec pose 3 jours par défaut sans distinguer la modification, et garder une échéance hors des pastilles 3, 7, 15 et 30 jours demande un choix et un texte neufs. Recommandation : à la modification, une pastille de plus « Garder le {date} », choisie d'avance ; si l'offre en cours est échue, le défaut de 3 jours reste.
 
 ### L'état des lieux se signe « Bon » sans que personne ait jugé l'état du logement
 - Réf : P347.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : demander l'état de chaque pièce et du logement
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/inventory/terrain/Demarrer.tsx:166-189`, `takussan-web/src/components/inventory/terrain/parcours.ts:160,165`, `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:188`, `takussan-web/src/components/inventory/terrain/EcranDUnePiece.tsx:828-870`, `takussan-web/src/components/inventory/terrain/RecapEtSignatures.tsx:332-350`, `takussan-api/app/Http/Requests/InventoryStoreRequest.php:66,71`, `takussan-api/resources/views/pdf/inventories/report.blade.php:30,106,129,137`
 - Constat :
@@ -9530,10 +9533,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - À la sortie, l'état général et celui des pièces repartent de ceux de l'entrée (lu) : un logement rendu abîmé garde « Bon » si personne n'y touche.
   - Établi comment : lecture du parcours, test PHPUnit temporaire jusqu'au texte du PDF signé.
 - Piste : partir sans valeur et demander l'état de chaque pièce avant de la clore, ou le proposer d'après ses éléments ; au récapitulatif, signaler une pièce « Bon » qui a un élément endommagé ou manquant. Tests : envoi bloqué ou averti sans état choisi ; aucune valeur `good` posée d'office.
+- Mesure (2026-12-26, 01d3d805d, mesureur) : relu `Demarrer.tsx`, `parcours.ts`, `ParcoursDeTerrain.tsx`, `EcranDUnePiece.tsx`, `RecapEtSignatures.tsx`, `InventoryStoreRequest` et TCK-2647 ; test HTTP temporaire (retiré ; base de test, charge 6 sur 8 cœurs), entrée `good`, salon `good`, murs `endommagé`, porte `manquant` → création 201, soumission 200, deux signatures 200, PDF 200 (jugé sur son HTML) : « État général Bon », « Salon — état : Bon », « Murs endommagé », « Porte manquant ». Le constat tient. À préciser : `good` par défaut est un choix écrit (TCK-2647, « Décisions validées »), qui renvoie la saisie des deux états au récapitulatif ; or celui-ci ne propose que l'état général, déjà choisi, et l'état d'une pièce reste derrière « Modifier la pièce ». Classement : V7, une question de plus dans le parcours ou un avertissement neuf, sur un défaut voulu. Recommandation : au récapitulatif, avertir sans bloquer quand une pièce ou le logement dit « Bon » avec un élément endommagé ou manquant, et y permettre de changer l'état de la pièce.
 
 ### Un client qui ne touche pas aux étoiles donne cinq sur cinq à sa visite
 - Réf : P347.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/visits/VisitFeedbackForm.tsx:28`, `takussan-web/src/components/visits/VisitDetail.tsx:404`, `takussan-web/src/components/visits/client/AvisDuClient.tsx:52,66,141`, `takussan-api/app/Http/Controllers/Api/PropertyVisitController.php:669-730`
 - Constat :
@@ -9542,10 +9546,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'API écrit la note sur la visite, où le personnel la lit (lu). Son usage dans une moyenne est à vérifier.
   - Établi comment : lecture des deux écrans et test Vitest temporaire.
 - Piste : un seul formulaire d'avis, sans note de départ, qui refuse l'envoi tant qu'elle manque. Test : envoi sans note choisie → aucune requête.
+- Mesure (2026-12-26, 01d3d805d, mesureur) : relu `VisitFeedbackForm.tsx`, `VisitDetail.tsx:404`, `AvisDuClient.tsx`, `PropertyVisitController::feedback`, TCK-075 et `docs/features.md:186` ; test Vitest temporaire (retiré, charge 6 à 8 sur 8 cœurs), commentaire seul, étoiles non touchées → `{"role":"customer","rating":5,"comment":"Agent en retard, bien sale"}`. Point « à vérifier » : `grep` de `rating` sous `takussan-api/app` → les moyennes lisent toutes `reviews`, aucune la note d'une visite, qui ne sert qu'à l'affichage de cette visite. Le constat tient. Classement : A1, l'autre écran du même avis (`AvisDuClient`, TCK-2587) part sans note et tient l'envoi fermé tant qu'elle manque, et TCK-075 ne dit facultatif que le commentaire. Correctif attendu : `VisitFeedbackForm` part sans note, aucune étoile n'est pressée, et « Envoyer » reste désactivé tant qu'aucune n'est choisie, sans texte neuf ; le test existant du refus de l'API, qui envoie sans choisir, choisit d'abord une note. Non confié : fondre les deux écrans en un seul formulaire (V7).
 
 ### Petites améliorations sur les valeurs de départ des formulaires
 - Réf : P347.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : valeurs de départ proposées à quatre formulaires
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:58-61,131-133`, `takussan-web/src/components/documents/coffre/ajout/AjoutAuCoffre.tsx:125,153-178,195`, `takussan-web/src/components/documents/fiche/VersionsDuDocument.tsx:204-205`, `takussan-web/src/components/maintenance/QuoteSubmitForm.tsx:88-90`, `takussan-web/src/components/leases/LeasePaymentDialog.tsx:76`, `takussan-web/src/components/bookings/BookingPaymentDialog.tsx:54`
 - Constat :
@@ -9555,3 +9560,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le moyen de paiement est présélectionné sur « espèces » à l'encaissement d'un loyer et d'un acompte (lu) : visible, mais validé sans avoir été choisi.
   - Établi comment : lecture ; le renouvellement seul a été rendu.
 - Piste : reprendre la durée du bail renouvelé ; dire au coffre que la pièce n'aura plus d'échéance ; repartir des lignes du devis refusé ; laisser le moyen de paiement à choisir.
+- Mesure (2026-12-26, 01d3d805d, mesureur) : relu les six fichiers cités ; test Vitest temporaire du renouvellement (retiré, charge 6 à 8 sur 8 cœurs), bail du 2024-01-01 au 2026-12-31 → proposition du 2027-01-01 au 2028-01-01, un an pour un bail de trois. Lu seulement, pour le reste : au coffre, `remplace` part à `true`, l'échéance part vide, et l'interrupteur ne dit que « L'ancienne reste dans les versions. », ce qui répond au point « à vérifier » : l'écran ne dit pas que l'échéance de la pièce tombe ; la fiche du document, elle, la préremplit ; `QuoteSubmitForm` part d'une ligne vide ; `payment_method` vaut `cash` à l'encaissement d'un loyer et d'un acompte. Le constat tient. Classement : V7, chaque point change une valeur proposée ou demande un texte neuf, sans règle écrite qui tranche. Recommandation : reprendre la durée du bail renouvelé ; dire au coffre, sous l'interrupteur, que la pièce n'aura plus d'échéance si le champ reste vide ; repartir des lignes du devis refusé ; laisser « espèces » au loyer et à l'acompte.
