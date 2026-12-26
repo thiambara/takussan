@@ -7938,7 +7938,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Le prestataire qui change d'espace lit « Espace basculé sur service_provider »
 - Réf : P335.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3873
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/hooks/useProfiles.ts:46-50,101`
 - Constat :
@@ -7949,6 +7949,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, puis rendu du hook avec la réponse de `GET /api/me/profiles` d'un prestataire.
 - Piste : passer par `profileTypeLabel` quand le profil n'a pas d'agence. Test : le toast de bascule d'un prestataire dit « Prestataire » ; garde possible, un test qui parcourt les types de profil et refuse un code brut.
 - Mesure (2026-12-26, a7c7296fb, mesureur) : relu `useProfiles.ts` et les appelants de `useSwitchActiveProfile` ; test Vitest temporaire (retiré, vrai hook, `fetch` simulé, charge 11 à 13 sur 8 cœurs), bascule d'un profil d'agent vers un profil `service_provider` sans agence → toast « Espace basculé sur service_provider ». Le constat tient. Les autres surfaces passent par `profileTypeLabel` (`ProfileBadge.tsx:125`), déjà traduit : « Prestataire ». Classement : A1, la règle est écrite (le front possède le texte affiché, l'API n'émet que des codes) et le libellé existe ; correctif : sans agence, le nom de l'espace dans le toast est `profileTypeLabel(profile.type, …)`, sans texte neuf.
+- Mesure (2026-12-26, acc46edea, implementeur) : reproduit avant correctif par le vrai hook, `fetch` simulé : « Espace basculé sur service_provider », et le code du type pour chacun des quatre types sans agence → `useSwitchActiveProfile.nom-de-l-espace.test.tsx`, 5 rouges sur 6 sans le correctif, 6 verts avec ; le nom d'espace sans agence passe par `profileTypeLabel`, sans texte neuf.
 
 ### Un compte bancaire vérifié par une seule agence s'affiche « Vérifiée » au prestataire que d'autres paient, et le bouton d'envoi du RIB disparaît
 - Réf : P335.02
