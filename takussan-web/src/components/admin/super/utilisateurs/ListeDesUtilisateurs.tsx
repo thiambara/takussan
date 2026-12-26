@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ChevronRight, Lock, Mail, Phone, SearchX, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 
@@ -278,7 +278,6 @@ export function ListeDesUtilisateurs() {
 
   return (
     <PageDeConsole title={tPage('title')} description={t('sousTitre')}>
-      <TitreDeLOnglet titre={t('metaTitle')} />
       <div className="space-y-4" data-testid="liste-des-utilisateurs">
         <DebouncedSearchInput
           value={vue.search}
@@ -433,16 +432,4 @@ export function ListeDesUtilisateurs() {
       </div>
     </PageDeConsole>
   );
-}
-
-/**
- * Le `<title>` d'une page cliente : la page ne peut pas exporter `generateMetadata`, et le `<title>` des métadonnées
- * (« Takussan — Immobilier au Sénégal ») passe devant celui que React hisse dans `<head>` — relevé au navigateur le
- * 2026-12-03. L'effet l'impose ; le `<title>` reste pour le premier rendu.
- */
-function TitreDeLOnglet({ titre }: { readonly titre: string }) {
-  useEffect(() => {
-    document.title = titre;
-  }, [titre]);
-  return <title>{titre}</title>;
 }

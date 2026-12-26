@@ -1,5 +1,6 @@
 'use client';
 
+import type { MouseEvent } from 'react';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -116,7 +117,8 @@ interface ColonneProps {
   readonly sante: EtatDeSante | null;
   readonly raccourci: string;
   readonly onAllerA: () => void;
-  readonly onNavigate?: () => void;
+  /** Reçoit le clic du lien. */
+  readonly onNavigate?: (evenement: MouseEvent<HTMLElement>) => void;
   readonly menuDuCompteOuvert: boolean;
   readonly onMenuDuCompte: (ouvert: boolean) => void;
   /** Le panneau superposé de la tablette n'a ni tête ni pied : le rail est à côté, le compte dans la colonne du bureau. */

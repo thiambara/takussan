@@ -19,6 +19,7 @@ import { cibleDeLigne, repliDeLaListe } from '@/lib/focus-de-ligne';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { clesDesAlertes, type FamilleDAlerte, type RegleDAlerte } from '@/lib/queries/alertes';
 import { deleteAlertRule, patchAlertRule, testAlertRule } from '@/lib/queries/super-admin';
+import { retirerDuCache } from '@/lib/retirer-du-cache';
 import { cn } from '@/lib/utils';
 
 import { canalDuWebhook, DialogueDeRegle } from './DialogueDeRegle';
@@ -272,10 +273,11 @@ export function ReglesDesAlertes() {
   const focus = useFocusFinal(LISTE, 'declencheur');
   const supprimer = useMutation({
     mutationFn: deleteAlertRule,
-    onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: clesDesAlertes.regles });
+    onSuccess: (_reponse, id) => {
+      retirerDuCache(client, { cle: clesDesAlertes.regles, estElle: (r: RegleDAlerte) => r.id === id });
       focus.marquerPartie();
       setASupprimer(null);
+      void client.invalidateQueries({ queryKey: clesDesAlertes.regles });
     },
   });
 

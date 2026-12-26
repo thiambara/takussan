@@ -19,7 +19,8 @@ import { getToken } from '@/lib/session';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('rapports');
-  return { title: t('titre') };
+  // Un titre simple effacerait le modèle de `(dashboard)`, dont les pages de la section ont besoin.
+  return { title: { default: t('titre'), template: '%s — Takussan' } };
 }
 
 /**

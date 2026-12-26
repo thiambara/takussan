@@ -56,6 +56,8 @@ interface PaletteDeCommandesProps {
   readonly contexteDuMenu: ContexteDuMenuDeLEspace;
   readonly ouverte: boolean;
   readonly onOuverteChange: (ouverte: boolean) => void;
+  /** Une page est choisie (jamais un changement d'espace) : la coque lui donnera le focus (ADR-0156 § 2). */
+  readonly onChoisirUnePage?: () => void;
   /** A7 — l'élément focalisé à l'ouverture ; absent ou retiré du DOM : le défaut de Base UI. */
   readonly retourDuFocus?: RefObject<HTMLElement | null>;
 }
@@ -69,7 +71,7 @@ interface PaletteDeCommandesProps {
  * Son contenu n'est monté que palette ouverte : la composition du menu et les compteurs ne coûtent rien
  * palette fermée, et la saisie repart de zéro à chaque ouverture.
  */
-export function PaletteDeCommandes({ ouverte, onOuverteChange, retourDuFocus, contexteDuMenu }: PaletteDeCommandesProps) {
+export function PaletteDeCommandes({ ouverte, onOuverteChange, onChoisirUnePage, retourDuFocus, contexteDuMenu }: PaletteDeCommandesProps) {
   const t = useTranslations('nav.palette');
   const champ = useRef<HTMLInputElement>(null);
   // Revue I5 — fermée par un CHOIX (une page, une bascule d'espace) ? Posé par `choisir`, lu par
@@ -105,6 +107,7 @@ export function PaletteDeCommandes({ ouverte, onOuverteChange, retourDuFocus, co
           contexteDuMenu={contexteDuMenu}
           ouverte={ouverte}
           champ={champ}
+          onChoisirUnePage={onChoisirUnePage}
           fermer={() => {
             fermeeParUnChoix.current = true;
             onOuverteChange(false);
@@ -136,6 +139,7 @@ interface ContenuDeLaPaletteProps {
   /** A13 — le contenu survit à la fermeture le temps de l'animation : il ne sonde plus rien. */
   readonly ouverte: boolean;
   readonly champ: RefObject<HTMLInputElement | null>;
+  readonly onChoisirUnePage?: () => void;
   /** Ferme APRÈS un choix : le focus n'est pas rendu (revue I5). Échap et le voile passent par Base UI. */
   readonly fermer: () => void;
 }
@@ -199,7 +203,7 @@ export function useOptionsDeLaPalette(
   );
 }
 
-function ContenuDeLaPalette({ contexteDuMenu, ouverte, champ, fermer }: ContenuDeLaPaletteProps) {
+function ContenuDeLaPalette({ contexteDuMenu, ouverte, champ, onChoisirUnePage, fermer }: ContenuDeLaPaletteProps) {
   const t = useTranslations('nav.palette');
   const tCommun = useTranslations('common.actions');
   const surApple = useSurApple();
@@ -235,6 +239,7 @@ function ContenuDeLaPalette({ contexteDuMenu, ouverte, champ, fermer }: ContenuD
       if (basculeEnCours) return;
       bascule.mutate(cible.profilId);
     } else {
+      onChoisirUnePage?.();
       // `hrefLocalise` et non `cheminLocalise` : la cible peut porter une requête (`/properties?q=…`).
       router.push(cible.publique ? hrefLocalise(cible.href, locale) : cible.href);
     }

@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { ErrorState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
+import { attendreLaRelecture } from '@/lib/attendre-la-relecture';
 import { lireNombre } from '@/lib/clavier';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -122,10 +123,8 @@ export function DepositRefundModal({
         garde,
       );
 
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['leases', 'detail', leaseId] }),
-        queryClient.invalidateQueries({ queryKey: ['leases', 'deposit-refund', leaseId] }),
-      ]);
+      // Le montant proposé vient de la lecture : rouvert, le dialogue proposerait de rendre deux fois la même caution.
+      await attendreLaRelecture(queryClient, ['leases', 'detail', leaseId], ['leases', 'deposit-refund', leaseId]);
       reset();
       resetFiles();
       onOpenChange(false);

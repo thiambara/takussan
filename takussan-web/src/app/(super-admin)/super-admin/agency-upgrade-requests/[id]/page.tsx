@@ -7,7 +7,7 @@ import { garderPageDeConsole } from '@/lib/navigation/garde-de-page-de-console-s
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('superAdmin.pages.upgradeRequests.demande');
   // Le nom de la demandeuse n'est connu qu'à la lecture (cliente, journalisée) : le composant pose alors
-  // « Demande de <nom> · Console Takussan » (`<title>` de React 19).
+  // « Demande de <nom> · Console Takussan » (`useTitreDeLOnglet`).
   return { title: t('metaTitle') };
 }
 

@@ -17,6 +17,7 @@ import { ReviewActionsModal, type ReviewMode } from '@/components/super-admin/Re
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
+import { useTitreDeLOnglet } from '@/hooks/useTitreDeLOnglet';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs, VALEUR_ABSENTE } from '@/lib/format/useFormatteurs';
@@ -86,10 +87,10 @@ export function DemandeDePassage({ id }: { readonly id: number }) {
   });
   const d = lecture.data;
   const nom = d ? nomDe(d.submitter) || d.submitter?.email || VALEUR_ABSENTE : '';
+  useTitreDeLOnglet(d ? t('metaTitleNomme', { nom }) : null);
 
   return (
     <div className="space-y-3 pb-2">
-      {d ? <title>{t('metaTitleNomme', { nom })}</title> : null}
       {/* Clôture du 2026-12-04 — au téléphone, « ← Fatou Sow » est la barre de la COQUE (maquette `console-f09-passages`
           a-1 à a-3, `EnTeteConsole retour`) : le nom du demandeur, la société restant le titre de la page. Le lien
           « Retour aux demandes » ne vit qu'au bureau. */}

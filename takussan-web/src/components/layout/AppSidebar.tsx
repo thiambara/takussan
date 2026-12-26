@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -88,7 +88,8 @@ const HREF_CONSOLE = '/super-admin';
 interface AppSidebarProps {
   user: User;
   className?: string;
-  onNavigate?: () => void;
+  /** Le choix d'une page : reçoit le clic quand c'est un lien, rien depuis le menu du compte. */
+  onNavigate?: (evenement?: MouseEvent<HTMLElement>) => void;
   /**
    * TCK-267 — pinned at the bottom of the sidebar (above the user footer)
    * for agency admins still on `kind = individual`. Set to `true` once the

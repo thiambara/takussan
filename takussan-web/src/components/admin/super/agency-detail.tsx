@@ -581,12 +581,10 @@ export function AgencyModerationActionsMenu({ agency, forme }: { agency: AdminAg
   const gestesDAbonnement = useGestesDAbonnementRendus();
   const mutation = useMutation({
     mutationFn: ({ action, reason }: { action: Action; reason: string }) => postAgencyAction(agency.id, action, reason || undefined),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['super-admin', 'agencies'] }),
-        queryClient.invalidateQueries({ queryKey: ['super-admin', 'agency', agency.id] }),
-      ]);
+    onSuccess: () => {
       setPending(null);
+      void queryClient.invalidateQueries({ queryKey: ['super-admin', 'agencies'] });
+      void queryClient.invalidateQueries({ queryKey: ['super-admin', 'agency', agency.id] });
     },
   });
   const metas = actionMeta(t);

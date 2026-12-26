@@ -9,6 +9,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
+import { usePendingVisitsCount } from '@/lib/queries/visits';
 import { lireLoyersDuMois } from '@/lib/accueil/loyers-du-mois';
 
 import { AFaireBailleur, type FilesDeLHote } from '../AFaireBailleur';
@@ -25,13 +26,15 @@ const etat = vi.hoisted(() => ({
   plafond: null as number | null,
   /** TCK-2869 — `can_confirm` de chaque visite servie (ADR-0112). */
   peutConfirmer: false,
+  /** Les notifications émises (titre). */
+  toasts: [] as string[],
 }));
 
 const COMPTE = { utilisateur: { id: 21, roles: ['owner'] }, jeton: 'jeton' } as const;
 vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => false }));
 vi.mock('@/components/ui/toast', async (original) => ({
   ...(await original<typeof import('@/components/ui/toast')>()),
-  useToast: () => ({ add: vi.fn() }),
+  useToast: () => ({ add: ({ title }: { title: string }) => etat.toasts.push(title) }),
 }));
 
 const VISITE = {
@@ -115,6 +118,11 @@ function monter(contenu: React.ReactNode) {
   return rendre(contenu, { compte: COMPTE });
 }
 
+/** La pastille « Visites à confirmer » de la colonne : sa VRAIE lecture. */
+function Pastille() {
+  return <span>{usePendingVisitsCount().data?.meta.total ?? '…'}</span>;
+}
+
 const lectures = (route: string) => api.appels(route).filter((a) => a.methode === 'GET').map((a) => a.requete);
 const gestes = () => api.appels().filter((a) => a.methode !== 'GET');
 const telephone = () => document.querySelector<HTMLElement>('[data-slot="a-faire-telephone"]')!;
@@ -127,7 +135,7 @@ const MAINTENANT = new Date('2026-11-10T10:12:00Z');
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(MAINTENANT);
-  Object.assign(etat, { visites: 2, devis: 1, loyers: 4, enCours: 1, peutDecider: true, plafond: null, peutConfirmer: false });
+  Object.assign(etat, { visites: 2, devis: 1, loyers: 4, enCours: 1, peutDecider: true, plafond: null, peutConfirmer: false, toasts: [] });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -198,6 +206,32 @@ describe('les files du bailleur', () => {
     fireEvent.click(within(telephone()).getAllByRole('button', { name: 'Confirmer' })[0]!);
     await waitFor(() => expect(gestes().map((g) => `${g.methode} ${g.chemin}`)).toEqual(['POST /api/property-visits/601/confirm']));
     await waitFor(() => expect(within(telephone()).getAllByRole('button', { name: 'Confirmer' })).toHaveLength(1));
+  });
+
+  // P336.01 (TCK-3914) — la carte part avec la relecture de la liste : ce qui se dit ne dépend pas d'elle.
+  it('la liste relue avant la pastille retire la carte : « Visite confirmée » et le SMS retenu se disent quand même', async () => {
+    Object.assign(etat, { visites: 1, peutConfirmer: true });
+    let lirePastille: (() => void) | null = null;
+    monter(
+      <>
+        <Pastille />
+        <AFaireBailleur landlordId={21} />
+      </>,
+    );
+    const bouton = await waitFor(() => within(telephone()).getByRole('button', { name: 'Confirmer' }));
+    await api.auRepos();
+    api.sur('POST', '/api/property-visits/601/confirm', () => {
+      etat.visites = 0;
+      return { data: {}, sms_sent: false };
+    });
+    const vide = page([], 0);
+    api.sur('GET', '/api/property-visits', ({ requete }) => (requete.get('per_page') === '1' ? new Promise<typeof vide>((r) => (lirePastille = () => r(vide))) : vide));
+    fireEvent.click(bouton);
+
+    await waitFor(() => expect(screen.queryByText('Visite à confirmer')).toBeNull());
+    await waitFor(() => expect(lirePastille).not.toBeNull());
+    lirePastille!();
+    await waitFor(() => expect(etat.toasts).toEqual([expect.stringMatching(/^Visite confirmée/), 'Le SMS au visiteur n’est pas parti.']));
   });
 
   it('téléphone : une carte par visite (« proposée par » l’agent) et par devis ; pas de loyers en retard (la maquette)', async () => {

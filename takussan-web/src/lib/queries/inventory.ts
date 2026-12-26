@@ -9,7 +9,7 @@
  * frontend".
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
 
 import { useAuth } from '@/context/AuthContext';
@@ -20,6 +20,7 @@ import type {
   Inventory,
   InventoryCondition,
   InventoryRoom,
+  InventoryRoomPhoto,
   InventorySignatureRole,
   InventoryStatus,
   InventoryTemplate,
@@ -123,7 +124,11 @@ export function useCreateInventory() {
 export function useSubmitInventory(id: number) {
   return useApiMutation<ApiResponse<Inventory>, void>(
     { path: cheminApi`/api/inventories/${id}/submit`, method: 'POST', body: () => ({}) },
-    { invalidate: [inventoryKeys.all, inventoryKeys.detail(id)] },
+    {
+      // Le parcours de signature lit le statut avant chaque geste : encore « brouillon », il soumettrait deux fois.
+      attendreLaRelecture: true,
+      invalidate: [inventoryKeys.all],
+    },
   );
 }
 
@@ -134,7 +139,7 @@ export function useSubmitInventory(id: number) {
 export function useReturnInventoryToDraft(id: number) {
   return useApiMutation<ApiResponse<Inventory>, void>(
     { path: cheminApi`/api/inventories/${id}/return-to-draft`, method: 'POST', body: () => ({}) },
-    { invalidate: [inventoryKeys.all, inventoryKeys.detail(id)] },
+    { invalidate: [inventoryKeys.all] },
   );
 }
 
@@ -162,7 +167,11 @@ export function useSignInventory(id: number) {
       method: 'POST',
       body: (input) => ({ role: input.role, signature: input.signature, ...(input.code ? { code: input.code } : {}) }),
     },
-    { invalidate: [inventoryKeys.all, inventoryKeys.detail(id)] },
+    {
+      // L'écran passe d'une signature à la suivante sur la lecture : il reproposerait celle qui vient d'être faite.
+      attendreLaRelecture: true,
+      invalidate: [inventoryKeys.all],
+    },
   );
 }
 
@@ -192,7 +201,7 @@ export function useEnvoyerCodeSurPlace(id: number) {
 export function useDisputeInventory(id: number) {
   return useApiMutation<ApiResponse<Inventory>, InventoryDisputeInput>(
     { path: cheminApi`/api/inventories/${id}/dispute`, method: 'POST' },
-    { invalidate: [inventoryKeys.all, inventoryKeys.detail(id)] },
+    { invalidate: [inventoryKeys.all] },
   );
 }
 
@@ -210,8 +219,20 @@ export interface UploadInventoryRoomPhotosInput {
   readonly elementLabel?: string;
 }
 
+/** Une photo telle que l'envoi la rend : à plat, avec la pièce qui la porte. */
+export type PhotoDeLEnvoi = InventoryRoomPhoto & { readonly room_id?: string | null };
+
+/**
+ * TCK-3920 (P336.05) — les photos partent une par une : l'envoi ne relit rien, l'appelant relit la fiche UNE fois à la fin
+ * de son lot (`relire`), même si une photo a échoué. `relire` rend `false` quand la fiche n'a pas pu être relue.
+ */
 export function useUploadInventoryRoomPhotos(id: number) {
-  return useApiMutation<unknown, UploadInventoryRoomPhotosInput>(
+  const queryClient = useQueryClient();
+  const relire = async (): Promise<boolean> => {
+    await queryClient.invalidateQueries({ queryKey: inventoryKeys.detail(id) });
+    return queryClient.getQueryState(inventoryKeys.detail(id))?.isInvalidated !== true;
+  };
+  const envoi = useApiMutation<ApiResponse<readonly PhotoDeLEnvoi[]>, UploadInventoryRoomPhotosInput>(
     {
       path: cheminApi`/api/inventories/${id}/room-photos`,
       method: 'POST',
@@ -226,8 +247,8 @@ export function useUploadInventoryRoomPhotos(id: number) {
         return fd;
       },
     },
-    { invalidate: [inventoryKeys.detail(id)] },
   );
+  return { ...envoi, relire };
 }
 
 /**
@@ -241,7 +262,12 @@ export function useDeleteInventoryRoomPhoto(id: number) {
       method: 'DELETE',
       body: () => undefined,
     },
-    { invalidate: [inventoryKeys.detail(id)] },
+    {
+      invalidate: [inventoryKeys.detail(id)],
+      retirer: ({ variables: mediaId }) => [
+        { cle: inventoryKeys.detail(id), dans: ['room_photos', 'photos'], estElle: (p: { readonly id: number }) => p.id === mediaId },
+      ],
+    },
   );
 }
 

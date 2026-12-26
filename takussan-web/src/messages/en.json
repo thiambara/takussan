@@ -1322,6 +1322,7 @@
       "created": "Property created. Opening the record…",
       "updated": "Changes saved.",
       "updatedOffline": "Changes saved. The listing is off the site until the agency administrator approves it.",
+      "contactsSaveFailed": "The property is saved. We could not save the on-site contacts though. Retry.",
       "close": "Close",
       "general": {
         "title": "General information",
@@ -2119,7 +2120,6 @@
       }
     },
     "properties": {
-      "metaTitle": "My properties",
       "title": "My properties",
       "publish": "Publish a property",
       "titleAgency": "Properties"
@@ -2174,7 +2174,6 @@
         "newLease": "New lease"
       },
       "visits": {
-        "metaTitle": "My visits",
         "title": "Visits",
         "subtitle": "Plan and track your visits."
       },
@@ -15998,7 +15997,8 @@
         "title": "Alerts",
         "subtitle": "What went off, and who is notified.",
         "subtitleReadOnly": "What went off, and who is notified. Read-only.",
-        "metaTitle": "Alerts · Takussan Console"
+        "metaTitle": "Alerts · Takussan Console",
+        "metaTitleRegles": "Rules · Alerts · Takussan Console"
       },
       "featureFlags": {
         "title": "Settings",
@@ -16446,7 +16446,7 @@
         }
       },
       "privacyRequests": {
-        "metaTitle": "Rights requests — Takussan Console",
+        "metaTitle": "Rights requests · Takussan Console",
         "title": "Rights requests",
         "subtitle": "Access, rectification, objection, erasure, portability: each request tracked until it is answered, within the legal {jours}-day deadline.",
         "subtitleSansDelai": "Access, rectification, objection, erasure, portability: each request tracked until it is answered, within the legal deadline."
@@ -16859,7 +16859,7 @@
         },
         "forbidden": "The Radar is reserved to support and super-admin operators.",
         "listing": {
-          "metaTitle": "Radar listing",
+          "metaTitle": "Radar listing · Takussan Console",
           "title": "Listing no. {id}",
           "back": "Back to Radar",
           "forbidden": "Radar is restricted to support and super-admin operators.",
@@ -17156,7 +17156,7 @@
           }
         },
         "advertiser": {
-          "metaTitle": "Radar advertiser",
+          "metaTitle": "Radar advertiser · Takussan Console",
           "title": "Advertiser #{id}",
           "back": "Back to advertisers",
           "forbidden": "Radar is restricted to support and super-admin operators.",
@@ -17631,7 +17631,7 @@
           }
         },
         "advertisers": {
-          "metaTitle": "Radar advertisers",
+          "metaTitle": "Radar advertisers · Takussan Console",
           "title": "Advertisers",
           "subtitle": "The outreach queues: who to read, contact, follow up and publish.",
           "back": "Back to Radar",
@@ -17781,7 +17781,7 @@
         "followUpsDue": "{count, plural, =0 {No follow-up due} one {# follow-up due} other {# follow-ups due}}",
         "observatoryLink": "Observatory",
         "observatory": {
-          "metaTitle": "Radar observatory",
+          "metaTitle": "Radar observatory · Takussan Console",
           "title": "Observatory",
           "subtitle": "What collection says about the market: who publishes the most, and where Takussan lacks listings.",
           "back": "Back to the Radar",
@@ -17948,7 +17948,7 @@
           }
         },
         "publication": {
-          "metaTitle": "Publish for the advertiser",
+          "metaTitle": "Publish for the advertiser · Takussan Console",
           "title": "Publish for {name}",
           "titleUnnamed": "Publish for advertiser no. {id}",
           "back": "Back to the advertiser’s record",
@@ -18145,7 +18145,7 @@
         },
         "crawlLink": "Collection",
         "crawl": {
-          "metaTitle": "Collection — Radar",
+          "metaTitle": "Collection · Radar · Takussan Console",
           "title": "Automatic collection",
           "subtitle": "The sites read automatically, and each of their passes.",
           "back": "Back to Radar",
@@ -18256,8 +18256,8 @@
           "aria": "Radar sections"
         },
         "targets": {
-          "metaTitle": "Targets — Radar",
-          "detailMetaTitle": "Target — Radar",
+          "metaTitle": "Targets · Radar · Takussan Console",
+          "detailMetaTitle": "Target · Radar · Takussan Console",
           "title": "Targets",
           "subtitle": "What collection looks for. A “targeted” source only captures listings that may match an active target.",
           "readOnly": "What collection looks for. Only the super administrator creates, adjusts or retires a target.",
@@ -18496,7 +18496,7 @@
             "historyShort": "History"
           },
           "revisions": {
-            "metaTitle": "Demand revisions — Radar",
+            "metaTitle": "Demand revisions · Radar · Takussan Console",
             "title": "Demand revisions",
             "subtitle": "What the AI changed in the targets, pass after pass, and why. A revision can be undone as long as no later one touches the same targets.",
             "readOnly": "What the AI changed in the targets, pass after pass, and why. Only the super administrator undoes a revision.",

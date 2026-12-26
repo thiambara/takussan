@@ -78,24 +78,22 @@ export function LigneDeVisite({
       : tBailleur('proposeePar', { agent });
   }
 
-  const onConfirmer = (_: PropertyVisit, heure: HeureProposee) =>
-    confirmer.mutate(
-      { id: v.id, ...(heure.start ? { scheduled_at: heure.start } : {}) },
-      {
-        onSuccess: (r) => {
-          toast.add({ title: t('confirmee', { quand: `${jour ?? ''} ${heure.label}`.trim() }), type: 'success' });
-          if (r.sms_sent === false) toast.add({ title: tPlanning('smsWithheld.title'), description: tPlanning('smsWithheld.description'), type: 'warning' });
-        },
-        onError: (e) => {
-          if (estUnRefus(e)) {
-            onRefus();
-            toast.add({ title: t('refusee'), type: 'error' });
-            return;
-          }
-          toast.add({ title: (e instanceof ApiError && e.displayMessage) || tTemps('erreurGeste'), type: 'error' });
-        },
-      },
-    );
+  // P336.01 (TCK-3914) — par la promesse, pas par les rappels de `mutate` : la relecture retire la rangée, et
+  // les rappels d'un composant démonté ne jouent pas (même mécanisme que P243.01).
+  const onConfirmer = async (_: PropertyVisit, heure: HeureProposee) => {
+    try {
+      const r = await confirmer.mutateAsync({ id: v.id, ...(heure.start ? { scheduled_at: heure.start } : {}) });
+      toast.add({ title: t('confirmee', { quand: `${jour ?? ''} ${heure.label}`.trim() }), type: 'success' });
+      if (r.sms_sent === false) toast.add({ title: tPlanning('smsWithheld.title'), description: tPlanning('smsWithheld.description'), type: 'warning' });
+    } catch (e) {
+      if (estUnRefus(e)) {
+        onRefus();
+        toast.add({ title: t('refusee'), type: 'error' });
+        return;
+      }
+      toast.add({ title: (e instanceof ApiError && e.displayMessage) || tTemps('erreurGeste'), type: 'error' });
+    }
+  };
 
   const auPanneau = pour === 'admin';
   const tonal = auPanneau ? gesteDeRangee() : 'h-8 px-3 text-ui font-semibold';
@@ -116,7 +114,7 @@ export function LigneDeVisite({
           proposees={proposees.heures}
           etat={proposees.etat}
           enCours={confirmer.isPending}
-          onConfirmer={onConfirmer}
+          onConfirmer={(visite, heure) => void onConfirmer(visite, heure)}
           taille="table"
           className={auPanneau ? cn(PILULE_TACTILE, tete && 'border-transparent bg-primary text-primary-foreground') : undefined}
           classeDUneHeure={auPanneau ? 'pointer-coarse:min-h-controle' : undefined}
@@ -126,7 +124,7 @@ export function LigneDeVisite({
           variant={tete ? 'default' : 'secondary'}
           className={auPanneau ? gesteDeRangee(tete) : tonal}
           disabled={confirmer.isPending || !v.scheduled_at}
-          onClick={() => onConfirmer(v, { start: null, label: f.heure(v.scheduled_at) })}
+          onClick={() => void onConfirmer(v, { start: null, label: f.heure(v.scheduled_at) })}
         >
           {t('confirmer')}
         </Button>

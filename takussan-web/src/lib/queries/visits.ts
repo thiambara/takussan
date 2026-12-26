@@ -198,6 +198,8 @@ export function useCompleteVisit(id: number) {
     { path: cheminApi`/api/property-visits/${id}/complete`, method: 'POST' },
     {
       relireSurErreur: true,
+      // L'écran passe au compte rendu, qui se lit sur la visite terminée.
+      attendreLaRelecture: true,
       invalidate: [
         ['visits', 'list'],
         ['visits', 'detail', id],
@@ -244,6 +246,8 @@ export function useUpdateVisit(id: number) {
   >(
     { path: cheminApi`/api/property-visits/${id}`, method: 'PATCH' },
     {
+      // « Reprogrammer » se remplit de la lecture : rouvert, il remontrerait l'ancienne heure.
+      attendreLaRelecture: true,
       invalidate: [
         ['visits', 'list'],
         ['visits', 'detail', id],
@@ -256,6 +260,8 @@ export function useSubmitVisitFeedback(id: number) {
   return useApiMutation<ApiResponse<PropertyVisit>, VisitFeedbackPayload>(
     { path: cheminApi`/api/property-visits/${id}/feedback`, method: 'POST' },
     {
+      // L'avis s'efface quand la visite relue le porte : il resterait à envoyer.
+      attendreLaRelecture: true,
       invalidate: [
         ['visits', 'list'],
         ['visits', 'detail', id],
@@ -386,7 +392,11 @@ export function useCreateVisitReport(id: number) {
 export function useUpdateVisitReport(id: number) {
   return useApiMutation<ReponseDuCompteRendu, CorpsDuCompteRendu>(
     { path: cheminApi`/api/property-visits/${id}/report`, method: 'PATCH' },
-    { invalidate: INVALIDE_LA_VISITE(id) },
+    {
+      // Le compte rendu et la suite choisie montrent la lecture : ils reviendraient aux anciens.
+      attendreLaRelecture: true,
+      invalidate: INVALIDE_LA_VISITE(id),
+    },
   );
 }
 

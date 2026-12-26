@@ -31,9 +31,10 @@ export function AnciensContactsSurPlace() {
   const { user } = useAuth();
   // Le numéro et sa vérification sont dans la clé : enregistrer un nouveau numéro, plus haut sur la page, relit la liste.
   const lecture = useApiQuery<Reponse>([...CLE, user?.phone ?? null, user?.phone_verified_at ?? null], CHEMIN, { enabled: !!user });
-  const invalidate = [[...CLE], ['property']];
-  const remplacer = useApiMutation<Reponse>({ path: `${CHEMIN}/replace`, method: 'POST' }, { invalidate });
-  const garder = useApiMutation<Reponse>({ path: CHEMIN, method: 'DELETE' }, { invalidate });
+  // Le succès se dit quand la liste relue est vide : les deux gestes resteraient sinon offerts sur des contacts déjà traités.
+  const options = { attendreLaRelecture: true, invalidate: [[...CLE], ['property']] };
+  const remplacer = useApiMutation<Reponse>({ path: `${CHEMIN}/replace`, method: 'POST' }, options);
+  const garder = useApiMutation<Reponse>({ path: CHEMIN, method: 'DELETE' }, options);
 
   const contacts = lecture.data?.data ?? [];
   if (contacts.length === 0) {

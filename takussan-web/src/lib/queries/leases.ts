@@ -517,6 +517,8 @@ export function useModifierLesTermes(id: number) {
     { path: cheminApi`/api/leases/${id}`, method: 'PATCH' },
     {
       relireSurErreur: true,
+      // La feuille se remplit de la lecture : rouverte, elle remontrerait les anciens termes.
+      attendreLaRelecture: true,
       invalidate: [
         ['leases', 'detail', id],
         ['leases', 'historique', id],
@@ -664,6 +666,8 @@ export function useGenerateSchedule(leaseId: number) {
   return useApiMutation<ApiResponse<{ payments_created: number }>, GenerateSchedulePayload>(
     { path: cheminApi`/api/leases/${leaseId}/payments/generate-schedule`, method: 'POST' },
     {
+      // « Générer » s'efface quand les échéances sont lues : il resterait offert.
+      attendreLaRelecture: true,
       invalidate: [
         ['leases', 'detail', leaseId],
         ['leases', 'payments', leaseId],
@@ -759,6 +763,8 @@ export function useUpdateGuarantor(guarantorId: number, leaseId: number) {
   return useApiMutation<ApiResponse<Guarantor>, Partial<CreateGuarantorPayload>>(
     { path: cheminApi`/api/guarantors/${guarantorId}`, method: 'PUT' },
     {
+      // La feuille se remplit de la lecture : rouverte, elle remontrerait l'ancien garant.
+      attendreLaRelecture: true,
       invalidate: [
         ['leases', 'detail', leaseId],
         ['leases', 'guarantors', leaseId],
@@ -888,7 +894,10 @@ export type AbandonLeaseDraftResponse = {
 export function useAbandonLeaseDraft(leaseId: number) {
   return useApiMutation<AbandonLeaseDraftResponse, { reason?: string }>(
     { path: cheminApi`/api/leases/${leaseId}`, method: 'DELETE' },
-    { invalidate: [['leases', 'list']] },
+    {
+      invalidate: [['leases', 'list']],
+      retirer: () => [{ cle: ['leases', 'list'], estElle: (b: { readonly id: number }) => b.id === leaseId }],
+    },
   );
 }
 
