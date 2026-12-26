@@ -3,7 +3,7 @@ id: TCK-3986
 title: "Un bien lié qui n'a pas pu passer au bailleur invité se dit au journal et à qui l'a saisi"
 status: done
 phase: P1
-family: fullstack
+family: full
 estimate: S
 wave: null
 created: 2026-12-26
