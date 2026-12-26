@@ -45,6 +45,6 @@ Réf : **P322.06**. La fiche du bail montait le dialogue d'emblée, fermé et sa
 
 ## Notes d'implémentation
 
-- Piège : monté DÉJÀ ouvert, ses échéances en mémoire, le dialogue perdait la date proposée. `resetField` passe avant que le champ, rendu dans un portail, soit enregistré : il ne fait alors rien. « Impayés », qui monte ainsi, y était exposé à la seconde ouverture sur un même bail.
+- Piège : monté DÉJÀ ouvert, ses échéances en mémoire, le dialogue perdait la date proposée. `resetField` passe avant que le champ, rendu dans un portail, soit enregistré : il ne fait alors rien. « Impayés » monte ainsi, donc exposé lui aussi (lu, non joué).
 - La clé est un compteur, pas l'échéance : rouvrir la même ligne après y avoir choisi un autre mois rend bien la ligne cliquée.
 - Ablation : voir la ligne `Mesure` de l'entrée.
