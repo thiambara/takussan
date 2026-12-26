@@ -430,7 +430,7 @@ voie d'écriture (angle 13, puis 47).
 | 351 | Gestes que le bailleur fait à la place de l'agence sur son bien géré (loyer encaissé par lui, `LeasePaymentPolicy`, `BasePolicy::landlordWrites`, réservation confirmée, prestataire assigné, sous `takussan-api/app/Policies` et `takussan-api/app/Services`), face aux comptes qui supposent que l'agence tient l'argent (`PayoutCalculator`, `PiecesNonReversees`, commission, relevé de gérance), hors de l'agence fermée de P318.02 : loyer reçu par le bailleur puis dit dû par l'agence, commission ou reversement sur une somme qu'elle n'a pas eue, agence non prévenue du geste — né de P318.02 | fait |
 | 352 | Doublons d'encaissement en ligne (`metadata.gateway_duplicate_payment`, `DuplicatePayments`) face à ce qui compte l'argent (rapprochement bancaire, clôture de la plateforme, obligations relues avant l'effacement d'un compte, sous `takussan-api/app/Services/Accounting`, `takussan-api/app/Services/Billing` et `takussan-api/app/Services/Account`), hors des écrans et du geste de P320.02 : crédit du relevé sans candidat, somme encaissée par la plateforme que l'agence est priée de rendre, compte effacé avant d'être remboursé — né de P320.02 | fait |
 | 353 | Échec ou expiration d'un paiement en ligne d'acompte de réservation (branche `FAILED` de `PaymentGatewayService::applyStatusToPayment`, qui n'épargne que le loyer), quand un second paiement est ouvert ou que le personnel encaisse entre-temps (`takussan-web/src/components/bookings/BookingDetail.tsx`, page de retour) : ligne passée `failed` par l'échec d'un ancien essai, geste de payer perdu ou offert deux fois — né de P320.01 | fait |
-| 354 | Créneau d'une intervention (`maintenance_requests.scheduled_at`) gardé quand le prestataire qui l'avait refuse, est retiré ou remplacé (`MaintenanceRequestService::assign`, `decline`, fin de collaboration), face à ce qui le relit : agenda, tournée, rappels, message de relance, avis daté au demandeur, acceptation par le suivant (`takussan-api/app/Services/Maintenance`, `takussan-web/src/components/maintenance`), hors de l'avis au demandeur de P321.05 : date promise au locataire que personne ne tient, ou imposée au prestataire suivant sans qu'il l'ait choisie — né de P321.05 | à faire |
+| 354 | Créneau d'une intervention (`maintenance_requests.scheduled_at`) gardé quand le prestataire qui l'avait refuse, est retiré ou remplacé (`MaintenanceRequestService::assign`, `decline`, fin de collaboration), face à ce qui le relit : agenda, tournée, rappels, message de relance, avis daté au demandeur, acceptation par le suivant (`takussan-api/app/Services/Maintenance`, `takussan-web/src/components/maintenance`), hors de l'avis au demandeur de P321.05 : date promise au locataire que personne ne tient, ou imposée au prestataire suivant sans qu'il l'ait choisie — né de P321.05 | fait |
 | 355 | Actes faits par l'agence sur le bail au nom du bailleur, dont seul le locataire est averti (`NotifyTenantOf*` de `takussan-api/app/Listeners/Lease` : caution restituée, pénalité, et leurs pareils pour la modification du bail et la remise d'une dette), hors du renouvellement de P321.07, de la résiliation par `terminate`, déjà relevée, et des gestes inverses de l'angle 351 : bailleur engagé ou privé d'une somme sans l'apprendre — né de P321.07 | à faire |
 | 356 | Dialogues et feuilles montés en permanence (`open={…}`) dont la valeur de départ n'arrive qu'au clic, par une propriété que `useApiForm` ou `useState` ne lisent qu'au premier rendu (`takussan-web/src/components`, `takussan-web/src/hooks/useApiForm.ts`), hors de l'encaissement du bail de P322.06 : choix de la ligne cliquée perdu, valeur de la ligne précédente gardée, dialogue doublé dans chaque test qui l'ouvre — né de P322.06 | à faire |
 | 357 | Avis, e-mails et refus de l'API qui disent quoi faire (« saisissez », « ajoutez », « corrigez », « demandez à », « vérifiez », dans `takussan-api/lang/fr/notifications.php`, `takussan-api/lang/fr/errors.php` et `takussan-web/src/messages/fr.json`) face aux routes et aux écrans qui portent ce geste, hors des mois sans loyer de P324.02 et des consignes sans session de l'angle 329 : geste qu'aucun écran n'offre, que l'API refuse, ou fermé au rôle qui lit l'avis — né de P324.02 | à faire |
@@ -10331,3 +10331,113 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; webhook et service de supervision joués en test.
 - Piste : lire `last_failed_at` pour les acomptes comme pour les loyers, une fois posé (P353.01, P353.06). Prévenir le client d'un échec est à trancher. Test : même scénario pour un loyer et un acompte → même compte.
 - Mesure (2026-12-26, 045c3af06, mesureur) : relu `failedBookingPayments` (`bp.status = 'failed'`, `bp.updated_at`) et `failedLeasePayments` (`last_failed_at`) ; test PHPUnit temporaire (routes, `FakeWave`, webhooks Wave signés, base de test ; retiré ; charge 4 à 5 sur 8 cœurs) → acompte en échec puis payé sur une seconde ligne : la file compte encore 1 et 30 000 F ; une note écrite deux heures après déplace `oldest_at` de deux heures ; payé ensuite sur la même ligne : 0 ; échec par webhook : aucun avis. Les trois points tiennent. Classement : V7, un avis neuf au client ; la file ne peut lire `last_failed_at` qu'une fois P353.01 tranchée (V1). Recommandation : corriger la file avec P353.01, et ne pas envoyer d'avis à chaque échec, puisque Wave peut en émettre plusieurs avant un succès.
+
+## Angle 354 — Créneau d'une intervention quand son prestataire refuse, est retiré ou remplacé
+
+*Exploré le 2026-12-26 sur `pre-dev` 26d517456, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `MaintenanceRequestService`, `MaintenanceRequestController::update`, `NotifyMaintenanceParticipants`, `SyncMaintenanceConversation`, `RescheduleRequests`, `MaintenanceRescheduleRequest`, `MaintenanceQueue`, `CodesDuFil` et `NonLus` en partie, `GestesParLien`, `ActionLinkController`, la passation et l'effacement d'un membre, la fin et la pause d'une collaboration, TCK-3749, TCK-2680, TCK-3113, ADR-0118 ; au front, les écrans d'intervention de l'agence, du bailleur, du prestataire et du locataire, `PageDuLienDAction`, `InterventionDuPrestataire`. Mesures : un test PHPUnit temporaire (retiré), requêtes HTTP, base de test, charge 4 à 6 sur 8 cœurs. Acquis, non relevé : depuis TCK-3749 (P321.05), le refus, le retrait et la fin de collaboration vident la date et préviennent le demandeur ; une réassignation directe la garde, par décision du porteur. Base de développement : aucune demande ouverte sans prestataire ne porte de date. Aucun rappel de passage n'existe pour une intervention. Limites : les écrans sont lus, non joués. L'acceptation d'une intervention à une date passée relève de l'angle 359.*
+
+### Le locataire propose d'autres créneaux, et aucun écran ne les montre à l'agence ni au prestataire
+- Réf : P354.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/maintenance/acteurs/GestesDeLaDemandeEnCours.tsx:44-54`, `takussan-web/src/components/maintenance/fiche/FicheDIntervention.tsx`, `takussan-web/src/components/maintenance/MaintenanceDetail.tsx`, `takussan-web/src/components/messages/cartes/CarteIntervention.tsx:83-105`, `takussan-api/app/Http/Resources/MaintenanceRequestResource.php:167-169`
+- Constat :
+  - Le locataire propose un à trois créneaux et un mot. L'API les rend au détail, dans `pending_reschedule_request`, à tout lecteur de la demande (mesuré : le prestataire assigné reçoit les créneaux et la note).
+  - mesuré : `grep` de `pending_reschedule_request` et `proposed_slots` dans `takussan-web/src`, hors tests et types → un seul lecteur, la carte du locataire, qui n'affiche que leur nombre et la date d'envoi.
+  - Ni la fiche de l'agence, ni celle du bailleur et du prestataire, ni la carte du fil ne les lisent (lu). La carte « Passage » montre la date prévue, pas celles proposées.
+  - L'avis dit « Le locataire propose 2 autres créneaux », sans les dates (lu, `notifications.codes.maintenance.reschedule_requested`). La réponse attendue est de poser un créneau, sans savoir lesquels conviennent. Les dates restent inconnues de qui doit répondre, sauf à rappeler le locataire.
+  - Établi comment : lecture des deux côtés, `grep`, test HTTP pour la réponse de l'API.
+- Piste : sur la fiche de l'agence, du bailleur et du prestataire, afficher la demande en attente : créneaux, note, et un geste par créneau qui pose cette date par le `PATCH` existant, lequel clôt déjà la demande. Test : une demande en attente de deux créneaux → deux dates lisibles, et le clic envoie l'instant choisi.
+
+### Accepter par le lien remet l'ancienne date quand l'agence a déplacé le passage entre-temps
+- Réf : P354.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/lien-d-action/PageDuLienDAction.tsx:400-410`, `takussan-api/app/Services/Pont/GestesParLien.php:221-233`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:287-294`
+- Constat :
+  - La page du lien renvoie avec l'acceptation la date qu'elle a lue à l'ouverture (lu). L'API la prend pour un créneau proposé par le prestataire et l'écrit (lu).
+  - mesuré : passage à J+2, page ouverte ; l'agence le déplace à J+5 ; le prestataire accepte depuis la page restée ouverte → 200, `scheduled_at` revient à J+2.
+  - mesuré : le locataire reçoit deux avis « Passage prévu », J+5 puis J+2. Personne n'a choisi ce retour.
+  - Le renvoi est inutile : sans `scheduled_at`, l'acceptation garde la date déjà fixée (lu, TCK-2680). TCK-3113, qui l'a ajouté, voulait seulement que l'acceptation garde le créneau.
+  - Établi comment : lecture ; lien émis, lu et joué par HTTP en test. Le corps envoyé par la page est lu.
+- Piste : ne plus renvoyer la date lue. Pour que l'accord porte sur ce qui a été vu, l'envoyer sous un autre nom et refuser en 409 si elle a changé ; à trancher avec l'angle 367. Test : date déplacée entre la lecture et l'acceptation → la date de l'agence reste.
+
+### Remplacer le prestataire d'un passage dépassé annonce au locataire une date passée, et met le remplaçant en retard avant qu'il réponde
+- Réf : P354.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/MaintenanceRequestService.php:156-192`, `takussan-api/app/Listeners/Maintenance/NotifyMaintenanceParticipants.php:260-268`, `takussan-api/app/Services/Agency/AgentHandoverService.php:320-328`, `takussan-web/src/components/maintenance/MaintenanceAssignmentBlock.tsx:66-73`, `takussan-api/app/Models/Profiles/ServiceProviderProfile.php:249-270`
+- Constat :
+  - mesuré, passage prévu il y a quatre jours, `PATCH` avec le seul `assigned_to` → `scheduled_at` gardé, et le locataire reçoit `maintenance.step_assigned_scheduled` : « Passage prévu le » suivi d'une date vieille de quatre jours.
+  - mesuré : la demande reste « en retard » de quatre jours, et le carnet de l'agence compte déjà un créneau dépassé au remplaçant, qui n'a pas encore accepté.
+  - mesuré : le même avis part par `assign(…, keepQuote: true)`, l'appel de la passation du portefeuille d'un membre (service appelé directement, la route n'est pas jouée).
+  - La fiche de l'agence évite ce cas : elle envoie `null` pour un passage dépassé (TCK-3995, P347.02). Le bloc « Prestataire et créneau » n'envoie que ce qui change, donc garde la date passée (lu). Le défaut est dans l'API, pas dans un seul écran.
+  - L'avis de passage tombé, lui, vérifie que la date est à venir (lu, `passageTombe`).
+  - Établi comment : lecture ; `PATCH` joué par HTTP, passation jouée au service.
+- Piste : dans `assign`, vider un passage dépassé quand le prestataire change et garder l'ancienne date au journal, comme au retrait. L'avis d'étape ne date que l'avenir. La décision de TCK-3749 (« une réassignation directe garde la date ») ne distingue pas le passage dépassé : à vérifier. Tests : passage passé et passage à venir, par `PATCH` et par passation.
+
+### Après un refus, la demande de créneau du locataire s'éteint dans le fil, mais lui lit toujours qu'elle attend une réponse
+- Réf : P354.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Messaging/CodesDuFil.php:42,76-78`, `takussan-api/app/Services/Messaging/NonLus.php:103-125`, `takussan-api/app/Services/Maintenance/RescheduleRequests.php:75-135`, `takussan-web/src/components/maintenance/acteurs/GestesDeLaDemandeEnCours.tsx:50-56`
+- Constat :
+  - mesuré : le locataire demande un autre créneau ; l'agent et le prestataire sont attendus dans le fil (`maintenance.slot_requested`). Le prestataire refuse l'intervention → plus aucun geste attendu de l'agent.
+  - mesuré : la demande reste `pending`, et la fiche la rend au locataire. Sa carte dit « votre demande attend la réponse de l'agence » (lu).
+  - Les codes `maintenance.declined` et `maintenance.unassigned` éteignent `slot_requested` avec les devis en attente (lu). Un devis part avec son prestataire ; une demande de créneau s'adresse aussi à l'agence, et lui survit.
+  - mesuré : le prestataire suivant ne reçoit que l'avis d'assignation et l'invitation au fil. Rien ne lui dit que le locataire a proposé des dates. Même résultat après une réassignation directe.
+  - TCK-3749 a laissé « la demande de créneau en attente, inchangée » hors de son périmètre : la ligne, donc, mais pas son signal.
+  - Établi comment : lecture ; gestes joués par HTTP, attente lue par `NonLus`.
+- Piste : ne plus éteindre `slot_requested` au refus ni au retrait, puisque l'agence doit toujours répondre. À l'assignation suivante, dire au nouveau prestataire qu'une demande est en attente (texte à trancher). Test : demande, refus → l'agent reste attendu ; créneau posé → il ne l'est plus.
+
+### Le locataire lit « Untel passe demain à 9 h » avant que le remplaçant ait accepté, et l'avis envoyé au remplaçant ne lui dit pas la date
+- Réf : P354.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Listeners/Maintenance/NotifyMaintenanceParticipants.php:114-118`, `takussan-api/lang/fr/notifications.php` (`maintenance.assigned`), `takussan-web/src/components/maintenance/acteurs/MesDemandesDuLocataire.tsx:298-317`, `takussan-web/src/lib/maintenance/mes-demandes.ts:19-31`, `takussan-web/src/components/accueil/bailleur/EnCoursSurVosBiens.tsx:59-67`
+- Constat :
+  - mesuré, réassignation directe avec un passage à J+2 → le remplaçant reçoit `maintenance.assigned`, dont les paramètres sont la demande et le bien, sans date. Il ne la découvre qu'en ouvrant l'intervention.
+  - mesuré : au même moment, le locataire reçoit « assignée. Passage prévu le … », alors que `accepted_at` est nul.
+  - La carte du locataire écrit « {nom} passe {jour} à {heure} » dès qu'il y a un assigné et une date. Elle ne demande pas `accepted_at` à l'API (lu). L'accueil du bailleur nomme aussi le prestataire à côté de la date, sans lire l'acceptation (lu).
+  - Garder la date est la décision du porteur. La confirmation par le nouveau prestataire a été laissée hors du périmètre de TCK-3749 : la phrase affirme donc un engagement que personne n'a pris.
+  - Établi comment : lecture des écrans et des textes ; avis relevés en test HTTP.
+- Piste : dater l'avis d'assignation quand un passage à venir est gardé. Tant que `accepted_at` est nul, dire au locataire que la date reste à confirmer (texte à trancher). Tests : avis du remplaçant avec et sans passage ; carte avec et sans acceptation.
+
+### Dans l'application, le prestataire ne peut que prendre la date héritée ou refuser l'intervention : proposer la sienne n'existe que dans l'assistant d'entrée
+- Réf : P354.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/lib/queries/maintenance.ts:253-258`, `takussan-web/src/components/maintenance/acteurs/InterventionsDuPrestataire.tsx:201,267`, `takussan-web/src/components/maintenance/MaintenanceProviderResponse.tsx:22,76`, `takussan-web/src/components/onboarding/invite/InterventionDuPrestataire.tsx:95-118`, `docs/features.md:379`
+- Constat :
+  - `docs/features.md` écrit que le prestataire accepte « en proposant son créneau, d'un seul geste » (TCK-2680). L'API l'accepte (lu, et gardé par `MaintenanceAcceptWithSlotTest`).
+  - `useAcceptMaintenance` n'envoie aucun corps, et ses deux appelants n'offrent que « J'accepte » et « Je refuse » (lu). Seul l'assistant d'entrée propose un créneau (lu).
+  - mesuré, `grep` de `useUpdateMaintenanceRequest` → trois appelants : les deux écrans d'assignation, fermés au prestataire, et la priorité. Une fois l'intervention acceptée, il ne peut donc pas non plus déplacer le passage, ce que l'API lui permet (lu, test existant `test_le_prestataire_qui_fixe_l_heure_previent_le_locataire_et_le_bailleur`).
+  - Conséquence pour un remplaçant : une date qui ne lui va pas se règle par un refus, qui vide la date et renvoie tout à l'agence, ou par un appel.
+  - Établi comment : lecture, `grep` des appelants.
+- Piste : sur la carte « À accepter » et la fiche, un « Proposer un créneau » qui envoie `scheduled_at` avec l'acceptation, comme dans l'assistant. Tests : corps avec et sans créneau ; un 422 sur la date s'écrit sous le champ.
+
+### Mettre un prestataire en pause lui ferme ses interventions, mais leurs passages restent annoncés et personne n'est prévenu
+- Réf : P354.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Profiles/ServiceProviderCollaborationService.php:93-122`, `takussan-api/app/Services/Lecture/InterventionsLisibles.php:117-122`, `takussan-api/app/Services/Maintenance/MaintenanceQueue.php:60-85`
+- Constat :
+  - mesuré, intervention acceptée, passage demain à 9 h, l'agence met la collaboration en pause → `GET /api/maintenance-requests/{id}` rend 403 au prestataire : il perd l'adresse et le contact.
+  - mesuré : aucun avis, ni au locataire, ni au prestataire, ni à l'agent, ni au bailleur. Le locataire lit toujours la date et le nom ; la demande reste « en cours » pour l'agence, en attente du prestataire.
+  - Son agenda ne lit que les agences où sa collaboration est active : le passage en sort aussi (lu, non mesuré).
+  - La fin de collaboration, elle, rend les interventions à l'agence et vide la date (lu). La pause ne le fait pas (déjà noté en P343.01, dont le reste ne demande que de le dire à côté du nom).
+  - Aucune spec trouvée ne dit ce que deviennent les interventions en cours pendant une pause (`grep` de « pause » dans `docs/features.md` et TCK-592).
+  - Établi comment : lecture ; pause jouée au service, lectures par HTTP.
+- Piste : à trancher : laisser le prestataire en pause finir ce qu'il a accepté, ou rendre à l'agence ses passages à venir, comme à la fin. Au minimum, dire à l'agence, au moment de la pause, combien de passages sont prévus. Test : pause avec un passage accepté à venir → l'issue retenue.
+
+### Petites améliorations sur le créneau d'une intervention
+- Réf : P354.08
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Listeners/Maintenance/SyncMaintenanceConversation.php:66-79`, `takussan-api/app/Http/Controllers/Api/Me/ServiceProviderProfileController.php:141-200`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:80-83,254-260`
+- Constat :
+  - **Fil muet sur la date tombée** : après un refus, le fil porte « Passage prévu le … », puis le refus, sans dire que la date ne tient plus (mesuré, messages relus : `slot_set`, puis `declined` sans date). L'avis au locataire et le journal de l'agence, eux, le disent.
+  - **Assistant d'entrée** : la projection de l'intervention jointe à l'invitation ne porte pas `scheduled_at` (lu). Si une date est déjà fixée, l'invité ne la lit qu'après avoir accepté.
+  - **`started_at` du partant** : après une fin de collaboration en plein travaux, la demande revient `open` avec l'ancien `started_at` ; quand le suivant démarre, la date du premier reste (mesuré : huit jours d'écart). Aucun écran ne la lit (mesuré, `grep`) ; l'API la rend.
+  - Établi comment : lecture ; fil et `started_at` joués en test.
+- Piste : porter l'ancienne date dans l'événement du refus et du retrait, et l'écrire dans le fil ; servir `scheduled_at` à l'assistant ; remettre `started_at` à nul quand la demande revient `open`. Un test par point.
