@@ -10993,7 +10993,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'annonce et la candidature donnent deux totaux d'entrée différents pour le même bien
 - Réf : P333.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : quelle règle pour le total à l'entrée, charges et avance vide comprises
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Property/CoutDEntree.php:49-80`, `takussan-api/app/Services/Booking/BookingConditions.php:104-125`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyEntryCost.tsx:29-108`, `takussan-web/src/components/compare/compare-rows.ts:116-118`, `takussan-web/src/components/bookings/BookingDetail.tsx:436-440`, `takussan-web/src/lib/cout-d-entree.ts:54-68`, `takussan-web/src/components/property-form/wizard/EncadreCoutDEntree.tsx:126-128`
 - Constat :
@@ -11008,10 +11008,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Base de dev : aucune location avec une caution et sans avance, 153 avec une avance. L'écart des charges y est donc le seul visible.
   - Établi comment : lu, et mesuré par les deux routes ci-dessus.
 - Piste : décider de la règle, puis une seule fonction pour les deux totaux. La fixture `takussan-api/tests/fixtures/cout-d-entree.json` couvre aussi `entryAmount`. L'annonce dit ce qui n'est pas renseigné au lieu de l'omettre.
+- Mesure (2026-12-26, cabc17c87, mesureur) : relu les deux calculs, `lib/cout-d-entree.ts`, `PropertyEntryCost.tsx`, l'ADR-0110 et `docs/features.md:84,195` ; test PHP temporaire (retiré, base de test, charge 7 sur 8 cœurs), loyer de 300 000, par `GET /api/public/properties/{slug}` puis `POST /api/bookings` → avance vide et caution de 2 : annonce 600 000, candidature 900 000 ; avance de 1, caution de 2, charges de 20 000 : 920 000 et 900 000 ; avance de 2, caution de 2, frais de 1, charges de 10 000 : 1 520 000 et 1 500 000 ; témoin avance de 1, caution de 2, sans charges : 900 000 des deux côtés. Le constat tient, y compris le compteur à zéro qui écrit `undefined` : le code le dit lui-même (`EncadreCoutDEntree.tsx`). Précision : l'ADR-0110 fixe « au moins un mois » pour la candidature et ne dit rien des charges. Classement : V1, les deux règles sont écrites et choisir l'une change un montant annoncé au client.
 
 ### Un bail sans date de fin annonce une indemnité de départ que le service ne facture pas
 - Réf : P333.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : une indemnité de départ est-elle due sur un bail sans date de fin
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Lease/EarlyTerminationService.php:259-262`, `takussan-api/resources/views/pdf/leases/contract.blade.php:11,170`, `takussan-api/app/Http/Resources/LeaseResource.php:152`, `takussan-web/src/components/leases/fiche/CartesDuBail.tsx:206-215`, `takussan-web/src/components/leases/LeaseDetail.tsx:829`, `takussan-web/src/components/leases/EarlyTerminationDialog.tsx:77-90,161-179`
 - Constat :
@@ -11025,10 +11026,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `end_date` est facultative à la création et à la modification (`StoreLeaseRequest.php:75`, `UpdateLeaseRequest.php:55`). Base de dev : 0 bail sur 344 sans date de fin.
   - Établi comment : lu, et mesuré par rendu du contrat, lecture de la ressource et appel direct du service (la route rendait 403, la double authentification étant exigée de l'admin de test).
 - Piste : décider si l'indemnité est due sans terme. Ensuite, une seule fonction lue par le contrat, la ressource, le dialogue et le calcul, avec un test du bail sans fin. Voisin : P304.06, qui traite d'autres replis du bail.
+- Mesure (2026-12-26, cabc17c87, mesureur) : relu `EarlyTerminationService`, `contract.blade.php`, `LeaseResource`, `CartesDuBail.tsx`, `LeaseDetail.tsx`, `EarlyTerminationDialog.tsx` et `docs/models-spec.md:1823` (fin nulle = durée indéterminée) ; test PHP temporaire (retiré, base de test, charge 7 sur 8 cœurs), bail de 400 000 à 2 mois d'indemnité, départ à quarante jours, par le service → sans fin : contrat « indéterminée » et « 2 mois de loyer au plus, dans la limite des mois restant à courir », 2 mois rendus par `penaltyMonthsFor()` que lit la ressource, bail `terminating`, pénalité 0, aucune facture ; témoin avec une fin à un an : 800 000 et une facture. Le dialogue annonce l'estimation dans son sous-titre et ne rend aucun encart sans date de fin (lu). Base de dev : 0 bail sans fin sur 344. Le constat tient. Classement : V1, décider si l'indemnité est due sans terme change une facture ou un terme du contrat, et aucune spec ne le dit.
 
 ### La fiche du bailleur ne dit pas à l'agence le jour de versement que le bailleur, lui, voit
 - Réf : P333.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ligne et texte neufs sur la fiche du bailleur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutDay.php`, `takussan-api/app/Services/Owners/OwnerDirectory.php:580`, `takussan-api/app/Http/Controllers/Api/Me/PayoutMethodController.php:36-45`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:786`, `takussan-web/src/components/payments/bailleur/RevenusDuBailleur.tsx:249-259`
 - Constat :
@@ -11036,10 +11038,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Agence réglée au 10, mandat vide (mesuré) : `GET /api/owners/{id}` → `mandate.payout_day` nul ; `GET /api/me/payout-methods` du même bailleur → `payout_day: 10`, `payout_day_source: "agency"`.
   - Établi comment : lu, et mesuré par ces deux routes.
 - Piste : `OwnerDirectory` rend aussi le jour résolu et sa source ; la fiche écrit « le 10, réglage de l'agence » ; un test compare les deux réponses. Voisin : P283.07.
+- Mesure (2026-12-26, cabc17c87, mesureur) : relu `PayoutDay`, `OwnerDirectory::mandateOf()`, `PayoutMethodController::index()`, `useLigneDuVersement()` et `docs/features.md:264` ; test PHP temporaire (retiré, base de test, charge 7 sur 8 cœurs), agence réglée au 10, mandat sans jour → `GET /api/owners/{id}` : `mandate.payout_day` nul, sans clé de provenance ; `GET /api/me/payout-methods` du même bailleur : 10, source `agency`. Le constat tient. Précision : la fiche tait alors le jour, et toute la ligne « Versement » si le moyen manque aussi (`FicheDuBailleur.tsx:785-794`) ; la spec nomme le relevé et les moyens de versement du bailleur comme lecteurs du jour résolu, pas cette fiche. Classement : V7, la mention « réglage de l'agence » est un texte neuf ; servir le jour résolu à côté du jour du mandat ne pose pas d'autre question.
 
 ### Une commission d'agence non réglée s'affiche « — », alors que 0 % s'applique et se fige sur chaque loyer
 - Réf : P333.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : dire « 0 %, taux non réglé » sur la fiche du bailleur et dans le bail
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutCalculator.php:433-438`, `takussan-api/app/Observers/PaymentPlatformFeeObserver.php:49-72`, `takussan-api/app/Services/Owners/OwnerDirectory.php:480`, `takussan-api/app/Services/Lease/LeaseDefaults.php:180-181`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:691-698`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1514`
 - Constat :
@@ -11049,10 +11052,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Conséquence : les loyers déjà encaissés gardent 0 % après le réglage du taux (lu, à vérifier).
   - Établi comment : lu, et mesuré pour la valeur servie.
 - Piste : écrire « 0 %, taux de l'agence non réglé » avec un lien vers le réglage, sur la fiche et dans le bail. Voisin : P283.02, sur le taux figé.
+- Mesure (2026-12-26, cabc17c87, mesureur) : relu `PayoutCalculator::computeIn()`, `PaymentPlatformFeeObserver::freezeAgencyCommissionRate()`, `LeaseDefaults`, `FicheDuBailleur.tsx`, `CreateLeaseForm.tsx:835,1514` et P283.02 (TCK-3483) ; test PHP temporaire (retiré, base de test, charge 7 sur 8 cœurs), agence sans taux, bail sans taux propre → loyer de 300 000 encaissé, taux figé 0,00 ; taux réglé ensuite à 8 %, second loyer de 100 000 : la préparation du reversement applique 0 % au premier et 8 % au second, commission 8 000, net 392 000 ; `GET /api/owners/{id}` et `GET /api/leases/defaults` rendent un taux nul. Le constat tient, et le point « à vérifier » est confirmé : les loyers déjà encaissés gardent 0 %. Ce gel est voulu (ADR-0039, amendement du 2026-12-24) ; le défaut est que deux écrans le taisent. La configuration de l'agence dit déjà « Laissé vide, ce taux vaut 0 % ». Base de dev : aucune agence sans taux. Classement : V7, texte et lien neufs ; aucun calcul à changer.
 
 ### Une visite sans durée occupe l'agent trente minutes, mais l'agenda la montre finie à l'heure où elle commence
 - Réf : P333.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Visit/VisitSchedulingService.php:35,115,155,179,244`, `takussan-api/app/Services/Calendar/CalendarEventCollector.php:284-286,328`, `takussan-api/app/Http/Controllers/Api/PropertyVisitController.php:421,496`, `takussan-web/src/components/agenda/FicheDEvenement.tsx:39-69`, `takussan-web/src/components/visits/VisitsList.tsx:272-274`, `takussan-web/src/components/journee/Chronologie.tsx:171-174`
 - Constat :
@@ -11063,10 +11067,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Base de dev : 1 415 visites, aucune sans durée. Les seeders la posent, donc le défaut ne se voit pas en local.
   - Établi comment : lu, `grep`, et mesuré par les routes ci-dessus.
 - Piste : l'API sert la durée appliquée, et l'agenda en tire la fin ; le front ne recopie plus la constante. Test d'une visite sans durée dans l'agenda.
+- Mesure (2026-12-26, cabc17c87, mesureur) : relu `VisitSchedulingService`, `CalendarEventCollector`, `IcsCalendarRenderer`, `lib/agenda/agenda.ts`, `lib/visites/par-le-temps.ts`, `FicheDEvenement.tsx`, `VisitsList.tsx`, `Chronologie.tsx` ; test PHP temporaire (retiré, base de test, charge 7 sur 8 cœurs), visite posée à 10:00 par `POST /api/property-visits` sans durée → 201, durée nulle ; `GET /api/calendar` → début et fin à 10:00, durée nulle ; seconde visite du même agent à 10:20 → 422 `visit.agent_overlap`, à 10:30 → 201. Le constat tient en partie : la grille de l'agenda et le temps libre comptent déjà 30 minutes (`agenda.ts:134-139`), et le flux `.ics` aussi (mesuré : `DTEND` à 10:30) ; ce qui se tait, ce sont la fiche d'un événement, la ligne de « Ma journée » et la liste des visites. Le 30 est recopié dans `agenda.ts`, `par-le-temps.ts`, `cartes.tsx` (3 fois), `TableDesVisites.tsx`, `MesVisites.tsx`, `FicheDeLaVisite.tsx` et le rendu `.ics`. `docs/models-spec.md:2087` écrit « 60 min par défaut », ce que le code ne fait pas. Correctif : l'événement de l'agenda sert la fin et la durée appliquées, tirées de `DEFAULT_DURATION_MINUTES` ; au front, une seule fonction rend la durée appliquée et tous ces écrans la lisent ; la spec dit 30 ; la colonne reste vide, rien ne s'écrit en base. Classement : A1, `VisitAgentOverlapTest` fixe qu'« une durée absente compte pour 30 minutes » et la fiche comme le tableau des visites l'affichent déjà ; A6 pour la ligne de la spec.
 
 ### Petites améliorations
 - Réf : P333.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : textes neufs à la place du tiret, et commission montrée pendant l'essai
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/messages/salle/DossierDuFil.tsx:235`, `takussan-web/src/components/messages/salle/BandeauDeLaSalle.tsx:167`, `takussan-api/resources/views/pdf/maintenance/quote.blade.php:23`, `takussan-api/app/Services/Maintenance/MaintenanceQuoteWorkflow.php:264`, `takussan-api/resources/views/pdf/invoices/default.blade.php:67-73`, `takussan-api/app/Services/Invoice/OverdueReminderService.php:137`, `takussan-web/src/components/payments/CreateInvoiceDialog.tsx:119,238`, `takussan-web/src/components/admin/super/agency-detail.tsx:384-391,469-471`
 - Constat :
@@ -11076,3 +11081,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Console : l'en-tête d'une agence à l'essai tait la commission de la plateforme, que `QuotaResolver` applique sans regarder le statut de l'abonnement (lu, à vérifier).
   - Établi comment : lu seulement.
 - Piste : « sans terme » et « sans limite de validité » à la place du tiret ; une aide sous l'échéance de la facture ; la commission affichée aussi pendant l'essai.
+- Mesure (2026-12-26, cabc17c87, mesureur) : relu les fichiers cités, `SubmitQuoteRequest.php:39`, `QuoteSubmitForm.tsx`, `InvoiceDetailDialog.tsx:167` et `QuotaResolver` ; test PHP temporaire (retiré, base de test, charge 7 sur 8 cœurs). Messagerie : fin vide → « — » dans le dossier du fil et le bandeau (lu), quand `lease.fiche.duree.sansFin` dit « sans terme » : tient. Devis : ne tient plus pour un devis neuf, la date de validité est obligatoire à l'API comme au formulaire depuis TCK-592 (2026-10-07) ; seul un devis plus ancien imprimerait « — », et la base de dev n'en a aucun. Facture sans échéance : `processOne()` trente jours plus tard → aucune relance (mesuré), PDF et détail « — », échéance facultative sans aide au dialogue (lu) : tient. Console : agence à l'essai sur un plan à 3 %, loyer encaissé → commission de plateforme figée à 3,00 et `GET /api/admin/agencies/{id}` rend `fee_pct_effective` 3,00 (mesuré), que l'en-tête tait au bureau comme au téléphone (`agency-detail.tsx:384-391,469-471`, lu) : tient, et le point « à vérifier » est confirmé. Classement : V7, une aide neuve sous l'échéance, des libellés neufs et une information ajoutée à l'en-tête de la console.
