@@ -44,13 +44,13 @@ import {
   erreursSurLeurChamp,
   estSectionDeLaFiche,
   etatDesSections,
-  ficheDeLAgenceSchema,
   idDuChamp,
   numerosDuDossier,
   OU_SE_REMPLIT,
   ouSeRemplitLEntree,
   referenceApresEnregistrement,
   repriseDesNumeros,
+  schemaDeLaFiche,
   sectionDeLaCle,
   sectionsEnErreur,
   sectionsMontrees,
@@ -213,7 +213,7 @@ export function FicheDeLAgence({ agency, vitrine, filigranes, origineSite }: Fic
   const indexDesPoints = useRef<readonly number[]>([]);
 
   const { form, isSubmitting, globalError, handleSubmit, clearGlobalError } = useApiForm<ValeursDeLaFiche, Agency>({
-    schema: ficheDeLAgenceSchema,
+    schema: schemaDeLaFiche(enregistree),
     defaultValues: valeursDeLAgence(agency),
     onSubmit: async (valeurs) => {
       const envoi = corpsDeLaFiche(valeurs, enregistree, { vitrine });

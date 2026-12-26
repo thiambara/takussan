@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('next/navigation', async () => (await import('./doublures')).navigation);
@@ -301,5 +301,37 @@ describe('TCK-2670 — « Reprendre ces deux numéros »', () => {
     await screen.findByText('Facturation et mentions légales', { selector: 'h2' });
     await waitFor(() => expect(KYC.fetchAgencyKyc).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: /Reprendre/ })).toBeNull();
+  });
+});
+
+describe('P343.05 (TCK-3969) — une valeur enregistrée que le formulaire refuserait ne bloque pas le reste', () => {
+  const DEUX_NUMEROS = '33 800 00 00 / 77 123 45 67';
+  const nommer = async (agence: Partial<Agency>) => {
+    const user = userEvent.setup();
+    rendreLaFiche({ ...AGENCE, ...agence }, { section: 'identite' });
+    fireEvent.change(champ('name'), { target: { value: 'Dakar Immobilier' } });
+    return user;
+  };
+
+  it.each<[string, Partial<Agency>]>([
+    ['deux numéros de téléphone', { phone: DEUX_NUMEROS }],
+    ['un agrément de 200 caractères', { license_number: 'A'.repeat(200) }],
+    ['une description de 3 000 caractères', { description: 'd'.repeat(3000) }],
+  ])('%s, nom seul modifié → le nom seul part', async (_, agence) => {
+    const user = await nommer(agence);
+    expect(await enregistrer(user)).toEqual({ name: 'Dakar Immobilier' });
+  });
+
+  it.each([
+    ['phone', { phone: DEUX_NUMEROS }, '33 / 77', 'Numéro de téléphone invalide. Exemple : +221 77 123 45 67.'],
+    ['description', { description: 'd'.repeat(3000) }, 'd'.repeat(2999), 'La description est trop longue (2000 caractères max).'],
+    ['license_number', {}, 'A'.repeat(256), 'Le numéro de licence est trop long.'],
+  ] as const)('%s modifié en une valeur refusée → aucun envoi', async (nom, agence, saisie, message) => {
+    const user = await nommer(agence);
+    fireEvent.change(champ(nom), { target: { value: saisie } });
+    await user.click(within(barreDuBureau()!).getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(ACTIONS.updateAgencyAction).not.toHaveBeenCalled();
   });
 });
