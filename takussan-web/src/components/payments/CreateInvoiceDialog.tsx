@@ -237,6 +237,7 @@ export function CreateInvoiceDialog({
               control={form.control}
               name="due_date"
               label={t('dueDate')}
+              aide={t('dueDateHelp')}
             />
           </div>
 

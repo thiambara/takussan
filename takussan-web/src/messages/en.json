@@ -4596,6 +4596,7 @@
         "rienARegler": "Nothing to pay",
         "enRetard": "{n, plural, one {# payment overdue} other {# payments overdue}}",
         "finDePeriode": "End of term",
+        "sansTerme": "No end date",
         "sortie": "Move-out",
         "revision": "Rent review {date}"
       },
@@ -4634,6 +4635,7 @@
         "leJourDuMois": "day {jour} of each month",
         "periode": "Term",
         "periodeValeur": "{debut} → {fin}",
+        "sansTerme": "no end date",
         "revisionPossible": "Rent review from",
         "preavis": "Notice period",
         "preavisJours": "{n, plural, one {# day} other {# days}}",
@@ -5224,6 +5226,7 @@
       "linkedId": "ID (lease or booking)",
       "issueDate": "Issue date",
       "dueDate": "Due date",
+      "dueDateHelp": "Without a due date, no reminder will be sent.",
       "linked": {
         "none": "None",
         "lease": "Lease",
@@ -5251,6 +5254,7 @@
       "issuedOn": "Issued on {date}",
       "customer": "Customer",
       "dueDate": "Due date",
+      "noDueDate": "No due date",
       "subtotal": "Subtotal",
       "total": "Total",
       "tax": "VAT",

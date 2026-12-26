@@ -9,7 +9,8 @@ import { doublerLApi } from '@/test/api-simulee';
 import { SUPER_ADMIN } from '@/test/habilitations';
 import { navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
-import { AgencyDetailPage } from '../agency-detail';
+import type { AdminAgencyDetail } from '@/types/super-admin';
+import { AgencyDetailHeader, AgencyDetailPage } from '../agency-detail';
 
 /**
  * TCK-3084 (audit 09, chantier E ; décisions 1a et 2a) — la fiche d'agence, par niveau. Absorbe les cas de TCK-3082
@@ -525,5 +526,28 @@ describe('agence fermée : la rouvrir, puis lui nommer un administrateur', () =>
     expect(api.appels('/api/admin/agencies/1/administrator')[0].corps).toEqual({
       reason: 'Reprise.', first_name: 'Fatou', last_name: 'Sarr', email: 'fatou@example.test',
     });
+  });
+});
+
+describe('TCK-3871 — l’essai dit aussi la commission de la plateforme', () => {
+  const ESSAI = { ...AGENCE.plan, status: 'trialing', trial_ends_at: '2099-01-12T10:00:00+00:00', current_period_end: null };
+  const detail = (plan: object) => ({ ...AGENCE, plan }) as unknown as AdminAgencyDetail;
+  afterEach(() => api.sur('GET', '/api/admin/agencies/1', { data: AGENCE }));
+
+  it.each([
+    ['3.00', /^Essai · finit le 12 janv\. 2099 · 3\s?%$/],
+    [null, /^Essai · finit le 12 janv\. 2099$/],
+  ])('au bureau, commission %s', (fee_pct_effective, ligne) => {
+    rendre(<AgencyDetailHeader agency={detail({ ...ESSAI, fee_pct_effective })} />, { gestes: SUPPORT });
+    expect(screen.getByText(ligne)).toBeInTheDocument();
+  });
+
+  it.each([['3.00', /^Dakar · Essai · 3\s?%$/], [null, /^Dakar · Essai$/]])('au téléphone, commission %s', async (fee_pct_effective, ligne) => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width: 767px'), media: query, addEventListener: () => {}, removeEventListener: () => {},
+    }));
+    api.sur('GET', '/api/admin/agencies/1', { data: detail({ ...ESSAI, fee_pct_effective }) });
+    monter(SUPPORT);
+    expect(await screen.findByTestId('ligne-de-l-agence')).toHaveTextContent(ligne);
   });
 });

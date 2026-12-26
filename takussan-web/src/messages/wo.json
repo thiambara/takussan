@@ -3320,6 +3320,7 @@
         "rienARegler": "Rien à régler",
         "enRetard": "{n, plural, one {# échéance en retard} other {# échéances en retard}}",
         "finDePeriode": "Fin de période",
+        "sansTerme": "Sans terme",
         "sortie": "Sortie",
         "revision": "Révision {date}"
       },
@@ -3358,6 +3359,7 @@
         "leJourDuMois": "le {jour} de chaque mois",
         "periode": "Période",
         "periodeValeur": "{debut} → {fin}",
+        "sansTerme": "sans terme",
         "revisionPossible": "Révision possible",
         "preavis": "Préavis",
         "preavisJours": "{n, plural, one {# jour} other {# jours}}",
@@ -3948,6 +3950,7 @@
       "linkedId": "ID (luwé walla réservasioŋ)",
       "issueDate": "Bisu génne",
       "dueDate": "Bisu fey",
+      "dueDateHelp": "Sans échéance, aucune relance ne partira.",
       "linked": {
         "none": "Amul",
         "lease": "Luwé",
@@ -3975,6 +3978,7 @@
       "issuedOn": "Génne ci {date}",
       "customer": "Kiliyaan",
       "dueDate": "Bisu fey",
+      "noDueDate": "Sans échéance",
       "subtotal": "Sous-total",
       "total": "Lëmboo lépp",
       "tax": "TVA",

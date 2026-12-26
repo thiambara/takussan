@@ -4553,6 +4553,7 @@
         "rienARegler": "Rien à régler",
         "enRetard": "{n, plural, one {# échéance en retard} other {# échéances en retard}}",
         "finDePeriode": "Fin de période",
+        "sansTerme": "Sans terme",
         "sortie": "Sortie",
         "revision": "Révision {date}"
       },
@@ -4591,6 +4592,7 @@
         "leJourDuMois": "le {jour} de chaque mois",
         "periode": "Période",
         "periodeValeur": "{debut} → {fin}",
+        "sansTerme": "sans terme",
         "revisionPossible": "Révision possible",
         "preavis": "Préavis",
         "preavisJours": "{n, plural, one {# jour} other {# jours}}",
@@ -5181,6 +5183,7 @@
       "linkedId": "ID (bail ou réservation)",
       "issueDate": "Date d'émission",
       "dueDate": "Échéance",
+      "dueDateHelp": "Sans échéance, aucune relance ne partira.",
       "linked": {
         "none": "Aucun",
         "lease": "Bail",
@@ -5208,6 +5211,7 @@
       "issuedOn": "Émise le {date}",
       "customer": "Client",
       "dueDate": "Échéance",
+      "noDueDate": "Sans échéance",
       "subtotal": "Sous-total",
       "total": "Total",
       "tax": "TVA",
