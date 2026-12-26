@@ -86,7 +86,8 @@ class CommissionLedgerTest extends ApiTestCase
             'tenant_id' => $this->tenant->id,
             'type' => 'residential_rent',
             'start_date' => '2026-07-15',
-            'end_date' => '2027-07-14',
+            // ADR-0151 — une vente n'a pas de date de fin : l'API la refuse.
+            'end_date' => ($extra['type'] ?? null) === 'sale' ? null : '2027-07-14',
             'monthly_rent' => 300000,
         ])->assertCreated()->json('data.id');
 
