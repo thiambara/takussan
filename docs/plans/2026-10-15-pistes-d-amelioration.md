@@ -8197,7 +8197,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Ouverte directement, la page « Utilisateurs » de la console porte le titre d'onglet du site public
 - Réf : P337.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3905
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/(super-admin)/super-admin/users/page.tsx:1-14`, `takussan-web/src/components/admin/super/utilisateurs/ListeDesUtilisateurs.tsx:438-448`, `takussan-web/src/components/admin/super/user-detail.tsx:151-169`, `takussan-web/src/components/admin/super/passages/DemandeDePassage.tsx:92`, `takussan-web/src/components/admin/super/credits/Portefeuille.tsx:53-56,103`
 - Constat :
@@ -8210,6 +8210,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; banc.
 - Piste : rendre la page des utilisateurs par un `page.tsx` serveur qui exporte `generateMetadata`, comme ses voisines (la liste reste cliente). Pour les trois fiches, un seul moyen commun de nommer l'onglet, qui tienne quand le titre des métadonnées arrive après lui. Garde : chaque `page.tsx` de la console et de `/app` qui rend un écran exporte un titre.
 - Mesure (2026-12-26, 4e9dc6b50, mesureur) : relu les cinq fichiers cités et la livraison de TCK-3087 ; banc temporaire (retiré : `next build` puis `next start` de l'arbre, API factice à 120 ms, Chrome sans fenêtre à 1440 × 900, charge 4 à 13 sur 8 cœurs) → huit chargements directs de `/super-admin/users` sur huit finissent sur « Takussan — Immobilier au Sénégal » : le bon titre paraît, puis est repris 6 à 360 ms plus tard (deux relevés détaillés). Fiche d'une personne : une fois sur huit, « Utilisateur » reprend la place du nom. Portefeuille de crédits : juste huit fois sur huit, le risque y est lu et non observé. Demande de passage : non rejouée ; elle n'a que le `<title>`, sans effet (lu). Par le menu de la console, titre juste. Métadonnées servies d'un bloc (agent utilisateur de la liste `htmlLimitedBots` de Next) : la liste reste fausse quatre fois sur quatre, la page doit donc exporter son titre. Le constat tient. Classement : A1, les titres attendus sont écrits (TCK-3087, clés `metaTitle` et `metaTitleNomme`) ; correctif : `page.tsx` serveur pour la liste, avec `generateMetadata` et `garderPageDeConsole` comme ses voisines, la liste restant cliente ; un seul crochet pour les trois fiches, qui repose le nom si le titre des métadonnées arrive après lui ; garde sur les pages qui rendent un écran, redirections exclues.
+- Mesure (2026-12-26, b9bc22ef0, implementeur) : relu `mountHoistable` de React : un `<title>` neuf s'insère devant les autres, et le navigateur lit le premier ; rejoué par un titre inséré ainsi après le nom d'une fiche : le générique reprend la place (test rouge) → page serveur pour la liste, un seul crochet (`useTitreDeLOnglet`) pour les trois fiches, garde sur les pages de la console. Ablations : page cliente d'avant 1 rouge, observateur retiré 1 rouge ; 140 tests ciblés verts.
 
 ### Page pas encore préchargée : un lecteur d'écran n'entend rien, ou entend le nom de la page quittée
 - Réf : P337.02
