@@ -10228,7 +10228,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### L'échec d'un ancien essai marque l'acompte « Échec » pendant que le nouveau paiement est en cours, et la page de retour dit que rien n'a été débité
 - Réf : P353.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : statut d'un paiement en ligne, et reprise des lignes déjà en échec
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:907-937`, `:1180-1234`, `takussan-web/src/components/payments/retour/issue-du-retour.ts:72`, `takussan-web/src/components/bookings/BookingDetail.tsx:1087-1089`, `:1169-1173`
 - Constat :
@@ -10239,10 +10239,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Sur la fiche, `abilities.pay` reste vrai (mesuré). « Payer en ligne » quitte la ligne et « Payer l'acompte » revient, alors qu'un paiement est ouvert (lu). La suite est P353.02.
   - Établi comment : lecture ; routes et webhooks joués en test.
 - Piste : traiter l'échec d'un acompte comme celui d'un loyer : le tracer sur son checkout, garder la ligne `pending`. À défaut, n'écrire `failed` que pour le checkout courant et revenir à `pending` à l'initiation. Les lignes déjà `failed` sont à prévoir. Tests : échec d'un ancien checkout → ligne inchangée ; nouvel essai après échec → `verify` ne rend pas `failed`.
+- Mesure (2026-12-26, 045c3af06, mesureur) : relu `applyStatusToPayment`, `recordInitiation` et `issue-du-retour.ts:72`, inchangés depuis 457786c22 ; test PHPUnit temporaire (routes, `FakeWave`, webhooks Wave signés, base de test ; retiré ; charge 4 à 5 sur 8 cœurs) → deux checkouts à 31 min d'écart, `verify` rend `pending`, puis `failed` avec `provider_status: pending` après l'échec du premier ; échec puis nouvel essai : `verify` rend encore `failed`. Le constat tient, l'écran est lu, non joué. En plus, la documentation de Wave (docs.wave.com/webhook, lue ce jour) dit de `checkout.session.payment_failed` : « You may receive multiple failures before a success » : un échec n'est donc pas définitif, même sur le checkout courant. `PaymentSupervisionTest:92` attend aujourd'hui `failed` et serait à changer. Classement : V1, la correction change le statut écrit sur un paiement, et les lignes déjà `failed` appellent une reprise de données (V4). Recommandation : la première option de la `Piste`, comme le loyer (TCK-593), l'échec tracé sur son checkout et la ligne laissée `pending` ; elle éteint aussi la cause de P353.05 et l'entrée de P353.02.
 
 ### Après un échec, « Payer l'acompte » crée une seconde ligne sans fermer la première : l'acompte peut être payé deux fois sans être signalé
 - Réf : P353.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : deux acomptes encaissés pour un seul dû
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/BookingPaymentService.php:33-37`, `:145-163`, `takussan-api/app/Http/Controllers/Api/BookingPaymentController.php:33-70`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:818-858`, `takussan-web/src/components/bookings/BookingDetail.tsx:1165-1169`
 - Constat :
@@ -10253,10 +10254,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - mesuré, sans aucun échec : deux demandes du client à la suite → 201 et 201, trois lignes `pending`, toutes payables. À l'écran il faut deux onglets, le bouton se retirant après la première (lu). P144.04 (close) couvre le rejeu sous la même clé, pas deux demandes.
   - Établi comment : lecture ; routes et webhooks joués en test.
 - Piste : à la demande du client, sous le verrou de la réservation, reprendre la ligne encore ouverte de même nature au lieu d'en créer une. Au règlement, juger aussi le reste dû de la réservation (voir P353.03). Tests : échec puis « Payer l'acompte » → une seule ligne ; deux demandes → une ligne.
+- Mesure (2026-12-26, 045c3af06, mesureur) : relu `BookingPaymentService::create`, le contrôleur et `CustomerPayCta` (`BookingDetail.tsx:1174-1178`, lignes décalées) ; test PHPUnit temporaire (routes, `FakeWave`, webhooks Wave signés, base de test ; retiré ; charge 4 à 5 sur 8 cœurs) → après un échec, la demande du client rend 201 et une seconde ligne de 30 000 F ; les deux checkouts payés donnent deux lignes `paid`, aucun doublon, 0 tâche, 60 000 F reversables, et 40 000 F encore demandés au client ; deux demandes sans échec rendent 201 et 201, trois lignes `pending` payables. Le point « à vérifier » est établi : acompte égal au total de 100 000 F → 200 000 F `paid` et reversables, aucun doublon, 0 tâche. Le constat tient. Classement : V1, création et règlement d'un paiement. Recommandation : suivre la `Piste` et reprendre sous verrou la ligne ouverte de même nature ; le reste dû au règlement se tranche avec P353.03.
 
 ### Le personnel encaisse un séjour pendant que le client le paie en ligne : rien ne le prévient, et le trop-perçu n'est pas signalé
 - Réf : P353.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : trop-perçu encaissé et reversé
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/BookingPaymentService.php:33-82`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:818-858`, `:1541-1547`, `:2108-2137`, `takussan-api/app/Services/Model/LeasePaymentService.php:85-96`
 - Constat :
@@ -10265,10 +10267,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - mesuré, le checkout est ensuite payé → 130 000 F `paid` pour un séjour de 100 000 F. Aucun doublon, 0 tâche, et 130 000 F reversables au bailleur. Le client lit seulement « acompte reçu ».
   - Établi comment : lecture ; routes et webhook joués en test.
 - Piste : à l'encaissement, chercher un checkout ouvert sur les autres lignes de la réservation et refuser en 409, avec le passage outre du loyer. Au règlement en ligne, si le reste dû est déjà nul, inscrire un doublon. Un excédent partiel est à trancher. Tests : checkout ouvert → 409 ; total déjà réglé puis webhook → doublon et tâche.
+- Mesure (2026-12-26, 045c3af06, mesureur) : `grep -rn assertNoOpenCheckout takussan-api/app` → `LeasePaymentService:94` et `AbandonDEcheance:33`, rien pour une réservation ; test PHPUnit temporaire (routes, `FakeWave`, webhooks Wave signés, base de test ; retiré ; charge 4 à 5 sur 8 cœurs) → checkout d'acompte ouvert, le personnel enregistre 100 000 F en espèces : 201 sans avertissement ; le checkout payé ensuite : 130 000 F `paid` pour 100 000 F, aucun doublon, 0 tâche, 130 000 F reversables. Le constat tient. Classement : V1, refus d'un encaissement et traitement d'un trop-perçu, dont l'excédent partiel n'est tranché nulle part. Recommandation : le 409 avec passage outre motivé, comme le loyer (TCK-593), et un doublon quand le reste dû est déjà nul ; pour un excédent partiel, solder la ligne et inscrire en doublon la seule part en trop.
 
 ### Un séjour entièrement payé laisse sa ligne d'acompte en attente payable en ligne
 - Réf : P353.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : ce qui reste payable en ligne, et annulation de lignes de paiement
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:2108-2137`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:224-238`, `takussan-web/src/components/bookings/BookingDetail.tsx:1087-1105`
 - Constat :
@@ -10278,10 +10281,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Une ligne `failed` reste payable de même par « Réessayer » de la page de retour, une fois l'acompte payé sur une autre ligne (mesuré pour l'aptitude, lu pour l'écran).
   - Établi comment : lecture ; routes jouées en test.
 - Piste : pour un acompte ou un solde, `isPayable` exige un reste dû. Annuler les lignes ouvertes devenues sans objet quand le séjour est soldé. Tests : séjour soldé → ligne non payable, initiation en 409 ; caution attendue → toujours payable.
+- Mesure (2026-12-26, 045c3af06, mesureur) : relu `isPayable` et `peutPayerEnLigne`, qui ne lisent jamais le reste dû ; test PHPUnit temporaire (routes, `FakeWave`, webhooks Wave signés, base de test ; retiré ; charge 4 à 5 sur 8 cœurs) → séjour de 100 000 F soldé en espèces : `abilities.pay` de la réservation est faux, celui de la ligne d'acompte `pending` est vrai, et l'initiation rend 200 avec un checkout de 30 000 F ; une caution en attente reste payable, comme elle le doit. Le constat tient ; l'écran est lu, non joué. Une ligne `failed` se rouvre de même (200, checkout neuf) une fois l'acompte payé sur une autre ligne, séjour non soldé. Classement : V1, la correction décide de ce qui s'encaisse et annule des lignes. Recommandation : suivre la `Piste` pour l'acompte et le solde seulement ; juger le reste dû dans `isPayable` suffit à fermer le défaut, l'annulation des lignes peut venir ensuite.
 
 ### Une ligne en échec survit à l'annulation de la réservation : payée ensuite, elle est encaissée sans tâche de remboursement et part au bailleur
 - Réf : P353.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : encaissement sur une réservation close, reversé au bailleur
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Models/Booking.php:322-330`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:829`, `takussan-api/app/Services/Booking/BookingRefundTaskService.php:41-60`
 - Constat :
@@ -10291,10 +10295,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Refus et expiration appellent la même méthode (lu, non joués).
   - Établi comment : lecture ; annulation par le service, webhooks joués en test.
 - Piste : annuler aussi les lignes `failed` à la fermeture (la matrice des statuts le permet, lu), avec une reprise des lignes déjà dans ce cas. Test : les trois fermetures de `ClosedBookingPendingPaymentTest`, avec une ligne `failed`.
+- Mesure (2026-12-26, 045c3af06, mesureur) : relu `Booking::cancelPendingPayments` ; test PHPUnit temporaire (routes, `FakeWave`, webhooks Wave signés, base de test ; retiré ; charge 4 à 5 sur 8 cœurs) → pour l'annulation, le refus et l'expiration, une ligne `failed` reste `failed`, puis le second checkout payé l'écrit `paid` : aucun doublon, 0 tâche, 30 000 F reversables à chaque fois, et la fiche dit `refund_status: pending`. Le constat tient, y compris pour le refus et l'expiration, que l'entrée n'avait pas joués. TCK-2152 a laissé les `failed` de côté exprès (ses « Hypothèses » : seules les `pending`, « comme le dit la décision »). Classement : V1, l'élargissement d'une décision du porteur sur l'argent d'une réservation close ; la reprise des lignes existantes relève de V4. Recommandation : annuler aussi les lignes `failed` aux trois fermetures, sans attendre P353.01, qui ne corrige pas les lignes déjà en échec.
 
 ### Après un échec, « Réessayer » rend le même checkout échoué pendant 30 minutes et refuse un autre moyen de paiement
 - Réf : P353.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : ouvrir un second checkout expose à un double encaissement
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:907-937`, `:1444-1467`, `:287-299`, `takussan-web/src/components/payments/useLancerLePaiement.ts:60-74`
 - Constat :
@@ -10306,10 +10311,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Que la session Wave échouée se laisse encore payer n'est pas établi (à vérifier).
   - Établi comment : lecture ; routes et webhook joués en test.
 - Piste : poser l'échec sur le checkout pour les trois payables, comme pour le loyer (la même correction que P353.01). Test par payable : échec du checkout courant → le nouvel essai en ouvre un neuf, et un autre fournisseur est accepté.
+- Mesure (2026-12-26, 045c3af06, mesureur) : relu `liveCheckout` et `reserveInitiation` ; test PHPUnit temporaire (routes, `FakeWave`, webhooks Wave signés, base de test ; retiré ; charge 4 à 5 sur 8 cœurs) → après l'échec, un nouvel essai Wave rend 200 et le même `cs_1`, Orange Money rend 409 `payment.checkout_in_progress`, et un nouveau checkout s'ouvre à 31 min ; même résultat pour une facture, restée `sent`. Le point « à vérifier » est établi par lecture : la documentation de Wave (docs.wave.com/webhook, lue ce jour) dit de `checkout.session.payment_failed` : « You may receive multiple failures before a success », et la session expire par défaut après 30 minutes ; non joué chez Wave. Le constat tient en partie : rendre la même session Wave est donc un nouvel essai valable, le défaut est le refus d'un autre moyen de paiement et son message. Classement : V1, la `Piste` telle quelle ouvrirait un second checkout alors que le premier se laisse encore payer, risque que le loyer porte déjà. Recommandation : même fournisseur, garder la session ; autre fournisseur après un échec, fermer d'abord la session Wave (`POST /v1/checkout/sessions/:id/expire`, documenté), puis ouvrir la nouvelle, et de même pour le loyer.
 
 ### Petites améliorations sur les acomptes en échec
 - Réf : P353.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : prévenir le client d'un échec ; le reste dépend de P353.01
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Admin/PaymentSupervisionService.php:308-313`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:907-937`
 - Constat :
@@ -10318,3 +10324,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - **Silence** : un échec reçu par webhook n'envoie d'avis à personne (mesuré, 0 avis). Le client qui a fermé la page de retour ne l'apprend que sur sa fiche.
   - Établi comment : lecture ; webhook et service de supervision joués en test.
 - Piste : lire `last_failed_at` pour les acomptes comme pour les loyers, une fois posé (P353.01, P353.06). Prévenir le client d'un échec est à trancher. Test : même scénario pour un loyer et un acompte → même compte.
+- Mesure (2026-12-26, 045c3af06, mesureur) : relu `failedBookingPayments` (`bp.status = 'failed'`, `bp.updated_at`) et `failedLeasePayments` (`last_failed_at`) ; test PHPUnit temporaire (routes, `FakeWave`, webhooks Wave signés, base de test ; retiré ; charge 4 à 5 sur 8 cœurs) → acompte en échec puis payé sur une seconde ligne : la file compte encore 1 et 30 000 F ; une note écrite deux heures après déplace `oldest_at` de deux heures ; payé ensuite sur la même ligne : 0 ; échec par webhook : aucun avis. Les trois points tiennent. Classement : V7, un avis neuf au client ; la file ne peut lire `last_failed_at` qu'une fois P353.01 tranchée (V1). Recommandation : corriger la file avec P353.01, et ne pas envoyer d'avis à chaque échec, puisque Wave peut en émettre plusieurs avant un succès.
