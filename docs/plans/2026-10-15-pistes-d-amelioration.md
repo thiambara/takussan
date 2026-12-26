@@ -412,7 +412,7 @@ voie d'écriture (angle 13, puis 47).
 | 333 | Valeur de repli affichée ou imprimée (`?? '—'`, `?? 0`, ligne omise, sous `takussan-api/resources/views/pdf`, `takussan-api/app/Http/Resources` et les fiches de `takussan-web/src/components`) face à celle que le service exécute pour la même colonne vide, hors du bail de P304.06 et des PDF figés de l'angle 140 : document ou écran qui dit « aucun » quand une règle par défaut s'applique, ou l'inverse — né de P304.06 | fait |
 | 334 | Écritures d'API qui reposent un état `active` ou ouvert sans lire celui qu'elles remplacent (`forceFill(['status' => …Active…])`, `materializeOrRestore`, `restore()`, réouvertures, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`, atteintes par une route que l'intéressé peut rejouer), hors des fins d'assistant de P305.01, de l'acceptation d'invitation de P208.02 et des courses de l'angle 211 : suspension, pause, retrait ou refus posé par un tiers défait sans son accord ni trace — né de P305.01 | fait |
 | 335 | Écrans communs de `/app` ouverts par un prestataire, dont le profil n'a pas d'agence (`agency_id` et `agency` nuls dans `GET /api/me/profiles`) : sommaire du profil, sélecteur d'espace, réglages, notifications, messagerie, abonnement (`takussan-web/src/components/profile`, `takussan-web/src/components/layout`, `takussan-web/src/lib/profil`, `takussan-web/src/lib/access`), hors du statut tu de P305.02 et des écrans d'intervention : espace dit absent, agence jamais nommée, réglage ou lecture qui suppose une agence — né de P305.02 | fait |
-| 336 | Gestes dont le succès n'est dit qu'après la relecture de toutes les listes qu'ils touchent (`useApiMutation` de `takussan-web/src/hooks/useApiQuery.ts`, qui attend `invalidateQueries` avant `onSuccess`, et les `await …invalidateQueries` de `takussan-web/src/components`), hors du focus de P306.02 et des relectures en panne de l'angle 284 : sur un réseau lent ou coupé juste après l'écriture, dialogue qui reste en attente alors que l'API a déjà écrit, personne qui recommence ou s'en va — né de P306.02 | à faire |
+| 336 | Gestes dont le succès n'est dit qu'après la relecture de toutes les listes qu'ils touchent (`useApiMutation` de `takussan-web/src/hooks/useApiQuery.ts`, qui attend `invalidateQueries` avant `onSuccess`, et les `await …invalidateQueries` de `takussan-web/src/components`), hors du focus de P306.02 et des relectures en panne de l'angle 284 : sur un réseau lent ou coupé juste après l'écriture, dialogue qui reste en attente alors que l'API a déjà écrit, personne qui recommence ou s'en va — né de P306.02 | fait |
 | 337 | Passage d'une page à l'autre de `/app` et de `/super-admin` sans rechargement (liens de la colonne et des onglets de section, `router.push` après une création, sous `takussan-web/src/components/layout` et `takussan-web/src/app`), hors du focus après un geste sur la même page de l'angle 306 : place du focus dans la page neuve, titre annoncé à un lecteur d'écran, titre de l'onglet du navigateur — né de P306.01 | à faire |
 | 338 | Police du navigateur agrandie (20 et 24 px par défaut) sur les surfaces que l'angle 307 n'a pas ouvertes : console `/super-admin` (rail de 56 px, colonne de 224, seuil de 767 pixels lu par quatorze composants), tunnel de réservation, onboarding, publication d'un bien, pages ouvertes par un lien, et `/app` avec des données (tableaux, agenda, graphiques), sous `takussan-web/src/components` : geste rogné, table et cartes montées ensemble ou aucune des deux, colonne illisible — né de P307.01 et P307.03 | à faire |
 | 339 | Refus que l'API connaît déjà avant de demander à la personne une étape coûteuse (code SMS envoyé, fichier téléversé, dossier rempli, paiement ouvert, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers/Api`), hors de la signature du bail de P308.02 et des consignes d'erreur de l'angle 329 : étape faite pour rien, SMS dépensé, motif appris seulement au dernier geste — né de P308.02 | à faire |
@@ -454,6 +454,7 @@ voie d'écriture (angle 13, puis 47).
 | 375 | Demandes réécrites en place quand on les renvoie (`updateOrCreate` sur la personne ou l'objet, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`), hors de l'effacement de compte de P334.05 et des courses de l'angle 211 : échéance repoussée, motif, auteur ou décision d'un tiers remplacés par le second envoi — né de P334.05 | à faire |
 | 376 | Rôles tirés d'un bail ou d'une fiche (locataire, client) d'un compte dont le profil actif est agent, bailleur, administrateur ou prestataire (`takussan-web/src/lib/navigation/personas.ts` et `catalogue.ts`, `takussan-web/src/lib/access`, accueil de `/app`), hors des réglages de notification de P335.03 : page, geste ou avis de son propre bail que le menu ou l'accueil de l'espace actif ne lui montre pas — né de P335.03 | à faire |
 | 377 | États tenus agence par agence mais rendus à la personne en une seule valeur (dernière ligne, `->first()`, « au moins une »), quand elle est liée à plusieurs agences (ressources de `takussan-api/app/Http/Resources` et contrôleurs de `takussan-api/app/Http/Controllers/Api/Me` : fiches client, collaborations, consentements, pièces), hors de la vérification de compte de P335.02 — né de P335.02 | à faire |
+| 378 | Champs laissés modifiables pendant que leur envoi est en cours, puis vidés, refermés ou remis à la valeur envoyée au succès (`setQuestion('')`, `setEditing(false)`, `form.reset()` sous `takussan-web/src/components`), hors du composeur de messages de P336.02 et des dialogues de l'angle 356 : texte tapé pendant l'attente effacé ou jeté sans un mot — né de P336.02 | à faire |
 
 
 ---
@@ -8039,3 +8040,101 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : une seule fonction pour le nom et la sous-ligne d'un espace sans agence (la sous-ligne pourrait compter les agences, voir P335.05) ; ouvrir l'entrée des avis au prestataire ; lire ses pièces dans « À régler ».
 - Mesure (2026-12-26, a7c7296fb, mesureur) : relu `ChoixDEspace.tsx`, `EspacesDuMenu.tsx`, `EcranDuCompte.tsx`, `catalogue.ts:300-306`, `faits-du-sommaire.ts` et `sommaire.ts` ; test Vitest temporaire (retiré, charge 11 à 13 sur 8 cœurs) → la carte de choix du prestataire écrit « Prestataire » deux fois ; test PHP temporaire : `GET /api/me/pieces` lui rend une `cni` requise et manquante, que « À régler » ne lit que pour un bailleur actif. Les autres points sont lus : même calcul dans le menu, « Personnel » dans « Moi » (`moi.espaces.personnel`), entrée des avis fermée au prestataire. Les quatre points tiennent. Classement : V7, le nom d'un espace sans agence, une entrée de menu et un rappel neufs sont des choix visibles. Recommandation : « Prestataire » partout, sans sous-ligne quand elle répète le nom ; ouvrir l'entrée des avis reçus au prestataire ; lire ses pièces requises dans « À régler », avec un texte qui ne parle pas de reversements.
 - Mesure (2026-12-26, 32275084a, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation des agents reprise ; noms, entrée et rappel seulement ; la page des avis lui est déjà ouverte, aucun droit ne change ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : noms d’espace, entrée de menu et rappel visibles ».
+
+## Angle 336 — Le succès d'un geste dit seulement après la relecture des listes
+
+*Exploré le 2026-12-26 sur `pre-dev` 0d09a00c1, par l'explorateur, sans sous-agent. « Mesuré » : tests Vitest temporaires (retirés), vrais composants et vrais crochets de requête, `fetch` simulé et relecture retenue exprès, charge 8 à 15 sur 8 cœurs ; `createQueryClient` de l'application, sauf pour P336.01, joué sur le client de test. Limites : jsdom, aucun navigateur, aucun réseau lent réel ; la durée des relectures en usage n'est pas relevée. Sains : une relecture qui échoue ne change pas un succès en erreur ; les gestes de la page Visites, dont les rappels vivent au-dessus des lignes (lu) ; le paiement d'une réservation, dont le dialogue reste monté, donc son bouton reste inactif si on le ferme et le rouvre (lu). Déjà relevé : le focus (P306.02) et la redirection après un écran quitté (P316.03).*
+
+### Confirmer une visite depuis l'accueil peut ne rien dire, pas même que le SMS au visiteur n'est pas parti
+- Réf : P336.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/accueil/admin/LigneDeVisite.tsx:74-91`, `takussan-web/src/components/accueil/bailleur/CarteDeVisite.tsx:47-64`, `takussan-web/src/lib/queries/accueil.ts:154-163`, `takussan-web/src/hooks/useApiQuery.ts:212-221`
+- Constat :
+  - Le toast « Visite confirmée » et l'avertissement « Le SMS au visiteur n'est pas parti. » sont des rappels passés à `mutate()`. Ils ne jouent pas si le composant est démonté (même mécanisme que P243.01). Ici, la ligne qui les porte est retirée par la relecture que le geste attend (lu).
+  - Le geste relit la liste de l'accueil et la pastille du menu, et attend les deux (lu).
+  - mesuré, `AFaireAdmin`, API qui rend `sms_sent: false`, pastille lue 150 ms après la liste : la ligne disparaît, aucun toast.
+  - mesuré, témoins : les deux lectures finissent ensemble, ou la ligne reste dans la liste → les deux toasts paraissent. Le défaut dépend donc de l'ordre des réponses.
+  - `AFaireAdmin.tck-2624.test.tsx:332-341` joue ce geste et vérifie la ligne et la pastille, pas le toast (lu).
+  - La carte du bailleur, au téléphone, a le même code (lu, non jouée).
+  - Établi comment : lecture ; test temporaire avec deux témoins.
+- Piste : porter ces annonces dans l'`onSuccess` du crochet, qui joue même si la ligne est partie, ou attendre `mutateAsync` (patron de TCK-2361, P243.01). Test : pastille plus lente que la liste → les deux toasts sont levés.
+
+### Ce qu'on tape dans la messagerie pendant l'envoi est effacé quand l'envoi se termine
+- Réf : P336.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/messages/ChatView.tsx:522-541,598-601`, `takussan-web/src/lib/queries/conversations.ts:402-430,791-815`, `takussan-web/src/components/messages/copilote/DemanderAuFil.tsx:60-64`
+- Constat :
+  - L'envoi attend la relecture de la liste des conversations et du fil, puis vide le champ (`texte: ''`). Seul le bouton d'envoi est inactif : le champ reste modifiable (lu).
+  - mesuré, liste des conversations retenue : message accepté par l'API ; une seconde après, il n'est pas dans le fil et le champ porte encore « Bonjour ».
+  - mesuré, message rendu par le relevé de secours : la bulle paraît dans les 4 s, et le champ porte toujours « Bonjour », comme s'il n'était pas parti.
+  - mesuré : la phrase suivante, tapée pendant cette attente, ne part pas (aucun second envoi) ; la relecture finie, le champ est vide et la phrase est perdue.
+  - La liste relue est celle de la colonne : toutes ses pages déjà chargées, l'une après l'autre (lu, `useConversationsInfinite`). Plus on l'a fait défiler, plus l'attente dure.
+  - La pièce jointe et sa légende suivent le même chemin, et la question posée à l'assistant du fil aussi (lu, non joués).
+  - Établi comment : lecture ; tests temporaires sur `ChatView`.
+- Piste : poser le message dans le fil et vider le champ dès la réponse de l'écriture, relire ensuite sans attendre ; et ne vider que si le champ porte encore le texte envoyé. Test : relecture qui ne répond pas → bulle présente, champ vide ; phrase tapée pendant l'envoi → conservée.
+
+### Fermer la feuille « Payer » n'empêche pas d'être envoyé chez Wave, parce que la redirection attend une relecture de la page
+- Réf : P336.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/hooks/useInitiatePayment.ts:109-124`, `takussan-web/src/components/payments/useLancerLePaiement.ts:39-48`, `takussan-web/src/components/payments/locataire/PayerUneEcheance.tsx:98-112`, `takussan-web/src/components/payments/PaymentProviderPicker.tsx:88,111`
+- Constat :
+  - Ouvrir un paiement relit le résumé du loyer et l'historique, et attend ces lectures avant de partir vers l'adresse de paiement. Elles ne servent à rien sur une page qu'on quitte. Elles ont été ajoutées pour le refus 409 (lu, commentaire du crochet).
+  - mesuré, feuille du locataire : l'API a rendu l'adresse de Wave ; 1,5 s après, le bouton dit toujours « Redirection… » et la page n'est pas partie, tant que le résumé n'a pas répondu.
+  - mesuré : la feuille fermée par Échap pendant cette attente, la page part quand même chez Wave à la fin de la relecture. Seul le bouton « Annuler » est inactif pendant l'envoi.
+  - Même famille que P316.03 (départ après un écran quitté) et P113.03 (paiement parti au retour du réseau), qui ne couvrent ni ce crochet ni cette attente. Le sélecteur générique suit le même chemin (lu).
+  - Établi comment : lecture ; test temporaire.
+- Piste : ne relire que sur erreur, partir dès la réponse, et ne pas partir si la feuille a été fermée. Test : résumé qui ne répond pas → départ immédiat ; feuille fermée avant la réponse → aucun départ.
+
+### Une écriture réussie reste « en cours » tant que la relecture n'aboutit pas : une seconde de plus si elle échoue, sans fin si le réseau tombe
+- Réf : P336.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/hooks/useApiQuery.ts:212-221`, `takussan-web/src/lib/query-client.ts:38-43`, `takussan-web/src/lib/api.ts:44,73-80`
+- Constat :
+  - `useApiMutation` attend toutes les relectures avant `onSuccess` et avant de rendre la main à l'écran. Environ 180 crochets nommés de `takussan-web/src` y passent avec une liste à relire (compté par script).
+  - mesuré, relecture en 500 : le succès n'est dit qu'après le second essai, 1 041 ms après le clic.
+  - mesuré, réseau coupé juste après l'écriture : cinq secondes plus tard le bouton est toujours en attente, alors que l'API a écrit ; il ne se libère qu'au retour du réseau.
+  - Une lecture est bornée à 30 s et rejouée une fois (lu) : une API qui ne répond plus ferait attendre environ une minute (à vérifier).
+  - Une personne qui se lasse, recharge et recommence repart avec une clé d'idempotence neuve, née au montage (lu) : l'API y voit une autre écriture. Les écrans où cela crée un doublon sont à vérifier.
+  - Établi comment : lecture ; tests temporaires sur le crochet.
+- Piste : dire le succès dès la réponse et relire sans attendre, avec une option pour les écrans qui ont besoin des données neuves avant d'agir. À trancher avec le focus (P306.02), qui a été réglé sans changer cet ordre. Test du crochet : relecture qui ne répond pas → `onSuccess` a joué.
+
+### Les photos d'un état des lieux ou d'une intervention partent une par une, chacune après la relecture de la fiche
+- Réf : P336.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/inventory/terrain/useFileDePhotos.ts:74-93`, `takussan-web/src/lib/queries/inventory.ts:209-229`, `takussan-web/src/components/inventory/InventoryDetail.tsx:265`, `takussan-web/src/components/maintenance/MaintenanceGallery.tsx:112-117`, `takussan-web/src/components/maintenance/MaintenanceCompleteForm.tsx:66-70`, `takussan-web/src/lib/queries/maintenance.ts:379-383`
+- Constat :
+  - mesuré, trois photos d'état des lieux, relecture de la fiche retenue : une seule est partie, et les trois restent « en envoi », y compris celle que l'API a reçue. Les deux autres ne partent qu'après la relecture.
+  - mesuré, trois photos d'intervention, fiche et liste montées : 3 envois et 9 lectures, toutes attendues.
+  - Cet écran sert sur place, souvent sur un réseau faible. Si le réseau tombe pendant la relecture, la photo déjà reçue reste en file jusqu'à son retour (déduit de P336.04, à vérifier).
+  - « Réglages de bail » enregistre aussi ses réglages un par un, en attendant la relecture de chacun (lu, `takussan-web/src/components/admin-agency/reglages-de-bail/ReglagesDeBail.tsx:134-146`).
+  - Établi comment : lecture ; tests temporaires sur les crochets et la file de photos.
+- Piste : ne relire qu'une fois, à la fin du lot, et sortir une photo de la file dès que l'API l'a reçue. Test : trois photos → trois envois sans attendre, une seule relecture.
+
+### Dans la console, le dialogue reste ouvert et sans réponse jusqu'à la fin de la relecture, alors que d'autres se ferment d'abord
+- Réf : P336.06
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/admin/super/user-detail.tsx:641-645,738-742,823-827`, `takussan-web/src/components/admin/super/NommerUnAdministrateur.tsx:51-55`, `takussan-web/src/components/admin/super/biens/ArchivageDialog.tsx:55-59`, `takussan-web/src/components/admin/super/biens/RetraitDuSiteDialog.tsx:58`, `takussan-web/src/components/admin/super/AgencyOnboardingDialog.tsx:121-129`
+- Constat :
+  - Ces dialogues relisent d'abord, puis disent le succès et se ferment (lu). `ConfirmActionDialog`, `ArchivageDialog` et `RetraitDuSiteDialog` refusent de se fermer pendant l'attente (lu).
+  - `ClotureDePeriode.tsx:177-179`, `Annonces.tsx:396-398` et `InviteOwnerSheet.tsx:111-117` font l'inverse (lu) : aucune règle commune.
+  - Vérification de l'agence : le toast dit la pièce envoyée, mais le bouton dit encore l'envoi en cours pendant la relecture (lu, `takussan-web/src/components/kyc/VerificationDeLAgence.tsx:507-517,549`).
+  - Ces écrans n'emploient pas `useApiMutation` : corriger P336.04 ne les change pas. Ils répondent en partie au reste de P306.02 (dialogues qui se ferment après une relecture).
+  - Établi comment : lecture seule, aucun rendu.
+- Piste : une règle, le succès et la fermeture d'abord, la relecture ensuite. Garde : aucune relecture attendue avant un toast ou une fermeture sous `takussan-web/src/components`.
+
+### Petites améliorations : la même fiche est lue deux fois après un geste
+- Réf : P336.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/lib/queries/maintenance.ts:197-485`, `takussan-web/src/lib/queries/inventory.ts:124-206`, `takussan-web/src/lib/queries/documents.ts:328-356`, `takussan-web/src/lib/queries/agency-roles.ts:122-154`
+- Constat :
+  - Ces crochets donnent à relire une famille entière et l'une de ses fiches, déjà comprise dans la famille : 24 listes de ce genre (compté par script).
+  - mesuré, modification d'une intervention : fiche, liste, puis fiche encore, soit trois lectures au lieu de deux, toutes attendues avant le succès.
+  - Établi comment : lecture ; comptage ; test temporaire.
+- Piste : retirer la clé déjà couverte. Garde : dans une même liste, aucune clé n'est le début d'une autre.
