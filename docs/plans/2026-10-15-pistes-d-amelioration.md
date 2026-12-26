@@ -9807,7 +9807,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Petites améliorations sur la saisie à la main d'un encaissement
 - Réf : P349.08
-- Statut : validé — trois points : 1) la feuille de l'acompte montre une date, celle du jour par défaut, au plus tard le jour même, par les règles de `date-d-encaissement.ts` ; 2) une référence de paiement déjà utilisée dans la même agence est signalée avant l'envoi, sans bloquer ; 3) `mark-paid` sur un loyer écrit `collector_id`, la personne qui l'a saisi, sans toucher aux lignes déjà payées ; tests : acompte daté du mois passé → compté dans ce mois ; « VIR-1 » sur deux échéances → signalée, les deux acceptées ; même référence dans une autre agence → rien n'est signalé ; loyer réglé → `collector_id` de l'auteur ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4019
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/bookings/BookingPaymentDialog.tsx:45-160`, `takussan-web/src/lib/schemas/booking.ts:70-92`, `takussan-api/app/Services/Model/LeasePaymentService.php:105-117`, `takussan-api/app/Http/Resources/LeasePaymentResource.php:40`
 - Constat :
@@ -9818,6 +9818,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : une date visible dans la feuille de l'acompte, par les règles de `date-d-encaissement.ts` ; un avertissement sur une référence déjà utilisée dans l'agence ; `collector_id` écrit au règlement manuel. Test : un cas pour chacun.
 - Mesure (2026-12-26, 476faf5d3, mesureur) : relu `BookingPaymentDialog.tsx` et `bookingPaymentSchema` (ni champ ni valeur de date), `StoreBookingPaymentRequest` (`paid_at` accepté), `LeasePaymentService::markPaid` (n'écrit pas `collector_id`, que `create` du même service et l'acompte écrivent), `LeasePaymentResource` (le sert) ; test PHPUnit temporaire (requêtes HTTP, base de test, horloge au 10 décembre 2026 ; retiré ; charge 5,5 sur 8 cœurs) : « VIR-1 » sur deux échéances → 200 deux fois, sans avertissement ; `collector_id` nul après `mark-paid`. Les trois points tiennent. Classement : V1, la feuille daterait un paiement et `mark-paid` écrirait une colonne de plus sur lui. Recommandation : les trois points tels que la piste les décrit ; l'avertissement de référence signale sans bloquer, dans la seule agence.
 - Mesure (2026-12-26, a056a25c3, humain) : décision 330 du porteur du 2026-12-26 (« je valide tous les nouveaux points », points 324 à 330), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : la date d'un acompte et l'encaisseur écrit sur un paiement ».
+- Mesure (2026-12-26, 2072c09e8, implementeur) : avant correctif, `SaisieDUnEncaissementTest` rend `collector_id` nul après `mark-paid`, et la feuille de l'acompte n'a ni date ni avertissement → 4 verts à l'API, 4 au front (`ReferenceDejaUtilisee.test.tsx`) ; ablation : 1 rouge à l'API, 3 au front.
 
 ## Angle 350 — Gestes faits de plusieurs requêtes, coupés au milieu
 
