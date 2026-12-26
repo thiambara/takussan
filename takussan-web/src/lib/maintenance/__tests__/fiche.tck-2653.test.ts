@@ -14,6 +14,8 @@ type Abilities = NonNullable<InterventionEnFile['abilities']>;
 const ouverte = (transitions: MaintenanceStatus[], extra: Partial<Abilities> = {}): Abilities =>
   ({ transitions, can_assign: true, can_complete: true, can_request_quote: true, can_decide_quote: false, ...extra }) as Abilities;
 
+const MAINTENANT = new Date('2026-11-13T10:30:00Z');
+
 describe('gestePrincipal — un geste par file', () => {
   it('à dispatcher : choisir un prestataire, si l’agence peut assigner', () => {
     expect(gestePrincipal({ file: 'a_dispatcher', assigned_to: null, abilities: ouverte([]) })).toBe('choisir');
@@ -82,7 +84,20 @@ describe('creneauxProposes — au fuseau de Dakar (UTC+0)', () => {
   });
 
   it('l’assignation envoie le compte et le début du créneau', () => {
-    expect(corpsDAssignation(181, '2026-11-14T09:00:00Z')).toEqual({ assigned_to: 181, scheduled_at: '2026-11-14T09:00:00Z' });
+    expect(corpsDAssignation(181, '2026-11-14T09:00:00Z', null, MAINTENANT)).toEqual({ assigned_to: 181, scheduled_at: '2026-11-14T09:00:00Z' });
+  });
+
+  // TCK-3995 (P347.02) — la clé absente garde le passage fixé (TCK-3749).
+  it.each([
+    ['aucun passage fixé', null, { assigned_to: 181, scheduled_at: null }],
+    ['un passage dépassé', '2026-11-11T09:00:00Z', { assigned_to: 181, scheduled_at: null }],
+    ['un passage à venir', '2026-11-16T09:00:00Z', { assigned_to: 181 }],
+  ])('sans créneau choisi, %s', (_cas, passageFixe, attendu) => {
+    expect(corpsDAssignation(181, null, passageFixe, MAINTENANT)).toEqual(attendu);
+  });
+
+  it('un créneau choisi remplace le passage à venir', () => {
+    expect(corpsDAssignation(181, '2026-11-14T09:00:00Z', '2026-11-16T09:00:00Z', MAINTENANT)).toEqual({ assigned_to: 181, scheduled_at: '2026-11-14T09:00:00Z' });
   });
 });
 
