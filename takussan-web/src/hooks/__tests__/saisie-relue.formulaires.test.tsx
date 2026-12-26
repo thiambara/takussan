@@ -9,6 +9,7 @@ import { FicheDeLAgence } from '@/components/admin-agency/fiche/FicheDeLAgence';
 import { AgencyRoleEditor } from '@/components/admin/roles/AgencyRoleEditor';
 import { PanneauDuPlan } from '@/components/admin/super/abonnements/PanneauDuPlan';
 import { UserRolesEditor } from '@/components/admin/users/UserRolesEditor';
+import { ReglagesDuSite } from '@/components/admin/super/radar/collecte/LigneDuSite';
 import { PageDesParametres } from '@/components/admin/super/platform-settings';
 import { CustomerForm } from '@/components/customer-form';
 import { ProfileAgentDirectorySection } from '@/components/profile/ProfileAgentDirectorySection';
@@ -24,6 +25,7 @@ import type { Agency } from '@/types/agency';
 import type { AgencyRole } from '@/types/agency-role';
 import type { CustomerDetail } from '@/types/customer';
 import type { PropertyDetail } from '@/types/property';
+import type { RadarCrawlSource } from '@/types/radar';
 import type { Plan } from '@/types/super-admin';
 
 /**
@@ -67,6 +69,11 @@ const PLAN = {
   is_active: true, sort_order: 1, agencies_count: 0, trialing_count: 0, past_due_count: 0, fee_override_count: 0,
   monthly_revenue: '0.00', created_at: null, updated_at: null,
 } as Plan;
+
+const SITE: RadarCrawlSource = {
+  id: 1, site: 'expat_dakar', enabled: true, frequency_minutes: 360, max_pages: 5, enabled_at: null, operator: null,
+  start_urls: null, default_start_url: null, start_hosts: [],
+};
 
 const BIEN = {
   id: 7, title: '', type: 'house', contract_type: 'sale', price: 85_000_000, currency: 'XOF', location: { city: 'Dakar' }, tags: [],
@@ -210,6 +217,16 @@ const FORMULAIRES: readonly Formulaire[] = [
     saisie: 'Couturière',
     monter: parProp((occupation) => <CustomerForm mode="edit" customer={{ ...CLIENT, occupation }} />),
     annonce: retientLaPage,
+  },
+  {
+    nom: 'les réglages d’un site collecté',
+    fichier: 'components/admin/super/radar/collecte/LigneDuSite.tsx',
+    champ: 'Pages au plus',
+    avant: '5',
+    apres: '8',
+    saisie: '12',
+    monter: parProp((pages) => <ReglagesDuSite source={{ ...SITE, max_pages: Number(pages) }} occupe={false} onRegler={() => {}} />),
+    annonce: () => screen.queryByText('Aucune modification') === null,
   },
   {
     nom: 'le profil d’un prestataire',

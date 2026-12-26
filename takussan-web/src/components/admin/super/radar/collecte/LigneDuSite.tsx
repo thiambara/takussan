@@ -8,6 +8,7 @@ import { ChevronDown, ChevronRight, MoreHorizontal, Pause, Play, TriangleAlert }
 
 import { Geste, usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { StatusBadge } from '@/components/console';
+import { ValeurChangeeAilleurs } from '@/components/forms/ValeurChangeeAilleurs';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -20,6 +21,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { WarningBanner } from '@/components/ui/warning-banner';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { useSaisieRelue } from '@/hooks/useSaisieRelue';
 import type { ApiError } from '@/lib/api';
 import { lireNombre } from '@/lib/clavier';
 import { useFormatteurs, VALEUR_ABSENTE } from '@/lib/format/useFormatteurs';
@@ -135,8 +137,11 @@ function Segment<T extends string>({
  * Les réglages d'un site, dépliés sous sa ligne — au `super_admin` seul (`platform.radar.publish`). TCK-2469 : la portée
  * et sa conséquence ; TCK-2467 : la découverte (sitemap désactivé, et pourquoi, sur un site qui n'en a pas) ; fréquence
  * 60 à 10 080 min, pages 1 à 20, URL de départ (10 au plus, sur les hôtes permis, la valeur par défaut rappelée).
+ *
+ * TCK-3822 (P330.09) — « Enregistrer » n'envoie que les champs changés : les pages et les adresses réglées par un autre
+ * entre-temps restent. Une relecture ne touche pas la saisie.
  */
-function ReglagesDuSite({
+export function ReglagesDuSite({
   source,
   occupe,
   onRegler,
@@ -146,15 +151,16 @@ function ReglagesDuSite({
   readonly onRegler: (changes: RadarCrawlSourceChanges) => void;
 }) {
   const t = useTranslations('superAdmin.pages.radar.crawl');
-  const [frequence, setFrequence] = useState(String(source.frequency_minutes));
-  const [pages, setPages] = useState(String(source.max_pages));
-  const [urls, setUrls] = useState((source.start_urls ?? []).join('\n'));
+  const { valeurs, modifies, changees, saisir, reprendre } = useSaisieRelue(
+    { frequence: String(source.frequency_minutes), pages: String(source.max_pages), urls: (source.start_urls ?? []).join('\n') },
+    (cle, a, b) => (cle === 'urls' ? lignes(a).join('\n') === lignes(b).join('\n') : lireNombre(a) === lireNombre(b)),
+  );
   const id = useId();
   const portee: RadarCrawlScope = source.scope ?? 'targeted';
   const decouverte = source.discovery;
   const sitemap = source.sitemap_available !== false;
-  const modifie =
-    frequence !== String(source.frequency_minutes) || pages !== String(source.max_pages) || urls !== (source.start_urls ?? []).join('\n');
+  const conflit = (cle: keyof typeof valeurs, enregistree: string) =>
+    changees.has(cle) ? <ValeurChangeeAilleurs valeur={enregistree} champId={`${id}-${cle}`} onReprendre={() => reprendre(cle)} /> : null;
 
   return (
     <form
@@ -162,7 +168,12 @@ function ReglagesDuSite({
       className="grid gap-x-5 gap-y-4 border-t border-border bg-muted/25 px-5 py-4 lg:grid-cols-3"
       onSubmit={(event) => {
         event.preventDefault();
-        onRegler({ frequency_minutes: Number(lireNombre(frequence)), max_pages: Number(lireNombre(pages)), start_urls: lignes(urls) });
+        if (modifies.size === 0) return;
+        onRegler({
+          ...(modifies.has('frequence') ? { frequency_minutes: Number(lireNombre(valeurs.frequence)) } : {}),
+          ...(modifies.has('pages') ? { max_pages: Number(lireNombre(valeurs.pages)) } : {}),
+          ...(modifies.has('urls') ? { start_urls: lignes(valeurs.urls) } : {}),
+        });
       }}
     >
       <div className="lg:col-span-3" data-testid={`radar-collecte-portee-${source.site}`}>
@@ -205,13 +216,14 @@ function ReglagesDuSite({
           id={`${id}-frequence`}
           min={RADAR_CRAWL_FREQUENCY_MIN}
           max={RADAR_CRAWL_FREQUENCY_MAX}
-          value={frequence}
-          onChange={(event) => setFrequence(event.target.value)}
+          value={valeurs.frequence}
+          onChange={(event) => saisir('frequence', event.target.value)}
           aria-describedby={`${id}-frequence-aide`}
         />
         <p id={`${id}-frequence-aide`} className="text-detail text-muted-foreground">
           {t('frequencyHint', { min: RADAR_CRAWL_FREQUENCY_MIN, max: RADAR_CRAWL_FREQUENCY_MAX })}
         </p>
+        {conflit('frequence', String(source.frequency_minutes))}
       </div>
       <div className="space-y-1">
         <Label htmlFor={`${id}-pages`}>{t('maxPages')}</Label>
@@ -221,11 +233,12 @@ function ReglagesDuSite({
           id={`${id}-pages`}
           min={1}
           max={RADAR_CRAWL_MAX_PAGES_LIMIT}
-          value={pages}
-          onChange={(event) => setPages(event.target.value)}
+          value={valeurs.pages}
+          onChange={(event) => saisir('pages', event.target.value)}
           aria-describedby={`${id}-pages-aide`}
         />
         <p id={`${id}-pages-aide`} className="text-detail text-muted-foreground">{t('maxPagesHint', { max: RADAR_CRAWL_MAX_PAGES_LIMIT })}</p>
+        {conflit('pages', String(source.max_pages))}
       </div>
       <div className="max-lg:hidden" aria-hidden="true" />
       <div className="space-y-1 lg:col-span-2">
@@ -235,8 +248,8 @@ function ReglagesDuSite({
           id={`${id}-urls`}
           rows={2}
           placeholder={source.default_start_url ?? undefined}
-          value={urls}
-          onChange={(event) => setUrls(event.target.value)}
+          value={valeurs.urls}
+          onChange={(event) => saisir('urls', event.target.value)}
           aria-describedby={`${id}-urls-aide`}
           className="font-mono text-detail md:text-detail"
           data-testid={`radar-collecte-urls-${source.site}`}
@@ -248,9 +261,10 @@ function ReglagesDuSite({
             fallback: source.default_start_url ?? VALEUR_ABSENTE,
           })}
         </p>
+        {conflit('urls', (source.start_urls ?? []).join(', '))}
       </div>
       <div className="flex items-end justify-end gap-2">
-        {modifie ? null : <span className="pb-2 text-detail text-muted-foreground">{t('unchanged')}</span>}
+        {modifies.size > 0 ? null : <span className="pb-2 text-detail text-muted-foreground">{t('unchanged')}</span>}
         <Button type="submit" variant="outline" size="sm" disabled={occupe}>{t('save')}</Button>
       </div>
     </form>
@@ -458,8 +472,6 @@ export function LigneDuSite({ source, idNoteOperateur }: { readonly source: Rada
 
       {regle && deplie ? (
         <ReglagesDuSite
-          // Les champs repartent de la valeur enregistrée quand elle change.
-          key={`${source.frequency_minutes}:${source.max_pages}:${(source.start_urls ?? []).join(' ')}`}
           source={source}
           occupe={occupe}
           onRegler={(changes) => regler.mutate(changes)}

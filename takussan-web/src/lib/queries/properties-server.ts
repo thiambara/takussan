@@ -413,21 +413,25 @@ export async function deletePropertyMedia(
   });
 }
 
+/** Le déplacement d'une photo : sa nouvelle place, à partir de 1. La première est la couverture. */
+export interface DeplacementDePhoto {
+  readonly mediaId: number;
+  readonly position: number;
+}
+
 /**
- * TCK-071 — persist a new order for the `photos` collection. The backend
- * uses `PropertyMediaController::reorder` which expects a body of the
- * shape `{ order: number[] }` where the array position becomes the new
- * `order_column`. The first id is therefore the cover photo.
+ * TCK-071, TCK-3822 (P330.09) — le geste part, pas la grille : l'API l'applique à l'ordre enregistré, et la photo
+ * qu'un autre vient de mettre en couverture y reste.
  */
 export async function reorderPropertyMedia(
   token: string,
   propertyId: number,
-  mediaIds: number[],
+  { mediaId, position }: DeplacementDePhoto,
   activeProfileId?: string | null,
 ): Promise<void> {
   await apiRequest<void>(cheminApi`/api/properties/${propertyId}/media/reorder`, {
     method: 'PUT',
-    body: { order: mediaIds },
+    body: { media_id: mediaId, position },
     token,
     activeProfileId,
   });

@@ -14,6 +14,7 @@ import {
   fetchListingQuota,
   fetchPropertyMedia,
   reorderPropertyMedia,
+  type DeplacementDePhoto,
   changePropertyTags,
   setPropertyTags,
   type GestesSurLesEquipements,
@@ -351,18 +352,16 @@ export async function deletePropertyMediaAction(
   }
 }
 
-/**
- * TCK-071 — persist a new order. First id = cover photo.
- */
+/** TCK-071, TCK-3822 — déplace UNE photo ; la première place est la couverture. */
 export async function reorderPropertyMediaAction(
   propertyId: number,
-  mediaIds: number[],
+  deplacement: DeplacementDePhoto,
   espace: EspaceDeLOnglet,
 ): Promise<ActionResult> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
   try {
-    await reorderPropertyMedia(auth.token, propertyId, mediaIds, await espaceDEcriture(espace));
+    await reorderPropertyMedia(auth.token, propertyId, deplacement, await espaceDEcriture(espace));
     revalidatePath(`/app/properties/${propertyId}`);
     return { ok: true };
   } catch (e) {

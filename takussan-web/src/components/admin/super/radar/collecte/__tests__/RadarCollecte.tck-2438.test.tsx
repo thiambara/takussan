@@ -87,12 +87,29 @@ describe('RadarCollecte — URL de départ (TCK-2438)', () => {
 
     await waitFor(() =>
       expect(patchRadarCrawlSource).toHaveBeenCalledWith('expat_dakar', {
-        frequency_minutes: 360,
-        max_pages: 5,
         start_urls: [APPARTEMENTS, TERRAINS],
       }),
     );
     expect(await within(carte).findByText('Réglage enregistré.')).toBeInTheDocument();
+  });
+
+  // TCK-3822 (P330.09)
+  it('la fréquence seule changée part seule : les pages et les URL réglées par un autre restent', async () => {
+    vi.mocked(patchRadarCrawlSource).mockResolvedValue({ data: { ...COIN, frequency_minutes: 720 } });
+    const user = rendre();
+    await deplier(user, 'coinafrique');
+    const carte = within(screen.getByTestId('radar-collecte-source-coinafrique'));
+    const enregistrer = carte.getByRole('button', { name: 'Enregistrer' });
+
+    await user.click(enregistrer);
+    expect(patchRadarCrawlSource).not.toHaveBeenCalled();
+
+    const frequence = carte.getByLabelText(/^Fréquence/);
+    await user.clear(frequence);
+    await user.type(frequence, '720');
+    await user.click(enregistrer);
+
+    await waitFor(() => expect(patchRadarCrawlSource).toHaveBeenCalledWith('coinafrique', { frequency_minutes: 720 }));
   });
 
   it('AC7 — les URL enregistrées remplissent le champ ; le vider renvoie une liste vide (retour à la configuration)', async () => {
@@ -106,7 +123,7 @@ describe('RadarCollecte — URL de départ (TCK-2438)', () => {
     await user.clear(champ);
     await user.click(within(screen.getByTestId('radar-collecte-source-coinafrique')).getByRole('button', { name: 'Enregistrer' }));
 
-    await waitFor(() => expect(patchRadarCrawlSource).toHaveBeenCalledWith('coinafrique', expect.objectContaining({ start_urls: [] })));
+    await waitFor(() => expect(patchRadarCrawlSource).toHaveBeenCalledWith('coinafrique', { start_urls: [] }));
   });
 
   it('AC7 — un refus de l\'API nomme l\'URL par son rang et dit les hôtes permis', async () => {
