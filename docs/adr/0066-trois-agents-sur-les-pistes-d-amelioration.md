@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté (2026-10-15), amendé trois fois le 2026-10-17 (l'implémenteur livre par lot, puis par famille ; `impacted-tests` filtré et parallèle)
 - **Amendé le 2026-12-23** : plafond de 100 fichiers de tests en local (cf. l'amendement en fin de document)
+- **Amendé le 2026-12-26** : l'explorateur n'ajoute plus d'angle, jusqu'à nouvel ordre (cf. l'amendement en fin de document)
 - **Date** : 2026-10-15
 - **Tickets** : aucun (outillage du porteur)
 
@@ -44,7 +45,7 @@ que chaque agent lit en premier : elles sont écrites une seule fois.
 
 | Agent | Lit | Écrit | Un passage |
 |---|---|---|---|
-| `pistes-explorateur` | le tableau des angles | une section `## Angle N` ; la ligne de l'angle passe à `fait` ; 0 à 3 angles proposés | un angle |
+| `pistes-explorateur` | le tableau des angles | une section `## Angle N` ; la ligne de l'angle passe à `fait` ; 0 à 3 angles proposés (aucun depuis le 2026-12-26) | un angle |
 | `pistes-mesureur` | `--liste "à mesurer"` | `Statut` et `Mesure` des entrées traitées | 8 entrées au plus |
 | `pistes-implementeur` | `--liste "validé"`, puis `--liste "retenu · autonome"` | un ticket par piste, le code, ses tests ; `Statut` et `Mesure` | un lot de 1 à 10 pistes d'une même famille, en une PR (amendements du 2026-10-17 et du 2026-10-21) |
 
@@ -1184,3 +1185,11 @@ Décision du porteur du 2026-12-23. Les conditions générales, la politique de 
 été relues. **Jusqu'à nouvel ordre, aucun agent ne tient un écart entre elles et le code pour un défaut du code**, et
 l'explorateur n'ouvre ni angle ni entrée sur leur contenu. Un défaut qui s'établit sans elles se relève comme avant. La règle
 est écrite dans `.agent/agents/pistes/commun.md`.
+
+## Amendement du 2026-12-26 — l'explorateur n'ajoute plus d'angle
+
+Décision du porteur du 2026-12-26. **Jusqu'à ce qu'il en reparle, l'explorateur ne propose aucun angle neuf.** Il relève toujours, un par
+passage, les angles déjà « à faire » : 47 ce jour-là. Quand il n'en reste plus, il ne démarre plus. Les autres rôles ne changent pas.
+
+La consigne est dans `.agent/agents/pistes/explorateur.md`, et `scripts/check-pistes.mjs` refuse un passage qui ajoute un angle
+(`ANGLES_NEUFS_MAX`). Reprendre, c'est remettre cette constante à 3 et la consigne d'avant.
