@@ -19,11 +19,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { fetchAdminAgencyDetail, postKycReview } from '@/lib/queries/super-admin';
 import { fetchDossierKyc, JOURS_D_ECHEANCE, postRappelKyc, type DossierKyc, type OngletKyc } from '@/lib/queries/file-kyc';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import type { KycDossierStatus } from '@/types/super-admin';
 import { cn } from '@/lib/utils';
 import { initiales } from '@/lib/fiche-publique';
@@ -329,7 +330,7 @@ export function KycDecisionPanel({
   const t = useTranslations('superAdmin.pages.kyc');
   const tStatus = useTranslations('kyc.status');
   const tDocuments = useTranslations('kyc.documents');
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   // Sans le geste, « ⋯ » ne doit pas ouvrir une section vide : la ligne n'est déclarée que si elle sera rendue.
   const peutOuvrirLaFiche = usePeutAgir('platform.agencies.view');
   const fmt = useFormatteurs();

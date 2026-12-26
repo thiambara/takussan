@@ -19,7 +19,6 @@ const EN_PIXELS: readonly string[] = [
   'components/admin/super/agency-detail.tsx',
   'components/admin/super/credits/Credits.tsx',
   'components/admin/super/credits/Portefeuille.tsx',
-  'components/admin/super/kyc-queue.tsx',
   'components/admin/super/mise-en-avant/AgencesDansLAnnuaire.tsx',
   'components/admin/super/mise-en-avant/Annonces.tsx',
   'components/admin/super/mise-en-avant/Mesure.tsx',
