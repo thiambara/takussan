@@ -607,8 +607,10 @@ return [
             // TCK-2872 — au client : l'agence lui demande une pièce de son dossier.
             'dossier_piece_requested' => [
                 'title' => 'Pièce demandée pour votre dossier',
-                'body' => 'Pour votre demande :reference (:property), l\'agence vous demande : :piece. Déposez-la depuis votre réservation.',
-                'sms' => 'Takussan : pour votre demande :reference (:property), l\'agence vous demande : :piece.',
+                'body' => 'Pour votre demande :reference (:property), l\'agence vous demande : :piece. Déposez-la depuis votre réservation avant le :deadline.',
+                'body_unnamed' => 'Pour votre demande :reference (:property), l\'agence vous demande : :piece. Déposez-la depuis votre réservation.',
+                'sms' => 'Takussan : demande :reference, l\'agence vous demande : :piece. À déposer avant le :deadline.',
+                'sms_unnamed' => 'Takussan : pour votre demande :reference (:property), l\'agence vous demande : :piece.',
             ],
             // TCK-2873 — au client : l'agence contre-propose un prix sur son offre.
             'counter_offer_received' => [

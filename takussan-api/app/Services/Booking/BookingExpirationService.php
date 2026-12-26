@@ -6,6 +6,7 @@ use App\Events\Booking\BookingClosed;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\BookingCounterOffer;
+use App\Models\BookingDossierItem;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\CounterOfferStatus;
@@ -108,6 +109,9 @@ class BookingExpirationService
      * TCK-3761 (P325.04) — l'échéance d'un séjour ne dépasse pas la fin du jour d'arrivée, heure de Dakar. Une demande sans
      * échéance (agence au seuil 0, bien sans agence) n'en gagne pas une.
      *
+     * TCK-3853 (P325.03, ADR-0110 amendé) — la première demande d'une pièce tient la demande trois jours, sans raccourcir une
+     * échéance plus lointaine ni en donner une à qui n'en a pas. Au dépôt, ou au bout des trois jours, le seuil repart.
+     *
      * Le front l'affiche à la confirmation d'une demande, au lieu du « sous 48h » écrit en dur qui
      * ignorait le réglage de l'agence. Mesuré le 2026-09-24 : `expires_at` seul rendait 7 jours
      * pour une agence au seuil de 48 h — il ne pouvait pas servir tel quel.
@@ -118,6 +122,18 @@ class BookingExpirationService
             return null;
         }
 
+        $pieces = $this->piecesDemandees($booking);
+        $closes = $pieces->map(fn (BookingDossierItem $piece) => $this->tenueCloseLe($piece));
+        $echeance = $this->echeanceSansLesTenues($booking, $closes->filter()->max());
+        $tenue = $pieces->filter(fn (BookingDossierItem $piece, int $i): bool => $closes[$i] === null)
+            ->map(fn (BookingDossierItem $piece) => $this->finDeTenue($piece))->max();
+
+        return $echeance === null || $tenue === null ? $echeance : max($echeance, $tenue);
+    }
+
+    /** L'échéance sans les pièces encore attendues ; `$pieceCloseLe`, la dernière close, d'où repart le seuil. */
+    private function echeanceSansLesTenues(Booking $booking, ?CarbonInterface $pieceCloseLe): ?CarbonInterface
+    {
         $contreOffre = $this->derniereContreOffre($booking);
         if ($contreOffre?->isOpen()) {
             return $contreOffre->finDeValidite();
@@ -126,7 +142,7 @@ class BookingExpirationService
         if (self::porteLaDateDeLAcheteur($booking)) {
             return $maintenance->echeanceRendue(CarbonImmutable::instance($booking->expires_at));
         }
-        $reprise = $contreOffre?->closeLe();
+        $reprise = collect([$contreOffre?->closeLe(), $pieceCloseLe])->filter()->max();
 
         $agency = $booking->agency_id !== null ? $booking->agency : null;
         $heures = $agency !== null ? $this->getExpiryThresholdHours($agency) : 0;
@@ -167,6 +183,35 @@ class BookingExpirationService
     private static function porteLaDateDeLAcheteur(Booking $booking): bool
     {
         return $booking->kind === BookingKind::Offer && $booking->offer_expires_at !== null && $booking->expires_at !== null;
+    }
+
+    /**
+     * Les pièces dont la première demande tient la réservation. Aucune pour un séjour, qui n'a pas de dossier, ni pour une
+     * offre datée, dont la date est la seule échéance.
+     *
+     * @return Collection<int, BookingDossierItem>
+     */
+    private function piecesDemandees(Booking $booking): Collection
+    {
+        return $booking->kind === BookingKind::Stay || self::porteLaDateDeLAcheteur($booking)
+            ? collect()
+            : $booking->piecesDemandees->toBase();
+    }
+
+    private function finDeTenue(BookingDossierItem $piece): CarbonInterface
+    {
+        return app(TempsDeMaintenance::class)->echeanceRendue($piece->finDeTenue());
+    }
+
+    /** L'instant où la pièce a cessé de tenir la demande : son dépôt, au plus tard la fin des trois jours. `null` si elle la tient. */
+    private function tenueCloseLe(BookingDossierItem $piece): ?CarbonInterface
+    {
+        $fin = $this->finDeTenue($piece);
+        if ($piece->document_exists && $piece->received_at !== null) {
+            return min($fin, CarbonImmutable::instance($piece->received_at));
+        }
+
+        return $fin->isFuture() ? null : $fin;
     }
 
     /** Seule une offre d'achat reçoit une contre-offre : rien à lire pour les autres natures. */
@@ -255,7 +300,7 @@ class BookingExpirationService
      * notification. Une demande expirée à son échéance restait `expired_at = null` sans que son
      * client le sache.
      *
-     * Rend `false` si la réservation n'est plus expirable (elle a changé d'état entre-temps, ou une contre-offre la tient) : la
+     * Rend `false` si la réservation n'est plus expirable (elle a changé d'état entre-temps, ou une contre-offre ou une pièce demandée la tient) : la
      * ligne est verrouillée puis relue avant toute écriture.
      */
     public function expire(Booking $booking, string $reason, ?int $userId = null): bool
@@ -268,9 +313,10 @@ class BookingExpirationService
                 return false;
             }
             // TCK-3537 (P299.02) — une contre-offre proposée ou close repousse l'échéance ; TCK-3757 (P325.01) — la date de
-            // l'acheteur aussi. `expire-now` ne les regarde pas.
+            // l'acheteur aussi ; TCK-3853 (P325.03) — et une pièce demandée. `expire-now` ne les regarde pas.
             if ($reason !== self::REASON_MANUAL
-                && ($this->derniereContreOffre($booking) !== null || self::porteLaDateDeLAcheteur($booking))
+                && ($this->derniereContreOffre($booking) !== null || self::porteLaDateDeLAcheteur($booking)
+                    || $this->piecesDemandees($booking)->isNotEmpty())
                 && $this->responseDeadline($booking)?->isFuture()) {
                 return false;
             }
@@ -328,6 +374,7 @@ class BookingExpirationService
      *
      * TCK-3537 (P299.02) — sans les offres qu'une contre-offre tient encore : elles occuperaient les places du paquet.
      * TCK-3757 (P325.01) — ni celles dont l'acheteur a choisi la date : `ExpireBookings` les ferme à cette date.
+     * TCK-3853 (P325.03) — ni celles qu'une pièce demandée tient encore, ou a tenues il y a moins que le seuil.
      * {@see self::expire()} rejuge chacune sous verrou.
      */
     private function getEligibleBookings(Agency $agency, int $limit): Collection
@@ -340,6 +387,7 @@ class BookingExpirationService
                 ->where(fn (Builder $seuil) => app(TempsDeMaintenance::class)->whereEchue($seuil, 'created_at', $heures))
                 ->orWhere(fn (Builder $sejour) => $this->whereArriveePassee($sejour)))
             ->whereDoesntHave('counterOffers', fn (Builder $q) => $q->closeApres(now()->subHours($heures)))
+            ->whereDoesntHave('dossierItems', fn (Builder $q) => $q->tientApres(now()->subHours($heures)))
             ->whereNot(fn (Builder $q) => $q
                 ->where('kind', BookingKind::Offer->value)
                 ->whereNotNull('offer_expires_at')

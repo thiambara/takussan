@@ -79,6 +79,8 @@ const PARAMS_NOMMES: Readonly<Record<string, readonly string[]>> = {
   'visit.requested_window': ['contact'],
   // TCK-3753 — un bail renouvelé sans date de fin.
   'lease.renewed_landlord': ['end_date'],
+  // TCK-3853 — une demande que rien ne fait expirer, et les avis d'avant la date limite.
+  'booking.dossier_piece_requested': ['deadline'],
 };
 
 function nomAbsent(code: string, params: AppNotification['params']): boolean {

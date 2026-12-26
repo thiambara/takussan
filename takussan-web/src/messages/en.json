@@ -25093,7 +25093,8 @@
         },
         "dossier_piece_requested": {
           "title": "Document requested for your file",
-          "body": "For your request {reference} ({property}), the agency asks you for: {piece, select, identity {identity document} payslips {salary slips} employment_certificate {employment certificate} guarantor_commitment {guarantor commitment} guarantor_identity {guarantor identity document} proof_of_funds {proof of funds} other {a document}}. Upload it from your booking."
+          "body": "For your request {reference} ({property}), the agency asks you for: {piece, select, identity {identity document} payslips {salary slips} employment_certificate {employment certificate} guarantor_commitment {guarantor commitment} guarantor_identity {guarantor identity document} proof_of_funds {proof of funds} other {a document}}. Upload it from your booking before {deadline}.",
+          "body_unnamed": "For your request {reference} ({property}), the agency asks you for: {piece, select, identity {identity document} payslips {salary slips} employment_certificate {employment certificate} guarantor_commitment {guarantor commitment} guarantor_identity {guarantor identity document} proof_of_funds {proof of funds} other {a document}}. Upload it from your booking."
         },
         "counter_offer_received": {
           "title": "Counter-offer on your offer",
