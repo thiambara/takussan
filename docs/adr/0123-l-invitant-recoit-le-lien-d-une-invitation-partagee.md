@@ -1,6 +1,7 @@
 # ADR-0123 — L'invitant reçoit le lien d'une invitation partagée ; l'invité l'accepte par le code SMS du numéro saisi
 
 - **Statut** : Accepté le 2026-11-15 — décision prise à l'implémentation de TCK-2927, « valide tes choix » du porteur, à confirmer à la revue
+- **Amendé le 2026-12-26** : pas de lien partagé vers un numéro qui ne peut pas recevoir le code (cf. l'amendement)
 - **Date** : 2026-11-15
 - **Tickets** : TCK-2927 (API), TCK-2928 (écran)
 - **Amende** : [ADR-0094](0094-l-invitation-se-lit-avant-d-entrer-et-s-accepte-par-code.md) — le jeton porteur ne voyageait que du serveur à l'invité (courriel ou SMS) ; il peut désormais sortir vers l'invitant
@@ -94,3 +95,11 @@ e-mail, et ne s'accepte que par la preuve de ce numéro.**
   `App\Support\Security\ProtectedActions`.
 - `tests/Feature/Invitation/AgentInvitationShareTest.php` ; marqueur « lien d'invitation » de
   `tests/Feature/Admin/Platform/ImpersonationReadSweepTest.php`.
+
+## Amendement du 2026-12-26 — un lien partagé que le code ne peut pas ouvrir n'est pas créé
+
+*Décision du porteur du 2026-12-26 (« ok pour tout »), piste P329.01.*
+
+Une invitation partagée ne s'accepte que par le code SMS. Vers un indicatif que la configuration ne sert pas, le lien était créé et ne
+s'ouvrait par aucune voie. La création et le renouvellement par `share-link` sont donc refusés en 422, avant tout changement de jeton, et
+l'écran propose l'invitation par e-mail. Exception : un compte a déjà vérifié ce numéro. Le refus suit la configuration.
