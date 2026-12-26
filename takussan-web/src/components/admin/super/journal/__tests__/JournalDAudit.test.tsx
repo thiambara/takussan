@@ -136,7 +136,7 @@ describe('AC4 — les phrases de la maquette, mot pour mot', () => {
     ['d’un refus de bien', { rejection_reason: 'Photos floues.', rejection_reason_code: 'other' }, 'Photos floues.'],
     ['absent', { amount: 5 }, null],
     ['une cause technique, sans libellé', { reason: 'property_deleted' }, null, 'maintenance.cancelled_property_deleted'],
-  ])('le panneau : un motif %s', async (_cas, properties, attendu, event = DEBLOCAGE.event) => {
+  ])('le panneau : un motif %s', async (_cas, properties, attendu, event = 'super_admin_account_unlocked') => {
     monterLeJournal([{ ...DEBLOCAGE, event, properties }]);
     await userEvent.click(within(await screen.findByTestId('entree-1')).getByRole('button'));
     const panneau = await screen.findByTestId('panneau-entree');

@@ -6642,7 +6642,8 @@
           "autre": "Lease event"
         },
         "chargement": "Loading history…",
-        "automatique": "Automatic"
+        "automatique": "Automatic",
+        "plateforme": "Takussan"
       },
       "echeancier": {
         "titre": "Schedule",

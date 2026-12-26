@@ -6599,7 +6599,8 @@
           "autre": "Événement du bail"
         },
         "chargement": "Lecture de l’historique…",
-        "automatique": "Automatique"
+        "automatique": "Automatique",
+        "plateforme": "Takussan"
       },
       "echeancier": {
         "titre": "Échéancier",

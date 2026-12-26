@@ -185,7 +185,7 @@ export function OngletHistoriqueDuBail({ lease }: { readonly lease: LeaseWithRel
                 : null;
             // TCK-2763 — qui : le nom de l'auteur, « Automatique » pour un acte sans auteur (`causer: null`).
             // Un auteur sans nom (compte sans prénom ni nom) ne se dit pas : ce n'est pas un acte système.
-            const auteur = e.causer === null ? t('automatique') : (e.causer?.name ?? (e.by_platform ? tRacine('admin.audit.platform') : null));
+            const auteur = e.causer === null ? t('automatique') : (e.causer?.name ?? (e.by_platform ? t('plateforme') : null));
             return (
               <li key={e.id} className="flex min-h-12 items-center gap-3 px-4 py-2.5">
                 <History className="size-icone flex-none text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
