@@ -8092,7 +8092,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Confirmer une visite depuis l'accueil peut ne rien dire, pas même que le SMS au visiteur n'est pas parti
 - Réf : P336.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3914
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/accueil/admin/LigneDeVisite.tsx:74-91`, `takussan-web/src/components/accueil/bailleur/CarteDeVisite.tsx:47-64`, `takussan-web/src/lib/queries/accueil.ts:154-163`, `takussan-web/src/hooks/useApiQuery.ts:212-221`
 - Constat :
@@ -8105,6 +8105,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; test temporaire avec deux témoins.
 - Piste : porter ces annonces dans l'`onSuccess` du crochet, qui joue même si la ligne est partie, ou attendre `mutateAsync` (patron de TCK-2361, P243.01). Test : pastille plus lente que la liste → les deux toasts sont levés.
 - Mesure (2026-12-26, bba59e6e7, mesureur) : relu les quatre fichiers ; tests Vitest temporaires (retirés ; vrais composants et crochets, `fetch` simulé, charge 7 à 9 sur 8 cœurs, aucun navigateur), API qui rend `sms_sent: false` → `AFaireAdmin`, pastille lue 200 ms après la liste : la ligne part, aucun toast ; les deux lectures ensemble : « Visite confirmée » et « Le SMS au visiteur n’est pas parti. ». Carte du bailleur au téléphone, qui n’était que lue : même résultat dans les deux cas. Le constat tient en entier. `LigneDeVisite.tsx` est aussi modifié par la PR #2271, qui ne touche pas à ces rappels. Classement : A1, TCK-590 écrit qu’un SMS retenu est dit à l’appelant et affiché, et TCK-2361 (P243.01) a déjà réglé ce mécanisme ; correctif : attendre `mutateAsync` dans les deux composants et lever les mêmes toasts ensuite, succès comme échec, sans texte neuf.
+- Mesure (2026-12-26, ea6e9fc23, implementeur) : avant le correctif, liste relue avant la pastille → la ligne (admin) et la carte (bailleur) partent, aucun avis levé, deux tests rouges → `mutateAsync` attendu dans les deux composants, mêmes tests verts : « Visite confirmée » et « Le SMS au visiteur n’est pas parti. ».
 
 ### Ce qu'on tape dans la messagerie pendant l'envoi est effacé quand l'envoi se termine
 - Réf : P336.02
