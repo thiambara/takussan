@@ -6282,7 +6282,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le bailleur suspendu reste « Actif » dans la liste des bailleurs, que la page serveur vient pourtant de relire
 - Réf : P323.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3889
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/owners/OwnersList.tsx:101-113`, `takussan-web/src/components/owners/fiche/AccesEtDepart.tsx:69-81`, `takussan-web/src/components/owners/fiche/RetirerLeBailleur.tsx:70-84`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:308-312,756-764`, `takussan-web/src/components/property-form/ChoixDuBailleur.tsx:54-64`, `takussan-web/src/components/payments/CreatePayoutDialog.tsx:94-109`
 - Constat :
@@ -6295,6 +6295,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; liste et section d'accès réelles, montées tour à tour sur le même cache, API simulée.
 - Piste : périmer `['owners']` au succès des gestes de la fiche ; et, pour toute liste amorcée par le serveur, faire gagner la lecture la plus récente (`initialDataUpdatedAt`, que personne n'emploie dans `src`, ou l'hydratation d'`AmorceLectures`). Même montage dans `ServiceProvidersList.tsx:86-94` (lu). Test : page serveur neuve sur un cache ancien → le statut neuf s'affiche.
 - Mesure (2026-12-25, 162f779f6, mesureur) : relu les fichiers cités ; test Vitest temporaire (retiré ; vrais composants, vrai `createQueryClient`, API et actions doublées), liste ouverte, « Suspendre » confirmé sur la section d'accès, liste rouverte avec une page serveur qui dit `blocked` → « Actif », aucune lecture de la liste ; même page dans un cache neuf → « Suspendu ». Réactiver, retirer, « Reste à verser » après un reversement et choix du bailleur : lus, non joués ; aucun de ces gestes ne périme une clé `['owners', …]` de liste (`grep`). Le constat tient. Classement : A1, `OwnersList` écrit que ses gestes périment la liste par le préfixe `['owners', agencyId]` (TCK-256), et la page serveur a déjà relu le bon statut ; correctif : périmer `['owners']` au succès de suspendre, réactiver, retirer, et du reversement créé depuis la fiche, ce qui couvre aussi le choix du bailleur. Seule la lecture est refaite : ni le droit de suspendre (V2) ni un montant (V1) ne changent. L'arbitrage général entre page serveur et cache (`initialDataUpdatedAt`) n'est pas dans ce classement : il va avec P323.06.
+- Mesure (2026-12-26, 4e9dc6b50, implementeur) : liste des bailleurs, fiche et geste, liste rouverte sur le même cache frais cinq minutes : aucune nouvelle lecture après « Suspendre », « Retirer de l'agence » ou un reversement créé (3 cas rouges) → la famille « bailleur » de la table des clés, périmée par ces gestes : « Suspendu », plus « Actif », et le nouveau « Reste à verser » ; ablation : 3 rouges.
 
 ### Le client qu'on vient de créer reste introuvable pendant cinq minutes quand on planifie sa visite
 - Réf : P323.04
