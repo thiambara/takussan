@@ -53,7 +53,8 @@ class NotifyPartiesOfRentRefund
             ]);
         }
 
-        if ($lease->landlord) {
+        // TCK-4014 (ADR-0039, point 2.8) — l'avis de la reprise dit au bailleur la même chose, avec ce qu'il perd.
+        if ($lease->landlord && ! ($event->clawedBack && $toLandlord === NotificationCode::LeasePaymentRefundedLandlord)) {
             $this->notifications->send($lease->landlord, $toLandlord, $params + [
                 'tenant' => trim(($tenant?->first_name ?? '').' '.($tenant?->last_name ?? '')),
             ], $target);

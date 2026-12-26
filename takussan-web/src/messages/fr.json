@@ -25731,6 +25731,14 @@
         "failed": {
           "title": "Reversement {reference} en échec",
           "body": "Le reversement {reference} de {amount} n'a pas abouti. Motif : {reason}."
+        },
+        "clawback_recorded": {
+          "title": "Reprise à prévoir : {landlord}",
+          "body": "Une somme déjà reversée à {landlord} pour {property} a été remboursée au payeur. {amount} se retiendront sur son prochain reversement."
+        },
+        "clawback_recorded_landlord": {
+          "title": "Votre prochain reversement baissera",
+          "body": "Une somme déjà reversée pour {property} a été remboursée au payeur. Votre prochain reversement sera diminué de {amount}."
         }
       },
       "payout_method": {

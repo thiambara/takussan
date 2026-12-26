@@ -322,6 +322,13 @@ enum NotificationCode: string
     /** TCK-3710 (P314.08) — au bénéficiaire : sa commission payée ou annulée est remise à payer, avec le motif. */
     case CommissionReopened = 'commission.reopened';
     case PayoutFailed = 'payout.failed';
+
+    /**
+     * TCK-4014 (ADR-0039, amendement du 2026-10-24, point 2.8) — une pièce déjà reversée a été remboursée : à l'agence,
+     * le net à reprendre ; au bailleur, ce que son prochain reversement perdra.
+     */
+    case PayoutClawbackRecorded = 'payout.clawback_recorded';
+    case PayoutClawbackRecordedLandlord = 'payout.clawback_recorded_landlord';
     case PayoutMethodAdded = 'payout_method.added';
     case PayoutMethodUpdated = 'payout_method.updated';
     case PayoutMethodRemoved = 'payout_method.removed';
@@ -554,6 +561,7 @@ enum NotificationCode: string
             self::LeaseRenewedLandlord /* TCK-3753 */, self::LeaseRentReviewedLandlord /* TCK-2642 */, self::LeaseScheduleGap /* TCK-3627 */ => NotificationType::Lease,
             self::InventorySignatureRequested, self::InventoryDisputed, self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable /* TCK-2913 */ => NotificationType::Lease,
             self::PayoutAwaitingApproval, self::PayoutDue, self::PayoutProcessed, self::PayoutFailed,
+            self::PayoutClawbackRecorded, self::PayoutClawbackRecordedLandlord,
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved,
             self::PayoutThresholdRelaxRequested, self::OwnerStatementAvailable,
             self::ServiceProviderBillKeptOnReopen, self::ServiceProviderBillRejected, self::CommissionPaid, self::CommissionReopened => NotificationType::Payment,
@@ -659,6 +667,7 @@ enum NotificationCode: string
             // bénéficiaire en sont toujours avisés, et un changement de destination est le signal
             // d'un détournement (ADR-0039 §6).
             self::PayoutAwaitingApproval, self::PayoutDue, self::PayoutProcessed, self::PayoutFailed,
+            self::PayoutClawbackRecorded, self::PayoutClawbackRecordedLandlord,
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved,
             self::PayoutThresholdRelaxRequested, self::OwnerStatementAvailable,
             self::ServiceProviderBillKeptOnReopen, self::ServiceProviderBillRejected, self::PlatformPayoutAwaitingApproval => null,
@@ -833,6 +842,8 @@ enum NotificationCode: string
             self::PayoutProcessed => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY, 'transaction' => self::PARAM_TEXT, 'destination' => self::PARAM_TEXT],
             self::CommissionReopened => ['amount' => self::PARAM_MONEY, 'reason' => self::PARAM_TEXT],
             self::CommissionPaid => ['count' => self::PARAM_COUNT, 'amount' => self::PARAM_MONEY],
+            self::PayoutClawbackRecorded => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT, 'landlord' => self::PARAM_PERSON],
+            self::PayoutClawbackRecordedLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
             self::PayoutFailed => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY, 'reason' => self::PARAM_TEXT],
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved => ['destination' => self::PARAM_TEXT],
             self::PayoutThresholdRelaxRequested => ['agency' => self::PARAM_TEXT],

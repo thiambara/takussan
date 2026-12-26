@@ -25731,6 +25731,14 @@
         "failed": {
           "title": "Payout {reference} failed",
           "body": "Payout {reference} of {amount} did not go through. Reason: {reason}."
+        },
+        "clawback_recorded": {
+          "title": "Clawback to expect: {landlord}",
+          "body": "An amount already paid out to {landlord} for {property} was refunded to the payer. {amount} will be withheld from their next payout."
+        },
+        "clawback_recorded_landlord": {
+          "title": "Your next payout will be lower",
+          "body": "An amount already paid out for {property} was refunded to the payer. Your next payout will be reduced by {amount}."
         }
       },
       "payout_method": {

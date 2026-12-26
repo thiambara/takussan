@@ -1009,16 +1009,16 @@ class PaymentGatewayService
                 // TCK-2151 (ADR-0039, amendement du 2026-10-24, point 2) — quel que soit l'encaisseur :
                 // la part déjà reversée au bailleur donne une reprise, imputée au reversement suivant.
                 // TCK-4006 (P346.01, point 7) — loyer et pénalité, chacun sur ce que le bailleur en a reçu.
-                app(PayoutClawbacks::class)->recordRefund($payment, $rentPart, $refundedAt);
+                $clawedBack = app(PayoutClawbacks::class)->recordRefund($payment, $rentPart, $refundedAt);
                 if ($payment instanceof LeasePayment) {
-                    app(PayoutClawbacks::class)->recordLateFeeRefund($payment, $feePart, $refundedAt);
+                    $clawedBack = app(PayoutClawbacks::class)->recordLateFeeRefund($payment, $feePart, $refundedAt) || $clawedBack;
                 }
                 // TCK-2320 (P39.07) — une ligne d'un reversement de la plateforme déjà versé est
                 // signalée, sans montant ; le locataire et le bailleur sont avertis du remboursement.
                 app(PlatformPayoutRefundSignal::class)->record($payment, $refundedAt);
                 // TCK-3744 (P320.03) — l'acompte de même : son client et son bailleur.
                 event($payment instanceof LeasePayment
-                    ? new LeasePaymentRefunded((int) $payment->getKey(), $refundedPart)
+                    ? new LeasePaymentRefunded((int) $payment->getKey(), $refundedPart, clawedBack: $clawedBack)
                     : new BookingPaymentRefunded((int) $payment->getKey(), $refundedPart));
             }
         }

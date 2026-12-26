@@ -3,7 +3,9 @@
 namespace Tests\Feature\Api;
 
 use App\Contracts\Payments\DisbursementDriverContract;
+use App\Domain\Notifications\NotificationCode;
 use App\Models\Agency;
+use App\Models\AppNotification;
 use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Enums\BookingPaymentType;
@@ -477,6 +479,62 @@ class PayoutClawbackTest extends TestCase
         $settle()->assertForbidden();
 
         $this->assertNull(DB::table('payout_clawbacks')->find($id)->settled_at);
+    }
+
+    /**
+     * P346.05 (TCK-4014 ; ADR-0039, amendement du 2026-10-24, point 2.8) — la reprise s'annonce une fois, à son net : à
+     * qui prépare les reversements, et au bailleur, où elle remplace l'avis du loyer remboursé. Le webhook rejoué n'en
+     * écrit pas une seconde, et n'avertit donc personne.
+     */
+    public function test_a_clawback_is_told_once_to_the_agency_and_to_the_landlord_at_its_net(): void
+    {
+        [$agency, $landlord, $lease, $rent] = $this->paidOutSeptember();
+        $tenant = User::factory()->create();
+        $lease->tenant->update(['user_id' => $tenant->id]);
+        AppNotification::query()->delete();
+        $agent = $this->agencyAgent($agency);
+        $deprived = $this->agentWithout($agency, Capability::PayoutsCreate);
+        $stranger = $this->agencyAgent($this->moneyAgency());
+
+        $this->refundByWebhook($rent, 150_000);
+        $this->refundByWebhook($rent, 150_000);
+
+        $net = ['amount' => '135000.00', 'currency' => 'XOF'];
+        $title = $lease->property->title;
+        $toAgent = AppNotification::query()->where('user_id', $agent->id)->sole();
+        $this->assertSame(NotificationCode::PayoutClawbackRecorded->value, $toAgent->code);
+        $this->assertEquals(['amount' => $net, 'property' => $title, 'landlord' => $landlord->full_name], $toAgent->params);
+        $toLandlord = AppNotification::query()->where('user_id', $landlord->id)->sole();
+        $this->assertSame(NotificationCode::PayoutClawbackRecordedLandlord->value, $toLandlord->code);
+        $this->assertEquals(['amount' => $net, 'property' => $title], $toLandlord->params);
+        $toTenant = AppNotification::query()->where('user_id', $tenant->id)->sole();
+        $this->assertSame(NotificationCode::LeasePaymentRefunded->value, $toTenant->code);
+        $this->assertEquals(['amount' => '150000.00', 'currency' => 'XOF'], $toTenant->params['amount']);
+        $this->assertFalse(AppNotification::query()->whereIn('user_id', [$deprived->id, $stranger->id])->exists());
+    }
+
+    /** L'acompte remboursé à la main passe par le même avis, et une pièce jamais reversée n'en donne aucun. */
+    public function test_a_declared_refund_tells_its_clawback_and_a_piece_never_paid_out_tells_none(): void
+    {
+        [$agency, $landlord, $lease] = $this->paidOutSeptember();
+        $booking = Booking::factory()->create(['property_id' => $lease->property_id, 'agency_id' => $agency->id]);
+        $advance = BookingPayment::factory()->create([
+            'booking_id' => $booking->id, 'amount' => 100_000, 'status' => PaymentStatus::Paid,
+            'payment_type' => BookingPaymentType::Deposit, 'paid_at' => '2026-09-20 10:00:00',
+        ]);
+        $id = $this->payout($agency, $landlord, [], 92_000, [$advance->id]);
+        $this->complete($id, '2026-09-30 10:00:00');
+        AppNotification::query()->delete();
+        $unpaid = $this->leasePayment($lease, 80_000, LeasePaymentType::Rent, '2026-10-05 10:00:00');
+        $this->soldeParLAgence($unpaid, $agency);
+
+        $this->refundByWebhook($unpaid, 80_000);
+        $clawbacks = AppNotification::query()->whereIn('code', [NotificationCode::PayoutClawbackRecorded->value, NotificationCode::PayoutClawbackRecordedLandlord->value]);
+        $this->assertSame(0, (clone $clawbacks)->count());
+        $this->assertSame(1, AppNotification::query()->where('user_id', $landlord->id)->where('code', NotificationCode::LeasePaymentRefundedLandlord->value)->count());
+
+        app(BookingPaymentService::class)->refund($advance->refresh(), ['refund_amount' => 50_000]);
+        $this->assertSame('46000.00', (clone $clawbacks)->where('user_id', $landlord->id)->sole()->params['amount']['amount']);
     }
 
     /** @return array{0: Agency, 1: User, 2: Lease, 3: int} une reprise de 135 000, sans pièce neuve à reverser */

@@ -270,6 +270,9 @@ final class NotificationClassification
         'commission.paid' => [self::P, false],
         'commission.reopened' => [self::P, false], // TCK-3710
         'payout.failed' => [self::P, true],
+        // Le prochain reversement la retient de lui-même : une information, des deux côtés.
+        'payout.clawback_recorded' => [self::P, false],
+        'payout.clawback_recorded_landlord' => [self::P, false],
         'payout_method.added' => [self::S, false],
         'payout_method.updated' => [self::S, false],
         'payout_method.removed' => [self::S, false],

@@ -2,6 +2,7 @@
 
 namespace App\Services\Payout;
 
+use App\Events\Payments\PayoutClawbackRecorded;
 use App\Models\BookingPayment;
 use App\Models\Enums\Currency;
 use App\Models\Enums\PayeeRole;
@@ -47,11 +48,13 @@ final class PayoutClawbacks
      * reversement porteur se relit sous verrou. `markProcessed` relit les pièces sous le verrou du
      * même reversement : un remboursement concurrent donne soit le refus `payout.items_changed`, soit
      * une reprise.
+     *
+     * @return bool une reprise est née
      */
-    public function recordRefund(LeasePayment|BookingPayment $payment, float $refundedPart, CarbonInterface $at): void
+    public function recordRefund(LeasePayment|BookingPayment $payment, float $refundedPart, CarbonInterface $at): bool
     {
         if ($refundedPart <= 0) {
-            return;
+            return false;
         }
 
         [$pivot, $column] = $payment instanceof LeasePayment
@@ -67,13 +70,13 @@ final class PayoutClawbacks
             ->select(["{$pivot}.payout_id", "{$pivot}.amount", "{$pivot}.commission_rate"])
             ->first();
         if ($line === null) {
-            return;
+            return false;
         }
 
         /** @var Payout|null $payout */
         $payout = Payout::query()->whereKey($line->payout_id)->lockForUpdate()->first();
         if ($payout === null || $payout->status !== PayoutStatus::Completed) {
-            return;
+            return false;
         }
 
         // La base de la reprise ne dépasse pas ce que le reversement a pris de la pièce, moins ce
@@ -89,29 +92,12 @@ final class PayoutClawbacks
         $currency = $payout->currency instanceof Currency ? $payout->currency : Currency::default();
         $base = Currency::roundAmount(min($refundedPart, max(0.0, (float) $line->amount - $already)), $currency);
         if ($base <= 0) {
-            return;
+            return false;
         }
 
-        $rate = (float) $line->commission_rate;
-        $commission = Currency::roundAmount($base * $rate / 100, $currency);
-        $now = now();
+        $this->write($payout, $payment, self::PART_PAYMENT, $base, (float) $line->commission_rate, $currency, $at);
 
-        DB::table(self::TABLE)->insert([
-            'agency_id' => $payout->agency_id,
-            'landlord_id' => $payout->landlord_id,
-            'refunded_payment_type' => $payment::class,
-            'refunded_payment_id' => $payment->getKey(),
-            'part' => self::PART_PAYMENT,
-            'source_payout_id' => $payout->id,
-            'refund_amount' => $base,
-            'commission_rate' => $rate,
-            'commission_amount' => $commission,
-            'amount' => Currency::roundAmount($base - $commission, $currency),
-            'currency' => $currency->value,
-            'refunded_at' => $at,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
+        return true;
     }
 
     /**
@@ -120,18 +106,20 @@ final class PayoutClawbacks
      * figée (`late_fee_payout_amount`, `late_fee_payout_commission_rate`, point 6 de l'amendement du
      * 2026-10-24), et non le pivot du loyer. Rien si la pénalité n'a pas été reversée, si son
      * reversement n'est pas `completed`, ou sans copie.
+     *
+     * @return bool une reprise est née
      */
-    public function recordLateFeeRefund(LeasePayment $payment, float $refundedPart, CarbonInterface $at): void
+    public function recordLateFeeRefund(LeasePayment $payment, float $refundedPart, CarbonInterface $at): bool
     {
         if ($refundedPart <= 0 || $payment->late_fee_payout_id === null
             || $payment->late_fee_payout_amount === null || $payment->late_fee_payout_commission_rate === null) {
-            return;
+            return false;
         }
 
         /** @var Payout|null $payout */
         $payout = Payout::query()->whereKey($payment->late_fee_payout_id)->lockForUpdate()->first();
         if ($payout === null || $payout->status !== PayoutStatus::Completed || $payout->payee_role !== PayeeRole::Landlord) {
-            return;
+            return false;
         }
 
         $already = (float) DB::table(self::TABLE)
@@ -143,19 +131,26 @@ final class PayoutClawbacks
         $currency = $payout->currency instanceof Currency ? $payout->currency : Currency::default();
         $base = Currency::roundAmount(min($refundedPart, max(0.0, (float) $payment->late_fee_payout_amount - $already)), $currency);
         if ($base <= 0) {
-            return;
+            return false;
         }
 
-        $rate = (float) $payment->late_fee_payout_commission_rate;
+        $this->write($payout, $payment, self::PART_LATE_FEE, $base, (float) $payment->late_fee_payout_commission_rate, $currency, $at);
+
+        return true;
+    }
+
+    /** La reprise, au net de commission, et son avis à l'agence et au bailleur (point 2.8, TCK-4014). */
+    private function write(Payout $payout, LeasePayment|BookingPayment $payment, string $part, float $base, float $rate, Currency $currency, CarbonInterface $at): void
+    {
         $commission = Currency::roundAmount($base * $rate / 100, $currency);
         $now = now();
 
-        DB::table(self::TABLE)->insert([
+        $id = DB::table(self::TABLE)->insertGetId([
             'agency_id' => $payout->agency_id,
             'landlord_id' => $payout->landlord_id,
             'refunded_payment_type' => $payment::class,
             'refunded_payment_id' => $payment->getKey(),
-            'part' => self::PART_LATE_FEE,
+            'part' => $part,
             'source_payout_id' => $payout->id,
             'refund_amount' => $base,
             'commission_rate' => $rate,
@@ -166,6 +161,8 @@ final class PayoutClawbacks
             'created_at' => $now,
             'updated_at' => $now,
         ]);
+
+        event(new PayoutClawbackRecorded((int) $id));
     }
 
     /**
