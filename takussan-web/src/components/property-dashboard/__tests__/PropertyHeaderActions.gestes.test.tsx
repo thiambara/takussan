@@ -15,6 +15,7 @@ import { changePropertyStatusAction, publishPropertyAction } from '@/app/actions
 import { DELAI_DU_CLIC_FANTOME_MS } from '@/lib/clic-fantome';
 import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PropertyDetail, PropertyListItem } from '@/types/property';
 
 /**
@@ -87,7 +88,7 @@ type NomDuMenu = keyof typeof MENUS;
 const MENU_DU_BIEN = (nom: string) => nom === 'Plus d’actions' || nom === `Plus d’actions — ${EN_LIGNE.title}`;
 
 function rendre(menu: NomDuMenu, bien: Record<string, unknown> = EN_LIGNE) {
-  render(withIntl(MENUS[menu](bien)));
+  render(avecRequetes(withIntl(MENUS[menu](bien))));
   return userEvent.setup();
 }
 
@@ -437,7 +438,7 @@ describe('le clic fantôme après un choix dans le menu de ligne', () => {
     vi.mocked(changePropertyStatusAction).mockResolvedValue({ ok: true, data: { id: 47, status: 'under_maintenance' } } as never);
     const ouvrirUnAutreBien = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
     render(
-      withIntl(
+      avecRequetes(withIntl(
         <div>
           <PropertyRowActions property={EN_LIGNE as unknown as PropertyListItem} layout="menu" />
           {/* Le lien étiré de la carte du dessous (`CarteAnnonce`), un `Link` comme lui. */}
@@ -445,7 +446,7 @@ describe('le clic fantôme après un choix dans le menu de ligne', () => {
             Pièce indépendante à Ngor
           </Link>
         </div>,
-      ),
+      )),
     );
     const user = userEvent.setup();
 

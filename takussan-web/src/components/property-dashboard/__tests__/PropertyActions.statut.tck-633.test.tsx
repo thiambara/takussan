@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PropertyDetail, PropertyListItem } from '@/types/property';
 import { PropertyHeaderActions } from '../PropertyHeaderActions';
 import { PropertyRowActions } from '../PropertyRowActions';
@@ -106,7 +107,7 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
       .mockResolvedValueOnce({ ok: false, status: 422, message: 'Pour publier, les conditions…', missing: ['terms'], contactIsSelf: true })
       .mockResolvedValueOnce({ ok: true, data: { id: 47, status: 'available' } });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     // Le menu propose « Dépublier », pas « Publier » : le bien est encore `public`.
     await user.click(screen.getByRole('button', { name: MENU_DU_BIEN }));
@@ -137,7 +138,7 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
   it('TCK-3357 (P279.01) — un statut qui part en validation ne promet aucune mise en ligne', async () => {
     m.changerStatut.mockResolvedValueOnce({ ok: true, data: { id: 47, status: 'pending_review' } });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await choisirStatut(user, 'Disponible');
 
@@ -152,7 +153,7 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
       .mockResolvedValueOnce({ ok: false, status: 422, message: 'Pour publier, les conditions…', missing: ['terms'], contactIsSelf: true })
       .mockRejectedValueOnce(new TypeError('Failed to fetch'));
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await choisirStatut(user, 'Disponible');
     const dialogue = await screen.findByRole('dialog', { name: 'Avant de publier' });
@@ -172,7 +173,7 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
   it('un statut qui ne remet pas en ligne passe au premier geste, sans boîte', async () => {
     m.changerStatut.mockResolvedValue({ ok: true, data: { id: 47, status: 'under_maintenance' } });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await choisirStatut(user, 'En maintenance');
 
@@ -184,7 +185,7 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
   it('un refus qui n’est pas un manque de coordonnées se dit, sans boîte', async () => {
     m.changerStatut.mockResolvedValue({ ok: false, status: 403, message: 'Action non autorisée.', missing: null, contactIsSelf: true });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await choisirStatut(user, 'Disponible');
 

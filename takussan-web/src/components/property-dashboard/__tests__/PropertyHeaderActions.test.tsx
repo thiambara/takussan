@@ -6,6 +6,7 @@ import { PropertyHeaderActions } from '@/components/property-dashboard/PropertyH
 import { publishPropertyAction } from '@/app/actions/publish-property';
 import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PropertyDetail } from '@/types/property';
 
 // TCK-3245 — les demandes en attente se lisent à l'ouverture du dialogue : leur propre fichier les éprouve.
@@ -59,7 +60,7 @@ describe('PropertyHeaderActions', () => {
       abilities: TOUS_LES_GESTES_DU_BIEN,
     } as unknown as PropertyDetail;
 
-    render(withIntl(<PropertyHeaderActions property={property} />));
+    render(avecRequetes(withIntl(<PropertyHeaderActions property={property} />)));
 
     await user.click(screen.getByRole('button', { name: 'Plus d’actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Supprimer' }));
@@ -80,7 +81,7 @@ describe('PropertyHeaderActions', () => {
     const user = userEvent.setup();
     const property = { id: 47, title: 'Studio', slug: 'studio', status: 'draft', visibility: 'private', abilities: TOUS_LES_GESTES_DU_BIEN } as unknown as PropertyDetail;
 
-    render(withIntl(<PropertyHeaderActions property={property} />));
+    render(avecRequetes(withIntl(<PropertyHeaderActions property={property} />)));
     await user.click(screen.getByRole('button', { name: 'Plus d’actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Publier' }));
 

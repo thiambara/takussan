@@ -1,0 +1,29 @@
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
+
+import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
+import { disponibiliteDuBienKeys } from '@/lib/queries/disponibilite-du-bien';
+
+/**
+ * ADR-0150 — ce qu'une écriture périme des lectures du NAVIGATEUR, par famille d'objet : le seul endroit à tenir. Une
+ * lecture neuve d'une de ces familles s'y ajoute, et chaque écran cesse de retenir la liste de mémoire. `revalidatePath`
+ * et `router.refresh()` ne relisent que la page serveur.
+ *
+ * `id` : l'objet écrit. Sans lui (créé, supprimé, lot sans détail), seules les listes et les choix se périment.
+ */
+export const CLES_PERIMEES = {
+  bien: (id?: number): QueryKey[] =>
+    id === undefined ? [] : [disponibiliteDuBienKeys.question(id), AGENT_CRM_QUERY_KEY.matchingCustomers(id)],
+} as const satisfies Record<string, (id?: number) => QueryKey[]>;
+
+export type FamilleEcrite = keyof typeof CLES_PERIMEES;
+
+/** Les clés de plusieurs objets d'une famille ; aucun : celles des listes. */
+export function clesPerimees(famille: FamilleEcrite, ids: readonly number[] = []): QueryKey[] {
+  const cles = ids.length === 0 ? CLES_PERIMEES[famille]() : ids.flatMap((id) => CLES_PERIMEES[famille](id));
+  return [...new Map(cles.map((cle) => [JSON.stringify(cle), cle])).values()];
+}
+
+/** Périme sans attendre : une lecture à l'écran repart tout de suite, les autres à leur prochain montage. */
+export function perimer(client: QueryClient, famille: FamilleEcrite, ids?: readonly number[]): void {
+  for (const queryKey of clesPerimees(famille, ids)) void client.invalidateQueries({ queryKey });
+}

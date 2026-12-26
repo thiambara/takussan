@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { boostEnCours } from '@/components/property-dashboard/CarteAnnonce';
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
 import type { PropertyListItem } from '@/types/property';
 
@@ -83,7 +84,7 @@ function page(data: PropertyListItem[]): PaginatedResponse<PropertyListItem> {
   } as PaginatedResponse<PropertyListItem>;
 }
 
-const rendre = (data: PropertyListItem[]) => render(withIntl(<PropertyList page={page(data)} currentUserId={1} presentation="annonces" />));
+const rendre = (data: PropertyListItem[]) => render(avecRequetes(withIntl(<PropertyList page={page(data)} currentUserId={1} presentation="annonces" />)));
 const cartes = () => screen.getAllByTestId('carte-annonce');
 const etat = (carte: HTMLElement) => within(carte).queryByTestId('etat-d-annonce')?.textContent ?? null;
 

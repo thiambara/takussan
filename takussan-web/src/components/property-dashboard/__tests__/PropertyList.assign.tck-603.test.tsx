@@ -16,6 +16,7 @@ import { PropertyList } from '@/components/property-dashboard/PropertyList';
 import { ProprietaireEtResponsable } from '@/components/property-dashboard/ProprietaireEtResponsable';
 import { DASHBOARD_PROPERTY_FIELDS } from '@/lib/queries/properties-server';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
 import type { PropertyListItem, PropertyOwnerLite } from '@/types/property';
 
@@ -92,9 +93,9 @@ describe('PropertyList — changer l’agent responsable (TCK-603)', () => {
       },
     });
     const user = userEvent.setup();
-    render(withIntl(
+    render(avecRequetes(withIntl(
       <PropertyList page={pageDe([1, 2, 3, 4].map((id) => bien(id)))} currentUserId={1} agentOptions={[AWA]} />,
-    ));
+    )));
 
     await user.click(screen.getByRole('checkbox', { name: 'Sélectionner tous les biens' }));
     const barre = screen.getByRole('region', { name: 'Actions groupées' });
@@ -119,7 +120,7 @@ describe('PropertyList — changer l’agent responsable (TCK-603)', () => {
   });
 
   it('nomme le propriétaire et l’agent responsable, et dit quand il n’y en a pas', () => {
-    render(withIntl(
+    render(avecRequetes(withIntl(
       <PropertyList
         currentUserId={1}
         page={pageDe([
@@ -132,7 +133,7 @@ describe('PropertyList — changer l’agent responsable (TCK-603)', () => {
           bien(4, { owner: BAILLEUR, primary_contact: AWA }),
         ])}
       />,
-    ));
+    )));
 
     const attendus: Record<string, string> = {
       'Bien 1': 'Propriétaire : Fatou Bailleur · Agent responsable : Awa Diop',
@@ -155,19 +156,19 @@ describe('PropertyList — changer l’agent responsable (TCK-603)', () => {
 
   /** verif-603 M2 — vu par l'agent lui-même : son nom de titulaire se tait, pas sa responsabilité. */
   it('l’agent titulaire et responsable se voit responsable', () => {
-    render(withIntl(
+    render(avecRequetes(withIntl(
       <ProprietaireEtResponsable
         currentUserId={AWA.id}
         property={{ owner: AWA, primary_contact: AWA, primary_contact_source: 'invitation_order' }}
       />,
-    ));
+    )));
     expect(screen.getByText(/Agent responsable/).parentElement).toHaveTextContent('Agent responsable : Awa Diop');
     expect(screen.queryByText(/Propriétaire/)).toBeNull();
   });
 
   /** La fiche pose la même ligne dans la `description` de `PageHeader`, déjà un `<p>` : elle s'y rend en `<span>`. */
   it('se pose dans un paragraphe sans y imbriquer un paragraphe (en-tête de la fiche)', () => {
-    const { container } = render(withIntl(
+    const { container } = render(avecRequetes(withIntl(
       <p data-testid="hote">
         <ProprietaireEtResponsable
           as="span"
@@ -175,7 +176,7 @@ describe('PropertyList — changer l’agent responsable (TCK-603)', () => {
           property={{ owner: BAILLEUR, primary_contact: AWA, primary_contact_source: 'designated' }}
         />
       </p>,
-    ));
+    )));
     expect(screen.getByTestId('hote')).toHaveTextContent('Propriétaire : Fatou Bailleur · Agent responsable : Awa Diop');
     expect(container.querySelector('p p')).toBeNull();
   });

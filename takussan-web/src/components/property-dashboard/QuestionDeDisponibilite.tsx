@@ -1,12 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { CircleHelp, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
+import { usePerimer } from '@/hooks/useEcriture';
 import { ApiError } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import {
@@ -30,7 +31,7 @@ export function QuestionDeDisponibilite({ propertyId }: { readonly propertyId: n
   const fmt = useFormatteurs();
   const locale = useLocale();
   const router = useRouter();
-  const queryClient = useQueryClient();
+  const perimer = usePerimer();
   const { token } = useAuth();
 
   const question = useQuery<ApiResponse<Question>, ApiError>({
@@ -45,7 +46,7 @@ export function QuestionDeDisponibilite({ propertyId }: { readonly propertyId: n
       return repondreQuestionDeDisponibilite(token, propertyId, answer, locale);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: disponibiliteDuBienKeys.question(propertyId) });
+      perimer('bien', [propertyId]);
       // Le statut et la visibilité de l'en-tête sont rendus côté serveur : loué ou vendu, ils changent.
       router.refresh();
     },
