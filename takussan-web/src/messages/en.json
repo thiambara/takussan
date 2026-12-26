@@ -23022,6 +23022,26 @@
       "intro": "One card per profile.",
       "activeProfile": "· Active profile",
       "vosPieces": "Your documents",
+      "agences": {
+        "title": "Your agencies",
+        "error": "Your agencies could not be loaded.",
+        "empty": "You are not working with any agency at the moment.",
+        "pausedHint": "Only the agency can resume the collaboration.",
+        "statuts": {
+          "active": "Active",
+          "paused": "Paused",
+          "ended": "Ended"
+        },
+        "leave": {
+          "action": "Leave",
+          "actionFor": "Leave {agence}",
+          "title": "Leave {agence}?",
+          "description": "Your unfinished jobs for {agence} will be taken off you. You can only come back if the agency invites you again.",
+          "confirm": "Leave the agency",
+          "failed": "You could not leave this agency right now. Please try again.",
+          "done": "You have left {agence}."
+        }
+      },
       "statuts": {
         "active": "Active",
         "archived": "Archived",
