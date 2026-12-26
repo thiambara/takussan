@@ -10320,7 +10320,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'accueil de la console tait l'argent encaissé dans une autre devise que le franc
 - Réf : P328.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3796
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Reporting/PlatformMetricsSnapshotter.php:104-117,181-226`, `takussan-web/src/lib/queries/accueil-console-cles.ts:68-77`, `takussan-web/src/components/admin/super/accueil/CeMois.tsx:60,180-186`
 - Constat :
@@ -10331,6 +10331,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, test temporaire par HTTP, rendu temporaire.
 - Piste : ajouter la clé au type, dire les montants par devise avec les outils de `par-devise.ts`, et un test des deux dessins avec deux devises.
 - Mesure (2026-12-25, a811a43d5, mesureur) : relu `month()`, `otherFlows()`, `ChiffreDuMois`, `CeMois.tsx` et `avecLesAutresDevises()` ; test temporaire par HTTP (retiré ; pièces posées par fabrique, base de test, charge 3 à 6 sur 8 cœurs), 50 000 F et 2 700 € encaissés → `collected` vaut « 50000.00 » avec EUR « 2700.00 » dans `other_currencies`, `platform_fees` « 2500.00 » avec EUR « 50.00 » ; rendu temporaire sous Vitest avec la réponse mesurée (retiré) → « Encaissé 50 000 F CFA », « Frais plateforme 2 500 F CFA », et au téléphone « 50 k F encaissés » : les euros ne paraissent nulle part. Le constat tient. Classement : A1, la décision du porteur de TCK-3242 étend la forme par devise à la console, son delta cite « Ce mois », et TCK-3246 en écrit l'affichage (« 100 k F + 1 k € », jamais la somme), que `BandeauDuMois` applique au même mois ; l'API ne change pas. Correctif : déclarer `other_currencies` dans `ChiffreDuMois`, et dire l'encaissé et les frais en francs puis dans chaque autre devise, dans les deux dessins ; la variation et le taux de prélèvement restent ceux des francs, comme dans les Rapports.
+- Mesure (2026-12-25, acf30c4e4, implementeur) : « Ce mois » monté avec 50 000 F et 2 700 € : « 50 000 F CFA », sans les euros (rouge avant correctif). → les deux dessins disent chaque devise par `avecLesAutresDevises()`, la fonction des Rapports ; `accueil.test.tsx`, 13 verts, et les tests de `components/reporting`, verts ; ablation du seul dessin du téléphone : 1 rouge.
 
 ### Le carnet des bailleurs d'une agence en euros écrit « 900 F » pour 900 €
 - Réf : P328.03
