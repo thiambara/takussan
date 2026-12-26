@@ -6348,7 +6348,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations
 - Réf : P323.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3901
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/lib/queries/journee.ts:25-26,92-109`, `takussan-web/src/components/crm/CustomerStageControl.tsx:43-49`, `takussan-web/src/components/pipeline/usePipeline.ts:30,86`
 - Constat :
@@ -6357,6 +6357,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture seule.
 - Piste : ajouter `['customers']` et la racine du pipeline aux clés de ces gestes, avec P323.04. Test : étape changée sur la fiche → colonnes relues.
 - Mesure (2026-12-25, 162f779f6, mesureur) : relu les fichiers cités ; test Vitest temporaire (retiré ; vrais composants, vrai `createQueryClient`, API et actions doublées), étape changée par `CustomerStageControl` → ni la colonne du pipeline, ni ses statistiques, ni les suggestions, relances et prospects de « Ma journée » ne sont périmés (`isInvalidated` faux pour les cinq clés) ; seuls l'activité et le fil le sont (lu). Les fraîcheurs sont bien de 30 secondes pour une colonne, d'une minute pour ses statistiques et pour la journée (lu). Le retour au tableau n'est pas rejoué à l'écran. Le constat tient. Classement : A1, le contrat est écrit (`journee.ts` : « une fiche modifiée relit les suggestions »), et l'annulation d'étape depuis une réservation périme déjà ces familles (`candidature-et-bail.ts:29`) ; correctif : ajouter `['customers']` et `PIPELINE_QUERY_KEY.root()` au succès du changement d'étape, et `['customers']` à la modification d'une fiche, avec P323.04.
+- Mesure (2026-12-26, 4e9dc6b50, implementeur) : colonnes, statistiques et « Ma journée » lues, étape changée par `CustomerStageControl`, vues remontées sur le même cache frais cinq minutes : la carte reste sous « Prospect » (test rouge) → le pipeline dans la famille « client », périmée au succès : elle est sous « Qualifié », et stats, relances, prospects, suggestions se relisent une fois ; un refus ne relit rien.
 
 ## Angle 324 — Bail enregistré ou signé après son début, vu par ce qui lit ses loyers échus
 
