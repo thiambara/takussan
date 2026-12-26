@@ -183,7 +183,7 @@ export function ProposerUnCreneau({ conversationId, open, onOpenChange }: Feuill
 
   // TCK-3896 — l'heure d'une visite est celle de Dakar (TCK-590), jamais celle du poste.
   const instant = instantDeLaSaisie(moment);
-  const passe = instant !== null && Date.parse(instant) <= Date.now();
+  const passe = instant !== null && Date.parse(instant) <= new Date().getTime();
   const enCours = creer.isPending || poser.isPending;
   const pret = visite !== null || (!horsAgence && bien !== null && ficheId !== null && instant !== null && !passe);
 
