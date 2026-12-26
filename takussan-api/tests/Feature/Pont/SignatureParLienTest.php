@@ -295,6 +295,7 @@ class SignatureParLienTest extends ApiTestCase
     {
         $this->withoutMiddleware(ThrottleRequests::class);
         $this->freezeSecond();
+        config()->set('sms.rate_limit.per_user_per_hour', 5);
         Notification::swap(new ChannelManager($this->app));
         $sms = FakeSmsRouter::install();
         [$jeton] = $this->lien($this->locataire, 'inventory.sign', $this->inventaire, self::NUMERO_DU_LIEN);

@@ -102,7 +102,7 @@ const HORS_ESPACE: Record<string, readonly string[]> = {
   'ne fait que lire': [
     'fetchAgencyAction', 'fetchIntegrationsAction', 'fetchPaymentProviderSchemasAction', 'fetchIntegrationWebhookEndpointAction',
     'fetchTagsAction', 'recipientCandidatesAction', 'lireThresholdAlertAction', 'fetchListingQuotaAction', 'fetchPropertyMediaAction', 'getReviewEligibility',
-    'getAccountDeletionRequestAction', 'getAgencesQuiFermentAction', 'getAgentFirstLeadAction', 'getOwnerPropertiesAction',
+    'getAccountDeletionRequestAction', 'getVoieDuCodeDeSuppressionAction', 'getAgencesQuiFermentAction', 'getAgentFirstLeadAction', 'getOwnerPropertiesAction',
     'getSpAgenciesAction', 'getMyProfilesAction', 'getMeAction', 'getMeOperateurAction', 'getNotificationsAction',
     'getNotificationPreferencesAction', 'comptesLiesAction', 'listActiveSessionsAction',
   ],
