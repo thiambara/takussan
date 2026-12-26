@@ -10338,7 +10338,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Le locataire propose d'autres créneaux, et aucun écran ne les montre à l'agence ni au prestataire
 - Réf : P354.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : montrer les créneaux proposés et y répondre est un écran neuf
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/maintenance/acteurs/GestesDeLaDemandeEnCours.tsx:44-54`, `takussan-web/src/components/maintenance/fiche/FicheDIntervention.tsx`, `takussan-web/src/components/maintenance/MaintenanceDetail.tsx`, `takussan-web/src/components/messages/cartes/CarteIntervention.tsx:83-105`, `takussan-api/app/Http/Resources/MaintenanceRequestResource.php:167-169`
 - Constat :
@@ -10348,10 +10348,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'avis dit « Le locataire propose 2 autres créneaux », sans les dates (lu, `notifications.codes.maintenance.reschedule_requested`). La réponse attendue est de poser un créneau, sans savoir lesquels conviennent. Les dates restent inconnues de qui doit répondre, sauf à rappeler le locataire.
   - Établi comment : lecture des deux côtés, `grep`, test HTTP pour la réponse de l'API.
 - Piste : sur la fiche de l'agence, du bailleur et du prestataire, afficher la demande en attente : créneaux, note, et un geste par créneau qui pose cette date par le `PATCH` existant, lequel clôt déjà la demande. Test : une demande en attente de deux créneaux → deux dates lisibles, et le clic envoie l'instant choisi.
+- Mesure (2026-12-26, a313f4701, mesureur) : `grep` de `pending_reschedule_request` et `proposed_slots` dans `takussan-web/src`, hors tests → un seul lecteur, `GestesDeLaDemandeEnCours`, qui n'en montre que le nombre et la date d'envoi ; le reste est types et envoi. test PHPUnit temporaire (retiré ; base de test, charge 5 à 6 sur 8 cœurs) → le prestataire assigné reçoit les deux créneaux et la note par `GET`. L'avis `maintenance.reschedule_requested` donne le nombre (`:slots`), pas les dates (lu). Le constat tient. Classement : V7, ADR-0118 § 3 sert la demande à l'agence et au prestataire, et la clôt quand un créneau est posé, mais ni lui ni TCK-2918 ne décrivent l'écran qui la montre ; il faut des textes et un geste neufs. Recommandation : la `Piste` telle quelle, sur la fiche des trois lecteurs, un bouton par créneau encore à venir.
 
 ### Accepter par le lien remet l'ancienne date quand l'agence a déplacé le passage entre-temps
 - Réf : P354.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : accepter une date que le prestataire n'a pas lue, ou refuser, est à trancher
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/lien-d-action/PageDuLienDAction.tsx:400-410`, `takussan-api/app/Services/Pont/GestesParLien.php:221-233`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:287-294`
 - Constat :
@@ -10361,10 +10362,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le renvoi est inutile : sans `scheduled_at`, l'acceptation garde la date déjà fixée (lu, TCK-2680). TCK-3113, qui l'a ajouté, voulait seulement que l'acceptation garde le créneau.
   - Établi comment : lecture ; lien émis, lu et joué par HTTP en test. Le corps envoyé par la page est lu.
 - Piste : ne plus renvoyer la date lue. Pour que l'accord porte sur ce qui a été vu, l'envoyer sous un autre nom et refuser en 409 si elle a changé ; à trancher avec l'angle 367. Test : date déplacée entre la lecture et l'acceptation → la date de l'agence reste.
+- Mesure (2026-12-26, a313f4701, mesureur) : relu `PageDuLienDAction`, `GestesParLien::executer`, `MaintenanceRequestService::accept` ; test PHPUnit temporaire (retiré ; base de test, charge 5 à 6 sur 8 cœurs), lien émis, lu, puis joué par HTTP → passage lu au 28, déplacé au 31 par l'agence, accepté avec la date lue : 200, `scheduled_at` revient au 28, et le locataire reçoit deux `schedule_changed`, le 31 puis le 28. Témoin, lien accepté sans corps : la date fixée reste. L'envoi par la page est lu, et gardé par `CreneauDeLIntervention.test.tsx`. Le constat tient. Classement : V7, ne plus envoyer la date suffit à garder celle de l'agence, mais le prestataire s'engagerait alors sur une date qu'il n'a pas vue. Recommandation : envoyer la date lue sous un autre nom et refuser en 409 si elle a changé, la page relisant alors le lien, qu'un refus ne consomme pas.
 
 ### Remplacer le prestataire d'un passage dépassé annonce au locataire une date passée, et met le remplaçant en retard avant qu'il réponde
 - Réf : P354.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : vider un passage dépassé à la réassignation précise une décision du porteur (TCK-3749)
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/MaintenanceRequestService.php:156-192`, `takussan-api/app/Listeners/Maintenance/NotifyMaintenanceParticipants.php:260-268`, `takussan-api/app/Services/Agency/AgentHandoverService.php:320-328`, `takussan-web/src/components/maintenance/MaintenanceAssignmentBlock.tsx:66-73`, `takussan-api/app/Models/Profiles/ServiceProviderProfile.php:249-270`
 - Constat :
@@ -10375,10 +10377,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'avis de passage tombé, lui, vérifie que la date est à venir (lu, `passageTombe`).
   - Établi comment : lecture ; `PATCH` joué par HTTP, passation jouée au service.
 - Piste : dans `assign`, vider un passage dépassé quand le prestataire change et garder l'ancienne date au journal, comme au retrait. L'avis d'étape ne date que l'avenir. La décision de TCK-3749 (« une réassignation directe garde la date ») ne distingue pas le passage dépassé : à vérifier. Tests : passage passé et passage à venir, par `PATCH` et par passation.
+- Mesure (2026-12-26, a313f4701, mesureur) : relu `assign`, `stepCode`, `passageTombe`, `AgentHandoverService` ; test PHPUnit temporaire (retiré ; base de test, charge 5 à 6 sur 8 cœurs), passage vieux de quatre jours → `PATCH` du seul `assigned_to` : date gardée, `step_assigned_scheduled` au locataire avec la date passée, file `en_retard`, `slot_overdue_days` 4, `accepted_at` nul et 1 créneau dépassé au carnet du remplaçant ; `assign(…, keepQuote: true)`, l'appel de la passation, joué au service : même avis, même date. Le constat tient. Classement : V7, le porteur a écrit dans TCK-3749 qu'« une réassignation directe à un autre prestataire garde la date », sans distinguer le passage dépassé. Recommandation : le vider dans `assign`, comme la fiche de l'agence le fait déjà (TCK-3995), l'ancienne date au journal, et ne dater l'avis d'étape que d'un passage à venir.
 
 ### Après un refus, la demande de créneau du locataire s'éteint dans le fil, mais lui lit toujours qu'elle attend une réponse
 - Réf : P354.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : éteindre la demande au refus est une décision du porteur (TCK-2967)
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Messaging/CodesDuFil.php:42,76-78`, `takussan-api/app/Services/Messaging/NonLus.php:103-125`, `takussan-api/app/Services/Maintenance/RescheduleRequests.php:75-135`, `takussan-web/src/components/maintenance/acteurs/GestesDeLaDemandeEnCours.tsx:50-56`
 - Constat :
@@ -10389,10 +10392,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - TCK-3749 a laissé « la demande de créneau en attente, inchangée » hors de son périmètre : la ligne, donc, mais pas son signal.
   - Établi comment : lecture ; gestes joués par HTTP, attente lue par `NonLus`.
 - Piste : ne plus éteindre `slot_requested` au refus ni au retrait, puisque l'agence doit toujours répondre. À l'assignation suivante, dire au nouveau prestataire qu'une demande est en attente (texte à trancher). Test : demande, refus → l'agent reste attendu ; créneau posé → il ne l'est plus.
+- Mesure (2026-12-26, a313f4701, mesureur) : relu `CodesDuFil`, `NonLus` et `RescheduleRequests` ; test PHPUnit temporaire (retiré ; base de test, charge 5 à 6 sur 8 cœurs) → avant le refus, l'agent et le prestataire sont attendus sur `maintenance.slot_requested` ; après, plus rien n'est attendu de l'agent, la demande reste `pending` et le locataire la lit toujours en attente ; le prestataire suivant ne reçoit que `maintenance.assigned` et l'invitation au fil, et rien n'est attendu de lui. La réassignation directe n'a pas été rejouée sur ce point. Le constat tient, mais l'extinction n'est pas un oubli : `CodesDuFil` la note « décision du porteur » (TCK-2967, « un prestataire retiré, ou qui refuse, n'a plus de créneau à poser »). Classement : V7, la corriger revient sur cette décision. Recommandation : garder l'extinction pour les devis et la retirer pour `slot_requested`, que l'agence peut encore satisfaire ; prévenir le suivant se fait par l'écran de P354.01.
 
 ### Le locataire lit « Untel passe demain à 9 h » avant que le remplaçant ait accepté, et l'avis envoyé au remplaçant ne lui dit pas la date
 - Réf : P354.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : textes neufs au locataire et au prestataire
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Listeners/Maintenance/NotifyMaintenanceParticipants.php:114-118`, `takussan-api/lang/fr/notifications.php` (`maintenance.assigned`), `takussan-web/src/components/maintenance/acteurs/MesDemandesDuLocataire.tsx:298-317`, `takussan-web/src/lib/maintenance/mes-demandes.ts:19-31`, `takussan-web/src/components/accueil/bailleur/EnCoursSurVosBiens.tsx:59-67`
 - Constat :
@@ -10402,10 +10406,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Garder la date est la décision du porteur. La confirmation par le nouveau prestataire a été laissée hors du périmètre de TCK-3749 : la phrase affirme donc un engagement que personne n'a pris.
   - Établi comment : lecture des écrans et des textes ; avis relevés en test HTTP.
 - Piste : dater l'avis d'assignation quand un passage à venir est gardé. Tant que `accepted_at` est nul, dire au locataire que la date reste à confirmer (texte à trancher). Tests : avis du remplaçant avec et sans passage ; carte avec et sans acceptation.
+- Mesure (2026-12-26, a313f4701, mesureur) : test PHPUnit temporaire (retiré ; base de test, charge 5 à 6 sur 8 cœurs), réassignation directe, passage à J+2 → le remplaçant reçoit `maintenance.assigned` avec `request` et `property` seuls, le locataire `step_assigned_scheduled` avec la date, `accepted_at` nul. Relu : `CarteEnCours` écrit « {nom} passe {jour} à {heure} » dès qu'il y a un nom et une date, `CHAMPS_DES_DEMANDES_DU_LOCATAIRE` ne demande pas `accepted_at`, et `EnCoursSurVosBiens` écrit « {nom} intervient {jour} » sans lire l'acceptation. Le constat tient, et vaut aussi pour une première assignation datée (lu, même code). Classement : V7, la confirmation par le nouveau prestataire est hors du périmètre de TCK-3749, et les deux corrections demandent des textes. Recommandation : dater l'avis d'assignation d'un passage à venir, et écrire « passage prévu {jour}, à confirmer par {nom} » tant que `accepted_at` est nul.
 
 ### Dans l'application, le prestataire ne peut que prendre la date héritée ou refuser l'intervention : proposer la sienne n'existe que dans l'assistant d'entrée
 - Réf : P354.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un geste neuf sur la carte et la fiche du prestataire
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/queries/maintenance.ts:253-258`, `takussan-web/src/components/maintenance/acteurs/InterventionsDuPrestataire.tsx:201,267`, `takussan-web/src/components/maintenance/MaintenanceProviderResponse.tsx:22,76`, `takussan-web/src/components/onboarding/invite/InterventionDuPrestataire.tsx:95-118`, `docs/features.md:379`
 - Constat :
@@ -10415,10 +10420,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Conséquence pour un remplaçant : une date qui ne lui va pas se règle par un refus, qui vide la date et renvoie tout à l'agence, ou par un appel.
   - Établi comment : lecture, `grep` des appelants.
 - Piste : sur la carte « À accepter » et la fiche, un « Proposer un créneau » qui envoie `scheduled_at` avec l'acceptation, comme dans l'assistant. Tests : corps avec et sans créneau ; un 422 sur la date s'écrit sous le champ.
+- Mesure (2026-12-26, a313f4701, mesureur) : relu `useAcceptMaintenance` (mutation sans variable ni corps), `CarteAAccepter` et `MaintenanceProviderResponse` (accepter ou refuser, rien d'autre), `InterventionDuPrestataire` (seul à envoyer un créneau) ; `grep` de `useUpdateMaintenanceRequest`, hors tests → `MaintenanceAssignmentBlock`, `ChoixDuPrestataire` et la priorité d'`AutreAction`. L'API permet au prestataire qui a accepté d'écrire `scheduled_at` (lu, `SCHEDULING_FIELDS`). Le constat tient. Classement : V7, `docs/features.md` § 1.8 promet le geste, mais TCK-2680 ne le destinait qu'à l'assistant d'entrée ; sa place et ses textes dans l'application restent à choisir. Recommandation : la `Piste`, en reprenant le champ et les textes de l'assistant ; déplacer un passage déjà accepté est une seconde décision.
 
 ### Mettre un prestataire en pause lui ferme ses interventions, mais leurs passages restent annoncés et personne n'est prévenu
 - Réf : P354.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : le sort des interventions acceptées pendant une pause est à trancher
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Profiles/ServiceProviderCollaborationService.php:93-122`, `takussan-api/app/Services/Lecture/InterventionsLisibles.php:117-122`, `takussan-api/app/Services/Maintenance/MaintenanceQueue.php:60-85`
 - Constat :
@@ -10429,10 +10435,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Aucune spec trouvée ne dit ce que deviennent les interventions en cours pendant une pause (`grep` de « pause » dans `docs/features.md` et TCK-592).
   - Établi comment : lecture ; pause jouée au service, lectures par HTTP.
 - Piste : à trancher : laisser le prestataire en pause finir ce qu'il a accepté, ou rendre à l'agence ses passages à venir, comme à la fin. Au minimum, dire à l'agence, au moment de la pause, combien de passages sont prévus. Test : pause avec un passage accepté à venir → l'issue retenue.
+- Mesure (2026-12-26, a313f4701, mesureur) : test PHPUnit temporaire (retiré ; base de test, charge 5 à 6 sur 8 cœurs), passage accepté demain, pause jouée au service → la fiche passe de 200 à 403 pour le prestataire et son agenda de 1 à 0 intervention ; aucun avis à personne ; la demande garde son assigné, son acceptation et la file `en_cours`, et la liste rend toujours la date et le nom au locataire. Le constat tient, à une précision près : TCK-592 a voulu la perte d'accès (AC26 pour le fil, AC44 pour l'agenda) et noté que `assigned_to` reste en place ; il ne dit rien des passages annoncés. Classement : V7, finir, rendre à l'agence ou seulement avertir est un choix de produit ; laisser finir toucherait aussi à l'accès (V2). Recommandation : dire à l'agence, avant la pause, combien de passages sont prévus, et la laisser les réassigner.
 
 ### Petites améliorations sur le créneau d'une intervention
 - Réf : P354.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : la date tombée dans le fil et la date montrée à l'invité sont des textes neufs
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Listeners/Maintenance/SyncMaintenanceConversation.php:66-79`, `takussan-api/app/Http/Controllers/Api/Me/ServiceProviderProfileController.php:141-200`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:80-83,254-260`
 - Constat :
@@ -10441,3 +10448,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - **`started_at` du partant** : après une fin de collaboration en plein travaux, la demande revient `open` avec l'ancien `started_at` ; quand le suivant démarre, la date du premier reste (mesuré : huit jours d'écart). Aucun écran ne la lit (mesuré, `grep`) ; l'API la rend.
   - Établi comment : lecture ; fil et `started_at` joués en test.
 - Piste : porter l'ancienne date dans l'événement du refus et du retrait, et l'écrire dans le fil ; servir `scheduled_at` à l'assistant ; remettre `started_at` à nul quand la demande revient `open`. Un test par point.
+- Mesure (2026-12-26, a313f4701, mesureur) : test PHPUnit temporaire (retiré ; base de test, charge 5 à 6 sur 8 cœurs) → fil après un refus : `slot_set` avec la date, `slot_requested`, `declined` sans date ; intervention démarrée il y a huit jours, fin de collaboration, démarrage par le suivant : `started_at` reste celui du premier. Relu : `projectionDOrigine` ne sert pas `scheduled_at` ; dans le front, `started_at` d'une intervention n'apparaît que dans le type. Les trois points tiennent. Classement : V7, les deux premiers changent ce que lisent le fil et l'invité, la projection étant bornée par ADR-0122. Le troisième, remettre `started_at` à nul au retour en `open`, ne demande aucun choix d'écran et pourrait partir seul si le porteur le détache. Recommandation : valider les trois.
