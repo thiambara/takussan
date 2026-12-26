@@ -10,6 +10,7 @@ import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { compteARebours, prochaineVisite, type Moment } from '@/lib/journee/journee';
 import { lienItineraire, nomDuVisiteur, telephoneDuVisiteur } from '@/components/visits/par-le-temps/pieces';
+import { dureeAppliquee } from '@/lib/visites/duree';
 import { finDeLaVisite } from '@/lib/visites/par-le-temps';
 import { cn } from '@/lib/utils';
 import type { PropertyVisit } from '@/types/visit';
@@ -168,9 +169,8 @@ export function Chronologie({ moments, maintenant, gestes, onPlanifier }: Chrono
   moments.forEach((m, i) => {
     if (maintenant && m.instant >= maintenant.getTime()) poserMaintenant();
     if (m.genre === 'visite') {
-      const duree = m.visite.duration_minutes && m.visite.duration_minutes > 0 ? m.visite.duration_minutes : null;
       lignes.push(
-        <Ligne key={`v-${m.visite.id}`} heure={f.heure(m.visite.scheduled_at)} sous={duree ? t('duree', { n: duree }) : null} sousBureau={m === prochaine ? dans : null}>
+        <Ligne key={`v-${m.visite.id}`} heure={f.heure(m.visite.scheduled_at)} sous={t('duree', { n: dureeAppliquee(m.visite) })} sousBureau={m === prochaine ? dans : null}>
           <CarteVisite v={m.visite} />
         </Ligne>,
       );
