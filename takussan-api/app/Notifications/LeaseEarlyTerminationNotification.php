@@ -40,6 +40,8 @@ class LeaseEarlyTerminationNotification extends Notification implements ShouldQu
         public Lease $lease,
         public string $transition,
         public ?Invoice $invoice = null,
+        // TCK-3902 — la partie qui a fait le geste ; `null` sur un avis mis en file avant.
+        public ?string $partie = null,
     ) {}
 
     /**
@@ -70,12 +72,11 @@ class LeaseEarlyTerminationNotification extends Notification implements ShouldQu
             : null;
 
         $subjectKey = $this->key('subject');
-        $introKey = $this->key('intro');
 
         $message = (new MailMessage)
             ->subject(__($subjectKey, ['reference' => $reference]))
             ->greeting(__('notifications.lease_early_termination.greeting'))
-            ->line(__($introKey, ['reference' => $reference, 'date' => $effective]));
+            ->line($this->intro($reference, $effective));
 
         if ($this->transition === self::TRANSITION_REQUESTED && $penalty !== null && $penalty > 0) {
             $message->line(__('notifications.lease_early_termination.penalty_line', [
@@ -84,6 +85,16 @@ class LeaseEarlyTerminationNotification extends Notification implements ShouldQu
         }
 
         return $message->salutation(__('notifications.salutation'));
+    }
+
+    /** TCK-3902 (P334.01) — l'annulation dit qui l'a faite : l'autre partie l'apprend par cet avis. */
+    private function intro(string $reference, ?string $effective): string
+    {
+        $partie = $this->partie ?? null;
+
+        return $this->transition === self::TRANSITION_CANCELLED && $partie !== null
+            ? __($this->key('intro_by'), ['reference' => $reference, 'author' => __($this->key("author.{$partie}"))])
+            : __($this->key('intro'), ['reference' => $reference, 'date' => $effective]);
     }
 
     /** TCK-3780 (P326.06) — a sale is « cancelled », never « terminated »: its own texts. */
@@ -112,6 +123,9 @@ class LeaseEarlyTerminationNotification extends Notification implements ShouldQu
             'title' => __($this->key('subject'), [
                 'reference' => $this->lease->reference_number ?? '#'.$this->lease->id,
             ]),
+            ...($this->transition === self::TRANSITION_CANCELLED
+                ? ['body' => $this->intro($this->lease->reference_number ?? '#'.$this->lease->id, null)]
+                : []),
         ];
     }
 }

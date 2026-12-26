@@ -238,6 +238,8 @@ return [
         'cancelled' => [
             'subject' => 'Résiliation anticipée annulée — bail :reference',
             'intro' => 'La demande de résiliation anticipée du bail :reference a été annulée. Le bail reste actif.',
+            'intro_by' => 'La demande de résiliation anticipée du bail :reference a été annulée par :author. Le bail reste actif.',
+            'author' => ['tenant' => 'le locataire', 'landlord' => 'le bailleur', 'agency' => 'l\'agence'],
         ],
         'confirmed' => [
             'subject' => 'Bail résilié — :reference',
@@ -254,6 +256,8 @@ return [
         'cancelled' => [
             'subject' => 'Annulation de la vente retirée — contrat :reference',
             'intro' => 'La demande d\'annulation du contrat :reference a été retirée. La vente reste active.',
+            'intro_by' => 'La demande d\'annulation du contrat :reference a été retirée par :author. La vente reste active.',
+            'author' => ['tenant' => 'l\'acheteur', 'landlord' => 'le vendeur', 'agency' => 'l\'agence'],
         ],
         'confirmed' => [
             'subject' => 'Vente annulée — contrat :reference',

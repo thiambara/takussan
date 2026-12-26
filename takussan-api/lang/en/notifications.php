@@ -237,6 +237,8 @@ return [
         'cancelled' => [
             'subject' => 'Early termination cancelled — lease :reference',
             'intro' => 'The early termination request on lease :reference has been cancelled. The lease remains active.',
+            'intro_by' => 'The early termination request on lease :reference has been cancelled by :author. The lease remains active.',
+            'author' => ['tenant' => 'the tenant', 'landlord' => 'the landlord', 'agency' => 'the agency'],
         ],
         'confirmed' => [
             'subject' => 'Lease terminated — :reference',
@@ -253,6 +255,8 @@ return [
         'cancelled' => [
             'subject' => 'Sale cancellation withdrawn — contract :reference',
             'intro' => 'The cancellation request on contract :reference has been withdrawn. The sale remains active.',
+            'intro_by' => 'The cancellation request on contract :reference has been withdrawn by :author. The sale remains active.',
+            'author' => ['tenant' => 'the buyer', 'landlord' => 'the seller', 'agency' => 'the agency'],
         ],
         'confirmed' => [
             'subject' => 'Sale cancelled — contract :reference',
