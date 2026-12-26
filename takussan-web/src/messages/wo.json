@@ -29446,6 +29446,16 @@
     }
   },
   "propertyVisitDialog": {
+    "limit": {
+      "heading": "Vous avez déjà {count, plural, one {# visite en cours} other {# visites en cours}} sur ce bien",
+      "hint": "Ouvrez-en une pour l’annuler si vous voulez en demander une autre.",
+      "noDate": "Date à fixer",
+      "seeMine": "Voir mes visites",
+      "status": {
+        "scheduled": "À confirmer par l’annonceur",
+        "confirmed": "Confirmée"
+      }
+    },
     "types": {
       "in_person": {
         "label": "Ci sa bopp",

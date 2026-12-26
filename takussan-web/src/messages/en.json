@@ -29446,6 +29446,16 @@
     }
   },
   "propertyVisitDialog": {
+    "limit": {
+      "heading": "You already have {count, plural, one {# active visit} other {# active visits}} on this property",
+      "hint": "Open one to cancel it if you want to request another.",
+      "noDate": "Date to be set",
+      "seeMine": "See my visits",
+      "status": {
+        "scheduled": "Awaiting the advertiser’s confirmation",
+        "confirmed": "Confirmed"
+      }
+    },
     "types": {
       "in_person": {
         "label": "In person",

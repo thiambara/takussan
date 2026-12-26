@@ -3,7 +3,6 @@
 namespace App\Services\Visit;
 
 use App\Http\Resources\Bases\BaseResource;
-use App\Models\Customer;
 use App\Models\Enums\Capability;
 use App\Models\Enums\LastContactChannel;
 use App\Models\Enums\PropertyStatus;
@@ -213,9 +212,7 @@ class GestesDeLaVisite
         // demande sans objet. Avant toute écriture, donc avant tout avis ; `planifier()` ne change pas.
         abort_code_if(BailleurDuBien::est($visiteur, $property->user_id, $property->agency_id), 403, 'visit.own_property');
 
-        $customerId = ($visiteur !== null && $property->agency_id !== null)
-            ? Customer::query()->where('user_id', $visiteur->id)->where('agency_id', $property->agency_id)->value('id')
-            : null;
+        $customerId = $this->scheduling->ficheDuVisiteur($property, $visiteur);
 
         $attributs = [
             'property_id' => $property->id,

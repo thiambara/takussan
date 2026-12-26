@@ -19,6 +19,7 @@ use App\Http\Requests\Public\ReportPublicPropertyRequest;
 use App\Http\Requests\Public\SearchPublicPropertyRequest;
 use App\Http\Requests\Public\VisitRequestPublicPropertyRequest;
 use App\Http\Requests\Public\VisitSlotsPublicPropertyRequest;
+use App\Http\Resources\Bases\BaseResource;
 use App\Http\Resources\BookingResource;
 use App\Http\Resources\PropertyMapGeoJsonResource;
 use App\Http\Resources\PropertyResource;
@@ -41,6 +42,7 @@ use App\Models\Enums\VisitWindow;
 use App\Models\GeoNeighborhood;
 use App\Models\Property;
 use App\Models\PropertyReport;
+use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Booking\BookingConditions;
@@ -972,6 +974,28 @@ class PublicPropertyController extends Controller
     public function visitSlots(VisitSlotsPublicPropertyRequest $request, VisitSchedulingService $scheduling, string $slug): JsonResponse
     {
         return $this->json(['data' => $scheduling->grilleDuVisiteur($request->property(), $request->validated('date'))]);
+    }
+
+    /**
+     * TCK-3959 (P339.06) — les visites du compte connecté qui comptent dans la limite par bien, par la règle
+     * même du refus : la boîte de demande les montre à la limite, au lieu d'un formulaire refusé à l'envoi.
+     * Les siennes seulement, personnel compris.
+     */
+    public function mesVisites(Request $request, VisitSchedulingService $scheduling, string $slug): JsonResponse
+    {
+        $property = Property::query()->public()->whereNot('status', PropertyStatus::Draft)->where('slug', $slug)->firstOrFail();
+        $user = $request->user();
+
+        return $this->json(['data' => [
+            'max' => VisitSchedulingService::MAX_ACTIVE_VISITS_PER_CUSTOMER,
+            'visits' => $scheduling->visitesQuiComptent($property, $user, $scheduling->ficheDuVisiteur($property, $user))
+                ->map(fn (PropertyVisit $visit): array => [
+                    'id' => $visit->id,
+                    'status' => $visit->status->value,
+                    'scheduled_at' => BaseResource::instantOnWire($visit->scheduled_at),
+                    'preferred_window' => $visit->preferred_window?->value,
+                ])->all(),
+        ]]);
     }
 
     /**

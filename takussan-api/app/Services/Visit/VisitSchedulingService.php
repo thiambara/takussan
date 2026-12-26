@@ -2,6 +2,7 @@
 
 namespace App\Services\Visit;
 
+use App\Models\Customer;
 use App\Models\Enums\VisitStatus;
 use App\Models\Property;
 use App\Models\PropertyVisit;
@@ -12,6 +13,7 @@ use App\Services\Property\PrimaryPropertyContact;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * TCK-075 — Central scheduling rules for {@see PropertyVisit}.
@@ -25,7 +27,7 @@ use Carbon\CarbonInterface;
  *   - **Overlap**: an agent cannot confirm two visits on the same property
  *     whose time windows intersect.
  *   - **Quota**: a visitor cannot hold more than 3 active visits
- *     (`scheduled` + `confirmed`) on a single property at once.
+ *     (`scheduled` + `confirmed`, not over yet) on a single property at once.
  *
  * Both rules abort with HTTP 422 so the frontend can surface them as
  * validation failures rather than generic server errors.
@@ -300,10 +302,60 @@ class VisitSchedulingService
         Property::withTrashed()->whereKey($propertyId)->lockForUpdate()->first(['id']);
     }
 
+    /** La fiche client du compte dans l'agence du bien : ses visites peuvent être portées par elle seule. */
+    public function ficheDuVisiteur(Property $property, ?User $visitor): ?int
+    {
+        return $visitor === null || $property->agency_id === null
+            ? null
+            : Customer::query()->where('user_id', $visitor->id)->where('agency_id', $property->agency_id)->value('id');
+    }
+
+    /**
+     * TCK-3959 (P339.06) — les visites de la personne qui comptent dans les trois, la plus proche d'abord :
+     * ce que {@see self::assertQuota()} compte et ce que la boîte de demande montre, par une seule règle.
+     *
+     * Une visite dont l'heure de fin est passée ne compte plus (décision du porteur) : elle ne retient plus
+     * de créneau, et la personne n'a pas à payer l'oubli de l'agence qui ne l'a pas close.
+     *
+     * @return Collection<int, PropertyVisit>
+     */
+    public function visitesQuiComptent(Property $property, ?User $visitor, ?int $customerId): Collection
+    {
+        if ($visitor === null && $customerId === null) {
+            return new Collection;
+        }
+
+        return PropertyVisit::query()
+            ->where('property_id', $property->id)
+            ->whereIn('status', self::ACTIVE_STATUSES)
+            ->where(fn ($q) => $q
+                ->when($visitor !== null, fn ($p) => $p->orWhere('visitor_id', $visitor->id))
+                ->when($customerId !== null, fn ($p) => $p->orWhere('customer_id', $customerId)))
+            ->orderBy('scheduled_at')->orderBy('id')
+            ->get(['id', 'status', 'scheduled_at', 'preferred_window', 'duration_minutes'])
+            ->reject(fn (PropertyVisit $visit): bool => $this->estPassee($visit))
+            ->values();
+    }
+
+    /** Une tranche n'a pas d'heure de fin, l'agent la fixe en confirmant : elle court jusqu'au bout de son jour, à Dakar. */
+    private function estPassee(PropertyVisit $visit): bool
+    {
+        if ($visit->scheduled_at === null) {
+            return false;
+        }
+
+        $debut = CarbonImmutable::instance($visit->scheduled_at);
+        $fin = $visit->preferred_window !== null
+            ? $debut->setTimezone(self::TIMEZONE)->addDay()->startOfDay()
+            : $debut->addMinutes($visit->duration_minutes ?? self::DEFAULT_DURATION_MINUTES);
+
+        return $fin->lte(now());
+    }
+
     /**
      * Abort with 422 if the visitor already holds
      * {@see self::MAX_ACTIVE_VISITS_PER_CUSTOMER} active visits on the
-     * same property. Called at creation time only.
+     * same property ({@see self::visitesQuiComptent()}). Called at creation time only.
      *
      * Pass `$lockForUpdate = true` when invoked inside a DB transaction
      * to pessimistically lock the candidate rows; without it, two
@@ -318,21 +370,6 @@ class VisitSchedulingService
         if (! $visitor && ! $customerId) {
             // Anonymous requests are rate-limited at the route level.
             return;
-        }
-
-        $query = PropertyVisit::query()
-            ->where('property_id', $property->id)
-            ->whereIn('status', self::ACTIVE_STATUSES);
-
-        if ($visitor) {
-            $query->where(function ($q) use ($visitor, $customerId) {
-                $q->where('visitor_id', $visitor->id);
-                if ($customerId) {
-                    $q->orWhere('customer_id', $customerId);
-                }
-            });
-        } elseif ($customerId) {
-            $query->where('customer_id', $customerId);
         }
 
         if ($lockForUpdate) {
@@ -354,7 +391,7 @@ class VisitSchedulingService
         }
 
         abort_code_if(
-            $query->count() >= self::MAX_ACTIVE_VISITS_PER_CUSTOMER,
+            $this->visitesQuiComptent($property, $visitor, $customerId)->count() >= self::MAX_ACTIVE_VISITS_PER_CUSTOMER,
             422,
             'visit.active_limit_reached',
             ['max' => self::MAX_ACTIVE_VISITS_PER_CUSTOMER]

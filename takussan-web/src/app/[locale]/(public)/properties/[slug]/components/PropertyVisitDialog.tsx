@@ -15,8 +15,11 @@ import { lireCoordonnees, retenirCoordonnees } from '@/lib/coordonnees-retenues'
 import type { VisitType, VisitWindow } from '@/types/visit';
 import { cn } from '@/lib/utils';
 import { nomCompletDe } from '@/lib/identite';
+import { useLimiteDeVisites } from '@/lib/queries/visites-sur-ce-bien';
+import { LienLocalise } from '@/components/shared/LienLocalise';
 import { EtapeQuand } from './visite/EtapeQuand';
 import { EtapeEnvoyee, type DemandeEnvoyee } from './visite/EtapeEnvoyee';
+import { LimiteAtteinte } from './visite/LimiteAtteinte';
 import type { BienDeLaVisite } from './visite/RecapDuBien';
 import { chargeDeLaDemande, trancheEntamee } from './visite/tranches';
 import { useLibellesDeVisite } from './visite/useLibellesDeVisite';
@@ -87,7 +90,8 @@ export function PropertyVisitDialog({
   const libelles = useLibellesDeVisite();
   const id = useId();
   const { user } = useAuth();
-  const { submit, submitting, error } = useVisitRequest(property.slug);
+  const { submit, submitting, error, code } = useVisitRequest(property.slug);
+  const visitesEnCours = useLimiteDeVisites(property.slug, open);
 
   const [etape, setEtape] = useState<Etape>('quand');
   const [jour, setJour] = useState<string | null>(null);
@@ -231,6 +235,7 @@ export function PropertyVisitDialog({
 
   function soumettre(e: React.FormEvent): void {
     e.preventDefault();
+    if (limite) return;
     if (etape === 'quand') {
       if (quandComplet) setEtape('qui');
       return;
@@ -240,6 +245,8 @@ export function PropertyVisitDialog({
 
   const activeType = VISIT_TYPES.find((v) => v.value === type) ?? VISIT_TYPES[0];
   const etapeVisible = etape === 'qui' ? 2 : 1;
+  // TCK-3959 — jamais à la place de l'écran de suite : la demande qui atteint la limite vient d'aboutir.
+  const limite = etape === 'envoyee' ? null : visitesEnCours;
 
   return (
     <Dialog open={open} onOpenChange={fermer}>
@@ -268,10 +275,12 @@ export function PropertyVisitDialog({
                 <DialogTitle className="flex-1 font-display text-[1.0625rem] font-semibold text-foreground">
                   {t('title')}
                 </DialogTitle>
-                <span className="bg-background text-sm tabular-nums text-muted-foreground">
-                  <span aria-hidden>{t('stepShort', { current: etapeVisible, total: 2 })}</span>
-                  <span className="sr-only">{t('stepLabel', { current: etapeVisible, total: 2 })}</span>
-                </span>
+                {!limite && (
+                  <span className="bg-background text-sm tabular-nums text-muted-foreground">
+                    <span aria-hidden>{t('stepShort', { current: etapeVisible, total: 2 })}</span>
+                    <span className="sr-only">{t('stepLabel', { current: etapeVisible, total: 2 })}</span>
+                  </span>
+                )}
               </>
             )}
             <DialogClose render={<Button type="button" variant="ghost" size="icon" />}>
@@ -281,7 +290,9 @@ export function PropertyVisitDialog({
           </div>
 
           <div ref={corpsRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background">
-            {etape === 'quand' && (
+            {limite && <LimiteAtteinte property={property} limite={limite} />}
+
+            {!limite && etape === 'quand' && (
               <EtapeQuand
                 property={property}
                 jour={jour}
@@ -299,7 +310,7 @@ export function PropertyVisitDialog({
               />
             )}
 
-            {etape === 'qui' && jour && tranche && (
+            {!limite && etape === 'qui' && jour && tranche && (
               <div className="space-y-5 bg-background px-4 pb-6 pt-4 md:px-5">
                 <div className="flex items-center justify-between gap-3 rounded-xl bg-secondary px-3.5 py-2 text-secondary-foreground">
                   <p className="flex items-center gap-2 text-[0.9375rem]">
@@ -513,26 +524,31 @@ export function PropertyVisitDialog({
 
           <div className="flex-none border-t border-border bg-card px-4 pt-3 pb-[calc(var(--spacing)*4+env(safe-area-inset-bottom))] md:px-5 md:py-4">
             {/* Le refus de l'API reste sous les yeux, au-dessus du bouton, quel que soit le défilement. */}
-            {bandeau && etape !== 'envoyee' && (
+            {bandeau && !limite && etape !== 'envoyee' && (
               <div
                 role="alert"
                 className="mb-2.5 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive ring-1 ring-destructive/20"
               >
                 {bandeau}
+                {code === 'visit.active_limit_reached' && (
+                  <LienLocalise href="/app/visits" className="mt-1 block font-medium underline underline-offset-4">
+                    {t('limit.seeMine')}
+                  </LienLocalise>
+                )}
               </div>
             )}
-            {etape === 'quand' && (
+            {!limite && etape === 'quand' && (
               <p className="mb-2.5 bg-card text-center text-sm text-muted-foreground md:text-left" aria-live="polite">
                 {resumeDuChoix ?? t('when.pickBoth')}
               </p>
             )}
             <div className="flex gap-2.5 md:justify-end">
-              {etape === 'quand' && (
+              {!limite && etape === 'quand' && (
                 <Button type="submit" disabled={!quandComplet} className="h-12 flex-1 text-[0.9375rem] font-semibold md:h-11 md:flex-none md:px-5">
                   {t('continue')}
                 </Button>
               )}
-              {etape === 'qui' && (
+              {!limite && etape === 'qui' && (
                 <>
                   <Button
                     type="button"
@@ -547,7 +563,7 @@ export function PropertyVisitDialog({
                   </Button>
                 </>
               )}
-              {etape === 'envoyee' && (
+              {(limite || etape === 'envoyee') && (
                 <Button
                   type="button"
                   variant="outline"
