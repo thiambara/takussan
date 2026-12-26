@@ -40,6 +40,7 @@ import {
   type BrouillonUpgrade,
 } from '@/lib/agency-upgrade-brouillon';
 import { ApiError } from '@/lib/api';
+import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { renvoyerUneDemandeRefusee, submitAgencyUpgradeRequest } from '@/lib/queries/agency-upgrade';
 import { cn } from '@/lib/utils';
@@ -214,8 +215,10 @@ export function UpgradeRequestForm({ agencyId, prefill, refusee = null }: Upgrad
       }
       if (refusee) {
         await renvoyerUneDemandeRefusee(token, agencyId, refusee.id, modifies(), statutsDoc);
+        marquerUneEcriture();
       } else {
         await submitAgencyUpgradeRequest(token, agencyId, form, statutsDoc);
+        marquerUneEcriture();
       }
       const brouillonEfface = await clear();
       toast.add({ title: t('toasts.submitted'), type: 'success' });

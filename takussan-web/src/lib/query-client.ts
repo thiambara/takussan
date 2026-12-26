@@ -1,6 +1,7 @@
 import { MutationCache, QueryClient } from '@tanstack/react-query';
 import { meCapabilityKeys } from '@/hooks/useCan';
 import { ApiError } from './api';
+import { marquerUneEcriture } from './marque-d-ecriture';
 import { natureDeLErreur } from './nature-de-l-erreur';
 
 /**
@@ -20,10 +21,15 @@ import { natureDeLErreur } from './nature-de-l-erreur';
  * - TCK-3168 (P262.09) — un geste refusé (403) périme les capacités : `useCan` les garde 5 minutes, et le
  *   bouton d'un droit retiré restait offert. `cancelRefetch: false` : des gestes refusés ensemble partagent la
  *   lecture déjà partie. Une lecture refusée n'est pas un geste : elle ne passe pas ici, donc rien ne boucle.
+ * - TCK-3948 (P322.08, ADR-0149) — un geste réussi pose la marque que `RelectureAuRetour` lit au retour. Une action
+ *   serveur REND son refus (`{ ok: false }`) au lieu de le lever : elle n'a rien écrit, elle ne marque pas.
  */
 export function createQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
     mutationCache: new MutationCache({
+      onSuccess: (resultat) => {
+        if ((resultat as { ok?: unknown } | null | undefined)?.ok !== false) marquerUneEcriture();
+      },
       onError: (error) => {
         // Sans attendre : l'écran dit le refus tout de suite, la relecture suit.
         if (natureDeLErreur(error) === 'refus') {

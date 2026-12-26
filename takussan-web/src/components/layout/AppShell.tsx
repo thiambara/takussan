@@ -36,6 +36,7 @@ import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useFenetre } from '@/lib/fenetre';
 import { EnveloppeDuContenu } from './PagePleineLargeur';
 import { PreferencesDuMenuProvider } from './PreferencesDuMenu';
+import { RelectureAuRetour } from './RelectureAuRetour';
 import { ContexteDuMenuDeLaCoque } from './contexte-du-menu-de-la-coque';
 import type { ModeIcones } from '@/lib/navigation/mode-icones';
 import { personaDeLaCoque } from '@/lib/navigation/personas';
@@ -397,6 +398,7 @@ function CoqueDeLApp({
             </button>
           ) : null}
           <ChangementDePage contenu={CONTENU_PRINCIPAL_ID} choix={choixDUnePage} />
+          <RelectureAuRetour />
           {/* ADR-0136 — la mesure, sur tout profil : la saisie d'un formulaire ou d'une conversation y répond aussi. */}
           <AbonnementALaFenetre />
           {customerOnboardingActive ? (

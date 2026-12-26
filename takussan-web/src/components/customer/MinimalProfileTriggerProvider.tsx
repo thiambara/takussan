@@ -9,6 +9,7 @@ import type { MinimalProfilePayload } from './CustomerMinimalProfileSheet';
 import { useAccueilsVus } from '@/hooks/useAccueilsVus';
 import { isCustomerOnly } from '@/lib/roles';
 import { appelBff } from '@/lib/bff';
+import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 
 /**
  * TCK-253 — Mounts the minimal-profile sheet once at the dashboard shell
@@ -89,6 +90,7 @@ export function MinimalProfileTriggerProvider({
   const handleSave = useCallback(async (payload: MinimalProfilePayload) => {
     // Un refus lève une `ApiError` : la feuille garde le formulaire rempli, l'utilisateur réessaie sans retaper.
     await appelBff('/api/me', { method: 'PATCH', body: payload });
+    marquerUneEcriture();
   }, []);
 
   const value = useMemo(() => ({ triggerIfNeeded }), [triggerIfNeeded]);
