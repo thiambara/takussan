@@ -2661,12 +2661,28 @@
         },
         "successTitle": "Nañu jot sa ndogal",
         "successBody": "Sa kont di nañu ko suufeel ci {days} fan. Manga ko aju saa su nekk.",
-        "step2CodeTitle": "Dëggal ak kod bi nga jot ci e-mail",
-        "step2CodeDescription": "Sa kont amul baatu jubaale : dinañu la yónnee kod bu am 6 chiffre ci e-mail ngir dëggal.",
-        "sendCodeCta": "Yónneel ma kod ci e-mail",
+        "codeParEmail": {
+          "title": "Dëggal ak kod bi nga jot ci e-mail",
+          "description": "Sa kont amul baatu jubaale : dinañu la yónnee kod bu am 6 chiffre ci e-mail ngir dëggal.",
+          "cta": "Yónneel ma kod ci e-mail",
+          "sent": "Code envoyé à {destination}. Il est valable 5 minutes et ne sert qu'une fois.",
+          "label": "Kod bi nga jot ci e-mail (6 chiffre)"
+        },
+        "codeParSms": {
+          "title": "Confirmer avec le code reçu par SMS",
+          "description": "Votre compte n'a pas de mot de passe : nous vous envoyons un code à 6 chiffres par SMS pour confirmer.",
+          "cta": "M'envoyer un code par SMS",
+          "sent": "Code envoyé par SMS au {destination}. Il est valable 5 minutes et ne sert qu'une fois.",
+          "label": "Code reçu par SMS (6 chiffres)"
+        },
+        "codeSansCanal": {
+          "title": "Confirmer avec le code reçu",
+          "description": "Votre compte n'a pas de mot de passe : nous vous envoyons un code à 6 chiffres pour confirmer.",
+          "cta": "M'envoyer un code",
+          "sent": "Kod bi yónnee nañu ko. Dina dox 5 simili te benn yoon rekk.",
+          "label": "Code reçu (6 chiffres)"
+        },
         "resendCodeCta": "Yónneeti kod",
-        "codeSentHint": "Kod bi yónnee nañu ko. Dina dox 5 simili te benn yoon rekk.",
-        "codeLabel": "Kod bi nga jot ci e-mail (6 chiffre)",
         "agenceFermera": "Votre agence {agence} fermera avec votre compte.",
         "espaceFermera": "Votre espace {agence} fermera avec votre compte."
       },

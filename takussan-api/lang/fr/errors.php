@@ -1309,6 +1309,7 @@ return [
         'resend_too_soon' => 'Patientez avant de demander un nouveau code.',
         'no_phone' => 'Aucun numéro ne peut recevoir le code.',
         'sms_not_sent' => "Le code n'a pas pu être envoyé. Réessayez.",
+        'sms_limit_reached' => 'Trop de codes demandés par SMS en une heure : redemandez-en un dans :minutes min.',
         'nothing_to_sign' => 'Il ne vous reste rien à signer.',
     ],
 ];

@@ -3908,12 +3908,28 @@
         },
         "successTitle": "Demande enregistrée",
         "successBody": "Votre compte sera supprimé dans {days} jours. Vous pouvez encore annuler à tout moment depuis cette page.",
-        "step2CodeTitle": "Confirmer avec le code reçu par e-mail",
-        "step2CodeDescription": "Votre compte n'a pas de mot de passe : nous vous envoyons un code à 6 chiffres par e-mail pour confirmer.",
-        "sendCodeCta": "M'envoyer un code par e-mail",
+        "codeParEmail": {
+          "title": "Confirmer avec le code reçu par e-mail",
+          "description": "Votre compte n'a pas de mot de passe : nous vous envoyons un code à 6 chiffres par e-mail pour confirmer.",
+          "cta": "M'envoyer un code par e-mail",
+          "sent": "Code envoyé à {destination}. Il est valable 5 minutes et ne sert qu'une fois.",
+          "label": "Code reçu par e-mail (6 chiffres)"
+        },
+        "codeParSms": {
+          "title": "Confirmer avec le code reçu par SMS",
+          "description": "Votre compte n'a pas de mot de passe : nous vous envoyons un code à 6 chiffres par SMS pour confirmer.",
+          "cta": "M'envoyer un code par SMS",
+          "sent": "Code envoyé par SMS au {destination}. Il est valable 5 minutes et ne sert qu'une fois.",
+          "label": "Code reçu par SMS (6 chiffres)"
+        },
+        "codeSansCanal": {
+          "title": "Confirmer avec le code reçu",
+          "description": "Votre compte n'a pas de mot de passe : nous vous envoyons un code à 6 chiffres pour confirmer.",
+          "cta": "M'envoyer un code",
+          "sent": "Code envoyé. Il est valable 5 minutes et ne sert qu'une fois.",
+          "label": "Code reçu (6 chiffres)"
+        },
         "resendCodeCta": "Renvoyer un code",
-        "codeSentHint": "Code envoyé. Il est valable 5 minutes et ne sert qu'une fois.",
-        "codeLabel": "Code reçu par e-mail (6 chiffres)",
         "agenceFermera": "Votre agence {agence} fermera avec votre compte.",
         "espaceFermera": "Votre espace {agence} fermera avec votre compte."
       },

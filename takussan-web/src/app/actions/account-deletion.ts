@@ -7,6 +7,7 @@ import {
   cancelAccountDeletion,
   getAccountDeletionRequest,
   getAgencesQuiFerment,
+  getVoieDuCodeDeSuppression,
   requestAccountDeletion,
   sendAccountDeletionStepUpCode,
   type AccountDeletionObligation,
@@ -14,6 +15,7 @@ import {
   type AgenceQuiFerme,
   type NatureDObligation,
   type RequestAccountDeletionPayload,
+  type VoieDuCode,
 } from '@/lib/account-deletion';
 import { journaliserErreurInattendue } from '@/lib/journal-erreur-action';
 
@@ -103,6 +105,18 @@ export async function getAgencesQuiFermentAction(): Promise<ActionResult<AgenceQ
   }
 }
 
+/** P339.07 (TCK-4013) — par où partira le code, lu avant l'envoi. */
+export async function getVoieDuCodeDeSuppressionAction(): Promise<ActionResult<VoieDuCode | null>> {
+  try {
+    const token = await getToken();
+    requireToken(token, await jetonManquant());
+    const data = await getVoieDuCodeDeSuppression(token);
+    return { ok: true, data };
+  } catch (err) {
+    return failure(err, 'loadFailed');
+  }
+}
+
 export async function requestAccountDeletionAction(
   payload: RequestAccountDeletionPayload,
 ): Promise<ActionResult<AccountDeletionRequest>> {
@@ -117,11 +131,11 @@ export async function requestAccountDeletionAction(
 }
 
 /**
- * TCK-272 — émission du code de step-up par e-mail, pour les comptes sans
+ * TCK-272 — émission du code de step-up, pour les comptes sans
  * mot de passe utilisable.
  */
 export async function sendAccountDeletionStepUpCodeAction(): Promise<
-  ActionResult<{ codeApercu: string | null }>
+  ActionResult<{ codeApercu: string | null; voie: VoieDuCode | null }>
 > {
   try {
     const token = await getToken();

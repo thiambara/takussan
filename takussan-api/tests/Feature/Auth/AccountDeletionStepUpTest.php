@@ -76,11 +76,13 @@ class AccountDeletionStepUpTest extends TestCase
     {
         Notification::fake();
 
-        $user = $this->machinePasswordUser(['google_id' => 'g-123']);
+        $user = $this->machinePasswordUser(['google_id' => 'g-123', 'email' => 'awa@example.com']);
         Sanctum::actingAs($user);
 
         $this->postJson('/api/auth/me/deletion-request/step-up')
             ->assertStatus(202)
+            ->assertJsonPath('channel', 'mail')
+            ->assertJsonPath('destination', 'a•••@example.com')
             ->assertJsonPath('message', __('account.deletion.step_up.code_sent'));
 
         Notification::assertSentTo($user, AccountDeletionStepUpCodeNotification::class);
@@ -132,9 +134,29 @@ class AccountDeletionStepUpTest extends TestCase
             'email' => null, 'email_verified_at' => null, 'phone' => '+221770009702', 'phone_verified_at' => now(),
         ]));
 
-        $this->postJson('/api/auth/me/deletion-request/step-up')->assertStatus(202);
+        // P339.07 (TCK-4013) — le canal réel, avant l'envoi comme après, et jamais « e-mail ».
+        $voie = ['channel' => 'sms', 'destination' => '••••••••••02'];
+        $this->getJson('/api/auth/me/deletion-request/step-up')->assertOk()->assertExactJson(['data' => $voie]);
+        $envoi = $this->withHeader('Accept-Language', 'fr')->postJson('/api/auth/me/deletion-request/step-up')
+            ->assertStatus(202)
+            ->assertJsonPath('channel', $voie['channel'])
+            ->assertJsonPath('destination', $voie['destination']);
 
+        $this->assertStringContainsString($voie['destination'], (string) $envoi->json('message'));
+        $this->assertStringNotContainsStringIgnoringCase('e-mail', (string) $envoi->json('message'));
         $this->assertCount(1, $sms->sentTo('+221770009702'));
+    }
+
+    /** P339.07 — le canal annoncé avant l'envoi est celui que l'envoi prendra ; sans code à recevoir, rien. */
+    #[TestWith([true, ['email' => 'awa@example.com'], null])]
+    #[TestWith([false, ['email' => null, 'email_verified_at' => null], null])]
+    #[TestWith([false, ['email' => 'awa@example.com', 'email_verified_at' => null], ['channel' => 'mail', 'destination' => 'a•••@example.com']])]
+    public function test_le_canal_du_code_se_lit_avant_l_envoi(bool $motDePasse, array $attributs, ?array $voie): void
+    {
+        $compte = User::factory();
+        Sanctum::actingAs(($motDePasse ? $compte : $compte->withoutUsablePassword())->create($attributs + ['phone' => null]));
+
+        $this->getJson('/api/auth/me/deletion-request/step-up')->assertOk()->assertExactJson(['data' => $voie]);
     }
 
     public function test_deletion_succeeds_with_a_valid_step_up_code(): void

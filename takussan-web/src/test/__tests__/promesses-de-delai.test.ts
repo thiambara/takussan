@@ -62,8 +62,11 @@ const REGISTRE: Readonly<Record<string, string>> = {
   'invitationAccept.ferme.expiree.texteInvitantSans': 'idem — InvitationService.php:140',
   // TCK-2606 — « Lien envoyé » de l'oubli (remplace `auth.forgotPassword.sentBody`).
   'auth.oubli.envoye.sousTitre': "takussan-api/config/auth.php:99 — `passwords.users.expire` = 60 (minutes)",
-  'account.deletion.dialog.codeSentHint':
-    'takussan-api/app/Services/Account/DeletionStepUpService.php:38 — CODE_TTL_SECONDS = 300, usage unique',
+  // TCK-4013 — par e-mail, par SMS, ou sans canal connu : le même code.
+  'account.deletion.dialog.codeParEmail.sent':
+    'takussan-api/app/Services/Account/CodeDeConfirmation.php:21 — CODE_TTL_SECONDS = 300, usage unique',
+  'account.deletion.dialog.codeParSms.sent': 'idem — CodeDeConfirmation.php:21',
+  'account.deletion.dialog.codeSansCanal.sent': 'idem — CodeDeConfirmation.php:21',
   // TCK-3602 — le code qui lie ou détache un compte Google ou Facebook.
   'profile.security.linkedAccounts.codeSent':
     'takussan-api/app/Services/Account/CodeDeConfirmation.php:19 — CODE_TTL_SECONDS = 300, posé à :82, via LinkedAccountStepUpService',
@@ -258,7 +261,9 @@ const CHIFFRE_TENU: Readonly<Record<string, number | readonly number[]>> = {
   'auth.oubli.envoye.sousTitre': 60,
   'superAdmin.webVitals.vide_description': 90,
   'publishRedirect.sansCompte.brouillon.purge': 30,
-  'account.deletion.dialog.codeSentHint': 5,
+  'account.deletion.dialog.codeParEmail.sent': 5,
+  'account.deletion.dialog.codeParSms.sent': 5,
+  'account.deletion.dialog.codeSansCanal.sent': 5,
   'profile.security.linkedAccounts.codeSent': 5,
   'profile.sommaire.aides.suppression': 30,
   'onboarding.host.steps.identity.otp.sentBody': 5,

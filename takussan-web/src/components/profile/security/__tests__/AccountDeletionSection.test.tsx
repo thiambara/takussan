@@ -12,6 +12,7 @@ const cancelAccountDeletionActionMock = vi.fn();
 const requestAccountDeletionActionMock = vi.fn();
 const sendAccountDeletionStepUpCodeActionMock = vi.fn();
 const getAgencesQuiFermentActionMock = vi.fn();
+const getVoieDuCodeDeSuppressionActionMock = vi.fn();
 const refreshMock = vi.fn();
 
 vi.mock('@/app/actions/account-deletion', () => ({
@@ -20,6 +21,7 @@ vi.mock('@/app/actions/account-deletion', () => ({
   requestAccountDeletionAction: (...args: unknown[]) => requestAccountDeletionActionMock(...args),
   sendAccountDeletionStepUpCodeAction: () => sendAccountDeletionStepUpCodeActionMock(),
   getAgencesQuiFermentAction: () => getAgencesQuiFermentActionMock(),
+  getVoieDuCodeDeSuppressionAction: () => getVoieDuCodeDeSuppressionActionMock(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -29,6 +31,8 @@ vi.mock('next/navigation', () => ({
 beforeEach(() => {
   getAgencesQuiFermentActionMock.mockReset();
   getAgencesQuiFermentActionMock.mockResolvedValue({ ok: true, data: [] });
+  getVoieDuCodeDeSuppressionActionMock.mockReset();
+  getVoieDuCodeDeSuppressionActionMock.mockResolvedValue({ ok: true, data: { channel: 'mail', destination: 'a•••@example.com' } });
 });
 
 function renderSection(locale: 'fr' | 'en', hasUsablePassword = true) {
@@ -207,9 +211,40 @@ describe('AccountDeletionDialog step-up branches (TCK-272)', () => {
 
     await waitFor(() => expect(sendAccountDeletionStepUpCodeActionMock).toHaveBeenCalledTimes(1));
     expect(await screen.findByRole('status')).toHaveTextContent(
-      "Code envoyé. Il est valable 5 minutes et ne sert qu'une fois.",
+      "Code envoyé à a•••@example.com. Il est valable 5 minutes et ne sert qu'une fois.",
     );
     expect(screen.getByRole('button', { name: 'Renvoyer un code' })).toBeInTheDocument();
+  });
+
+  /** P339.07 (TCK-4013) — un compte sans adresse reçoit son code par SMS : rien à l'écran ne parle d'e-mail. */
+  it('annonce le SMS et le numéro masqué à un compte sans e-mail, bouton compris', async () => {
+    const user = userEvent.setup();
+    const voie = { channel: 'sms', destination: '••••••••••02' };
+    getVoieDuCodeDeSuppressionActionMock.mockResolvedValue({ ok: true, data: voie });
+    sendAccountDeletionStepUpCodeActionMock.mockResolvedValue({ ok: true, data: { codeApercu: null, voie } });
+    renderSection('fr', false);
+    await openStepTwo(user);
+
+    expect(screen.getByLabelText('Code reçu par SMS (6 chiffres)')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: "M'envoyer un code par SMS" }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Code envoyé par SMS au ••••••••••02.');
+    expect(screen.getByRole('dialog').textContent).not.toMatch(/e-mail/i);
+  });
+
+  it('ne nomme aucun canal tant que la lecture échoue, puis suit celui de l’envoi', async () => {
+    const user = userEvent.setup();
+    getVoieDuCodeDeSuppressionActionMock.mockResolvedValue({ ok: false, message: 'Lecture impossible.' });
+    sendAccountDeletionStepUpCodeActionMock.mockResolvedValue({
+      ok: true, data: { codeApercu: null, voie: { channel: 'sms', destination: '••••••••••02' } },
+    });
+    renderSection('fr', false);
+    await openStepTwo(user);
+
+    await user.click(screen.getByRole('button', { name: "M'envoyer un code" }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Code envoyé par SMS au ••••••••••02.');
+    expect(screen.queryByText('Lecture impossible.')).not.toBeInTheDocument();
   });
 
   it('submits the step-up code and never a password', async () => {

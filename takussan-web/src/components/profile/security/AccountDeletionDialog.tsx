@@ -25,6 +25,7 @@ import {
   type AccountDeletionRequest,
   type AgenceQuiFerme,
   type NatureDObligation,
+  type VoieDuCode,
 } from '@/lib/account-deletion';
 import { CodeDePreproduction } from '@/components/auth/CodeDePreproduction';
 
@@ -35,7 +36,7 @@ import { CodeDePreproduction } from '@/components/auth/CodeDePreproduction';
  *
  * L'étape 2 a DEUX visages, et l'utilisateur n'a pas à comprendre
  * pourquoi : soit son mot de passe, soit un code à 6 chiffres qu'il se
- * fait envoyer par e-mail. Les comptes créés par OAuth, par invitation
+ * fait envoyer par la voie que l'API désigne, e-mail ou SMS (TCK-4013). Les comptes créés par OAuth, par invitation
  * sans mot de passe ou par la plateforme portent un hash machine que
  * personne ne connaît — avant TCK-272 l'écran leur répondait « Mot de
  * passe incorrect. » indéfiniment, ce qui les accusait d'une faute de
@@ -59,11 +60,13 @@ interface Props {
   twoFactorEnabled: boolean;
   /**
    * TCK-272 — false = compte à mot de passe machine : l'étape 2 propose
-   * l'envoi d'un code par e-mail au lieu du champ mot de passe.
+   * l'envoi d'un code au lieu du champ mot de passe.
    */
   hasUsablePassword: boolean;
   /** P318.05 (TCK-3680) — les agences actives que la suppression fermera. */
   agencesQuiFerment: readonly AgenceQuiFerme[];
+  /** P339.07 (TCK-4013) — par où partira le code ; `null` tant qu'on ne le sait pas, et aucun canal n'est alors nommé. */
+  voieDuCode: VoieDuCode | null;
   /** Called when the deletion is successfully scheduled. */
   onScheduled: (request: AccountDeletionRequest) => void;
 }
@@ -74,6 +77,7 @@ export function AccountDeletionDialog({
   twoFactorEnabled,
   hasUsablePassword,
   agencesQuiFerment,
+  voieDuCode,
   onScheduled,
 }: Props) {
   const t = useTranslations('account.deletion.dialog');
@@ -86,6 +90,8 @@ export function AccountDeletionDialog({
   const [stepUpCode, setStepUpCode] = useState('');
   const [codeApercu, setCodeApercu] = useState<string | null>(null);
   const [codeSent, setCodeSent] = useState(false);
+  /** Celle que l'envoi a rendue : elle fait foi sur la lecture d'avant. */
+  const [voieDeLEnvoi, setVoieDeLEnvoi] = useState<VoieDuCode | null>(null);
   const [sendingCode, setSendingCode] = useState(false);
   const [twoFactorCode, setTwoFactorCode] = useState('');
 
@@ -104,6 +110,7 @@ export function AccountDeletionDialog({
     setPassword('');
     setStepUpCode('');
     setCodeSent(false);
+    setVoieDeLEnvoi(null);
     setCodeApercu(null);
     setSendingCode(false);
     setTwoFactorCode('');
@@ -132,6 +139,7 @@ export function AccountDeletionDialog({
       return;
     }
     setCodeSent(true);
+    setVoieDeLEnvoi(result.data?.voie ?? null);
     setCodeApercu(result.data?.codeApercu ?? null);
   }
 
@@ -168,6 +176,8 @@ export function AccountDeletionDialog({
     });
   }
 
+  const voie = voieDeLEnvoi ?? voieDuCode;
+  const canal = voie === null ? 'codeSansCanal' : voie.channel === 'sms' ? 'codeParSms' : 'codeParEmail';
   const proofProvided = hasUsablePassword ? password.length > 0 : stepUpCode.length === 6;
   const canSubmit = step === 2 && !!reasonCode && proofProvided
     && (!twoFactorEnabled || twoFactorCode.length === 6);
@@ -182,7 +192,7 @@ export function AccountDeletionDialog({
               ? t('step1Description')
               : hasUsablePassword
                 ? t('step2Description')
-                : t('step2CodeDescription')}
+                : t(`${canal}.description`)}
           </DialogDescription>
         </DialogHeader>
 
@@ -232,7 +242,7 @@ export function AccountDeletionDialog({
         ) : (
           <div className="space-y-4">
             <p className="font-semibold text-foreground">
-              {hasUsablePassword ? t('step2Title') : t('step2CodeTitle')}
+              {hasUsablePassword ? t('step2Title') : t(`${canal}.title`)}
             </p>
             {hasUsablePassword ? (
               <div className="space-y-2">
@@ -254,14 +264,14 @@ export function AccountDeletionDialog({
                   onClick={handleSendCode}
                   disabled={sendingCode || pending}
                 >
-                  {codeSent ? t('resendCodeCta') : t('sendCodeCta')}
+                  {codeSent ? t('resendCodeCta') : t(`${canal}.cta`)}
                 </Button>
                 {codeSent ? (
                   <p className="text-sm text-muted-foreground" role="status">
-                    {t('codeSentHint')}
+                    {t(`${canal}.sent`, { destination: voie?.destination ?? '' })}
                   </p>
                 ) : null}
-                <Label htmlFor="account-deletion-code">{t('codeLabel')}</Label>
+                <Label htmlFor="account-deletion-code">{t(`${canal}.label`)}</Label>
                 <Input
                   id="account-deletion-code"
                   profil="code"

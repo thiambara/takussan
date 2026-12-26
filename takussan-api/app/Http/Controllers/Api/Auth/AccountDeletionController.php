@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\RequestAccountDeletionRequest;
 use App\Models\Agency;
 use App\Models\Enums\AccountDeletionOrigin;
 use App\Models\User;
+use App\Notifications\LeaseSignatureCodeNotification;
 use App\Services\Account\AccountDeletionService;
 use App\Services\Account\DeletionStepUpService;
 use App\Services\Account\ErasedAgencyAdmin;
@@ -92,6 +93,19 @@ class AccountDeletionController extends Controller
     }
 
     /**
+     * GET /api/auth/me/deletion-request/step-up
+     *
+     * P339.07 (TCK-4013) — par où partira le code, pour que l'écran l'annonce avant l'envoi. `null` : ce compte n'en reçoit pas,
+     * il a un mot de passe ou aucun canal.
+     */
+    public function stepUpChannel(Request $request, DeletionStepUpService $stepUp): JsonResponse
+    {
+        $user = $request->user();
+
+        return $this->json(['data' => $user->hasUsablePassword() ? null : $stepUp->voie($user)]);
+    }
+
+    /**
      * POST /api/auth/me/deletion-request/step-up
      *
      * TCK-272 — émet le code à 6 chiffres qui remplace le mot de passe pour
@@ -129,8 +143,13 @@ class AccountDeletionController extends Controller
 
         $stepUp->sendCode($user);
 
+        // P339.07 (TCK-4013) — le canal réel et sa destination masquée : ceux du compte, qu'un code soit parti ou non.
+        $voie = $stepUp->voie($user);
+        $texte = $voie['channel'] === LeaseSignatureCodeNotification::CHANNEL_SMS ? 'code_sent_sms' : 'code_sent';
+
         return $this->json([
-            'message' => __('account.deletion.step_up.code_sent'),
+            'message' => __("account.deletion.step_up.{$texte}", ['destination' => $voie['destination']]),
+            ...$voie,
             'expires_in_seconds' => DeletionStepUpService::CODE_TTL_SECONDS,
         ], 202);
     }

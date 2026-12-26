@@ -134,7 +134,8 @@ class ActionLinkController extends Controller
     /**
      * `POST /api/a/{token}/code` — le code de signature, envoyé par SMS au numéro du lien (ADR-0098 : une
      * signature hors de la session du signataire). Seulement pour un lien `inventory.sign` vivant, à une
-     * partie qui doit encore signer. 423 sous verrou, 429 avant le délai de renvoi, 503 si le SMS n'est
+     * partie qui doit encore signer. 423 sous verrou, 429 avant le délai de renvoi ou au-delà de la borne horaire des SMS
+     * (`sms_limit_reached`, P339.07), 503 si le SMS n'est
      * pas parti. P339.04 (TCK-4011) — les photos se lisent avant : 422 `inventory.photo_missing`, sans nommer la pièce, ou
      * 503 `inventory.photos_unavailable`, et aucun code ne part. Le succès, le 423 et le 429 portent `retry_after`, les secondes à attendre (TCK-3785).
      */
@@ -157,6 +158,7 @@ class ActionLinkController extends Controller
 
         $numero = is_string($lien->phone) && $lien->phone !== '' ? $lien->phone : null;
         abort_code_if($numero === null && ($signataire->phone_verified_at === null || ! is_string($signataire->phone) || $signataire->phone === ''), 422, 'action_link.no_phone');
+        LeaseSignatureService::refuserAuDelaDeLaBorneSms($numero ?? $signataire, 'action_link.sms_limit_reached');
         $destination = LeaseSignatureService::maskPhone((string) ($numero ?? $signataire->phone));
         $this->photos->exigerSansNommerLaPiece($inventaire);
         $code = $this->otp->issue($inventaire, $signataire, $portee, LeaseSignatureCodeNotification::CHANNEL_SMS, $destination);
@@ -181,6 +183,7 @@ class ActionLinkController extends Controller
         }
         if ($notification->smsLeft() === false) {
             $this->otp->releaseResend($inventaire, $signataire, $portee);
+            LeaseSignatureService::refuserAuDelaDeLaBorneSms($numero ?? $signataire, 'action_link.sms_limit_reached');
             abort_code(503, 'action_link.sms_not_sent');
         }
 

@@ -13,6 +13,7 @@ use App\Services\Lease\LeaseSignatureService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\ChannelManager;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
@@ -284,6 +285,33 @@ class SignatureParLienTest extends ApiTestCase
 
         $this->assertSame($faux->json(), $expire->json());
         $this->assertSame('action_link.code_invalid', $expire->json('code'));
+    }
+
+    /**
+     * P339.07 (TCK-4013) — la borne horaire des SMS se compte au numéro du lien : atteinte, elle se dit avec son délai avant
+     * d'émettre un code. Le dernier code parti reste donc le bon.
+     */
+    public function test_la_borne_des_sms_du_numero_du_lien_se_dit_sans_emettre_de_code(): void
+    {
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $this->freezeSecond();
+        Notification::swap(new ChannelManager($this->app));
+        $sms = FakeSmsRouter::install();
+        [$jeton] = $this->lien($this->locataire, 'inventory.sign', $this->inventaire, self::NUMERO_DU_LIEN);
+        foreach (range(1, 5) as $envoi) {
+            $this->postJson("/api/a/{$jeton}/code")->assertOk();
+            $this->travel(1)->minutes();
+        }
+
+        $this->postJson("/api/a/{$jeton}/code")
+            ->assertTooManyRequests()
+            ->assertJsonPath('code', 'action_link.sms_limit_reached')
+            ->assertJsonPath('retry_after', 3300)
+            ->assertJsonPath('params.minutes', 55)
+            ->assertHeader('Retry-After', '3300');
+
+        $this->assertCount(5, $sms->sentTo(self::NUMERO_DU_LIEN));
+        $this->postJson("/api/a/{$jeton}", ['signature' => self::SIGNATURE, 'code' => $sms->lastCodeFor(self::NUMERO_DU_LIEN)])->assertOk();
     }
 
     private function demanderLeCode(string $jeton): string

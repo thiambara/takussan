@@ -19,6 +19,7 @@ const client = vi.hoisted(() => ({
   sendAccountDeletionStepUpCode: vi.fn(),
   cancelAccountDeletion: vi.fn(),
   getAgencesQuiFerment: vi.fn(),
+  getVoieDuCodeDeSuppression: vi.fn(),
 }));
 
 vi.mock('next-intl/server', async () => (await import('@/test/intl')).mockTraductionsServeur());
@@ -61,6 +62,12 @@ const CAS = [
     appel: client.getAgencesQuiFerment,
     repli: REPLIS.loadFailed,
   },
+  {
+    nom: 'getVoieDuCodeDeSuppressionAction',
+    lancer: () => actions.getVoieDuCodeDeSuppressionAction(),
+    appel: client.getVoieDuCodeDeSuppression,
+    repli: REPLIS.loadFailed,
+  },
 ] as const;
 
 beforeEach(() => {
@@ -87,11 +94,11 @@ describe('actions de suppression de compte — chemin nominal', () => {
   });
 
   it('rend l\'aperçu du code de step-up', async () => {
-    client.sendAccountDeletionStepUpCode.mockResolvedValue({ codeApercu: '654321' });
+    client.sendAccountDeletionStepUpCode.mockResolvedValue({ codeApercu: '654321', voie: { channel: 'sms', destination: '••02' } });
 
     expect(await actions.sendAccountDeletionStepUpCodeAction()).toEqual({
       ok: true,
-      data: { codeApercu: '654321' },
+      data: { codeApercu: '654321', voie: { channel: 'sms', destination: '••02' } },
     });
   });
 
