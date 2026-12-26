@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -628,11 +628,17 @@ describe('TCK-3951 — le propriétaire et le personnel n’envoient rien d’ic
     place.etat = { data: undefined, isFetched: false, failureCount: 0 };
     rendre(bien('daily', 20_000), 'fr', SEJOUR);
     expect(screen.getAllByRole('button', { name: 'Envoyer la demande' }).length).toBeGreaterThan(0);
+    cleanup();
+
+    place.etat = { data: undefined, isFetched: false, failureCount: 1 };
+    rendre(bien('daily', 20_000), 'fr', SEJOUR);
+    expect(screen.getAllByRole('button', { name: 'Envoyer la demande' }).length).toBeGreaterThan(0);
   });
 
   it.each([
     ['le propriétaire', true, 0],
     ['un autre compte', false, 1],
+    ['une lecture en échec, qui ne retient personne', null, 1],
   ])('connexion par code : %s — la demande attend que l’API dise qui c’est', async (_qui, proprietaire, envois) => {
     telephone.actif = true;
     telephone.demander.mockResolvedValue({ attente: 60, codeApercu: null });
@@ -649,7 +655,7 @@ describe('TCK-3951 — le propriétaire et le personnel n’envoient rien d’ic
     await act(async () => {});
     expect(mutateAsync).not.toHaveBeenCalled();
 
-    place.etat = placeDite(proprietaire, false);
+    place.etat = proprietaire === null ? { data: undefined, isFetched: false, failureCount: 1 } : placeDite(proprietaire, false);
     await act(async () => vue.rerender(withIntl(<BookingTunnel property={bien('daily', 20_000)} sejourInitial={SEJOUR} />, 'fr')));
     expect(mutateAsync).toHaveBeenCalledTimes(envois);
     if (proprietaire) expect(screen.getByText('C’est votre bien')).toBeInTheDocument();
