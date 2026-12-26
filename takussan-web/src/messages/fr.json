@@ -1436,6 +1436,7 @@
     "contacts": {
       "title": "Contacts sur place",
       "hint": "Jusqu’à trois numéros (gardien, voisin…). Ils ne sont révélés qu’au geste « Appeler » ou « WhatsApp ».",
+      "notKept": "Ces contacts ne sont pas gardés si vous quittez la page.",
       "labelLabel": "Qui ?",
       "phoneLabel": "Numéro",
       "whatsapp": "WhatsApp",
@@ -1621,6 +1622,11 @@
       "close": "Fermer",
       "loadingDraft": "Reprise de votre brouillon…",
       "draftResumed": "Nous avons repris votre brouillon là où vous l’aviez laissé.",
+      "draftMissing": {
+        "tout": "Les photos et les contacts sur place ne sont pas gardés avec le brouillon : si vous en aviez ajouté, ajoutez-les à nouveau.",
+        "photos": "Les photos ne sont pas gardées avec le brouillon : si vous en aviez ajouté, ajoutez-les à nouveau.",
+        "contacts": "Les contacts sur place ne sont pas gardés avec le brouillon : si vous en aviez ajouté, ajoutez-les à nouveau."
+      },
       "draftSaveFailed": "Votre brouillon n’a pas pu être enregistré. Rien n’est perdu tant que vous restez sur cette page.",
       "draftSaveRetry": "Réessayer",
       "draftAutosaveFailed": "L’enregistrement automatique ne répond plus : vos dernières modifications ne sont pas encore à l’abri.",
@@ -24466,8 +24472,7 @@
       "finition": {
         "fort": "C’est tout pour l’annonce.",
         "texte": "Votre numéro et votre prénom vous sont demandés juste après, pour que les intéressés puissent vous joindre —",
-        "lien": "déjà un compte ?",
-        "contacts": "Ces contacts ne sont pas gardés si vous quittez la page."
+        "lien": "déjà un compte ?"
       },
       "espace": {
         "indisponible": "Votre annonce ne peut pas être publiée d’ici pour ce compte. Elle reste gardée dans ce navigateur.",

@@ -1479,6 +1479,7 @@
     "contacts": {
       "title": "On-site contacts",
       "hint": "Up to three numbers (caretaker, neighbour…). They are only revealed with “Call” or “WhatsApp”.",
+      "notKept": "These contacts are not kept if you leave the page.",
       "labelLabel": "Who?",
       "phoneLabel": "Number",
       "whatsapp": "WhatsApp",
@@ -1664,6 +1665,11 @@
       "close": "Close",
       "loadingDraft": "Restoring your draft…",
       "draftResumed": "We picked your draft up where you left it.",
+      "draftMissing": {
+        "tout": "Photos and on-site contacts are not kept with the draft: if you had added any, add them again.",
+        "photos": "Photos are not kept with the draft: if you had added any, add them again.",
+        "contacts": "On-site contacts are not kept with the draft: if you had added any, add them again."
+      },
       "draftSaveFailed": "Your draft could not be saved. Nothing is lost as long as you stay on this page.",
       "draftSaveRetry": "Try again",
       "draftAutosaveFailed": "Autosave is not responding: your latest changes are not safe yet.",
@@ -24466,8 +24472,7 @@
       "finition": {
         "fort": "That’s all for the listing.",
         "texte": "Your number and first name are asked right after, so interested people can reach you —",
-        "lien": "already have an account?",
-        "contacts": "These contacts are not kept if you leave the page."
+        "lien": "already have an account?"
       },
       "espace": {
         "indisponible": "Your listing can’t be published from here for this account. It stays saved in this browser.",

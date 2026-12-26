@@ -464,6 +464,8 @@ export function AssistantDePublication({
    * seulement si l'annonce versée a bien été reprise (après une publication ou une purge, rien à dire).
    */
   const [photosLocalesAbsentes, setPhotosAilleurs] = useState(false);
+  /** TCK-3974 — les photos de la reprise sont connues : lues dans ce navigateur, ou jamais gardées. */
+  const [photosReprises, setPhotosReprises] = useState(!depuisPublication);
   useEffect(() => {
     if (!depuisPublication) return;
     let annule = false;
@@ -473,6 +475,7 @@ export function AssistantDePublication({
         if (annule) return;
         if (local.photos.length > 0) setPhotos((deja) => (deja.length > 0 ? deja : local.photos.map((p) => p.fichier)));
         else if (local.valeurs === null) setPhotosAilleurs(true);
+        setPhotosReprises(true);
       });
     return () => {
       annule = true;
@@ -1018,6 +1021,11 @@ export function AssistantDePublication({
             <>
               {/* TCK-2819 (lot 3) — le dessin de la maquette a-5, aux DEUX entrées : un seul assistant. */}
               <ContactsSurPlace presentation="assistant" valeur={contactsSurPlace} onChange={setContactsSurPlace} />
+              {/*
+                ADR-0093 § 6 — ni numéro ni nom de tiers au brouillon, local ou du compte (TCK-3974) : ils restent le
+                temps de la page, et l'écran le dit.
+              */}
+              <p className="text-xs text-muted-foreground">{tContacts('notKept')}</p>
               {anonyme ? anonyme.finition : (
                 <CoordonneesDeLAssistant numeroAVerifier={manquesFeuille.includes('verified_phone')} contactEstSoi={contactEstSoi} />
               )}
@@ -1089,6 +1097,13 @@ export function AssistantDePublication({
       : 'aucun';
 
   const photosAilleurs = photosLocalesAbsentes && etatBrouillon === 'restaure';
+  /**
+   * TCK-3974 (P344.06) — ce que la reprise n'a pas, et cela seulement : le brouillon du compte ne porte ni photo ni contact
+   * sur place. Sans compte, les photos sont gardées et la page le dit (`notePhotos`).
+   */
+  const aRemettre = repriseAnnoncee && !anonyme && photosReprises
+    ? { photos: photos.length === 0 && !photosAilleurs, contacts: !proposition && contactsSurPlace.length === 0 }
+    : { photos: false, contacts: false };
   const aDesAlertes = Boolean(
     envoiPhotos || globalError || avertissement || echecReprise || brouillon.error || proposition || repriseAnnoncee || photosAilleurs,
   );
@@ -1298,6 +1313,12 @@ export function AssistantDePublication({
             {repriseAnnoncee ? (
               <p role="status" className={cn('mb-4 text-sm text-muted-foreground', anonyme?.noteDeReprise && 'hidden lg:block')}>
                 {t('draftResumed')}
+              </p>
+            ) : null}
+
+            {aRemettre.photos || aRemettre.contacts ? (
+              <p role="status" className="mb-4 text-sm text-muted-foreground" data-testid="reprise-incomplete">
+                {t(`draftMissing.${aRemettre.photos ? (aRemettre.contacts ? 'tout' : 'photos') : 'contacts'}`)}
               </p>
             ) : null}
 

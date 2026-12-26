@@ -11652,6 +11652,7 @@
     "contacts": {
       "title": "Ñi nekk ci bérëb bi",
       "hint": "Ba ñetti nimero (wattukat, dëkkandoo…). Du feeñ lu dul ci « Woo ».",
+      "notKept": "Ces contacts ne sont pas gardés si vous quittez la page.",
       "labelLabel": "Kan ?",
       "phoneLabel": "Nimero",
       "whatsapp": "WhatsApp",
@@ -11864,6 +11865,11 @@
       "close": "Tëj",
       "loadingDraft": "Ñu ngi dellusi sa brouillon…",
       "draftResumed": "Dellusi nanu sa brouillon fu nga ko bàyyee woon.",
+      "draftMissing": {
+        "tout": "Les photos et les contacts sur place ne sont pas gardés avec le brouillon : si vous en aviez ajouté, ajoutez-les à nouveau.",
+        "photos": "Les photos ne sont pas gardées avec le brouillon : si vous en aviez ajouté, ajoutez-les à nouveau.",
+        "contacts": "Les contacts sur place ne sont pas gardés avec le brouillon : si vous en aviez ajouté, ajoutez-les à nouveau."
+      },
       "draftSaveFailed": "Brouillon bi mënul a denc. Dara du ñàkk su nga desee ci xët bii.",
       "draftSaveRetry": "Jéemaat",
       "draftAutosaveFailed": "Denc bu boppam dafa taxaw: li nga soppi mujj mësul a wóor.",
@@ -24466,8 +24472,7 @@
       "finition": {
         "fort": "C’est tout pour l’annonce.",
         "texte": "Votre numéro et votre prénom vous sont demandés juste après, pour que les intéressés puissent vous joindre —",
-        "lien": "déjà un compte ?",
-        "contacts": "Ces contacts ne sont pas gardés si vous quittez la page."
+        "lien": "déjà un compte ?"
       },
       "espace": {
         "indisponible": "Votre annonce ne peut pas être publiée d’ici pour ce compte. Elle reste gardée dans ce navigateur.",
