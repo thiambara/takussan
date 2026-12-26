@@ -7,6 +7,7 @@ import type { PlatformAbilities } from '@/lib/platform-abilities';
 import { doublerLApi } from '@/test/api-simulee';
 import { SUPER_ADMIN } from '@/test/habilitations';
 import { rendre } from '@/test/rendu';
+import { FinDeBailParLaConsole } from '@/components/admin/super/FinDeBailParLaConsole';
 import { UserLifecycleActions } from '@/components/admin/super/UserLifecycleActions';
 
 /**
@@ -102,6 +103,12 @@ describe('UserLifecycleActions — un effacement refusé dit qui lève l’oblig
 
     expect(await within(alerte).findByRole('status')).toHaveTextContent('Le bail prend fin le 24 févr. 2027.');
     expect(api.appels('/api/admin/leases/41/end')[0].corps).toEqual({ reason: 'Fraude, dossier 345' });
+  });
+
+  it('bail d’un hôte bloqué : sans le geste du super-admin, la date se lit et aucun bouton ne s’offre', () => {
+    const { container } = rendre(<FinDeBailParLaConsole bailId={41} date="2027-02-24" />, { compte: { utilisateur: { id: 1, roles: [] } }, gestes: SUPPORT });
+    expect(container).toHaveTextContent('il s\'arrêterait le 24 févr. 2027');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('fin déjà prévue : la date, sans bouton', async () => {

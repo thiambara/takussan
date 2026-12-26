@@ -77,7 +77,7 @@ export function AbandonnerLEcheance({
           <Button type="button" variant="outline" onClick={onFermer} disabled={abandonner.isPending}>
             {t('annuler')}
           </Button>
-          <Button type="button" variant="destructive" onClick={() => void valider()} disabled={abandonner.isPending || motif.trim() === ''}>
+          <Button type="button" variant="destructive" onClick={() => void valider()} enAttente={abandonner.isPending} disabled={motif.trim() === ''}>
             {t('confirmer')}
           </Button>
         </DialogFooter>

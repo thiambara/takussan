@@ -8,7 +8,9 @@ import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-co
 import { Button } from '@/components/ui/button';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { postEndLease } from '@/lib/queries/super-admin';
+import { Geste } from '@/components/admin/super/briques/Geste';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
 
 /**
@@ -32,9 +34,11 @@ export function FinDeBailParLaConsole({ bailId, date }: { readonly bailId: numbe
   return (
     <>
       <span className="block">{t('geste.end_lease_by_console', { date: fmt.date(date) })}</span>
-      <Button type="button" variant="outline" size="sm" className="mt-1" onClick={() => setOuvert(true)}>
-        {t('finDeBail.action')}
-      </Button>
+      <Geste geste={GESTE_SUPER_ADMIN}>
+        <Button type="button" variant="outline" size="sm" className="mt-1" onClick={() => setOuvert(true)}>
+          {t('finDeBail.action')}
+        </Button>
+      </Geste>
       <ConfirmActionDialog
         open={ouvert}
         onOpenChange={(o) => {
