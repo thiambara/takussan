@@ -34,6 +34,7 @@ import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { ligneOccupant } from '@/lib/biens/etat-locatif';
 import { nomCompletDe } from '@/lib/identite';
+import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 import { bornesDuMois, dateDuMois, moisPrecedent } from '@/lib/finances/mois';
 import { currencySymbol } from '@/lib/format/currency';
 import { direLesMontants, direLesRetenues, montantsDe } from '@/lib/format/par-devise';
@@ -771,6 +772,7 @@ function EditionDuMandat({ owner, agencyId, onFermer }: { readonly owner: OwnerP
     }
     try {
       await updateOwnerMandate(token, owner.id, changements);
+      marquerUneEcriture();
       void perimer('bailleur');
       onFermer();
       toast.add({ title: t('enregistre'), type: 'success' });

@@ -27,6 +27,7 @@ import { buildDepositRefundSchema, type DepositRefundFormValues } from '@/lib/sc
 import { useQueryClient } from '@tanstack/react-query';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { PIECES_PAR_ENVOI_MAX_MO, piecesDepassentLeCorps } from '@/lib/borne-du-corps';
+import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 
 /**
  * TCK-2148 (P222.04) — ce que `RefundDepositRequest` admet : `uploads` `max:10`, `uploads.*`
@@ -122,6 +123,7 @@ export function DepositRefundModal({
           }),
         garde,
       );
+      marquerUneEcriture();
 
       // Le montant proposé vient de la lecture : rouvert, le dialogue proposerait de rendre deux fois la même caution.
       await attendreLaRelecture(queryClient, ['leases', 'detail', leaseId], ['leases', 'deposit-refund', leaseId]);

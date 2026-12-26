@@ -30,6 +30,8 @@ function ResetPasswordForm() {
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [globalError, setGlobalError] = useState('');
   const [loading, setLoading] = useState(false);
+  // P340.05 (TCK-3946) — l'API a refusé le lien lui-même : le formulaire ne pourra plus aboutir.
+  const [lienMort, setLienMort] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -54,7 +56,10 @@ function ResetPasswordForm() {
       if (err instanceof ApiError) {
         if (err.status === 422 && err.data && typeof err.data === 'object' && 'errors' in err.data) {
           setErrors((err.data as { errors: Record<string, string[]> }).errors);
+        } else if (err.codeMetier === 'password_reset.invalid_link' && !activation) {
+          setLienMort(true);
         } else {
+          // Le lien d'activation garde le formulaire : un nouveau lien ordinaire perdrait `activation=1`.
           // TCK-2026 (P192.01) — l'API rend un code stable pour un lien faux ou expiré, et une
           // adresse sans compte sous le même code : l'écran le traduit, le `message` de l'API
           // n'est qu'un repli pour un code que l'écran ne connaît pas.
@@ -72,14 +77,16 @@ function ResetPasswordForm() {
     }
   }
 
-  if (!token || !email) {
+  if (!token || !email || lienMort) {
     return (
       <div>
         <div className="flex items-center justify-center size-14 rounded-full bg-destructive/10 text-destructive mb-6">
           <AlertTriangle className="size-7" aria-hidden="true" />
         </div>
         <h1 className="font-headline text-3xl md:text-4xl font-bold tracking-tight text-balance mb-2">{t('invalidTitle')}</h1>
-        <p className="text-muted-foreground text-sm leading-relaxed text-pretty mb-6">{t('invalidBody')}</p>
+        <p role={lienMort ? 'alert' : undefined} className="text-muted-foreground text-sm leading-relaxed text-pretty mb-6">
+          {t('invalidBody')}
+        </p>
         <Link
           href="/auth/forgot-password"
           className={`${CIBLE_LIEN_EN_LIGNE} inline-block text-sm font-semibold text-primary underline-offset-4 hover:underline`}

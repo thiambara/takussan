@@ -24,6 +24,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { revokeAgencyUpgradeRequest } from '@/lib/queries/agency-upgrade';
+import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 import { cn } from '@/lib/utils';
 import type { AgencyUpgradeRequest } from '@/types/agency-upgrade';
 
@@ -68,6 +69,7 @@ export function UpgradeRequestStatus({ agencyId, request }: UpgradeRequestStatus
     setRevoking(true);
     try {
       await revokeAgencyUpgradeRequest(token, agencyId, request.id);
+      marquerUneEcriture();
       setConfirmer(false);
       toast.add({ title: t('toasts.revoked'), type: 'success' });
       router.refresh();

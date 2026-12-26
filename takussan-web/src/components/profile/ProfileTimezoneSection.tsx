@@ -7,6 +7,7 @@ import { PiedDEnregistrement } from '@/components/profile/sommaire/PiedDEnregist
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { appelBff } from '@/lib/bff';
+import { marquerUneEcriture } from '@/lib/marque-d-ecriture';
 
 interface ProfileTimezoneSectionProps {
   /** Le fuseau du compte (`users.timezone`), `null` ou absent : Dakar, le défaut de la colonne. */
@@ -48,6 +49,7 @@ export function ProfileTimezoneSection({ timezone, immediat = false }: ProfileTi
       let ok = false;
       try {
         await appelBff('/api/me', { method: 'PATCH', body: { timezone: valeur } });
+        marquerUneEcriture();
         ok = true;
       } catch {
         ok = false;

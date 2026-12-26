@@ -1,6 +1,7 @@
 'use client';
 
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -464,19 +465,32 @@ function CeQueVousAurez() {
 /**
  * Le numéro du compte n'est pas vérifié : il se vérifie ici. `send-otp` enregistre le numéro TAPÉ sur le
  * compte (TCK-566) — c'est lui que l'API comparera à la création (`phone_otp.phone`).
+ *
+ * P340.01 (TCK-3944) — un code perdu, expiré ou refusé se renvoie, et le numéro se corrige, sans quitter l'écran.
+ * Le délai de renvoi est celui de l'API (`retry_after`), et il vaut pour le COMPTE : corriger le numéro ne le lève
+ * pas, d'où le compte à rebours qui reste affiché après « Modifier ».
  */
 function NumeroAVerifier({ id, numero, onNumero, onVerifie }: { readonly id: string; readonly numero: string; readonly onNumero: (n: string) => void; readonly onVerifie: () => void }) {
   const t = useTranslations('onboarding.orientation.pro.numero');
+  const tNumero = useTranslations('onboarding.invite.numero');
   const [envoye, setEnvoye] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [verification, setVerification] = useState(false);
   const [code, setCode] = useState('');
   const [apercu, setApercu] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [erreurDEnvoi, setErreurDEnvoi] = useState<string | null>(null);
+  const [attente, setAttente] = useState(0);
+
+  useEffect(() => {
+    if (attente <= 0) return;
+    const minuterie = window.setTimeout(() => setAttente((s) => Math.max(0, s - 1)), 1000);
+    return () => window.clearTimeout(minuterie);
+  }, [attente]);
 
   async function envoyer() {
     if (!numeroComposable(numero)) return;
-    setErreur(null);
+    setErreurDEnvoi(null);
     setEnvoi(true);
     const res = await phoneSendOtpAction(numero);
     setEnvoi(false);
@@ -486,11 +500,29 @@ function NumeroAVerifier({ id, numero, onNumero, onVerifie }: { readonly id: str
       return;
     }
     if (!res.ok) {
-      setErreur(res.message);
+      const delai = 'attente' in res ? res.attente : 0;
+      if (delai > 0) setAttente(delai);
+      setErreurDEnvoi(delai > 0 ? tNumero('trop', { minutes: Math.ceil(delai / 60) }) : res.message);
       return;
     }
     setEnvoye(true);
+    setCode('');
+    setErreur(null);
     setApercu(res.data?.codeApercu ?? null);
+    setAttente(res.data?.attente ?? 0);
+    // Au renvoi, « Renvoyer le code » s'efface sous le focus : il va aux cases vidées.
+    document.getElementById(`${id}-code`)?.focus();
+  }
+
+  function modifier() {
+    flushSync(() => {
+      setEnvoye(false);
+      setCode('');
+      setApercu(null);
+      setErreur(null);
+      setErreurDEnvoi(null);
+    });
+    document.getElementById(`${id}-telephone`)?.focus();
   }
 
   async function verifier(valeur = code) {
@@ -515,12 +547,34 @@ function NumeroAVerifier({ id, numero, onNumero, onVerifie }: { readonly id: str
       <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-telephone`} className={LIBELLE}>{t('libelle')}</Label>
-          <PhoneInput id={`${id}-telephone`} value={numero} onValueChange={onNumero} disabled={envoye} aide={false} />
+          <PhoneInput
+            id={`${id}-telephone`}
+            value={numero}
+            onValueChange={(valeur) => {
+              setErreurDEnvoi(null);
+              onNumero(valeur);
+            }}
+            disabled={envoye || envoi}
+            aide={false}
+            aria-describedby={erreurDEnvoi ? `${id}-telephone-erreur` : undefined}
+            aria-invalid={erreurDEnvoi ? true : undefined}
+          />
         </div>
-        <Button type="button" variant="outline" className="h-11 px-4" onClick={() => void envoyer()} disabled={envoi || envoye || !numeroComposable(numero)}>
-          {t('envoyer')}
-        </Button>
+        {envoye ? (
+          <Button type="button" variant="outline" className="h-11 px-4" onClick={modifier} disabled={envoi || verification}>
+            {tNumero('modifier')}
+          </Button>
+        ) : (
+          <Button type="button" variant="outline" className="h-11 px-4" onClick={() => void envoyer()} disabled={envoi || attente > 0 || !numeroComposable(numero)}>
+            {t('envoyer')}
+          </Button>
+        )}
       </div>
+      {erreurDEnvoi ? (
+        <p id={`${id}-telephone-erreur`} role="alert" className="mt-1.5 text-sm text-destructive">
+          {erreurDEnvoi}
+        </p>
+      ) : null}
       {envoye ? (
         <div className="mt-4 flex flex-col gap-2">
           <Label htmlFor={`${id}-code`} className={LIBELLE}>{t('code')}</Label>
@@ -543,6 +597,26 @@ function NumeroAVerifier({ id, numero, onNumero, onVerifie }: { readonly id: str
       {erreur ? (
         <p role="alert" className="mt-3 text-sm text-destructive">
           {erreur}
+        </p>
+      ) : null}
+      {attente > 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">
+          {tNumero.rich('renvoiDans', {
+            delai: `${Math.floor(attente / 60)}:${String(attente % 60).padStart(2, '0')}`,
+            chiffres: (morceau: ReactNode) => <span className="tabular-nums">{morceau}</span>,
+          })}
+        </p>
+      ) : envoye ? (
+        <p className="mt-1 flex flex-wrap items-center gap-x-1 text-sm text-muted-foreground">
+          {tNumero('rienRecu')}
+          <button
+            type="button"
+            onClick={() => void envoyer()}
+            disabled={envoi || verification}
+            className="inline-flex min-h-11 items-center rounded-lg font-medium text-primary underline decoration-1 underline-offset-4 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-50"
+          >
+            {tNumero('renvoyer')}
+          </button>
         </p>
       ) : null}
     </div>

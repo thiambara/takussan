@@ -93,6 +93,34 @@ describe('transactional auth links', () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
+  // P340.05 (TCK-3946) — le lien mort ne se découvre qu'au refus : l'écran mène alors à un nouveau lien. Un lien
+  // d'activation garde l'écran d'aujourd'hui : un lien ordinaire perdrait `activation=1`.
+  it.each([
+    ['lien ordinaire mort', '', 'password_reset.invalid_link', true],
+    ['un autre refus', '', 'un.code_inconnu', false],
+    ['lien d’activation mort', '&activation=1', 'password_reset.invalid_link', false],
+  ])('%s : le formulaire cède la place à « Demander un nouveau lien » seulement pour un lien ordinaire mort', async (_cas, suite, code, remplace) => {
+    const user = userEvent.setup();
+    searchParams = new URLSearchParams(`token=reset-token&email=astou%40example.com${suite}`);
+    resetPasswordMock.mockRejectedValue(new ApiError(422, { code, message: 'Refus de l’API.' }));
+
+    render(withIntl(<ResetPasswordPage />));
+    // Rien n'est vérifié à l'ouverture : le formulaire est là, et aucun appel n'est parti.
+    expect(resetPasswordMock).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText('Nouveau mot de passe'), 'newpassword123');
+    await user.type(screen.getByLabelText('Confirmer le mot de passe'), 'newpassword123');
+    await user.click(screen.getByRole('button', { name: 'Définir le nouveau mot de passe' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    if (remplace) {
+      expect(screen.getByRole('link', { name: 'Demander un nouveau lien' })).toHaveAttribute('href', '/auth/forgot-password');
+      expect(screen.queryByLabelText('Nouveau mot de passe')).not.toBeInTheDocument();
+    } else {
+      expect(screen.getByLabelText('Nouveau mot de passe')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Demander un nouveau lien' })).not.toBeInTheDocument();
+    }
+  });
+
   // TCK-781 (P15.07, P13.09) — le lien d'activation du gérant provisionné porte `activation=1` :
   // la page le relaie à l'API (jeton de 7 jours) et mène à l'assistant d'agence après la connexion.
   it('relays the activation flag and leads the provisioned manager to the agency onboarding', async () => {
