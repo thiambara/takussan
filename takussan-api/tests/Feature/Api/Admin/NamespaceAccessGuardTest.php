@@ -19,6 +19,7 @@ use App\Models\Integration;
 use App\Models\IntegrationWebhookLog;
 use App\Models\Invitation;
 use App\Models\KycDossier;
+use App\Models\Lease;
 use App\Models\Plan;
 use App\Models\PlatformPayout;
 use App\Models\PrivacyRequest;
@@ -169,6 +170,9 @@ class NamespaceAccessGuardTest extends TestCase
         // TCK-3090 — le téléchargement d'un export par la console (`data-exports/{dataExport}/download`), lié avant la garde.
         $dataExport = DataExport::query()->create(['user_id' => $user->id, 'requested_by' => $user->id, 'status' => DataExportStatus::Ready, 'requested_at' => now()]);
 
+        // P345.02 — la fin d'un bail par la console (`leases/{lease}/end`), lié avant la garde.
+        $lease = Lease::factory()->create();
+
         $routes = collect(Route::getRoutes())
             ->filter(fn ($r) => str_starts_with($r->uri(), 'api/admin'));
 
@@ -212,6 +216,8 @@ class NamespaceAccessGuardTest extends TestCase
                     '{conversation}' => (string) $conversation->id,
                     // TCK-3090
                     '{dataExport}' => (string) $dataExport->id,
+                    // P345.02
+                    '{lease}' => (string) $lease->id,
                     // TCK-3027 — les textes d'un lieu : `{type}` et `{locale}` sont contraints par la route.
                     '{type}' => 'neighborhood',
                     '{locale}' => 'fr',

@@ -94,7 +94,7 @@ export type Lease = {
   early_termination_requested_at?: string | null;
   early_termination_requested_by?: number | null;
   /** TCK-3902 — la partie qui a demandé la rupture ; `null` sur une demande ancienne sans auteur ; détail seul. */
-  early_termination_requested_by_party?: 'tenant' | 'landlord' | 'agency' | null;
+  early_termination_requested_by_party?: 'tenant' | 'landlord' | 'agency' | 'platform' | null;
   early_termination_effective_date?: string | null;
   early_termination_penalty_amount?: number | null;
   /** P98.05 — mois que la résiliation exécutera (figés sur le bail, sinon le réglage) ; détail seul. */
@@ -345,7 +345,7 @@ export type LeasePayment = {
    * TCK-2958 (ADR-0128 § 4) — les gestes du lecteur sur l'échéance, jugés par l'API ; rendus par
    * l'échéancier du bail et repris par la carte du fil. Optionnel : une réponse antérieure ne les porte pas.
    */
-  abilities?: { pay: boolean; remind: boolean; record_payment: boolean };
+  abilities?: { pay: boolean; remind: boolean; record_payment: boolean; write_off?: boolean };
   /**
    * TCK-3186 (P264.06) — la dernière ouverture du lien de paiement en cours (`null` : aucun lien, ou jamais ouvert).
    * Rendue par l'échéancier à l'agence seule.

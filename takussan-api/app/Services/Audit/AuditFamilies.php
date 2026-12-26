@@ -64,7 +64,7 @@ final class AuditFamilies
             'super_admin_agency_admin_named', 'super_admin_agency_reinstated', 'super_admin_agency_reopened',
             'super_admin_agency_suspended', 'super_admin_bootstrapped',
             'super_admin_data_export_requested', 'super_admin_invitation_resent', 'super_admin_invitation_revoked',
-            'super_admin_invited', 'super_admin_kyc_reminded', 'super_admin_operator_level_changed',
+            'super_admin_invited', 'super_admin_kyc_reminded', 'super_admin_lease_ended', 'super_admin_operator_level_changed',
             'super_admin_operator_revoked', 'super_admin_password_reset_forced', 'super_admin_role_attached',
             'super_admin_role_pending', 'super_admin_sessions_revoked', 'super_admin_upgrade_kyc_reminded',
             'super_admin_user_blocked', 'super_admin_user_erasure_requested', 'super_admin_user_reactivated',
@@ -75,7 +75,7 @@ final class AuditFamilies
             'agency_payout_threshold_relax_requested', 'agency_spotlight_offer_yielded', 'agency_spotlight_purchased',
             'agency_upgrade_subscription_assigned', 'commission.reopened', 'deposit_refund_reversed', 'deposit_refunded',
             'duplicate_refunded', 'invoice_reminder_sent', 'late_fee_applied', 'late_fee_paid',
-            'lease_payment_link_issued', 'lease_payment_link_revoked', 'open_checkout_overridden', 'payment_ignored',
+            'lease_payment_link_issued', 'lease_payment_link_revoked', 'lease_payment_written_off', 'open_checkout_overridden', 'payment_ignored',
             'payment_unignored', 'payout_method_unverified',
             'service_provider_bill.recharge_changed', 'service_provider_bill.resubmitted', // TCK-3704, TCK-3706
             'service_provider_bill.rejected', 'service_provider_bill.validated', // TCK-3708

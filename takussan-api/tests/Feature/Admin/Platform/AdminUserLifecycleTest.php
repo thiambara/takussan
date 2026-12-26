@@ -5,14 +5,18 @@ namespace Tests\Feature\Admin\Platform;
 use App\Domain\Notifications\NotificationCode;
 use App\Models\AccountDeletionRequest;
 use App\Models\Agency;
+use App\Models\Booking;
 use App\Models\Enums\AccountDeletionOrigin;
 use App\Models\Enums\AgencyKind;
 use App\Models\Enums\AgencyStatus;
+use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Enums\PrivacyRequestStatus;
 use App\Models\Enums\PrivacyRequestType;
 use App\Models\Enums\UserStatus;
+use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\PrivacyRequest;
 use App\Models\Profiles\AgencyAdminProfile;
@@ -26,6 +30,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Concerns\BuildsMoneyOut;
 use Tests\Support\EnvoisParCode;
 use Tests\Support\OperateursPlateforme;
 use Tests\TestCase;
@@ -35,6 +40,7 @@ use Tests\TestCase;
  */
 class AdminUserLifecycleTest extends TestCase
 {
+    use BuildsMoneyOut;
     use EnvoisParCode;
     use OperateursPlateforme;
     use RefreshDatabase;
@@ -175,7 +181,7 @@ class AdminUserLifecycleTest extends TestCase
         $this->postJson("/api/admin/users/{$admin->id}/block", ['reason' => self::MOTIF])->assertOk();
         $this->postJson("/api/admin/users/{$admin->id}/erase", ['reason' => self::MOTIF])->assertStatus(202);
 
-        $this->assertSame(['open_leases' => 0, 'pending_payments' => 0], $suppressions->obligationCounts($admin->fresh()), 'le registre de la console suit le refus');
+        $this->assertSame(['open_leases' => 0, 'payments_due' => 0, 'payouts_due' => 0, 'open_bookings' => 0], $suppressions->obligationCounts($admin->fresh()), 'le registre de la console suit le refus');
         $this->assertSame(AgencyStatus::Active, $agence->fresh()->status);
 
         $suppressions->executeDeletion(AccountDeletionRequest::query()->where('user_id', $admin->id)->sole());
@@ -291,5 +297,54 @@ class AdminUserLifecycleTest extends TestCase
             ->assertStatus(422)->assertJsonPath('code', 'platform.revoke_operator_first');
 
         $this->assertSame(0, AccountDeletionRequest::query()->count());
+    }
+
+    /**
+     * P345.05 (TCK-3987) — chaque obligation d'un effacement refusé dit l'agence, le rôle du compte et le geste attendu. Le
+     * seul administrateur bloqué : l'agence n'en a plus de joignable, la console peut en nommer un.
+     */
+    public function test_un_effacement_refuse_dit_l_agence_le_role_et_le_geste(): void
+    {
+        Notification::fake();
+        $agence = Agency::factory()->create(['kind' => AgencyKind::Standard, 'status' => AgencyStatus::Active, 'name' => 'Teranga Immo']);
+        $admin = User::factory()->create();
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $agence->id]);
+        $bail = $this->leaseOf($agence, $this->landlordOf($agence));
+        $loyer = $this->leasePayment($bail, 150_000);
+        $du = $this->leasePayment($bail, 150_000, status: PaymentStatus::Late);
+        $locataire = User::factory()->create();
+        $bail->tenant->forceFill(['user_id' => $locataire->id])->save();
+        $du->forceFill(['payer_id' => $bail->tenant_id])->save();
+        $facture = Invoice::factory()->create(['customer_id' => $bail->tenant_id, 'agency_id' => $agence->id, 'invoiceable_type' => null, 'invoiceable_id' => null, 'status' => InvoiceStatus::Sent]);
+        $sejour = Booking::factory()->confirmed()->create(['property_id' => $bail->property_id, 'agency_id' => $agence->id, 'customer_id' => $bail->tenant_id]);
+        $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
+        $refus = fn (User $compte): array => array_map(
+            fn (array $o): array => [$o['type'], $o['id'], $o['role'], $o['gesture'], $o['agency']],
+            $this->postJson("/api/admin/users/{$compte->id}/erase", ['reason' => self::MOTIF])->assertStatus(422)->json('obligations'),
+        );
+        $fiche = ['id' => $agence->id, 'name' => 'Teranga Immo', 'needs_administrator' => false];
+
+        $this->assertSame([
+            ['lease', $bail->id, 'tenant', 'end_lease', $fiche],
+            ['lease_payment', $du->id, 'tenant', 'settle_payment', $fiche],
+            ['invoice', $facture->id, 'customer', 'settle_invoice', $fiche],
+            ['booking', $sejour->id, 'customer', 'close_booking', $fiche],
+        ], $refus($locataire));
+        $bailleur = User::query()->findOrFail($bail->landlord_id);
+        $this->assertSame([
+            ['lease', $bail->id, 'landlord', 'end_lease', $fiche],
+            ['payout_due', $agence->id, 'landlord', 'make_payout', $fiche],
+        ], $refus($bailleur));
+
+        // Bloqué, le seul administrateur ne prépare plus rien.
+        $this->postJson("/api/admin/users/{$admin->id}/block", ['reason' => self::MOTIF])->assertOk();
+        $this->assertSame([
+            ['third_party_payout_due', $bailleur->id, 'agency_admin', 'make_payout', array_replace($fiche, ['needs_administrator' => true])],
+        ], $refus($admin));
+
+        // La personne qui demande elle-même garde ses libellés, sans rien de plus.
+        $this->assertSame(['type', 'id', 'reference', 'label'], array_keys(app(AccountDeletionService::class)->collectOpenObligations($locataire->fresh())[0]));
+        $this->assertSame(PaymentStatus::Paid->value, $loyer->fresh()->status->value);
+        $this->assertStringContainsString('reversements', __('errors.account_deletion.has_obligations', [], 'fr'));
     }
 }

@@ -193,6 +193,16 @@ class LeasePolicy extends BasePolicy
     }
 
     /**
+     * P345.04 (ADR-0039, amendement du 2026-12-26) — abandonner une échéance de loyer jamais encaissée : le personnel de
+     * l'agence du bail qui détient `invoices.write_off`, comme pour une facture. Ni le bailleur ni le locataire.
+     */
+    public function writeOffPayment(User $user, Lease $lease): bool
+    {
+        return $this->isStaffOf($user, $lease->agency_id)
+            && $user->can(Capability::InvoicesWriteOff->value, $lease);
+    }
+
+    /**
      * TCK-089 — Renouveler un bail (créer un avenant chaîné).
      * Réservé à l'agency-side : landlord, membre d'agence, ou admin.
      * Requiert la capacité `Capability::LeasesRenew` (`leases.renew`) afin

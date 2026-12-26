@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\Admin\AiUsageController;
 use App\Http\Controllers\Api\Admin\FailedJobController; // TCK-3070
 use App\Http\Controllers\Api\Admin\FeatureFlagController;
 use App\Http\Controllers\Api\Admin\IntegrationController as AdminIntegrationController;
+use App\Http\Controllers\Api\Admin\LeaseEndController;
 use App\Http\Controllers\Api\Admin\MaintenanceController; // TCK-3070
 use App\Http\Controllers\Api\Admin\PlanController;
 use App\Http\Controllers\Api\Admin\PlatformPayoutController;
@@ -51,6 +52,7 @@ use App\Http\Controllers\Api\LeaseController;
 use App\Http\Controllers\Api\LeaseDepositRefundController;
 use App\Http\Controllers\Api\LeaseEarlyTerminationController;
 use App\Http\Controllers\Api\LeasePaymentDuplicateRefundController;
+use App\Http\Controllers\Api\LeasePaymentWriteOffController;
 use App\Http\Controllers\Api\LeaseRentController;
 use App\Http\Controllers\Api\LeaseSignatureController;
 use App\Http\Controllers\Api\Me\PayoutMethodController as MePayoutMethodController;
@@ -137,6 +139,8 @@ final class ProtectedActions
         LeaseDepositRefundController::class,
         // TCK-608 — « Doublon remboursé » : l'agence constate avoir rendu un encaissement en double.
         LeasePaymentDuplicateRefundController::class,
+        // P345.04 (TCK-3989) — abandonner une échéance de loyer : une créance qui s'efface.
+        LeasePaymentWriteOffController::class,
         // TCK-3742 — et d'un acompte ou d'une facture.
         BookingPaymentDuplicateRefundController::class,
         InvoiceDuplicateRefundController::class,
@@ -235,6 +239,7 @@ final class ProtectedActions
         LeasePaymentDuplicateRefundController::class.'@store',
         BookingPaymentDuplicateRefundController::class.'@store',
         InvoiceDuplicateRefundController::class.'@store',
+        LeasePaymentWriteOffController::class.'@store', // P345.04
 
         // TCK-609 (décision du porteur, 2026-11-16) — résilier un bail engage une indemnité. TCK-3318 (P276.04 ;
         // ADR-0033 § 8, amendement du 2026-12-23) — l'engager, qui crée la facture de l'indemnité, puis la confirmer. Le locataire et le bailleur agissent comme partie au bail :
@@ -325,6 +330,8 @@ final class ProtectedActions
         UserLifecycleController::class.'@block',
         UserLifecycleController::class.'@reactivate',
         UserLifecycleController::class.'@erase',
+        // P345.02 — mettre fin au bail d'un hôte bloqué.
+        LeaseEndController::class.'@store',
         // Vérification adverse B1 — lever le verrou d'un compte rouvre son accès.
         UserSupportController::class.'@unlock',
         UserSupportController::class.'@reset2fa',
