@@ -3,7 +3,7 @@ id: TCK-3912
 title: "« Publier » ne rouvre pas le profil d'un bailleur parti"
 status: done
 phase: P1
-family: backend
+family: back
 estimate: S
 wave: null
 created: 2026-12-26
@@ -30,7 +30,7 @@ Réf : **P334.06** du fichier de pistes. `autoOnboard()` passait à `active` tou
 
 ## Décision du porteur (déléguée)
 
-> `POST /api/host/individual/auto-onboard`, quand l'espace existe déjà : un profil de bailleur présent dans cet espace n'est pas touché, quel que soit son statut (`inactive`, `blocked`, supprimé en douceur) ; la route rend 200, `created: false` et l'espace, jamais 500 ; un profil de bailleur absent se crée comme aujourd'hui, et un espace neuf naît avec ses deux profils ; les deux appels du Radar (`RadarClaims`, `AdvertiserProvisioner`) gardent leur comportement actuel, épinglé par leurs tests, et le profil d'administrateur garde sa règle ; aucun texte neuf ; tests : profil `inactive`, `blocked` puis supprimé → 200 et ligne inchangée ; profil absent → créé `active`
+> `POST /api/host/individual/auto-onboard`, quand l'espace existe déjà : un profil de bailleur présent dans cet espace n'est pas touché, quel que soit son statut (`inactive`, `blocked`, supprimé en douceur) ; la route rend 200, `created: false` et l'espace, jamais 500 ; un profil de bailleur absent se crée comme aujourd'hui, et un espace neuf naît avec ses deux profils ; les deux appels du Radar (`RadarClaims`, `AdvertiserProvisioner`) gardent leur comportement actuel, épinglé par leurs tests, et le profil d'administrateur garde sa règle ; aucun texte neuf ; tests : profil `inactive`, `blocked` puis supprimé → 200 et ligne inchangée ; profil absent → créé `active` ; reste : ce que fait le Radar quand le profil de bailleur du compte n'est pas actif
 
 ## Contraintes strictes (métier)
 
@@ -51,7 +51,7 @@ Réf : **P334.06** du fichier de pistes. `autoOnboard()` passait à `active` tou
 
 ## Hors périmètre
 
-
+- Ce que fait le Radar d'un profil de bailleur parti : voir « Reste à faire ».
 
 ## Reste à faire
 

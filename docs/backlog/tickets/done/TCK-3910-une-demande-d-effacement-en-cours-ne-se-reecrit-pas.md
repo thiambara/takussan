@@ -3,7 +3,7 @@ id: TCK-3910
 title: "Une demande d'effacement en cours ne se réécrit pas"
 status: done
 phase: P1
-family: backend
+family: back
 estimate: S
 wave: null
 created: 2026-12-26
