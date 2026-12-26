@@ -60,6 +60,8 @@ export type InvoiceAbilities = {
   readonly refund_duplicate?: boolean;
   /** TCK-3748 (P320.04) — « Émettre un avoir » : payée, puis entièrement remboursée, sans avoir. */
   readonly credit?: boolean;
+  /** P349.05 — « Remettre à payer » : payée à la main par erreur. */
+  readonly reopen?: boolean;
 };
 
 export type InvoiceKind = 'invoice' | 'credit_note';
@@ -323,6 +325,8 @@ export type PayoutPreparation = {
   totals: { gross: number; commission: number; fees: number; clawback: number; net: number; platform_fee: number };
   /** P268.01 — les pièces d'une autre devise : montrées, jamais reversables ici (devise de l'agence seule). */
   other_currencies?: AvecAutresDevises<'gross' | 'commission' | 'fees' | 'net'>['other_currencies'];
+  /** TCK-4012 — tout ce que le bailleur doit encore à l'agence, imputé par ce calcul (`totals.clawback`) ou non. */
+  clawback_outstanding: number;
   requires_approval: boolean;
   approval_threshold: number | null;
   /** VERIF-594 passe 2, N-3 — la fenêtre du cumul, en jours glissants (`PayoutApprovalRule::WINDOW_DAYS`). */
@@ -574,4 +578,24 @@ export interface ResumeDuLoyer {
    * (`wave`, `orange_money`…, codes de `PaymentProvider`) ; `[]` sans bail.
    */
   readonly online_means?: readonly string[];
+}
+
+/** TCK-4012 (ADR-0039, amendement du 2026-10-24, point 2.9) — une reprise que le bailleur doit encore. */
+export interface RepriseEnCours {
+  id: number;
+  landlord_id: number;
+  landlord_name: string | null;
+  source_payout_id: number;
+  /** La part remboursée : la pièce, ou sa pénalité de retard. */
+  part: 'payment' | 'late_fee';
+  lease_reference: string | null;
+  booking_reference: string | null;
+  property_title: string | null;
+  refunded_at: string;
+  amount: number;
+  remaining: number;
+  currency: string;
+  /** Un reversement pas encore versé en porte une part : elle ne se solde pas à la main. */
+  held_by_payout: boolean;
+  abilities: { settle: boolean };
 }

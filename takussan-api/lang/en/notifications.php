@@ -525,6 +525,17 @@ return [
                 'body' => 'The agency has written off the payment due on :due_date (:amount) owed by :tenant for :property. Nothing was collected: it will not be part of any payout.',
                 'sms' => 'Takussan: payment due on :due_date (:amount) from :tenant written off (:property).',
             ],
+            // P349.01 — l'avis rectificatif d'un encaissement saisi par erreur.
+            'annulled' => [
+                'title' => 'Payment cancelled: :property',
+                'body' => 'The :amount payment recorded on :paid_at for :property was entered by mistake: it has been cancelled. The payment due on :due_date is owed again.',
+                'sms' => 'Takussan: :amount payment cancelled, entered by mistake (:property). It is still owed.',
+            ],
+            'annulled_landlord' => [
+                'title' => 'Payment cancelled: :property',
+                'body' => 'The :amount payment from :tenant recorded on :paid_at for :property was entered by mistake: it has been cancelled and no longer counts in your income.',
+                'sms' => 'Takussan: :amount payment from :tenant cancelled, entered by mistake (:property).',
+            ],
         ],
         // TCK-593 — un double encaissement à rembourser, signalé aux admins de l'agence.
         'payment' => [
@@ -1369,6 +1380,17 @@ return [
                 'title' => 'Payout :reference failed',
                 'body' => 'Payout :reference of :amount did not go through. Reason: :reason.',
                 'sms' => 'Takussan: payout :reference failed.',
+            ],
+            // TCK-4014 (ADR-0039, point 2.8) — la reprise d'une pièce déjà reversée, puis remboursée.
+            'clawback_recorded' => [
+                'title' => 'Clawback to expect: :landlord',
+                'body' => 'An amount already paid out to :landlord for :property was refunded to the payer. :amount will be withheld from their next payout.',
+                'sms' => 'Takussan: :amount to claw back from :landlord (:property).',
+            ],
+            'clawback_recorded_landlord' => [
+                'title' => 'Your next payout will be lower',
+                'body' => 'An amount already paid out for :property was refunded to the payer. Your next payout will be reduced by :amount.',
+                'sms' => 'Takussan: your next payout will be reduced by :amount (:property).',
             ],
         ],
         'payout_method' => [

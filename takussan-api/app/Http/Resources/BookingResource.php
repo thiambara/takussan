@@ -9,6 +9,7 @@ use App\Models\Enums\BookingStatus;
 use App\Models\Enums\CounterOfferStatus;
 use App\Models\Enums\PaymentStatus;
 use App\Models\User;
+use App\Services\Booking\AnnulationDUnAcompte;
 use App\Services\Booking\AvisAuClientSansCompte;
 use App\Services\Booking\BookingConditions;
 use App\Services\Booking\BookingCustomerFacts;
@@ -83,7 +84,7 @@ class BookingResource extends BaseResource
             fn (array $servi, BookingPayment $paiement): array => [
                 ...$servi,
                 'refundable' => $gestes->seRembourseALaMain($paiement),
-                'abilities' => $this->droits(['pay' => $gestes->peutPayerEnLigne($this->lecteurDesGestes, $this->resource, $paiement), 'refund_duplicate' => $gestes->peutConstaterUnDoublonRendu($this->lecteurDesGestes, $this->resource, $paiement)], $paiement, $this->lecteurDesGestes),
+                'abilities' => $this->droits(['pay' => $gestes->peutPayerEnLigne($this->lecteurDesGestes, $this->resource, $paiement), 'refund_duplicate' => $gestes->peutConstaterUnDoublonRendu($this->lecteurDesGestes, $this->resource, $paiement), 'annul' => AnnulationDUnAcompte::annulable($paiement) && $this->lecteurDesGestes->can('annul', $paiement)], $paiement, $this->lecteurDesGestes),
             ],
             $servis,
             $this->payments->values()->all(),

@@ -20,6 +20,9 @@ class Invoice extends AbstractModel
 {
     use Auditable, HasFactory, SoftDeletes;
 
+    /** Posé par `InvoiceService::reopen` (ADR-0158), le temps d'une écriture. */
+    public bool $remiseAPayer = false;
+
     protected $fillable = [
         'invoiceable_id', 'invoiceable_type',
         'customer_id', 'issued_by_id', 'agency_id',
@@ -101,6 +104,12 @@ class Invoice extends AbstractModel
             // An invoice that has been paid cannot revert to draft/sent/overdue.
             $open = [InvoiceStatus::Draft, InvoiceStatus::Sent, InvoiceStatus::Overdue];
             if ($originalEnum === InvoiceStatus::Paid && in_array($newEnum, $open, true)) {
+                // ADR-0158 — sauf si l'agence la remet à payer (`InvoiceService::reopen`).
+                if ($invoice->remiseAPayer) {
+                    $invoice->remiseAPayer = false;
+
+                    return;
+                }
                 abort_code(422, 'invoice.status_transition_invalid', [
                     'from' => $originalEnum->value,
                     'to' => $newEnum->value,

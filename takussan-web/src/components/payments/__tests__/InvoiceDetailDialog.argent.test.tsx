@@ -2,7 +2,8 @@
  * Angle 320 — ce que la fiche d'une facture dit de l'argent reçu et rendu : l'encaissement en trop (TCK-3742), le
  * remboursement et son avoir (TCK-3746, TCK-3748), la date et le moyen du règlement (TCK-3750).
  */
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import fr from '@/messages/fr.json';
@@ -88,5 +89,47 @@ describe('InvoiceDetailDialog — la date et le moyen du règlement (TCK-3750)',
     ouvrir({ paid_at: null, paid_online_by: null });
     expect(await screen.findByText('Facture FAC-2026-0012')).toBeInTheDocument();
     expect(screen.queryByText(/^Payée le/)).toBeNull();
+  });
+});
+
+describe('InvoiceDetailDialog — noter payée, et défaire l’erreur (P349.05)', () => {
+  const PAYER = '/api/invoices/12/mark-paid';
+  const REMETTRE = '/api/invoices/12/reopen';
+
+  it('« Marquer payée » demande le moyen et la date : rien ne part à l’ouverture', async () => {
+    const user = userEvent.setup();
+    api.sur('POST', PAYER, { data: FACTURE });
+    ouvrir({ status: 'draft', abilities: { ...AUCUN, mark_paid: true } });
+    await user.click(await screen.findByRole('button', { name: t.markPaid }));
+    expect(await screen.findByText(t.reglement.effetBrouillon)).toBeInTheDocument();
+    expect(api.appels(PAYER)).toHaveLength(0);
+
+    await user.click(screen.getByLabelText(/^Moyen de paiement/));
+    await user.click(await screen.findByRole('option', { name: fr.payments.methods.check }));
+    await user.click(screen.getByRole('button', { name: t.reglement.confirmer }));
+    await waitFor(() => expect(api.appels(PAYER)).toHaveLength(1));
+    // Le jour même ne part pas : l'API horodate à l'instant.
+    expect(api.appels(PAYER)[0]!.corps).toEqual({ payment_method: 'check' });
+    await waitFor(() => expect(screen.queryByText(t.reglement.effetBrouillon)).toBeNull());
+  });
+
+  it('« Remettre à payer » exige un motif, sur le droit que l’API rend ; le refus se lit dans le dialogue', async () => {
+    const user = userEvent.setup();
+    api.refuser('POST', REMETTRE, 422, { code: 'invoice.reopen_reconciled', message: 'Annulez d’abord le rapprochement.' });
+    ouvrir({ abilities: { ...AUCUN, reopen: true } });
+    await user.click(await screen.findByRole('button', { name: t.remettreAPayer.action }));
+    const dialogue = (await screen.findByText(/garde son numéro/)).closest<HTMLElement>('[role="dialog"]')!;
+    const confirmer = within(dialogue).getByRole('button', { name: t.remettreAPayer.action });
+    expect(confirmer).toBeDisabled();
+    await user.type(within(dialogue).getByLabelText(/Motif/), 'Mauvais client');
+    await user.click(confirmer);
+    expect(await within(dialogue).findByRole('alert')).toHaveTextContent('Annulez d’abord le rapprochement.');
+    expect(api.appels(REMETTRE)[0]!.corps).toEqual({ reason: 'Mauvais client' });
+  });
+
+  it('sans le droit, une facture payée ne s’offre pas à remettre à payer', async () => {
+    ouvrir({});
+    expect(await screen.findByText('Facture FAC-2026-0012')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.remettreAPayer.action })).toBeNull();
   });
 });

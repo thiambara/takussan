@@ -49,6 +49,7 @@ vi.mock('@/lib/queries/leases', () => ({
         : markLateFeePaid(variables),
     isPending: false,
   }),
+  useAnnulLateFee: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useIssuePaymentLink: () => ({ mutateAsync: issuePaymentLink, isPending: false }),
   useMarkDuplicateRefunded: () => ({ mutateAsync: markDuplicateRefunded, isPending: false }),
 }));
@@ -178,10 +179,12 @@ function rendre(
   );
 }
 
-/** TCK-2645 — « Marquer la pénalité réglée », dans le menu de la ligne d'août. */
+/** TCK-2645 — « Marquer la pénalité réglée », dans le menu de la ligne d'août, puis sa feuille (P349.04), validée. */
 async function marquerLaPenalite() {
   await userEvent.setup().click(screen.getByRole('button', { name: /Autres gestes pour Loyer · août 2026/ }));
   await userEvent.setup().click(await screen.findByRole('menuitem', { name: fr.lease.fiche.echeancier.marquerPenalite }));
+  await userEvent.setup().click(await screen.findByRole('button', { name: fr.lease.schedule.lateFee.enregistrer }));
+  await waitFor(() => expect(screen.queryByRole('button', { name: fr.lease.schedule.lateFee.enregistrer, busy: true })).toBeNull());
 }
 
 /** Le 409 que l'API rend tant qu'un checkout incluant la pénalité vit. */
@@ -251,6 +254,16 @@ describe('LeaseSchedule — montants lus tels que l’API les rend (TCK-593 Part
     expect(texte(screen.getByTestId('penalite').textContent)).toMatch(/^Pénalité 7 500 F · réglée le 12 oct\./);
   });
 
+  // P346.06 (TCK-4016) — la part de pénalité rendue est remise, jamais réglée.
+  it.each([
+    [7500, /^Pénalité 7 500 F · remise$/],
+    [3000, /^Pénalité 4 500 F · réglée le 12 oct\.?.* · 3 000 F remise$/],
+  ])('une pénalité rendue de %d se dit remise', (rendu, attendu) => {
+    avecEcheances([enRetard({ status: 'paid', late_fee_outstanding: 0, late_fee_paid_at: '2026-10-12T09:00:00+00:00', late_fee_refund_amount: rendu, is_overdue: false, amount_due: 0 })]);
+    rendre();
+    expect(texte(screen.getByTestId('penalite').textContent)).toMatch(attendu);
+  });
+
   it('le type ne réintroduit pas `late_fee` : la clé n’existe pas dans la ressource', () => {
     const source = readFileSync(resolve(__dirname, '../../../types/lease.ts'), 'utf8');
     expect(source).not.toMatch(/^\s*late_fee\??\s*:/m);
@@ -287,7 +300,7 @@ describe('LeaseSchedule — gestes par échéance (TCK-593 Partie 2)', () => {
     rendre(true);
 
     await marquerLaPenalite();
-    expect(markLateFeePaid).toHaveBeenCalledWith({ paymentId: 12 });
+    expect(markLateFeePaid).toHaveBeenCalledWith({ paymentId: 12, payment_method: 'cash' });
   });
 
   it('un checkout en ligne en cours : passer outre exige la confirmation et un motif (M5)', async () => {
@@ -322,6 +335,7 @@ describe('LeaseSchedule — gestes par échéance (TCK-593 Partie 2)', () => {
     await waitFor(() =>
       expect(markLateFeePaid).toHaveBeenCalledWith({
         paymentId: 12,
+        payment_method: 'cash',
         override_open_checkout: true,
         override_reason: 'Espèces au guichet',
       }),
@@ -377,11 +391,10 @@ describe('LeaseSchedule — gestes par échéance (TCK-593 Partie 2)', () => {
       const { unmount } = rendre(true, { landlordId: 50 });
 
       await marquerLaPenalite();
-      await waitFor(() => expect(toastAdd, qui).toHaveBeenCalledTimes(1));
-      expect(screen.queryByRole('dialog'), qui).toBeNull();
-      const { title, type } = toastAdd.mock.calls[0][0] as { title: string; type: string };
-      expect(type).toBe('error');
-      expect(texte(title), qui).toMatch(/^Un paiement en ligne de 157 500 F CFA est déjà en cours/);
+      const alerte = await within(screen.getByRole('dialog')).findByRole('alert');
+      expect(texte(alerte.textContent), qui).toMatch(/^Un paiement en ligne de 157 500 F CFA est déjà en cours/);
+      expect(screen.queryByText(fr.lease.schedule.lateFee.override.title), qui).toBeNull();
+      expect(toastAdd, qui).not.toHaveBeenCalled();
       unmount();
     }
   });
@@ -393,7 +406,7 @@ describe('LeaseSchedule — gestes par échéance (TCK-593 Partie 2)', () => {
     rendre(true, { agencyId: null, landlordId: 50 });
 
     await marquerLaPenalite();
-    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(await screen.findByText(fr.lease.schedule.lateFee.override.title)).toBeTruthy();
     expect(toastAdd).not.toHaveBeenCalled();
   });
 
@@ -404,8 +417,8 @@ describe('LeaseSchedule — gestes par échéance (TCK-593 Partie 2)', () => {
     rendre(true, { agencyId: null, landlordId: 7 });
 
     await marquerLaPenalite();
-    await waitFor(() => expect(toastAdd).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(/déjà en cours/);
+    expect(screen.queryByText(fr.lease.schedule.lateFee.override.title)).toBeNull();
   });
 
   it('une échéance annulée par un renouvellement : « Annulée », ni paiement ni pénalité (VERIF-596 passe 6, m-i)', () => {

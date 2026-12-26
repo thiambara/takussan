@@ -4032,7 +4032,17 @@
       "payeeLe": "Payée le {date}{moyen, select, wave { par Wave} orange_money { par Orange Money} card { par carte bancaire} other {}}.",
       "rembourseeLe": "Remboursé par le fournisseur de paiement : {montant}, le {date}.",
       "avoirPropose": "La facture reste payée. Un avoir de même montant l'annule dans vos comptes.",
-      "emettreUnAvoir": "Émettre un avoir"
+      "emettreUnAvoir": "Émettre un avoir",
+      "reglement": {
+        "effet": "La facture sera notée payée à la date du paiement.",
+        "effetBrouillon": "La facture sera émise, avec son numéro définitif, et notée payée à la date du paiement.",
+        "confirmer": "Enregistrer le paiement"
+      },
+      "remettreAPayer": {
+        "action": "Remettre à payer",
+        "effet": "La facture {reference} redevient due et garde son numéro ; la date et le moyen du paiement s’effacent. À utiliser si elle a été notée payée par erreur : si vous avez rendu de l’argent, ce n’est pas ce geste.",
+        "fait": "La facture est de nouveau à payer."
+      }
     },
     "payoutDialog": {
       "viewStatement": "Voir le relevé du mois",
@@ -4092,7 +4102,8 @@
       "unverifyDone": "Vérification retirée : l'agence ne paie plus vers cette destination.",
       "unverifyFailed": "La vérification n'a pas pu être retirée.",
       "verifyFailed": "Saytu bi antuwul.",
-      "notesExemple": "Ex. : Reversement des loyers de mars, frais de gestion déduits"
+      "notesExemple": "Ex. : Reversement des loyers de mars, frais de gestion déduits",
+      "clawbackOutstanding": "Ce bailleur doit encore {amount} à l'agence, que ce calcul ne retient pas. La somme se retiendra sur un prochain reversement, ou se solde dans « Reprises en cours » s'il l'a réglée autrement."
     },
     "payoutDetail": {
       "title": "Peymaan {reference}",
@@ -4143,7 +4154,9 @@
       "avis": "Avis de versement (PDF)",
       "echecAvis": "L’avis de versement n’a pas pu être téléchargé. Réessayez.",
       "nomDeLAvis": "avis-de-versement-{reference}.pdf",
-      "cashNoteExemple": "Ex. : Reçu n° 0142 remis en main propre"
+      "cashNoteExemple": "Ex. : Reçu n° 0142 remis en main propre",
+      "offsetByClawback": "Compensé par une reprise de {amount} : aucun argent n'est à verser.",
+      "nothingToPay": "Net à zéro : aucun argent n'est à verser."
     },
     "customer": {
       "nextTitle": "Fey bi ci topp",
@@ -4592,6 +4605,36 @@
         "suite": "Son loyer s’ajoutera à votre versement dès qu’il sera encaissé.",
         "liste": "{debut} et {fin}"
       }
+    },
+    "reprisesEnCours": {
+      "titre": "Reprises en cours",
+      "description": "Des loyers ou des acomptes déjà reversés ont été remboursés : ces bailleurs doivent rendre leur part. Elle se retient sur leur prochain reversement. Si un bailleur vous l'a réglée autrement, soldez-la ici.",
+      "lectureEchouee": "Les reprises en cours n'ont pas pu être lues.",
+      "bailleurSansNom": "Bailleur sans nom",
+      "originePiece": "{bien} · remboursé le {date}",
+      "originePenalite": "{bien} · pénalité de retard remboursée le {date}",
+      "resteDu": "Reste dû : {montant}",
+      "surMontant": "sur {montant}",
+      "solder": "Solder",
+      "solderDe": "Solder la reprise de {bailleur}",
+      "surUnReversement": "Un reversement pas encore versé en retient une part.",
+      "echec": "La reprise n'a pas pu être soldée.",
+      "dialogue": {
+        "titre": "Solder la reprise",
+        "consequence": "{bailleur} ne devra plus {montant} à l'agence, et ses prochains reversements ne seront plus diminués de cette somme. Ce geste ne s'annule pas.",
+        "note": "Référence du règlement reçu, ou motif",
+        "noteExemple": "Ex. : Virement reçu le 12 mars, réf. VIR-0312",
+        "annuler": "Annuler",
+        "confirmer": "Solder"
+      }
+    },
+    "saisie": {
+      "referenceDejaUtilisee": "Cette référence a déjà servi pour un autre paiement de l’agence. Vous pouvez quand même enregistrer.",
+      "motif": "Motif (gardé au journal)",
+      "motifExemple": "Ex. : saisi sur la mauvaise ligne, mauvaise date.",
+      "montant": "Montant",
+      "moyen": "Moyen de paiement",
+      "date": "Date du paiement"
     }
   },
   "lease": {
@@ -4783,6 +4826,14 @@
           "reasonPlaceholder": "Misaal : xaalis bu ñu jot ci guichet bi",
           "submit": "Bind ko rekk",
           "cancel": "Neenal"
+        },
+        "saisie": "{periode} : la pénalité sera notée réglée à l’agence, à la date du paiement. Le statut du loyer ne change pas.",
+        "enregistrer": "Enregistrer le règlement",
+        "annulation": {
+          "action": "Annuler le règlement de la pénalité",
+          "effet": "{periode}, pénalité de {montant} : elle redevient due, sans date ni moyen. Le loyer ne change pas. Si la part du bailleur lui a déjà été versée, elle sera reprise sur son prochain reversement. Aucun argent n’est rendu : si vous avez rendu une somme, ce n’est pas ce geste.",
+          "fait": "Règlement annulé : la pénalité est de nouveau due.",
+          "echec": "Le règlement de la pénalité n’a pas pu être annulé."
         }
       },
       "paymentLink": {
@@ -5062,7 +5113,17 @@
       },
       "installment": "Bisu fey",
       "noInstallment": "Amul bes bu ñu feyul ci luwé bii.",
-      "oldInstallment": "Cette échéance a plus d’un mois : indiquez le jour où l’argent a été reçu."
+      "oldInstallment": "Cette échéance a plus d’un mois : indiquez le jour où l’argent a été reçu.",
+      "saleDeposit": "Acompte",
+      "types": {
+        "rent": "Loyer",
+        "charges": "Charges",
+        "penalty": "Pénalité de retard",
+        "deposit": "Caution",
+        "deposit_refund": "Remboursement de caution",
+        "regularization": "Régularisation",
+        "autre": "Paiement"
+      }
     },
     "guarantor": {
       "title": "Garant yi",
@@ -5375,6 +5436,8 @@
           "fait": "Remboursement du doublon enregistré.",
           "echec": "Le remboursement du doublon n’a pas pu être enregistré."
         },
+        "penaliteRemise": "<l>Pénalité </l>{montant}<l> ·</l> remise",
+        "penaliteRemiseEnPartie": "<l>Pénalité </l>{montant}<l> ·</l> réglée<l> le {date}</l> · {remise} remise",
         "abandon": {
           "action": "Abandonner l’échéance",
           "titre": "Abandonner l’échéance",
@@ -5385,6 +5448,12 @@
           "confirmer": "Abandonner l’échéance",
           "fait": "Échéance abandonnée.",
           "echec": "L’échéance n’a pas pu être abandonnée."
+        },
+        "annulation": {
+          "action": "Annuler cet encaissement",
+          "effet": "{periode}, {montant} : l’échéance redevient due, sans date ni moyen, et sa quittance ne se télécharge plus. Le locataire et le bailleur qui avaient reçu l’avis du paiement recevront un avis rectificatif. Si la part du bailleur lui a déjà été versée, elle sera reprise sur son prochain reversement. Aucun argent n’est rendu : si vous avez rendu une somme, ce n’est pas ce geste.",
+          "fait": "Encaissement annulé : l’échéance est de nouveau due.",
+          "echec": "L’encaissement n’a pas pu être annulé."
         }
       },
       "types": {
@@ -9808,7 +9877,12 @@
         "owner_departed": "Bailleur parti",
         "super_admin_agency_admin_named": "Administrateur d’agence nommé",
         "super_admin_agency_reopened": "Agence rouverte",
-        "super_admin_credits_adjusted": "Crédits ajustés"
+        "super_admin_credits_adjusted": "Crédits ajustés",
+        "payout_clawback_settled": "Reprise au bailleur soldée à la main",
+        "lease_payment_annulled": "Encaissement annulé",
+        "late_fee_annulled": "Règlement de la pénalité annulé",
+        "invoice_reopened": "Facture remise à payer",
+        "booking_payment_annulled": "Paiement de réservation annulé"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",
@@ -12839,6 +12913,13 @@
         "doublonDescription": "Un paiement en ligne est arrivé après la fermeture de cette réservation. Rendez-le au client, puis constatez-le ici.",
         "doublonAction": "Doublon remboursé",
         "doublonEchec": "Le remboursement n'a pas pu être enregistré."
+      },
+      "saisiParErreur": {
+        "action": "Saisi par erreur",
+        "effet": "Ce paiement de {montant} a été saisi par erreur : il sera annulé et ne comptera plus dans ce que le client a réglé. Si vous avez reçu l’argent et que vous le rendez, utilisez « Rembourser ». Si la part du bailleur lui a déjà été versée, elle sera reprise sur son prochain reversement.",
+        "confirmer": "Annuler ce paiement",
+        "fait": "Paiement annulé : il ne compte plus.",
+        "echec": "Le paiement n’a pas pu être annulé."
       }
     },
     "public": {
@@ -13486,7 +13567,8 @@
         "notes": "Notes",
         "notesPlaceholder": "Facultatif.",
         "recu": "Le reçu PDF se télécharge ensuite depuis les paiements de la fiche.",
-        "notesAutre": "Obligatoire : ce que règle ce paiement."
+        "notesAutre": "Obligatoire : ce que règle ce paiement.",
+        "date": "Date effective"
       },
       "rembourser": {
         "titre": "Rembourser {nom}",
@@ -25219,6 +25301,14 @@
         "deposit_received_landlord": {
           "title": "Caution reçue : {property}",
           "body": "{tenant} a versé la caution de {amount} pour {property}. Elle est détenue jusqu’à la fin du bail : elle n’est pas un loyer et ne vous est pas reversée."
+        },
+        "annulled": {
+          "title": "Paiement annulé : {property}",
+          "body": "Le paiement de {amount} enregistré au {paid_at} pour {property} était une erreur de saisie : il est annulé. L’échéance du {due_date} est de nouveau à payer."
+        },
+        "annulled_landlord": {
+          "title": "Paiement annulé : {property}",
+          "body": "Le paiement de {amount} de {tenant} enregistré au {paid_at} pour {property} était une erreur de saisie : il est annulé et ne compte plus dans vos encaissements."
         }
       },
       "payment": {
@@ -25806,6 +25896,14 @@
         "failed": {
           "title": "Reversement {reference} lajj na",
           "body": "Reversement {reference} bu {amount} demul. Lu ko waral : {reason}."
+        },
+        "clawback_recorded": {
+          "title": "Reprise à prévoir : {landlord}",
+          "body": "Une somme déjà reversée à {landlord} pour {property} a été remboursée au payeur. {amount} se retiendront sur son prochain reversement."
+        },
+        "clawback_recorded_landlord": {
+          "title": "Votre prochain reversement baissera",
+          "body": "Une somme déjà reversée pour {property} a été remboursée au payeur. Votre prochain reversement sera diminué de {amount}."
         }
       },
       "payout_method": {

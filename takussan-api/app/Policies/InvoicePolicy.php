@@ -94,6 +94,12 @@ class InvoicePolicy extends BasePolicy
         return $this->staffHolding($user, $invoice, Capability::PaymentsRefund);
     }
 
+    /** P349.05 (ADR-0158, point 3) — remettre à payer une facture notée payée par erreur : l'administrateur, comme pour un loyer. */
+    public function reopen(User $user, Invoice $invoice): bool
+    {
+        return $this->staffHolding($user, $invoice, Capability::PaymentsRefund);
+    }
+
     private function staffHolding(User $user, Invoice $invoice, Capability $capability): bool
     {
         if ($user->agitEnConsole()) {

@@ -317,6 +317,7 @@ const LEASE_PAYMENT_FIELDS: string[] = [
   'late_fee_amount',
   'late_fee_applied_at',
   'late_fee_paid_at',
+  'late_fee_refund_amount',
   'late_fee_outstanding',
   'late_fee_payable_online',
   'amount_due',
@@ -633,6 +634,45 @@ export function useMarkDuplicateRefunded(leaseId: number) {
       invalidate: [
         ['leases', 'payments', leaseId],
         ['leases', 'detail', leaseId],
+      ],
+    },
+  );
+}
+
+/** P349.01 — l'agence annule un encaissement saisi à la main par erreur, motif obligatoire : l'échéance redevient due. */
+export function useAnnulLeasePayment(leaseId: number) {
+  return useApiMutation<ApiResponse<LeasePayment>, { paymentId: number; reason: string }>(
+    {
+      path: ({ paymentId }) => cheminApi`/api/lease-payments/${paymentId}/annul`,
+      method: 'POST',
+      body: ({ reason }) => ({ reason }),
+    },
+    {
+      invalidate: [
+        ['leases', 'payments', leaseId],
+        ['leases', 'detail', leaseId],
+        ['leases', 'list'],
+        ['payments', 'history'],
+        agencyReportingKeys.finance,
+      ],
+    },
+  );
+}
+
+/** P349.04 — de même pour le règlement d'une pénalité, seul : elle redevient due, le loyer ne bouge pas. */
+export function useAnnulLateFee(leaseId: number) {
+  return useApiMutation<ApiResponse<LeasePayment>, { paymentId: number; reason: string }>(
+    {
+      path: ({ paymentId }) => cheminApi`/api/lease-payments/${paymentId}/late-fee/annul`,
+      method: 'POST',
+      body: ({ reason }) => ({ reason }),
+    },
+    {
+      invalidate: [
+        ['leases', 'payments', leaseId],
+        ['leases', 'detail', leaseId],
+        ['payments', 'history'],
+        agencyReportingKeys.finance,
       ],
     },
   );

@@ -95,6 +95,7 @@ vi.mock('@/lib/queries/payments', () => ({
   useInvoice: () => requete(undefined),
   useInvoiceSend: mutation,
   useInvoiceMarkPaid: mutation,
+  useInvoiceReopen: mutation,
   useInvoiceCancel: mutation,
   usePayoutApprove: mutation,
   usePayoutCancel: mutation,

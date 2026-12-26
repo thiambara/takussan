@@ -94,6 +94,7 @@ agence POST api/announcements/{announcement}/dismiss
 agence POST api/bank-statement-lines/{line}/ignore
 agence POST api/bank-statement-lines/{line}/match
 agence POST api/bank-statements/{statement}/finalize
+agence POST api/booking-payments/{payment}/annul
 agence POST api/booking-payments/{payment}/duplicate-refunded
 agence POST api/booking-payments/{payment}/refund
 agence POST api/bookings
@@ -167,9 +168,12 @@ agence POST api/invoices/{invoice}/cancel
 agence POST api/invoices/{invoice}/credit-note
 agence POST api/invoices/{invoice}/duplicate-refunded
 agence POST api/invoices/{invoice}/mark-paid
+agence POST api/invoices/{invoice}/reopen
 agence POST api/invoices/{invoice}/send
 agence POST api/kpi-configs
+agence POST api/lease-payments/{payment}/annul
 agence POST api/lease-payments/{payment}/duplicate-refunded
+agence POST api/lease-payments/{payment}/late-fee/annul
 agence POST api/lease-payments/{payment}/late-fee/mark-paid
 agence POST api/lease-payments/{payment}/mark-paid
 agence POST api/lease-payments/{payment}/payment-link
@@ -204,6 +208,7 @@ agence POST api/maintenance-requests/{maintenanceRequest}/quote/submit
 agence POST api/maintenance-requests/{maintenanceRequest}/reschedule-requests
 agence POST api/maintenance-requests/{maintenanceRequest}/start
 agence POST api/media
+agence POST api/payout-clawbacks/{clawback}/settle
 agence POST api/payout-methods/{payoutMethod}/verify
 agence POST api/payouts
 agence POST api/payouts/{payout}/approve

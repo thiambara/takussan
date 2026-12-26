@@ -71,6 +71,11 @@ class OwnerStatementController extends Controller
             foreach ($statement['lines']['service_provider_bills'] as $line) {
                 fputcsv($out, [self::typeCsv('service_provider_bills', $line, $statement), $line['reference_number'], $line['property_id'], '', -$line['amount'], ''], ';');
             }
+            // TCK-4010 (P346.03) — la reprise, au remboursement et à la commission rendue, tous deux en négatif : la
+            // somme des montants moins les commissions fait le net de `totals`.
+            foreach ($statement['lines']['clawbacks'] ?? [] as $line) {
+                fputcsv($out, [self::typeCsv('clawbacks', $line, $statement), '', '', $line['refunded_at'], -$line['refund_amount'], -$line['commission']], ';');
+            }
             foreach ($statement['payouts'] as $payout) {
                 fputcsv($out, [self::typeCsv('payouts', $payout, $statement), $payout['reference_number'], '', $payout['processed_at'], $payout['net_amount'], ''], ';');
             }

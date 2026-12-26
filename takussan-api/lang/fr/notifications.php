@@ -530,6 +530,17 @@ return [
                 'body' => 'L\'agence renonce à l\'échéance du :due_date (:amount) que devait :tenant pour :property. Rien n\'a été encaissé : elle n\'entrera dans aucun reversement.',
                 'sms' => 'Takussan : échéance du :due_date (:amount) de :tenant abandonnée (:property).',
             ],
+            // P349.01 — l'avis rectificatif d'un encaissement saisi par erreur.
+            'annulled' => [
+                'title' => 'Paiement annulé : :property',
+                'body' => 'Le paiement de :amount enregistré au :paid_at pour :property était une erreur de saisie : il est annulé. L\'échéance du :due_date est de nouveau à payer.',
+                'sms' => 'Takussan : paiement de :amount annulé, saisi par erreur (:property). Il reste à payer.',
+            ],
+            'annulled_landlord' => [
+                'title' => 'Paiement annulé : :property',
+                'body' => 'Le paiement de :amount de :tenant enregistré au :paid_at pour :property était une erreur de saisie : il est annulé et ne compte plus dans vos encaissements.',
+                'sms' => 'Takussan : paiement de :amount (:tenant) annulé, saisi par erreur (:property).',
+            ],
         ],
         // TCK-593 — un double encaissement à rembourser, signalé aux admins de l'agence.
         'payment' => [
@@ -1375,6 +1386,17 @@ return [
                 'title' => 'Reversement :reference en échec',
                 'body' => 'Le reversement :reference de :amount n\'a pas abouti. Motif : :reason.',
                 'sms' => 'Takussan : reversement :reference en échec.',
+            ],
+            // TCK-4014 (ADR-0039, point 2.8) — la reprise d'une pièce déjà reversée, puis remboursée.
+            'clawback_recorded' => [
+                'title' => 'Reprise à prévoir : :landlord',
+                'body' => 'Une somme déjà reversée à :landlord pour :property a été remboursée au payeur. :amount se retiendront sur son prochain reversement.',
+                'sms' => 'Takussan : :amount à reprendre à :landlord (:property).',
+            ],
+            'clawback_recorded_landlord' => [
+                'title' => 'Votre prochain reversement baissera',
+                'body' => 'Une somme déjà reversée pour :property a été remboursée au payeur. Votre prochain reversement sera diminué de :amount.',
+                'sms' => 'Takussan : votre prochain reversement sera diminué de :amount (:property).',
             ],
         ],
         'payout_method' => [

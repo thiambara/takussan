@@ -62,7 +62,7 @@ export type BookingPayment = {
    * TCK-3203 (P257.08, ADR-0139) — servi avec les gestes (fiche) : ce lecteur ouvre-t-il CE paiement en
    * ligne ? Le client de la réservation seul ; le personnel et le bailleur enregistrent les paiements reçus.
    */
-  abilities?: { pay: boolean; refund_duplicate?: boolean };
+  abilities?: { pay: boolean; refund_duplicate?: boolean; annul?: boolean };
   /** TCK-3742 (P320.02) — un encaissement en ligne de cette ligne n'a rien soldé et attend d'être rendu au client. */
   duplicate_refund_pending?: boolean;
   /** TCK-2877 — le cumul déjà remboursé (TCK-1214 : un remboursement partiel laisse la ligne `paid`). */

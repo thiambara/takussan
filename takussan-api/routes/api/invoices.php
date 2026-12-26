@@ -12,6 +12,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
     Route::post('invoices/{invoice}/send', [InvoiceController::class, 'send'])->name('invoices.send');
     Route::post('invoices/{invoice}/mark-paid', [InvoiceController::class, 'markPaid'])->name('invoices.mark-paid');
+    // P349.05 (ADR-0158) — une facture notée payée par erreur redevient due.
+    Route::post('invoices/{invoice}/reopen', [InvoiceController::class, 'reopen'])->name('invoices.reopen');
     Route::post('invoices/{invoice}/cancel', [InvoiceController::class, 'cancel'])->name('invoices.cancel');
     // TCK-3748 (P320.04) — l'avoir d'une facture payée puis entièrement remboursée.
     Route::post('invoices/{invoice}/credit-note', [InvoiceController::class, 'credit'])->name('invoices.credit-note');

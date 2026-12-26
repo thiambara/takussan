@@ -450,6 +450,13 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                 ))}
               </dl>
 
+              {/* TCK-4012 — la dette que ce calcul n'absorbe pas, même sans aucune pièce à reverser. */}
+              {prep.clawback_outstanding > prep.totals.clawback ? (
+                <p role="status" className="rounded-xl border border-border bg-card p-3 text-sm text-foreground">
+                  {t('clawbackOutstanding', { amount: money(prep.clawback_outstanding - prep.totals.clawback) })}
+                </p>
+              ) : null}
+
               {lineCount > 0 && prep.totals.net < 0 ? (
                 <p role="alert" className="rounded-xl border border-border bg-card p-3 text-sm text-destructive">
                   {t('netNegative')}

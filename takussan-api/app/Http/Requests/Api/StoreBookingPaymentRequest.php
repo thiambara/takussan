@@ -82,11 +82,18 @@ class StoreBookingPaymentRequest extends BaseFormRequest
             // d'encaissement : gardée, elle survivait au règlement par la passerelle
             // (`paid_at ??= now()`). 422, comme la ligne de bail (TCK-681). Sans `status`, la ligne
             // naît `paid` et garde sa date : d'où `prohibited_if` et non `prohibited_unless`.
-            'paid_at' => ['nullable', 'date', new InstantIso, 'prohibited_if:status,'.PaymentStatus::Pending->value],
+            // TCK-4015 (ADR-0158, point 7) — ni dans le futur.
+            'paid_at' => ['nullable', 'date', new InstantIso, 'before_or_equal:now', 'prohibited_if:status,'.PaymentStatus::Pending->value],
             'transaction_id' => ['nullable', 'string', 'max:255'],
             // TCK-2892 — un paiement « autre » dit ce qu'il est : sa note est exigée.
             'notes' => ['nullable', 'string', 'required_if:payment_type,'.BookingPaymentType::Other->value],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['paid_at.before_or_equal' => __('validation.rules.encaissement_futur')];
     }
 
     /** TCK-2743 — {@see ConvertitLesInstantsRecus}. */

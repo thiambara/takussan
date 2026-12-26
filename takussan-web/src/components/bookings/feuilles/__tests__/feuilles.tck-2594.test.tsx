@@ -23,6 +23,9 @@ vi.mock('@/lib/queries/bookings', () => ({
   useRefundBookingPayment: () => ({ mutateAsync: appels.remboursement, isPending: false }),
 }));
 
+// P349.08 — l'avertissement a sa classe (`ReferenceDejaUtilisee.test.tsx`) ; ici, pas de client de requêtes.
+vi.mock('@/components/payments/ReferenceDejaUtilisee', () => ({ ReferenceDejaUtilisee: () => null }));
+
 const F = fr.bookings.feuilles;
 /** « 115 500 F » quel que soit l'espace insécable que la locale écrit. */
 const montant = (texte: string) => new RegExp(texte.replace(/ /g, '[\\s\\u00a0\\u202f]'));

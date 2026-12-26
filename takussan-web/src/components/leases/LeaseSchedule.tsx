@@ -2,17 +2,15 @@
 
 import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { CalendarClock, MoreHorizontal } from 'lucide-react';
-import { useIssuePaymentLink, useLeasePayments, useMarkDuplicateRefunded, useMarkLateFeePaid } from '@/lib/queries/leases';
+import { useIssuePaymentLink, useLeasePayments, useMarkDuplicateRefunded } from '@/lib/queries/leases';
 import { EmptyState, ErreurDeLecture } from '@/components/feedback';
-import { formatCurrency, formatDate } from '@/lib/format';
 import { StatusBadge, type StatusTone } from '@/components/console';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Locale } from '@/i18n/config';
 import type { LeasePayment } from '@/types/lease';
 import { cn } from '@/lib/utils';
 import { PayOnlineButton } from '@/components/payments/PayOnlineButton';
@@ -21,11 +19,11 @@ import { BoutonTelechargement } from '@/components/documents/BoutonTelechargemen
 import { usePaymentProviders } from '@/hooks/usePaymentProviders';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useToast } from '@/components/ui/toast';
-import { checkoutEnCours, type CheckoutEnCours } from '@/components/payments/checkout-en-cours';
 import { useAuth } from '@/context/AuthContext';
 import { useMyProfiles } from '@/hooks/useProfiles';
 import { AbandonnerLEcheance } from './fiche/AbandonnerLEcheance';
-import { PasserOutreDialog } from './PasserOutreDialog';
+import { AnnulerLEncaissement } from './fiche/AnnulerLEncaissement';
+import { AnnulerLaPenaliteReglee, MarquerLaPenaliteReglee } from './fiche/LaPenaliteReglee';
 import { aujourdhuiADakar, joursEntre } from './fiche/CartesDuBail';
 import type { RelanceDeLaFiche } from './fiche/RelanceDuLoyer';
 import { peutPasserOutreAuCheckout } from './passer-outre';
@@ -166,18 +164,15 @@ export function LeaseSchedule({
   onEncaisser,
   relance,
 }: LeaseScheduleProps) {
-  const locale = useLocale() as Locale;
   const t = useTranslations('lease.schedule');
   const tFiche = useTranslations('lease.fiche.echeancier');
   const tScheduleStatus = useTranslations('lease.schedule.status');
   const tCommon = useTranslations('common');
-  const tGateway = useTranslations('payments.gateway');
   const f = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const toast = useToast();
   const paymentsQuery = useLeasePayments(leaseId);
   const { data, isLoading, isError } = paymentsQuery;
-  const markLateFeePaid = useMarkLateFeePaid(leaseId);
   const markDuplicateRefunded = useMarkDuplicateRefunded(leaseId);
   const issuePaymentLink = useIssuePaymentLink();
   const { user } = useAuth();
@@ -189,15 +184,12 @@ export function LeaseSchedule({
     user?.id,
     mesProfils?.data ?? [],
   );
-  // Passe 2 (M5) — l'échéance dont un checkout en ligne bloque l'enregistrement de la pénalité.
-  const [bloquee, setBloquee] = useState<{
-    paymentId: number;
-    checkout: CheckoutEnCours;
-  } | null>(null);
-  // P287.03 (ADR-0133 § 14) — le refus du passage outre se dit dans son dialogue ; sans dialogue, un toast.
-  const [refusDuPassageOutre, setRefusDuPassageOutre] = useState<string | null>(null);
+  // P349.04 — la pénalité à marquer réglée, ou dont le règlement s'annule.
+  const [penaliteOuverte, setPenaliteOuverte] = useState<{ geste: 'marquer' | 'annuler'; echeance: LeasePayment; periode: string } | null>(null);
   // P345.04 — l'échéance que l'agence s'apprête à abandonner.
   const [aAbandonner, setAAbandonner] = useState<{ echeance: LeasePayment; periode: string } | null>(null);
+  // P349.01 — l'échéance dont l'agence s'apprête à annuler l'encaissement.
+  const [aAnnuler, setAAnnuler] = useState<{ echeance: LeasePayment; periode: string } | null>(null);
   const [toutesInterne, setToutes] = useState(false);
   const toutes = toutesImpose ?? toutesInterne;
   const aujourdhui = aujourdhuiImpose ?? aujourdhuiADakar();
@@ -266,40 +258,6 @@ export function LeaseSchedule({
     }
   }
 
-  async function constaterPenaliteReglee(paymentId: number, motifPassageOutre?: string) {
-    setRefusDuPassageOutre(null);
-    try {
-      await markLateFeePaid.mutateAsync(
-        motifPassageOutre === undefined
-          ? { paymentId }
-          : { paymentId, override_open_checkout: true, override_reason: motifPassageOutre },
-      );
-      setBloquee(null);
-      toast.add({ title: t('lateFee.markedPaid'), type: 'success' });
-    } catch (err) {
-      // Un checkout en ligne vit : à qui le peut, on propose de passer outre au lieu d'un refus
-      // nu ; aux autres, on dit lequel et jusqu'à quand (passe 3, m3).
-      const enCours = motifPassageOutre === undefined ? checkoutEnCours(err) : null;
-      if (enCours && peutPasserOutre) {
-        setBloquee({ paymentId, checkout: enCours });
-        return;
-      }
-      if (motifPassageOutre !== undefined) {
-        setRefusDuPassageOutre(messageErreur(err, t('lateFee.markFailed')));
-        return;
-      }
-      toast.add({
-        title: enCours
-          ? tGateway('error.checkoutInProgress', {
-              amount: formatCurrency(enCours.montant, locale, { currency: enCours.devise }),
-              time: formatDate(enCours.reessayerApres, locale, { dateStyle: undefined, timeStyle: 'short' }),
-            })
-          : messageErreur(err, t('lateFee.markFailed')),
-        type: 'error',
-      });
-    }
-  }
-
   const visibles = limite !== undefined && !toutes ? payments.slice(0, limite) : payments;
   const reste = toutesImpose === undefined && limite !== undefined && payments.length > limite;
   /** « Échéance : », « Pénalité … · due », le type d'un loyer : dits au téléphone, portés par l'en-tête au bureau. */
@@ -338,6 +296,8 @@ export function LeaseSchedule({
             const annulee = st === 'cancelled';
             const montant = (valeur: number) => f.montantCourt(valeur, p.currency);
             const penalite = !annulee && typeof p.late_fee_amount === 'number' && p.late_fee_amount > 0 ? p.late_fee_amount : null;
+            // TCK-4016 (ADR-0039) — la part de pénalité rendue est remise : ni réglée, ni due.
+            const remise = p.late_fee_paid_at ? Math.min(penalite ?? 0, p.late_fee_refund_amount ?? 0) : 0;
             const penaliteHorsLigne = p.late_fee_outstanding > 0 && !p.late_fee_payable_online;
             const type = p.payment_type === 'rent' ? tFiche('loyer') : p.payment_type === 'charges' ? tFiche('charges') : tFiche('autre');
             const mois = f.date(p.period_start, { month: 'long', year: 'numeric' });
@@ -352,6 +312,8 @@ export function LeaseSchedule({
             // TCK-608 — un encaissement en double attend d'être rendu : la gestion constate le remboursement.
             const doublonARendre = canManage && !locataire && p.duplicate_refund_pending === true;
             const abandonnable = p.abilities?.write_off === true;
+            const annulable = p.abilities?.annul_payment === true;
+            const penaliteAnnulable = p.abilities?.annul_late_fee === true;
             const relancer = relance?.joignable && relance.relancable(p) ? relance.lien(p) : null;
             // TCK-2645 (lot 3) — « En retard de 6 j », « Payé le 29 oct. » : l'état et sa date (maquette a-1).
             const joursDeRetard = st === 'late' && p.due_date ? joursEntre(p.due_date, aujourdhui) : 0;
@@ -394,7 +356,14 @@ export function LeaseSchedule({
                   {penalite !== null ? (
                     <p className="text-ui text-muted-foreground lg:text-right lg:text-sm lg:text-encre-douce" data-testid="penalite">
                       {p.late_fee_paid_at
-                        ? tFiche.rich('penaliteReglee', { montant: montant(penalite), date: f.jourMois(p.late_fee_paid_at), l: auTelephone })
+                        ? remise >= penalite
+                          ? tFiche.rich('penaliteRemise', { montant: montant(penalite), l: auTelephone })
+                          : tFiche.rich(remise > 0 ? 'penaliteRemiseEnPartie' : 'penaliteReglee', {
+                              montant: montant(penalite - remise),
+                              remise: montant(remise),
+                              date: f.jourMois(p.late_fee_paid_at),
+                              l: auTelephone,
+                            })
                         : penaliteHorsLigne
                           ? tFiche.rich('penaliteAgence', { montant: montant(penalite), l: auTelephone })
                           : tFiche.rich('penaliteDue', { montant: montant(penalite), l: auTelephone })}
@@ -435,7 +404,7 @@ export function LeaseSchedule({
                         {tFiche('quittance')}
                       </BoutonTelechargement>
                     ) : null}
-                    {marquerPenalite || copierLien || relancer || doublonARendre || abandonnable ? (
+                    {marquerPenalite || copierLien || relancer || doublonARendre || abandonnable || annulable || penaliteAnnulable ? (
                       <DropdownMenu>
                         <DropdownMenuTrigger
                           aria-label={tFiche('menu', { periode })}
@@ -450,7 +419,7 @@ export function LeaseSchedule({
                             </DropdownMenuItem>
                           ) : null}
                           {marquerPenalite ? (
-                            <DropdownMenuItem disabled={markLateFeePaid.isPending} onClick={() => void constaterPenaliteReglee(p.id)}>
+                            <DropdownMenuItem onClick={() => setPenaliteOuverte({ geste: 'marquer', echeance: p, periode })}>
                               {tFiche('marquerPenalite')}
                             </DropdownMenuItem>
                           ) : null}
@@ -479,6 +448,16 @@ export function LeaseSchedule({
                               </span>
                             </DropdownMenuItem>
                           ) : null}
+                          {annulable ? (
+                            <DropdownMenuItem className="text-destructive" onClick={() => setAAnnuler({ echeance: p, periode })}>
+                              {tFiche('annulation.action')}
+                            </DropdownMenuItem>
+                          ) : null}
+                          {penaliteAnnulable ? (
+                            <DropdownMenuItem className="text-destructive" onClick={() => setPenaliteOuverte({ geste: 'annuler', echeance: p, periode })}>
+                              {t('lateFee.annulation.action')}
+                            </DropdownMenuItem>
+                          ) : null}
                           {abandonnable ? (
                             <DropdownMenuItem className="text-destructive" onClick={() => setAAbandonner({ echeance: p, periode })}>
                               {tFiche('abandon.action')}
@@ -504,15 +483,26 @@ export function LeaseSchedule({
       {aAbandonner ? (
         <AbandonnerLEcheance leaseId={leaseId} echeance={aAbandonner.echeance} periode={aAbandonner.periode} onFermer={() => setAAbandonner(null)} />
       ) : null}
-      <PasserOutreDialog
-        checkout={bloquee?.checkout ?? null}
-        occupe={markLateFeePaid.isPending}
-        refus={refusDuPassageOutre}
-        onAnnuler={() => setBloquee(null)}
-        onConfirmer={(motif) => {
-          if (bloquee) void constaterPenaliteReglee(bloquee.paymentId, motif);
-        }}
-      />
+      {aAnnuler ? (
+        <AnnulerLEncaissement leaseId={leaseId} echeance={aAnnuler.echeance} periode={aAnnuler.periode} onFermer={() => setAAnnuler(null)} />
+      ) : null}
+      {penaliteOuverte?.geste === 'marquer' ? (
+        <MarquerLaPenaliteReglee
+          leaseId={leaseId}
+          echeance={penaliteOuverte.echeance}
+          periode={penaliteOuverte.periode}
+          peutPasserOutre={peutPasserOutre}
+          onFermer={() => setPenaliteOuverte(null)}
+        />
+      ) : null}
+      {penaliteOuverte?.geste === 'annuler' ? (
+        <AnnulerLaPenaliteReglee
+          leaseId={leaseId}
+          echeance={penaliteOuverte.echeance}
+          periode={penaliteOuverte.periode}
+          onFermer={() => setPenaliteOuverte(null)}
+        />
+      ) : null}
     </>
   );
 }

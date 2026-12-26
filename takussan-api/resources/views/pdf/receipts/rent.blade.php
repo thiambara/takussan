@@ -24,6 +24,9 @@
     $paymentDate = $payment->paid_at;
     $lateFee = (float) ($payment->late_fee_amount ?? 0);
     $lateFeePaid = $lateFee > 0 && $payment->late_fee_paid_at !== null;
+    // TCK-4016 (ADR-0039, amendement du 2026-10-24, point 7) — la part rendue est remise : ni acquittée, ni due.
+    $lateFeeWaived = $lateFeePaid ? min($lateFee, (float) ($payment->late_fee_refund_amount ?? 0)) : 0.0;
+    $lateFeeKept = $lateFee - $lateFeeWaived;
     $wording ??= [
         'title' => 'Quittance de loyer',
         'amount_line' => 'Loyer acquitté',
@@ -81,15 +84,22 @@
         <tr>
             <th>Pénalité de retard</th>
             <td class="amount">
-                @currency($lateFee, $currency)
-                — {{ $lateFeePaid ? 'acquittée' : 'restant due, à régler auprès de l’agence' }}
+                @if ($lateFeeKept > 0)
+                    @currency($lateFeeKept, $currency)
+                    — {{ $lateFeePaid ? 'acquittée' : 'restant due, à régler auprès de l’agence' }}
+                @endif
+                @if ($lateFeeWaived > 0)
+                    @if ($lateFeeKept > 0)<br>@endif
+                    @currency($lateFeeWaived, $currency)
+                    — remise
+                @endif
             </td>
         </tr>
         @endif
         @if ($lateFeePaid)
         <tr>
             <th>Total acquitté</th>
-            <td class="amount"><strong>@currency((float) $payment->amount + $lateFee, $currency)</strong></td>
+            <td class="amount"><strong>@currency((float) $payment->amount + $lateFeeKept, $currency)</strong></td>
         </tr>
         @endif
         <tr>

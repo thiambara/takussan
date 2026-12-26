@@ -26,6 +26,7 @@ describe('gestesDeLaFacture', () => {
       payerEnLigne: true,
       constaterLeDoublonRendu: false,
       emettreUnAvoir: false,
+      remettreAPayer: false,
     });
   });
 

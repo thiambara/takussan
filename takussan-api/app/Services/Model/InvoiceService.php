@@ -16,7 +16,9 @@ use App\Models\Lease;
 use App\Models\User;
 use App\Services\Invoice\GestesDeLaFacture;
 use App\Services\Invoice\InvoiceNumberAllocator;
+use App\Services\Invoice\OverdueReminderService;
 use App\Services\Maintenance\CurrencyUnit;
+use App\Services\Payments\EncaissementSaisi;
 use App\Services\Payments\PaymentGatewayService;
 use Illuminate\Support\Facades\DB;
 
@@ -167,10 +169,11 @@ class InvoiceService
         return $invoice->refresh();
     }
 
-    public function markPaid(Invoice $invoice): Invoice
+    /** @param  array{paid_at?: \DateTimeInterface|string|null, payment_method?: ?string}  $reglement  P349.05 — ce que l'agence a saisi */
+    public function markPaid(Invoice $invoice, array $reglement = []): Invoice
     {
         // TCK-594 (ADR-0039 §7) — payer un brouillon vaut émission : il reçoit son numéro.
-        DB::transaction(function () use ($invoice): void {
+        DB::transaction(function () use ($invoice, $reglement): void {
             $locked = $this->locked($invoice);
             abort_code_unless(
                 GestesDeLaFacture::encaissable($locked),
@@ -182,8 +185,55 @@ class InvoiceService
             // double encaissement, pas le règlement de la facture.
             app(PaymentGatewayService::class)->markManualSettlement($locked);
             // TCK-3750 (P320.05) — la date du règlement, celle du geste, posée une seule fois.
-            $locked->update(['status' => InvoiceStatus::Paid, 'paid_at' => $locked->paid_at ?? now()]);
+            $locked->update([
+                'status' => InvoiceStatus::Paid,
+                'paid_at' => $reglement['paid_at'] ?? $locked->paid_at ?? now(),
+                ...(! empty($reglement['payment_method']) ? ['payment_method' => $reglement['payment_method']] : []),
+            ]);
             $this->numbers->allocate($locked);
+        });
+
+        return $invoice->refresh();
+    }
+
+    /**
+     * P349.05 (ADR-0158, point 6) — une facture notée payée par erreur se remet à payer et garde son numéro : elle était
+     * juste, son règlement ne l'était pas. Un brouillon que ce règlement avait émis reste une facture émise. Aucun avis :
+     * la marquer payée n'en avait envoyé aucun.
+     */
+    public function reopen(Invoice $invoice, User $par, string $motif): Invoice
+    {
+        DB::transaction(function () use ($invoice, $par, $motif): void {
+            $locked = $this->locked($invoice);
+            abort_code_unless(GestesDeLaFacture::payeeSansAvoir($locked), 422, 'invoice.cannot_reopen');
+            abort_code_unless(EncaissementSaisi::aLaMain($locked), 422, 'invoice.reopen_settled_online');
+            abort_code_if($locked->bank_reconciled_at !== null, 422, 'invoice.reopen_reconciled');
+
+            $perdu = [
+                'amount' => (float) $locked->total_amount,
+                'currency' => $locked->currency?->value,
+                'paid_at' => $locked->paid_at?->toIso8601String(),
+                'payment_method' => $locked->payment_method instanceof \BackedEnum ? $locked->payment_method->value : $locked->payment_method,
+                'recorded_by_id' => EncaissementSaisi::auteurId($locked),
+            ];
+
+            $locked->remiseAPayer = true;
+            $locked->update([
+                // `overdue` est l'état d'une facture déjà relancée ({@see OverdueReminderService}) ; sinon son retard se lit de sa date.
+                'status' => $locked->last_reminder_sent_at !== null && $locked->due_date?->lt(today()) ? InvoiceStatus::Overdue : InvoiceStatus::Sent,
+                'paid_at' => null,
+                'payment_method' => null,
+                'metadata' => EncaissementSaisi::metadonneesSansReglement($locked),
+            ]);
+            BankStatementLine::libererLesPropositionsSur($locked);
+            EncaissementSaisi::neLIgnorePlus($locked);
+
+            activity('Invoice')
+                ->causedBy($par)
+                ->performedOn($locked)
+                ->withProperties(['reason' => $motif] + $perdu)
+                ->event('invoice_reopened')
+                ->log('invoice_reopened');
         });
 
         return $invoice->refresh();

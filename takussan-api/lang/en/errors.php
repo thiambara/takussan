@@ -186,6 +186,12 @@ return [
     'booking_payment' => [
         // TCK-3732 (P318.04)
         'agency_closed' => 'The agency for this stay has closed: it can no longer be paid. You can cancel your booking.',
+        // P349.06 — « Saisi par erreur » : chaque refus dit quoi défaire.
+        'annul_in_payout' => 'This payment is in payout :reference, not paid out yet: cancel that payout first.',
+        'annul_not_paid' => 'Only a received payment can be cancelled.',
+        'annul_reconciled' => 'This payment is matched to the bank: undo the match first.',
+        'annul_refunded' => 'This payment has already been refunded, in full or in part: it can no longer be cancelled.',
+        'annul_settled_online' => 'This payment was made online: it goes through the provider and cannot be cancelled here.',
         'booking_not_confirmed' => 'This request has not been accepted yet: the deposit is paid once the booking is confirmed.',
         'booking_not_payable' => 'This booking is no longer pending or confirmed: it can no longer be paid.',
         'exceeds_remaining' => 'This amount exceeds what is left to pay on the booking (:remaining).',
@@ -470,11 +476,14 @@ return [
         'cannot_cancel' => 'This invoice cannot be cancelled in its current state.',
         'cannot_credit' => 'Only a paid invoice that was fully refunded, and has no credit note, can receive one.',
         'cannot_mark_paid' => 'This invoice cannot be marked paid in its current state.',
+        'cannot_reopen' => 'Only an invoice marked as paid, with no credit note, can be set back to unpaid.',
         'due_date_passed' => 'The invoice due date has passed. Choose a new one to send it.',
         'foreign_target' => 'This lease or booking does not belong to the invoice\'s agency.',
         'no_duplicate_to_refund' => 'No duplicate payment is left to refund on this invoice.',
         'not_draft_send' => 'Only a draft invoice can be sent.',
         'recipient_mismatch' => 'The invoice recipient must be the booking\'s customer or the lease\'s tenant.',
+        'reopen_reconciled' => 'This payment is matched to the bank: undo the match first.',
+        'reopen_settled_online' => 'This invoice was paid online: its payment goes through the provider, so it cannot be set back to unpaid here.',
         'status_transition_invalid' => 'This invoice status change is not allowed.',
         'target_not_billable' => 'A cancelled, rejected or expired booking, or an unsigned lease, cannot be invoiced.',
         'target_not_found' => 'The item to invoice was not found.',
@@ -575,6 +584,14 @@ return [
         'cancelled' => 'This instalment was cancelled: it is no longer due and cannot be collected.',
         'cannot_mark_paid' => 'Only a pending, late or partially paid instalment can be marked paid.',
         'cannot_write_off' => 'Only rent or charges still owed, with nothing collected, can be written off.', // P345.04
+        // P349.01 — annuler un encaissement : chaque refus dit quoi défaire.
+        'annul_not_paid' => 'Only a payment recorded on a paid instalment can be cancelled.',
+        'annul_settled_online' => 'This instalment was paid online: its payment goes through the provider and cannot be cancelled here.',
+        'annul_reconciled' => 'This payment is reconciled with the bank: undo the reconciliation first.',
+        'annul_deposit_refunded' => 'This deposit has already been refunded, in full or in part: its payment can no longer be cancelled.',
+        'annul_in_payout' => 'This payment is in payout :reference, not yet paid out: cancel that payout first.',
+        'annul_late_fee_not_paid' => 'Only a late fee recorded as paid can be cancelled.',
+        'annul_late_fee_settled_online' => 'This late fee was paid online: its payment goes through the provider and cannot be cancelled here.',
         'deposit_refund_paid_by_payout' => 'A refunded deposit is settled by its payout, never by hand.',
         'late_fee_not_due' => 'No late fee remains due on this instalment.',
         'lease_not_active' => 'Only an active lease, or one under notice, can take a payment line.',
@@ -722,6 +739,9 @@ return [
         'threshold_request_expired' => 'The request to relax the threshold has expired: it must be made again.',
         'threshold_request_changed' => 'The relax request changed since you read it: read it again before confirming.',
         'awaiting_approval' => 'This payout is awaiting approval.',
+        // TCK-4012
+        'clawback_held' => 'A payout not yet paid carries part of this clawback: wait until it is paid, or cancel it.',
+        'clawback_not_due' => 'This clawback is no longer due.',
         'cannot_cancel' => 'This payout cannot be cancelled in its current state.',
         'cannot_fail' => 'This payout cannot be marked failed in its current state.',
         'cannot_process' => 'This payout cannot be marked processed in its current state.',

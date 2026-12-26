@@ -72,6 +72,8 @@ export const bookingPaymentSchema = z.object({
   payment_method: z.enum(PAYMENT_METHOD_VALUES),
   // TCK-2877 (TCK-2892) — la caution d'un séjour et un paiement « autre ».
   payment_type: z.enum(['deposit', 'advance', 'fee', 'security_deposit', 'other']),
+  // P349.08 — le jour où l'argent a été reçu, celui du jour par défaut.
+  paid_at: isoDate,
   transaction_id: z
     .string()
     .trim()

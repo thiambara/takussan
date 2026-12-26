@@ -100,7 +100,12 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
   const nomDe = (acteur: NonNullable<Payout['issuer']>) =>
     acteur.no_longer_member ? t('noLongerMember', { name: acteur.name }) : acteur.name;
 
-  const method = paymentMethod || payout?.payment_method || '';
+  // TCK-4008 (P346.02 ; ADR-0039, amendement du 2026-10-24, point 2.6) — à net nul, aucun argent ne part : ni moyen,
+  // ni référence, ni destination ne se demandent, à l'approbation comme au paiement.
+  const sansVersement = payout !== undefined && Number(payout.net_amount) === 0;
+  const reprise = payout?.clawback_amount ?? 0;
+
+  const method = sansVersement ? '' : paymentMethod || payout?.payment_method || '';
   const isCash = method === 'cash';
 
   // TCK-594 (ADR-0039 §6) — un paiement mobile money ou par virement part vers une destination
@@ -113,7 +118,7 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
   // VERIF-594 N-1 — l'approbateur fixe (ou remplace) la destination en approuvant : approuvé sans
   // destination, un reversement ne se payait plus qu'en espèces ou par chèque. Il ne choisit
   // qu'une destination vérifiée pour l'agence, sous sa forme masquée.
-  const approvesDestination = mayApprove && payout?.payee_role !== 'tenant';
+  const approvesDestination = mayApprove && !sansVersement && payout?.payee_role !== 'tenant';
   const beneficiaryMethods = useBeneficiaryPayoutMethods(
     payout?.landlord_id,
     (mayPay && needsDestination) || approvesDestination,
@@ -161,9 +166,10 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
     label: `${tKind(m.kind)} · ${m.masked_identifier ?? ''}`,
   }));
   const canMarkProcessed =
-    method !== '' &&
-    (isCash ? transactionId.trim() !== '' || cashNote.trim() !== '' : transactionId.trim() !== '') &&
-    (!needsDestination || destination !== undefined);
+    sansVersement ||
+    (method !== '' &&
+      (isCash ? transactionId.trim() !== '' || cashNote.trim() !== '' : transactionId.trim() !== '') &&
+      (!needsDestination || destination !== undefined));
 
   return (
     <Dialog open={payoutId !== null} onOpenChange={(open) => !open && onClose()}>
@@ -260,7 +266,7 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
                   <dt className="text-xs uppercase tracking-wide text-muted-foreground">{t('destination')}</dt>
                   <dd className="mt-0.5 text-foreground">{payout.destination_masked}</dd>
                 </div>
-              ) : plannedDestination ? (
+              ) : plannedDestination && !sansVersement ? (
                 <div>
                   <dt className="text-xs uppercase tracking-wide text-muted-foreground">
                     {approved ? t('approvedDestination') : t('plannedDestination')}
@@ -289,6 +295,14 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
                 </div>
               ) : null}
             </dl>
+
+            {sansVersement ? (
+              <p className="rounded-xl border border-border bg-muted/40 p-3 text-sm text-foreground">
+                {reprise > 0
+                  ? t('offsetByClawback', { amount: formatCurrency(reprise, locale, { currency }) })
+                  : t('nothingToPay')}
+              </p>
+            ) : null}
 
             {sansApprobateur ? (
               <p className="rounded-xl border border-border bg-muted/40 p-3 text-sm text-foreground">
@@ -328,7 +342,7 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
                   </div>
                 ) : null}
                 {approvesDestination ? <EchecDeLecture lectures={[beneficiaryMethods]} /> : null}
-                {approbationEnAttente || payout.payout_method_masked || approveDestinationValue !== '' ? null : (
+                {sansVersement || approbationEnAttente || payout.payout_method_masked || approveDestinationValue !== '' ? null : (
                   <p className="text-sm text-muted-foreground">{t('approveWithoutDestination')}</p>
                 )}
                 <Button
@@ -354,83 +368,87 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
                     {paiementRetenu ? (
                       <p className="text-sm text-muted-foreground">{t('paySelfRefused')}</p>
                     ) : null}
-                    <div>
-                      <Label htmlFor="payout-pay-method" className="mb-1.5 block text-xs font-medium">
-                        {t('method')}
-                      </Label>
-                      <Select
-                        value={method === '' ? AUCUN : method}
-                        onValueChange={(next) => {
-                          if (next !== null) setPaymentMethod(next === AUCUN ? '' : next);
-                        }}
-                        items={optionsMoyen}
-                      >
-                        <SelectTrigger id="payout-pay-method" className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {optionsMoyen.map((o) => (
-                            <SelectItem key={o.value} value={o.value}>
-                              {o.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    {needsDestination ? (
-                      <div>
-                        <Label htmlFor="payout-pay-destination" className="mb-1.5 block text-xs font-medium">
-                          {t('payDestination')}
-                        </Label>
-                        {destinations.length > 0 ? (
+                    {sansVersement ? null : (
+                      <>
+                        <div>
+                          <Label htmlFor="payout-pay-method" className="mb-1.5 block text-xs font-medium">
+                            {t('method')}
+                          </Label>
                           <Select
-                            value={destination ? String(destination.id) : ''}
+                            value={method === '' ? AUCUN : method}
                             onValueChange={(next) => {
-                              if (next !== null) setDestinationId(next);
+                              if (next !== null) setPaymentMethod(next === AUCUN ? '' : next);
                             }}
-                            items={optionsDestination}
+                            items={optionsMoyen}
                           >
-                            <SelectTrigger id="payout-pay-destination" className="w-full">
+                            <SelectTrigger id="payout-pay-method" className="w-full">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              {optionsDestination.map((o) => (
+                              {optionsMoyen.map((o) => (
                                 <SelectItem key={o.value} value={o.value}>
                                   {o.label}
                                 </SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
-                        ) : !destinationsLues ? (
-                          // Déjà dite plus haut quand les deux gestes sont offerts ensemble.
-                          approvesDestination ? null : <EchecDeLecture lectures={[beneficiaryMethods]} />
-                        ) : (
-                          <p className="text-sm text-muted-foreground">
-                            {approved ? t('approvedDestinationOnly') : t('noVerifiedDestination')}
-                          </p>
-                        )}
-                      </div>
-                    ) : null}
-                    <div>
-                      <Label htmlFor="transaction-id" className="mb-1.5 block text-xs font-medium">
-                        {isCash ? t('transactionIdOptional') : t('transactionId')}
-                      </Label>
-                      <Input
-                        id="transaction-id"
-                        profil="mots"
-                        value={transactionId}
-                        onChange={(e) => setTransactionId(e.target.value)}
-                        placeholder={t('transactionIdPlaceholder')}
-                      />
-                    </div>
-                    {isCash ? (
-                      <div>
-                        <Label htmlFor="cash-note" className="mb-1.5 block text-xs font-medium">
-                          {t('cashNote')}
-                        </Label>
-                        <Input profil="phrase" id="cash-note" placeholder={t('cashNoteExemple')} value={cashNote} onChange={(e) => setCashNote(e.target.value)} />
-                      </div>
-                    ) : null}
+                        </div>
+                        {needsDestination ? (
+                          <div>
+                            <Label htmlFor="payout-pay-destination" className="mb-1.5 block text-xs font-medium">
+                              {t('payDestination')}
+                            </Label>
+                            {destinations.length > 0 ? (
+                              <Select
+                                value={destination ? String(destination.id) : ''}
+                                onValueChange={(next) => {
+                                  if (next !== null) setDestinationId(next);
+                                }}
+                                items={optionsDestination}
+                              >
+                                <SelectTrigger id="payout-pay-destination" className="w-full">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {optionsDestination.map((o) => (
+                                    <SelectItem key={o.value} value={o.value}>
+                                      {o.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            ) : !destinationsLues ? (
+                              // Déjà dite plus haut quand les deux gestes sont offerts ensemble.
+                              approvesDestination ? null : <EchecDeLecture lectures={[beneficiaryMethods]} />
+                            ) : (
+                              <p className="text-sm text-muted-foreground">
+                                {approved ? t('approvedDestinationOnly') : t('noVerifiedDestination')}
+                              </p>
+                            )}
+                          </div>
+                        ) : null}
+                        <div>
+                          <Label htmlFor="transaction-id" className="mb-1.5 block text-xs font-medium">
+                            {isCash ? t('transactionIdOptional') : t('transactionId')}
+                          </Label>
+                          <Input
+                            id="transaction-id"
+                            profil="mots"
+                            value={transactionId}
+                            onChange={(e) => setTransactionId(e.target.value)}
+                            placeholder={t('transactionIdPlaceholder')}
+                          />
+                        </div>
+                        {isCash ? (
+                          <div>
+                            <Label htmlFor="cash-note" className="mb-1.5 block text-xs font-medium">
+                              {t('cashNote')}
+                            </Label>
+                            <Input profil="phrase" id="cash-note" placeholder={t('cashNoteExemple')} value={cashNote} onChange={(e) => setCashNote(e.target.value)} />
+                          </div>
+                        ) : null}
+                      </>
+                    )}
                     <div className="flex flex-wrap gap-2">
                       <Button
                         type="button"
@@ -438,12 +456,16 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
                         disabled={markProcessed.isPending || paiementRetenu || !canMarkProcessed}
                         onClick={() =>
                           void handleAction(() =>
-                            markProcessed.mutateAsync({
-                              payment_method: method,
-                              transaction_id: transactionId.trim() || undefined,
-                              notes: cashNote.trim() || undefined,
-                              payout_method_id: needsDestination ? destination?.id : undefined,
-                            }),
+                            markProcessed.mutateAsync(
+                              sansVersement
+                                ? {}
+                                : {
+                                    payment_method: method,
+                                    transaction_id: transactionId.trim() || undefined,
+                                    notes: cashNote.trim() || undefined,
+                                    payout_method_id: needsDestination ? destination?.id : undefined,
+                                  },
+                            ),
                           )
                         }
                       >

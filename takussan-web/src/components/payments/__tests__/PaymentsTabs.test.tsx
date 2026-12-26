@@ -24,6 +24,7 @@ vi.mock('next/navigation', () => ({
 const AUTH = vi.hoisted(() => ({ current: { user: { id: 9, roles: ['agent'] as string[] } } }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => AUTH.current }));
 vi.mock('../OwnerStatementPanel', () => ({ OwnerStatementPanel: () => <p>relevé de gérance</p> }));
+vi.mock('../ReprisesEnCours', () => ({ ReprisesEnCours: () => <p>reprises en cours</p> }));
 vi.mock('../ServiceProviderBillsTable', () => ({ ServiceProviderBillsTable: () => null }));
 
 // Les tables et les dialogues ont leurs propres tests ; ils tireraient ici leurs requêtes.
@@ -66,6 +67,18 @@ describe('PaymentsTabs — boutons de création gardés par capacité (TCK-528)'
     accorder(['payouts.create']);
     rendre();
     expect(screen.getByRole('tab', { name: fr.payments.tabs.bills })).toBeInTheDocument();
+  });
+
+  it('montre les reprises en cours à qui tient payouts.create, et à lui seul (TCK-4012)', () => {
+    ONGLET.current = 'tab=payouts';
+    accorder(['payouts.approve']);
+    const { unmount } = rendre();
+    expect(screen.queryByText('reprises en cours')).not.toBeInTheDocument();
+    unmount();
+
+    accorder(['payouts.create']);
+    rendre();
+    expect(screen.getByText('reprises en cours')).toBeInTheDocument();
   });
 
   it('montre le relevé de gérance au bailleur, à côté de ses versements (TCK-594)', () => {

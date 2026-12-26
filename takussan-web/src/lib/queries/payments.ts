@@ -18,6 +18,7 @@ import type {
   PayoutMethodKind,
   PayoutPreparation,
   PayoutStatus,
+  RepriseEnCours,
   ResumeDuLoyer,
   ServiceProviderBill,
 } from '@/types/invoice';
@@ -103,6 +104,8 @@ export const paymentsQueryKeys = {
     ['payouts', 'detail', id] as const,
   payoutPreparation: (params: UsePayoutPreparationParams) =>
     [...agenceKeys.preparationDUnReversement(), params] as const,
+  // Sous `payouts` : créer, verser ou annuler un reversement change ce qui reste dû.
+  reprisesEnCours: (page: number) => ['payouts', 'reprises', page] as const,
   myPayoutMethods: ['payout-methods', 'me'] as const,
   beneficiaryPayoutMethods: (userId: number | null | undefined) =>
     ['payout-methods', 'beneficiary', userId] as const,
@@ -253,13 +256,25 @@ export function useInvoiceSend(invoiceId: number) {
 }
 
 export function useInvoiceMarkPaid(invoiceId: number) {
-  return useApiMutation<ApiResponse<Invoice>, void>(
+  return useApiMutation<ApiResponse<Invoice>, { payment_method: string; paid_at?: string }>(
     {
       path: cheminApi`/api/invoices/${invoiceId}/mark-paid`,
       method: 'POST',
-      body: () => undefined,
+      body: (reglement) => reglement,
     },
     { relireSurErreur: true, invalidate: [['invoices'], agencyReportingKeys.finance] },
+  );
+}
+
+/** P349.05 — « Remettre à payer » : le règlement noté par erreur se défait, motif obligatoire. L'indemnité d'un préavis rouvre son bail. */
+export function useInvoiceReopen(invoiceId: number) {
+  return useApiMutation<ApiResponse<Invoice>, { reason: string }>(
+    {
+      path: cheminApi`/api/invoices/${invoiceId}/reopen`,
+      method: 'POST',
+      body: (corps) => corps,
+    },
+    { relireSurErreur: true, invalidate: [['invoices'], ['leases'], agencyReportingKeys.finance] },
   );
 }
 
@@ -412,6 +427,19 @@ export function usePayoutPreparation(params: UsePayoutPreparationParams) {
       },
       enabled,
     },
+  );
+}
+
+/** TCK-4012 (ADR-0039, point 2.9) — les reprises que les bailleurs de l'agence doivent encore, la plus ancienne d'abord. */
+export function useReprisesEnCours(page: number) {
+  return useApiQuery<PaginatedResponse<RepriseEnCours>>(paymentsQueryKeys.reprisesEnCours(page), '/api/payout-clawbacks', { params: { page } });
+}
+
+/** Solder à la main ce qui reste dû d'une reprise : la note est obligatoire. */
+export function useSolderUneReprise() {
+  return useApiMutation<ApiResponse<{ id: number; settled_amount: number }>, { id: number; note: string }>(
+    { path: ({ id }) => cheminApi`/api/payout-clawbacks/${id}/settle`, method: 'POST', body: ({ note }) => ({ note }) },
+    { relireSurErreur: true, attendreLaRelecture: true, invalidate: [['payouts']] },
   );
 }
 
