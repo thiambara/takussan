@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  *
  *  - jamais depuis un bailleur : un bien tenu par un bailleur de son agence ne change pas de
  *    titulaire (`property.owner_transfer_forbidden`) ;
- *  - vers un bailleur ACTIF de l'agence du bien, jamais du personnel (la règle de `owner_id` à la
+ *  - vers un bailleur ACTIF de l'agence du bien, membre du personnel ou non (la règle de `owner_id` à la
  *    saisie, {@see TitulaireALaSaisie::bailleurActif()}) ;
  *  - un lot sous le bien d'un bailleur ne passe qu'à ce bailleur (Q4, `property.parent_owner_mismatch`) ;
  *  - les baux `draft` dont l'ancien titulaire est le bailleur le suivent ; les autres baux, leurs

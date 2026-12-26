@@ -10,7 +10,6 @@ use App\Models\Invitation;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
-use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Model\NotificationService;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -22,7 +21,7 @@ use Illuminate\Database\Eloquent\Builder;
  * bailleur désignable ({@see self::bailleurActif()}) et le même avis ({@see self::prevenir()}).
  *
  * À la saisie (`PropertyController::store`) :
- *  - `owner_id` envoyé : un bailleur ACTIF de l'agence du bien, jamais du personnel ; refusé pour
+ *  - `owner_id` envoyé : un bailleur ACTIF de l'agence du bien, membre du personnel ou non ; refusé pour
  *    une proposition (un bailleur ne désigne que lui-même, ADR-0031 § 2), pour une agence
  *    `individual` (le titulaire y est le créateur, TCK-284) et pour un bien sans agence ;
  *  - sinon, le titulaire du parent quand c'est un bailleur de l'agence (le lot naît au nom du
@@ -216,13 +215,13 @@ final class TitulaireALaSaisie
         abort_code_unless($actif, 422, 'property.owner_not_in_agency');
     }
 
-    /** Un profil propriétaire ACTIF dans l'agence, et aucun profil actif de personnel. */
+    /**
+     * Un profil propriétaire ACTIF dans l'agence, et rien d'autre : TCK-3978 (P342.03 ; ADR-0036, amendement du
+     * 2026-12-26, point 5) — un membre du personnel aussi bailleur est désignable, comme la liste le propose.
+     */
     public function bailleurActif(int $userId, int $agencyId): bool
     {
-        $user = User::query()->find($userId);
-
-        return $user !== null
-            && OwnerProfile::query()->where('user_id', $userId)->where('agency_id', $agencyId)->active()->exists()
-            && ! app(MembershipCapabilityResolver::class)->isStaffAt($user, $agencyId);
+        return OwnerProfile::query()->where('user_id', $userId)->where('agency_id', $agencyId)->active()->exists()
+            && User::query()->whereKey($userId)->exists();
     }
 }
