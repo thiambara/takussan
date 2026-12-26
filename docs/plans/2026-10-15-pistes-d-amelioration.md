@@ -9063,7 +9063,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Un équipement refusé ou fusionné depuis le brouillon fait perdre tous les équipements et empêche de publier
 - Réf : P344.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3962 — reste : dire à la reprise qu'un équipement du brouillon a été retiré
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/ChampEquipements.tsx:64-90`, `takussan-web/src/components/property-form/PropertyWizard.tsx:537-545,591-594`, `takussan-api/app/Http/Requests/Api/SyncPropertyTagRequest.php:56-80`, `takussan-api/app/Services/Tags/TagModeration.php` (`rejeter`, `fusionner`)
 - Constat :
@@ -9075,6 +9075,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, test d'écran (refus de l'action doublé), test HTTP.
 - Piste : le catalogue une fois lu, oublier à la reprise les identifiants qu'il ne connaît pas et le dire, comme `ChampsLieu` le fait pour le quartier (TCK-3656). Garde : brouillon `[1, 999]`, catalogue `[1]` → envoi `[1]` ; catalogue illisible → rien n'est oublié (P286.02).
 - Mesure (2026-12-26, 66e97ac20, mesureur) : relu `ChampEquipements`, `SyncPropertyTagRequest`, `TagModeration` (`rejeter` garde la ligne, `fusionner` la supprime) et `TagController::index` ; test Vitest temporaire (retiré ; vrai assistant, refus de l'action doublé, charge 5 à 9 sur 8 cœurs), brouillon `[1, 999]`, catalogue `[1]` → le champ ne montre qu'« Ascenseur » ; « Publier » envoie `[1, 999]`, l'alerte dit que les équipements n'ont pas pu partir ; un second « Publier » renvoie `[1, 999]` sans recréer le bien ; « Continuer sans » mène à la fiche sans aucun appel de publication. Test HTTP temporaire (retiré, base de test) → un approuvé avec un refusé, ou avec un identifiant absent : 422 sur `tag_ids.1`, aucun posé ; l'approuvé seul : 200. Le constat tient. Classement : A1, le contrat du champ l'écrit déjà (TCK-3382 : catalogue lu, un équipement qu'il ne sert plus tombe, l'API le refuserait), mais seulement à l'écriture ; TCK-3656 fait de même à la reprise pour le quartier. Correctif attendu : le catalogue une fois lu, retirer de `tag_ids`, à la reprise d'un brouillon et sans attendre une modification du champ, les identifiants qu'il ne sert pas ou sert comme refusés ; catalogue illisible (`null`) : tout garder. Sans texte neuf, comme pour le quartier ; le dire à l'écran, que propose la `Piste`, reste à part.
+- Mesure (2026-12-26, 24ff4949f, implementeur) : test Vitest (vrai assistant, brouillon à l'étape 6, actions doublées), brouillon `[7, 8, 999]`, catalogue servant 7 et 8 (refusé) : avant correctif, l'envoi porte `[7, 8, 999]`. → L'assistant retire à la reprise ce que le catalogue lu ne sert plus ou sert refusé : `[7]` part et s'écrit au brouillon ; catalogue `null` : les trois restent. Trois ablations, un test rouge à chacune.
 
 ### Un brouillon de bail dont le bien ou le locataire n'est plus proposé affiche un numéro nu à la place du nom
 - Réf : P344.03
