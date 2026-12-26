@@ -3,6 +3,10 @@
  * se posent sur la photo, à droite du retour, comme dans la maquette (approche A). Au bureau, rien
  * ne change : ils restent sous le titre (`PropertyHeader`).
  *
+ * TCK-3850 — « comparer » les y rejoint, après le favori, et l'en-tête du bien n'a plus aucun geste au
+ * téléphone ; les pastilles (contrat, statut…) passent aussi sur la photo, la référence et les vues au
+ * pied des caractéristiques.
+ *
  * jsdom n'applique aucune feuille de style : la frontière `md` se lit dans les classes, comme le font
  * les autres gardes de responsive du dépôt ; le navigateur la mesure (390 et 1440, Notes du ticket).
  */
@@ -18,7 +22,16 @@ vi.mock('@/components/favorites/FavoriteButton', () => ({
     <button type="button" aria-label="Ajouter aux favoris" data-property={propertyId} data-sur-photo={String(Boolean(surPhoto))} />
   ),
 }));
-vi.mock('@/components/compare/CompareToggleAction', () => ({ CompareToggleAction: () => null }));
+vi.mock('@/components/compare/CompareToggleAction', () => ({
+  CompareToggleAction: ({ propertyId }: { propertyId: number }) => (
+    <button type="button" aria-label="Ajouter au comparateur" data-property={propertyId} data-forme="action" />
+  ),
+}));
+vi.mock('@/components/compare/CompareToggleButton', () => ({
+  CompareToggleButton: ({ propertyId, surface, preview }: { propertyId: number; surface?: string; preview?: { title: string } }) => (
+    <button type="button" aria-label="Ajouter au comparateur" data-property={propertyId} data-surface={surface} data-apercu={preview?.title} />
+  ),
+}));
 
 // Le routeur de Next n'est pas monté en jsdom : tout descendant qui le lit (retour, cœur) le trouve ici.
 vi.mock('next/navigation', () => ({
@@ -139,6 +152,13 @@ describe('fiche au téléphone : partager et favori posés sur la photo', () => 
     const favori = within(gestes).getByRole('button', { name: 'Ajouter aux favoris' });
     expect(favori).toHaveAttribute('data-property', '7');
     expect(favori).toHaveAttribute('data-sur-photo', 'true');
+    // TCK-3850 — comparer, en dernier : l'ordre des cartes de liste.
+    const noms = within(gestes).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
+    expect(noms).toEqual(['Partager ce bien', 'Ajouter aux favoris', 'Ajouter au comparateur']);
+    const comparer = within(gestes).getByRole('button', { name: 'Ajouter au comparateur' });
+    expect(comparer).toHaveAttribute('data-property', '7');
+    expect(comparer).toHaveAttribute('data-surface', 'pastille');
+    expect(comparer).toHaveAttribute('data-apercu', 'Bien de test');
     // Le retour reste le premier geste de la rangée.
     expect(within(enTete).getAllByRole('link')[0]).toHaveAccessibleName('Retour');
   });
@@ -151,15 +171,41 @@ describe('fiche au téléphone : partager et favori posés sur la photo', () => 
     expect(await screen.findByRole('dialog', { name: 'partage' })).toBeInTheDocument();
   });
 
-  it('sous le titre, partager et favori ne restent qu’à partir de md — le bureau ne change pas', () => {
+  it('sous le titre, les trois gestes ne restent qu’à partir de md — le bureau ne change pas', () => {
     render(withIntl(<PropertyDetailContent property={bien()} />));
     const titre = screen.getByRole('heading', { level: 1, name: 'Bien de test' });
     const enTeteDuBien = titre.closest('header')!;
-    for (const nom of ['Partager ce bien', 'Ajouter aux favoris']) {
-      const bouton = within(enTeteDuBien).getByRole('button', { name: nom });
-      const classes = bouton.className.split(/\s+/);
-      expect(classes).toContain('hidden');
-      expect(classes).toContain('md:inline-flex');
+    const rangee = enTeteDuBien.querySelector<HTMLElement>('[data-slot="gestes-sous-le-titre"]')!;
+    const classes = rangee.className.split(/\s+/);
+    expect(classes).toContain('hidden');
+    expect(classes).toContain('md:flex');
+    for (const nom of ['Partager ce bien', 'Ajouter aux favoris', 'Ajouter au comparateur']) {
+      expect(within(rangee).getByRole('button', { name: nom })).toBeInTheDocument();
     }
+    // Aucun geste hors de cette rangée : rien ne resterait seul sous le titre, au téléphone.
+    expect(within(enTeteDuBien).getAllByRole('button')).toHaveLength(3);
+  });
+
+  it('TCK-3850 — chaque pastille du bien se lit une fois par largeur : sur la photo sous md, sous le titre au-delà', () => {
+    render(withIntl(<PropertyDetailContent property={{ ...bien(), status: 'pending', featured: true }} />));
+    const surPhoto = document.querySelector<HTMLElement>('[data-slot="pastilles-sur-photo"]')!;
+    expect(surPhoto.className.split(/\s+/)).toContain('md:hidden');
+    const sousLeTitre = document.querySelector<HTMLElement>('[data-slot="pastilles-sous-le-titre"]')!;
+    expect(sousLeTitre.className.split(/\s+/)).toEqual(expect.arrayContaining(['hidden', 'md:flex']));
+    for (const mot of ['En location', 'En attente', 'En vedette']) {
+      expect(within(surPhoto).getByText(mot)).toBeInTheDocument();
+      expect(within(sousLeTitre).getByText(mot)).toBeInTheDocument();
+    }
+  });
+
+  it('TCK-3850 — référence et vues : au pied des caractéristiques sous md, dans l’en-tête au-delà', () => {
+    render(withIntl(<PropertyDetailContent property={bien()} />));
+    const lignes = screen.getAllByText('Réf. T-7 · 0 vue');
+    expect(lignes).toHaveLength(2);
+    const enTeteDuBien = screen.getByRole('heading', { level: 1 }).closest('header')!;
+    const [haut, pied] = enTeteDuBien.contains(lignes[0]!) ? lignes : [...lignes].reverse();
+    expect(haut!.className.split(/\s+/)).toEqual(expect.arrayContaining(['hidden', 'md:inline']));
+    expect(enTeteDuBien.contains(pied!)).toBe(false);
+    expect(pied!.className.split(/\s+/)).toContain('md:hidden');
   });
 });

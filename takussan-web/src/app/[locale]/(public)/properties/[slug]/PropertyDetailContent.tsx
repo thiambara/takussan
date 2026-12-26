@@ -10,7 +10,9 @@ import type { PropertyDetail, PropertyListItem } from '@/types/property';
 
 import { EnTeteDePage } from '@/components/navigation-publique/EnTeteDePage';
 import { PropertyBreadcrumb } from './components/PropertyBreadcrumb';
+import { PastillesDuBien } from './components/PastillesDuBien';
 import { PropertyHeader } from './components/PropertyHeader';
+import { PropertyReferenceEtVues } from './components/PropertyReferenceEtVues';
 import { PropertyGalleryMosaic } from './components/PropertyGalleryMosaic';
 import { PropertyMobileGallery } from './components/PropertyMobileGallery';
 import { GestesSurPhoto } from './components/GestesSurPhoto';
@@ -200,7 +202,12 @@ export function PropertyDetailContent({
             variante="sur-photo"
             retour={{ repli: '/properties' }}
             action={
-              <GestesSurPhoto propertyId={property.id} prix={property.price} onShare={() => setShareOpen(true)} />
+              <GestesSurPhoto
+                propertyId={property.id}
+                prix={property.price}
+                apercu={{ title: property.title, slug: property.slug, photo: property.main_photo_url }}
+                onShare={() => setShareOpen(true)}
+              />
             }
           />
           <div className="md:hidden">
@@ -210,14 +217,23 @@ export function PropertyDetailContent({
               onOpenLightbox={handleOpenLightbox}
             />
           </div>
+          {/* TCK-3850 — le contrat et ce qui distingue le bien, sur la photo comme sur les cartes. La
+              rangée laisse sa place au compteur (à droite) et passe à la ligne vers le haut ; elle ne
+              prend pas les gestes : la photo dessous s'ouvre et se fait glisser. */}
+          <div
+            data-slot="pastilles-sur-photo"
+            className="pointer-events-none absolute bottom-3 left-3 right-20 flex flex-wrap items-center gap-1.5 md:hidden"
+          >
+            <PastillesDuBien property={property} surPhoto />
+          </div>
         </div>
 
         {/* Sous `md`, le fil d'Ariane passe en fin de page (avant les biens similaires). */}
-        <div className="hidden md:block max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 lg:pt-8">
+        <div className="hidden md:block max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 lg:pt-6">
           <PropertyBreadcrumb property={property} hrefQuartier={hrefQuartier} hrefVille={hrefVille} />
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 lg:mt-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
           <PropertyHeader
             property={property}
             onShare={() => setShareOpen(true)}
@@ -226,43 +242,40 @@ export function PropertyDetailContent({
           />
         </div>
 
-        <div className="hidden md:block max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 lg:mt-6">
-          <PropertyGalleryMosaic
-            photos={photos}
-            title={property.title}
-            onOpenLightbox={handleOpenLightbox}
-          />
-        </div>
-
-        {/* TCK-2501 — sous `lg` : coût d'entrée, interlocuteur, canaux et action seconde. */}
-        <div className="lg:hidden max-w-7xl mx-auto px-4 sm:px-6 mt-4">
-          <PropertyMobileContact
-            property={property}
-            contact={destinataire}
-            agency={property.agency}
-            canMessage={peutContacter}
-            onMessage={ouvrirContact}
-            onRequestVisit={() => setVisitOpen(true)}
-            onRequestBooking={ouvrirReservation}
-          />
-        </div>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* TCK-598 (V19) — la visite virtuelle se range avec la galerie ; rien ne se charge avant
-              le clic, et rien ne s'affiche sans URL. */}
-          <div className="mt-3 empty:hidden">
-            <PropertyVirtualTour
-              url={property.virtual_tour_url ?? property.media_extra?.virtual_tour_url}
-              title={property.title}
-            />
-          </div>
-        </div>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 lg:mt-10 grid lg:grid-cols-[1fr_380px] gap-6 lg:gap-10">
+        {/* TCK-3850 — « Assemblée » : dès `lg`, la carte de décision se pose À CÔTÉ des photos au lieu de
+            les suivre. À 1280 × 900, le prix était à 717 px et « Demander une visite » à 939. */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 lg:mt-6 grid lg:grid-cols-[minmax(0,1fr)_380px] gap-6 lg:gap-10">
           <div className="space-y-8 min-w-0">
+            {/* `flex` et `gap`, pas `space-y` : une pièce masquée à cette largeur ne laisse pas d'écart. */}
+            <div className="flex flex-col gap-3">
+              <div className="hidden md:block">
+                <PropertyGalleryMosaic photos={photos} title={property.title} onOpenLightbox={handleOpenLightbox} />
+              </div>
+              {/* TCK-2501 — sous `lg` : coût d'entrée, interlocuteur, canaux et action seconde. */}
+              <div className="md:mt-1 lg:hidden">
+                <PropertyMobileContact
+                  property={property}
+                  contact={destinataire}
+                  agency={property.agency}
+                  canMessage={peutContacter}
+                  onMessage={ouvrirContact}
+                  onRequestVisit={() => setVisitOpen(true)}
+                  onRequestBooking={ouvrirReservation}
+                />
+              </div>
+              {/* TCK-598 (V19) — la visite virtuelle se range avec la galerie ; rien ne se charge avant
+                  le clic, et rien ne s'affiche sans URL. */}
+              <PropertyVirtualTour
+                url={property.virtual_tour_url ?? property.media_extra?.virtual_tour_url}
+                title={property.title}
+              />
+            </div>
             <PropertySpecsStrip property={property} />
             <PropertyDescription description={property.description} />
-            <PropertyCharacteristics property={property} />
+            <div className="space-y-3">
+              <PropertyCharacteristics property={property} />
+              <PropertyReferenceEtVues property={property} className="block text-xs text-muted-foreground md:hidden" />
+            </div>
             <PropertyAmenities tags={property.tags} />
             <PropertyLocationMap
               latitude={property.location.latitude}
@@ -288,7 +301,7 @@ export function PropertyDetailContent({
           {/* TCK-505 (#12) — `min-w-0`, comme la colonne principale : sans lui, un enfant de grille
               garde `min-width: auto` et tout contenu plus large que la colonne élargit la page. */}
           {/* TCK-2501 — bureau seulement : sous `lg`, la barre basse et le bloc de contact la remplacent. */}
-          <aside className="hidden min-w-0 space-y-4 lg:block lg:sticky lg:top-40 self-start">
+          <aside className="hidden min-w-0 space-y-4 lg:block lg:sticky lg:top-24 self-start">
             <PropertyBookingCard
               property={property}
               contact={destinataire}

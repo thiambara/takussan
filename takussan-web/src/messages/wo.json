@@ -29251,7 +29251,13 @@
       "area": "Yaatuwaay",
       "floors": "Etaas yi",
       "year": "At",
-      "parking": "Parking"
+      "parking": "Parking",
+      "inline": {
+        "bedrooms": "{count, plural, one {# chambre} other {# chambres}}",
+        "bathrooms": "{count} SDB",
+        "floor": "étage {value}",
+        "floors": "{count, plural, one {# étage} other {# étages}}"
+      }
     },
     "description": "Leeral",
     "collapse": "Wàññi",
@@ -29324,9 +29330,7 @@
       "agencyFee": "Peyu ajaas bi",
       "monthlyCharges": "Sarsu weer wu nekk",
       "months": "{count, plural, other {# weer}}",
-      "total": "Lépp ngir dugg",
-      "showDetails": "Voir le détail",
-      "hideDetails": "Masquer le détail"
+      "total": "Lépp ngir dugg"
     },
     "trust": {
       "phoneVerified": "Telefon bi dëggu na",

@@ -29251,7 +29251,13 @@
       "area": "Surface",
       "floors": "Étages",
       "year": "Année",
-      "parking": "Parking"
+      "parking": "Parking",
+      "inline": {
+        "bedrooms": "{count, plural, one {# chambre} other {# chambres}}",
+        "bathrooms": "{count} SDB",
+        "floor": "étage {value}",
+        "floors": "{count, plural, one {# étage} other {# étages}}"
+      }
     },
     "description": "Description",
     "collapse": "Réduire",
@@ -29324,9 +29330,7 @@
       "agencyFee": "Frais d'agence",
       "monthlyCharges": "Charges mensuelles",
       "months": "{count, plural, one {# mois} other {# mois}}",
-      "total": "Total à l'entrée",
-      "showDetails": "Voir le détail",
-      "hideDetails": "Masquer le détail"
+      "total": "Total à l'entrée"
     },
     "trust": {
       "phoneVerified": "Téléphone vérifié",
