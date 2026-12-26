@@ -173,7 +173,8 @@ class PrecisionDUnRetraitTest extends ApiTestCase
         $this->actingAsApi($this->bailleur);
         $this->apiGet("/api/properties/{$this->bien->id}")->assertOk()
             ->assertJsonPath('data.rejection_reason', self::REFUS)->assertJsonPath('data.rejection_reason_code', 'price')->assertJsonPath('data.platform_hold', null);
-        $this->assertSame(3, substr_count($this->journalEtExport(), 'correspond pas au quartier'), 'sa ligne le garde, dans les trois lectures');
+        // Quatre fois en trois lectures : la liste le sert aussi à part, pour la ligne ouverte (TCK-4022).
+        $this->assertSame(4, substr_count($this->journalEtExport(), 'correspond pas au quartier'), 'sa ligne le garde, dans les trois lectures');
     }
 
     /** Un bien verrouillé, renvoyé, puis refusé par la plateforme : ce refus-là est écrit pour l'auteur. */
