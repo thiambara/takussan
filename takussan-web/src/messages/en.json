@@ -25121,6 +25121,14 @@
           "title": "Your payment schedule is available",
           "body": "The payment schedule for your lease of {property} has been issued. First payment: {amount}, due on {due_date}."
         },
+        "written_off": {
+          "title": "Payment written off: {property}",
+          "body": "The agency has written off the payment due on {due_date} ({amount}) for {property}. You no longer have to pay it."
+        },
+        "written_off_landlord": {
+          "title": "Payment written off: {property}",
+          "body": "The agency has written off the payment due on {due_date} ({amount}) owed by {tenant} for {property}. Nothing was collected: it will not be part of any payout."
+        },
         "deposit_received_landlord": {
           "title": "Deposit received: {property}",
           "body": "{tenant} paid the {amount} deposit for {property}. It is held until the end of the lease: it is not rent and is not paid out to you."
@@ -25620,6 +25628,10 @@
         "schedule_gap": {
           "title": "{count, plural, one {One month without rent: lease {reference}} other {# months without rent: lease {reference}}}",
           "body": "{count, plural, one {No rent was issued in {from} for lease {reference} ({property}). It is not created automatically: issue it from the lease page if it is due.} other {No rent was issued for # months of lease {reference} ({property}), between {from} and {to}. They are not created automatically: issue those that are due from the lease page.}}"
+        },
+        "ended_by_platform": {
+          "title": "Your lease ends on {effective_date}",
+          "body": "The landlord can no longer manage your lease {reference} for {property}. Takussan is ending it: it stops on {effective_date}, at the end of the notice period. You have no penalty to pay. Rent is still due until that date."
         },
         "rent_reviewed_landlord": {
           "title": "Rent reviewed: {reference}",
