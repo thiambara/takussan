@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider, Toaster } from '@/components/ui/toast';
+import { ApiError } from '@/lib/api';
 import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
 import { SignalementDuLocataire } from '../acteurs/SignalementDuLocataire';
@@ -61,9 +62,16 @@ function servirLesPhotos(refusees: readonly number[]) {
   let rang = 0;
   api.sur('POST', PHOTOS, async () => {
     rang += 1;
-    if (refusees.includes(rang)) throw new (await import('@/lib/api')).ApiError(422, { message: 'Image illisible' });
+    if (refusees.includes(rang)) throw new ApiError(422, { message: 'Image illisible' });
     return { data: {} };
   });
+}
+
+/** Le navigateur avertirait-il si l'on fermait la page maintenant ? */
+function quitterAvertit(): boolean {
+  const evenement = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(evenement);
+  return evenement.defaultPrevented;
 }
 
 const envoyees = () => api.appels(PHOTOS).map((a) => ((a.corps as FormData).getAll('photos[]')[0] as File).name);
@@ -94,6 +102,43 @@ describe.each(FORMULAIRES)('photos de la demande — formulaire $nom', ({ envoye
     expect(screen.getByText('La demande est créée, mais ses photos n\'ont pas pu être envoyées.')).toBeInTheDocument();
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith(arrivee));
     expect(envoyees()).toHaveLength(3);
+  });
+
+  it('P350.05 — pendant la deuxième photo : la demande est dite envoyée, et quitter la page avertit ; après, plus', async () => {
+    let finir: () => void = () => undefined;
+    let recues = 0;
+    api.sur('POST', PHOTOS, async () => {
+      recues += 1;
+      if (recues === 2) await new Promise<void>((r) => (finir = r));
+      return { data: {} };
+    });
+    expect(quitterAvertit()).toBe(false);
+    await envoyer(trois());
+
+    // Le locataire a deux boutons d'envoi : le pied de la carte et la barre du téléphone.
+    expect((await screen.findAllByRole('button', { name: 'Demande envoyée, photo 2 sur 3', hidden: true })).length).toBeGreaterThan(0);
+    expect(quitterAvertit()).toBe(true);
+
+    await act(async () => finir());
+    await waitFor(() => expect(routeur.push).toHaveBeenCalledWith(arrivee));
+    await waitFor(() => expect(quitterAvertit()).toBe(false));
+  });
+
+  it('P350.05 — la demande elle-même en vol avertit aussi, sans changer de libellé ; refusée, plus rien', async () => {
+    let refuser: () => void = () => undefined;
+    const attente = new Promise<void>((r) => (refuser = r));
+    api.sur('POST', '/api/maintenance-requests', async () => {
+      await attente;
+      throw new ApiError(500, { message: 'Panne' });
+    });
+    await envoyer([]);
+
+    await waitFor(() => expect(quitterAvertit()).toBe(true));
+    expect(screen.queryByText(/Demande envoyée/)).toBeNull();
+
+    await act(async () => refuser());
+    expect(await screen.findByText('Panne')).toBeInTheDocument();
+    expect(quitterAvertit()).toBe(false);
   });
 
   it('toutes passées : une à une, dans l’ordre, aucun avertissement', async () => {

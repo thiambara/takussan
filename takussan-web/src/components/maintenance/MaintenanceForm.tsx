@@ -27,6 +27,7 @@ import {
 } from '@/components/forms';
 import { Button } from '@/components/ui/button';
 import { useApiForm } from '@/hooks/useApiForm';
+import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import {
   maintenanceCreateSchema,
@@ -90,6 +91,9 @@ export function MaintenanceForm({
       finDEnvoi(`/app/maintenance/${res.data.id}`);
     },
   });
+
+  // P350.05 (TCK-4036) — la demande, puis ses photos : fermer la page en perdrait une partie.
+  useAvertissementDepart(isSubmitting);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
@@ -191,7 +195,7 @@ export function MaintenanceForm({
           {tCommon('actions.cancel')}
         </Button>
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? t('submitting') : t('submit')}
+          {isSubmitting ? (photosDeLaDemande.libelle ?? t('submitting')) : t('submit')}
         </Button>
       </div>
     </form>

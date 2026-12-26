@@ -7029,6 +7029,7 @@
       "submit": "Signaler le problème",
       "photos_failed_title": "Photos non envoyées",
       "photos_failed_body": "La demande est créée, mais ses photos n'ont pas pu être envoyées.",
+      "photos_envoi": "Demande envoyée, photo {rang} sur {total}",
       "photos_partial_title": "{count, plural, =1 {# photo sur {total} n'est pas partie} other {# photos sur {total} ne sont pas parties}}",
       "photos_partial_body": "La demande est créée, avec les autres photos."
     },

@@ -7072,6 +7072,7 @@
       "submit": "Report the problem",
       "photos_failed_title": "Photos not sent",
       "photos_failed_body": "The request was created, but its photos could not be sent.",
+      "photos_envoi": "Request sent, photo {rang} of {total}",
       "photos_partial_title": "{count, plural, =1 {# photo out of {total} was not sent} other {# photos out of {total} were not sent}}",
       "photos_partial_body": "The request was created, with the other photos."
     },

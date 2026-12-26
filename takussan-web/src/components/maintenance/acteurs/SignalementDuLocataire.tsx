@@ -13,6 +13,7 @@ import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { messageErreurApi } from '@/lib/api';
 import { PHOTOS_PAR_SELECTION_MAX } from '@/lib/borne-du-corps';
@@ -256,7 +257,9 @@ function FormulaireDuLocataire({ logement, onChanger }: { readonly logement: Log
     }
   };
 
-  const libelleEnvoyer = enCours ? t('envoi') : t('envoyer');
+  // P350.05 (TCK-4036) — la demande, puis ses photos. Pas `enCours`, qui reste vrai jusqu'à la page d'arrivée.
+  useAvertissementDepart(signaler.isPending || signalerAvecNote.isPending || photosDeLaDemande.libelle !== null);
+  const libelleEnvoyer = enCours ? (photosDeLaDemande.libelle ?? t('envoi')) : t('envoyer');
 
   return (
     <CarteDuSignalement>
