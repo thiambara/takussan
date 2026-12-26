@@ -13916,7 +13916,8 @@
         "saisie": "{nature, select, stay {Stay request recorded} application {Application recorded} offer {Offer recorded} other {Booking recorded}} by {nom}",
         "visite": "{agent, select, aucun {Visit completed} other {Visit completed with {agent}}}",
         "citation": "{quoi} — “{texte}”",
-        "demande": "Contact request received"
+        "demande": "Contact request received",
+        "annuleePar": "{qui, select, vous {Cancelled by you} customer {Cancelled by the customer} owner {Cancelled by the landlord} agent {Cancelled by the agency} other {Cancelled}}"
       },
       "dossier": {
         "completude": "{recues}/{total} documents",
@@ -14109,7 +14110,11 @@
           "aideSms": "Optional, except for “Other”. This customer has no account: they get the reason by SMS, not this message.",
           "aideSansAvis": "Optional, except for “Other”. The reason and this note stay on the booking."
         },
-        "clientAPrevenir": "This customer has no account: please let them know yourself."
+        "clientAPrevenir": "This customer has no account: please let them know yourself.",
+        "annuler": {
+          "luParLeClient": "The customer will read this reason, in their notification and on their booking.",
+          "luAvecUnCompte": "This customer has no account: they will read this reason on their booking if they open one."
+        }
       },
       "contreOffre": {
         "titre": "{modifier, select, oui {Edit the counter-offer} other {Counter-offer}}",

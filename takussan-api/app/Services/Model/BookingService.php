@@ -481,6 +481,9 @@ class BookingService
                 'cancelled_at' => now(),
                 'cancellation_by' => $by,
                 'cancellation_reason' => $reason,
+                // TCK-4026 — un motif de l'agence ou du bailleur se partage avec le client, que la feuille en prévient.
+                ...($by !== CancellationBy::Customer && trim((string) $reason) !== ''
+                    ? ['metadata' => array_merge($locked->metadata ?? [], [Booking::MOTIF_PARTAGE => true])] : []),
             ]);
             // TCK-2152 (P200.01) — un checkout encore ouvert ne soldera plus une réservation close.
             $locked->cancelPendingPayments();

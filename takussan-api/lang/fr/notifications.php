@@ -636,6 +636,8 @@ return [
             'cancelled' => [
                 'title' => 'Réservation annulée',
                 'body' => 'La réservation :reference pour :property a été annulée.',
+                // TCK-4026 — au client, le motif que l'agence ou le bailleur a écrit.
+                'body_link' => 'La réservation :reference pour :property a été annulée. Motif : :reason',
                 'sms' => 'Takussan : réservation :reference annulée (:property).',
             ],
             // TCK-2579 — au client : une candidature ou une offre saisie par l'agence en son nom.

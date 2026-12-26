@@ -13916,7 +13916,8 @@
         "saisie": "{nature, select, stay {Demande de séjour saisie} application {Candidature saisie} offer {Offre saisie} other {Réservation saisie}} par {nom}",
         "visite": "{agent, select, aucun {Visite effectuée} other {Visite effectuée avec {agent}}}",
         "citation": "{quoi} — « {texte} »",
-        "demande": "Demande de contact reçue"
+        "demande": "Demande de contact reçue",
+        "annuleePar": "{qui, select, vous {Annulée par vous} customer {Annulée par le client} owner {Annulée par le bailleur} agent {Annulée par l’agence} other {Annulée}}"
       },
       "dossier": {
         "completude": "{recues}/{total} pièces",
@@ -14109,7 +14110,11 @@
           "aideSms": "Facultatif, sauf pour « Autre ». Ce client n'a pas de compte : il reçoit le motif par SMS, pas ce message.",
           "aideSansAvis": "Facultatif, sauf pour « Autre ». Le motif et cette précision restent sur la réservation."
         },
-        "clientAPrevenir": "Ce client n'a pas de compte : prévenez-le vous-même."
+        "clientAPrevenir": "Ce client n'a pas de compte : prévenez-le vous-même.",
+        "annuler": {
+          "luParLeClient": "Le client lira ce motif, dans son avis et sur sa réservation.",
+          "luAvecUnCompte": "Ce client n’a pas de compte : il lira ce motif sur sa réservation s’il en ouvre un."
+        }
       },
       "contreOffre": {
         "titre": "{modifier, select, oui {Modifier la contre-offre} other {Contre-proposer}}",

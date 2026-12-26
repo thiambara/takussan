@@ -631,6 +631,8 @@ return [
             'cancelled' => [
                 'title' => 'Réservation bi neenal nañu ko',
                 'body' => 'Réservation :reference ngir :property, neenal nañu ko.',
+                // TCK-4026 — au client, le motif que l'agence ou le bailleur a écrit.
+                'body_link' => 'La réservation :reference pour :property a été annulée. Motif : :reason',
                 'sms' => 'Takussan : réservation :reference neenal nañu ko (:property).',
             ],
             // TCK-2579 — au client : une candidature ou une offre saisie par l'agence en son nom.

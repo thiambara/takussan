@@ -550,7 +550,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
     <HistoriqueDeLaFiche
       booking={booking}
       // TCK-2876 — la contre-offre (son envoi, sa réponse) entre à sa date ; au seul personnel (TCK-2879 pour le client).
-      evenements={[...evenementsDeLHistorique(booking, nature, nom, tFiche, t), ...(isCustomer ? [] : evenementsDeLaContreOffre(booking.counter_offer, montant))]}
+      evenements={[...evenementsDeLHistorique(booking, nature, nom, isCustomer, tFiche, t), ...(isCustomer ? [] : evenementsDeLaContreOffre(booking.counter_offer, montant))]}
       personnel={personnel} formater={(at) => instantEnClair(f, at)} />
   );
 
@@ -1119,6 +1119,7 @@ function evenementsDeLHistorique(
   booking: Booking,
   nature: Nature,
   nom: string,
+  isCustomer: boolean,
   tFiche: ReturnType<typeof useTranslations<'bookings.fiche'>>,
   t: ReturnType<typeof useTranslations<'bookings.detail'>>,
 ): EvenementDeLHistorique[] {
@@ -1137,7 +1138,15 @@ function evenementsDeLHistorique(
   const acompteLe = acompte?.paid_at;
   if (acompteLe) evenements.push({ cle: 'acompte', at: acompteLe, quoi: t('timeline.depositPaid') });
   const cancelledAt = booking.cancelled_at;
-  if (cancelledAt) evenements.push({ cle: 'annulee', at: cancelledAt, quoi: t('timeline.cancelled') });
+  if (cancelledAt) {
+    // TCK-4026 — un refus pose la même date, sans être une annulation. Le motif servi se cite ; l'API tait au client
+    // celui d'un autre qui ne lui a pas été annoncé.
+    const quoi = booking.status === 'rejected'
+      ? t('timeline.rejected')
+      : tFiche('historique.annuleePar', { qui: isCustomer && booking.cancellation_by === 'customer' ? 'vous' : booking.cancellation_by ?? 'other' });
+    const motif = booking.cancellation_reason?.trim();
+    evenements.push({ cle: 'annulee', at: cancelledAt, quoi: motif ? tFiche('historique.citation', { quoi, texte: motif }) : quoi });
+  }
   // P302.03 (TCK-3556) — le jour de l'expiration, jamais l'échéance (`expires_at`) : le délai de l'agence
   // passe d'ordinaire avant elle, et l'événement se lisait à une date à venir.
   const expiredAt = booking.expired_at;
