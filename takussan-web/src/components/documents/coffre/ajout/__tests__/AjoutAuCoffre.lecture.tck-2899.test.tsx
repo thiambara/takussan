@@ -13,13 +13,14 @@ import { voirLeCoffre, type CoffreDeDocuments } from '@/lib/documents/coffre';
 vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => false }));
 
 const envoi = vi.fn();
+const versionner = vi.fn();
 vi.mock('@/lib/queries/documents', async () => {
   const actual = await vi.importActual<typeof import('@/lib/queries/documents')>('@/lib/queries/documents');
   return {
     ...actual,
     useUploadDocument: () => ({ mutateAsync: envoi, isPending: false }),
     // TCK-2898 — « Remplace … qui expire » envoie une version.
-    useUploadDocumentVersion: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useUploadDocumentVersion: () => ({ mutateAsync: versionner, isPending: false }),
   };
 });
 
@@ -48,7 +49,31 @@ const COFFRE: CoffreDeDocuments = {
   attachable_targets: [{ type: 'user', id: 11, folder: 'pieces', name: null }],
 };
 
-const rendre = () => render(withIntl(<AjoutAuCoffre open onOpenChange={vi.fn()} coffre={COFFRE} vu={voirLeCoffre(COFFRE, '2026-11-15')} />));
+/** Le même, avec une carte d'identité (document 41) qui expire dans 42 jours. */
+const COFFRE_QUI_EXPIRE: CoffreDeDocuments = {
+  ...COFFRE,
+  folders: [
+    {
+      ...COFFRE.folders[0],
+      entries: [
+        {
+          kind: 'uploaded',
+          category: 'id_card',
+          title: 'Carte d’identité',
+          date: '2026-06-28',
+          download_path: '/api/documents/41',
+          targets: [{ type: 'user', id: 11 }],
+          document_id: 41,
+          is_verified: true,
+          expiry_date: '2026-12-27',
+          versions_count: 1,
+        },
+      ],
+    },
+  ],
+};
+
+const rendre = (coffre: CoffreDeDocuments = COFFRE) => render(withIntl(<AjoutAuCoffre open onOpenChange={vi.fn()} coffre={coffre} vu={voirLeCoffre(coffre, '2026-11-15')} />));
 const photo = (nom = 'IMG_2041.jpg', type = 'image/jpeg') => new File(['x'], nom, { type });
 const prendre = (f: File) => fireEvent.change(document.querySelector<HTMLInputElement>('input[type="file"][capture]')!, { target: { files: [f] } });
 const choisirFichier = (f: File) => fireEvent.change(document.querySelector<HTMLInputElement>('input[type="file"]:not([capture])')!, { target: { files: [f] } });
@@ -57,6 +82,7 @@ const categorie = (nom: string) => fireEvent.click(screen.getByRole('button', { 
 
 beforeEach(() => {
   envoi.mockReset().mockResolvedValue({ data: { id: 900 } });
+  versionner.mockReset().mockResolvedValue({ data: { id: 5 } });
   lire.mockReset();
 });
 
@@ -179,5 +205,46 @@ describe('TCK-2899 — la date lue sur la photo', () => {
     categorie("Pièce d'identité");
     await act(async () => undefined);
     expect(lire).not.toHaveBeenCalled();
+  });
+});
+
+// TCK-4003 (P347.06) — une version sans date vide l'échéance de la pièce (TCK-2300) : l'écran le dit avant l'envoi.
+describe('TCK-4003 — « Remplace … qui expire » sans nouvelle date', () => {
+  const PHRASE = 'Sans nouvelle date, la pièce n’aura plus d’échéance.';
+  const remplacer = async (dateLue: string | null) => {
+    lire.mockResolvedValue(dateLue);
+    rendre(COFFRE_QUI_EXPIRE);
+    prendre(photo());
+    categorie("Pièce d'identité");
+    await waitFor(() => expect(lire).toHaveBeenCalledTimes(1));
+    await act(async () => undefined);
+  };
+
+  it('champ vide : la phrase est là ; une date saisie la retire, la date effacée la ramène', async () => {
+    await remplacer(null);
+    expect(screen.getByText(PHRASE)).toBeInTheDocument();
+    fireEvent.change(expire(), { target: { value: '2036-11-14' } });
+    expect(screen.queryByText(PHRASE)).not.toBeInTheDocument();
+    fireEvent.change(expire(), { target: { value: '' } });
+    expect(screen.getByText(PHRASE)).toBeInTheDocument();
+  });
+
+  it('date lue sur la photo : pas de phrase', async () => {
+    await remplacer('2036-11-14');
+    expect(expire()).toHaveValue('2036-11-14');
+    expect(screen.queryByText(PHRASE)).not.toBeInTheDocument();
+  });
+
+  it('interrupteur coupé : pas de phrase', async () => {
+    await remplacer(null);
+    fireEvent.click(screen.getByRole('switch', { name: 'Remplace la carte qui expire' }));
+    expect(screen.queryByText(PHRASE)).not.toBeInTheDocument();
+  });
+
+  it('l’envoi n’est pas bloqué, et part toujours sans date', async () => {
+    await remplacer(null);
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter au coffre' }));
+    await waitFor(() => expect(versionner).toHaveBeenCalledTimes(1));
+    expect(versionner.mock.calls[0][0]).toMatchObject({ document_id: 41, expiry_date: undefined });
   });
 });

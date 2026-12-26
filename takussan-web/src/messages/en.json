@@ -13046,7 +13046,8 @@
         },
         "remplace": {
           "titre": "{categorie, select, id_card {Replaces the expiring card} passport {Replaces the expiring passport} other {Replaces the expiring document}}",
-          "texte": "The old one stays in the versions."
+          "texte": "The old one stays in the versions.",
+          "sansDate": "Without a new date, the document will no longer have an expiry date."
         }
       },
       "archive": {

@@ -13046,7 +13046,8 @@
         },
         "remplace": {
           "titre": "{categorie, select, id_card {Remplace la carte qui expire} passport {Remplace le passeport qui expire} other {Remplace la pièce qui expire}}",
-          "texte": "L’ancienne reste dans les versions."
+          "texte": "L’ancienne reste dans les versions.",
+          "sansDate": "Sans nouvelle date, la pièce n’aura plus d’échéance."
         }
       },
       "archive": {
