@@ -4,6 +4,7 @@ namespace Tests\Feature\ServiceProvider;
 
 use App\Exceptions\ApiError;
 use App\Models\Agency;
+use App\Models\AppNotification;
 use App\Models\Enums\AgencyKind;
 use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\InvitationStatus;
@@ -211,6 +212,63 @@ class ServiceProviderCollaborationLifecycleTest extends TestCase
             fn (ApiError $e): bool => $e->getStatusCode() === 410,
         );
         $this->assertSame(CollaborationStatus::Paused, $this->collaborationOf($provider, $agency)->status);
+    }
+
+    /**
+     * TCK-3906 (P334.03) — le prestataire qui a quitté l'agence ne revient qu'en acceptant une invitation : la même ligne
+     * reprend, une seule ligne vivante par couple (TCK-592, AC7).
+     */
+    public function test_a_collaboration_the_provider_left_reopens_by_an_accepted_invitation_only(): void
+    {
+        [$agency, $admin] = $this->agencyWithAdmin();
+        $provider = $this->providerFor($agency);
+        $row = $this->collaborationOf($provider, $agency);
+        $url = "/api/agencies/{$agency->id}/service-providers/{$provider->serviceProviderProfile->id}/collaboration";
+
+        Sanctum::actingAs($provider);
+        $this->patchJson("/api/me/service-provider/collaborations/{$row->id}", ['status' => 'ended'])->assertOk();
+        $this->assertSame($provider->id, $row->refresh()->metadata['ended_by']);
+        $this->assertNotEmpty($row->metadata['ended_at']);
+        $this->assertSame([$admin->id], $this->toldOf('provider_collaboration.ended_by_provider'));
+
+        Sanctum::actingAs($admin);
+        $this->patchJson($url, ['status' => 'active'])->assertStatus(422)
+            ->assertJsonPath('code', 'maintenance.collaboration_ended_by_provider');
+        $this->assertSame(CollaborationStatus::Ended, $row->refresh()->status);
+
+        $invitation = $this->invite($agency, $admin, $provider);
+        Sanctum::actingAs($provider);
+        $this->postJson("/api/invitations/{$invitation->token}/accept")->assertOk();
+        $reopened = $this->collaborationOf($provider, $agency);
+        $this->assertSame($row->id, $reopened->id);
+        $this->assertSame(CollaborationStatus::Active, $reopened->status);
+        $this->assertNull($reopened->ended_at);
+        $this->assertArrayNotHasKey('ended_by', $reopened->metadata ?? []);
+        $this->assertSame([], $this->toldOf('provider_collaboration.resumed'));
+    }
+
+    /** TCK-3906 — l'agence reprend ce qu'elle a arrêté elle-même, et une fin d'avant, sans auteur ; le prestataire est prévenu. */
+    public function test_the_agency_resumes_its_own_end_and_the_provider_is_told(): void
+    {
+        [$agency, $admin] = $this->agencyWithAdmin();
+        $provider = $this->providerFor($agency);
+        $url = "/api/agencies/{$agency->id}/service-providers/{$provider->serviceProviderProfile->id}/collaboration";
+
+        Sanctum::actingAs($admin);
+        $this->patchJson($url, ['status' => 'ended'])->assertOk();
+        $this->assertSame([$provider->id], $this->toldOf('provider_collaboration.ended_by_agency'));
+        $this->assertSame([], $this->toldOf('provider_collaboration.ended_by_provider'));
+        $this->patchJson($url, ['status' => 'active'])->assertOk();
+        $this->assertSame([$provider->id], $this->toldOf('provider_collaboration.resumed'));
+
+        $this->collaborationOf($provider, $agency)->forceFill(['status' => CollaborationStatus::Ended, 'metadata' => null])->save();
+        $this->patchJson($url, ['status' => 'active'])->assertOk();
+    }
+
+    /** @return list<int> les destinataires du code, dans la cloche */
+    private function toldOf(string $code): array
+    {
+        return AppNotification::query()->where('code', $code)->orderBy('user_id')->pluck('user_id')->map(fn ($id): int => (int) $id)->all();
     }
 
     private function invite(Agency $agency, User $admin, User $provider): Invitation

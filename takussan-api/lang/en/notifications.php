@@ -362,6 +362,23 @@ return [
                 'sms' => 'Takussan: :member deletes their account on :scheduled_for. Hand over their portfolio from the team page.',
             ],
         ],
+        'provider_collaboration' => [
+            'ended_by_provider' => [
+                'title' => 'Collaboration ended: :provider',
+                'body' => ':provider has ended their collaboration with :agency. Their unfinished jobs are no longer assigned to them. To work together again, send them an invitation.',
+                'sms' => 'Takussan: :provider has ended their collaboration with :agency.',
+            ],
+            'ended_by_agency' => [
+                'title' => 'Collaboration ended: :agency',
+                'body' => ':agency has ended its collaboration with you. Its unfinished jobs are no longer assigned to you.',
+                'sms' => 'Takussan: :agency has ended its collaboration with you.',
+            ],
+            'resumed' => [
+                'title' => 'Collaboration resumed: :agency',
+                'body' => ':agency has resumed its collaboration with you and can assign you jobs again.',
+                'sms' => 'Takussan: :agency has resumed its collaboration with you.',
+            ],
+        ],
         'platform_operator' => [
             'revoked' => [
                 'title' => 'Operator removed: :operator',

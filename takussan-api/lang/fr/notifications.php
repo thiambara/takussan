@@ -367,6 +367,23 @@ return [
                 'sms' => 'Takussan : :member efface son compte le :scheduled_for. Passez son portefeuille depuis l\'équipe.',
             ],
         ],
+        'provider_collaboration' => [
+            'ended_by_provider' => [
+                'title' => 'Fin de collaboration : :provider',
+                'body' => ':provider a mis fin à sa collaboration avec :agency. Ses interventions non terminées ne lui sont plus assignées. Pour retravailler ensemble, envoyez-lui une invitation.',
+                'sms' => 'Takussan : :provider a mis fin à sa collaboration avec :agency.',
+            ],
+            'ended_by_agency' => [
+                'title' => 'Fin de collaboration : :agency',
+                'body' => ':agency a mis fin à sa collaboration avec vous. Ses interventions non terminées ne vous sont plus assignées.',
+                'sms' => 'Takussan : :agency a mis fin à sa collaboration avec vous.',
+            ],
+            'resumed' => [
+                'title' => 'Collaboration reprise : :agency',
+                'body' => ':agency reprend sa collaboration avec vous et peut de nouveau vous confier des interventions.',
+                'sms' => 'Takussan : :agency reprend sa collaboration avec vous.',
+            ],
+        ],
         'platform_operator' => [
             'revoked' => [
                 'title' => 'Opérateur retiré : :operator',

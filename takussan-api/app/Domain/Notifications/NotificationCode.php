@@ -367,6 +367,12 @@ enum NotificationCode: string
     case AgencySuspendedForClient = 'agency.suspended_for_client';
     /** TCK-2164 (P204.01) — aux admins de l'agence : un membre du personnel a demandé l'effacement de son compte. */
     case AgencyMemberDeletionRequested = 'agency.member_deletion_requested';
+    /** TCK-3906 (P334.03) — aux admins de l'agence : le prestataire a quitté leur carnet. */
+    case ProviderCollaborationEndedByProvider = 'provider_collaboration.ended_by_provider';
+    /** TCK-3906 — au prestataire : l'agence a mis fin à la collaboration. */
+    case ProviderCollaborationEndedByAgency = 'provider_collaboration.ended_by_agency';
+    /** TCK-3906 — au prestataire : l'agence reprend la collaboration. */
+    case ProviderCollaborationResumed = 'provider_collaboration.resumed';
     /** Au compte bloqué ou réactivé depuis la console. */
     case AccountBlocked = 'account.blocked';
     case AccountReactivated = 'account.reactivated';
@@ -551,6 +557,7 @@ enum NotificationCode: string
             self::BoostEnded, self::PropertyProposed, self::AgencyUpgradeRequested => NotificationType::System,
             self::MaintenanceUrgentCreated, self::MaintenanceUrgentEscalated => NotificationType::Maintenance,
             self::OwnerWeeklyDigest /* TCK-2985 */ => NotificationType::System,
+            self::ProviderCollaborationEndedByProvider, self::ProviderCollaborationEndedByAgency, self::ProviderCollaborationResumed => NotificationType::System,
         };
     }
 
@@ -680,6 +687,7 @@ enum NotificationCode: string
             self::MaintenanceUrgentCreated, self::MaintenanceUrgentEscalated => null,
             // TCK-2985 — éteint par défaut (`PreferenceResolver::OPT_IN_EVENTS`).
             self::OwnerWeeklyDigest => 'owner_weekly_digest',
+            self::ProviderCollaborationEndedByProvider, self::ProviderCollaborationEndedByAgency, self::ProviderCollaborationResumed => null,
         };
     }
 
@@ -861,6 +869,9 @@ enum NotificationCode: string
             self::BoostEnded, self::PropertyProposed => ['property' => self::PARAM_TEXT],
             self::MaintenanceUrgentCreated, self::MaintenanceUrgentEscalated => ['title' => self::PARAM_TEXT],
             self::AgencyUpgradeRequested => ['agency' => self::PARAM_TEXT],
+            self::ProviderCollaborationEndedByProvider => ['provider' => self::PARAM_PERSON, 'agency' => self::PARAM_TEXT],
+            self::ProviderCollaborationEndedByAgency => ['agency' => self::PARAM_TEXT],
+            self::ProviderCollaborationResumed => ['agency' => self::PARAM_TEXT],
             // TCK-2985 — des nombres et des totaux, rien de nominatif d'un locataire.
             self::OwnerWeeklyDigest => [
                 'agency' => self::PARAM_TEXT,

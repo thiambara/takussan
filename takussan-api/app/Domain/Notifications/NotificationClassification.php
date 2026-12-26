@@ -308,6 +308,9 @@ final class NotificationClassification
         'agency.suspended_for_client' => [self::S, false],
         // Le portefeuille du partant est à réattribuer.
         'agency.member_deletion_requested' => [self::S, true],
+        'provider_collaboration.ended_by_provider' => [self::S, false],
+        'provider_collaboration.ended_by_agency' => [self::S, false],
+        'provider_collaboration.resumed' => [self::S, false],
         'account.blocked' => [self::S, false],
         'account.reactivated' => [self::S, false],
         'platform_operator.revoked' => [self::S, false],
