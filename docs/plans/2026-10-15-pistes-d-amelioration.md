@@ -422,7 +422,7 @@ voie d'écriture (angle 13, puis 47).
 | 343 | Formulaires d'édition qui renvoient tout l'objet, face aux règles qui jugent chaque valeur selon l'auteur ou l'état du jour, même quand elle n'a pas changé (`Rule::exists(…)->where`, `Rule::in`, listes bornées aux objets actifs, sous `takussan-api/app/Http/Requests`, et les corps composés par `takussan-web/src/components`), hors du quartier de P312.02 et P312.03 et des champs omis de l'angle 185 : objet qu'un collègue ne peut plus enregistrer, refus sur un champ que personne n'a touché — né de P312.02 | fait |
 | 344 | Brouillons gardés longtemps qui portent des identifiants devenus invalides (`wizard_drafts`, 90 jours ; brouillon du navigateur de `takussan-web/src/lib/publication/brouillon-local.ts`, 30 jours : équipements, bailleur, client, type), hors du quartier de P312.03 et des étapes expirées de l'angle 340 : reprise qui affiche un choix disparu, refus au dernier geste sans champ désigné — né de P312.03 | fait |
 | 345 | Effacement ou fermeture décidés par la plateforme (`UserLifecycleController::erase`, `AccountDeletionService::collectOpenObligations`) sur un compte qui ne peut plus agir : obligations de bail, de loyer, de facture ou de reversement que seul ce compte ou un tiers absent peut lever, hors de la succession d'administrateur de P313.02 : effacement refusé sans fin, console qui ne dit pas quel geste le débloque — né de P313.02 | fait |
-| 346 | Amendements d'ADR écrits avant leur ticket et plus précis que lui (`docs/adr`, amendements d'octobre à décembre 2026, face aux « Hypothèses » des tickets de `docs/backlog/tickets/done` et au code livré), hors de l'effacement d'un administrateur de P313.04 à P313.06 : cas chiffré ou nommé par l'ADR que ni le code ni le test ne tiennent — né de P313.04 | à faire |
+| 346 | Amendements d'ADR écrits avant leur ticket et plus précis que lui (`docs/adr`, amendements d'octobre à décembre 2026, face aux « Hypothèses » des tickets de `docs/backlog/tickets/done` et au code livré), hors de l'effacement d'un administrateur de P313.04 à P313.06 : cas chiffré ou nommé par l'ADR que ni le code ni le test ne tiennent — né de P313.04 | fait |
 | 347 | Valeurs qu'un geste envoie d'office sans lire celle que l'objet porte déjà (`?? false`, `?? 0`, case ou liste montée vide, corps composés par `takussan-web/src/components` et `takussan-web/src/lib/queries`, face aux colonnes et défauts de `takussan-api/database/migrations` et aux observateurs), hors de « Refacturer » de P314.03, des corps plus courts de l'angle 332 et des replis affichés de l'angle 333 : choix d'avant défait sans que la personne l'ait touché, défaut de l'écran contraire à celui de l'API — né de P314.03 | à faire |
 | 348 | Phrases de l'écran qui disent un geste ou un motif « journalisé », « tracé » ou « enregistré » (`takussan-web/src/messages/fr.json`) face aux appels `activity()` et aux modèles `Auditable` de `takussan-api/app`, et à ce que le journal rend à qui le lit, hors du masquage d'un avis de P314.09 et des canaux d'avis de l'angle 297 : trace promise jamais écrite, écrite sans auteur ni motif, ou illisible pour l'agence — né de P314.09 | à faire |
 | 349 | Encaissement saisi par erreur, à la main (mauvaise échéance, mauvais bail, mauvaise date, mauvais moyen, mauvais montant : `mark-paid` d'une échéance, d'une pénalité et d'une facture, acompte de réservation, `takussan-api/app/Services/Model`, `takussan-api/app/Services/Lease/LateFeeSettlement.php`, et les écrans qui les portent), hors de la date des paiements en ligne de P315.05 et des décisions de l'angle 314 : seule issue un remboursement qui n'a pas eu lieu, quittance et avis déjà partis, somme déjà reversée au bailleur — né de P315.05 | à faire |
@@ -466,6 +466,7 @@ voie d'écriture (angle 13, puis 47).
 | 387 | Listes d'identifiants rangées dans une colonne JSON, donc sans clé étrangère (`threshold_alerts.recipient_ids`, `alert_rules.recipients_json`, `announcements.segment`, `agent_profiles.neighborhood_ids`, réglages d'agence, sous `takussan-api/app/Models`), quand la personne ou l'objet cité est suspendu, retiré ou supprimé : ce que chaque lecteur sous `takussan-api/app/Services` fait d'une liste devenue vide (tous, personne, erreur) et si un écran le dit, hors des destinataires de seuil de P343.03 et P343.04 et de la vitrine de P343.06 — né de P343.03 | à faire |
 | 388 | Choix d'un formulaire tenus dans un `useState` à côté de `useForm` (fichier joint, bailleur, contact, case, sous `takussan-web/src/components`), que ne voient ni les champs modifiés, ni l'avertissement de départ (`useAvertissementDepart`), ni la remise à zéro, hors du brouillon de publication de P344.01 et P344.06, des gestes voisins de l'angle 331 et de l'état partagé entre objets de l'angle 368 : choix perdu sans avertissement en quittant, ou gardé pour l'objet suivant — né de P344.01 | à faire |
 | 389 | Candidature ou offre `confirmed` qui n'aboutit à aucun bail (`CompleteEndedBookingsJob` ne vise que les séjours, `takussan-api/app/Services/Booking`, `takussan-api/app/Services/Model/LeaseService.php`, `takussan-web/src/components/bookings`), hors du retrait du bien de l'angle 327 et de l'effacement de P345.01 : dossier ouvert pour toujours, candidat ou acheteur retenu sans suite, compteurs et portefeuille de l'agent qui la gardent — né de P345.01 | à faire |
+| 390 | « Restes » écrits au statut d'une entrée close et que ni un ticket ni une entrée ouverte ne reprend (`node scripts/check-pistes.mjs --restes`), pour l'argent et les droits seulement (reversements, encaissements, cautions, profils et capacités, sous `takussan-api/app/Services` et `takussan-api/app/Policies`), hors de la reprise au bailleur de P346.01 à P346.06 : règle livrée à moitié qui rend un résultat faux et pas seulement incomplet — né de P346.01 | à faire |
 
 
 ---
@@ -9303,3 +9304,93 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : rendre un compte par famille (baux, sommes dues par la personne, sommes qui lui sont dues ou dues à un tiers, réservations) et une ligne par famille non vide. Test : une réservation seule → aucun « paiement en attente ».
 - Mesure (2026-12-26, d25d3f40e, mesureur) : relu `obligationCounts` (`except(['lease'])`), `PrivacyRequestResource`, `PanneauDeDemande` et les clés `effacement.*` de `fr.json`. Test temporaire (retiré ; routes réelles, avis simulés, charge 8 à 12 sur 8 cœurs) → une seule réservation ouverte, aucun paiement : `{"open_leases":0,"pending_payments":1}` ; un reversement dû par l'agence à un tiers : même compte. Le panneau écrit alors « 1 paiement en attente » (lu, écran non ouvert). Le constat tient. Classement : V7, la piste ajoute des lignes et des textes qu'aucune spec ne décrit. Recommandation : un compte par famille, et une ligne par famille non vide.
 - Mesure (2026-12-26, 97106d68d, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation des agents reprise ; « 1 paiement en attente » était faux pour une réservation ou un reversement ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : lignes et textes neufs au registre des droits ».
+
+## Angle 346 — Ce qu'un amendement d'ADR chiffre ou nomme et que le code livré ne tient pas
+
+*Exploré le 2026-12-26 sur `pre-dev` 3269c09b9, par l'explorateur, sans sous-agent. Tout ce qui suit a été relu par lui. Les écarts trouvés sont tous dans un seul texte, l'amendement du 2026-10-24 de l'ADR-0039 (reprise au bailleur, pénalité de retard reversée), que TCK-2151 et TCK-2180 ont livré en partie. Ce qui manquait est resté écrit en « reste » de P205.01 et de P206.04, sans ticket ni entrée ouverte. Mesures par un test temporaire, retiré, sur la base de test : agence qui encaisse par sa propre intégration Wave, loyer de 150 000 et pénalité de 7 500 réglés par le même paiement, bail à 10 %, reversement posé `completed` en base, remboursement joué par `applyEventToMatchingPayment`. Relus sans écart trouvé : ADR-0036, 0042 (charges), 0043, 0044, 0048 (essai), 0051 et 0110. Une partie des ADR amendés n'a pas été confrontée (dont 0033, 0063, 0076 à 0085, 0089 à 0096, 0128 et suivants). Aucun écran n'a été ouvert.*
+
+### Une pénalité rendue au locataire est reprise au bailleur sur son loyer, même s'il ne l'a jamais reçue
+- Réf : P346.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:1004-1012`, `:1671-1682`, `takussan-api/app/Services/Payout/PayoutClawbacks.php:50-157`, `docs/adr/0039-les-sorties-d-argent.md:787-788`
+- Constat :
+  - L'ADR veut deux reprises distinctes, « la part de pénalité et la part de loyer d'un même remboursement », chacune sur ce qui a été reversé (lu).
+  - Le remboursement s'impute d'abord à la pénalité, mais la somme des deux parts est passée entière à `recordRefund()`, qui ne connaît que la ligne du loyer. `recordLateFeeRefund()` n'est appelé que pour une pénalité payée seule (`LateFeeAloneCheckout.php:402`) (lu).
+  - mesuré, pénalité **non** reversée (net versé 135 000), 7 500 rendus : `refund_amount` 0, `late_fee_refund_amount` 7 500, et une reprise de **6 750** due par le bailleur. Attendu : aucune.
+  - mesuré, loyer et pénalité reversés (net versé 141 750), 157 500 rendus : une seule reprise de **135 000**. Les 6 750 versés sur la pénalité ne sont pas repris.
+  - mesuré, pénalité reversée, 7 500 rendus : la reprise vaut bien 6 750, mais elle est rangée en part de loyer. Elle réduit donc ce qu'un remboursement ultérieur du loyer pourra reprendre (lu : la base restante retranche les reprises de cette part).
+  - P206.04 (close) notait « la reprise d'une pénalité reversée puis remboursée » en reste. Ce qui est neuf : le code écrit une reprise fausse, pas seulement une reprise absente.
+  - Établi comment : lecture ; remboursements joués en test. `RemboursementPenaliteDAbordTest` ne regarde aucune reprise.
+- Piste : calculer séparément la part neuve de loyer et la part neuve de pénalité, et passer chacune à sa méthode. Tests : les trois cas ci-dessus (aucune reprise ; 135 000 et 6 750 ; 6 750 en part de pénalité) ; témoin, loyer sans pénalité → inchangé.
+
+### Un reversement que la reprise ramène à zéro ne se clôt qu'en déclarant un paiement qui n'a pas eu lieu
+- Réf : P346.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Requests/Api/MarkProcessedPayoutRequest.php:50-65`, `takussan-api/app/Services/Model/PayoutService.php:261-330`, `takussan-web/src/components/payments/PayoutDetailDialog.tsx:380-455`, `docs/adr/0039-les-sorties-d-argent.md:622-638`
+- Constat :
+  - L'ADR (point 2.6) dit que ce reversement se paie sans moyen de paiement, sans référence, sans destination et sans décaissement. Ni le code ni le formulaire du front n'ont de cas pour un net nul (lu).
+  - mesuré, loyer neuf de 20 000 face à une reprise de 135 000 → reversement à net 0. `mark-processed` :
+    - corps vide → 422, moyen et référence requis ;
+    - `wave` avec une référence → 422 `payout.unverified_destination` ;
+    - `cash` avec une note → 200, `payment_method = cash` enregistré.
+  - La seule issue trouvée, pour un bailleur sans destination vérifiée, est donc d'écrire des espèces qui n'ont pas circulé. L'avis de versement se rend ensuite (mesuré, 200).
+  - Le reste de P205.01 (close) nomme le manque ; ce qui est neuf est la fausse écriture d'espèces.
+  - Établi comment : lecture ; requêtes HTTP en test. `PayoutClawbackTest` pose `completed` en base et ne passe pas par la route.
+- Piste : à net nul, ne rien exiger, ne pas appeler le décaissement, ne figer aucune destination, et le dire dans la fiche (compensé par une reprise). Tests par la route : net 0 et corps vide → 200, sans moyen ni appel au fournisseur ; témoin, net positif et corps vide → 422.
+
+### Le relevé de gérance en PDF et en CSV affiche un total négatif sans la reprise qui l'explique
+- Réf : P346.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/resources/views/pdf/statements/owner.blade.php:55-95`, `takussan-api/app/Http/Controllers/Api/OwnerStatementController.php:66-80`, `takussan-api/app/Services/Payout/OwnerStatementService.php:262-311`, `docs/adr/0039-les-sorties-d-argent.md:708`
+- Constat :
+  - L'ADR (point 4) veut la reprise sur une ligne de la période. Le service la rend dans `lines.clawbacks`, mais ni la vue PDF ni l'export CSV ne la lisent (lu).
+  - mesuré, mois avec un loyer de 20 000 et une reprise de 135 000 :
+    - JSON : net −117 000, reprise 135 000, une ligne de reprise ;
+    - PDF : le bien à 18 000 net, puis un total net de −117 000, sans aucune ligne ni mot de reprise ;
+    - CSV : `lease_payments 20000`, `payouts 0`, `totals -117000`, aucune ligne de reprise.
+  - Le document remis au bailleur a donc des lignes qui ne font pas son total.
+  - Établi comment : lecture ; service, vue Blade et flux CSV rendus en test (PDF jugé sur son HTML).
+- Piste : une ligne par reprise au PDF (date, pièce, montant) et au CSV (type propre, montant négatif). Test : la somme des lignes nettes de commission égale le total, avec et sans reprise.
+
+### Une reprise qu'aucun reversement n'absorbe reste due sans que l'agence la voie ni puisse la solder
+- Réf : P346.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Payout/PayoutPreparationService.php:66-70`, `takussan-api/app/Services/Payout/PayoutClawbacks.php:177-205`, `takussan-api/database/migrations/2026_10_24_050000_create_payout_clawbacks_tables.php:37-40`, `docs/adr/0039-les-sorties-d-argent.md:644-660`
+- Constat :
+  - L'ADR (point 2.9) veut le reste dû dans la préparation, une liste des reprises en cours, et un geste de solde à la main avec note obligatoire (lu).
+  - Les colonnes `settled_amount`, `settled_at`, `settled_by_id` et `settlement_note` existent et `outstanding()` lit `settled_at`, mais rien ne les écrit (mesuré : `grep` sous `takussan-api/app`). Aucune route de reprise (mesuré : `php artisan route:list`).
+  - mesuré : 135 000 dus et aucune pièce neuve → la préparation rend `clawback: 0`, sans clé qui dise la dette.
+  - Le reste dû n'est écrit qu'au journal du départ d'un bailleur (`OwnerDepartureService.php:69`, `:95`) (lu).
+  - Un bailleur qui rembourse l'agence directement verrait encore la somme retenue sur son reversement suivant (déduit, à vérifier).
+  - Reste écrit de P205.01 ; P281.01 n'a livré que la reprise imputée.
+  - Établi comment : lecture ; préparation jouée en test.
+- Piste : rendre le reste dû à la préparation, puis la liste et le geste de solde du point 2.9. Tests : dette sans pièce → reste dû rendu ; reprise soldée → plus imputée ; imputation ouverte → 422.
+
+### Une reprise naît sans que l'agence soit prévenue, et l'avis au bailleur ne dit pas que son prochain reversement baissera
+- Réf : P346.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Listeners/Payments/NotifyPartiesOfRentRefund.php:24-68`, `takussan-api/lang/fr/notifications.php:500-515`, `docs/adr/0039-les-sorties-d-argent.md:640-643`
+- Constat :
+  - L'ADR (point 2.8) veut un avis à l'agence et un au bailleur, par un code neuf, le second disant de combien le prochain reversement baissera (lu).
+  - mesuré, loyer reversé puis remboursé en entier par le webhook : l'administrateur reçoit 0 avis du remboursement ; le bailleur reçoit `lease_payment.refunded_landlord`, le locataire `lease_payment.refunded`.
+  - Le texte du bailleur dit la somme rendue au locataire, jamais la somme qu'il doit (lu).
+  - Pour un loyer, remboursé par webhook seulement, l'ADR fait de cet avis le seul signal (lu).
+  - Établi comment : lecture ; table des avis relue en test. Reste écrit de P205.01.
+- Piste : un avis propre à la reprise, émis là où elle est écrite, avec son montant net. Tests : une reprise → un avis à l'agence et un au bailleur, au montant de la reprise ; remboursement d'une pièce jamais reversée → aucun.
+
+### Petites améliorations : reprise absente de l'export, pénalité remise encore dite « acquittée » à la quittance
+- Réf : P346.06
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Export/ExportDataService.php:234-264`, `takussan-api/resources/views/pdf/receipts/rent.blade.php:25-26`, `:79-92`, `takussan-web/src/components/leases/LeaseSchedule.tsx:392-393`, `docs/adr/0039-les-sorties-d-argent.md:778-785`, `:820`
+- Constat :
+  - L'export des reversements n'a pas la colonne `clawback_amount` que l'ADR nomme : brut moins commission moins frais n'y donne plus le net dès qu'une reprise est imputée (lu).
+  - L'ADR veut une pénalité rendue dite « remise, et non acquittée ». `late_fee_paid_at` garde sa valeur au remboursement, et la quittance ne lit que lui : elle écrit « acquittée » et compte la pénalité au « Total acquitté » (lu ; quittance non rendue, à vérifier).
+  - L'échéancier lit aussi `late_fee_paid_at` seul. Aucun écran ne lit `late_fee_refund_amount`, présent au seul type `takussan-web/src/types/lease.ts:318` (mesuré : `grep` sous `takussan-web/src`).
+  - Établi comment : lecture. Restes écrits de P205.01 et de P206.04.
+- Piste : ajouter la colonne ; dire la pénalité remise, avec son montant, à la quittance et à l'échéancier. Tests : export d'un reversement avec reprise ; quittance d'un loyer dont la pénalité a été rendue.
