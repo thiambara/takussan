@@ -15827,7 +15827,23 @@
     "confirmDialog": {
       "typePrompt": "To confirm, type",
       "pending": "In progress…",
-      "reasonPlaceholder": "Describe what prompts this action…"
+      "reasonPlaceholder": "Describe what prompts this action…",
+      "obligations": {
+        "role": {
+          "tenant": "Tenant at <lien>{agence}</lien>.",
+          "landlord": "Landlord at <lien>{agence}</lien>.",
+          "agency_admin": "Administrator of <lien>{agence}</lien>.",
+          "customer": "Customer of <lien>{agence}</lien>."
+        },
+        "geste": {
+          "end_lease": "The agency or the landlord ends the lease, or the tenant gives notice.",
+          "settle_payment": "The agency or the landlord records the payment.",
+          "settle_invoice": "The agency records the payment or cancels the invoice.",
+          "close_booking": "The agency sees the booking through, or cancels it.",
+          "make_payout": "The agency prepares and pays the payout."
+        },
+        "sansAdministrateur": "The agency has no reachable administrator left: <lien>name an administrator</lien> from its page."
+      }
     },
     "recapitulatifDuGeste": {
       "surtitre": "What will happen",

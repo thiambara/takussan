@@ -14,7 +14,7 @@ return [
     'account_deletion' => [
         'already_executed' => 'La suppression a déjà été exécutée.',
         'grace_expired' => 'Le délai d\'annulation a expiré.',
-        'has_obligations' => 'Ce compte a encore des engagements en cours (baux, échéances, factures ou réservations) : ils doivent être soldés avant l\'effacement.',
+        'has_obligations' => 'Ce compte a encore des engagements en cours (baux, échéances, factures, réservations ou reversements) : ils doivent être soldés avant l\'effacement.',
         'no_channel' => 'Ajoutez d\'abord une adresse e-mail ou un numéro à votre profil : nous y enverrons le code.',
     ],
     'activity_log' => [

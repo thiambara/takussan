@@ -15827,7 +15827,23 @@
     "confirmDialog": {
       "typePrompt": "Pour confirmer, tapez",
       "pending": "En cours…",
-      "reasonPlaceholder": "Décrivez ce qui motive ce geste…"
+      "reasonPlaceholder": "Décrivez ce qui motive ce geste…",
+      "obligations": {
+        "role": {
+          "tenant": "Locataire chez <lien>{agence}</lien>.",
+          "landlord": "Bailleur chez <lien>{agence}</lien>.",
+          "agency_admin": "Administrateur de <lien>{agence}</lien>.",
+          "customer": "Client de <lien>{agence}</lien>."
+        },
+        "geste": {
+          "end_lease": "L'agence ou le bailleur met fin au bail, ou le locataire donne congé.",
+          "settle_payment": "L'agence ou le bailleur enregistre le paiement.",
+          "settle_invoice": "L'agence enregistre le règlement ou annule la facture.",
+          "close_booking": "L'agence mène la réservation à son terme, ou l'annule.",
+          "make_payout": "L'agence prépare et verse le reversement."
+        },
+        "sansAdministrateur": "L'agence n'a plus d'administrateur joignable : <lien>nommer un administrateur</lien> depuis sa fiche."
+      }
     },
     "recapitulatifDuGeste": {
       "surtitre": "Ce qui va se passer",

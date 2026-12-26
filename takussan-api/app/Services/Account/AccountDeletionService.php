@@ -60,6 +60,7 @@ use App\Support\CaseInsensitive;
 use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -696,6 +697,22 @@ class AccountDeletionService
      */
     public function collectOpenObligations(User $user, bool $parLaPlateforme = false): array
     {
+        return array_map(static fn (array $o): array => Arr::except($o, ['agency_id', 'role']), $this->relever($user, $parLaPlateforme));
+    }
+
+    /**
+     * P345.05 (TCK-3987) — les mêmes obligations, dites à l'opérateur : l'agence, le rôle du compte et le geste attendu.
+     *
+     * @return list<array{type: string, id: int, reference: ?string, label: string, role: string, gesture: string, agency: array{id: int, name: string, needs_administrator: bool}|null}>
+     */
+    public function obligationsPourLaConsole(User $user): array
+    {
+        return app(IssueDesObligations::class)->de($this->relever($user, parLaPlateforme: true));
+    }
+
+    /** @return list<array{type: string, id: int, reference: ?string, label: string, agency_id: ?int, role: string}> */
+    private function relever(User $user, bool $parLaPlateforme): array
+    {
         $obligations = [];
 
         // Active leases as landlord. TCK-2275 (P232.05) — bailleur au sens de `BailleurDuBien` : le
@@ -703,7 +720,7 @@ class AccountDeletionService
         $activeLandlordLeases = BailleurDuBien::restreindre(Lease::query(), $user, 'landlord_id')
             ->whereIn('status', self::openLeaseStatuses())
             ->saufVentesConclues()
-            ->get(['id', 'reference_number']);
+            ->get(['id', 'reference_number', 'agency_id']);
         foreach ($activeLandlordLeases as $lease) {
             $obligations[] = [
                 'type' => 'lease',
@@ -712,6 +729,7 @@ class AccountDeletionService
                 'label' => __('account.deletion.obligations.lease_active', [
                     'reference' => $lease->reference_number ?? '#'.$lease->id,
                 ]),
+                'agency_id' => $lease->agency_id, 'role' => 'landlord',
             ];
         }
 
@@ -734,6 +752,7 @@ class AccountDeletionService
                     'label' => __('account.deletion.obligations.lease_active', [
                         'reference' => $lease->reference_number ?? '#'.$lease->id,
                     ]),
+                    'agency_id' => $lease->agency_id, 'role' => 'tenant',
                 ];
             }
 
@@ -755,6 +774,7 @@ class AccountDeletionService
                     'label' => __('account.deletion.obligations.payment_pending', [
                         'reference' => $payment->reference_number ?? '#'.$payment->id,
                     ]),
+                    'agency_id' => $payment->lease?->agency_id, 'role' => 'tenant',
                 ];
             }
 
@@ -774,6 +794,7 @@ class AccountDeletionService
                     'label' => __('account.deletion.obligations.invoice_pending', [
                         'reference' => $invoice->reference_number ?? '#'.$invoice->id,
                     ]),
+                    'agency_id' => $invoice->agency_id, 'role' => $invoice->invoiceable_type === Lease::class ? 'tenant' : 'customer',
                 ];
             }
         }
@@ -788,7 +809,8 @@ class AccountDeletionService
                     ->whereDoesntHave('customer', fn ($fiche) => $fiche->whereNotNull('user_id'))
                     ->whereDoesntHave('property', fn ($bien) => $bien->withTrashed()->whereIn('agency_id', $this->agencesDontIlAEteDuPersonnel($user)))))
             ->whereIn('status', [BookingStatus::Pending->value, BookingStatus::Confirmed->value])
-            ->get(['id', 'reference_number']);
+            ->with(['property' => fn ($bien) => $bien->withTrashed()->select(['id', 'agency_id'])])
+            ->get(['id', 'reference_number', 'property_id']);
         foreach ($openBookings as $booking) {
             $obligations[] = [
                 'type' => 'booking',
@@ -797,6 +819,7 @@ class AccountDeletionService
                 'label' => __('account.deletion.obligations.booking_open', [
                     'reference' => $booking->reference_number ?? '#'.$booking->id,
                 ]),
+                'agency_id' => $booking->property?->agency_id, 'role' => 'customer',
             ];
         }
 
@@ -806,7 +829,7 @@ class AccountDeletionService
         $upcomingPayouts = Payout::query()
             ->where('landlord_id', $user->id)
             ->whereIn('status', array_map(fn (PayoutStatus $s) => $s->value, PayoutStatus::upcoming()))
-            ->get(['id', 'reference_number']);
+            ->get(['id', 'reference_number', 'agency_id']);
         foreach ($upcomingPayouts as $payout) {
             $obligations[] = [
                 'type' => 'payout',
@@ -815,6 +838,7 @@ class AccountDeletionService
                 'label' => __('account.deletion.obligations.payout_upcoming', [
                     'reference' => $payout->reference_number ?? '#'.$payout->id,
                 ]),
+                'agency_id' => $payout->agency_id, 'role' => 'landlord',
             ];
         }
 
@@ -824,6 +848,7 @@ class AccountDeletionService
                 'id' => $agency->id,
                 'reference' => null,
                 'label' => __('account.deletion.obligations.payout_due', ['agency' => $agency->name]),
+                'agency_id' => $agency->id, 'role' => 'landlord',
             ];
         }
 
@@ -837,6 +862,7 @@ class AccountDeletionService
                 'id' => $agency->id,
                 'reference' => null,
                 'label' => __('account.deletion.obligations.agency_admin_succession', ['agency' => $agency->name]),
+                'agency_id' => $agency->id, 'role' => 'agency_admin',
             ];
         }
 
@@ -869,7 +895,7 @@ class AccountDeletionService
      * Une agence `individual` ne reverse qu'à son hôte ({@see BeneficiaireDuReversement::verifierPour()}) : une pièce au nom
      * d'un tiers n'y retient rien, l'hôte n'ayant aucun geste pour la solder.
      *
-     * @return list<array{type: string, id: int, reference: ?string, label: string}>
+     * @return list<array{type: string, id: int, reference: ?string, label: string, agency_id: ?int, role: string}>
      */
     private function argentDuAuxTiers(User $user, bool $parLaPlateforme): array
     {
@@ -885,6 +911,7 @@ class AccountDeletionService
                         'agency' => $agency->name,
                         'name' => $tiers->nameWithoutContact(),
                     ]),
+                    'agency_id' => $agency->id, 'role' => 'agency_admin',
                 ];
             }
 
@@ -907,6 +934,7 @@ class AccountDeletionService
                         'reference' => $payout->reference_number ?? '#'.$payout->id,
                         'name' => $nom !== '' ? $nom : '—',
                     ]),
+                    'agency_id' => $agency->id, 'role' => 'agency_admin',
                 ];
             }
         }

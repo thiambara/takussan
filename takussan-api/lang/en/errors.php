@@ -14,7 +14,7 @@ return [
     'account_deletion' => [
         'already_executed' => 'Deletion has already been executed.',
         'grace_expired' => 'The cancellation window has expired.',
-        'has_obligations' => 'This account still has open commitments (leases, instalments, invoices or bookings): they must be settled before erasure.',
+        'has_obligations' => 'This account still has open commitments (leases, instalments, invoices, bookings or payouts): they must be settled before erasure.',
         'no_channel' => 'First add an email address or a phone number to your profile: we will send the code there.',
     ],
     'activity_log' => [

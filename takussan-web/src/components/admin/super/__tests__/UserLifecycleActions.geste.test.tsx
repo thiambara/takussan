@@ -1,8 +1,10 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '@/components/ui/toast';
 import type { PlatformAbilities } from '@/lib/platform-abilities';
+import { doublerLApi } from '@/test/api-simulee';
 import { SUPER_ADMIN } from '@/test/habilitations';
 import { rendre } from '@/test/rendu';
 import { UserLifecycleActions } from '@/components/admin/super/UserLifecycleActions';
@@ -44,5 +46,40 @@ describe('UserLifecycleActions — le geste jugé par le dialogue', () => {
   it('super_admin : « effacer » ouvre son dialogue', async () => {
     monter(SUPER_ADMIN, 'erase');
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+/** P345.05 (TCK-3987) — un effacement refusé dit l'agence, le rôle et le geste, et n'ouvre que la fiche de l'agence. */
+describe('UserLifecycleActions — un effacement refusé dit qui lève l’obligation', () => {
+  const api = doublerLApi();
+
+  async function effacerEtLire(obligations: readonly object[]) {
+    api.refuser('POST', '/api/admin/users/2/erase', 422, { code: 'account_deletion.has_obligations', message: 'Engagements en cours.', obligations });
+    monter(SUPER_ADMIN, 'erase');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Motif (journalisé)'), 'Fraude');
+    await user.type(screen.getByTestId('confirm-action-input'), 'EFFACER');
+    await user.click(screen.getByTestId('confirm-action-submit'));
+    return screen.findByRole('alert');
+  }
+
+  it('seul administrateur bloqué, reversement dû : la fiche de l’agence et « nommer un administrateur »', async () => {
+    const alerte = await effacerEtLire([
+      { type: 'third_party_payout_due', id: 9, reference: null, label: 'Reversement dû par Teranga Immo à Awa Ndoye.', role: 'agency_admin', gesture: 'make_payout', agency: { id: 7, name: 'Teranga Immo', needs_administrator: true } },
+    ]);
+    expect(alerte).toHaveTextContent('Administrateur de Teranga Immo.');
+    expect(alerte).toHaveTextContent('L\'agence prépare et verse le reversement.');
+    expect(within(alerte).getByRole('link', { name: 'nommer un administrateur' })).toHaveAttribute('href', '/super-admin/agencies/7');
+  });
+
+  it('bail : l’agence et le rôle, aucun lien vers le bail ; un code inconnu se tait', async () => {
+    const alerte = await effacerEtLire([
+      { type: 'lease', id: 41, reference: 'LS-41', label: 'Bail actif LS-41 à terminer.', role: 'landlord', gesture: 'end_lease', agency: { id: 7, name: 'Teranga Immo', needs_administrator: false } },
+      { type: 'neuf', id: 1, reference: null, label: 'Autre chose.', role: 'inconnu', gesture: 'inconnu', agency: null },
+    ]);
+    expect(alerte).toHaveTextContent('Bailleur chez Teranga Immo.');
+    expect(alerte).toHaveTextContent('L\'agence ou le bailleur met fin au bail, ou le locataire donne congé.');
+    expect(within(alerte).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/super-admin/agencies/7']);
+    expect(within(alerte).getAllByRole('listitem')[1]).toHaveTextContent(/^Autre chose\.$/);
   });
 });
