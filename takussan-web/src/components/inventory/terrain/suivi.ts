@@ -67,7 +67,7 @@ export function avecPieces(suivi: Suivi, pieces: readonly InventoryRoom[]): Suiv
 }
 
 /** L'état après une relecture. */
-export function suivreLaRelecture(suivi: Suivi, recues: readonly InventoryRoom[]): Suivi {
+export function apresLaRelecture(suivi: Suivi, recues: readonly InventoryRoom[]): Suivi {
   const { type } = suivi;
   const departs: Record<string, InventoryRoom> = {};
   /** Le contenu de cette pièce garde-t-il la saisie devant cette lecture ? */

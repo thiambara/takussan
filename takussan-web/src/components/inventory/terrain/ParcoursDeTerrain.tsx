@@ -26,7 +26,7 @@ import { ContexteDuBail, ligneDuBail } from './ContexteDuBail';
 import { EcranDUnePiece } from './EcranDUnePiece';
 import { curseurALApparition, estLeMeme, indexDeReprise, montant, nomDuLocataire, nouvelIdentifiant, photosDeLaPiece as photosJointes, qualifies, totalDesRetenues } from './parcours';
 import { PieceChangeeAilleurs } from './PieceChangeeAilleurs';
-import { avecPieces, changeeAilleurs, cleDe, demarrerLeSuivi, difference, envoiFini, envoiParti, indexCourant, reprendre, suivreLaRelecture, type Suivi } from './suivi';
+import { avecPieces, changeeAilleurs, cleDe, demarrerLeSuivi, difference, envoiFini, envoiParti, indexCourant, reprendre, apresLaRelecture, type Suivi } from './suivi';
 import { useFileDePhotos } from './useFileDePhotos';
 
 /**
@@ -79,7 +79,7 @@ function Parcours({
     return demarrerLeSuivi(inventory.rooms, inventory.type, demande ?? Math.min(indexDeReprise(inventory.rooms), Math.max(inventory.rooms.length - 1, 0)));
   });
   // Pendant le rendu (comme `useSaisieRelue`) : l'écran n'affiche jamais l'ancienne lecture.
-  if (suivi.recues !== inventory.rooms) setSuivi(suivreLaRelecture(suivi, inventory.rooms));
+  if (suivi.recues !== inventory.rooms) setSuivi(apresLaRelecture(suivi, inventory.rooms));
   // La dernière version, pour la file de photos et l'enregistrement, qui courent hors du rendu.
   const dernier = useRef(suivi);
   useLayoutEffect(() => {
