@@ -414,7 +414,7 @@ voie d'écriture (angle 13, puis 47).
 | 335 | Écrans communs de `/app` ouverts par un prestataire, dont le profil n'a pas d'agence (`agency_id` et `agency` nuls dans `GET /api/me/profiles`) : sommaire du profil, sélecteur d'espace, réglages, notifications, messagerie, abonnement (`takussan-web/src/components/profile`, `takussan-web/src/components/layout`, `takussan-web/src/lib/profil`, `takussan-web/src/lib/access`), hors du statut tu de P305.02 et des écrans d'intervention : espace dit absent, agence jamais nommée, réglage ou lecture qui suppose une agence — né de P305.02 | fait |
 | 336 | Gestes dont le succès n'est dit qu'après la relecture de toutes les listes qu'ils touchent (`useApiMutation` de `takussan-web/src/hooks/useApiQuery.ts`, qui attend `invalidateQueries` avant `onSuccess`, et les `await …invalidateQueries` de `takussan-web/src/components`), hors du focus de P306.02 et des relectures en panne de l'angle 284 : sur un réseau lent ou coupé juste après l'écriture, dialogue qui reste en attente alors que l'API a déjà écrit, personne qui recommence ou s'en va — né de P306.02 | fait |
 | 337 | Passage d'une page à l'autre de `/app` et de `/super-admin` sans rechargement (liens de la colonne et des onglets de section, `router.push` après une création, sous `takussan-web/src/components/layout` et `takussan-web/src/app`), hors du focus après un geste sur la même page de l'angle 306 : place du focus dans la page neuve, titre annoncé à un lecteur d'écran, titre de l'onglet du navigateur — né de P306.01 | fait |
-| 338 | Police du navigateur agrandie (20 et 24 px par défaut) sur les surfaces que l'angle 307 n'a pas ouvertes : console `/super-admin` (rail de 56 px, colonne de 224, seuil de 767 pixels lu par quatorze composants), tunnel de réservation, onboarding, publication d'un bien, pages ouvertes par un lien, et `/app` avec des données (tableaux, agenda, graphiques), sous `takussan-web/src/components` : geste rogné, table et cartes montées ensemble ou aucune des deux, colonne illisible — né de P307.01 et P307.03 | à faire |
+| 338 | Police du navigateur agrandie (20 et 24 px par défaut) sur les surfaces que l'angle 307 n'a pas ouvertes : console `/super-admin` (rail de 56 px, colonne de 224, seuil de 767 pixels lu par quatorze composants), tunnel de réservation, onboarding, publication d'un bien, pages ouvertes par un lien, et `/app` avec des données (tableaux, agenda, graphiques), sous `takussan-web/src/components` : geste rogné, table et cartes montées ensemble ou aucune des deux, colonne illisible — né de P307.01 et P307.03 | fait |
 | 339 | Refus que l'API connaît déjà avant de demander à la personne une étape coûteuse (code SMS envoyé, fichier téléversé, dossier rempli, paiement ouvert, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers/Api`), hors de la signature du bail de P308.02 et des consignes d'erreur de l'angle 329 : étape faite pour rien, SMS dépensé, motif appris seulement au dernier geste — né de P308.02 | à faire |
 | 340 | Étapes d'un parcours en plusieurs temps dont la preuve ou la réponse de l'étape d'avant n'est plus valable (code expiré, défi périmé, lien fermé, brouillon effacé, sous `takussan-web/src/components/auth`, `takussan-web/src/components/onboarding`, `takussan-web/src/components/bookings` et `takussan-web/src/app/invitations`), hors du second facteur de l'entrée par téléphone de P308.01 : écran sans retour ni renvoi, seule issue le rechargement, saisie perdue — né de P308.01 | à faire |
 | 341 | Tests de `takussan-api/tests/Feature` qui posent par fabrique un état qu'aucune route ne donne à l'acteur (client ajouté par le bailleur, auteur ou agence qu'aucun écrivain ne pose), hors du locataire du bailleur de P309.01 : parcours vert en test et refusé à toute personne réelle, geste offert dont l'étape d'avant est fermée à ce rôle — né de P309.01 et P309.02 | à faire |
@@ -456,6 +456,8 @@ voie d'écriture (angle 13, puis 47).
 | 377 | États tenus agence par agence mais rendus à la personne en une seule valeur (dernière ligne, `->first()`, « au moins une »), quand elle est liée à plusieurs agences (ressources de `takussan-api/app/Http/Resources` et contrôleurs de `takussan-api/app/Http/Controllers/Api/Me` : fiches client, collaborations, consentements, pièces), hors de la vérification de compte de P335.02 — né de P335.02 | à faire |
 | 378 | Champs laissés modifiables pendant que leur envoi est en cours, puis vidés, refermés ou remis à la valeur envoyée au succès (`setQuestion('')`, `setEditing(false)`, `form.reset()` sous `takussan-web/src/components`), hors du composeur de messages de P336.02 et des dialogues de l'angle 356 : texte tapé pendant l'attente effacé ou jeté sans un mot — né de P336.02 | à faire |
 | 379 | Passage d'une page à l'autre sans rechargement hors de `/app` et de `/super-admin` (site public sous `takussan-web/src/app/[locale]/(public)`, `/auth`, `/onboarding`, `/publish` : liens de la barre, filtres et pagination de la liste des biens, changement de langue, étapes d'un parcours), hors de P337.01 à P337.06 : page neuve annoncée sous le nom de l'ancienne ou pas du tout, titre d'onglet en retard ou vide, focus rendu à la page — né de P337.02 | à faire |
+| 380 | Tables à largeurs fixes de la console (`table-fixed`, une seule colonne sans largeur) posées à côté d'un panneau de largeur fixe, de 768 à 1279 px à police normale (`takussan-web/src/components/admin/super`, `takussan-web/src/components/admin/finances`), hors du portefeuille de crédits de P338.03 : colonne sans largeur réduite à rien, en-têtes superposés, donnée qu'aucun défilement ne rend — né de P338.03 | à faire |
+| 381 | Étapes de l'assistant de publication, pages ouvertes par un lien (`takussan-web/src/components/lien-public`, `takussan-web/src/components/radar-claim`) et graphiques des rapports avec des données, à 20 et 24 px de police, que le banc de l'angle 338 n'a pas pu ouvrir (`takussan-web/src/components/property-form/wizard`, `takussan-web/src/components/charts`) : colonne ou feuille en pixels trop étroite pour son texte, geste sous la barre du bas, seuils `max-[389px]` face aux classes en `rem` — né des limites de l'angle 338 | à faire |
 
 
 ---
@@ -8289,3 +8291,88 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : un modèle de titre dans la mise en page de la console, et `default` avec `template` dans celle des rapports ; reprendre pour l'onglet le mot du H1. Garde : tout titre de `/app` et de la console finit par le nom du produit.
 - Mesure (2026-12-26, 4e9dc6b50, mesureur) : relu les titres dans `fr.json` et la mise en page des rapports ; banc temporaire (retiré : `next build` puis `next start` de l'arbre, API factice à 120 ms, Chrome sans fenêtre à 1440 × 900, charge 4 à 13 sur 8 cœurs) → trois onglets des rapports sans « — Takussan » ; « Annonceurs du Radar » et « Cibles — Radar » sans le nom de la console (neuf titres du Radar dans ce cas, comptés par script) ; « Demandes de droits — Console Takussan » ; adresse inconnue de la console : onglet du site public ; « Mes biens » et « Biens », « Mes visites » et « Visites », « Maintenance » et « Interventions ». D'« Alertes » à ses règles : même titre et aucune annonce, ce qui était déduit. « Carnet prestataires » est lu, la page étant refusée au compte du banc. Le constat tient en entier. Classement : V7, choisir le mot de l'onglet et nommer la page des règles est du texte visible. Recommandation : un modèle « %s · Console Takussan » dans la mise en page de la console et « %s — Takussan » dans celle des rapports, le mot du H1 pour l'onglet, et « Règles des alertes » pour la seconde page.
 - Mesure (2026-12-26, 4c99d86b7, delegue) : relu l'entrée, la `Mesure` du mesureur, la mise en page des rapports et celle de `(dashboard)` (`template` « %s — Takussan »), les pages `visits`, `properties`, `maintenance` et accueil, TCK-3039, TCK-3048, TCK-3059 et TCK-3065 ; titres de la console comptés par script dans `fr.json`, aucun test lancé → 48 titres, dix sans « · Console Takussan » (neuf du Radar, un des demandes de droits) ; le constat tient par lecture. Vu en plus : l'accueil du Radar et les annonces de la console portent le même titre, « Annonces · Console Takussan », écrit dans deux tickets. Délégation : V7, des libellés d'onglet seulement, défaits en un commit : la fin des titres est déjà écrite pour les 38 autres, « Règles » est le mot de l'onglet et suit la forme « Conversations · Modération · Console Takussan » (TCK-3059), et `visits` et `properties` reprennent des mots déjà affichés, choisis comme l'accueil choisit le sien ; un modèle dans la mise en page de la console n'est pas retenu, car des fiches posent elles-mêmes leur titre entier dans le navigateur ; ce qui demande un mot ou une page de plus est laissé en reste.
+
+## Angle 338 — Police agrandie dans la console, la réservation, l'onboarding et `/app` avec des données
+
+*Exploré le 2026-12-26 sur `pre-dev` 03da082cb, par l'explorateur, sans sous-agent. « Mesuré » : banc temporaire (retiré), vraies pages par `next dev`, API factice, Chrome sans fenêtre dont la police par défaut est réglée à 16, 20 ou 24 px, charge 7 à 16 sur 8 cœurs ; ses scripts viennent d'un passage du même jour arrêté par sa durée, relus et rejoués ici. À 24 px, `md` commence à 1152 px et `lg` à 1536 ; à 20 px, à 960 et 1280. Une page écrite entièrement en `rem` se comporte à 24 px sur 1366 comme à 16 px sur 911 : seuls les pixels écrits en dur sont propres à la police. Sains à 24 px, sans débord ni libellé coupé qui gêne : rail de la console et ses libellés (1366), accueil, demandes de droits, tunnel de réservation (choix des dates à 1100 et 1600, demande à 1600), premier écran de l'invitation d'agent et de « Publier votre premier bien », agenda du mois. Limites : assistant de publication, pages ouvertes par un lien et graphiques remplis non ouverts ; Modération, Radar et pages du système non jouées ; données factices.*
+
+### Police agrandie, fenêtre moyenne : un dossier KYC ouvert ne dit plus de quelle agence il s'agit et n'a plus de retour
+- Réf : P338.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/kyc-queue.tsx:332,647-668,670,676,694`
+- Constat :
+  - L'en-tête « ← agence » du téléphone est posé par le JavaScript sous 768 **pixels** ; celui de la tablette par le CSS dès `md`, donc en `rem` (lu). Entre les deux (768 à 959 px à 20 px, 768 à 1151 à 24 px), aucun des deux n'existe.
+  - mesuré, dossier 41 de « Thiès Properties », 1000 à 24 px et 800 à 20 px : la page est titrée « KYC », le nom de l'agence n'est écrit nulle part, le bouton « Retour à la file » a une taille nulle et les onglets de la file ne sont pas là. « Rejeter… » et « Vérifier… » sont, eux, à l'écran (capture).
+  - Le nom n'apparaît qu'après l'appui sur « Vérifier… », dans la confirmation (mesuré).
+  - « Ouvrir la fiche » manque aussi : caché sous `md`, et son double de la barre n'est pas déclaré (lu).
+  - Témoins à 16 px : à 700 et à 1000, le nom et le retour sont là (mesuré).
+  - Pour sortir, il reste l'entrée « KYC » de la barre du bas et le retour du navigateur.
+  - Le fichier est dans la dette nommée de `seuils-en-rem.test.ts` (TCK-3414), sans que cet effet y soit écrit.
+  - Établi comment : lecture ; banc et capture.
+- Piste : lire `REQUETE_SOUS_MD` de `src/lib/seuils-d-ecran.ts` par `useMatchesMedia`, et sortir le fichier de la dette. Garde : `src/test/fenetre-simulee.ts` à 1000 px et 24 px, le nom et le retour sont déclarés à la coque.
+
+### Police agrandie, fenêtre moyenne : la file des paiements en échec ou en retard n'affiche aucune ligne
+- Réf : P338.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/paiements/FileASuivre.tsx:463-488`, `takussan-web/src/components/admin/super/payments.tsx:52,64,73`
+- Constat :
+  - La table est `hidden md:block`, en `rem` ; les cartes ne sont montées que sous 768 **pixels** (lu). Entre les deux, ni l'une ni les autres.
+  - mesuré, trois paiements servis par l'API, 1000 à 24 px et 800 à 20 px : table de 0 × 0, cartes absentes. Sous les chiffres, il ne reste que « Chaque ligne ouvre la fiche de l'agence » (capture). Rien ne dit qu'il y a des lignes.
+  - Témoin, 700 à 16 px : les trois cartes sont là (mesuré).
+  - Le choix de la fenêtre (7 ou 30 jours) a une taille nulle dans la même zone (mesuré), et l'heure de mise à jour y est cachée sans son double du téléphone (lu).
+  - Établi comment : lecture ; banc et capture.
+- Piste : le même seuil en `rem` dans `payments.tsx`, d'où descend `telephone`. Garde : fenêtre simulée de 1000 px et 24 px, une ligne servie est rendue sous une forme visible.
+
+### Portefeuille de crédits d'une agence, à 1024 px et moins : la colonne « Motif » est réduite à rien, même à police normale
+- Réf : P338.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/credits/Portefeuille.tsx:43,131,213-230,322-338`, `takussan-web/src/components/admin/super/credits/AjusterLeSolde.tsx:80`, `takussan-web/src/components/admin/super/credits/pieces.tsx:16`
+- Constat :
+  - Le panneau « Ajuster le solde » garde 20 rem à côté des tables dès 768 px. Toutes les colonnes ont une largeur fixe, sauf « Motif » (lots) et « Détail » (journal), qui prennent ce qui reste (lu).
+  - mesuré à **16 px** : à 800, 911 et 1024 px, « Motif » fait 0 px ; « Détail » fait 0, 21 et 0 px. À 1280, 95 et 159 px.
+  - La table défile (504 px pour 343 à 1024), mais ce défilement ne rend pas la colonne : le motif d'un lot ne se lit pas, et son en-tête se superpose à « Restant » (mesuré, capture).
+  - Police agrandie : même chose à 1366 à 24 px, soit un portable courant. À 1000 à 24 px, la table n'a que 434 px, et le solde, son expiration et « Fiche de l'agence » ne sont plus visibles en tête (capture) ; le lien reste atteignable au clavier, réduit à un pixel.
+  - Le ticket de la page ne promettait, à 768 et 1024, que l'absence de défilement de la page (lu, TCK-3049, AC-F6).
+  - Établi comment : lecture ; relevé des largeurs de colonnes par le navigateur ; captures.
+- Piste : sous `xl`, poser le panneau sous les tables, comme les reversements le font déjà (`Reversements.tsx`, `xl:flex`), et une largeur minimale à la table pour « Motif » et « Détail » ; seuil du téléphone en `rem`. Garde : relevé au navigateur à 1024 et 768 ; un test statique ne voit pas une colonne nulle.
+
+### Dix-huit fichiers lisent encore leur seuil d'écran en pixels : gestes et outils cachés sans remplaçant quand la police est agrandie
+- Réf : P338.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/hooks/__tests__/seuils-en-rem.test.ts:16-37`, `takussan-web/src/components/billing/AdminAgencySubscriptionPanel.tsx:46-54,95`, `takussan-web/src/components/admin/super/agency-detail.tsx:153,581,619-662`, `takussan-web/src/components/reporting/ReportingShell.tsx:68,127,133`
+- Constat :
+  - La dette nommée compte vingt fichiers ; KYC et paiements (P338.01, P338.02) en sont deux. Les dix-huit autres n'ont pas d'effet aussi grave trouvé (lu ; neuf écrans de console ouverts à 1000 à 24 px).
+  - **Abonnement d'une agence** : « Dérogations », « Changer de plan » et « Clore » sont rendus puis cachés par `max-md:hidden`, alors que le menu « ⋯ » offre les deux derniers. La règle écrite est « sous `md`, aucun des trois gestes, ni ici, ni dans le menu » (lu ; non joué).
+  - **Rapports** : la comparaison au mois précédent et « Exporter » ont une taille nulle, et la barre est celle du bureau (mesuré, 1000 à 24 px).
+  - **Reversements, crédits, mise en avant, demandes de droits** : la page du bureau s'affiche dans la coque du téléphone ; lisible, sans perte vue (captures).
+  - **Réservation** : le calendrier à deux mois s'affiche dans la mise en page du téléphone de 1024 à 1535 px à 24 px ; utilisable (capture à 1366).
+  - Établi comment : lecture ; banc et captures.
+- Piste : passer ces fichiers aux seuils de `seuils-d-ecran.ts`, puis retirer `useMatchesMaxWidth` et la liste de dette, pour que la garde ne tolère plus rien. À faire avec P338.01 et P338.02.
+
+### Police à 24 px : dans « Générer une facture », un prix de sept chiffres se lit avec un chiffre de moins
+- Réf : P338.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/payments/CreateInvoiceDialog.tsx:263`
+- Constat :
+  - Les colonnes de la quantité, du prix et du retrait font 110, 130 et 40 px, en pixels ; le texte et les marges des champs suivent la police (lu).
+  - mesuré, 1366 à 24 px : le champ du prix montre 92 px pour 108 demandés par « 4500000 » et 123 par « 45000000 ». À l'écran, 4 500 000 F se lit « 450000 », suivi d'un bout de chiffre (capture).
+  - À 16 et 20 px, huit chiffres tiennent (mesuré).
+  - Le total du dialogue, plus bas, est calculé sur la vraie valeur (lu).
+  - Établi comment : lecture ; valeurs posées dans le champ, largeurs lues par le navigateur ; capture.
+- Piste : ces trois largeurs en `rem` à valeur égale à 16 px (`6.875rem`, `8.125rem`, `2.5rem`), comme ADR-0107 § 4 l'écrit pour une taille fixe. Garde : étendre aux `grid-cols-[…px]` des formulaires le test qui refuse déjà `text-[Npx]`, avec les cas motivés.
+
+### Petites améliorations : largeurs en pixels de l'accueil de la console et du catalogue des agences
+- Réf : P338.06
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/admin/super/accueil/ATraiter.tsx:180,192,201,256`, `takussan-web/src/components/admin/super/agences/ListeDesAgences.tsx:504`
+- Constat :
+  - **« À traiter »** : les boutons font 104 px, en pixels. À 24 px, « Approuver » en prend 97 : le texte touche presque le bord ; aucun ne déborde (mesuré, 1366 et 1600). « Échéance légale dépassée » passe sur deux lignes dans ses 164 px, sans être coupée.
+  - **Agences, 1366 à 24 px** : les en-têtes « Membres » et « Revenu » se superposent, « Activité » demande 143 px pour 109, et « Examiner le KYC » finit au-delà du bord de la table (mesuré, capture). La table défile dans son conteneur (lu).
+  - Établi comment : largeurs lues par le navigateur ; captures.
+- Piste : `6.5rem` et `10.25rem` à l'accueil ; une largeur minimale à la table des agences. Garde : aucune largeur en `px` dans `admin/super/accueil`.
