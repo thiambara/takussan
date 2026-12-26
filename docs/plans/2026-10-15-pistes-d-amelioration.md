@@ -432,7 +432,7 @@ voie d'écriture (angle 13, puis 47).
 | 353 | Échec ou expiration d'un paiement en ligne d'acompte de réservation (branche `FAILED` de `PaymentGatewayService::applyStatusToPayment`, qui n'épargne que le loyer), quand un second paiement est ouvert ou que le personnel encaisse entre-temps (`takussan-web/src/components/bookings/BookingDetail.tsx`, page de retour) : ligne passée `failed` par l'échec d'un ancien essai, geste de payer perdu ou offert deux fois — né de P320.01 | fait |
 | 354 | Créneau d'une intervention (`maintenance_requests.scheduled_at`) gardé quand le prestataire qui l'avait refuse, est retiré ou remplacé (`MaintenanceRequestService::assign`, `decline`, fin de collaboration), face à ce qui le relit : agenda, tournée, rappels, message de relance, avis daté au demandeur, acceptation par le suivant (`takussan-api/app/Services/Maintenance`, `takussan-web/src/components/maintenance`), hors de l'avis au demandeur de P321.05 : date promise au locataire que personne ne tient, ou imposée au prestataire suivant sans qu'il l'ait choisie — né de P321.05 | fait |
 | 355 | Actes faits par l'agence sur le bail au nom du bailleur, dont seul le locataire est averti (`NotifyTenantOf*` de `takussan-api/app/Listeners/Lease` : caution restituée, pénalité, et leurs pareils pour la modification du bail et la remise d'une dette), hors du renouvellement de P321.07, de la résiliation par `terminate`, déjà relevée, et des gestes inverses de l'angle 351 : bailleur engagé ou privé d'une somme sans l'apprendre — né de P321.07 | fait |
-| 356 | Dialogues et feuilles montés en permanence (`open={…}`) dont la valeur de départ n'arrive qu'au clic, par une propriété que `useApiForm` ou `useState` ne lisent qu'au premier rendu (`takussan-web/src/components`, `takussan-web/src/hooks/useApiForm.ts`), hors de l'encaissement du bail de P322.06 : choix de la ligne cliquée perdu, valeur de la ligne précédente gardée, dialogue doublé dans chaque test qui l'ouvre — né de P322.06 | à faire |
+| 356 | Dialogues et feuilles montés en permanence (`open={…}`) dont la valeur de départ n'arrive qu'au clic, par une propriété que `useApiForm` ou `useState` ne lisent qu'au premier rendu (`takussan-web/src/components`, `takussan-web/src/hooks/useApiForm.ts`), hors de l'encaissement du bail de P322.06 : choix de la ligne cliquée perdu, valeur de la ligne précédente gardée, dialogue doublé dans chaque test qui l'ouvre — né de P322.06 | fait |
 | 357 | Avis, e-mails et refus de l'API qui disent quoi faire (« saisissez », « ajoutez », « corrigez », « demandez à », « vérifiez », dans `takussan-api/lang/fr/notifications.php`, `takussan-api/lang/fr/errors.php` et `takussan-web/src/messages/fr.json`) face aux routes et aux écrans qui portent ce geste, hors des mois sans loyer de P324.02 et des consignes sans session de l'angle 329 : geste qu'aucun écran n'offre, que l'API refuse, ou fermé au rôle qui lit l'avis — né de P324.02 | à faire |
 | 358 | Échéances d'un bail autres que le loyer (`LeasePaymentType::Deposit`, `Charges`, `Penalty`, `Regularization`) passées à un texte, un compte ou une carte écrits pour le loyer (`takussan-api/app/Services/Payments`, `takussan-api/app/Services/Dashboard`, `takussan-api/app/Services/Messaging`, `takussan-api/resources/views/pdf`, `takussan-web/src/components/payments` et `takussan-web/src/components/accueil`), hors de l'avis au bailleur et du résumé du lundi de P324.07 : quittance de loyer pour une caution, charge ou régularisation nommée loyer, compte de « loyers » qui mêle les types — né de P324.07 | à faire |
 | 359 | Gestes encore offerts et acceptés sur un objet dont la date est passée (intervention acceptée à un créneau passé, invitation, tâche, état des lieux d'entrée ou de sortie, devis, sous `takussan-api/app/Services` et les `abilities` de `takussan-api/app/Http/Resources`), hors du séjour de P325.04, de la visite de P325.05 et des baux repris de l'angle 324 : écriture sans objet, avis « confirmé » pour un jour écoulé, compteur ou note faussés — né de P325.04 et P325.05 | à faire |
@@ -10628,3 +10628,117 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `NotifyTenantOfLateFee`, `LateFeeSettlement`, `AbandonDEcheance` (la pénalité va au journal, l'avis ne porte que `amount`) et `LeaseService::abandonDraft` (journal seul) ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs) → pénalité de 10 000 F appliquée, événement émis par le test : avis au locataire seul ; réglée par l'agent : aucun avis, 9 000 F nets de plus au relevé, quand un loyer encaissé prévient le bailleur et le locataire ; loyer de 200 000 F et pénalité de 10 000 F abandonnés : l'avis au bailleur dit 200 000 F ; brouillon abandonné par l'agent : aucun avis. Les quatre points tiennent. Classement : V7, les avis changent de contenu et un avis naît. Recommandation : la `Piste`, la pénalité dite dans les avis existants d'encaissement et d'abandon ; pour une pénalité réglée seule, reprendre l'avis d'encaissement plutôt que la taire.
 - Mesure (2026-12-26, f18f8913a, delegue) : relu `NotifyTenantOfLateFee`, `LateFeeSettlement::markPaid`, `AbandonDEcheance::abandonner`, `LeaseService::abandonDraft`, `LeasePolicy::abandon`, les textes `lease_payment.written_off` et `received_landlord`, et TCK-2764 ; aucun test lancé → les quatre points tiennent par lecture. L'avis d'abandon au locataire tait lui aussi la pénalité : il ne sait pas qu'elle tombe avec le loyer. Recommandation : V7, la `Piste` en trois gestes : l'avis d'abandon dit la pénalité au bailleur et au locataire quand il y en avait une ; une pénalité réglée seule envoie aux deux un avis sur le modèle du loyer reçu, moins l'auteur ; la pénalité appliquée reste sans avis au bailleur, qui l'apprend quand elle est réglée. Pour le brouillon abandonné, un avis au bailleur seulement si c'est lui qui l'avait ouvert. Ce qui manque pour trancher : deux de ces avis sont neufs, aucun écrit ne les prévoit, et la fiche du bail ne dit pas dans une colonne qui a ouvert le brouillon (à chercher au journal).
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 366 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : ce que disent les avis au bailleur, et un avis à l'auteur d'un brouillon ».
+
+## Angle 356 — Dialogues montés en permanence, valeur de départ lue une seule fois
+
+*Exploré le 2026-12-26 sur `pre-dev` 85b0f2319, par l'explorateur, sans sous-agent. Relevé de départ : deux scripts de lecture (hors dépôt) qui listent, sous `takussan-web/src` hors tests, les composants à surface qui tiennent un `useState` ou un formulaire et que leur appelant monte sans condition ni `key` (82 et 63 composants, avec des faux positifs), puis lecture des candidats. « Mesuré » : tests Vitest temporaires (retirés), vrais composants, mutations doublées, propriétés changées par `rerender` comme le fait la fiche relue ; charge 5 sur 8 cœurs. Les fiches entières (`LeaseDetail`, `BookingDetail`, `DocumentDetailClient`) n'ont pas été jouées : leur montage est lu. Écartés, déjà sains à la lecture : `CreateRoleDialog`, `DeleteRoleDialog`, `SaisirUneDemande`, `CreationDuClient`, `HandoverWizard`, `CreateInvoiceDialog`, `AutreHeure`, `SaveSearchDialog`. Écarté aussi : la date de préavis d'`EarlyTerminationDialog`, périmée en test si le délai change, mais ce délai ne se modifie qu'en brouillon, où le dialogue n'est pas monté.*
+
+### Loyer révisé puis « Renouveler » sur la même fiche : le nouveau bail repart à l'ancien loyer
+- Réf : P356.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:130-139,171-184,226-230`, `takussan-web/src/components/leases/LeaseDetail.tsx:662-669,686`, `takussan-api/app/Services/Lease/RentReviewService.php:125`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:133`
+- Constat :
+  - Le dialogue copie les termes du bail dans un `useState` à son montage, et ne les recopie qu'en se fermant (lu). La fiche le monte fermé dès que `abilities.renew` est vrai (lu).
+  - « Réviser le loyer » et « Renouveler » sont offerts ensemble sur un bail actif (lu, `REVIEWABLE_STATUSES`, `RENEWABLE_PARENT_STATUSES`). La révision écrit `monthly_rent` tout de suite, et la fiche se relit sans remonter le dialogue (lu).
+  - mesuré : dialogue monté fermé à 150 000 F, bail relu à 165 000 F, puis ouvert → « Loyer » à 150 000 ; récapitulatif « 165000 → 150000 » ; envoi `monthly_rent: 150000`. L'API prend la valeur envoyée (lu).
+  - mesuré, dans le même test : la fin du bail et le taux de pénalité relus sont ignorés de même (début proposé au 2027-07-01 au lieu du 2028-07-01). Témoin, monté déjà à jour : le bon début est proposé.
+  - Le récapitulatif montre l'écart, mais comme une baisse voulue. Ouvrir puis fermer le dialogue une fois le remet à jour (lu) : le défaut touche la première ouverture.
+  - Les tests de la fiche remplacent ce dialogue par un faux (lu, `LeaseDetail.fiche.tck-2645.test.tsx:96`, `LeaseDetail.dossier.tck-2912.test.tsx:84`).
+  - Établi comment : lecture ; test Vitest temporaire.
+- Piste : ne monter le dialogue qu'ouvert, ou le remonter à chaque ouverture, comme TCK-3858 l'a fait pour « Encaisser ». Test : vrai dialogue, bail relu entre le montage et l'ouverture → le loyer révisé est proposé.
+
+### Deux nouvelles versions d'un document à la suite : la seconde remet l'échéance de l'ancien fichier
+- Réf : P356.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/documents/fiche/VersionsDuDocument.tsx:159,204-205,219-228,235-242`, `takussan-web/src/components/documents/DocumentDetailClient.tsx:342-349`, `takussan-api/app/Services/Document/DocumentVersionService.php:224-236`
+- Constat :
+  - `echeanceActuelle` « préremplit « Expire le » de la nouvelle version » (lu, docblock). `AjouterUneVersion` ne la lit qu'à son montage, et reste monté tant que la fiche est ouverte (lu).
+  - Après l'envoi, `fermer(false)` remet la date connue AVANT cet envoi : la fiche n'est relue qu'ensuite pour ce composant (lu).
+  - mesuré : échéance 2026-12-28, version envoyée au 2036-11-09, fiche relue à 2036-11-09, « Ajouter une version » rouvert → « Expire le » à 2026-12-28. Dates envoyées : `["2036-11-09","2026-12-28"]`.
+  - L'API écrit la date reçue sur le document (lu) : une pièce valable dix ans redevient expirante, et la date bonne est perdue pour la fiche. Cas courant : le mauvais fichier est parti, on renvoie le bon.
+  - Le champ est visible avant l'envoi. Un test existant garde le préremplissage, au premier montage seulement (lu, `VersionsDuDocument.tck-2656.test.tsx`).
+  - Voir P231.03 (TCK-2300), close : elle a donné sa propre échéance à la nouvelle version ; ici, c'est l'écran qui en propose une périmée.
+  - Établi comment : lecture ; test Vitest temporaire.
+- Piste : monter le formulaire à l'ouverture. Test : deux envois de suite avec relecture entre les deux → la seconde ouverture propose l'échéance courante.
+
+### Séjour : après un acompte, « Enregistrer un paiement » propose encore le total comme « solde restant »
+- Réf : P356.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/bookings/BookingPaymentDialog.tsx:53-72`, `takussan-web/src/components/bookings/BookingDetail.tsx:165-166,326,695-704`, `takussan-web/src/hooks/useDejaOuvert.ts`, `takussan-api/app/Services/Model/BookingPaymentService.php:49-59`
+- Constat :
+  - La fiche passe le reste à encaisser et le type par défaut (« Solde » une fois l'acompte payé). Le dialogue ne les lit qu'au montage, et `form.reset()` au succès remet ces valeurs-là (lu). `useDejaOuvert` le garde monté après la première ouverture (lu).
+  - mesuré : reste 100 000 F, acompte de 40 000 F enregistré, reste relu à 60 000 F et type à « Solde », dialogue rouvert → montant 100 000, aide « Le solde restant, prérempli. », bouton « Enregistrer 100 000 F ». Envoi : `amount: 100000, payment_type: "deposit"`.
+  - L'API refuse un montant au-delà du reste (`booking_payment.exceeds_remaining`, lu). Le montant faux ne s'enregistre donc pas ; mais si l'agent corrige le seul montant, le solde s'enregistre en « Acompte ».
+  - Aucun test ne rouvre ce dialogue avec un autre reste (lu : recherche de `rerender` dans les deux fichiers de test qui le montent).
+  - Établi comment : lecture ; test Vitest temporaire.
+- Piste : remonter le dialogue à chaque ouverture (`key` d'ouverture, comme `LeaseDetail` pour l'encaissement). Test : acompte puis réouverture → reste et type « Solde » à jour.
+
+### Restitution de caution : le montant proposé peut dépasser la « caution restante » écrite juste à côté
+- Réf : P356.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/leases/DepositRefundModal.tsx:94-100,128-132,184-191`, `takussan-web/src/components/leases/DepositRefundBanner.tsx:91-99`
+- Constat :
+  - Le montant de départ est `depositRemaining` au montage ; la validation et l'aide lisent la valeur courante (lu). `reset()`, à la fermeture comme au succès, rend la valeur du montage (lu).
+  - Le code attend exprès la relecture avant de fermer, parce que « rouvert, le dialogue proposerait de rendre deux fois la même caution » (lu, l. 128). Cette attente ne change rien au montant proposé, puisque le formulaire ne relit pas la propriété.
+  - mesuré : monté fermé à 300 000 F, reste relu à 120 000 F, ouvert → champ à 300 000, « Caution restante : 120 000 XOF », « Vous remboursez 300 000 XOF ». L'envoi est arrêté à l'écran : « Le montant dépasse la caution restante. », aucun appel.
+  - Aucun argent faux ne part donc dans ce sens. Dans l'autre (un reste qui monte), le dialogue proposerait trop peu et demanderait un motif de retenue (à vérifier).
+  - Le parcours réel qui change ce reste sans quitter la fiche (restitution refusée, retenue annulée, caution encaissée) n'a pas été joué (à vérifier).
+  - Établi comment : lecture ; test Vitest temporaire.
+- Piste : monter la fenêtre à l'ouverture. Test : reste relu entre le montage et l'ouverture → le montant proposé est le reste.
+
+### Console : après une première suppression de règle d'alerte, la suivante s'ouvre avec « SUPPRIMER » déjà tapé
+- Réf : P356.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/ConfirmActionDialog.tsx:76-95`, `takussan-web/src/components/admin/super/alertes/ReglesDesAlertes.tsx:274-282,354-371`, `takussan-web/src/components/billing/AdminAgencySubscriptionPanel.tsx:380-436`, `takussan-web/src/components/admin/super/agency-detail.tsx:700`
+- Constat :
+  - `ConfirmActionDialog` fait retaper une phrase avant un geste lourd. Il vide la phrase et le motif dans son propre `onOpenChange` seulement ; quand l'appelant le ferme au succès, rien n'est vidé (lu). `RecapitulatifDuGeste`, l'autre brique de confirmation, vide sa saisie au succès (lu).
+  - `ReglesDesAlertes` garde le dialogue monté pour toute la liste et le ferme au succès par `setASupprimer(null)` (lu).
+  - mesuré, sur la vraie brique avec les propriétés de cet écran : règle A confirmée, dialogue fermé par l'appelant, rouvert pour la règle B → « SUPPRIMER » déjà écrit, bouton « Supprimer » actif. La double confirmation ne demande plus rien dès la deuxième règle.
+  - mesuré, clôture d'un abonnement (`DialogueClore`) réussie puis rouverte sur la même page → « CLORE » et l'ancien motif toujours écrits, bouton actif. Cas plus rare : il faut un nouveau plan entre les deux.
+  - L'écran des règles entier n'a pas été joué ; sa fermeture au succès est lue.
+  - Établi comment : lecture ; tests Vitest temporaires.
+- Piste : la brique se vide à chaque ouverture, quel que soit celui qui ferme. Test : confirmer une règle, ouvrir la suivante → champ vide, bouton inactif.
+
+### Fermer sans enregistrer ne vide pas cinq dialogues : la saisie abandonnée et le refus reviennent à l'ouverture suivante
+- Réf : P356.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/bookings/BookingPaymentDialog.tsx:90`, `takussan-web/src/components/leases/LeasePaymentDialog.tsx:120`, `takussan-web/src/components/property-dashboard/fiche/OngletLocation.tsx:154-170`, `takussan-web/src/components/owners/InviteOwnerSheet.tsx:174-181`, `takussan-web/src/components/service-providers/InviteServiceProviderSheet.tsx:234-241`, `takussan-web/src/components/maintenance/QuoteRejectionModal.tsx:51-66`
+- Constat :
+  - La règle est écrite pour la création d'un client : fermer « abandonne la saisie », et sans remise à zéro « le brouillon revenait à la réouverture » (lu, `CreationDuClient.tsx`, fonction `fermer`). `CreateInvoiceDialog`, `DocumentUploadDialog` et `CreatePayoutDialog` font de même (lu).
+  - mesuré, paiement d'un séjour refusé par l'API, fermé puis rouvert → les notes et l'alerte de refus sont toujours là, avant tout nouvel envoi.
+  - mesuré, loyer encaissé avec les propriétés que passe la fiche du bien → la référence de transaction abandonnée revient. Depuis la fiche du bail, le dialogue est remonté à chaque ouverture (lu, `key`) : deux comportements pour le même geste.
+  - mesuré, invitation d'un bailleur ou d'un prestataire → l'e-mail de la personne abandonnée revient. Ces deux feuilles effacent leurs refus, pas la saisie (lu).
+  - mesuré, refus d'un devis envoyé, puis dialogue rouvert pour un autre montant → l'ancien motif est déjà écrit, prêt à partir. Le chemin existe : la décision se reprend (`can_reopen_quote`), puis se refuse à nouveau (lu, `QuoteActions.tsx:128`).
+  - Établi comment : lecture ; tests Vitest temporaires.
+- Piste : même règle partout, par le montage à l'ouverture plutôt que par une remise à zéro de plus dans chaque fichier. Test : saisir, fermer, rouvrir → champs vides, aucune alerte.
+
+### Paiement en ligne : le moyen retenu du dernier paiement est coché même quand l'agence ne l'accepte pas
+- Réf : P356.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/payments/PaymentProviderPicker.tsx:73-87,188`, `takussan-web/src/components/payments/PayOnlineButton.tsx:67-76`
+- Constat :
+  - Le choix de départ prend le moyen gardé dans le navigateur sans regarder `availableProviders` (lu).
+  - mesuré : « wave » retenu, agence qui n'accepte qu'Orange Money → Wave coché et désactivé (« Contacter l'admin »), Orange Money non coché, « Continuer » inactif, sans phrase qui dise quoi faire. Un clic sur Orange Money débloque.
+  - Le commentaire affirme que l'appelant monte et démonte la fenêtre à chaque ouverture ; `PayOnlineButton` la garde montée (lu). Le choix ne se refait donc pas non plus à la réouverture.
+  - Établi comment : lecture ; test Vitest temporaire.
+- Piste : ne retenir le moyen gardé que s'il est accepté, sinon le premier accepté ; corriger le commentaire. Test : moyen retenu absent de la liste → le premier accepté est coché.
+
+### Aucune brique ne remonte un dialogue à l'ouverture : chaque fichier a sa façon, et aucune garde ne voit l'oubli
+- Réf : P356.08
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/hooks/useApiForm.ts:241-254`, `takussan-web/src/hooks/useDejaOuvert.ts`, `takussan-web/src/components/bookings/SaisirUneDemande.tsx:115-125`, `takussan-web/src/components/admin/roles/CreateRoleDialog.tsx:81-111`, `takussan-web/src/components/leases/LeaseDetail.tsx:673-674`
+- Constat :
+  - Cinq façons coexistent (lu) : `key` tenue par l'appelant (`LeaseDetail`, `SaveSearchDialog`), session interne (`SaisirUneDemande`), jeton comparé pendant le rendu (`CreateRoleDialog`, `DeleteRoleDialog`), remise à zéro à la fermeture, montage conditionnel. P356.01 à P356.06 sont les oublis de l'une ou de l'autre.
+  - La remise à zéro à la fermeture ne suffit pas : elle recopie la valeur connue à la fermeture, pas celle de l'ouverture (mesuré en P356.02 et P356.04).
+  - `useDejaOuvert` garde monté pour l'animation, sans dire que l'état reste aussi (lu).
+  - Les tests des fiches doublent ces dialogues, ou les montent déjà ouverts : ni l'un ni l'autre ne peut rougir (lu, pour P356.01 à P356.03).
+  - Établi comment : lecture ; tests des entrées citées.
+- Piste : une seule brique, sur le modèle de `SaisirUneDemande` (état neuf à chaque ouverture, gardé pendant l'animation de fermeture), prise par les dialogues cités. Garde : un test commun qui monte chacun fermé, change ses propriétés, l'ouvre, puis compare au même dialogue monté ouvert.
