@@ -1753,7 +1753,18 @@
         "empty": "No active landlord matches.",
         "invite": "Invite a new landlord",
         "invited": "Invitation sent to {name}. The property stays with the agency until {name} accepts; it will then pass to them.",
-        "unlink": "Do not link this property to this invitation"
+        "unlink": "Do not link this property to this invitation",
+        "unnamed": "Previously chosen landlord",
+        "invitedUnnamed": "This property is linked to an invited landlord. It stays with the agency until the invitation is accepted; it will then pass to them.",
+        "recap": {
+          "owner": "This property will be published on behalf of {name}.",
+          "agency": "This property will be published on behalf of the agency.",
+          "unnamed": "This property will be published on behalf of the previously chosen landlord."
+        },
+        "lost": {
+          "choose": "The landlord chosen for this listing is no longer available in this agency. Choose on whose behalf you are entering this property.",
+          "removed": "The landlord chosen for this listing cannot be kept in this space and has been removed from it."
+        }
       },
       "feuille": {
         "titre": "Last step",
