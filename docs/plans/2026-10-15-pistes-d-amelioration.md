@@ -8047,7 +8047,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Confirmer une visite depuis l'accueil peut ne rien dire, pas même que le SMS au visiteur n'est pas parti
 - Réf : P336.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/accueil/admin/LigneDeVisite.tsx:74-91`, `takussan-web/src/components/accueil/bailleur/CarteDeVisite.tsx:47-64`, `takussan-web/src/lib/queries/accueil.ts:154-163`, `takussan-web/src/hooks/useApiQuery.ts:212-221`
 - Constat :
@@ -8059,10 +8059,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - La carte du bailleur, au téléphone, a le même code (lu, non jouée).
   - Établi comment : lecture ; test temporaire avec deux témoins.
 - Piste : porter ces annonces dans l'`onSuccess` du crochet, qui joue même si la ligne est partie, ou attendre `mutateAsync` (patron de TCK-2361, P243.01). Test : pastille plus lente que la liste → les deux toasts sont levés.
+- Mesure (2026-12-26, bba59e6e7, mesureur) : relu les quatre fichiers ; tests Vitest temporaires (retirés ; vrais composants et crochets, `fetch` simulé, charge 7 à 9 sur 8 cœurs, aucun navigateur), API qui rend `sms_sent: false` → `AFaireAdmin`, pastille lue 200 ms après la liste : la ligne part, aucun toast ; les deux lectures ensemble : « Visite confirmée » et « Le SMS au visiteur n’est pas parti. ». Carte du bailleur au téléphone, qui n’était que lue : même résultat dans les deux cas. Le constat tient en entier. `LigneDeVisite.tsx` est aussi modifié par la PR #2271, qui ne touche pas à ces rappels. Classement : A1, TCK-590 écrit qu’un SMS retenu est dit à l’appelant et affiché, et TCK-2361 (P243.01) a déjà réglé ce mécanisme ; correctif : attendre `mutateAsync` dans les deux composants et lever les mêmes toasts ensuite, succès comme échec, sans texte neuf.
 
 ### Ce qu'on tape dans la messagerie pendant l'envoi est effacé quand l'envoi se termine
 - Réf : P336.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : destination d’une phrase tapée pendant l’envoi d’une note d’équipe
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/messages/ChatView.tsx:522-541,598-601`, `takussan-web/src/lib/queries/conversations.ts:402-430,791-815`, `takussan-web/src/components/messages/copilote/DemanderAuFil.tsx:60-64`
 - Constat :
@@ -8074,10 +8075,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - La pièce jointe et sa légende suivent le même chemin, et la question posée à l'assistant du fil aussi (lu, non joués).
   - Établi comment : lecture ; tests temporaires sur `ChatView`.
 - Piste : poser le message dans le fil et vider le champ dès la réponse de l'écriture, relire ensuite sans attendre ; et ne vider que si le champ porte encore le texte envoyé. Test : relecture qui ne répond pas → bulle présente, champ vide ; phrase tapée pendant l'envoi → conservée.
+- Mesure (2026-12-26, bba59e6e7, mesureur) : relu `ChatView`, `useSendMessage`, `useSendAttachment` et `DemanderAuFil` ; tests Vitest temporaires (retirés ; vrais composants et crochets, `fetch` simulé, charge 7 à 9 sur 8 cœurs, aucun navigateur), `ChatView` et liste des conversations retenue → une seconde après l’envoi, un seul `POST`, pas de bulle, « Bonjour » encore dans le champ, resté modifiable ; à 4,5 s la bulle est là, le champ aussi ; la phrase suivante ne part pas (toujours un `POST`), et la relecture finie le champ est vide. Pièce jointe et question à l’assistant : même code, lu, non joué. Le constat tient. Classement : V7, vider tout de suite et garder la phrase suivante va de soi, sauf en mode « Équipe » : TCK-2968 ramène la destination à « Fil » après chaque envoi, donc une phrase gardée, tapée comme note d’équipe, partirait au client. Recommandation : bulle et champ vidé dès la réponse, relecture non attendue ; si le champ porte un autre texte que celui envoyé, le garder avec sa destination et ses mentions, et ne revenir à « Fil » que quand le champ est vidé ; tests : relecture sans réponse, phrase gardée, phrase gardée en mode « Équipe ».
 
 ### Fermer la feuille « Payer » n'empêche pas d'être envoyé chez Wave, parce que la redirection attend une relecture de la page
 - Réf : P336.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V1, V7 : déroulé de l’initiation d’un paiement, et sort d’un paiement ouvert puis abandonné
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/hooks/useInitiatePayment.ts:109-124`, `takussan-web/src/components/payments/useLancerLePaiement.ts:39-48`, `takussan-web/src/components/payments/locataire/PayerUneEcheance.tsx:98-112`, `takussan-web/src/components/payments/PaymentProviderPicker.tsx:88,111`
 - Constat :
@@ -8087,10 +8089,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Même famille que P316.03 (départ après un écran quitté) et P113.03 (paiement parti au retour du réseau), qui ne couvrent ni ce crochet ni cette attente. Le sélecteur générique suit le même chemin (lu).
   - Établi comment : lecture ; test temporaire.
 - Piste : ne relire que sur erreur, partir dès la réponse, et ne pas partir si la feuille a été fermée. Test : résumé qui ne répond pas → départ immédiat ; feuille fermée avant la réponse → aucun départ.
+- Mesure (2026-12-26, bba59e6e7, mesureur) : relu `useInitiatePayment`, `useLancerLePaiement`, `PayerUneEcheance` et `PaymentProviderPicker` ; tests Vitest temporaires (retirés ; vrais composants et crochets, `fetch` simulé, charge 7 à 9 sur 8 cœurs, aucun navigateur), adresse de paiement remplacée par une ancre → sans retenue, départ immédiat ; résumé du loyer retenu : 1,5 s après la réponse, « Redirection… » et aucun départ, puis départ dès la relecture finie ; feuille fermée par Échap pendant l’attente : elle se ferme, et la page part quand même. Sélecteur générique, qui n’était que lu : même attente, puis départ. Le constat tient. Classement : V1 et V7, aucun montant ne change, mais c’est le déroulé d’un paiement, que P113.03 n’avait pas délégué, et fermer la feuille laisse un paiement ouvert chez le fournisseur. Recommandation : partir dès la réponse, ne relire que sur erreur (le 409 de TCK-2650 reste couvert par `relireSurErreur`), et ne pas partir si la feuille a été fermée.
 
 ### Une écriture réussie reste « en cours » tant que la relecture n'aboutit pas : une seconde de plus si elle échoue, sans fin si le réseau tombe
 - Réf : P336.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V6 : ordre commun à toutes les écritures du front
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/hooks/useApiQuery.ts:212-221`, `takussan-web/src/lib/query-client.ts:38-43`, `takussan-web/src/lib/api.ts:44,73-80`
 - Constat :
@@ -8101,10 +8104,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Une personne qui se lasse, recharge et recommence repart avec une clé d'idempotence neuve, née au montage (lu) : l'API y voit une autre écriture. Les écrans où cela crée un doublon sont à vérifier.
   - Établi comment : lecture ; tests temporaires sur le crochet.
 - Piste : dire le succès dès la réponse et relire sans attendre, avec une option pour les écrans qui ont besoin des données neuves avant d'agir. À trancher avec le focus (P306.02), qui a été réglé sans changer cet ordre. Test du crochet : relecture qui ne répond pas → `onSuccess` a joué.
+- Mesure (2026-12-26, bba59e6e7, mesureur) : relu `useApiMutation`, `query-client.ts` et `api.ts` ; tests Vitest temporaires (retirés ; vrais composants et crochets, `fetch` simulé, charge 7 à 9 sur 8 cœurs, aucun navigateur), crochet sous `createQueryClient` → relecture saine : succès à 51 ms ; relecture en 500 : 1 118 ms ; réseau coupé pendant la relecture : toujours en attente 5 s après, libéré au retour du réseau. À corriger dans le constat : si le réseau tombe avant que la relecture parte, rien n’attend (succès à 5 ms), la lecture est mise en pause et TanStack ne la retient pas. Ce qui était à vérifier l’est : API figée, deux lectures bornées à 30 s chacune et une seconde entre elles, soit environ 61 s (joué avec un délai réduit au centième). Compte repris par script : 196 appels avec une liste à relire, contre environ 180. Les écrans où recommencer crée un doublon ne sont pas relevés. Le constat tient, avec cette nuance. Classement : V6, l’ordre « relire puis dire » est le contrat de toutes ces écritures, et des écrans peuvent compter sur des données neuves dans `onSuccess`. Recommandation : un ADR court, succès dès la réponse et relecture non attendue par défaut, attente sur option nommée pour les écrans qui en ont besoin, relevés avant de basculer ; P336.02, P336.03 et P336.05 peuvent se régler sans l’attendre.
 
 ### Les photos d'un état des lieux ou d'une intervention partent une par une, chacune après la relecture de la fiche
 - Réf : P336.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que l’écran montre d’une photo reçue et pas encore relue
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/inventory/terrain/useFileDePhotos.ts:74-93`, `takussan-web/src/lib/queries/inventory.ts:209-229`, `takussan-web/src/components/inventory/InventoryDetail.tsx:265`, `takussan-web/src/components/maintenance/MaintenanceGallery.tsx:112-117`, `takussan-web/src/components/maintenance/MaintenanceCompleteForm.tsx:66-70`, `takussan-web/src/lib/queries/maintenance.ts:379-383`
 - Constat :
@@ -8114,10 +8118,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - « Réglages de bail » enregistre aussi ses réglages un par un, en attendant la relecture de chacun (lu, `takussan-web/src/components/admin-agency/reglages-de-bail/ReglagesDeBail.tsx:134-146`).
   - Établi comment : lecture ; tests temporaires sur les crochets et la file de photos.
 - Piste : ne relire qu'une fois, à la fin du lot, et sortir une photo de la file dès que l'API l'a reçue. Test : trois photos → trois envois sans attendre, une seule relecture.
+- Mesure (2026-12-26, bba59e6e7, mesureur) : relu la file de photos, `InventoryDetail`, `MaintenanceGallery`, `MaintenanceCompleteForm` et `ReglagesDeBail` ; tests Vitest temporaires (retirés ; vrais composants et crochets, `fetch` simulé, charge 7 à 9 sur 8 cœurs, aucun navigateur) → trois photos d’état des lieux, fiche retenue : un envoi, trois photos « en envoi », les deux autres envois après la relecture ; réseau coupé pendant la relecture, ce qui était à vérifier : la photo reçue reste en file 5 s après, jusqu’au retour du réseau ; coupé avant que la relecture parte, la file se vide normalement. Trois photos d’intervention, fiche et liste montées : 3 envois et 9 lectures, dont 6 de la fiche (la clé en double de P336.07). Le constat tient. Classement : V7, l’écran de terrain compte et montre les photos de la fiche plus celles de la file (lu, `EcranDUnePiece.tsx`) : sortir une photo de la file et ne relire qu’à la fin du lot la ferait disparaître entre les deux. Recommandation : envoyer la suivante sans attendre, garder la vignette de la photo reçue, dite envoyée, jusqu’à ce que la fiche la rende, et relire une fois à la fin du lot.
 
 ### Dans la console, le dialogue reste ouvert et sans réponse jusqu'à la fin de la relecture, alors que d'autres se ferment d'abord
 - Réf : P336.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ordre visible entre la fermeture, l’avis et la liste
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/admin/super/user-detail.tsx:641-645,738-742,823-827`, `takussan-web/src/components/admin/super/NommerUnAdministrateur.tsx:51-55`, `takussan-web/src/components/admin/super/biens/ArchivageDialog.tsx:55-59`, `takussan-web/src/components/admin/super/biens/RetraitDuSiteDialog.tsx:58`, `takussan-web/src/components/admin/super/AgencyOnboardingDialog.tsx:121-129`
 - Constat :
@@ -8127,10 +8132,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Ces écrans n'emploient pas `useApiMutation` : corriger P336.04 ne les change pas. Ils répondent en partie au reste de P306.02 (dialogues qui se ferment après une relecture).
   - Établi comment : lecture seule, aucun rendu.
 - Piste : une règle, le succès et la fermeture d'abord, la relecture ensuite. Garde : aucune relecture attendue avant un toast ou une fermeture sous `takussan-web/src/components`.
+- Mesure (2026-12-26, bba59e6e7, mesureur) : relu les sept dialogues cités et la vérification de l’agence ; test Vitest temporaire (retiré, vrai `ArchivageDialog`, relecture du catalogue retenue, charge 7 à 9 sur 8 cœurs) → 1,5 s après un archivage accepté, dialogue ouvert, bouton inactif, Échap sans effet ; il se ferme quand la relecture finit. Les autres sont lus, non joués. À préciser : `AgencyOnboardingDialog` ne se ferme pas de lui-même, seul son toast attend. Le constat tient. Classement : V7, fermer d’abord laisse voir un instant la ligne d’avant le geste, et aucune spec ni ADR trouvé ne fixe l’ordre. Recommandation : succès et fermeture d’abord, relecture ensuite, comme le font déjà `Annonces` et `InviteOwnerSheet` ; à trancher avec P336.04, pour une seule règle, puis la garde.
 
 ### Petites améliorations : la même fiche est lue deux fois après un geste
 - Réf : P336.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/lib/queries/maintenance.ts:197-485`, `takussan-web/src/lib/queries/inventory.ts:124-206`, `takussan-web/src/lib/queries/documents.ts:328-356`, `takussan-web/src/lib/queries/agency-roles.ts:122-154`
 - Constat :
@@ -8138,3 +8144,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - mesuré, modification d'une intervention : fiche, liste, puis fiche encore, soit trois lectures au lieu de deux, toutes attendues avant le succès.
   - Établi comment : lecture ; comptage ; test temporaire.
 - Piste : retirer la clé déjà couverte. Garde : dans une même liste, aucune clé n'est le début d'une autre.
+- Mesure (2026-12-26, bba59e6e7, mesureur) : compté par script : 24 listes à relire portent une clé déjà couverte par une autre (interventions 16, états des lieux 4, documents 2, rôles d’agence 2) ; tests Vitest temporaires (retirés ; vrais composants et crochets, `fetch` simulé, charge 7 à 9 sur 8 cœurs, aucun navigateur), fiche et liste d’interventions montées → une modification lance `GET` fiche, liste, fiche : trois lectures au lieu de deux ; un envoi de photo aussi. Le constat tient en entier. Classement : A2, la famille périme déjà la fiche, donc le retrait ne change aucun résultat ; correctif : retirer de ces 24 listes la clé couverte, et une garde (A5) qui refuse, dans une même liste, une clé dont une autre est le début.
