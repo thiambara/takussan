@@ -20,6 +20,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api';
 import type { LecteurDuPipeline } from '@/lib/crm/pipeline';
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { withIntl } from '@/test/intl';
 import type { PipelineCustomerCard } from '@/types/pipeline';
 
@@ -48,7 +49,8 @@ vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ token: 'jeton', user: null }),
 }));
 
-vi.mock('@/lib/queries/agent-crm', () => ({
+vi.mock('@/lib/queries/agent-crm', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/queries/agent-crm')>()),
   fetchAgencyAgents: vi.fn(() => Promise.resolve([{ id: 7, name: 'Khady Diallo' }])),
 }));
 
@@ -245,6 +247,7 @@ describe('<PageDuPipeline> (TCK-2592)', () => {
     expect(within(ibou).queryByRole('button', { name: 'Reporter', hidden: true })).not.toBeInTheDocument();
     expect(within(awa).queryByRole('button', { name: 'Reporter', hidden: true })).not.toBeInTheDocument();
     const lectures = mocks.fetchPipelineList.mock.calls.length;
+    const perimees = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
 
     await user.click(within(fatou).getByRole('button', { name: 'Reporter', hidden: true }));
     // Dakar vit en UTC toute l'année : « demain, 9 h » est le jour UTC de maintenant, plus un, à 09:00Z.
@@ -253,6 +256,8 @@ describe('<PageDuPipeline> (TCK-2592)', () => {
     await waitFor(() => expect(mocks.updateTask).toHaveBeenCalledWith('jeton', 40, { due_at: demain }));
     expect(mocks.updateTask).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(mocks.fetchPipelineList.mock.calls.length).toBeGreaterThan(lectures));
+    // TCK-3900 — « Tâches », l'agenda et la fiche du client aussi.
+    expect(perimees.mock.calls.map(([f]) => f?.queryKey)).toEqual(expect.arrayContaining(relecturesDUneTache(21)));
   });
 
   it('« Plus tard » écarte l’étape proposée par son fait, sans changer l’étape', async () => {

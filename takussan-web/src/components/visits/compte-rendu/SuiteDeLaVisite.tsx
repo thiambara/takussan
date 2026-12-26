@@ -16,6 +16,7 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { cheminApi } from '@/lib/chemin-api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomAffichable } from '@/lib/identite';
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { useUpdateVisitReport, type ReponseDuCompteRendu } from '@/lib/queries/visits';
 import { natureDuBien } from '@/lib/reservations/saisie-de-demande';
 import { closableParCompteRendu, echeanceDeRelance, type CompteRendu, type Verdict } from '@/lib/visites/compte-rendu';
@@ -318,10 +319,14 @@ function useRelanceDuLendemain(visite: PropertyVisit) {
   const toast = useToast();
   const messageErreur = useMessageErreurApi();
   const suite = useUpdateVisitReport(visite.id);
-  const creer = useApiMutation<ApiResponse<{ readonly id: number }>, Record<string, unknown>>({ path: '/api/tasks', method: 'POST' }, { invalidate: [['tasks'], ['agent-crm']] });
+  const relectures = relecturesDUneTache(visite.customer?.id ?? null);
+  const creer = useApiMutation<ApiResponse<{ readonly id: number }>, Record<string, unknown>>(
+    { path: '/api/tasks', method: 'POST' },
+    { invalidate: relectures },
+  );
   const retirer = useApiMutation<unknown, number>(
     { path: (id) => cheminApi`/api/tasks/${id}`, method: 'DELETE', body: () => undefined },
-    { invalidate: [['tasks'], ['agent-crm']] },
+    { invalidate: relectures },
   );
   const enVol = useRef(false);
 

@@ -37,11 +37,18 @@ interface CommonProps {
  *
  * Remplace la liste de TCK-565, plafonnée aux 100 premiers biens et sans recherche : un agent de
  * démo en voyait 206, et 106 ne pouvaient pas être rattachés à un groupe.
+ *
+ * TCK-3894 — `conversationId` borne la liste aux biens que l'agence de ce fil gère.
  */
-export function GroupPropertyPicker({ inputId, value, onChange }: CommonProps) {
+export function GroupPropertyPicker({
+  inputId,
+  value,
+  onChange,
+  conversationId,
+}: CommonProps & { readonly conversationId?: number }) {
   const t = useTranslations('messaging.group.create');
   const recherche = useRecherche();
-  const biens = useGroupPropertyOptions(recherche.debounced, { enabled: recherche.open });
+  const biens = useGroupPropertyOptions(recherche.debounced, { enabled: recherche.open, conversationId });
 
   return (
     <ContextCombobox

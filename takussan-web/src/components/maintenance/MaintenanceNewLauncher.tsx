@@ -3,9 +3,10 @@
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Wrench } from 'lucide-react';
-import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
+import { erreurRemplaceLEcran, natureDeLErreur } from '@/lib/nature-de-l-erreur';
+import { useBienDeLaDemande } from '@/lib/queries/contact-leads';
 import { useAllOngoingLeases, type LeaseWithRelations } from '@/lib/queries/leases';
-import { EmptyState, ErrorState } from '@/components/feedback';
+import { EmptyState, ErreurDeLecture, ErrorState } from '@/components/feedback';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MaintenanceForm } from './MaintenanceForm';
@@ -27,6 +28,8 @@ interface MaintenanceNewLauncherProps {
  * Auto-selection rules:
  *  - 1 lease → that lease's property is pre-selected silently.
  *  - `?property=X` is honoured if it matches one of the user's leases.
+ *  - TCK-3886 — sinon, si la personne lit ce bien (`GET /api/properties/{id}`), le formulaire s'ouvre dessus, sans
+ *    bail : l'API accepte la demande du personnel et du bailleur sur un bien vacant. Un bien illisible ne change rien.
  *  - 0 lease → empty state with a contact-agency hint.
  */
 export function MaintenanceNewLauncher({
@@ -41,7 +44,7 @@ export function MaintenanceNewLauncher({
   const leasesQuery = useAllOngoingLeases();
   const { data, isLoading } = leasesQuery;
 
-  const options = useMemo(() => {
+  const loues = useMemo(() => {
     const leases = (data?.data ?? []) as LeaseWithRelations[];
     // TCK-1745 — une option par bien : le premier bail rendu (le plus récent, `-created_at`), celui
     // que `options.find` retenait déjà ; deux baux en cours sur un bien donnaient deux options.
@@ -62,6 +65,15 @@ export function MaintenanceNewLauncher({
       }));
   }, [data, t]);
 
+  const horsBail = data !== undefined && initialPropertyId !== null && !loues.some((o) => o.propertyId === initialPropertyId);
+  const bienQuery = useBienDeLaDemande(horsBail ? initialPropertyId : null);
+  const bien = horsBail && !erreurRemplaceLEcran(bienQuery) ? bienQuery.data?.data : undefined;
+
+  const options = useMemo(
+    () => (bien ? [{ propertyId: bien.id, leaseId: null, label: bien.title ?? t('property_fallback', { id: bien.id }) }, ...loues] : loues),
+    [bien, loues, t],
+  );
+
   const [manualPropertyId, setManualPropertyId] = useState<number | null>(null);
 
   const selected = useMemo(() => {
@@ -75,7 +87,7 @@ export function MaintenanceNewLauncher({
     return options.length === 1 ? options[0] : null;
   }, [options, manualPropertyId, initialPropertyId]);
 
-  if (isLoading) {
+  if (isLoading || (horsBail && bienQuery.isLoading)) {
     return <Skeleton className="h-32 rounded-xl" />;
   }
 
@@ -84,6 +96,18 @@ export function MaintenanceNewLauncher({
       <ErrorState
         message={t('error')}
         onRetry={() => void leasesQuery.refetch()}
+        retryLabel={tCommon('actions.retry')}
+      />
+    );
+  }
+
+  // Un refus ou une absence garde l'écran d'avant ; une panne se dit et se réessaie.
+  if (horsBail && erreurRemplaceLEcran(bienQuery) && !['refus', 'introuvable'].includes(natureDeLErreur(bienQuery.error))) {
+    return (
+      <ErreurDeLecture
+        erreur={bienQuery.error}
+        message={tCommon('status.error')}
+        onRetry={() => void bienQuery.refetch()}
         retryLabel={tCommon('actions.retry')}
       />
     );

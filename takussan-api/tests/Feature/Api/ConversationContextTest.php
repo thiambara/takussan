@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Agency;
+use App\Models\Conversation;
 use App\Models\Customer;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
@@ -181,6 +182,44 @@ class ConversationContextTest extends ApiTestCase
             ->json('data'))->firstWhere('id', $visibles[0]->id);
 
         $this->assertSame(['id', 'title', 'reference_number'], array_keys($ligne));
+    }
+
+    /**
+     * TCK-3894 (P332.06) — « Proposer un créneau » demande les biens DU FIL : ceux que l'agence du fil gère.
+     * Le bien personnel de l'agent, que la liste entière garde, en sort : la visite y naissait sans le client.
+     */
+    public function test_le_filtre_du_fil_ne_rend_que_les_biens_de_son_agence(): void
+    {
+        ['agent' => $agent, 'agency' => $agency, 'visibles' => $visibles, 'etrangers' => $etrangers] = $this->monde();
+        $deLAgence = collect($visibles)->where('agency_id', $agency->id)->pluck('id')->sort()->values()->all();
+        $this->assertCount(3, $deLAgence);
+        $client = User::factory()->create();
+        $directe = Conversation::factory()->create();
+        $directe->participants()->attach([$agent->id, $client->id]);
+        $surLeBien = Conversation::factory()->create(['property_id' => $visibles[0]->id, 'created_by' => $agent->id]);
+        $surLeBien->participants()->attach([$agent->id, $client->id]);
+        $this->actingAsApi($agent);
+
+        foreach ([$directe, $surLeBien] as $fil) {
+            $this->assertSame($deLAgence, $this->ids("/api/conversations/context/properties?per_page=100&filter[conversation_id]={$fil->id}"));
+        }
+        $this->assertSame([$visibles[0]->id], $this->ids("/api/conversations/context/properties?filter[conversation_id]={$directe->id}&filter[search]=almadies"));
+
+        // Un fil d'une AUTRE agence, un fil où il n'est pas, un fil absent : rien.
+        $ailleurs = Conversation::factory()->create(['property_id' => $etrangers[0]->id, 'created_by' => $agent->id]);
+        $ailleurs->participants()->attach([$agent->id, $client->id]);
+        $sansLui = Conversation::factory()->create();
+        $sansLui->participants()->attach([$client->id]);
+        foreach ([$ailleurs->id, $sansLui->id, 999999] as $id) {
+            $this->assertSame([], $this->ids("/api/conversations/context/properties?filter[conversation_id]={$id}"));
+        }
+
+        foreach (['abc', '1.5', '99999999999999999999', '1%2C2'] as $valeur) {
+            $this->getJson("/api/conversations/context/properties?filter[conversation_id]={$valeur}")
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors(['filter.conversation_id'])
+                ->assertDontSee('SQLSTATE', false);
+        }
     }
 
     public function test_les_parametres_hors_liste_blanche_sont_refuses(): void
