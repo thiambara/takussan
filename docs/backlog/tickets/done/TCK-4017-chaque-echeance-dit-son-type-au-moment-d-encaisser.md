@@ -3,7 +3,7 @@ id: TCK-4017
 title: "Au moment d’encaisser, chaque échéance dit si c’est un loyer, une caution ou des charges"
 status: done
 phase: P1
-family: frontend
+family: front
 estimate: S
 wave: null
 created: 2026-12-26
