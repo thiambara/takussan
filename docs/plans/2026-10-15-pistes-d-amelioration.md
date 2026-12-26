@@ -9475,7 +9475,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Petites améliorations : reprise absente de l'export, pénalité remise encore dite « acquittée » à la quittance
 - Réf : P346.06
-- Statut : validé — l'export des reversements gagne la colonne `clawback_amount`, après `fees_amount` ; à la quittance et à l'échéancier, la part de pénalité rendue se dit « remise », avec son montant, et le « Total acquitté » en est diminué, remise partielle comprise ; la quittance se rend à chaque téléchargement, donc une ancienne se corrige aussi ; tests : reversement avec reprise → brut moins commission moins frais moins reprise égale le net ; loyer de 150 000 dont la pénalité de 7 500 a été rendue → « remise », total 150 000 ; remise partielle → la part gardée reste acquittée ; pénalité jamais rendue → inchangé ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4016
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Export/ExportDataService.php:234-264`, `takussan-api/resources/views/pdf/receipts/rent.blade.php:25-26`, `:79-92`, `takussan-web/src/components/leases/LeaseSchedule.tsx:392-393`, `docs/adr/0039-les-sorties-d-argent.md:778-785`, `:820`
 - Constat :
@@ -9486,6 +9486,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : ajouter la colonne ; dire la pénalité remise, avec son montant, à la quittance et à l'échéancier. Tests : export d'un reversement avec reprise ; quittance d'un loyer dont la pénalité a été rendue.
 - Mesure (2026-12-26, 3c803d6a2, mesureur) : relu `ExportDataService::payouts`, `rent.blade.php`, `LeaseSchedule.tsx:392-393` et l'ADR-0039, amendement du 2026-10-24, point 7 et ligne 9 du tableau des lecteurs. Sonde temporaire (retirée ; base créée par le test, charge 6 à 7 sur 8 cœurs) → export d'un reversement avec reprise de 18 000 : brut 20 000, commission 2 000, frais 0, net 0, aucune colonne `clawback_amount` ; quittance d'un loyer dont la pénalité de 7 500 a été rendue (route 200, jugée sur son HTML) : « Pénalité de retard 7 500 F CFA — acquittée », « Total acquitté 157 500 F CFA ». `grep` sous `takussan-web/src` → `late_fee_refund_amount` au seul type `lease.ts:318`. Le constat tient, et le point « à vérifier » de la quittance est confirmé. Classement : V1 et V7, le total de la quittance change et le texte de la pénalité remise est neuf ; la colonne d'export seule relèverait de A1. Recommandation : la colonne après `fees_amount` ; à la quittance et à l'échéancier, la part rendue dite « remise », et un total acquitté diminué d'elle, remise partielle comprise.
 - Mesure (2026-12-26, 14373d349, humain) : décision 317 du porteur du 2026-12-26 (« ok pour tout », points 301 et 314 à 317), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 et V7 : total acquitté de la quittance, et texte de la pénalité remise ».
+- Mesure (2026-12-26, bd85176cb, implementeur) : trois tests rouges avant correctif (export sans la colonne ; quittance d'une pénalité rendue en entier et en partie) → verts ; `LeaseSchedule.test.tsx` : 50 verts ; ablations de l'export, du total et de l'échéancier : 1, 2 et 2 rouges.
 
 ## Angle 347 — Valeurs qu'un geste envoie d'office sans lire celle de l'objet
 
