@@ -5066,7 +5066,16 @@
       "installment": "Bisu fey",
       "noInstallment": "Amul bes bu ñu feyul ci luwé bii.",
       "oldInstallment": "Cette échéance a plus d’un mois : indiquez le jour où l’argent a été reçu.",
-      "saleDeposit": "Acompte"
+      "saleDeposit": "Acompte",
+      "types": {
+        "rent": "Loyer",
+        "charges": "Charges",
+        "penalty": "Pénalité de retard",
+        "deposit": "Caution",
+        "deposit_refund": "Remboursement de caution",
+        "regularization": "Régularisation",
+        "autre": "Paiement"
+      }
     },
     "guarantor": {
       "title": "Garant yi",

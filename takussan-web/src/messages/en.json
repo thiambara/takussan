@@ -6356,7 +6356,16 @@
       "installment": "Instalment",
       "noInstallment": "No pending instalment on this lease.",
       "oldInstallment": "This instalment is more than a month old: enter the day the money was received.",
-      "saleDeposit": "Down payment"
+      "saleDeposit": "Down payment",
+      "types": {
+        "rent": "Rent",
+        "charges": "Charges",
+        "penalty": "Late fee",
+        "deposit": "Deposit",
+        "deposit_refund": "Deposit refund",
+        "regularization": "Adjustment",
+        "autre": "Payment"
+      }
     },
     "guarantor": {
       "title": "Guarantors",

@@ -58,7 +58,7 @@ export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitia
   const tMethods = useTranslations('lease.payment.methods');
   const tCommon = useTranslations('common');
   const tEcheancier = useTranslations('lease.schedule');
-  const tType = useTranslations('admin.finances.argent.periode');
+  const tType = useTranslations('lease.payment.types');
   const echeances = useLeasePayments(leaseId);
   const paymentsData = echeances.data;
   const markPaid = useMarkLeasePaymentPaid(leaseId);

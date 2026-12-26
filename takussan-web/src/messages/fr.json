@@ -6313,7 +6313,16 @@
       "installment": "Échéance",
       "noInstallment": "Aucune échéance en attente sur ce bail.",
       "oldInstallment": "Cette échéance a plus d’un mois : indiquez le jour où l’argent a été reçu.",
-      "saleDeposit": "Acompte"
+      "saleDeposit": "Acompte",
+      "types": {
+        "rent": "Loyer",
+        "charges": "Charges",
+        "penalty": "Pénalité de retard",
+        "deposit": "Caution",
+        "deposit_refund": "Remboursement de caution",
+        "regularization": "Régularisation",
+        "autre": "Paiement"
+      }
     },
     "guarantor": {
       "title": "Garants",

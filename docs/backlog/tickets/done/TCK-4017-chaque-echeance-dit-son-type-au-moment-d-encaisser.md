@@ -60,3 +60,4 @@ Réf : **P349.07** du fichier de pistes. La caution et le premier loyer ont souv
 ## Notes d'implémentation
 
 - Ablation : tests joués sur l'ancien dialogue → 3 rouges, les 11 autres verts.
+- Les types sont recopiés sous `lease.payment.types` : lus sous `admin.finances`, ils s'affichaient en clé brute sur la fiche du bail, où l'espace `admin` n'est pas servi (`check:i18n-namespaces`).
