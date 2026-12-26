@@ -128,11 +128,15 @@ class HostIndividualOnboardingService
      * en devenir administrateur. Deux clics simultanés sont sérialisés sur la ligne du compte
      * (piège PostgreSQL n° 2 : la ligne parent, jamais un agrégat).
      *
+     * TCK-3912 (P334.06) — dans un espace existant, un profil de bailleur présent n'est pas touché, quel que soit son
+     * statut, supprimé compris : le départ d'un bailleur est un acte enregistré (ADR-0108 § 9), et une suspension ne se
+     * lève que par celui qui l'a posée. Seul le Radar passe `reactivateOwner`, ce qu'il faisait déjà.
+     *
      * @return array{created: bool, agency: Agency, agency_admin_profile: AgencyAdminProfile, owner_profile: OwnerProfile, active_profile: AgencyAdminProfile}
      */
-    public function autoOnboard(User $user): array
+    public function autoOnboard(User $user, bool $reactivateOwner = false): array
     {
-        return DB::transaction(function () use ($user): array {
+        return DB::transaction(function () use ($user, $reactivateOwner): array {
             User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
 
             // TCK-990 (P49.03) — quel que soit le `kind` : après le passage en agence
@@ -151,7 +155,11 @@ class HostIndividualOnboardingService
             ]);
 
             $agencyAdminProfile = $this->createAgencyAdminProfile($user, $agency);
-            $ownerProfile = $this->createOwnerProfile($user, $agency);
+            $ownerProfile = $reactivateOwner ? null : OwnerProfile::withTrashed()
+                ->where('user_id', $user->id)
+                ->where('agency_id', $agency->id)
+                ->first();
+            $ownerProfile ??= $this->createOwnerProfile($user, $agency);
 
             if ($created) {
                 activity('Onboarding')
