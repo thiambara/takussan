@@ -77,9 +77,26 @@ class InviteNumberStepSummaryTest extends TestCase
         $this->assertSame(3, $data['properties_count']);
         $this->assertSame(['Villa Almadies', 'F3 Mermoz', 'Studio Ouakam'], $data['titles']);
         $this->assertEquals(350000, $data['last_rent']['amount']);
+        $this->assertSame('XOF', $data['last_rent']['currency']);
         $this->assertSame(Carbon::parse('2026-11-05 09:00:00')->toIso8601String(), $data['last_rent']['paid_at']);
         $this->assertSame(2, $data['missing_documents']);
         $this->assertSame(['last_rent', 'missing_documents', 'properties_count', 'role', 'titles'], collect(array_keys($data))->sort()->values()->all());
+    }
+
+    /** P328.06 (TCK-3802) — le dernier loyer porte sa devise, celle de la ligne encaissée. */
+    public function test_le_dernier_loyer_dit_sa_devise(): void
+    {
+        $bailleur = User::factory()->create();
+        $profil = OwnerProfile::factory()->create(['user_id' => $bailleur->id, 'agency_id' => $this->agency->id, 'status' => OwnerProfileStatus::Active->value]);
+        $bien = Property::factory()->create(['user_id' => $bailleur->id, 'agency_id' => $this->agency->id]);
+        LeasePayment::factory()->paid()->create([
+            'lease_id' => Lease::factory()->create(['agency_id' => $this->agency->id, 'property_id' => $bien->id])->id,
+            'amount' => 1_000, 'paid_at' => '2026-11-05 09:00:00',
+        ])->forceFill(['currency' => 'EUR'])->save();
+
+        $loyer = $this->resume($bailleur, 'owner:'.$profil->id)->assertOk()->json('data.last_rent');
+
+        $this->assertEquals([1_000, 'EUR'], [$loyer['amount'], $loyer['currency'] ?? null]);
     }
 
     /** Sans loyer encaissé : `last_rent` nul ; les biens encore saisis pour le profil comptent aussi. */

@@ -83,7 +83,7 @@ export function CeQuiVousAttend({
   }
   const loyer = qui === 'bailleur' ? (resume?.last_rent ?? null) : null;
   if (loyer && Number.isFinite(loyer.amount)) {
-    const montant = fmt.montantCourt(loyer.amount);
+    const montant = fmt.montantCourt(loyer.amount, loyer.currency);
     const date = loyer.paid_at ? fmt.jourMois(loyer.paid_at) : '';
     lignes.push({
       icone: Banknote,
