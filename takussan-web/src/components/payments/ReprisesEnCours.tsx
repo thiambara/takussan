@@ -122,7 +122,7 @@ function SolderLaReprise({ reprise, fermer }: { readonly reprise: RepriseEnCours
           <Button type="button" variant="outline" disabled={solder.isPending} onClick={fermer}>
             {t('dialogue.annuler')}
           </Button>
-          <Button type="button" disabled={solder.isPending || note.trim() === ''} onClick={() => void confirmer()}>
+          <Button type="button" enAttente={solder.isPending} disabled={note.trim() === ''} onClick={() => void confirmer()}>
             {t('dialogue.confirmer')}
           </Button>
         </DialogFooter>

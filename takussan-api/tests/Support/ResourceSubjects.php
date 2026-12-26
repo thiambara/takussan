@@ -15,6 +15,7 @@ use App\Http\Resources\LeaseResource;
 use App\Http\Resources\MaintenanceJournalEntryResource;
 use App\Http\Resources\MediaResource;
 use App\Http\Resources\OwnerProfileDetailResource;
+use App\Http\Resources\PayoutClawbackResource;
 use App\Http\Resources\PayoutMethodResource;
 use App\Http\Resources\PayoutResource;
 use App\Http\Resources\PropertyResource;
@@ -47,6 +48,7 @@ use App\Services\Lease\LeaseDueSummary;
 use App\Services\Maintenance\MaintenanceJournal;
 use App\Services\Messaging\ConversationThreadContext;
 use App\Services\Owners\OwnerDirectory;
+use App\Services\Payout\ReprisesEnCours;
 use App\Services\Property\PropertyOccupancy;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -58,6 +60,7 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
@@ -591,6 +594,20 @@ final class ResourceSubjects
                     'Activity, système' => tap($systeme, self::hydraterLesDates(...)),
                 ];
             })(),
+            // TCK-4012 — une reprise lue par la liste même du contrôleur : `refunded_at` sort de la base en chaîne SQL brute.
+            PayoutClawbackResource::class => [
+                'DB::table, par la liste' => (function (): object {
+                    $agent = AgentProfile::factory()->create();
+                    $payout = Payout::factory()->create(['agency_id' => $agent->agency_id, 'payee_role' => PayeeRole::Landlord, 'status' => PayoutStatus::Completed]);
+                    DB::table('payout_clawbacks')->insert([
+                        'agency_id' => $agent->agency_id, 'landlord_id' => $payout->landlord_id, 'part' => 'payment', 'source_payout_id' => $payout->id,
+                        'refund_amount' => 30000, 'commission_rate' => 8, 'commission_amount' => 2400, 'amount' => 27600, 'currency' => 'XOF',
+                        'refunded_at' => Carbon::parse(self::INSTANT, 'UTC')->toDateTimeString(),
+                    ]);
+
+                    return app(ReprisesEnCours::class)->liste($agent->user, 1)->items()[0];
+                })(),
+            ],
             default => [],
         };
     }
