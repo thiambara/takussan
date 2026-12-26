@@ -10957,6 +10957,7 @@
         "contacted": "Client contacté",
         "responsible_agent_changed": "Agent responsable changé",
         "owner_transferred": "Bien confié à un autre bailleur",
+        "kept_by_agency": "Bien gardé par l'agence : son titulaire devient bailleur",
         "property_owner_restored": "Bailleur d'un bien rétabli",
         "property_primary_agent_designated": "Agent principal désigné",
         "triggered": "Alerte de seuil déclenchée",

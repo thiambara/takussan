@@ -10957,6 +10957,7 @@
         "contacted": "Customer contacted",
         "responsible_agent_changed": "Responsible agent changed",
         "owner_transferred": "Property transferred to another landlord",
+        "kept_by_agency": "Property kept by the agency: its holder becomes a landlord",
         "property_owner_restored": "Property landlord restored",
         "property_primary_agent_designated": "Primary agent designated",
         "triggered": "Threshold alert triggered",

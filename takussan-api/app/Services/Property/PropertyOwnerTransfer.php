@@ -4,9 +4,12 @@ namespace App\Services\Property;
 
 use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -36,6 +39,9 @@ final class PropertyOwnerTransfer
     public const VOIE_INVITATION = 'invitation_accepted';
 
     public const EVENT = 'owner_transferred';
+
+    /** TCK-3984 — le bien reste à l'agence alors que son titulaire en devient bailleur. */
+    public const EVENT_GARDE = 'kept_by_agency';
 
     public function __construct(private readonly TitulaireALaSaisie $titulaires) {}
 
@@ -127,10 +133,15 @@ final class PropertyOwnerTransfer
      * encore du personnel : jamais depuis un bailleur). Un bien refusé reste à l'agence, en silence :
      * l'acceptation n'échoue pas pour lui.
      *
+     * TCK-3984 (P342.02 ; ADR-0036, amendement du 2026-12-26, point 4) — si l'invité est du personnel et que ce profil
+     * vient de naître (`$nouveau`), ce qu'il tenait déjà reste à l'agence ({@see self::garder()}), AVANT le transfert :
+     * un bien lié qu'il a saisi lui-même est encore un bien de l'agence, et lui passe comme les autres.
+     *
      * @return list<int> les biens passés au bailleur
      */
-    public function aLAcceptation(OwnerProfile $profil, User $bailleur): array
+    public function aLAcceptation(OwnerProfile $profil, User $bailleur, bool $nouveau): array
     {
+        $gardes = $nouveau ? $this->garder($profil, $bailleur) : [];
         $biens = Property::query()->where('pending_owner_profile_id', $profil->id)->orderBy('id')->get();
         TitulaireALaSaisie::delier([$profil->id]);
 
@@ -142,7 +153,55 @@ final class PropertyOwnerTransfer
             }
         }
 
+        foreach (array_diff_key($gardes, array_flip($passes)) as $id => $baux) {
+            activity('Property')
+                ->performedOn(Property::withTrashed()->findOrFail($id))
+                ->causedBy($bailleur)
+                ->withProperties(['agency_id' => (int) $profil->agency_id, 'user_id' => (int) $bailleur->id, 'via' => self::VOIE_INVITATION, 'lease_ids' => $baux])
+                ->event(self::EVENT_GARDE)
+                ->log(self::EVENT_GARDE);
+        }
+
         return $passes;
+    }
+
+    /**
+     * TCK-3984 — les biens d'une agence dont le futur bailleur est déjà titulaire, corbeille comprise, et les baux dont il
+     * est le `landlord_id`. Lus par l'acceptation pour les verrouiller en tête, puis pour les marquer.
+     *
+     * @return array{biens: Builder<Property>, baux: Builder<Lease>}
+     */
+    public static function tenusPour(int $agencyId, int $userId): array
+    {
+        return [
+            'biens' => Property::withTrashed()->where('agency_id', $agencyId)->where('user_id', $userId),
+            'baux' => Lease::withTrashed()->where('agency_id', $agencyId)->where('landlord_id', $userId),
+        ];
+    }
+
+    /**
+     * Les biens et les baux de l'agence déjà au nom de ce membre du personnel, de tout statut, reçoivent la marque
+     * « gardé par l'agence ». Rien pour une agence `individual` (l'hôte y est bailleur), ni pour qui n'est pas du personnel.
+     * Les paiements et les reversements ne bougent pas.
+     *
+     * @return array<int, list<int>> par bien, les baux marqués avec lui
+     */
+    private function garder(OwnerProfile $profil, User $user): array
+    {
+        $agencyId = (int) $profil->agency_id;
+        $duPersonnel = $user->hasProfileAt($agencyId, AgentProfile::class) || $user->hasProfileAt($agencyId, AgencyAdminProfile::class);
+        if (! $duPersonnel || $profil->agency?->kind?->isIndividual()) {
+            return [];
+        }
+
+        ['biens' => $biens, 'baux' => $baux] = self::tenusPour($agencyId, (int) $user->id);
+        $ids = (clone $biens)->orderBy('id')->lockForUpdate()->pluck('id');
+        $lignes = (clone $baux)->orderBy('id')->lockForUpdate()->get(['id', 'property_id'])->groupBy('property_id');
+        // ADR-0059 § 4 — par requête, sans journal du modèle : le geste se journalise sous son propre évènement.
+        $biens->toBase()->update(['held_by_agency' => true, 'updated_at' => now()]);
+        $baux->toBase()->update(['held_by_agency' => true, 'updated_at' => now()]);
+
+        return $ids->mapWithKeys(fn ($id): array => [(int) $id => $lignes->get($id, collect())->map(fn (Lease $b): int => (int) $b->id)->values()->all()])->all();
     }
 
     private function exiger(Property $bien, User $bailleur): void
