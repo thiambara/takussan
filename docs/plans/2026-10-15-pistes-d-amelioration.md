@@ -9311,7 +9311,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Une pénalité rendue au locataire est reprise au bailleur sur son loyer, même s'il ne l'a jamais reçue
 - Réf : P346.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : calcul de la dette du bailleur après un remboursement
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:1004-1012`, `:1671-1682`, `takussan-api/app/Services/Payout/PayoutClawbacks.php:50-157`, `docs/adr/0039-les-sorties-d-argent.md:787-788`
 - Constat :
@@ -9323,10 +9323,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - P206.04 (close) notait « la reprise d'une pénalité reversée puis remboursée » en reste. Ce qui est neuf : le code écrit une reprise fausse, pas seulement une reprise absente.
   - Établi comment : lecture ; remboursements joués en test. `RemboursementPenaliteDAbordTest` ne regarde aucune reprise.
 - Piste : calculer séparément la part neuve de loyer et la part neuve de pénalité, et passer chacune à sa méthode. Tests : les trois cas ci-dessus (aucune reprise ; 135 000 et 6 750 ; 6 750 en part de pénalité) ; témoin, loyer sans pénalité → inchangé.
+- Mesure (2026-12-26, 3c803d6a2, mesureur) : relu `PaymentGatewayService.php:1000-1012` (les deux parts sont additionnées, `recordRefund()` seul appelé), `applyRefund`, `PayoutClawbacks` et l'ADR-0039, amendement du 2026-10-24, point 7. Sonde temporaire (retirée ; base créée par le test, charge 6 à 7 sur 8 cœurs), loyer 150 000 et pénalité 7 500 à 10 %, remboursement par `applyEventToMatchingPayment` → pénalité non reversée (net versé 135 000), 7 500 rendus : reprise `payment` de 6 750, attendu aucune ; pénalité reversée (net 141 750), 157 500 rendus : une seule reprise de 135 000, il manque 6 750 ; pénalité reversée, 7 500 rendus : 6 750 rangés en `payment` ; témoin sans pénalité, 150 000 rendus : 135 000, juste. Le constat tient, sauf une conséquence non atteinte : un second remboursement de la même transaction est ignoré par `isAlreadyProcessed` (joué : aucune écriture), il ne trouve donc pas de base réduite par ce chemin. Classement : V1, le montant dû par le bailleur change. Recommandation : la piste telle quelle, l'ADR fixe déjà le résultat attendu.
 
 ### Un reversement que la reprise ramène à zéro ne se clôt qu'en déclarant un paiement qui n'a pas eu lieu
 - Réf : P346.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : écriture du paiement d'un reversement à net nul
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/Api/MarkProcessedPayoutRequest.php:50-65`, `takussan-api/app/Services/Model/PayoutService.php:261-330`, `takussan-web/src/components/payments/PayoutDetailDialog.tsx:380-455`, `docs/adr/0039-les-sorties-d-argent.md:622-638`
 - Constat :
@@ -9339,10 +9340,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le reste de P205.01 (close) nomme le manque ; ce qui est neuf est la fausse écriture d'espèces.
   - Établi comment : lecture ; requêtes HTTP en test. `PayoutClawbackTest` pose `completed` en base et ne passe pas par la route.
 - Piste : à net nul, ne rien exiger, ne pas appeler le décaissement, ne figer aucune destination, et le dire dans la fiche (compensé par une reprise). Tests par la route : net 0 et corps vide → 200, sans moyen ni appel au fournisseur ; témoin, net positif et corps vide → 422.
+- Mesure (2026-12-26, 3c803d6a2, mesureur) : relu `MarkProcessedPayoutRequest::rules()`, `PayoutService::markProcessed` (moyen, référence, destination et `disburse` sans cas pour un net nul), `PayoutDetailDialog.tsx` et l'ADR-0039, amendement du 2026-10-24, point 2.6. Sonde temporaire (retirée ; base créée par le test, charge 6 à 7 sur 8 cœurs), loyer neuf de 20 000 face à une reprise de 135 000 → reversement à net 0, `clawback_amount` 18 000 ; `mark-processed` : corps vide 422 (moyen et référence requis), `wave` avec référence 422 `payout.unverified_destination`, `cash` avec note 200, `payment_method = cash` et `completed` ; avis de versement ensuite rendu, 200. Le constat tient ; l'écran est lu, pas ouvert. Classement : V1, le geste qui enregistre un paiement change. Recommandation : la piste telle quelle, l'ADR l'écrit déjà ; `approve` ne doit pas non plus figer de destination.
 
 ### Le relevé de gérance en PDF et en CSV affiche un total négatif sans la reprise qui l'explique
 - Réf : P346.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : forme de la ligne de reprise dans le relevé remis au bailleur
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/resources/views/pdf/statements/owner.blade.php:55-95`, `takussan-api/app/Http/Controllers/Api/OwnerStatementController.php:66-80`, `takussan-api/app/Services/Payout/OwnerStatementService.php:262-311`, `docs/adr/0039-les-sorties-d-argent.md:708`
 - Constat :
@@ -9354,10 +9356,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le document remis au bailleur a donc des lignes qui ne font pas son total.
   - Établi comment : lecture ; service, vue Blade et flux CSV rendus en test (PDF jugé sur son HTML).
 - Piste : une ligne par reprise au PDF (date, pièce, montant) et au CSV (type propre, montant négatif). Test : la somme des lignes nettes de commission égale le total, avec et sans reprise.
+- Mesure (2026-12-26, 3c803d6a2, mesureur) : relu `owner.blade.php:45-95`, `OwnerStatementController::csv` (quatre ensembles de lignes, jamais `clawbacks`), `OwnerStatementService` et l'ADR-0039, amendement du 2026-10-24, point 4. Sonde temporaire (retirée ; base créée par le test, charge 6 à 7 sur 8 cœurs), mois avec un loyer de 20 000 et une reprise de 135 000, par les routes → JSON : net −117 000, reprise 135 000, une ligne ; PDF (jugé sur son HTML) : le bien à 18 000 net, total net −117 000, versé −135 000, aucun mot de reprise ; CSV : `lease_payments` 20000, `totals` −117000, `paid_out` −135000, aucune ligne de reprise. Le constat tient. Classement : V7, aucun montant ne se recalcule, mais l'ADR ne dit ni la place de la ligne au PDF ni le signe et les colonnes au CSV (net seul, ou remboursement et commission rendue). Recommandation : au PDF, un tableau des reprises (date, remboursement, commission rendue, net repris) entre les biens et le total, libellé `money_out.statement.clawback` qui existe déjà ; au CSV, une ligne `clawbacks` avec le remboursement et la commission rendue en négatif, pour que la somme des montants moins les commissions égale `totals`.
 
 ### Une reprise qu'aucun reversement n'absorbe reste due sans que l'agence la voie ni puisse la solder
 - Réf : P346.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : solde à la main d'une somme due par le bailleur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutPreparationService.php:66-70`, `takussan-api/app/Services/Payout/PayoutClawbacks.php:177-205`, `takussan-api/database/migrations/2026_10_24_050000_create_payout_clawbacks_tables.php:37-40`, `docs/adr/0039-les-sorties-d-argent.md:644-660`
 - Constat :
@@ -9369,10 +9372,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Reste écrit de P205.01 ; P281.01 n'a livré que la reprise imputée.
   - Établi comment : lecture ; préparation jouée en test.
 - Piste : rendre le reste dû à la préparation, puis la liste et le geste de solde du point 2.9. Tests : dette sans pièce → reste dû rendu ; reprise soldée → plus imputée ; imputation ouverte → 422.
+- Mesure (2026-12-26, 3c803d6a2, mesureur) : relu `PayoutPreparationService.php:66-70`, `PayoutClawbacks::outstanding` (lit `settled_at`), `OwnerDepartureService` et l'ADR-0039, amendement du 2026-10-24, point 2.9. `grep` de `settled_at|settled_amount|settled_by_id|settlement_note` sous `takussan-api/app` → aucune écriture pour une reprise (seul le radar écrit ses propres colonnes) ; `php artisan route:list` → aucune route de reprise. Sonde temporaire (retirée ; base créée par le test, charge 6 à 7 sur 8 cœurs), 135 000 dus et aucune pièce en octobre → la préparation rend `clawback: 0` et aucune clé ne dit la dette. Le bailleur qui rembourse directement reste débiteur : lu, rien ne peut marquer la reprise soldée ; non joué. Le constat tient. Classement : V1, le geste de solde écrit un montant réglé. Recommandation : la piste telle quelle, règles du point 2.9 ; le reste dû à la préparation peut se livrer d'abord, seul.
 
 ### Une reprise naît sans que l'agence soit prévenue, et l'avis au bailleur ne dit pas que son prochain reversement baissera
 - Réf : P346.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : deux avis neufs, à l'agence et au bailleur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Listeners/Payments/NotifyPartiesOfRentRefund.php:24-68`, `takussan-api/lang/fr/notifications.php:500-515`, `docs/adr/0039-les-sorties-d-argent.md:640-643`
 - Constat :
@@ -9382,10 +9386,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Pour un loyer, remboursé par webhook seulement, l'ADR fait de cet avis le seul signal (lu).
   - Établi comment : lecture ; table des avis relue en test. Reste écrit de P205.01.
 - Piste : un avis propre à la reprise, émis là où elle est écrite, avec son montant net. Tests : une reprise → un avis à l'agence et un au bailleur, au montant de la reprise ; remboursement d'une pièce jamais reversée → aucun.
+- Mesure (2026-12-26, 3c803d6a2, mesureur) : relu `NotifyPartiesOfRentRefund` (locataire et bailleur, jamais l'agence), `lang/fr/notifications.php` et l'ADR-0039, amendement du 2026-10-24, point 2.8. Sonde temporaire (retirée ; base créée par le test, charge 6 à 7 sur 8 cœurs), loyer reversé puis remboursé de 150 000 par le webhook, table `app_notifications` relue → un seul avis à un compte, `lease_payment.refunded_landlord` au bailleur : il dit les 150 000 rendus, pas les 135 000 dus ; aucun à l'administrateur ni à l'agent. Le locataire de la sonde n'a pas de compte, son avis n'a pas été vu. Le constat tient. Classement : V7, l'ADR veut les avis mais leurs textes ne sont écrits nulle part, ni ce que devient l'avis actuel du bailleur. Recommandation : un code par public, émis après la validation de la transaction qui crée la reprise, avec le net repris ; l'avis actuel du bailleur reste, sauf si une reprise naît, où le neuf le remplace ; textes en `fr` et `en`, texte français en `wo`.
 
 ### Petites améliorations : reprise absente de l'export, pénalité remise encore dite « acquittée » à la quittance
 - Réf : P346.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 et V7 : total acquitté de la quittance, et texte de la pénalité remise
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Export/ExportDataService.php:234-264`, `takussan-api/resources/views/pdf/receipts/rent.blade.php:25-26`, `:79-92`, `takussan-web/src/components/leases/LeaseSchedule.tsx:392-393`, `docs/adr/0039-les-sorties-d-argent.md:778-785`, `:820`
 - Constat :
@@ -9394,3 +9399,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'échéancier lit aussi `late_fee_paid_at` seul. Aucun écran ne lit `late_fee_refund_amount`, présent au seul type `takussan-web/src/types/lease.ts:318` (mesuré : `grep` sous `takussan-web/src`).
   - Établi comment : lecture. Restes écrits de P205.01 et de P206.04.
 - Piste : ajouter la colonne ; dire la pénalité remise, avec son montant, à la quittance et à l'échéancier. Tests : export d'un reversement avec reprise ; quittance d'un loyer dont la pénalité a été rendue.
+- Mesure (2026-12-26, 3c803d6a2, mesureur) : relu `ExportDataService::payouts`, `rent.blade.php`, `LeaseSchedule.tsx:392-393` et l'ADR-0039, amendement du 2026-10-24, point 7 et ligne 9 du tableau des lecteurs. Sonde temporaire (retirée ; base créée par le test, charge 6 à 7 sur 8 cœurs) → export d'un reversement avec reprise de 18 000 : brut 20 000, commission 2 000, frais 0, net 0, aucune colonne `clawback_amount` ; quittance d'un loyer dont la pénalité de 7 500 a été rendue (route 200, jugée sur son HTML) : « Pénalité de retard 7 500 F CFA — acquittée », « Total acquitté 157 500 F CFA ». `grep` sous `takussan-web/src` → `late_fee_refund_amount` au seul type `lease.ts:318`. Le constat tient, et le point « à vérifier » de la quittance est confirmé. Classement : V1 et V7, le total de la quittance change et le texte de la pénalité remise est neuf ; la colonne d'export seule relèverait de A1. Recommandation : la colonne après `fees_amount` ; à la quittance et à l'échéancier, la part rendue dite « remise », et un total acquitté diminué d'elle, remise partielle comprise.
