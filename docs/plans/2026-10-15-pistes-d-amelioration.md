@@ -413,7 +413,7 @@ voie d'écriture (angle 13, puis 47).
 | 334 | Écritures d'API qui reposent un état `active` ou ouvert sans lire celui qu'elles remplacent (`forceFill(['status' => …Active…])`, `materializeOrRestore`, `restore()`, réouvertures, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`, atteintes par une route que l'intéressé peut rejouer), hors des fins d'assistant de P305.01, de l'acceptation d'invitation de P208.02 et des courses de l'angle 211 : suspension, pause, retrait ou refus posé par un tiers défait sans son accord ni trace — né de P305.01 | fait |
 | 335 | Écrans communs de `/app` ouverts par un prestataire, dont le profil n'a pas d'agence (`agency_id` et `agency` nuls dans `GET /api/me/profiles`) : sommaire du profil, sélecteur d'espace, réglages, notifications, messagerie, abonnement (`takussan-web/src/components/profile`, `takussan-web/src/components/layout`, `takussan-web/src/lib/profil`, `takussan-web/src/lib/access`), hors du statut tu de P305.02 et des écrans d'intervention : espace dit absent, agence jamais nommée, réglage ou lecture qui suppose une agence — né de P305.02 | fait |
 | 336 | Gestes dont le succès n'est dit qu'après la relecture de toutes les listes qu'ils touchent (`useApiMutation` de `takussan-web/src/hooks/useApiQuery.ts`, qui attend `invalidateQueries` avant `onSuccess`, et les `await …invalidateQueries` de `takussan-web/src/components`), hors du focus de P306.02 et des relectures en panne de l'angle 284 : sur un réseau lent ou coupé juste après l'écriture, dialogue qui reste en attente alors que l'API a déjà écrit, personne qui recommence ou s'en va — né de P306.02 | fait |
-| 337 | Passage d'une page à l'autre de `/app` et de `/super-admin` sans rechargement (liens de la colonne et des onglets de section, `router.push` après une création, sous `takussan-web/src/components/layout` et `takussan-web/src/app`), hors du focus après un geste sur la même page de l'angle 306 : place du focus dans la page neuve, titre annoncé à un lecteur d'écran, titre de l'onglet du navigateur — né de P306.01 | à faire |
+| 337 | Passage d'une page à l'autre de `/app` et de `/super-admin` sans rechargement (liens de la colonne et des onglets de section, `router.push` après une création, sous `takussan-web/src/components/layout` et `takussan-web/src/app`), hors du focus après un geste sur la même page de l'angle 306 : place du focus dans la page neuve, titre annoncé à un lecteur d'écran, titre de l'onglet du navigateur — né de P306.01 | fait |
 | 338 | Police du navigateur agrandie (20 et 24 px par défaut) sur les surfaces que l'angle 307 n'a pas ouvertes : console `/super-admin` (rail de 56 px, colonne de 224, seuil de 767 pixels lu par quatorze composants), tunnel de réservation, onboarding, publication d'un bien, pages ouvertes par un lien, et `/app` avec des données (tableaux, agenda, graphiques), sous `takussan-web/src/components` : geste rogné, table et cartes montées ensemble ou aucune des deux, colonne illisible — né de P307.01 et P307.03 | à faire |
 | 339 | Refus que l'API connaît déjà avant de demander à la personne une étape coûteuse (code SMS envoyé, fichier téléversé, dossier rempli, paiement ouvert, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers/Api`), hors de la signature du bail de P308.02 et des consignes d'erreur de l'angle 329 : étape faite pour rien, SMS dépensé, motif appris seulement au dernier geste — né de P308.02 | à faire |
 | 340 | Étapes d'un parcours en plusieurs temps dont la preuve ou la réponse de l'étape d'avant n'est plus valable (code expiré, défi périmé, lien fermé, brouillon effacé, sous `takussan-web/src/components/auth`, `takussan-web/src/components/onboarding`, `takussan-web/src/components/bookings` et `takussan-web/src/app/invitations`), hors du second facteur de l'entrée par téléphone de P308.01 : écran sans retour ni renvoi, seule issue le rechargement, saisie perdue — né de P308.01 | à faire |
@@ -455,6 +455,7 @@ voie d'écriture (angle 13, puis 47).
 | 376 | Rôles tirés d'un bail ou d'une fiche (locataire, client) d'un compte dont le profil actif est agent, bailleur, administrateur ou prestataire (`takussan-web/src/lib/navigation/personas.ts` et `catalogue.ts`, `takussan-web/src/lib/access`, accueil de `/app`), hors des réglages de notification de P335.03 : page, geste ou avis de son propre bail que le menu ou l'accueil de l'espace actif ne lui montre pas — né de P335.03 | à faire |
 | 377 | États tenus agence par agence mais rendus à la personne en une seule valeur (dernière ligne, `->first()`, « au moins une »), quand elle est liée à plusieurs agences (ressources de `takussan-api/app/Http/Resources` et contrôleurs de `takussan-api/app/Http/Controllers/Api/Me` : fiches client, collaborations, consentements, pièces), hors de la vérification de compte de P335.02 — né de P335.02 | à faire |
 | 378 | Champs laissés modifiables pendant que leur envoi est en cours, puis vidés, refermés ou remis à la valeur envoyée au succès (`setQuestion('')`, `setEditing(false)`, `form.reset()` sous `takussan-web/src/components`), hors du composeur de messages de P336.02 et des dialogues de l'angle 356 : texte tapé pendant l'attente effacé ou jeté sans un mot — né de P336.02 | à faire |
+| 379 | Passage d'une page à l'autre sans rechargement hors de `/app` et de `/super-admin` (site public sous `takussan-web/src/app/[locale]/(public)`, `/auth`, `/onboarding`, `/publish` : liens de la barre, filtres et pagination de la liste des biens, changement de langue, étapes d'un parcours), hors de P337.01 à P337.06 : page neuve annoncée sous le nom de l'ancienne ou pas du tout, titre d'onglet en retard ou vide, focus rendu à la page — né de P337.02 | à faire |
 
 
 ---
@@ -8162,3 +8163,92 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; comptage ; test temporaire.
 - Piste : retirer la clé déjà couverte. Garde : dans une même liste, aucune clé n'est le début d'une autre.
 - Mesure (2026-12-26, bba59e6e7, mesureur) : compté par script : 24 listes à relire portent une clé déjà couverte par une autre (interventions 16, états des lieux 4, documents 2, rôles d’agence 2) ; tests Vitest temporaires (retirés ; vrais composants et crochets, `fetch` simulé, charge 7 à 9 sur 8 cœurs, aucun navigateur), fiche et liste d’interventions montées → une modification lance `GET` fiche, liste, fiche : trois lectures au lieu de deux ; un envoi de photo aussi. Le constat tient en entier. Classement : A2, la famille périme déjà la fiche, donc le retrait ne change aucun résultat ; correctif : retirer de ces 24 listes la clé couverte, et une garde (A5) qui refuse, dans une même liste, une clé dont une autre est le début.
+
+## Angle 337 — Passer d'une page à l'autre de `/app` et de la console
+
+*Exploré le 2026-12-26 sur `pre-dev` 1c6271eeb, par l'explorateur, sans sous-agent. Mesuré sur un banc temporaire (retiré) : vrai front en build de production (`next build`, `next start`), API doublée par un petit serveur local, Chrome sans fenêtre piloté au clavier, à 1440 × 900 sauf mention contraire. Le banc relève le focus, `document.title` et le texte de la région d'annonce de Next (`next-route-announcer`). Limites : aucun lecteur d'écran réel, un seul navigateur, données inventées (certaines pages y sont en erreur : seul leur titre a été lu), charge 5 à 13 sur 8 cœurs. Aucune API ni base réelle.*
+
+### Ouverte directement, la page « Utilisateurs » de la console porte le titre d'onglet du site public
+- Réf : P337.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/(super-admin)/super-admin/users/page.tsx:1-14`, `takussan-web/src/components/admin/super/utilisateurs/ListeDesUtilisateurs.tsx:438-448`, `takussan-web/src/components/admin/super/user-detail.tsx:151-169`, `takussan-web/src/components/admin/super/passages/DemandeDePassage.tsx:92`, `takussan-web/src/components/admin/super/credits/Portefeuille.tsx:53-56,103`
+- Constat :
+  - La page est cliente et n'a pas de métadonnées. Son titre est posé par un effet (`document.title = …`), pour passer devant celui du site (lu).
+  - mesuré, neuf chargements directs de `/super-admin/users`, API à 120 ms : huit fois, l'onglet finit sur « Takussan — Immobilier au Sénégal ». Le bon titre apparaît, puis le titre des métadonnées revient environ une seconde plus tard. Un autre chargement, API à 20 ms, garde le bon titre.
+  - Même course sur deux fiches : le nom posé par l'écran est repris par le titre générique, une fois sur quatre pour une personne (« Utilisateur »), une fois sur trois pour une demande de passage (« Demande de passage ») (mesuré).
+  - Le portefeuille de crédits suit le même code (à vérifier : le banc ne servait pas sa réponse).
+  - Arrivé par un lien de la console, le titre final est juste chaque fois (mesuré).
+  - Le test de la liste vérifie `document.title` sans les métadonnées de Next : il ne peut pas voir le défaut (lu, `liste.test.tsx:150`).
+  - Établi comment : lecture ; banc.
+- Piste : rendre la page des utilisateurs par un `page.tsx` serveur qui exporte `generateMetadata`, comme ses voisines (la liste reste cliente). Pour les trois fiches, un seul moyen commun de nommer l'onglet, qui tienne quand le titre des métadonnées arrive après lui. Garde : chaque `page.tsx` de la console et de `/app` qui rend un écran exporte un titre.
+
+### Page pas encore préchargée : un lecteur d'écran n'entend rien, ou entend le nom de la page quittée
+- Réf : P337.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/console/RouteSkeleton.tsx:26-29`, `takussan-web/src/app/(dashboard)/app/customers/[id]/loading.tsx`, `takussan-web/src/app/(dashboard)/app/visits/[id]/loading.tsx`, `takussan-web/src/app/(dashboard)/app/tasks/loading.tsx`, `takussan-web/node_modules/next/dist/client/components/app-router-announcer.js:44-73`
+- Constat :
+  - Le squelette d'attente ne dit rien et s'en remet à l'annonce de Next (lu, son commentaire). Or Next lit le titre une seule fois, au changement de page. Si le titre n'est pas encore arrivé, il prend le H1 présent, sinon rien, et n'y revient pas (lu).
+  - mesuré, liste des clients, défiler puis ouvrir aussitôt une fiche, API à 120 et 700 ms : six ouvertures sur sept sans aucune annonce ; la septième annonce le nom du client. Le titre de l'onglet est parfois vide un instant, puis juste.
+  - mesuré, `router.push` de « Prestataires » vers « Tâches », non préchargée : l'annonce dit « Prestataires », la page quittée. Vers une fiche de visite : aucune annonce.
+  - mesuré, témoin : la même fiche ouverte 2,5 s après le défilement, donc préchargée, est annoncée.
+  - La console n'a aucun `loading.tsx` (mesuré : `find` → 0) : cinq passages sans préchargement sur cinq y sont annoncés juste (mesuré).
+  - Établi comment : lecture ; banc.
+- Piste : une région d'annonce tenue par la coque, qui parle quand le chemin a changé **et** que le titre de la page neuve est là, sans doubler celle de Next. Ou attendre le titre avant de changer de page ; l'effet de `htmlLimitedBots` sur ces passages est à vérifier. Corriger aussi le commentaire du squelette. Garde : un test de la coque où le titre arrive après le squelette, et où une seule annonce, la bonne, est faite.
+
+### Au bureau, revenir d'une fiche ramène la liste tout en haut
+- Réf : P337.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/layout/AppShell.tsx:307-315`, `takussan-web/src/components/layout/SuperAdminShell.tsx:222-227`, `takussan-web/src/hooks/useScrollRestoration.ts:7-45`
+- Constat :
+  - Dès 768 px dans `/app`, et à toute largeur dans la console, c'est le `<main>` qui défile, pas le document (lu). Le navigateur ne rend que la position du document.
+  - mesuré, 30 clients, liste défilée à 899 px, fiche ouverte puis « Précédent » : la liste revient à 0. Même chose pour les utilisateurs de la console (700 px, puis 0).
+  - mesuré, témoin à 390 px, où le document défile : 1 500 px avant, 1 500 px après.
+  - Le site public a déjà payé ce défaut (TCK-335) : `useScrollRestoration` n'y sert que la liste des biens (mesuré : `grep`).
+  - Personne qui traite une longue liste, fiche après fiche : elle retrouve sa ligne à la main à chaque retour.
+  - Établi comment : lecture ; banc.
+- Piste : que la coque retienne la position de son `<main>` par entrée d'historique, et la rende une fois la liste affichée, sur un retour seulement ; un lien du menu commence toujours en haut. Garde : test de la coque, retour contre lien. À vérifier dans un navigateur : jsdom ne calcule pas de hauteur.
+
+### Les fiches de `/app` portent toutes le même titre d'onglet : deux clients ouverts ne se distinguent pas
+- Réf : P337.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/(dashboard)/app/customers/[id]/page.tsx:25-30`, `takussan-web/src/app/(dashboard)/app/owners/[id]/page.tsx:28`, `takussan-web/src/app/(dashboard)/app/properties/[id]/page.tsx:50`, `takussan-web/src/app/(dashboard)/app/visits/[id]/page.tsx:13`, `takussan-web/src/app/(dashboard)/app/bookings/[id]/page.tsx:12`, `takussan-web/src/app/(dashboard)/app/documents/[id]/page.tsx:17`, `takussan-web/src/app/(dashboard)/app/inventories/[id]/page.tsx:13`, `takussan-web/src/app/(dashboard)/app/maintenance/[id]/page.tsx:15`
+- Constat :
+  - Huit fiches sur neuf rendent un titre fixe : « Fiche client », « Fiche bien », « Fiche visite »… Seul le bail dit sa référence (lu).
+  - mesuré, d'un client à un autre : l'onglet garde « Fiche client — Takussan » et rien n'est annoncé, car Next n'annonce qu'un titre qui change.
+  - Onglets et historique du navigateur montrent la même ligne pour chaque client.
+  - Le nom est déjà connu du serveur : la page client le lit pour les récents (`RetenirLaFiche`, l. 97), par une lecture partagée avec le titre (lu).
+  - La console, elle, nomme la personne, l'agence et le demandeur dans l'onglet (lu).
+  - Établi comment : lecture ; banc pour les clients.
+- Piste : nommer l'objet dans le titre, par la lecture déjà faite, comme le bail. À décider : le nom d'une personne dans l'onglet et l'historique d'un poste partagé, que la console accepte déjà ; à défaut, une référence. Garde : un test par fiche, deux objets, deux titres.
+
+### Après un choix dans le menu, le clavier reste dans le menu : une quinzaine de Tab avant la page
+- Réf : P337.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/layout/AppSidebar.tsx:247-260`, `takussan-web/src/components/layout/console/NavigationDeConsole.tsx:193-203`, `takussan-web/src/components/layout/useListeDeLaPalette.ts:63-80`, `takussan-web/src/components/layout/AppShell.tsx:136-145`, `takussan-web/src/components/shared/LienEvitement.tsx:24-40`
+- Constat :
+  - Next ne déplace pas le focus au changement de page (lu, `layout-router.js:153` : « leaves focus untouched »), et les coques ne le font pas non plus (lu).
+  - mesuré, entrée « Biens » choisie au clavier : le focus reste sur elle, et il faut 15 Tab pour atteindre la page. Le lien « Aller au contenu principal » est derrière, en tête du document.
+  - mesuré, page choisie dans « Aller à » (⌘K) ou dans le tiroir du téléphone : le focus est rendu à la page entière, et Tab repart du haut du document. Le commentaire dit pourtant que « la page choisie prend la main » (lu).
+  - Témoin : une ligne de liste ouverte au clavier mène bien au premier élément de la fiche (mesuré, Chrome ; autres navigateurs à vérifier).
+  - Aucun ADR ni spec trouvé ne fixe la règle.
+  - Établi comment : lecture ; banc.
+- Piste : poser le focus sur le `<main>` de la coque, déjà focalisable, quand un lien du menu, de la palette ou du tiroir a changé de page ; pas pour un onglet de section ni un filtre, où l'on veut souvent rester. À décider avec P337.02 : focus et annonce ne doivent pas dire deux fois la page. Garde : test de la coque par voie d'arrivée.
+
+### Petites améliorations : titres d'onglet sans le nom du produit, ou d'un autre mot que la page
+- Réf : P337.06
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/app/(dashboard)/app/reports/layout.tsx:20-23`, `takussan-web/src/messages/fr.json` (`rapports.meta`, `superAdmin.pages.radar`, `superAdmin.pages.privacyRequests`, `dashboard.pages`), `takussan-web/src/app/not-found.tsx`, `takussan-web/src/app/(super-admin)/super-admin/alerts/rules/page.tsx`
+- Constat :
+  - **Rapports** : « Rapports — impayés », sans « — Takussan ». Le titre simple posé par la mise en page de la section remplace le modèle du parent (mesuré sur quatre onglets ; lu pour les autres).
+  - **Radar** : neuf titres sans « · Console Takussan », sous deux formes (« Annonceurs du Radar », « Cibles — Radar ») ; « Demandes de droits — Console Takussan » a un autre séparateur (lu ; sept des neuf mesurés).
+  - **Console, adresse inconnue** : la page dit « Cette page n'existe pas », l'onglet « Takussan — Immobilier au Sénégal » (mesuré).
+  - **Alertes et leurs règles** : le même titre, donc aucune annonce de l'une à l'autre (titres mesurés ; silence déduit, à vérifier).
+  - **Onglet et H1 en désaccord**, vus par un administrateur d'agence : « Mes biens » et « Biens », « Mes visites » et « Visites », « Maintenance » et « Interventions », « Carnet prestataires » et « Prestataires » (mesuré).
+  - Établi comment : balayage de 51 adresses de `/app` et 37 de la console sur le banc ; lecture.
+- Piste : un modèle de titre dans la mise en page de la console, et `default` avec `template` dans celle des rapports ; reprendre pour l'onglet le mot du H1. Garde : tout titre de `/app` et de la console finit par le nom du produit.
