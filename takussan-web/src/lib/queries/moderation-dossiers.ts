@@ -47,6 +47,8 @@ export interface BienDuDossier {
   readonly type: string | null;
   readonly transaction: string | null;
   readonly price: number | null;
+  /** P328.07 — la devise de `price`. */
+  readonly currency: string | null;
   readonly rent_period: string | null;
   readonly surface: number | null;
   readonly address_line: string | null;

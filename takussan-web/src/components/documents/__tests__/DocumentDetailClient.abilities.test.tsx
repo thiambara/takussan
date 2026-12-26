@@ -30,7 +30,7 @@ vi.mock('@/lib/queries/documents', () => ({
   useRevokeShareLink: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDeleteDocument: () => ({ mutateAsync: supprimer, isPending: false }),
 }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 11 } }) }));
 vi.mock('@/components/documents/fiche/VersionsDuDocument', () => ({
   VersionsDuDocument: ({ peutAjouter, peutRestaurer, echeanceActuelle }: { peutAjouter: boolean; peutRestaurer: boolean; echeanceActuelle?: string | null }) => (

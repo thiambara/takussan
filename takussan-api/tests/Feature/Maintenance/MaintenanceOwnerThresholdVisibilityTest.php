@@ -42,6 +42,21 @@ class MaintenanceOwnerThresholdVisibilityTest extends TestCase
             ->assertJsonPath('data.owner_approval_threshold', 150000);
     }
 
+    /** P328.07 (TCK-3856) — le coût réel et le plafond sont dans la devise de l'agence, sur la fiche comme en liste. */
+    public function test_la_devise_de_l_agence_accompagne_le_plafond_et_le_cout_reel(): void
+    {
+        ['mr' => $mr, 'agency' => $agency, 'landlord' => $landlord] = $this->scenario(150);
+        $agency->forceFill(['currency' => 'EUR'])->save();
+
+        Sanctum::actingAs($landlord);
+        $this->getJson("/api/maintenance-requests/{$mr->id}?include=property")
+            ->assertOk()
+            ->assertJsonPath('data.property.agency.currency', 'EUR');
+        $this->getJson('/api/maintenance-requests?include=property&fields[maintenance_requests]=id,property_id,actual_cost&fields[properties]=id,title,slug,agency_id')
+            ->assertOk()
+            ->assertJsonPath('data.0.property.agency.currency', 'EUR');
+    }
+
     public function test_sans_plafond_la_cle_est_nulle_pour_le_bailleur(): void
     {
         ['mr' => $mr, 'landlord' => $landlord] = $this->scenario(null);

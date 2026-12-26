@@ -286,4 +286,19 @@ describe('/super-admin — l’accueil de la console par niveau (TCK-3038)', () 
     expect(screen.getByTestId('chiffre-mrr')).toHaveTextContent(/^100\s000\sF\sCFA$/);
     expect(document.body.textContent).toMatch(/50\sk\sF \+ 2,7\sk\s€ encaissés/);
   });
+
+  it('P328.04 (TCK-3854) — les deux files d’argent disent un montant par devise, jamais leur somme', async () => {
+    const deuxDevises = { count: 2, amount: '50000.00', other_currencies: [{ currency: 'EUR', amount: '1000.00' }] };
+    const reversements = { agencies: 2, period: '2026-08' };
+    const ligne = (cle: string) => screen.getByTestId('a-traiter').querySelector(`li[data-file="${cle}"]`) as HTMLElement;
+
+    await monter(SUPER, { ...SUPER_ADMIN, queues: [file('payments_failed', deuxDevises), file('payouts_to_approve', { ...deuxDevises, detail: reversements })] as AccueilConsole['queues'] });
+    expect(ligne('payments_failed')).toHaveTextContent(/2 paiements · 50\s000\sF \+ 1\s000,00\s€/);
+    expect(ligne('payouts_to_approve')).toHaveTextContent(/août 2026 clos · 2 agences · 50\s000\sF \+ 1\s000,00\s€/);
+  });
+
+  it('P328.04 (TCK-3854) — une file en francs seuls s’écrit comme avant', async () => {
+    await monter(SUPER, SUPER_ADMIN);
+    expect(screen.getByTestId('a-traiter').querySelector('li[data-file="payments_failed"]')).toHaveTextContent(/3 paiements · 412\s500\sF(?! \+)/);
+  });
 });

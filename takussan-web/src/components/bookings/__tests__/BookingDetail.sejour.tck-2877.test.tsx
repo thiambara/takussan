@@ -20,6 +20,7 @@ const ecran = vi.hoisted(() => ({ telephone: true }));
 const appels = vi.hoisted(() => ({ refus: vi.fn(), remboursement: vi.fn() }));
 const nuits = vi.hoisted(() => ({ sejours: [] as unknown[], bloquees: [] as unknown[], enEchec: '', relire: vi.fn() }));
 // TCK-2963 — le bloc de la salle ouvre sa conversation (React Query) : hors du propos de ce test.
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/components/messages/salle/BlocDeLaSalle', () => ({ BlocDeLaSalle: () => null }));
 vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => ecran.telephone }));
 vi.mock('@/hooks/usePersonnelActif', () => ({ usePersonnelActif: () => true, useAgenceDuPersonnelActif: () => 5 }));

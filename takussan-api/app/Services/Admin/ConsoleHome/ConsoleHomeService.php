@@ -169,6 +169,7 @@ class ConsoleHomeService
             'oldest_at' => $m->oldestAt,
             'due_at' => $m->dueAt,
             'amount' => $m->amount,
+            ...($m->otherCurrencies === [] ? [] : ['other_currencies' => $m->otherCurrencies]),
             'urgency' => $m->urgency,
             'detail' => $m->detail === [] ? null : $m->detail,
             'unavailable' => false,

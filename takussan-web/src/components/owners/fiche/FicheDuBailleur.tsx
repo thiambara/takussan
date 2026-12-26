@@ -34,6 +34,7 @@ import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { ligneOccupant } from '@/lib/biens/etat-locatif';
 import { nomCompletDe } from '@/lib/identite';
 import { bornesDuMois, dateDuMois, moisPrecedent } from '@/lib/finances/mois';
+import { currencySymbol } from '@/lib/format/currency';
 import { direLesMontants, direLesRetenues, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { lectureManquante } from '@/lib/nature-de-l-erreur';
@@ -689,7 +690,7 @@ function ReglagesDuMandat({
             <div className="flex items-baseline gap-3 py-1.5 text-sm">
               <span className="min-w-0 flex-1 text-muted-foreground">{t('plafond')}</span>
               <span className="font-semibold tabular-nums" data-slot="plafond-de-travaux">
-                {plafond !== null ? f.montantCourt(plafond) : t('sansPlafond')}
+                {plafond !== null ? f.montantCourt(plafond, owner.currency) : t('sansPlafond')}
               </span>
             </div>
             <p className="pb-1.5 text-xs leading-snug text-muted-foreground">{plafond !== null ? t('effet') : t('effetSansPlafond')}</p>
@@ -747,6 +748,8 @@ function EditionDuMandat({ owner, agencyId, onFermer }: { readonly owner: OwnerP
   const messageErreur = useMessageErreurApi();
   const [ouverte] = useState(owner);
   const depart = valeursDuMandat(ouverte);
+  const devise = ouverte.currency ?? 'XOF';
+  const francs = devise === 'XOF' || devise === 'XAF';
   const form = useForm<ValeursDuMandat>({ defaultValues: depart });
 
   const enregistrer = form.handleSubmit(async (valeurs) => {
@@ -773,7 +776,7 @@ function EditionDuMandat({ owner, agencyId, onFermer }: { readonly owner: OwnerP
 
   return (
     <form onSubmit={(e) => void enregistrer(e)} className="space-y-3 py-1.5" data-slot="edition-du-plafond" noValidate>
-      <FormAmountInput control={form.control} name="seuil" label={t('plafond')} currency="XOF" unite="F" example={150000} />
+      <FormAmountInput control={form.control} name="seuil" label={t('plafond')} currency={devise} unite={francs ? 'F' : currencySymbol(devise)} example={francs ? 150000 : undefined} />
       <p className="text-xs leading-snug text-muted-foreground">{t('effet')}</p>
       <ChampsDuMandat form={form} owner={ouverte} agencyId={agencyId} />
       <div className="flex gap-2">

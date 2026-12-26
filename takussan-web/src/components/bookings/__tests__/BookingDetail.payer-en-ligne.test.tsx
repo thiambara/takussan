@@ -13,6 +13,7 @@ import { BookingDetail } from '../BookingDetail';
 import { permis } from './abilities-de-test';
 
 const lecture = vi.hoisted(() => ({ fournisseurs: vi.fn() }));
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/components/messages/salle/BlocDeLaSalle', () => ({ BlocDeLaSalle: () => null }));
 vi.mock('@/hooks/usePersonnelActif', () => ({ usePersonnelActif: () => true, useAgenceDuPersonnelActif: () => 1 }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 7, roles: ['agent'] }, token: 'jeton' }) }));

@@ -21,6 +21,7 @@ const reseau = vi.hoisted(() => ({
   ],
 }));
 
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ token: 'jeton', activeProfileId: 'owner:3', user: { id: 5 } }) }));
 vi.mock('@/hooks/useProfiles', () => ({ useMyProfiles: () => ({ data: undefined }) }));
 vi.mock('@/lib/api', async (importOriginal) => {

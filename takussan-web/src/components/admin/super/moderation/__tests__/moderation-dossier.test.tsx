@@ -36,6 +36,19 @@ async function choisirMotif(user: ReturnType<typeof userEvent.setup>, motif: str
   await user.click(await screen.findByRole('option', { name: motif }));
 }
 
+describe('P328.07 (TCK-3856) — le prix d’un bien se dit dans sa devise', () => {
+  it('à la fiche d’un bien signalé, et sur les deux annonces d’un doublon', async () => {
+    const enEuros = <T extends object>(b: T | null) => b && { ...b, price: 1000, currency: 'EUR' };
+    const { unmount } = monter([{ ...SIGNALE, property: enEuros(SIGNALE.property) }]);
+    expect(await screen.findByTestId('moderation-bien')).toHaveTextContent(/1\s000,00\s€/);
+    unmount();
+    monter([{ ...DOUBLON, property: enEuros(DOUBLON.property) }]);
+    const [original, copie] = await screen.findAllByTestId('moderation-annonce-comparee');
+    expect(original).toHaveTextContent(/185\s000\s000\sF/);
+    expect(copie).toHaveTextContent(/1\s000,00\s€/);
+  });
+});
+
 describe('AC1 — un doublon ×4 : une ligne, les deux annonces côte à côte, « 1 sur 4 »', () => {
   it('une seule ligne « Doublon ×4 », l’original et la copie avec leurs photos, la paire suivante', async () => {
     const user = userEvent.setup();

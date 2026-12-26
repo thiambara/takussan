@@ -13,8 +13,8 @@ import { rendre } from '@/test/rendu';
 
 /**
  * TCK-3789 (P329.05) — un numéro étranger juste n'est pas « pas valide » : l'API refuse son INDICATIF
- * (`phone_country_not_allowed`), et l'écran le dit, avec l'autre voie quand il en a une. Sur une invitation par SMS ou
- * partagée, le mot de passe n'est pas cité : il ouvrirait un compte sans voie de connexion (P329.02).
+ * (`phone_country_not_allowed`), et l'écran le dit, avec l'autre voie quand il en a une. Par SMS aussi, le
+ * mot de passe se propose : l'API y réclame une adresse (TCK-3859). Partagée, elle ne s'ouvre que par le code.
  */
 const api = doublerLApi();
 const JETON = 'jeton-abc';
@@ -43,7 +43,7 @@ describe.each([
   { nom: 'la connexion', ecran: <ConnexionParTelephone onConnecte={vi.fn()} onEmail={vi.fn()} />, route: CODE_DE_CONNEXION, champ: 'Votre numéro', bouton: 'Recevoir un code', attendu: `${REFUS} Utilisez plutôt un e-mail.` },
   { nom: 'la publication sans compte', ecran: <FeuilleSansCompte ouverte onFermer={vi.fn()} rappel={null} envoi={false} onEmail={vi.fn()} onPublier={vi.fn()} />, route: CODE_DE_CONNEXION, champ: 'Votre numéro', bouton: 'Recevoir un code', attendu: `${REFUS} Utilisez plutôt un e-mail.` },
   { nom: 'l’invitation par e-mail', ecran: invitation('email'), route: CODE_D_INVITATION, champ: 'Votre numéro', bouton: 'Continuer avec mon numéro', attendu: `${REFUS} Utilisez plutôt un mot de passe.` },
-  { nom: 'l’invitation par SMS', ecran: invitation('phone'), route: CODE_D_INVITATION, champ: null, bouton: 'Continuer avec mon numéro', attendu: REFUS },
+  { nom: 'l’invitation par SMS', ecran: invitation('phone'), route: CODE_D_INVITATION, champ: null, bouton: 'Continuer avec mon numéro', attendu: `${REFUS} Utilisez plutôt un mot de passe.` },
   { nom: 'l’invitation partagée', ecran: invitation('phone', true), route: CODE_D_INVITATION, champ: null, bouton: 'Continuer avec mon numéro', attendu: REFUS },
 ])('$nom', ({ ecran, route, champ, bouton, attendu }) => {
   async function demander(corps: { code?: string; message: string; errors?: Record<string, string[]> }): Promise<string | null> {

@@ -154,6 +154,19 @@ describe('TCK-2641 — la fiche du bailleur', () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it('P328.07 (TCK-3856) — agence en euros : plafond et champ de saisie en euros, même sans chiffres du mois', async () => {
+    const user = userEvent.setup();
+    monter({ owner: owner({ currency: 'EUR', figures: null, works_approval_threshold: 150 }) });
+    expect(document.querySelector('[data-slot="plafond-de-travaux"]')).toHaveTextContent(/^150,00\s€$/);
+    await user.click(screen.getByRole('button', { name: 'Modifier' }));
+    const champ = screen.getByRole('textbox', { name: /Travaux sans accord jusqu’à/ });
+    expect(champ).toHaveAccessibleDescription('€');
+    await user.clear(champ);
+    await user.type(champ, '150,5');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/api/owners/5', expect.objectContaining({ body: { works_approval_threshold: 150.5 } })));
+  });
+
   it('sans owners.update, le plafond se lit et ne se modifie pas', () => {
     monter({ droits: { ...tous, plafond: false } });
     expect(document.querySelector('[data-slot="plafond-de-travaux"]')).toHaveTextContent(montant('100 000'));

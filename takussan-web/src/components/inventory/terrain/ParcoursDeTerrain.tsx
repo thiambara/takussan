@@ -181,11 +181,11 @@ function Parcours({
   const ligneDesRetenues = (long: boolean) => (
     <>
       <span className={long ? 'text-primary-deep' : 'flex-1 text-muted-foreground'}>{t('sortie.retenues')} </span>
-      <span className="font-semibold tabular-nums">{f.montantCourt(retenues)}</span>
+      <span className="font-semibold tabular-nums">{f.montantCourt(retenues, bail?.currency)}</span>
       {caution !== null ? (
         <span className={cn('tabular-nums', long ? 'text-encre-douce' : 'text-muted-foreground')}>
           {' '}
-          {t(long ? 'sortie.surCautionLong' : 'sortie.surCaution', { caution: f.montantCourt(caution) })}
+          {t(long ? 'sortie.surCautionLong' : 'sortie.surCaution', { caution: f.montantCourt(caution, bail?.currency) })}
         </span>
       ) : null}
     </>
@@ -206,6 +206,7 @@ function Parcours({
       onReessayer={() => void photos.reessayer()}
       bureau={bureau}
       entree={entree}
+      devise={bail?.currency}
       aDroite={
         sortie ? (
           <p className="rounded-xl bg-secondary px-4 py-2.5 text-sm" aria-live="polite">

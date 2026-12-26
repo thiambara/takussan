@@ -27,6 +27,7 @@ const LIEN = 'https://www.takussan.com/pay/k7Qm2xR9';
 const reseau = vi.hoisted(() => ({ appels: [] as { chemin: string; methode: string; corps: unknown }[], refus: new Set<string>() }));
 const etat = vi.hoisted(() => ({ reversements: [] as unknown[], lignes: [] as unknown[] }));
 
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ add: vi.fn() }) }));
 vi.mock('next-intl/server', () => ({
   getTranslations: async ({ locale, namespace }: { locale: keyof typeof DICTIONNAIRES; namespace: string }) =>

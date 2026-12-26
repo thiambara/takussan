@@ -4,6 +4,7 @@
 import { AvisDAgenceSuspendue } from '@/components/agency/AvisDAgenceSuspendue';
 import { nomAffichable } from '@/lib/identite';
 import { useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { Check, FileSignature, Plus, RotateCcw, XCircle } from 'lucide-react';
@@ -179,6 +180,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
     'booking-payments',
     data?.data?.booking_payments?.find(sePaieEnLigneIci)?.id ?? null,
   );
+  const router = useRouter();
   const cancelBooking = useCancelBooking(bookingId);
   const confirmBooking = useConfirmBooking(bookingId);
   const rejectBooking = useRejectBooking(bookingId);
@@ -717,6 +719,8 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
             toast.add({ title: t('toasts.cancelled.title'), description: t('toasts.cancelled.description'), type: 'success' });
           }
           setAction(null);
+          // P322.04 — l'accueil, gardé par Next, compterait encore cette demande « à traiter » au retour.
+          router.refresh();
         }}
       />
       {/* TCK-2876 — la feuille « Contre-proposer », montée ouverte seulement. */}

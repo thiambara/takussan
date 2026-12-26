@@ -101,7 +101,7 @@ export function EntreeDInvitation({ jeton, connecte, apercu, prerempliDuCompte =
     jeton,
     parSms,
     numeroModifiable,
-    motDePasseEnIssue: apercu.destinataire?.canal === 'email' && !apercu.codeSeul,
+    motDePasseEnIssue: !apercu.codeSeul,
     noms: () => ({ prenom, nom }),
     onMotDePasse: () => setVoie('mot-de-passe'),
   });

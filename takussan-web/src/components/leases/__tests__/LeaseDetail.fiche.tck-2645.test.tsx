@@ -39,6 +39,7 @@ const toastAdd = vi.hoisted(() => vi.fn());
 const optionsDeLecture = vi.hoisted(() => [] as unknown[]);
 
 // TCK-2963 — le bloc de la salle ouvre sa conversation (React Query) : hors du propos de ce test.
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/components/messages/salle/BlocDeLaSalle', () => ({ BlocDeLaSalle: () => null }));
 const lecture = (nom: string, data: unknown) =>
   etat.enEchec.includes(nom) ? { data: undefined, isLoading: false, isError: true, error: new Error('panne'), refetch: () => etat.relire(nom) } : { data };

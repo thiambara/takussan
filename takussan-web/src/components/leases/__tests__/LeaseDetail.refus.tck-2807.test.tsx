@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { withIntl } from '@/test/intl';
 import { LeaseDetail } from '../LeaseDetail';
 
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/lib/queries/leases', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/queries/leases')>()),
   // Les échéances ne sont pas l'objet du test : seule la lecture du bail passe par le réseau doublé.

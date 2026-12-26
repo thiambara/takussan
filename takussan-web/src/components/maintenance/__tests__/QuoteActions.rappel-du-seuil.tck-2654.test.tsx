@@ -35,6 +35,11 @@ describe('QuoteActions — le rappel du plafond (TCK-2654)', () => {
     expect(screen.getByRole('button', { name: 'Télécharger le devis (PDF)' })).toBeTruthy();
   });
 
+  it('P328.07 (TCK-3856) — le plafond se dit dans la devise de l’agence, pas dans celle du devis', () => {
+    monter({ owner_approval_threshold: 150, quote_currency: 'XOF', property: { id: 7, title: 'Villa', slug: null, agency: { id: 1, name: 'Dakar Immo', currency: 'EUR' } } });
+    expect(screen.getByText(/^Au-dessus de 150,00\s€, votre mandat prévoit votre accord\.$/)).toBeTruthy();
+  });
+
   it('l’agence, sur la même fiche (`can_decide_quote` faux), ne lit pas « votre mandat »', () => {
     monter({ abilities: { can_request_quote: false, can_decide_quote: false, can_view_quote_pdf: true } });
     expect(screen.getByText('Ce devis dépasse le plafond de travaux du bailleur : il attend son accord.')).toBeTruthy();

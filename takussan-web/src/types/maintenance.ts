@@ -107,7 +107,7 @@ export interface MaintenancePropertySummary {
   readonly title: string;
   readonly slug: string | null;
   /** TCK-592 — chargée par la liste (`include=property`) : « Mes interventions » nomme l'agence. */
-  readonly agency?: { readonly id: number; readonly name: string } | null;
+  readonly agency?: { readonly id: number; readonly name: string; /** P328.07 — celle du coût réel et du plafond de travaux. */ readonly currency?: string | null } | null;
   readonly location?: {
     readonly full?: string | null;
     readonly quarter?: string | null;

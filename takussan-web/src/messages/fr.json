@@ -26436,6 +26436,9 @@
     "lastName": "Nom (facultatif)",
     "password": "Mot de passe",
     "passwordHint": "8 caractères minimum, avec une lettre et un chiffre.",
+    "adresse": "Adresse e-mail",
+    "adresseAide": "Elle servira à vous connecter. Nous vous écrirons pour la vérifier.",
+    "adresseRequise": "Indiquez votre adresse e-mail.",
     "create": "Créer mon compte et accepter",
     "confirmName": "Votre compte n’a pas encore de nom. Confirmez ou corrigez celui que l’espace a saisi pour vous.",
     "haveAccount": "J’ai déjà un compte",
@@ -26659,7 +26662,8 @@
     },
     "placeholders": {
       "prenom": "Ex. : Awa",
-      "nom": "Ex. : Diop"
+      "nom": "Ex. : Diop",
+      "courriel": "nom@exemple.sn"
     }
   },
   "radarClaim": {

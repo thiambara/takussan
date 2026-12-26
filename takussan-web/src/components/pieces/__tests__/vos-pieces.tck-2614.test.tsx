@@ -6,6 +6,7 @@ import { KYC_MIME_ACCEPT } from '@/components/kyc/kyc-mime-accept';
 import { litUtilitaireDeCouleur, resoudreCouleur } from '@/test/contraste-wcag';
 import { withIntl, type LocaleDeTest } from '@/test/intl';
 import { PastilleDePiece, VosPieces } from '../VosPieces';
+import { moduleNavigation } from '@/test/navigation-url';
 
 /**
  * TCK-2614 — « Vos pièces ». La couche RÉSEAU est doublée (`apiRequest` pour la lecture et le NINEA, `fetch` pour le
@@ -22,6 +23,7 @@ const reseau = vi.hoisted(() => ({
   apres: null as Piece[] | null,
 }));
 
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ token: 'jeton', activeProfileId: reseau.profil, user: { id: 5 } }) }));
 vi.mock('@/hooks/useProfiles', () => ({ useMyProfiles: () => ({ data: undefined }) }));
 
@@ -42,9 +44,12 @@ vi.mock('@/lib/api', async (importOriginal) => {
   };
 });
 
+const relire = vi.mocked(moduleNavigation.useRouter().refresh);
+
 const fetchReel = globalThis.fetch;
 const { createObjectURL: creeReel, revokeObjectURL: rendReel } = URL;
 beforeEach(() => {
+  relire.mockClear();
   reseau.profil = 'owner:3';
   reseau.pieces = [];
   reseau.appels = [];
@@ -177,6 +182,8 @@ describe('« Vos pièces » — TCK-2614', () => {
     fireEvent.change(within(await carte('ninea')).getByLabelText('Numéro NINEA'), { target: { value: '0 123 456 7G2' } });
     envoyer();
     await waitFor(() => expect(within(document.querySelector<HTMLElement>('section[data-piece="ninea"]')!).getByText('Envoyée')).toBeInTheDocument());
+    // P322.07 — le profil gardé par Next réclamerait encore la pièce.
+    await waitFor(() => expect(relire).toHaveBeenCalledTimes(1));
     // La forme compacte et en majuscules ; aucun fichier ; aucune soumission.
     expect(reseau.appels.filter((a) => a.method !== 'GET')).toEqual([
       { path: '/api/me/owner-profiles/3/tax-id', method: 'PATCH', body: { tax_id: '01234567G2' } },
@@ -224,6 +231,7 @@ describe('« Vos pièces » — TCK-2614', () => {
     expect(within(c).queryByText('cni.pdf')).toBeNull();
     envoyer();
     expect(await screen.findByText('Choisissez d’abord une pièce à envoyer.')).toBeInTheDocument();
+    expect(relire).not.toHaveBeenCalled();
     expect(reseau.envois).toEqual([]);
   });
 
