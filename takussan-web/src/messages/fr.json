@@ -10071,6 +10071,11 @@
           "photos": "{n, plural, one {photo} other {photos}}"
         },
         "etatGeneral": "État général du logement",
+        "aVerifier": {
+          "titre": "Vérifiez ces états avant de faire signer",
+          "piece": "{piece} : état « {etat} », {n, plural, one {# élément abîmé ou manquant} other {# éléments abîmés ou manquants}}",
+          "general": "État général « {etat} », {n, plural, one {# élément abîmé ou manquant} other {# éléments abîmés ou manquants}} dans le logement"
+        },
         "reserves": "{n, plural, =0 {Aucune réserve} one {# réserve} other {# réserves}}",
         "toutRelire": "Tout relire",
         "photoDe": "Photo : {piece}, {element}",

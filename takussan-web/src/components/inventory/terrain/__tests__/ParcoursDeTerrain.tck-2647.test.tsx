@@ -524,6 +524,16 @@ describe('TCK-2647 — la sortie comparée à l’entrée (AC6)', () => {
     expect(dernierPatch().touched_rooms[0].elements?.map((e) => e.retention_amount)).toEqual([35000, 50000]);
   });
 
+  it('TCK-4001 — ouvrir une pièce depuis le récapitulatif puis la quitter ne renvoie rien, retenue comprise', async () => {
+    const user = userEvent.setup();
+    etat.bureau = true;
+    const fiche = sortie([{ label: 'Murs', state: 'endommagé', notes: 'trou', entry_state: 'bon', retention_amount: '35000.00', retention_reason: 'Trou' }]);
+    ouvrir({ ...fiche, rooms: fiche.rooms.map((r) => ({ ...r, completed: true })) }, 1);
+    await user.click(screen.getByRole('button', { name: 'Enregistrer et quitter' }));
+    await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/inventories'));
+    expect(patch.mutateAsync).not.toHaveBeenCalled();
+  });
+
   it.each([false, true])('P328.07 (TCK-3856) — un bail en euros dit sa caution et ses retenues en euros (bureau : %s)', (bureau) => {
     etat.bureau = bureau;
     etat.bail = { ...(etat.bail as object), deposit_amount: '1000.00', currency: 'EUR' };

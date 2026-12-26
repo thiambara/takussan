@@ -10071,6 +10071,11 @@
           "photos": "{n, plural, one {photo} other {photos}}"
         },
         "etatGeneral": "Overall condition of the home",
+        "aVerifier": {
+          "titre": "Check these conditions before signing",
+          "piece": "{piece}: condition “{etat}”, {n, plural, one {# damaged or missing item} other {# damaged or missing items}}",
+          "general": "Overall condition “{etat}”, {n, plural, one {# damaged or missing item} other {# damaged or missing items}} in the home"
+        },
         "reserves": "{n, plural, =0 {No reservations} one {# reservation} other {# reservations}}",
         "toutRelire": "Review everything",
         "photoDe": "Photo: {piece}, {element}",
