@@ -8682,7 +8682,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### « Proposer une visite » est offert au bailleur sur les demandes qu'il reçoit, et l'API le refuse toujours
 - Réf : P341.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3947
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leads/boite/pieces.tsx:159-170,188,223`, `takussan-web/src/components/leads/ContactLeadsInbox.tsx:568-610`, `takussan-api/app/Http/Requests/Api/StorePropertyVisitRequest.php:70-88,125-134`
 - Constat :
@@ -8695,6 +8695,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, test HTTP, test Vitest.
 - Piste : ne montrer ces boutons et le raccourci « V » qu'au personnel actif de l'agence de la demande (`usePersonnelActif`), ou sur un droit rendu par l'API avec chaque demande. Test : bailleur destinataire → aucun geste de visite, WhatsApp et Appeler restent ; agent → inchangé.
 - Mesure (2026-12-26, dbe147a3d, mesureur) : relu `pieces.tsx`, `ContactLeadsInbox.tsx`, `StorePropertyVisitRequest::authorize()` et `usePersonnelActif` ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 5 à 7 sur 8 cœurs), demande déposée par la route publique et adressée au bailleur → `POST /api/property-visits` avec cette demande : 403, avec ou sans `create_customer` ; créneaux : 403 ; test Vitest temporaire (retiré ; vraie boîte, requêtes et dialogue doublés), rôle de bailleur → « Visite » et « Proposer une visite » au bureau, « Visite » au téléphone, et le toucher ouvre la planification préremplie. Vu en plus : au bureau, la boîte lit aussi les créneaux libres du bien pour le message WhatsApp de la demande ouverte, lecture que l'API refuse à ce bailleur. Le texte montré après le refus n'a pas été joué. Le constat tient. Classement : A1, le refus est voulu et testé (`VisitFromContactLeadTest::test_le_bailleur_destinataire_ne_planifie_pas_depuis_la_demande`, TCK-590, TCK-2582), et la messagerie comme le calendrier ne montrent ce geste qu'au personnel actif (`usePersonnelActif`, lu) : ne disparaît qu'un geste toujours refusé, sans droit changé ni texte neuf. Correctif attendu : `usePersonnelActif(lead.agency_id)` garde les trois boutons, le raccourci « V » et sa légende, et la lecture des créneaux ; WhatsApp, Appeler, E-mail et « Traiter » restent.
+- Mesure (2026-12-26, 070f6f793, implementeur) : quatre tests d'écran rouges avant correctif (bailleur au bureau, au téléphone, sans numéro ; demande d'une autre agence) : le bouton « Visite » est présent. Après, `usePersonnelActif` garde les trois boutons, la touche V, ses deux légendes et la lecture des créneaux ; répondre et traiter restent. `npx vitest run src/components/leads` : 94 verts.
 
 ### Le bailleur convertit une demande en client, puis ne trouve pas ce client en créant son bail
 - Réf : P341.03
