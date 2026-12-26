@@ -25,6 +25,7 @@ use App\Services\Payments\PaymentGatewayService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
@@ -348,6 +349,46 @@ class PayoutClawbackTest extends TestCase
 
         $this->actingWithStepUp($this->agencyAdmin($agency));
         $this->postJson("/api/payouts/{$id}/mark-processed")->assertStatus(422)->assertJsonValidationErrors(['payment_method', 'transaction_id']);
+    }
+
+    /**
+     * P346.03 (TCK-4010 ; ADR-0039, amendement du 2026-10-24, point 4) — les documents remis au bailleur portent la
+     * reprise de leur mois, et leurs lignes font leur total ; un mois sans reprise n'en dit rien.
+     */
+    public function test_the_statement_documents_show_the_clawback_and_add_up_to_their_total(): void
+    {
+        [, $landlord, $lease, $rent] = $this->paidOutSeptember();
+        $this->travelTo('2026-10-20 11:00:00');
+        $this->leasePayment($lease, 20_000, LeasePaymentType::Rent, '2026-10-05 10:00:00');
+        $this->refundByWebhook($rent, 150_000);
+        Sanctum::actingAs($landlord);
+
+        foreach (['2026-09' => 198_000, '2026-10' => 18_000 - 135_000] as $period => $net) {
+            $rows = array_map(
+                fn (string $line): array => str_getcsv($line, ';'),
+                array_values(array_filter(explode("\n", $this->get("/api/owner-statements/csv?period={$period}")->assertOk()->streamedContent()))),
+            );
+            $of = fn (string ...$types): Collection => collect($rows)->filter(fn (array $row): bool => in_array($row[0], $types, true))->values();
+            $lines = $of('lease_payments', 'booking_payments', 'late_fees', 'service_provider_bills', 'clawbacks');
+            $this->assertEquals($net, $of('totals')->first()[4]);
+            $this->assertEquals($net, $lines->sum(fn (array $row): float => (float) $row[4] - (float) $row[5]), $period);
+            $this->assertEquals($period === '2026-10' ? [['clawbacks', '', '', '2026-10-20T11:00:00+00:00', '-150000', '-15000']] : [], $of('clawbacks')->all());
+
+            $this->get("/api/owner-statements/pdf?period={$period}")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $statement = $this->getJson("/api/owner-statements?period={$period}")->json('data');
+            app()->setLocale('fr'); // la requête vient de poser la sienne
+            $text = preg_replace('/\s+/u', ' ', strip_tags(html_entity_decode(view('pdf.statements.owner', [
+                'title' => 'Relevé', 'document_label' => 'Relevé', 'agency' => $lease->agency,
+                'statement' => $statement,
+            ])->render())));
+            if ($period === '2026-10') {
+                // Entre les biens et le total : date, remboursement, commission rendue, net repris.
+                $this->assertMatchesRegularExpression('/18 000 F CFA Reprise Remboursement Commission rendue Net repris 20\/10\/2026 -150 000 F CFA -15 000 F CFA -135 000 F CFA Total 20 000 F CFA/', $text);
+            } else {
+                $this->assertStringNotContainsString('Reprise', $text);
+                $this->assertStringNotContainsString('Net repris', $text);
+            }
+        }
     }
 
     /** @param  list<int>  $leaseIds  @param  list<int>  $bookingIds */
