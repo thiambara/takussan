@@ -41,6 +41,7 @@ import { StepBien } from './wizard/steps/StepBien';
 import { StepLieu } from './wizard/steps/StepLieu';
 import { StepCaracteristiques } from './wizard/steps/StepCaracteristiques';
 import { StepPrix } from './wizard/steps/StepPrix';
+import { useRetirerLesFraisDAgence } from './wizard/EncadreCoutDEntree';
 import { StepPhotos } from './wizard/steps/StepPhotos';
 import { StepFinition } from './wizard/steps/StepFinition';
 import { BarreApercu, CarteApercu, ListePourPublier, RappelDeLAnnonce, useResumeDeLApercu } from './wizard/ApercuAnnonce';
@@ -657,6 +658,9 @@ export function AssistantDePublication({
   });
 
   const { control, watch, trigger, reset } = form;
+  // TCK-3964 (P344.04) — ici et non dans la seule étape du prix : un brouillon repris à l'étape 6 ne la monte pas, et l'API
+  // refusait un champ que l'écran n'affiche nulle part.
+  useRetirerLesFraisDAgence(form, fraisDAgence);
 
   /**
    * TCK-2600 — sans compte, les photos vivent au brouillon local : chaque ajout et chaque retrait y

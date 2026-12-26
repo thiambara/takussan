@@ -722,6 +722,41 @@ describe('PropertyWizard — TCK-564, retour testeur du 2026-09-23', () => {
     const corps = vi.mocked(createPropertyAction).mock.calls[0][0] as Record<string, unknown>;
     expect(corps.agency_fee_months ?? null).toBeNull();
   });
+
+  it('TCK-3964 (P344.04) — repris après l’étape du prix, le brouillon perd aussi ses frais d’agence', async () => {
+    // Commencé dans une agence, repris dans l'espace particulier : l'API refuserait ce champ, qu'aucune étape n'affiche.
+    brouillon.etat.draft = {
+      step: 5,
+      data: {
+        title: 'Studio à Mermoz', type: 'studio', contract_type: 'rent', rent_period: 'monthly', currency: 'XOF',
+        city: 'Dakar', furnished: false, tag_ids: [], price: 350_000, deposit_months: 2, agency_fee_months: 1,
+      },
+    };
+    const { container } = monter([], { fraisDAgence: false });
+    await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
+    fireEvent.submit(container.querySelector('form')!);
+
+    await waitFor(() => expect(createPropertyAction).toHaveBeenCalledTimes(1));
+    const corps = vi.mocked(createPropertyAction).mock.calls[0][0] as Record<string, unknown>;
+    expect(corps.deposit_months).toBe(2);
+    expect(corps.agency_fee_months ?? null).toBeNull();
+  });
+
+  it('TCK-3964 — dans une agence, les mêmes frais repris partent', async () => {
+    brouillon.etat.draft = {
+      step: 5,
+      data: {
+        title: 'Studio à Mermoz', type: 'studio', contract_type: 'rent', rent_period: 'monthly', currency: 'XOF',
+        city: 'Dakar', furnished: false, tag_ids: [], price: 350_000, agency_fee_months: 1,
+      },
+    };
+    const { container } = monter();
+    await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
+    fireEvent.submit(container.querySelector('form')!);
+
+    await waitFor(() => expect(createPropertyAction).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(createPropertyAction).mock.calls[0][0]).toMatchObject({ agency_fee_months: 1 });
+  });
 });
 
 describe('PropertyWizard — la soumission', () => {
