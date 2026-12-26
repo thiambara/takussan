@@ -8653,7 +8653,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### L'agent responsable d'un bien n'est jamais averti des demandes de réservation, et le locataire ne peut pas le noter
 - Réf : P341.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V6 : l'ADR-0043 écrit « `accepted_at` non nul » pour l'agent noté, et trois autres lecteurs font de même
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Booking/BookingStakeholders.php:87-101`, `takussan-api/app/Services/Review/ReviewEligibility.php:113-127`, `takussan-api/app/Services/Property/ResponsibleAgentAssigner.php:75-80`, `takussan-api/app/Http/Controllers/Api/PropertyCollaboratorController.php:67-69`, `takussan-api/app/Services/Booking/BookingRefundTaskService.php:206`
 - Constat :
@@ -8667,10 +8667,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - P86.04 avait relevé que rien n'écrit cette colonne, et l'angle 86 avait laissé cet effet hors de son périmètre.
   - Établi comment : lecture, `grep -rn accepted_at` sous `takussan-api/app`, test HTTP avec témoin.
 - Piste : ne plus lire `accepted_at` dans ces lecteurs, comme le grand livre (ADR-0049) et le contact principal l'ont déjà choisi ; le filtre « encore personnel de l'agence » reste. L'autre voie, un parcours d'acceptation, est un choix de produit. Le même filtre est dans `CalendarEventCollector.php:180` et `DocumentPdfController.php:272`. Test : l'agent désigné par la route, jamais par fabrique, reçoit la demande et peut être noté. Garde : retirer `accepted_at` des tests de collaborateurs et du seeder.
+- Mesure (2026-12-26, dbe147a3d, mesureur) : relu `BookingStakeholders`, `ReviewEligibility`, `CalendarEventCollector`, `DocumentPdfController`, `BookingRefundTaskService`, l'ADR-0043 et l'ADR-0049 ; `grep -rn accepted_at takussan-api/app` → aucun écrivain pour `property_collaborators` ; base de développement (`SELECT`) → 243 lignes `agent` ou `manager` sur 243 la portent ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 5 à 7 sur 8 cœurs), agent désigné par `PUT …/assigned-agent` (200, `accepted_at` nul), candidature déposée par la route publique (201) puis annulée (200) → seul le bailleur reçoit `booking.created` et `booking.cancelled`, ni l'agent ni l'administrateur ; sur un bail actif sans négociateur, seuls le bien et l'agence sont proposés à l'avis, et `POST /api/agents/{id}/reviews` → 403. Témoin avec `accepted_at` posé : l'agent reçoit les deux avis, est proposé, et l'avis → 201. Le constat tient ; la tâche de remboursement n'a pas été rejouée. Classement : V6, l'attendu des avis de réservation est écrit (`docs/features.md:182`), mais l'ADR-0043 (amendement, sujets 2) exige `accepted_at` non nul pour noter un collaborateur : l'ignorer demande de l'amender ; les mêmes lecteurs décident aussi de la quittance et de l'agenda qu'un collaborateur ouvre (V2). Recommandation : ne plus lire `accepted_at` dans les quatre lecteurs, comme l'ADR-0049 et le contact principal, garder « encore personnel de l'agence », et amender l'ADR-0043 d'une ligne ; à défaut d'accord sur l'ensemble, les seuls avis de réservation (`BookingStakeholders`) peuvent partir d'abord.
 
 ### « Proposer une visite » est offert au bailleur sur les demandes qu'il reçoit, et l'API le refuse toujours
 - Réf : P341.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leads/boite/pieces.tsx:159-170,188,223`, `takussan-web/src/components/leads/ContactLeadsInbox.tsx:568-610`, `takussan-api/app/Http/Requests/Api/StorePropertyVisitRequest.php:70-88,125-134`
 - Constat :
@@ -8682,10 +8683,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le texte montré après le refus n'a pas été joué (le dialogue était doublé) : à vérifier. L'hôte d'un espace individuel est administrateur de son agence, donc du personnel : il n'est pas touché (lu).
   - Établi comment : lecture, test HTTP, test Vitest.
 - Piste : ne montrer ces boutons et le raccourci « V » qu'au personnel actif de l'agence de la demande (`usePersonnelActif`), ou sur un droit rendu par l'API avec chaque demande. Test : bailleur destinataire → aucun geste de visite, WhatsApp et Appeler restent ; agent → inchangé.
+- Mesure (2026-12-26, dbe147a3d, mesureur) : relu `pieces.tsx`, `ContactLeadsInbox.tsx`, `StorePropertyVisitRequest::authorize()` et `usePersonnelActif` ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 5 à 7 sur 8 cœurs), demande déposée par la route publique et adressée au bailleur → `POST /api/property-visits` avec cette demande : 403, avec ou sans `create_customer` ; créneaux : 403 ; test Vitest temporaire (retiré ; vraie boîte, requêtes et dialogue doublés), rôle de bailleur → « Visite » et « Proposer une visite » au bureau, « Visite » au téléphone, et le toucher ouvre la planification préremplie. Vu en plus : au bureau, la boîte lit aussi les créneaux libres du bien pour le message WhatsApp de la demande ouverte, lecture que l'API refuse à ce bailleur. Le texte montré après le refus n'a pas été joué. Le constat tient. Classement : A1, le refus est voulu et testé (`VisitFromContactLeadTest::test_le_bailleur_destinataire_ne_planifie_pas_depuis_la_demande`, TCK-590, TCK-2582), et la messagerie comme le calendrier ne montrent ce geste qu'au personnel actif (`usePersonnelActif`, lu) : ne disparaît qu'un geste toujours refusé, sans droit changé ni texte neuf. Correctif attendu : `usePersonnelActif(lead.agency_id)` garde les trois boutons, le raccourci « V » et sa légende, et la lecture des créneaux ; WhatsApp, Appeler, E-mail et « Traiter » restent.
 
 ### Le bailleur convertit une demande en client, puis ne trouve pas ce client en créant son bail
 - Réf : P341.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : TCK-3699 a laissé ces fiches hors de la liste, sur une décision du porteur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lecture/ClientCite.php:57-88`, `takussan-api/app/Http/Controllers/Api/LeaseTenantOptionsController.php:18-24`, `takussan-api/app/Services/Model/LeaseService.php:168-172`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:604-605`
 - Constat :
@@ -8695,10 +8697,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - P309.02 (TCK-3699) a borné la liste aux clients des réservations et des baux, en laissant à vérifier les fiches ajoutées par le bailleur. La conversion est une route réelle qui en crée.
   - Établi comment : lecture, test HTTP ; le formulaire n'a pas été joué.
 - Piste : ajouter à la liste les fiches de l'agence du bien que le bailleur lit déjà, c'est-à-dire ce que `LeaseService` accepte. Test : tout client accepté par `POST /api/leases` pour ce bailleur et ce bien figure dans la liste, demande convertie comprise.
+- Mesure (2026-12-26, dbe147a3d, mesureur) : relu `ClientCite::duBailleur()`, `LeaseService::prepare()`, TCK-3699 et l'ADR-0031 (amendement du 2026-12-25, point 1) ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 5 à 7 sur 8 cœurs), bailleur d'agence → `POST /api/customers` 403 ; `POST /api/contact-leads/{id}/convert` 201, fiche de l'agence à son nom, rendue par `GET /api/customers` ; `tenant-options` : liste vide ; `POST /api/leases` avec cette fiche : 201 ; ensuite la liste la rend, puisqu'elle a un bail. Le formulaire n'a pas été joué. Le constat tient, et TCK-3699 connaissait l'écart : « une fiche ajoutée par le bailleur avant TCK-591 reste admise au bail, mais n'est plus proposée » ; il ne citait pas la conversion, qui en crée encore. Classement : V7, le porteur a borné le choix aux « clients de ses propres réservations et de ses baux » : l'élargir revient sur sa décision. Recommandation : ajouter à `duBailleur()` les fiches de l'agence du bien nées d'une demande que ce bailleur a convertie ; il les lit déjà, donc rien de neuf n'est exposé, et la liste comme la création gardent la même méthode.
 
 ### Le propriétaire peut demander une visite de son propre bien, et il en est averti comme d'une vraie demande
 - Réf : P341.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un refus neuf, et ce que la fiche montre au propriétaire
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Visit/GestesDeLaVisite.php:209-262`, `takussan-api/app/Http/Controllers/Api/PropertyVisitController.php` (`store`), `takussan-api/app/Http/Controllers/Public/PublicPropertyController.php:928-965`
 - Constat :
@@ -8708,10 +8711,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Un bailleur qui croit planifier une visite pour un tiers tombe sur ce chemin : mesuré, `POST /api/property-visits` avec un client et un nom de visiteur, sans la demande → 201, au nom du bailleur ; le client et le nom envoyés sont ignorés sans le dire.
   - Établi comment : lecture, test HTTP ; la fiche publique vue par le propriétaire n'a pas été ouverte.
 - Piste : refuser la demande de visite du propriétaire du bien, comme la réservation, et ne pas la proposer sur sa fiche, avec le message retenu pour P339.03. Test : propriétaire → refus sans avis ; un autre compte → 201.
+- Mesure (2026-12-26, dbe147a3d, mesureur) : relu `GestesDeLaVisite::demander()` et `PublicPropertyController::visitRequest()`, qui ne comparent pas le visiteur au propriétaire ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 5 à 7 sur 8 cœurs), bailleur connecté, son bien publié → `POST /api/property-visits` 201 et `POST …/visit-request` 201 ; `visit.requested` part deux fois au bailleur et deux fois à l'administrateur ; avec `customer_id` et `visitor_name` d'un tiers → 201, visite au nom du bailleur, client et nom ignorés ; témoin : `POST …/booking-request` sur le même bien → 403 `booking.own_property`. La fiche publique n'a pas été ouverte. Le constat tient. Classement : V7, aucune règle écrite ne refuse la visite du propriétaire : c'est un refus et un message neufs. Recommandation : refuser dans `demander()`, avant toute écriture, par un code voisin de `booking.own_property`, avec la même définition du propriétaire que la réservation ; sur la fiche, réutiliser le « C'est votre bien » que P339.03 (validé) introduit, donc après elle.
 
 ### Une cinquantaine de fichiers de test jouent un « bien sans agence », qu'aucune route ne crée
 - Réf : P341.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V4 : rendre `properties.agency_id` obligatoire, ou garder le cas par écrit
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/PropertyPolicy.php:107-120`, `takussan-api/app/Http/Controllers/Api/PropertyController.php:105`, `takussan-api/app/Services/Radar/RadarPublisher.php:616-618`, `takussan-api/tests/Feature/Lecture/ClientCiteTest.php:86-92`, `takussan-api/app/Policies/PropertyVisitPolicy.php` (`agitPourLeBien`)
 - Constat :
@@ -8722,10 +8726,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'effet : des règles distinctes, des ADR et des tests entretiennent un cas que personne n'atteint. À l'inverse, l'hôte réel, bailleur ET administrateur de son agence individuelle, n'est pas celui que ces tests jouent.
   - Établi comment : lecture des écrivains, `grep`, script, `SELECT`.
 - Piste : compter les biens sans agence en préproduction. S'il n'y en a aucun, le porteur décide : garder ce cas comme héritage et l'écrire, ou rendre `properties.agency_id` obligatoire et retirer ces branches. Sans attendre : une fabrique « hôte individuel », avec ses deux profils, pour les tests qui parlent d'un particulier.
+- Mesure (2026-12-26, dbe147a3d, mesureur) : relu `PropertyPolicy::create()`, `PropertyController::store()`, `RadarPublisher::createProperty()` et `PropertyDuplicationService` ; `grep` des créations de `Property` sous `takussan-api/app` → ces trois lieux seuls ; clé `nullOnDelete`, et aucun `forceDelete` d'agence ; base de développement (`SELECT`) → 0 bien sans agence sur 582 ; `grep` → 107 lignes dans 82 fichiers de `app/`. Le compte « 50 fichiers » n'est pas confirmé : `'agency_id' => null` figure dans 107 fichiers de `tests/Feature`, toutes tables confondues, sans que ce relevé dise lesquels posent un bien. Le refus au compte sans agence est lu, non rejoué ; la préproduction n'a pas été lue (interdite aux agents). Le constat tient. Classement : V4, la colonne obligatoire est une migration de schéma ; V6 aussi, plusieurs ADR (0031, 0049, 0112) règlent ce cas. Recommandation : le porteur compte d'abord les biens sans agence en préproduction ; à zéro, rendre la colonne obligatoire par un ADR, puis retirer les branches par lots ; la fabrique « hôte individuel » relèverait seule de A5 et peut partir sans attendre.
 
 ### Le calendrier annonce les renouvellements de bail, mais aucune date de renouvellement ne s'enregistre
 - Réf : P341.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : d'où naît l'évènement « Renouvellement », ou son retrait
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Calendar/CalendarEventCollector.php:427,433`, `takussan-api/app/Http/Resources/LeaseResource.php:104`, `takussan-api/tests/Feature/Calendar/CalendarNewTypesTest.php:80`
 - Constat :
@@ -8734,3 +8739,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Seul le test la pose par fabrique, et il est le seul à voir l'évènement.
   - Établi comment : lecture, `grep`, `SELECT`.
 - Piste : tirer l'évènement d'un fait qui existe (le bail de renouvellement déjà créé, ou la fin d'un bail à reconduire), ou retirer l'évènement, la colonne et le mot. Test : l'évènement naît d'un geste fait par une route.
+- Mesure (2026-12-26, dbe147a3d, mesureur) : relu `CalendarEventCollector::leaseEvents()` et `LeaseRenewalController` ; `grep -rn renewal_date takussan-api/app` → modèle, ressource et agenda, aucun écrivain ; côté front, le type seul ; base de développement (`SELECT`) → 0 bail sur 344 en porte une. L'évènement n'est vu que par `CalendarNewTypesTest`, qui pose la date par fabrique (lu). Le constat tient. Classement : V7, choisir le fait qui fait naître l'évènement, ou retirer un évènement promis par `docs/features.md:209` ; retirer la colonne serait en plus V4. Recommandation : tirer l'évènement du début du bail enfant (`renewed_from_lease_id`), que « Renouveler » crée déjà, et ne plus lire `renewal_date` ; le sort de la colonne se décide à part.
