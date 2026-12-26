@@ -10335,7 +10335,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le carnet des bailleurs d'une agence en euros écrit « 900 F » pour 900 €
 - Réf : P328.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3798
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/OwnerProfileController.php:122-126`, `takussan-api/app/Services/Owners/OwnerDirectory.php:318,360-363`, `takussan-web/src/lib/queries/owners.ts:85-88,176-177`, `takussan-web/src/components/owners/OwnersList.tsx:135`, `takussan-web/src/components/owners/carnet/pieces.tsx:158,325`
 - Constat :
@@ -10346,6 +10346,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, test temporaire par HTTP, rendu temporaire de la carte ; la table et la tête du carnet sont lues seulement.
 - Piste : servir `currency` sur la ligne et dans `meta.summary`, la passer à la place de `null`, et ajouter au test une agence en euros.
 - Mesure (2026-12-25, a811a43d5, mesureur) : relu `OwnerProfileController::index()`, `OwnerDirectory::summary()`, `OwnersList.tsx` et `pieces.tsx` (trois `null` passés pour la devise) ; test temporaire par HTTP (retiré ; pièces posées par fabrique, base de test, charge 3 à 6 sur 8 cœurs), agence en EUR → la ligne rend `remaining_to_pay` 1800, `collected_this_month` 2000 et XOF 45000 et 50000 dans `other_currencies`, `meta.summary` 1800 et XOF 45000 ; `currency` nulle part ; rendu temporaire sous Vitest avec la réponse mesurée (retiré), `CarteDuBailleur` → « Reste à verser 1 800 F + 45 000 F ». La table et la tête du carnet restent lues, avec le même `null`. Le constat tient. Classement : A1, TCK-3234 porte la décision du porteur (« un total par devise, celle de l'agence d'abord ») et son AC4 l'affichage attendu, « 90 000 F + 900,00 € » ; aucun calcul ne change. Correctif : servir `currency`, celle de l'agence du profil, sur la ligne (sans requête par ligne) et dans `meta.summary`, la passer aux trois endroits à la place de `null`, et tester une agence en euros.
+- Mesure (2026-12-26, acf30c4e4, implementeur) : `GET /api/owners` d'une agence en euros ne rend `currency` ni sur la ligne ni dans `meta.summary` (3 rouges) ; `OwnersList` montée avec une devise servie écrit encore des francs (1 rouge). → `currency` servie une fois par réponse et passée aux trois endroits ; `RelevesEnPlusieursDevisesTest`, `OwnerListSummaryTest`, `OwnerProfileListFiguresTest`, `OwnerProfileListingTest` et `ListeEtFicheParityTest`, 54 verts ; `components/owners`, 98 verts ; ablation de chacun des trois endroits de l'écran : 1 rouge.
 
 ### Deux files de l'accueil de la console additionnent les devises et disent la somme en francs
 - Réf : P328.04
