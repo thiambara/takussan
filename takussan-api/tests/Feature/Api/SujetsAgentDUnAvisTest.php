@@ -12,7 +12,6 @@ use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
-use App\Models\PropertyCollaborator;
 use App\Models\Review;
 use App\Models\User;
 use App\Services\Review\ReviewEligibility;
@@ -21,10 +20,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use RuntimeException;
 use Tests\ApiTestCase;
+use Tests\Concerns\DesignatesPropertyCollaborators;
 
 /**
  * TCK-2062 (P160.05, ADR-0043 amendement du 2026-10-23) — les sujets « agent » qu'un bail ou une
- * réservation rendent notables : l'agent du bail, les collaborateurs `agent`/`manager` acceptés
+ * réservation rendent notables : l'agent du bail, les collaborateurs `agent`/`manager`
  * encore du personnel, le créateur s'il est du personnel ; jamais le bailleur.
  *
  * Avant : le sujet « agent » était `properties.user_id` tel quel. Sur le bien d'un bailleur, le
@@ -32,6 +32,7 @@ use Tests\ApiTestCase;
  */
 class SujetsAgentDUnAvisTest extends ApiTestCase
 {
+    use DesignatesPropertyCollaborators;
     use RefreshDatabase;
 
     private Agency $agency;
@@ -64,10 +65,7 @@ class SujetsAgentDUnAvisTest extends ApiTestCase
         $this->customer = Customer::factory()->create(['user_id' => $this->client->id]);
 
         $this->property = Property::factory()->create(['agency_id' => $this->agency->id, 'user_id' => $this->landlord->id]);
-        PropertyCollaborator::query()->create([
-            'property_id' => $this->property->id, 'user_id' => $this->collaborator->id,
-            'role' => CollaboratorRole::Agent->value, 'invited_at' => now(), 'accepted_at' => now(),
-        ]);
+        $this->parLaRoute($this->property, $this->collaborator);
     }
 
     private function lease(): Lease
@@ -104,6 +102,24 @@ class SujetsAgentDUnAvisTest extends ApiTestCase
 
         $this->assertSame([$this->leaseAgent->id], $this->agentSubjects($this->client));
         $this->assertNull(app(ReviewEligibility::class)->forAgent($this->client, $this->collaborator));
+    }
+
+    /** TCK-4033 (P341.07) — un `viewer` ou un `co_owner` ajouté par la route n'est pas l'agent du bien, ni un bailleur `manager`. */
+    public function test_only_an_agent_or_a_manager_who_is_not_a_landlord_is_rateable(): void
+    {
+        $this->lease();
+        foreach (['viewer' => 'agent', 'co_owner' => 'owner'] as $role => $profil) {
+            $user = User::factory()->create(['status' => 'active']);
+            $this->materializeRoleProfile($user, $profil, $this->agency);
+            $this->parLaRoute($this->property, $user, CollaboratorRole::from($role));
+            $this->assertNull(app(ReviewEligibility::class)->forAgent($this->client, $user), $role);
+        }
+
+        $double = User::factory()->create(['status' => 'active']);
+        $this->materializeRoleProfile($double, 'agent', $this->agency);
+        $this->materializeRoleProfile($double, 'owner', $this->agency);
+        $this->parLaRoute($this->property, $double, CollaboratorRole::Manager);
+        $this->assertNull(app(ReviewEligibility::class)->forAgent($this->client, $double), 'agent et bailleur');
     }
 
     public function test_a_booking_without_lease_proposes_its_collaborators(): void

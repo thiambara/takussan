@@ -115,7 +115,7 @@ class InventoryDisputeAuthorizationTest extends TestCase
     {
         $inventory = $this->inventory();
         $collaborator = User::factory()->create();
-        $this->property->collaborators()->create(['user_id' => $collaborator->id, 'role' => 'co_owner', 'accepted_at' => now()]);
+        $this->property->collaborators()->create(['user_id' => $collaborator->id, 'role' => 'co_owner']);
 
         foreach ([$collaborator, User::factory()->withOwnerProfile($this->agency)->create()] as $user) {
             Sanctum::actingAs($user);

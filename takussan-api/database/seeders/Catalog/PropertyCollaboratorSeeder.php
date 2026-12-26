@@ -49,7 +49,7 @@ class PropertyCollaboratorSeeder extends Seeder
                         CollaboratorRole::Manager->value,
                     ]);
                     $part = $this->ctx->faker()->randomFloat(2, 10, 50);
-                    $acceptedAt = $invitedAt->addDays(mt_rand(0, 3));
+                    mt_rand(0, 3); // tirage gardé pour la graine : il datait `accepted_at`, qu'aucune route n'écrit (TCK-4033).
 
                     // TCK-2532 — un agent peut être le TITULAIRE du bien (PropertySeeder) : il n'en est
                     // pas aussi collaborateur.
@@ -66,7 +66,6 @@ class PropertyCollaboratorSeeder extends Seeder
                             'role' => $role,
                             'commission_share' => $part,
                             'invited_at' => $invitedAt,
-                            'accepted_at' => $acceptedAt,
                             'created_at' => $invitedAt,
                             'updated_at' => $invitedAt,
                         ],

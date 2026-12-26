@@ -327,7 +327,7 @@ class AgentHandoverTest extends ApiTestCase
         $property = Property::factory()->create(['agency_id' => $this->agency->id]);
         $coOwned = PropertyCollaborator::query()->create([
             'property_id' => $property->id, 'user_id' => $landlord->id, 'role' => CollaboratorRole::CoOwner,
-            'invited_at' => now(), 'accepted_at' => now(),
+            'invited_at' => now(),
         ]);
         $base = "/api/agencies/{$this->agency->id}/members/{$landlord->id}";
 

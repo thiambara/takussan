@@ -9,7 +9,6 @@ use App\Models\PropertyCollaborator;
 use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Property\PrimaryPropertyContact;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -58,15 +57,14 @@ final class BookingStakeholders
     }
 
     /**
-     * Les collaborateurs ACCEPTÉS `manager|agent`, à qui peut revenir la tâche de remboursement : les
-     * `manager` d'abord, puis les `agent`, par ancienneté. Elle seule lit encore `accepted_at`
-     * (TCK-3945, décision du porteur) : prévenir quelqu'un ne lui confie pas l'argent.
+     * Les collaborateurs `manager|agent` à qui peut revenir la tâche de remboursement : les `manager`
+     * d'abord, puis les `agent`, par ancienneté (TCK-4033, décision du porteur : sans `accepted_at`).
      *
      * @return Collection<int, User>
      */
-    public function collaborateursAcceptes(Booking $booking, ?int $agencyId = null): Collection
+    public function collaborateurs(Booking $booking, ?int $agencyId = null): Collection
     {
-        return $this->collaboratorsOf((int) $booking->property_id, $agencyId ?? $this->agencyId($booking), acceptes: true);
+        return $this->collaboratorsOf((int) $booking->property_id, $agencyId ?? $this->agencyId($booking));
     }
 
     /**
@@ -88,12 +86,11 @@ final class BookingStakeholders
     }
 
     /** @return Collection<int, User> */
-    private function collaboratorsOf(int $propertyId, ?int $agencyId, bool $acceptes = false): Collection
+    private function collaboratorsOf(int $propertyId, ?int $agencyId): Collection
     {
         return PropertyCollaborator::query()
             ->with('user')
             ->where('property_id', $propertyId)
-            ->when($acceptes, static fn (Builder $q): Builder => $q->whereNotNull('accepted_at'))
             ->whereIn('role', array_map(static fn (CollaboratorRole $r): string => $r->value, self::COLLABORATOR_ROLES))
             ->orderByRaw("CASE WHEN role = 'manager' THEN 0 ELSE 1 END")
             ->orderBy('id')

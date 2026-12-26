@@ -148,7 +148,7 @@ class QuittanceDuBailleurAuSensDeViewTest extends TestCase
         AgentProfile::factory()->create(['user_id' => $manager->id, 'agency_id' => Agency::factory()->create()->id]);
         PropertyCollaborator::create([
             'property_id' => $this->property->id, 'user_id' => $manager->id,
-            'role' => CollaboratorRole::Manager, 'invited_at' => now()->subDay(), 'accepted_at' => now(),
+            'role' => CollaboratorRole::Manager, 'invited_at' => now()->subDay(),
         ]);
 
         $statutDuBailleur = function (OwnerProfileStatus $statut): Closure {

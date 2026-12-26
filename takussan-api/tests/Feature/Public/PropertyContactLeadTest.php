@@ -70,7 +70,6 @@ class PropertyContactLeadTest extends TestCase
             'property_id' => $property->id,
             'user_id' => $agent->id,
             'role' => CollaboratorRole::Agent->value,
-            'accepted_at' => now(),
         ]);
 
         $this->postJson("/api/public/properties/{$property->slug}/contact-lead", [
