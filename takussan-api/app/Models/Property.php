@@ -297,7 +297,8 @@ class Property extends AbstractModel implements HasMedia
                 // TCK-618 (contrainte 1) — `Str::slug()` rend '' pour un titre en émojis, en
                 // idéogrammes ou fait de tirets : le slug devenait `-XXXXXX`. Repli `bien`, à la
                 // CRÉATION seulement — aucun slug existant ne change (pas de redirection d'un ancien).
-                $base = Str::slug((string) $m->title);
+                // TCK-3973 — au plus 248 caractères du titre : avec le tiret et les 6 du suffixe, la colonne (255).
+                $base = rtrim(substr(Str::slug((string) $m->title), 0, 248), '-');
                 $m->slug = ($base !== '' ? $base : 'bien').'-'.Str::random(6);
             }
             if (empty($m->reference_number)) {

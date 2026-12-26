@@ -70,7 +70,8 @@ class PropertyDuplicationService
                 'approved_by_user_id',
             ]);
 
-            $clone->title = trim(((string) $source->title).($titleSuffix ?? ''));
+            // TCK-3973 — la copie tient dans la colonne (255) : c'est le titre d'origine qui se raccourcit.
+            $clone->title = trim(rtrim(mb_substr((string) $source->title, 0, 255 - mb_strlen($titleSuffix))).$titleSuffix);
             $clone->status = PropertyStatus::Draft;
             $clone->visibility = PropertyVisibility::Private;
             // TCK-997 (P50.03 ; ADR-0036, amendement du 2026-10-19) — la copie est une création :

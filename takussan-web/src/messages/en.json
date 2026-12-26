@@ -23842,7 +23842,6 @@
     },
     "property": {
       "titleRequired": "The title is required.",
-      "titleTooLong": "The title is too long (200 characters max).",
       "typeRequired": "The property type is required.",
       "contractTypeRequired": "The contract type is required.",
       "priceRequired": "The price is required.",

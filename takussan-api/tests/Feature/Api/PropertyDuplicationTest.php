@@ -59,6 +59,27 @@ class PropertyDuplicationTest extends TestCase
         $this->assertSame('Villa Almadies (copie)', $clone->title);
     }
 
+    /**
+     * P343.07 (TCK-3973) — la copie raccourcit le titre d'origine, jamais le suffixe : à 250 caractères, elle
+     * dépassait la colonne et rendait 500.
+     */
+    public function test_duplicate_shortens_a_long_title_and_keeps_the_suffix(): void
+    {
+        $owner = User::factory()->create();
+        Sanctum::actingAs($owner);
+        $copier = function (string $titre, array $corps = []) use ($owner): string {
+            $source = Property::factory()->create(['user_id' => $owner->id, 'title' => $titre]);
+            $id = $this->postJson("/api/properties/{$source->id}/duplicate", $corps)->assertCreated()->json('data.id');
+
+            return Property::query()->findOrFail($id)->title;
+        };
+
+        $this->assertSame(str_repeat('é', 247).' (copie)', $copier(str_repeat('é', 250)));
+        $this->assertSame(str_repeat('a', 247).' (copie)', $copier(str_repeat('a', 247)), 'à la borne, rien n\'est coupé');
+        $this->assertSame(str_repeat('a', 246).' (copie)', $copier(str_repeat('a', 246).' '.str_repeat('b', 8)), 'pas deux espaces');
+        $this->assertSame(str_repeat('a', 205).str_repeat('-', 50), $copier(str_repeat('a', 255), ['title_suffix' => str_repeat('-', 50)]));
+    }
+
     public function test_duplicate_copies_media_when_requested(): void
     {
         Storage::fake('public');

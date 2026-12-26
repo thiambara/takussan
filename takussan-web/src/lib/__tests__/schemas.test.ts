@@ -100,6 +100,13 @@ describe('guarantorSchema', () => {
     expect(r.success && r.data.phone).toBeUndefined();
   });
 
+  // P343.07 — les bornes de `BorneLesChampsDuGarant` (API).
+  it.each(['first_name', 'last_name', 'occupation', 'employer', 'relationship_to_tenant'])('%s : 255 caractères passent, 256 non', (champ) => {
+    const juger = (n: number) => guarantorSchema.safeParse({ first_name: 'Aminata', last_name: 'Diop', [champ]: 'a'.repeat(n) });
+    expect(juger(255).success).toBe(true);
+    expect(juger(256).error?.issues.map((i) => i.path[0])).toEqual([champ]);
+  });
+
   it('still rejects a phone that is present and malformed', () => {
     const r = guarantorSchema.safeParse({
       first_name: 'Aminata',

@@ -93,10 +93,8 @@ const urlDeVisite = z
  * TCK-120 adds: address fields, year_built, parking_spaces, tag_ids.
  */
 export const propertyFormSchema = z.object({
-  title: requiredStringSchema(msgValidation('property.titleRequired')).max(
-    200,
-    msgValidation('property.titleTooLong'),
-  ),
+  // TCK-3973 — la borne de `StorePropertyRequest` et `UpdatePropertyRequest`.
+  title: requiredStringSchema(msgValidation('property.titleRequired')).max(255, msgValidation('maintenance.titleTooLong')),
   type: z.enum(propertyTypeValues, {
     error: msgValidation('property.typeRequired'),
   }),
