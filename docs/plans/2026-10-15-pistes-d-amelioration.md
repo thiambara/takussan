@@ -8152,7 +8152,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Fermer la feuille « Payer » n'empêche pas d'être envoyé chez Wave, parce que la redirection attend une relecture de la page
 - Réf : P336.03
-- Statut : validé — « Payer » part vers la page du fournisseur dès la réponse de l'API, sans attendre la relecture ; la relecture ne se fait que sur erreur (`relireSurErreur`, 409 de TCK-2650) ; si la feuille a été fermée avant la réponse, la page ne part pas, et le paiement ouvert suit la reprise ou l'expiration d'aujourd'hui ; le sélecteur générique suit la même règle ; aucun montant ne change ; tests : résumé du loyer retenu → départ immédiat ; feuille fermée pendant l'attente → aucun départ ; 409 → relecture et message
+- Statut : fait · TCK-3992
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/hooks/useInitiatePayment.ts:109-124`, `takussan-web/src/components/payments/useLancerLePaiement.ts:39-48`, `takussan-web/src/components/payments/locataire/PayerUneEcheance.tsx:98-112`, `takussan-web/src/components/payments/PaymentProviderPicker.tsx:88,111`
 - Constat :
@@ -8164,6 +8164,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : ne relire que sur erreur, partir dès la réponse, et ne pas partir si la feuille a été fermée. Test : résumé qui ne répond pas → départ immédiat ; feuille fermée avant la réponse → aucun départ.
 - Mesure (2026-12-26, bba59e6e7, mesureur) : relu `useInitiatePayment`, `useLancerLePaiement`, `PayerUneEcheance` et `PaymentProviderPicker` ; tests Vitest temporaires (retirés ; vrais composants et crochets, `fetch` simulé, charge 7 à 9 sur 8 cœurs, aucun navigateur), adresse de paiement remplacée par une ancre → sans retenue, départ immédiat ; résumé du loyer retenu : 1,5 s après la réponse, « Redirection… » et aucun départ, puis départ dès la relecture finie ; feuille fermée par Échap pendant l’attente : elle se ferme, et la page part quand même. Sélecteur générique, qui n’était que lu : même attente, puis départ. Le constat tient. Classement : V1 et V7, aucun montant ne change, mais c’est le déroulé d’un paiement, que P113.03 n’avait pas délégué, et fermer la feuille laisse un paiement ouvert chez le fournisseur. Recommandation : partir dès la réponse, ne relire que sur erreur (le 409 de TCK-2650 reste couvert par `relireSurErreur`), et ne pas partir si la feuille a été fermée.
 - Mesure (2026-12-26, 3c803d6a2, humain) : décision 290 du porteur du 2026-12-26 (« ok pour tout », liste des points 289 à 313), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1, V7 : déroulé de l’initiation d’un paiement, et sort d’un paiement ouvert puis abandonné ».
+- Mesure (2026-12-26, 6dec6e001, implementeur) : résumé du loyer retenu → avant : aucun départ, et départ chez Wave malgré la feuille fermée → après : départ immédiat sans relecture, aucun départ après fermeture, même suivie d'une réouverture, dans la feuille et dans le sélecteur ; 409 → message et relecture ; 8 cas neufs, 41 voisins verts ; ablations : 2 et 4 rouges.
 
 ### Une écriture réussie reste « en cours » tant que la relecture n'aboutit pas : une seconde de plus si elle échoue, sans fin si le réseau tombe
 - Réf : P336.04
