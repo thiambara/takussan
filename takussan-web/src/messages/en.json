@@ -2150,6 +2150,7 @@
     },
     "inventoryDetail": {
       "metaTitle": "Inventory",
+      "metaTitleNomme": "{nom} · Inventory",
       "notFound": "Inventory not found",
       "invalidId": "The identifier provided is not valid.",
       "backToList": "Back to the list",
@@ -2164,7 +2165,8 @@
       "title": "Request #{id}",
       "subtitle": "Intervention tracking",
       "back": "Back",
-      "metaTitle": "Maintenance request"
+      "metaTitle": "Maintenance request",
+      "metaTitleNomme": "{nom} · Maintenance request"
     },
     "pages": {
       "bookings": {
@@ -2271,6 +2273,7 @@
       },
       "customerDetail": {
         "metaTitle": "Customer record",
+        "metaTitleNomme": "{nom} · Customer",
         "eyebrow": "Customer · #{id}"
       },
       "profileReviews": {
@@ -2282,6 +2285,7 @@
       },
       "bookingDetail": {
         "metaTitle": "Booking",
+        "metaTitleNomme": "Booking {nom}",
         "notFound": "Booking not found."
       },
       "alerts": {
@@ -2309,6 +2313,7 @@
       },
       "propertyDetail": {
         "metaTitle": "Property record",
+        "metaTitleNomme": "{nom} · Property",
         "eyebrow": "Property · {reference}",
         "forbidden_title": "Property access denied",
         "forbidden_message": "Your active profile cannot open this property record.",
@@ -2330,7 +2335,8 @@
         "metaTitle": "Prospects"
       },
       "documentDetail": {
-        "metaTitle": "Document file"
+        "metaTitle": "Document file",
+        "metaTitleNomme": "{nom} · Document"
       },
       "inventoryNew": {
         "metaTitle": "New inventory"
@@ -2345,7 +2351,8 @@
         "metaTitle": "Payment return"
       },
       "visitDetail": {
-        "metaTitle": "Visit file"
+        "metaTitle": "Visit file",
+        "metaTitleNomme": "{nom} · Visit"
       },
       "notifications": {
         "metaTitle": "Notifications",
@@ -2354,6 +2361,7 @@
       },
       "ownerDetail": {
         "metaTitle": "Landlord profile",
+        "metaTitleNomme": "{nom} · Landlord",
         "forbidden_title": "Landlord access denied",
         "forbidden_message": "Your active profile cannot open this landlord profile.",
         "back_cta": "Back to landlords"

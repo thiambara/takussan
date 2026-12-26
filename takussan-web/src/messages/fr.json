@@ -2107,6 +2107,7 @@
     },
     "inventoryDetail": {
       "metaTitle": "État des lieux",
+      "metaTitleNomme": "{nom} · État des lieux",
       "notFound": "État des lieux introuvable",
       "invalidId": "L'identifiant fourni n'est pas valide.",
       "backToList": "Retour à la liste",
@@ -2121,7 +2122,8 @@
       "title": "Demande #{id}",
       "subtitle": "Suivi de l'intervention",
       "back": "Retour",
-      "metaTitle": "Demande de maintenance"
+      "metaTitle": "Demande de maintenance",
+      "metaTitleNomme": "{nom} · Demande de maintenance"
     },
     "pages": {
       "bookings": {
@@ -2228,6 +2230,7 @@
       },
       "customerDetail": {
         "metaTitle": "Fiche client",
+        "metaTitleNomme": "{nom} · Client",
         "eyebrow": "Client · #{id}"
       },
       "profileReviews": {
@@ -2239,6 +2242,7 @@
       },
       "bookingDetail": {
         "metaTitle": "Réservation",
+        "metaTitleNomme": "Réservation {nom}",
         "notFound": "Réservation introuvable."
       },
       "alerts": {
@@ -2266,6 +2270,7 @@
       },
       "propertyDetail": {
         "metaTitle": "Fiche bien",
+        "metaTitleNomme": "{nom} · Bien",
         "eyebrow": "Bien · {reference}",
         "forbidden_title": "Accès au bien refusé",
         "forbidden_message": "Votre profil actif ne permet pas d'ouvrir la fiche de ce bien.",
@@ -2287,7 +2292,8 @@
         "metaTitle": "Prospects"
       },
       "documentDetail": {
-        "metaTitle": "Fiche document"
+        "metaTitle": "Fiche document",
+        "metaTitleNomme": "{nom} · Document"
       },
       "inventoryNew": {
         "metaTitle": "Nouvel état des lieux"
@@ -2302,7 +2308,8 @@
         "metaTitle": "Retour de paiement"
       },
       "visitDetail": {
-        "metaTitle": "Fiche visite"
+        "metaTitle": "Fiche visite",
+        "metaTitleNomme": "{nom} · Visite"
       },
       "notifications": {
         "metaTitle": "Notifications",
@@ -2311,6 +2318,7 @@
       },
       "ownerDetail": {
         "metaTitle": "Fiche du bailleur",
+        "metaTitleNomme": "{nom} · Bailleur",
         "forbidden_title": "Accès au bailleur refusé",
         "forbidden_message": "Votre profil actif ne permet pas d’ouvrir la fiche de ce bailleur.",
         "back_cta": "Revenir aux bailleurs"

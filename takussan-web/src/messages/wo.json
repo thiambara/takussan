@@ -23191,6 +23191,7 @@
     },
     "inventoryDetail": {
       "metaTitle": "Limu kër",
+      "metaTitleNomme": "{nom} · État des lieux",
       "notFound": "Gisuñu limu kër gi",
       "invalidId": "Nomboro bi nga jox baaxul.",
       "backToList": "Dellu ci limu bi",
@@ -23205,7 +23206,8 @@
       "title": "Ñaan #{id}",
       "subtitle": "Topptoo liggéey bi",
       "back": "Dellu",
-      "metaTitle": "Ñaanu defaraat"
+      "metaTitle": "Ñaanu defaraat",
+      "metaTitleNomme": "{nom} · Demande de maintenance"
     },
     "pages": {
       "bookings": {
@@ -23312,6 +23314,7 @@
       },
       "customerDetail": {
         "metaTitle": "Fiisu kiliyaan",
+        "metaTitleNomme": "{nom} · Client",
         "eyebrow": "Kiliyaan · #{id}"
       },
       "profileReviews": {
@@ -23323,6 +23326,7 @@
       },
       "bookingDetail": {
         "metaTitle": "Réservasioŋ",
+        "metaTitleNomme": "Réservation {nom}",
         "notFound": "Gisuñu réservasioŋ bi."
       },
       "alerts": {
@@ -23350,6 +23354,7 @@
       },
       "propertyDetail": {
         "metaTitle": "Fiisu kër",
+        "metaTitleNomme": "{nom} · Bien",
         "eyebrow": "Kër · {reference}",
         "forbidden_title": "Bañ nañu la ci kër gi",
         "forbidden_message": "Sa profil buy dox mënul ubbi fiisu kër gii.",
@@ -23371,7 +23376,8 @@
         "metaTitle": "Pipeline prospects"
       },
       "documentDetail": {
-        "metaTitle": "Kayit bi"
+        "metaTitle": "Kayit bi",
+        "metaTitleNomme": "{nom} · Document"
       },
       "inventoryNew": {
         "metaTitle": "Limu kër bu bees"
@@ -23386,7 +23392,8 @@
         "metaTitle": "Dellusiwu pey bi"
       },
       "visitDetail": {
-        "metaTitle": "Gis-gisu wisit"
+        "metaTitle": "Gis-gisu wisit",
+        "metaTitleNomme": "{nom} · Visite"
       },
       "notifications": {
         "metaTitle": "Yégle yi",
@@ -23395,6 +23402,7 @@
       },
       "ownerDetail": {
         "metaTitle": "Fiche du bailleur",
+        "metaTitleNomme": "{nom} · Bailleur",
         "forbidden_title": "Accès au bailleur refusé",
         "forbidden_message": "Votre profil actif ne permet pas d’ouvrir la fiche de ce bailleur.",
         "back_cta": "Revenir aux bailleurs"
