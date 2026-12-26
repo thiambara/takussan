@@ -48,7 +48,7 @@ function reponse({ catalogue = true } = {}) {
       event_type: 'identity_verification',
       locked: true,
       channels: ['inapp', 'email'],
-      personas: ['bailleur', 'agent', 'admin-agence', 'hote', 'prestataire'],
+      personas: ['admin-agence', 'hote'],
       reason: 'always_sent',
     },
   ];
@@ -103,7 +103,7 @@ describe('<NotificationPreferencesMatrix> — téléphone (TCK-2864)', () => {
   it('AC7 — « Vérification d’identité » est rendue en tête des alertes, ses puces figées, avec sa raison', async () => {
     const user = userEvent.setup();
     getMock.mockResolvedValue({ ok: true, data: reponse() });
-    const { container } = monter('agent');
+    const { container } = monter('admin-agence');
     await waitFor(() => expect(screen.getByText('Loyer en retard')).toBeInTheDocument());
 
     const rangee = container.querySelector('li[data-evenement="identity_verification"]') as HTMLElement;
@@ -130,7 +130,8 @@ describe('<NotificationPreferencesMatrix> — téléphone (TCK-2864)', () => {
     const rendus = [...container.querySelectorAll('li[data-evenement]')].map((li) => li.getAttribute('data-evenement'));
     for (const e of Object.keys(DU_LOCATAIRE)) expect(rendus).not.toContain(e);
     expect(rendus).toContain('message_received');
-    expect(rendus).toHaveLength(EVENEMENTS_DE_PREFERENCE.length - Object.keys(DU_LOCATAIRE).length + 1);
+    // TCK-3877 — ni la rangée imposée : le verdict KYC ne va qu'à l'administration de l'agence.
+    expect(rendus).toHaveLength(EVENEMENTS_DE_PREFERENCE.length - Object.keys(DU_LOCATAIRE).length);
   });
 
   it('un locataire ne voit pas la rangée imposée qu’il ne reçoit pas', async () => {
@@ -175,7 +176,7 @@ describe('<NotificationPreferencesMatrix> — bureau (TCK-2864)', () => {
 
   it('AC7 — la rangée imposée a ses cases cochées et désactivées, et « — » ailleurs', async () => {
     getMock.mockResolvedValue({ ok: true, data: reponse() });
-    monter('bailleur');
+    monter('admin-agence');
     await waitFor(() => expect(screen.getByText('Vérification d’identité')).toBeInTheDocument());
 
     for (const canal of ['Appli', 'E-mail']) {
