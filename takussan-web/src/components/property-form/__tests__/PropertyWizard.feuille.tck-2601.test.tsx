@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-2601 — la feuille de compte de l'assistant CONNECTÉ : « Publier » l'ouvre quand il manque
@@ -107,7 +108,7 @@ const AWA = {
 async function allerAuBout(donnees: Record<string, unknown> = COMPLET) {
   brouillon.etat.draft = { step: 5, data: donnees };
   const user = userEvent.setup();
-  render(withIntl(<PropertyWizard />));
+  render(avecRequetes(withIntl(<PropertyWizard />)));
   await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
   return user;
 }

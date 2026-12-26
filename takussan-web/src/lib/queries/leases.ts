@@ -13,6 +13,7 @@ import type { PropertyListItem } from '@/types/property';
 import { cheminApi, requete } from '@/lib/chemin-api';
 import type { TermesDuBail } from '@/lib/schemas/lease';
 import { agencyReportingKeys } from './agency-reporting';
+import { choixDuBailKeys } from './cles-des-familles';
 import { lireToutesLesPages, PAR_PAGE_MAX } from './toutes-les-pages';
 
 /**
@@ -129,7 +130,7 @@ export function useLeasePropertyOptions() {
   };
 
   return useQuery<PaginatedResponse<PropertyListItem>, ApiError>({
-    queryKey: ['leases', 'property-options'],
+    queryKey: choixDuBailKeys.biens(),
     queryFn: ({ signal }) =>
       lireToutesLesPages((page) =>
         apiRequest<PaginatedResponse<PropertyListItem>>(
@@ -146,7 +147,7 @@ export function useLeasePropertyOptions() {
  */
 export function useBienNommePourUnBail(propertyId: number) {
   return useApiQuery<PaginatedResponse<PropertyListItem>>(
-    ['leases', 'bien-nomme', propertyId],
+    choixDuBailKeys.bienNomme(propertyId),
     '/api/properties',
     { params: { ...LECTURE_DU_BIEN_DU_BAIL, filter: { id: propertyId }, per_page: 1 } },
   );
@@ -213,7 +214,7 @@ export function useLeaseCustomerOptions(search?: string, bienDuBailleur?: number
   const duBailleur = bienDuBailleur !== undefined;
 
   return useApiQuery<{ readonly data: readonly LocataireProposable[] }>(
-    duBailleur ? ['leases', 'tenant-options', bienDuBailleur, search ?? ''] : ['leases', 'customer-options', search ?? ''],
+    duBailleur ? ['leases', 'tenant-options', bienDuBailleur, search ?? ''] : [...choixDuBailKeys.clients(), search ?? ''],
     duBailleur ? '/api/leases/tenant-options' : '/api/customers',
     duBailleur
       ? { params: { extra: { property_id: bienDuBailleur, ...(search ? { search } : {}) } }, enabled: bienDuBailleur > 0 }
@@ -228,7 +229,7 @@ export function useLeaseCustomerOptions(search?: string, bienDuBailleur?: number
  */
 export function useLeaseCustomer(customerId: number | null | undefined) {
   return useApiQuery<ApiResponse<CustomerListItem>>(
-    ['leases', 'customer', customerId ?? 0],
+    choixDuBailKeys.client(customerId ?? 0),
     cheminApi`/api/customers/${customerId ?? 0}`,
     // Un `show` rend la ressource entière et ignore `fields` (P60.03) : rien à lui envoyer.
     { enabled: Boolean(customerId && customerId > 0) },

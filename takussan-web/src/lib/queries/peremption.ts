@@ -1,7 +1,7 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
-import { bailleursKeys } from '@/lib/queries/cles-des-familles';
+import { bailleursKeys, biensKeys, choixDuBailKeys, clientsKeys } from '@/lib/queries/cles-des-familles';
 import { disponibiliteDuBienKeys } from '@/lib/queries/disponibilite-du-bien';
 import { PROPERTY_COLLABORATORS_QUERY_KEY } from '@/lib/queries/property-collaborators';
 
@@ -15,8 +15,19 @@ import { PROPERTY_COLLABORATORS_QUERY_KEY } from '@/lib/queries/property-collabo
 export const CLES_PERIMEES = {
   bien: (id?: number): QueryKey[] =>
     id === undefined
-      ? []
-      : [disponibiliteDuBienKeys.question(id), AGENT_CRM_QUERY_KEY.matchingCustomers(id), PROPERTY_COLLABORATORS_QUERY_KEY.list(id)],
+      ? [biensKeys.all(), choixDuBailKeys.biens()]
+      : [
+          ...CLES_PERIMEES.bien(),
+          choixDuBailKeys.bienNomme(id),
+          disponibiliteDuBienKeys.question(id),
+          AGENT_CRM_QUERY_KEY.matchingCustomers(id),
+          PROPERTY_COLLABORATORS_QUERY_KEY.list(id),
+        ],
+  /** Les recherches de clients, la journée, le locataire d'un bail ; pour une fiche, ses blocs CRM et son fil. */
+  client: (id?: number): QueryKey[] =>
+    id === undefined
+      ? [clientsKeys.all(), choixDuBailKeys.clients()]
+      : [...CLES_PERIMEES.client(), choixDuBailKeys.client(id), clientsKeys.crm(id), clientsKeys.fil(id)],
   /** La liste des bailleurs, le choix du bailleur d'un bien et d'un reversement, les pièces et l'inventaire de départ. */
   bailleur: () => [bailleursKeys.all()],
 } as const satisfies Record<string, (id?: number) => QueryKey[]>;

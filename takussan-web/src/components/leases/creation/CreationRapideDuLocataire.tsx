@@ -8,6 +8,7 @@ import { createCustomerAction, type CustomerDuplicateMatch } from '@/app/actions
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
+import { useEcriture } from '@/hooks/useEcriture';
 import type { CustomerListItem } from '@/types/customer';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 
@@ -39,6 +40,7 @@ export function CreationRapideDuLocataire({
   const t = useTranslations('lease.form.creationRapide');
   const tDoublon = useTranslations('lease.form.creationRapide.doublon');
   const id = useId();
+  const ecrire = useEcriture('client');
   const [ouvert, setOuvert] = useState(false);
   const [prenom, setPrenom] = useState('');
   const [nom, setNom] = useState('');
@@ -65,12 +67,12 @@ export function CreationRapideDuLocataire({
     if (manque.prenom || manque.nom) return;
 
     setEnCours(true);
-    const resultat = await createCustomerAction({
+    const resultat = await ecrire(() => createCustomerAction({
       first_name: prenom.trim(),
       last_name: nom.trim(),
       phone: telephone || null,
       ...(malgreLeDoublon ? { allow_duplicate: true } : {}),
-    }, espaceDeLOnglet());
+    }, espaceDeLOnglet()), { relirePage: false });
     setEnCours(false);
 
     if (resultat.ok && resultat.data) {

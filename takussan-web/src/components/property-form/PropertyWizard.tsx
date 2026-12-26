@@ -13,6 +13,7 @@ import { useToast } from '@/components/ui/toast';
 import { FormGlobalError } from '@/components/forms';
 import { fieldDensityScope } from '@/components/ui/field-density';
 import { useApiForm } from '@/hooks/useApiForm';
+import { useEcriture } from '@/hooks/useEcriture';
 import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { useWizardDraft, type UseWizardDraftResult } from '@/hooks/useWizardDraft';
 import type { PhotoGardee } from '@/lib/publication/brouillon-local';
@@ -379,6 +380,8 @@ export function AssistantDePublication({
   const tTypeArticle = useTranslations(PROPERTY_ENUM_NAMESPACES.typeArticle);
   const router = useRouter();
   const finDEnvoi = useFinDEnvoi();
+  // `finDEnvoi` relit la page, une fois, après la dernière étape.
+  const ecrire = useEcriture('bien');
   const toast = useToast();
   const { save: sauverBrouillon, flush: viderFileBrouillon, clear: effacerBrouillon } = brouillon;
 
@@ -507,14 +510,14 @@ export function AssistantDePublication({
       if (idCree !== null) return { id: idCree } as PropertyDetail;
 
       if (!anonyme) espaceDuBien.current = espaceDeLOnglet();
-      const resultat = await createPropertyAction(
+      const resultat = await ecrire(() => createPropertyAction(
         avecBailleur(
           toCreatePayload(values as unknown as PropertyFormPayload),
           bailleurId,
           bailleurInvite?.profileId ?? null,
         ),
         espaceDuBien.current,
-      );
+      ), { relirePage: false });
       if (!resultat.ok) {
         throw new ApiError(resultat.status ?? 500, {
           message: resultat.message,
@@ -533,7 +536,10 @@ export function AssistantDePublication({
 
       // TCK-633 — un équipement PROPOSÉ (nom hors catalogue) part par le même appel que les autres.
       if ((valeurs.tag_ids?.length || valeurs.tag_names?.length) && !tagsEnvoyes) {
-        const r = await setPropertyTagsAction(bien.id, valeurs.tag_ids ?? [], valeurs.tag_names ?? [], espaceDuBien.current);
+        const r = await ecrire(
+          () => setPropertyTagsAction(bien.id, valeurs.tag_ids ?? [], valeurs.tag_names ?? [], espaceDuBien.current),
+          { ids: [bien.id], relirePage: false },
+        );
         if (r.ok) setTagsEnvoyes(true);
         else echecs.push(t('partial.tags'));
       }
@@ -551,7 +557,7 @@ export function AssistantDePublication({
           setEnvoiPhotos({ rang: i + 1, total: reduites.length });
           const formData = new FormData();
           formData.append('photos', reduites[i]);
-          const r = await uploadPropertyPhotosAction(bien.id, formData, espaceDuBien.current);
+          const r = await ecrire(() => uploadPropertyPhotosAction(bien.id, formData, espaceDuBien.current), { ids: [bien.id], relirePage: false });
           if (r.ok) passees.add(aEnvoyer[i]);
           else premierEchec ??= r.message;
         }
@@ -571,7 +577,10 @@ export function AssistantDePublication({
 
       const contactsValides = contactsSurPlace.filter((c) => c.phone.trim() !== '');
       if (contactsValides.length > 0 && !contactsEnvoyes) {
-        const r = await replacePropertyContactsAction(bien.id, contactsValides, espaceDuBien.current);
+        const r = await ecrire(
+          () => replacePropertyContactsAction(bien.id, contactsValides, espaceDuBien.current),
+          { ids: [bien.id], relirePage: false },
+        );
         if (r.ok) setContactsEnvoyes(true);
         else echecs.push(tContacts('partial'));
       }
@@ -590,7 +599,10 @@ export function AssistantDePublication({
         // TCK-633 (lot C) — `POST …/publish` porte l'acceptation des CGU que la phrase de
         // `CoordonneesPublication` annonce. Un refus faute de coordonnées ouvre le bloc, sans
         // quitter la publication ; le brouillon reste, et « Publier » rejoue la seule publication.
-        const r = await publishPropertyAction(bien.id, { acceptTerms: true }, espaceDuBien.current);
+        const r = await ecrire(
+          () => publishPropertyAction(bien.id, { acceptTerms: true }, espaceDuBien.current),
+          { ids: [bien.id], relirePage: false },
+        );
         if (!r.ok) {
           setManquants(r.missing);
           setContactEstSoi(r.contactIsSelf);

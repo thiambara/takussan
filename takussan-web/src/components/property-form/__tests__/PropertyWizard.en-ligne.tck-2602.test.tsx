@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-2602 — la sortie de la publication. Un espace PARTICULIER mène à « Votre annonce est en ligne »
@@ -91,7 +92,7 @@ const COMPLET = {
 async function publier(props: Parameters<typeof PropertyWizard>[0] = {}, donnees: Record<string, unknown> = COMPLET) {
   brouillon.etat.draft = { step: 5, data: donnees };
   const user = userEvent.setup();
-  render(withIntl(<PropertyWizard {...props} />));
+  render(avecRequetes(withIntl(<PropertyWizard {...props} />)));
   await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
   await user.click(screen.getByRole('button', { name: /publier|proposer/i }));
 }

@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-2777 — « Continuer avec Google » dans la feuille de compte de `/publish`.
@@ -144,7 +145,7 @@ function monter({ etape = 5, durable = true, reprise = null as RepriseDePublicat
     noteDuPied: (id) => `note de l’étape ${id}`,
   };
   const user = userEvent.setup();
-  render(withIntl(<Session><AssistantDePublication brouillon={brouillon.etat as never} anonyme={anonyme} fraisDAgence={false} /></Session>));
+  render(avecRequetes(withIntl(<Session><AssistantDePublication brouillon={brouillon.etat as never} anonyme={anonyme} fraisDAgence={false} /></Session>)));
   return user;
 }
 
@@ -165,7 +166,7 @@ async function revenirDeGoogle(params: Record<string, string>): Promise<string> 
   adresse.params = new URLSearchParams(params);
   routeur.replace.mockClear();
   await act(async () => {
-    render(withIntl(<StrictMode><Suspense><OAuthCallbackPage params={Promise.resolve({ provider: 'google' })} /></Suspense></StrictMode>));
+    render(avecRequetes(withIntl(<StrictMode><Suspense><OAuthCallbackPage params={Promise.resolve({ provider: 'google' })} /></Suspense></StrictMode>)));
   });
   await waitFor(() => expect(routeur.replace).toHaveBeenCalled());
   await act(async () => {});

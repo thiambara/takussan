@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-1000 (P15.06, Q2 ; ADR-0036, amendement du 2026-10-19, voie 2) — « Inviter un nouveau
@@ -140,7 +141,7 @@ const NOTE = "Invitation envoyée à Awa Diop. Le bien reste à l'agence jusqu'�
 async function allerAuBout(premierPas: (user: ReturnType<typeof userEvent.setup>) => Promise<void>) {
   brouillon.etat.draft = { step: 0, data: COMPLET };
   const user = userEvent.setup();
-  render(withIntl(<PropertyWizard agenceDuChoixDuBailleur={3} peutInviterUnBailleur />));
+  render(avecRequetes(withIntl(<PropertyWizard agenceDuChoixDuBailleur={3} peutInviterUnBailleur />)));
   await screen.findByRole('progressbar', { value: { text: 'Étape 1 sur 6' } });
   await premierPas(user);
   for (let etape = 2; etape <= 6; etape++) {
@@ -189,7 +190,7 @@ describe('avecBailleur — le bailleur invité (TCK-1000)', () => {
 
 describe('ChoixDuBailleur — « Inviter un nouveau bailleur » (TCK-1000)', () => {
   it('n’est pas offert sans le droit d’inviter', () => {
-    render(withIntl(<ChoixDuBailleur agencyId={3} valeur={null} onChange={() => {}} />));
+    render(avecRequetes(withIntl(<ChoixDuBailleur agencyId={3} valeur={null} onChange={() => {}} />)));
 
     expect(screen.queryByRole('button', { name: INVITER })).not.toBeInTheDocument();
   });
@@ -198,9 +199,9 @@ describe('ChoixDuBailleur — « Inviter un nouveau bailleur » (TCK-1000)', () 
     const user = userEvent.setup();
     const onInvite = vi.fn();
     const onChange = vi.fn();
-    render(withIntl(
+    render(avecRequetes(withIntl(
       <ChoixDuBailleur agencyId={3} valeur={null} onChange={onChange} peutInviter invite={null} onInvite={onInvite} />,
-    ));
+    )));
 
     await inviter(user);
 
