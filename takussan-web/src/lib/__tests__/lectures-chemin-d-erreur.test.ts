@@ -184,7 +184,7 @@ function bloc(source: string, ouvrante: number): string {
   return source.slice(ouvrante);
 }
 
-/** Les crochets de lecture : ceux de base, et tout `function useXxx(…)` qui rend l'un d'eux, de proche en proche. */
+/** Les crochets de lecture : ceux de base, et tout `function useXxx(…)` qui rend l'un d'eux, tout de suite ou par une variable, de proche en proche. */
 function crochetsDeLecture(sources: readonly string[]): Set<string> {
   const corps = sources.flatMap((source) =>
     [...source.matchAll(/function (use\w+)\s*(?:<[^(]*>)?\(/g)].map((m) => {
@@ -196,7 +196,12 @@ function crochetsDeLecture(sources: readonly string[]): Set<string> {
   for (let avant = 0; avant !== lectures.size; ) {
     avant = lectures.size;
     for (const { nom, texte } of corps) {
-      if ([...texte.matchAll(/\breturn (use\w+)\b/g)].some((r) => lectures.has(r[1]))) lectures.add(nom);
+      const rendues = [
+        ...texte.matchAll(/\breturn (use\w+)\b/g),
+        // Rangée dans une variable, puis rendue telle quelle (`useListeAmorcee`).
+        ...[...texte.matchAll(/\bconst (\w+)\s*=\s*(use\w+)\b/g)].filter((c) => new RegExp(`\\breturn ${c[1]};`).test(texte)).map((c) => [c[0], c[2]]),
+      ];
+      if (rendues.some((r) => lectures.has(r[1]))) lectures.add(nom);
     }
   }
   return lectures;
@@ -248,6 +253,8 @@ describe('P269.12 — une lecture en échec n’est pas un état vide', () => {
       'export function useTitre() {\n  return useMemo(() => 1, []);\n}',
     ]);
     expect([...crochets].sort()).toEqual(['useApiQuery', 'useBaux', 'useBauxActifs', 'useInfiniteQuery', 'useQuery']);
+    const pose = 'export function useBauxPoses() {\n  const liste = useQuery<A, B>({ queryKey: [1] });\n  return liste;\n}';
+    expect(crochetsDeLecture([pose]).has('useBauxPoses')).toBe(true);
 
     const tues = (corps: string) => releverLesLectures(`export function Ecran() {\n${corps}\n}`, crochets).tues;
     const VIDE = '  return lignes.length === 0 ? <p>Aucun</p> : null;';

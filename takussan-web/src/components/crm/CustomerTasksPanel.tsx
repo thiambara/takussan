@@ -15,9 +15,8 @@ import { PIPELINE_QUERY_KEY } from '@/hooks/pipelineKeys';
 import type { Locale } from '@/i18n/config';
 import { ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
-import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
-import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
 import { createCustomerTask, fetchCustomerTasks, updateTask } from '@/lib/queries/pipeline';
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import type { Task } from '@/types/pipeline';
 
 interface CustomerTasksPanelProps {
@@ -47,11 +46,7 @@ export function CustomerTasksPanel({ customerId }: CustomerTasksPanelProps) {
   // TCK-3520 — « Prochaine action » vient de la page, qui ne compte que les tâches ouvertes et datées.
   const refresh = () => {
     router.refresh();
-    return Promise.all([
-      queryClient.invalidateQueries({ queryKey: PIPELINE_QUERY_KEY.customerTasks(customerId) }),
-      queryClient.invalidateQueries({ queryKey: AGENT_CRM_QUERY_KEY.activity(customerId) }),
-      queryClient.invalidateQueries({ queryKey: FIL_QUERY_KEY.tout(customerId) }),
-    ]);
+    return Promise.all(relecturesDUneTache(customerId).map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   };
 
   const create = useMutation<Task, ApiError, { title: string; due_at?: string }>({

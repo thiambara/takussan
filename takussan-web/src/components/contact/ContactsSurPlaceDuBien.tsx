@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { ApiError } from '@/lib/api';
-import { PROPERTY_COLLABORATORS_QUERY_KEY } from '@/lib/queries/property-collaborators';
+import { useEcriture } from '@/hooks/useEcriture';
 
 import { ContactsSurPlace } from './ContactsSurPlace';
 import { CONTACTS_DU_BIEN_QUERY_KEY, lireContactsDuBien } from './contacts-du-bien';
@@ -35,6 +35,7 @@ export function ContactsSurPlaceDuBien({ propertyId }: { readonly propertyId: nu
   const t = useTranslations('property.contacts');
   const { token } = useAuth();
   const queryClient = useQueryClient();
+  const ecrire = useEcriture('bien');
   const queryKey = CONTACTS_DU_BIEN_QUERY_KEY.list(propertyId);
   const [brouillon, setBrouillon] = useState(BROUILLON_VIDE);
   const [retour, setRetour] = useState<Retour | null>(null);
@@ -74,7 +75,7 @@ export function ContactsSurPlaceDuBien({ propertyId }: { readonly propertyId: nu
     if (!aEnvoyer) return;
     setRetour(null);
     demarrer(async () => {
-      const r = await changePropertyContactsAction(propertyId, aEnvoyer, espaceDeLOnglet());
+      const r = await ecrire(() => changePropertyContactsAction(propertyId, aEnvoyer, espaceDeLOnglet()), { ids: [propertyId] });
       if (!r.ok) {
         setRetour({ ok: false, message: r.message });
         // Le refus peut venir du contact qu'un autre vient d'ajouter (trois au plus) : le montrer.
@@ -83,8 +84,6 @@ export function ContactsSurPlaceDuBien({ propertyId }: { readonly propertyId: nu
       }
       // TCK-1777 (P95.04) — la liste que l'API a écrite, pas le brouillon envoyé.
       queryClient.setQueryData(queryKey, r.data);
-      // TCK-3308 (P278.07) — « Agent principal » dit si l'annonce sert un numéro, ceux-ci compris.
-      void queryClient.invalidateQueries({ queryKey: PROPERTY_COLLABORATORS_QUERY_KEY.list(propertyId) });
       setBrouillon(BROUILLON_VIDE);
       setRetour({ ok: true, message: t('saved') });
     });

@@ -10,8 +10,10 @@ import userEvent from '@testing-library/user-event';
 
 import { CustomerTagPicker } from '../CustomerTagPicker';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 const actions = vi.hoisted(() => ({ attach: vi.fn(), detach: vi.fn() }));
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/app/actions/dashboard-customers', () => ({
   attachCustomerTagsAction: (...a: unknown[]) => actions.attach(...a),
   detachCustomerTagAction: (...a: unknown[]) => actions.detach(...a),
@@ -27,7 +29,7 @@ beforeEach(() => {
 describe('CustomerTagPicker — forme « ligne »', () => {
   it('au repos : les pastilles et « + Étiquette », ni champ ni croix ; une pastille filtre la liste', async () => {
     const filtrer = vi.fn();
-    render(withIntl(<CustomerTagPicker customerId={7} initialTags={[MEUBLE]} forme="ligne" onTagClick={filtrer} />));
+    render(avecRequetes(withIntl(<CustomerTagPicker customerId={7} initialTags={[MEUBLE]} forme="ligne" onTagClick={filtrer} />)));
 
     const ligne = screen.getByRole('group', { name: 'Étiquettes' });
     expect(ligne).toHaveTextContent('meublé');
@@ -40,7 +42,7 @@ describe('CustomerTagPicker — forme « ligne »', () => {
   });
 
   it('« + Étiquette » ouvre le champ, le curseur dedans, et les pastilles retirables', async () => {
-    render(withIntl(<CustomerTagPicker customerId={7} initialTags={[MEUBLE]} forme="ligne" />));
+    render(avecRequetes(withIntl(<CustomerTagPicker customerId={7} initialTags={[MEUBLE]} forme="ligne" />)));
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter une étiquette' }));
 
     const champ = screen.getByRole('combobox', { name: 'Ajouter une étiquette au client' });
@@ -50,7 +52,7 @@ describe('CustomerTagPicker — forme « ligne »', () => {
 
   it('une étiquette ajoutée reste dans la ligne refermée par « Terminé »', async () => {
     actions.attach.mockResolvedValue({ ok: true, data: [MEUBLE, { id: 2, name: 'vue mer', slug: 'vue-mer-x1', color: null }] });
-    render(withIntl(<CustomerTagPicker customerId={7} initialTags={[MEUBLE]} forme="ligne" />));
+    render(avecRequetes(withIntl(<CustomerTagPicker customerId={7} initialTags={[MEUBLE]} forme="ligne" />)));
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter une étiquette' }));
     await userEvent.type(screen.getByRole('combobox'), 'vue mer{Enter}');
     await waitFor(() => expect(actions.attach).toHaveBeenCalledWith(7, ['vue mer'], null));
@@ -62,7 +64,7 @@ describe('CustomerTagPicker — forme « ligne »', () => {
   });
 
   it('Échap referme le champ', async () => {
-    render(withIntl(<CustomerTagPicker customerId={7} initialTags={[]} forme="ligne" />));
+    render(avecRequetes(withIntl(<CustomerTagPicker customerId={7} initialTags={[]} forme="ligne" />)));
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter une étiquette' }));
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('combobox')).toBeNull();
@@ -71,7 +73,7 @@ describe('CustomerTagPicker — forme « ligne »', () => {
 
   it('un refus se dit aussi dans la ligne refermée', async () => {
     actions.detach.mockResolvedValue({ ok: false, message: 'Refusé par le serveur' });
-    render(withIntl(<CustomerTagPicker customerId={7} initialTags={[MEUBLE]} forme="ligne" />));
+    render(avecRequetes(withIntl(<CustomerTagPicker customerId={7} initialTags={[MEUBLE]} forme="ligne" />)));
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter une étiquette' }));
     await userEvent.click(screen.getByRole('button', { name: 'Retirer l’étiquette meublé' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Refusé par le serveur');
@@ -80,14 +82,14 @@ describe('CustomerTagPicker — forme « ligne »', () => {
   });
 
   it('Échap rend le focus à « + Étiquette » (il tombait sur body)', async () => {
-    render(withIntl(<CustomerTagPicker customerId={7} initialTags={[MEUBLE]} forme="ligne" />));
+    render(avecRequetes(withIntl(<CustomerTagPicker customerId={7} initialTags={[MEUBLE]} forme="ligne" />)));
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter une étiquette' }));
     await userEvent.keyboard('{Escape}');
     expect(screen.getByRole('button', { name: 'Ajouter une étiquette' })).toHaveFocus();
   });
 
   it('« Terminé » au clavier rend le focus à « + Étiquette »', async () => {
-    render(withIntl(<CustomerTagPicker customerId={7} initialTags={[MEUBLE]} forme="ligne" />));
+    render(avecRequetes(withIntl(<CustomerTagPicker customerId={7} initialTags={[MEUBLE]} forme="ligne" />)));
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter une étiquette' }));
     screen.getByRole('button', { name: 'Terminé' }).focus();
     await userEvent.keyboard('{Enter}');
@@ -96,7 +98,7 @@ describe('CustomerTagPicker — forme « ligne »', () => {
   });
 
   it('la forme par défaut ne change pas : le champ ouvert, sans « + Étiquette » ni « Terminé »', () => {
-    render(withIntl(<CustomerTagPicker customerId={7} initialTags={[MEUBLE]} />));
+    render(avecRequetes(withIntl(<CustomerTagPicker customerId={7} initialTags={[MEUBLE]} />)));
     expect(screen.getByRole('combobox', { name: 'Ajouter une étiquette au client' })).not.toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Ajouter une étiquette' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Terminé' })).toBeNull();
@@ -111,7 +113,7 @@ const SUGGESTIONS = [
 
 /** Ouvre le champ de la forme demandée (la ligne passe par « + Étiquette »). */
 async function champ(forme: 'ligne' | 'champ', initialTags = [MEUBLE, VUE]) {
-  render(withIntl(<CustomerTagPicker customerId={7} initialTags={initialTags} suggestions={SUGGESTIONS} forme={forme} />));
+  render(avecRequetes(withIntl(<CustomerTagPicker customerId={7} initialTags={initialTags} suggestions={SUGGESTIONS} forme={forme} />)));
   if (forme === 'ligne') await userEvent.click(screen.getByRole('button', { name: 'Ajouter une étiquette' }));
   return screen.getByRole('combobox', { name: 'Ajouter une étiquette au client' });
 }

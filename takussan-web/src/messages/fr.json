@@ -4651,6 +4651,8 @@
         "passe": "Ce moment est déjà passé.",
         "envoyer": "Proposer ce créneau",
         "sansFiche": "Ce client n’a pas de fiche dans votre agence : une visite ne peut pas lui être proposée d’ici.",
+        "aucunAvis": "Ni SMS ni e-mail n’est parti : prévenez {name} par un autre moyen.",
+        "leClient": "le client",
         "visiteCreee": "La visite est créée, mais sa carte n’a pas pu être posée.",
         "reposer": "Poser la carte de la visite",
         "horsAgence": "Ce bien n’est pas géré par votre agence : la visite n’a pas été proposée au client."
@@ -22855,6 +22857,12 @@
       "defaultName": "Mes préférences",
       "saved": "Préférences enregistrées.",
       "saveError": "Échec de la sauvegarde.",
+      "contractLabel": "Vous cherchez à",
+      "contract": {
+        "rent": "Louer",
+        "sale": "Acheter",
+        "both": "Les deux"
+      },
       "typeLabel": "Type de bien préféré",
       "budgetLabel": "Budget max (FCFA)",
       "budgetPlaceholder": "ex: 200000",
@@ -27182,6 +27190,9 @@
       "prixAffiche": "Prix affiché : {prix}"
     },
     "dateEntree": "Date d’entrée",
+    "duree": "Durée proposée (mois)",
+    "renouvelable": "Renouvelable",
+    "revenu": "Revenu du candidat (facultatif)",
     "validite": "Valable jusqu’au",
     "facultatif": "Facultatif",
     "message": "Message",
@@ -27201,7 +27212,8 @@
       "client": "Choisissez le client.",
       "bien": "Choisissez le bien.",
       "montant": "Indiquez le montant.",
-      "dateEntree": "Indiquez la date d’entrée."
+      "dateEntree": "Indiquez la date d’entrée.",
+      "duree": "Indiquez une durée de 1 à 120 mois."
     },
     "codes": {
       "booking": {

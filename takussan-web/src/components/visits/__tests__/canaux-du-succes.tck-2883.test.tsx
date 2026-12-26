@@ -7,7 +7,8 @@ import { render } from '@testing-library/react';
 
 import { withIntl } from '@/test/intl';
 
-import { canauxRemis, SuccesDeLaPlanification, type VisitePlanifiee } from '../planification/PiecesDeLaPlanification';
+import { canauxRemis } from '@/lib/visites/canaux-remis';
+import { SuccesDeLaPlanification, type VisitePlanifiee } from '../planification/PiecesDeLaPlanification';
 
 const SMS = { queued_at: '2026-11-03T09:21:00Z', body: 'Votre visite est confirmée.' };
 

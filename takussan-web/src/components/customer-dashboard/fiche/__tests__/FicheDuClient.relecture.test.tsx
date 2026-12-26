@@ -4,7 +4,7 @@
  * navigateur (le fil, les biens correspondants), que la relecture de la page ne touche pas.
  *
  * La fiche entière est montée, avec ses vrais hooks ; seuls sont doublés la feuille de planification (son envoi
- * est le vrai `usePlanVisit`) et le formulaire de la fiche (son succès seul).
+ * est le vrai `usePlanVisit`) et l'action serveur du formulaire.
  */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -30,8 +30,9 @@ vi.mock('@/components/visits/PlanifierUneVisite', async () => {
     PlanifierDialog: (p: { customer: { id: number }; onPlanifiee?: () => void }) => <Feuille nom="planifier au téléphone" {...p} />,
   };
 });
-vi.mock('@/components/customer-form', () => ({
-  CustomerForm: ({ onSuccess }: { onSuccess: () => void }) => <button type="button" onClick={onSuccess}>formulaire enregistré</button>,
+vi.mock('@/app/actions/dashboard-customers', () => ({
+  createCustomerAction: vi.fn(),
+  updateCustomerAction: vi.fn(async (id: number) => ({ ok: true, data: { id } })),
 }));
 
 import { FicheDuClient } from '../FicheDuClient';
@@ -131,7 +132,7 @@ describe('le fil se relit après chaque geste de la fiche (TCK-3516, P298.03)', 
       nom: 'fiche modifiée',
       faire: async () => {
         await userEvent.click(screen.getAllByRole('button', { name: 'Modifier' })[0]!);
-        await userEvent.click(await screen.findByRole('button', { name: 'formulaire enregistré' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Enregistrer' }));
       },
     },
   ];
@@ -167,7 +168,7 @@ describe('les biens correspondants après une recherche modifiée (TCK-3518, P29
     expect(compte()).toHaveTextContent('12 biens correspondent');
     total = 1;
     await userEvent.click(screen.getAllByRole('button', { name: 'Modifier' })[0]!);
-    await userEvent.click(await screen.findByRole('button', { name: 'formulaire enregistré' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(compte()).toHaveTextContent('1 bien correspond'));
   });
 });

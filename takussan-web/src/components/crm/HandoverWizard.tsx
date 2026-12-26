@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/context/AuthContext';
+import { usePerimer } from '@/hooks/useEcriture';
 import { ApiError } from '@/lib/api';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { nomAffichable } from '@/lib/identite';
@@ -113,6 +114,7 @@ export function HandoverWizard({ agencyId, member, onClose, onDone }: HandoverWi
     onDone();
   };
 
+  const perimer = usePerimer();
   const transfer = useMutation<HandoverResult, ApiError, void>({
     mutationFn: () =>
       avecGardeDoubleFacteur(
@@ -126,6 +128,9 @@ export function HandoverWizard({ agencyId, member, onClose, onDone }: HandoverWi
         garde,
       ),
     onSuccess: (result) => {
+      // Ses biens et ses clients ont changé de responsable.
+      void perimer('bien');
+      void perimer('client');
       const touched = result.leases;
       if (touched && (touched.moved > 0 || touched.to_review.length > 0)) {
         setLeases(touched);

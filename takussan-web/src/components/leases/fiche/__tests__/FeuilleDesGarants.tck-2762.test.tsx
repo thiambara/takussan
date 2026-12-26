@@ -105,6 +105,28 @@ describe('FeuilleDesGarants (TCK-2762)', () => {
     await waitFor(() => expect(screen.getByTestId('feuille-des-garants')).toBeInTheDocument());
   });
 
+  // TCK-3888 (P332.03) — un revenu que personne n'a donné est inconnu (`null` à l'API), pas 0.
+  it.each([
+    ['laissé vide ne part pas', null, undefined],
+    ['tapé puis effacé non plus', '250000{Backspace>6/}', undefined],
+    ['saisi à 0 part en 0', '0', 0],
+  ] as const)('à l’ajout, un revenu %s', async (_cas, frappe, attendu) => {
+    const user = userEvent.setup();
+    monter([], true, true);
+
+    const formulaire = screen.getByTestId('formulaire-du-garant');
+    const revenu = within(formulaire).getByLabelText(/^Revenu/);
+    expect(revenu).toHaveValue('');
+    await user.type(within(formulaire).getByLabelText(/^Prénom/), 'Ousmane');
+    await user.type(within(formulaire).getByLabelText(/^Nom/), 'Seck');
+    if (frappe !== null) await user.type(revenu, frappe);
+    await user.click(screen.getByRole('button', { name: 'Ajouter' }));
+
+    await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
+    const corps = JSON.parse(JSON.stringify(CREATION.mutateAsync.mock.calls[0]![0])) as Record<string, unknown>;
+    expect(corps.monthly_income).toBe(attendu);
+  });
+
   it('ouverte sur l’ajout (bail sans garant), elle montre le formulaire d’emblée', () => {
     monter([], true, true);
 

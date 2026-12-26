@@ -12,6 +12,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { withIntl } from '@/test/intl';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { ajouterALaNote } from '@/lib/dictee';
@@ -421,9 +422,12 @@ describe('TCK-2880 — « Et maintenant ? » (AC4, AC5)', () => {
     etat.visite = visiteDe({ report: FAIT as PropertyVisit['report'] });
     nav.recherche = 'etape=et-maintenant';
     const user = userEvent.setup();
+    const perimees = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
     monter();
     await user.click(await screen.findByRole('button', { name: 'Passer' }));
     await waitFor(() => expect(ecritures('/api/tasks')).toHaveLength(1));
+    // TCK-3900 — la fiche du client, l'agenda et « Tâches » se relisent.
+    await waitFor(() => expect(perimees.mock.calls.map(([f]) => f?.queryKey)).toEqual(expect.arrayContaining(relecturesDUneTache(37))));
     const tache = ecritures('/api/tasks')[0]?.corps;
     expect(tache?.title).toBe('Relancer Mouhamed');
     expect(tache?.due_at).toBe('2026-11-08T09:00:00.000Z');

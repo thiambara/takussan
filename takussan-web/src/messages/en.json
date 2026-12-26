@@ -4694,6 +4694,8 @@
         "passe": "This time has already passed.",
         "envoyer": "Suggest this time",
         "sansFiche": "This client has no record in your agency: a viewing can’t be suggested from here.",
+        "aucunAvis": "No text message or email was sent: let {name} know another way.",
+        "leClient": "the client",
         "visiteCreee": "The viewing is created, but its card couldn’t be posted.",
         "reposer": "Post the viewing card",
         "horsAgence": "This property isn’t managed by your agency: the viewing wasn’t suggested to the client."
@@ -22855,6 +22857,12 @@
       "defaultName": "My preferences",
       "saved": "Preferences saved.",
       "saveError": "Saving failed.",
+      "contractLabel": "You are looking to",
+      "contract": {
+        "rent": "Rent",
+        "sale": "Buy",
+        "both": "Both"
+      },
       "typeLabel": "Preferred property type",
       "budgetLabel": "Max budget (FCFA)",
       "budgetPlaceholder": "e.g. 200000",
@@ -27182,6 +27190,9 @@
       "prixAffiche": "Listed price: {prix}"
     },
     "dateEntree": "Move-in date",
+    "duree": "Proposed term (months)",
+    "renouvelable": "Renewable",
+    "revenu": "Applicant’s income (optional)",
     "validite": "Valid until",
     "facultatif": "Optional",
     "message": "Message",
@@ -27201,7 +27212,8 @@
       "client": "Choose the client.",
       "bien": "Choose the property.",
       "montant": "Enter the amount.",
-      "dateEntree": "Enter the move-in date."
+      "dateEntree": "Enter the move-in date.",
+      "duree": "Enter a term of 1 to 120 months."
     },
     "codes": {
       "booking": {

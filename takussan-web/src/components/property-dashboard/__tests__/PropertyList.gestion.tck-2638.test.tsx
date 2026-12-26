@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
 import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
 import type { OccupationDuBien, PropertyListItem } from '@/types/property';
 
@@ -115,7 +116,7 @@ function page(biens: readonly PropertyListItem[]): PaginatedResponse<PropertyLis
 }
 
 const rendre = (biens: readonly PropertyListItem[]) =>
-  render(withIntl(<PropertyList page={page(biens)} currentUserId={1} agentOptions={[{ id: 9, name: 'Sokhna Sène' }]} presentation="gestion" />));
+  render(avecRequetes(withIntl(<PropertyList page={page(biens)} currentUserId={1} agentOptions={[{ id: 9, name: 'Sokhna Sène' }]} presentation="gestion" />)));
 
 const cartes = () => within(screen.getByRole('list', { name: 'Biens en gestion' }));
 const tableau = () => within(screen.getByRole('table'));

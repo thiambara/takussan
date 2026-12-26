@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { CustomerDetail } from '@/types/customer';
 import { CustomerForm } from '../CustomerForm';
 
@@ -49,7 +50,7 @@ describe('CustomerForm — statut du client', () => {
   it('ne rend pas le sélecteur en création, et le corps n’a pas de status', async () => {
     createCustomerAction.mockResolvedValueOnce({ ok: true, data: { id: 9 } });
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="create" onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="create" onSuccess={vi.fn()} />)));
 
     expect(screen.queryByLabelText('Statut')).not.toBeInTheDocument();
 
@@ -65,7 +66,7 @@ describe('CustomerForm — statut du client', () => {
   it('rend le sélecteur en édition, et ne renvoie pas le statut inchangé', async () => {
     updateCustomerAction.mockResolvedValueOnce({ ok: true, data: fiche });
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />)));
 
     expect(screen.getByLabelText('Statut')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
@@ -78,7 +79,7 @@ describe('CustomerForm — statut du client', () => {
   // sélecteur ne les offre plus, sauf le statut que la fiche porte déjà.
   it('n’offre que Actif et Inactif à une fiche active', async () => {
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="edit" customer={{ ...fiche, status: 'active' }} onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="edit" customer={{ ...fiche, status: 'active' }} onSuccess={vi.fn()} />)));
 
     await user.click(screen.getByRole('combobox', { name: 'Statut' }));
     const options = (await screen.findAllByRole('option')).map((o) => o.textContent);
@@ -88,7 +89,7 @@ describe('CustomerForm — statut du client', () => {
   it('garde le statut retiré que la fiche porte déjà, et ne le renvoie pas', async () => {
     updateCustomerAction.mockResolvedValueOnce({ ok: true, data: fiche });
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="edit" customer={{ ...fiche, status: 'blocked' }} onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="edit" customer={{ ...fiche, status: 'blocked' }} onSuccess={vi.fn()} />)));
 
     await user.click(screen.getByRole('combobox', { name: 'Statut' }));
     const options = (await screen.findAllByRole('option')).map((o) => o.textContent);

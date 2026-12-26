@@ -17,6 +17,7 @@ import type {
 } from '@/types/agent-crm';
 import { cheminApi } from '@/lib/chemin-api';
 import { nomAffichable } from '@/lib/identite';
+import { clientsKeys } from '@/lib/queries/cles-des-familles';
 import { lireToutesLesPages, PAR_PAGE_MAX } from '@/lib/queries/toutes-les-pages';
 
 /**
@@ -27,15 +28,15 @@ import { lireToutesLesPages, PAR_PAGE_MAX } from '@/lib/queries/toutes-les-pages
  */
 
 export const AGENT_CRM_QUERY_KEY = {
-  activity: (customerId: number) => ['agent-crm', 'customer', customerId, 'activity'] as const,
-  matchingProperties: (customerId: number) => ['agent-crm', 'customer', customerId, 'matching-properties'] as const,
+  activity: (customerId: number) => [...clientsKeys.crm(customerId), 'activity'] as const,
+  matchingProperties: (customerId: number) => [...clientsKeys.crm(customerId), 'matching-properties'] as const,
   matchingCustomers: (propertyId: number) => ['agent-crm', 'property', propertyId, 'matching-customers'] as const,
   tasks: (due: string, assignedToMe = false) => ['agent-crm', 'tasks', due, assignedToMe ? 'mine' : 'all'] as const,
   taskables: (type: string, search: string) => ['agent-crm', 'taskables', type, search] as const,
   calendarFeed: () => ['agent-crm', 'calendar-feed'] as const,
   portfolio: (agencyId: number, userId: number) => ['agent-crm', 'agency', agencyId, 'portfolio', userId] as const,
   absences: (agencyId: number) => ['agent-crm', 'agency', agencyId, 'absences'] as const,
-  linked: (customerId: number, kind: LinkedKind) => ['agent-crm', 'customer', customerId, 'linked', kind] as const,
+  linked: (customerId: number, kind: LinkedKind) => [...clientsKeys.crm(customerId), 'linked', kind] as const,
   staff: (agencyId: number) => ['agent-crm', 'agency', agencyId, 'staff'] as const,
   lecteursDeLaFiche: (agencyId: number, customerId: number) => ['agent-crm', 'agency', agencyId, 'lecteurs', customerId] as const,
 };
@@ -329,34 +330,6 @@ export async function fetchMyTasks(
     per_page: 30,
   });
   return apiRequest<PaginatedResponse<AgentTask>>(cheminApi`/api/tasks?${qs}`, { token });
-}
-
-/** Le modèle Laravel attendu par `StoreTaskRequest::TASKABLE_TYPES`. */
-const TASKABLE_CLASS = { customer: 'App\\Models\\Customer', property: 'App\\Models\\Property' } as const;
-
-export async function createTask(
-  token: string,
-  payload: { title: string; due_at?: string; taskable: { type: 'customer' | 'property'; id: number } },
-): Promise<AgentTask> {
-  const res = await apiRequest<ApiResponse<AgentTask>>('/api/tasks', {
-    method: 'POST',
-    body: {
-      title: payload.title,
-      ...(payload.due_at ? { due_at: payload.due_at } : {}),
-      taskable_type: TASKABLE_CLASS[payload.taskable.type],
-      taskable_id: payload.taskable.id,
-    },
-    token,
-  });
-  return res.data;
-}
-
-export async function setTaskDone(token: string, taskId: number, done: boolean): Promise<void> {
-  await apiRequest<unknown>(cheminApi`/api/tasks/${taskId}`, {
-    method: 'PATCH',
-    body: { status: done ? 'done' : 'open' },
-    token,
-  });
 }
 
 /** Recherche d'un client ou d'un bien à qui rattacher une tâche (huit résultats, colonnes minimales). */

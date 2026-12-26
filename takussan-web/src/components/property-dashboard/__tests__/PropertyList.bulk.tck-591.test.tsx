@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
 import type { PropertyListItem } from '@/types/property';
 
@@ -89,7 +90,7 @@ describe('PropertyList — actions en masse (AC28)', () => {
       },
     });
     const user = userEvent.setup();
-    render(withIntl(<PropertyList page={page} />));
+    render(avecRequetes(withIntl(<PropertyList page={page} />)));
 
     // Tout sélectionner, puis dépublier.
     await user.click(screen.getByRole('checkbox', { name: 'Sélectionner tous les biens' }));
@@ -117,7 +118,7 @@ describe('PropertyList — actions en masse (AC28)', () => {
       data: { updated: 0, updated_ids: [], failed: [{ id: 3, reason: 'invalid_status' }] },
     });
     const user = userEvent.setup();
-    render(withIntl(<PropertyList page={page} />));
+    render(avecRequetes(withIntl(<PropertyList page={page} />)));
     await user.click(screen.getAllByRole('checkbox', { name: 'Sélectionner Bien 3' })[0]);
     const barre = screen.getByRole('region', { name: 'Actions groupées' });
     await user.click(within(barre).getByRole('button', { name: /Dépublier/ }));
@@ -130,7 +131,7 @@ describe('PropertyList — actions en masse (AC28)', () => {
   it('motive le refus d’un bien sous location (TCK-3771, `has_open_lease`)', async () => {
     bulkArchive.mockResolvedValueOnce({ ok: true, data: { updated: 0, updated_ids: [], failed: [{ id: 3, reason: 'has_open_lease' }] } });
     const user = userEvent.setup();
-    render(withIntl(<PropertyList page={page} />));
+    render(avecRequetes(withIntl(<PropertyList page={page} />)));
     await user.click(screen.getAllByRole('checkbox', { name: 'Sélectionner Bien 3' })[0]);
     const barre = screen.getByRole('region', { name: 'Actions groupées' });
     await user.click(within(barre).getByRole('button', { name: /Archiver/ }));
@@ -143,7 +144,7 @@ describe('PropertyList — actions en masse (AC28)', () => {
     canPublish.value = false;
     try {
       const user = userEvent.setup();
-      render(withIntl(<PropertyList page={page} />));
+      render(avecRequetes(withIntl(<PropertyList page={page} />)));
       await user.click(screen.getByRole('checkbox', { name: 'Sélectionner tous les biens' }));
       const barre = screen.getByRole('region', { name: 'Actions groupées' });
       expect(within(barre).getByRole('button', { name: /Archiver/ })).toBeInTheDocument();
@@ -161,7 +162,7 @@ describe('PropertyList — actions en masse (AC28)', () => {
     async function ouvrir(ids: number[]) {
       action.mockReset();
       const user = userEvent.setup();
-      render(withIntl(<PropertyList page={page} />));
+      render(avecRequetes(withIntl(<PropertyList page={page} />)));
       for (const id of ids) await user.click(screen.getAllByRole('checkbox', { name: `Sélectionner Bien ${id}` })[0]);
       await user.click(within(screen.getByRole('region', { name: 'Actions groupées' })).getByRole('button', { name: nom }));
       return { user, dialogue: await screen.findByRole('dialog') };

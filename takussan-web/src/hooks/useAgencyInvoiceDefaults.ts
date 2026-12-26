@@ -5,6 +5,7 @@ import type { LectureRelancable } from '@/components/feedback';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { cheminApi } from '@/lib/chemin-api';
 import { CURRENCY_METADATA, type CurrencyCode } from '@/lib/format/currency';
+import { agenceKeys } from '@/lib/queries/cles-des-familles';
 
 /**
  * P133.01 (TCK-1413) — les réglages de facturation de l'agence de l'émetteur, que le dialogue de
@@ -41,9 +42,6 @@ interface AgencyInvoiceEnvelope {
   };
 }
 
-/** Les clés de ce réglage en cache, toutes agences confondues : la fiche d'agence les périme en s'enregistrant. */
-export const CLE_REGLAGES_DE_FACTURE = 'agency-invoice-defaults';
-
 /** `agence` : celle d'une facture déjà créée ; sans elle, celle de l'émetteur. */
 export function useAgencyInvoiceDefaults(agence?: number | null): AgencyInvoiceDefaults {
   const { user } = useAuth();
@@ -51,7 +49,7 @@ export function useAgencyInvoiceDefaults(agence?: number | null): AgencyInvoiceD
   const enabled = typeof agencyId === 'number' && agencyId > 0;
 
   const query = useApiQuery<AgencyInvoiceEnvelope>(
-    [CLE_REGLAGES_DE_FACTURE, agencyId ?? 'none'],
+    [...agenceKeys.reglagesDeFacture(), agencyId ?? 'none'],
     cheminApi`/api/agencies/${agencyId ?? 0}`,
     { enabled, staleTime: 5 * 60 * 1000, retry: false },
   );

@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-2601 (AC3) — l'assistant connecté qui reprend l'annonce commencée sans compte
@@ -126,7 +127,7 @@ const AWA = {
 async function allerAuBout(depuisPublication: boolean, donnees: Record<string, unknown> = COMPLET, proposition = false) {
   brouillon.etat.draft = { step: 5, data: donnees };
   const user = userEvent.setup();
-  render(withIntl(<PropertyWizard depuisPublication={depuisPublication} proposition={proposition} />));
+  render(avecRequetes(withIntl(<PropertyWizard depuisPublication={depuisPublication} proposition={proposition} />)));
   await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
   return user;
 }
@@ -215,7 +216,7 @@ describe('PropertyWizard — l’annonce reprise depuis /publish (TCK-2601, AC3)
   it('aucune annonce versée à reprendre (déjà publiée, ou purgée) : rien à dire des photos', async () => {
     local.ouvrir.mockResolvedValue({ valeurs: null, photos: [], purge: false });
     brouillon.etat.draft = null;
-    render(withIntl(<PropertyWizard depuisPublication />));
+    render(avecRequetes(withIntl(<PropertyWizard depuisPublication />)));
     await screen.findByRole('progressbar');
     await waitFor(() => expect(local.ouvrir).toHaveBeenCalled());
     expect(screen.queryByTestId('photos-ailleurs')).not.toBeInTheDocument();

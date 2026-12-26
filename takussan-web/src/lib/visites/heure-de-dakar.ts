@@ -58,3 +58,12 @@ export function heureMuraleADakar(maintenant: Date = new Date(), fuseau = FUSEAU
   const instant = maintenant.getTime();
   return new Date(instant + decalage(instant, fuseau)).toISOString().slice(0, 16);
 }
+
+/**
+ * L'instant UTC d'une saisie `AAAA-MM-JJTHH:MM` lue à Dakar (l'inverse d'{@link heureMuraleADakar}) ; `null` pour
+ * un champ vide ou incomplet.
+ */
+export function instantDeLaSaisie(saisie: string, fuseau = FUSEAU_DES_VISITES): string | null {
+  const lu = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(saisie);
+  return lu ? instantADakar(lu[1]!, lu[2]!, fuseau) : null;
+}

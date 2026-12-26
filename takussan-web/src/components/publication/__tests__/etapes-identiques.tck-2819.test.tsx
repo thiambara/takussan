@@ -20,6 +20,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import { moteurEnMemoire, ouvrirBrouillonLocal } from '@/lib/publication/brouillon-local';
 import type { Tag } from '@/types/tag';
 
@@ -114,16 +115,16 @@ const COORDONNEES_DU_COMPTE = /coordonnées pour les intéressés|^(label|legend
 
 describe('TCK-2819 — les six étapes d’un studio en location au mois, avec et sans compte (AC1)', () => {
   it('à chaque étape, les mêmes champs et les mêmes gestes, dans le même ordre', async () => {
-    render(withIntl(<PropertyWizard tags={[WIFI]} fraisDAgence={false} agenceDuChoixDuBailleur={null} />));
+    render(avecRequetes(withIntl(<PropertyWizard tags={[WIFI]} fraisDAgence={false} agenceDuChoixDuBailleur={null} />)));
     const connecte = await parcourir();
     cleanup();
 
     render(
-      withIntl(
+      avecRequetes(withIntl(
         <QueryClientProvider client={new QueryClient()}>
           <PublierSansCompte brouillonLocal={() => ouvrirBrouillonLocal({ moteur: moteurEnMemoire() })} />
         </QueryClientProvider>,
-      ),
+      )),
     );
     const anonyme = await parcourir();
 

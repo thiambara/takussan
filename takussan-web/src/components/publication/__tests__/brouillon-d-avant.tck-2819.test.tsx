@@ -17,6 +17,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import { moteurEnMemoire, ouvrirBrouillonLocal } from '@/lib/publication/brouillon-local';
 
 vi.mock('next/navigation', () => ({
@@ -105,11 +106,11 @@ describe('TCK-2819 — un brouillon d’avant le redessin rouvre tel quel (AC2)'
     })));
     const user = userEvent.setup();
     render(
-      withIntl(
+      avecRequetes(withIntl(
         <QueryClientProvider client={new QueryClient()}>
           <PublierSansCompte brouillonLocal={() => ouvrirBrouillonLocal({ moteur })} />
         </QueryClientProvider>,
-      ),
+      )),
     );
     await relireLesValeurs(user);
     await user.click(continuer()); //                                       → les photos
@@ -120,7 +121,7 @@ describe('TCK-2819 — un brouillon d’avant le redessin rouvre tel quel (AC2)'
   it('le brouillon serveur de /app/properties/new : même étape, mêmes valeurs', async () => {
     serveur.draft = { id: 1, key: 'property-create', step: ETAPE_DU_PRIX, data: VALEURS, updated_at: null };
     const user = userEvent.setup();
-    render(withIntl(<PropertyWizard tags={[]} fraisDAgence={false} agenceDuChoixDuBailleur={null} />));
+    render(avecRequetes(withIntl(<PropertyWizard tags={[]} fraisDAgence={false} agenceDuChoixDuBailleur={null} />)));
     await relireLesValeurs(user);
   });
 });

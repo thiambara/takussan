@@ -18,7 +18,7 @@
  */
 
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import {
   Sheet,
@@ -44,6 +44,7 @@ import {
   type InvitationSummary,
 } from '@/lib/queries/owners';
 import type { ApiResponse } from '@/types/api';
+import { usePerimer } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
 export type InviteOwnerSheetProps = {
@@ -92,7 +93,7 @@ export function InviteOwnerSheet({
   const t = useTranslations('owners.invite');
   const messageErreur = useMessageErreurApi();
   const toast = useToast();
-  const queryClient = useQueryClient();
+  const perimer = usePerimer();
   const { token } = useAuth();
   // TCK-1203 — inviter un bailleur exige la 2FA de l'agence (`OwnerInvitationController`).
   const garde = useGardeDoubleFacteur();
@@ -114,7 +115,7 @@ export function InviteOwnerSheet({
       setFieldErrors({});
       onOpenChange(false);
       onInvited?.(response.data, saisie);
-      await queryClient.invalidateQueries({ queryKey: ['owners', agencyId] });
+      await perimer('bailleur');
     },
     onError: (error) => {
       if (estProfilPerdu(error)) return;

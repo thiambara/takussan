@@ -28,6 +28,7 @@ import {
   versRvb,
 } from '@/test/contraste-wcag';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
 import type { PropertyListItem } from '@/types/property';
 
@@ -97,7 +98,7 @@ describe('PropertyList — l’erreur de la barre d’actions groupées (P07.03)
     // TCK-3773 — archiver et dépublier disent leur échec dans leur dialogue ; la barre garde celui du changement d'agent.
     bulkAssign.mockResolvedValueOnce({ ok: false, message: 'Lot refusé' });
     const user = userEvent.setup();
-    render(withIntl(<PropertyList page={page} agentOptions={[{ id: 9, name: 'Sokhna Sène' }]} />));
+    render(avecRequetes(withIntl(<PropertyList page={page} agentOptions={[{ id: 9, name: 'Sokhna Sène' }]} />)));
 
     await user.click(screen.getByRole('checkbox', { name: 'Sélectionner tous les biens' }));
     const barre = screen.getByRole('region', { name: 'Actions groupées' });

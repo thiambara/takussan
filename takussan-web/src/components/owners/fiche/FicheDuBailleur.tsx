@@ -28,6 +28,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { SheetClose } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
+import { usePerimer } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
@@ -166,6 +167,7 @@ export function FicheDuBailleur({ owner, period, moisCourant, biens, agencyId, d
   const f = useFormatteurs();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const perimer = usePerimer();
   const lecture = lectureDe(owner);
   const [reverser, setReverser] = useState(false);
   // TCK-2910 — l'édition des réglages vit ici : « Modifier le mandat » du « ⋯ » l'ouvre aussi.
@@ -310,6 +312,8 @@ export function FicheDuBailleur({ owner, period, moisCourant, biens, agencyId, d
           periodeInitiale={bornes}
           onCreated={() => {
             void queryClient.invalidateQueries({ queryKey: ['payouts'] });
+            // « Reste à verser » de la liste des bailleurs.
+            void perimer('bailleur', [owner.id]);
             router.refresh();
           }}
         />
@@ -743,6 +747,7 @@ function ReglagesDuMandat({
 function EditionDuMandat({ owner, agencyId, onFermer }: { readonly owner: OwnerProfileDetail; readonly agencyId: number; readonly onFermer: () => void }) {
   const t = useTranslations('owners.fiche.reglages');
   const router = useRouter();
+  const perimer = usePerimer();
   const { token } = useAuth();
   const toast = useToast();
   const messageErreur = useMessageErreurApi();
@@ -766,6 +771,7 @@ function EditionDuMandat({ owner, agencyId, onFermer }: { readonly owner: OwnerP
     }
     try {
       await updateOwnerMandate(token, owner.id, changements);
+      void perimer('bailleur');
       onFermer();
       toast.add({ title: t('enregistre'), type: 'success' });
       router.refresh();

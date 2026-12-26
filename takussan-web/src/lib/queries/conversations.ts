@@ -21,6 +21,7 @@ import type {
   PropertyConversationResolution,
 } from '@/types/message';
 import { cheminApi, requete } from '@/lib/chemin-api';
+import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
 import { dernierLuAuServeur } from '@/lib/messages/ancreDuReleve';
 import { useIntervalleDeRelecture } from '@/lib/temps-reel/hooks';
 // TCK-2955 — les clés d'un fil vivent dans un module sans hook ; réexportées pour les appelants d'avant.
@@ -826,11 +827,15 @@ export function useSendAttachment(conversationId: number) {
  * réponse. Le geste part au clic ; son échec n'empêche ni l'appel ni WhatsApp, qui sont déjà ouverts.
  */
 export function useConsignerGesteDuClient() {
-  return useApiMutation<void, { id: number; channel: 'call' | 'whatsapp' }>({
-    path: ({ id }) => cheminApi`/api/customers/${id}/contacts`,
-    method: 'POST',
-    body: ({ channel }) => ({ channel }),
-  });
+  return useApiMutation<void, { id: number; channel: 'call' | 'whatsapp' }>(
+    {
+      path: ({ id }) => cheminApi`/api/customers/${id}/contacts`,
+      method: 'POST',
+      body: ({ channel }) => ({ channel }),
+    },
+    // TCK-3900 — le fil du client raconte ce contact, comme depuis la liste des clients (`useEnregistrerContactClient`).
+    { invalidate: ({ variables: { id } }) => [FIL_QUERY_KEY.tout(id)] },
+  );
 }
 
 // =============================================================================
@@ -965,15 +970,20 @@ export type GroupContextLease = {
   property?: GroupContextProperty | null;
 };
 
-export function useGroupPropertyOptions(search: string, options: { enabled?: boolean } = {}) {
+/**
+ * TCK-3894 — `conversationId` : ne rendre que les biens que l'agence de CE fil gère (« Proposer un créneau »).
+ * Sans lui, tous les biens de la personne, les siens compris (groupes, « Partager un bien »).
+ */
+export function useGroupPropertyOptions(search: string, options: { enabled?: boolean; conversationId?: number } = {}) {
   const terme = search.trim();
+  const { conversationId } = options;
   return useApiQuery<PaginatedResponse<GroupContextProperty>>(
-    ['conversations', 'group-context', 'properties', terme],
+    ['conversations', 'group-context', 'properties', terme, conversationId ?? null],
     '/api/conversations/context/properties',
     {
       params: {
         fields: { properties: GROUP_CONTEXT_PROPERTY_FIELDS },
-        filter: terme ? { search: terme } : {},
+        filter: { ...(terme ? { search: terme } : {}), ...(conversationId === undefined ? {} : { conversation_id: conversationId }) },
         per_page: GROUP_CONTEXT_PER_PAGE,
       },
       enabled: options.enabled ?? true,

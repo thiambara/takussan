@@ -11,6 +11,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { withIntl } from '@/test/intl';
 import { ToastProvider } from '@/components/ui/toast';
 import { VisitDetail } from '../VisitDetail';
@@ -371,9 +372,12 @@ describe('TCK-2581 — le compte rendu', () => {
     monter();
 
     await user.click(await screen.findByRole('button', { name: /Relancer dans/ }));
+    const perimees = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
     await user.click(await screen.findByRole('button', { name: 'Créer la relance' }));
     await waitFor(() => expect(ecritures('/api/tasks')).toHaveLength(1));
     expect(ecritures('/api/tasks')[0]?.corps).toMatchObject({ taskable_id: 37, from_visit_id: 228 });
+    // TCK-3900 — la fiche du client, l'agenda et « Tâches » se relisent.
+    await waitFor(() => expect(perimees.mock.calls.map(([f]) => f?.queryKey)).toEqual(expect.arrayContaining(relecturesDUneTache(37))));
 
     await user.click(screen.getByRole('button', { name: /Saisir son offre maintenant/ }));
     await waitFor(() => expect(screen.getByLabelText(/^Montant offert/)).toHaveValue('95\u00a0000\u00a0000'));
