@@ -2,6 +2,7 @@
 
 import { AvisDAgenceSuspendue } from '@/components/agency/AvisDAgenceSuspendue';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import {
@@ -238,9 +239,17 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
   const tPages = useTranslations('dashboard.pages');
   const tConsole = useTranslations('console.pageHeader');
   const messageErreur = useMessageErreurApi();
+  const router = useRouter();
   const generer = useGenerateSchedule(lease.id);
   const [gesteOuvert, setGesteOuvert] = useState<GesteSecondaire | null>(null);
-  const [encaisser, setEncaisser] = useState<{ readonly paiement: number | null } | null>(null);
+  // P322.06 — le dialogue ne lit l'échéance visée qu'à son montage : chaque ouverture en monte un neuf (`ouverture`).
+  const [encaisser, setEncaisser] = useState<{ readonly paiement: number | null; readonly ouverture: number; readonly ouvert: boolean }>({ paiement: null, ouverture: 0, ouvert: false });
+  // P322.07 — la fiche du bien, gardée par Next, dirait encore « Vacant » au retour.
+  const activeDIci = () => {
+    setPasserLeBien(true);
+    router.refresh();
+  };
+  const ouvrirLEncaissement = (paiement: number | null) => setEncaisser((e) => ({ paiement, ouverture: e.ouverture + 1, ouvert: true }));
   const [feuilleGestes, setFeuilleGestes] = useState(false);
   // TCK-3536 — vrai dès l'activation d'ici : le dialogue s'ouvre quand le bail relu porte le geste.
   const [passerLeBien, setPasserLeBien] = useState(false);
@@ -427,13 +436,13 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
         locataire={locataire}
         limite={ECHEANCES_VISIBLES}
         toutes={toutesLesEcheances}
-        onEncaisser={(id) => setEncaisser({ paiement: id })}
+        onEncaisser={ouvrirLEncaissement}
         relance={relance}
       />
     </Carte>
   );
 
-  const principalProps = { lease, geste: principal, paiements, fournisseurs, onEncaisser: (id: number | null) => setEncaisser({ paiement: id }) };
+  const principalProps = { lease, geste: principal, paiements, fournisseurs, onEncaisser: ouvrirLEncaissement };
 
   return (
     <PagePleineLargeur data-slot="fiche-du-bail" className="max-md:pb-6">
@@ -498,7 +507,7 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
               {/* Le panneau ne se rend qu'avant l'activation : vide, son ancre empêcherait `empty:hidden` (maquette a-1 : +13,5 px). */}
               {lease.status === 'draft' || lease.status === 'pending_signature' ? (
                 <div id="signature" className="scroll-mt-20">
-                  <LeaseSignaturePanel lease={lease} onActive={() => setPasserLeBien(true)} />
+                  <LeaseSignaturePanel lease={lease} onActive={activeDIci} />
                 </div>
               ) : null}
               {principal?.type === 'envoyer-signature' && principal.bloque ? (
@@ -662,10 +671,13 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
       {ouvert === 'loyersManquants' ? <LoyersManquants leaseId={lease.id} mois={lease.missing_rent_months ?? []} onFermer={fermerLeGeste} /> : null}
       {a?.record_payment ? (
         <LeasePaymentDialog
+          key={encaisser.ouverture}
           leaseId={lease.id}
-          open={encaisser !== null}
-          onOpenChange={(o) => (o ? undefined : setEncaisser(null))}
-          paiementInitial={encaisser?.paiement ?? undefined}
+          open={encaisser.ouvert}
+          onOpenChange={(o) => (o ? undefined : setEncaisser((e) => ({ ...e, ouvert: false })))}
+          paiementInitial={encaisser.paiement ?? undefined}
+          // P322.01 — la fiche du bien, rendue au serveur, est gardée par Next : au retour, elle dirait encore « En retard ».
+          onEncaisse={() => router.refresh()}
         />
       ) : null}
       {a?.renew ? <LeaseRenewalDialog open={ouvert === 'renouveler'} onOpenChange={(o) => (o ? setGesteOuvert('renouveler') : fermerLeGeste())} parent={lease} /> : null}

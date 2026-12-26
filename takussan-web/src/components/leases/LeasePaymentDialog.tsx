@@ -74,7 +74,8 @@ export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitia
     defaultValues: {
       payment_id: paiementInitial ? String(paiementInitial) : '',
       payment_method: 'cash',
-      paid_at: '',
+      // P322.06 — monté ouvert, échéances déjà lues : l'effet plus bas passe avant que le champ existe, et la date restait vide.
+      paid_at: dateProposee(paymentsData?.data.find((p) => p.id === paiementInitial)?.due_date, aujourdhuiADakar()),
       reference_number: '',
     },
     onSubmit: async ({ payment_id, payment_method, paid_at, reference_number }) => {

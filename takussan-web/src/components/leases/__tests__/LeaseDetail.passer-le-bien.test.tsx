@@ -5,6 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { updatePropertyStatusAction } from '@/app/actions/dashboard-properties';
 import fr from '@/messages/fr.json';
 import { doublerLApi } from '@/test/api-simulee';
+import { moduleNavigation } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
 
 import { LeaseDetail } from '../LeaseDetail';
@@ -50,9 +51,12 @@ async function activer(geste: boolean) {
 }
 
 it('bail activé : le dialogue s’ouvre, rien n’est écrit ; « Plus tard » laisse le geste sur la fiche', async () => {
+  const relire = vi.mocked(moduleNavigation.useRouter().refresh).mockClear();
   const user = await activer(true);
   const dialogue = await screen.findByRole('dialog', { name: T.rented.titre });
   expect(updatePropertyStatusAction).not.toHaveBeenCalled();
+  // P322.07 — la fiche du bien gardée par Next dirait encore « Vacant ».
+  expect(relire).toHaveBeenCalledTimes(1);
   await user.click(within(dialogue).getByRole('button', { name: T.plusTard }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(screen.getByRole('button', { name: T.passer })).toBeInTheDocument();
