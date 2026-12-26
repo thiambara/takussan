@@ -1,6 +1,7 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
+import { bailleursKeys } from '@/lib/queries/cles-des-familles';
 import { disponibiliteDuBienKeys } from '@/lib/queries/disponibilite-du-bien';
 import { PROPERTY_COLLABORATORS_QUERY_KEY } from '@/lib/queries/property-collaborators';
 
@@ -16,6 +17,8 @@ export const CLES_PERIMEES = {
     id === undefined
       ? []
       : [disponibiliteDuBienKeys.question(id), AGENT_CRM_QUERY_KEY.matchingCustomers(id), PROPERTY_COLLABORATORS_QUERY_KEY.list(id)],
+  /** La liste des bailleurs, le choix du bailleur d'un bien et d'un reversement, les pièces et l'inventaire de départ. */
+  bailleur: () => [bailleursKeys.all()],
 } as const satisfies Record<string, (id?: number) => QueryKey[]>;
 
 export type FamilleEcrite = keyof typeof CLES_PERIMEES;

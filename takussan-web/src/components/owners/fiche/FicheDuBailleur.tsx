@@ -28,6 +28,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { SheetClose } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
+import { usePerimer } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
@@ -166,6 +167,7 @@ export function FicheDuBailleur({ owner, period, moisCourant, biens, agencyId, d
   const f = useFormatteurs();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const perimer = usePerimer();
   const lecture = lectureDe(owner);
   const [reverser, setReverser] = useState(false);
   // TCK-2910 — l'édition des réglages vit ici : « Modifier le mandat » du « ⋯ » l'ouvre aussi.
@@ -310,6 +312,8 @@ export function FicheDuBailleur({ owner, period, moisCourant, biens, agencyId, d
           periodeInitiale={bornes}
           onCreated={() => {
             void queryClient.invalidateQueries({ queryKey: ['payouts'] });
+            // « Reste à verser » de la liste des bailleurs.
+            perimer('bailleur', [owner.id]);
             router.refresh();
           }}
         />

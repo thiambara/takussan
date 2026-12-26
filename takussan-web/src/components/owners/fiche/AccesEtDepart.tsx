@@ -10,6 +10,7 @@ import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-co
 import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
+import { usePerimer } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
@@ -55,6 +56,7 @@ export function AccesEtDepart({ owner, agencyId, peutSuspendre, peutRetirer, dev
   const toast = useToast();
   const messageErreur = useMessageErreurApi();
   const router = useRouter();
+  const perimer = usePerimer();
   const { token } = useAuth();
   const garde = useGardeDoubleFacteur();
   const [cible, setCible] = useState<TeamSuspensionAction | null>(null);
@@ -76,6 +78,7 @@ export function AccesEtDepart({ owner, agencyId, peutSuspendre, peutRetirer, dev
     onSuccess: (_r, action) => {
       setCible(null);
       toast.add({ title: action === 'suspend' ? t('suspendu') : t('reactive'), type: 'success' });
+      perimer('bailleur', [owner.id]);
       // Le statut affiché est celui de la fiche, relue par la page serveur.
       router.refresh();
     },

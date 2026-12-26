@@ -47,6 +47,7 @@ import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { parametresDuCarnet, triEffectif, triParDefaut, trisOfferts, type EtatDuCarnet, type TriDuCarnet, type VueDuCarnet } from '@/lib/owners/carnet';
 import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { bailleursKeys } from '@/lib/queries/cles-des-familles';
 import { fetchOwners, resendInvitation, revokeInvitation, type OwnerProfileSummary, type PageDuCarnet } from '@/lib/queries/owners';
 import { cn } from '@/lib/utils';
 
@@ -101,7 +102,7 @@ export function OwnersList({
   const ownersQuery = useQuery({
     // TCK-2815 — la densité est dans la clé : sans elle, le cache de 20 lignes répondrait à 50.
     // TCK-2910 — et le tri : sans lui, le cache d'un ordre répondrait à l'autre.
-    queryKey: ['owners', agencyId, etat.vue, etat.recherche, etat.page, etat.parPage, tri, lectureArgent],
+    queryKey: [...bailleursKeys.all(), agencyId, etat.vue, etat.recherche, etat.page, etat.parPage, tri, lectureArgent],
     queryFn: () => {
       if (!token) throw new ApiError(401, { message: tErr('missingToken') });
       return fetchOwners(token, parametresDuCarnet(agencyId, etat, lectureArgent));
