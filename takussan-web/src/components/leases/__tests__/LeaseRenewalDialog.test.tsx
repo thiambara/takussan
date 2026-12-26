@@ -1,10 +1,11 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { LeaseRenewalDialog } from '../LeaseRenewalDialog';
 import frMessages from '@/messages/fr.json';
+import { ApiError } from '@/lib/api';
 import type { Lease } from '@/types/lease';
 
 const renouveler = vi.hoisted(() => vi.fn());
@@ -265,6 +266,67 @@ describe('<LeaseRenewalDialog>', () => {
     it('sans conditions particulières : pas de ligne', () => {
       auRecapitulatif(parent);
       expect(screen.queryByText(frMessages.lease.specialConditions)).toBeNull();
+    });
+  });
+
+  // P339.05 (TCK-3957) — la date se corrige au premier écran : le refus y ramène, et nomme les échéances.
+  describe('refus : le début chevauche une échéance déjà réglée', () => {
+    const refus = (corps: Record<string, unknown>, statut = 409) =>
+      new ApiError(statut, { message: 'Des échéances déjà réglées chevauchent ce début.', ...corps });
+
+    async function renouvelerAvec(erreur: ApiError) {
+      renouveler.mockRejectedValue(erreur);
+      render(withProviders(<LeaseRenewalDialog open onOpenChange={() => {}} parent={parent} />));
+      fireEvent.change(document.getElementById('renew-start')!, { target: { value: '2026-02-01' } });
+      fireEvent.click(screen.getByRole('button', { name: /Suivant/i }));
+      fireEvent.change(document.getElementById('renew-rent')!, { target: { value: '450000' } });
+      fireEvent.change(document.getElementById('renew-terms')!, { target: { value: 'Conditions neuves' } });
+      fireEvent.click(screen.getByRole('button', { name: /Suivant/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Confirmer/i }));
+      return screen.findByRole('alert');
+    }
+
+    it('ramène à la date, nomme chaque échéance et garde la saisie', async () => {
+      const alerte = await renouvelerAvec(
+        refus({
+          code: 'lease.renewal_overlaps_paid_schedule',
+          payments: [
+            { id: 1, reference_number: 'LP-AAA', due_date: '2026-02-05', status: 'paid' },
+            { id: 2, reference_number: 'LP-BBB', due_date: '2026-03-05', status: 'partially_paid' },
+          ],
+        }),
+      );
+
+      expect((document.getElementById('renew-start') as HTMLInputElement).value).toBe('2026-02-01');
+      expect(alerte).toHaveTextContent('Des échéances déjà réglées chevauchent ce début.');
+      const lignes = within(alerte).getAllByRole('listitem').map((li) => li.textContent);
+      expect(lignes).toEqual([
+        expect.stringMatching(/LP-AAA.*5 févr\. 2026/),
+        expect.stringMatching(/LP-BBB.*5 mars 2026/),
+      ]);
+
+      fireEvent.click(screen.getByRole('button', { name: /Suivant/i }));
+      expect((document.getElementById('renew-rent') as HTMLInputElement).value).toBe('450000');
+      expect((document.getElementById('renew-terms') as HTMLTextAreaElement).value).toBe('Conditions neuves');
+    });
+
+    it.each([['absent', {}], ['vide', { payments: [] }], ['illisible', { payments: 'x' }]])(
+      'dit le message seul quand `payments` est %s',
+      async (_cas, corps) => {
+        const alerte = await renouvelerAvec(refus({ code: 'lease.renewal_overlaps_paid_schedule', ...corps }));
+
+        expect(document.getElementById('renew-start')).toBeInTheDocument();
+        expect(alerte).toHaveTextContent('Des échéances déjà réglées chevauchent ce début.');
+        expect(within(alerte).queryByRole('listitem')).toBeNull();
+      },
+    );
+
+    it('laisse un autre refus au récapitulatif', async () => {
+      await renouvelerAvec(refus({ code: 'lease.already_renewed', payments: [{ id: 1, reference_number: 'LP-AAA', due_date: '2026-02-05' }] }));
+
+      expect(document.getElementById('renew-start')).toBeNull();
+      expect(screen.getByRole('button', { name: /Confirmer/i })).toBeInTheDocument();
+      expect(screen.queryByText(/LP-AAA/)).toBeNull();
     });
   });
 });

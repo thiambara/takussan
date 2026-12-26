@@ -174,7 +174,7 @@ class BookingDecisionSansCompteTest extends TestCase
     {
         $booking = $this->candidature($this->client('+221 77 123 45 67'));
         $collegue = User::factory()->withAgentProfile($this->agency)->create();
-        $booking->property->collaborators()->create(['user_id' => $collegue->id, 'role' => 'agent', 'accepted_at' => now()]);
+        $booking->property->collaborators()->create(['user_id' => $collegue->id, 'role' => 'agent']);
 
         $this->postJson("/api/bookings/{$booking->id}/cancel", ['reason' => 'x'])->assertOk();
 

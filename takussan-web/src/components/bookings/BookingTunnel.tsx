@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowLeft, Building2, CalendarRange, CircleCheck, Clock, FlaskConical, Loader2, Minus, Plus, Tag, X } from 'lucide-react';
+import { ArrowLeft, Building2, CalendarRange, CircleCheck, Clock, FilePlus2, FlaskConical, House, Loader2, Minus, Plus, Tag, X } from 'lucide-react';
 
 import { WhatsAppButton } from '@/components/contact/WhatsAppButton';
 import { EmptyState } from '@/components/feedback';
@@ -32,7 +32,10 @@ import { ROUTES_LEGALES } from '@/lib/legal-routes';
 import { DestructiveBanner } from '@/components/ui/destructive-banner';
 import { fieldDensityScope } from '@/components/ui/field-density';
 import { formaterTelephone, numeroComposable } from '@/lib/phone';
+import { placeSurLeBien, type PlaceSurLeBien } from '@/lib/property/placeSurLeBien';
 import { useCreateBooking } from '@/lib/queries/bookings';
+import { usePropertyConversation } from '@/lib/queries/conversations';
+import { lienSaisirUneDemande } from '@/lib/reservations/lien-saisir-une-demande';
 import { REQUETE_DES_LG } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 import type { Booking } from '@/types/booking';
@@ -120,6 +123,11 @@ export function BookingTunnel({ property, sejourInitial }: BookingTunnelProps) {
   const complete = selectionComplete(selection, contexte);
 
   const createBooking = useCreateBooking();
+  // TCK-3951 — le propriétaire et le personnel ne réservent pas ici. Tant que l'API n'a pas répondu, le
+  // tunnel reste offert ; un échec de lecture ne retient personne (l'API garde ses refus).
+  const resolution = usePropertyConversation(user && sejourCourt ? property.slug : null);
+  const place = placeSurLeBien(resolution.data?.data);
+  const placeConnue = resolution.isFetched || resolution.failureCount > 0;
   const identite = useIdentiteParTelephone();
   const drapeau = useDrapeauConnexionParTelephone();
 
@@ -237,6 +245,8 @@ export function BookingTunnel({ property, sejourInitial }: BookingTunnelProps) {
       return;
     }
     if (user) {
+      // Un clic pendant l'attente ci-dessous tient lieu de l'envoi différé : un seul part.
+      envoiApresConnexion.current = false;
       await envoyer();
       return;
     }
@@ -259,19 +269,22 @@ export function BookingTunnel({ property, sejourInitial }: BookingTunnelProps) {
   // Après une connexion par numéro, l'envoi part au rendu suivant : la mutation lit le jeton
   // d'`AuthContext` au rendu (`useApiMutation`), et celui d'avant la connexion était vide.
   // Déclaré APRÈS `useCreateBooking`, cet effet passe après celui qui lui pose le nouveau jeton.
+  // TCK-3951 — il attend aussi la place du compte : une connexion peut révéler le propriétaire ou un agent.
   useEffect(() => {
-    if (user && envoiApresConnexion.current) {
+    if (user && placeConnue && envoiApresConnexion.current) {
       envoiApresConnexion.current = false;
-      void envoyer();
+      // Au tour suivant : l'envoi pose un état, ce qu'un effet ne fait pas de suite.
+      if (place === null) void Promise.resolve().then(envoyer);
     }
-    // `envoyer` est recréée à chaque rendu : seule l'arrivée du compte déclenche l'envoi.
+    // `envoyer` est recréée à chaque rendu : seule l'arrivée du compte, sa place lue, déclenche l'envoi.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [user, placeConnue]);
 
   // ─── Ce que le tunnel ne réserve pas ─────────────────────────────────────────────────────────
   if (quote.kind !== 'stay') {
     return <HorsSejourCourt property={property} vente={quote.kind === 'flat'} />;
   }
+  if (place !== null) return <PasEnVisiteur property={property} place={place} />;
 
   const nuits = quote.nights;
   const titreDesDates =
@@ -928,6 +941,37 @@ function contactDuBien(property: PropertyDetail) {
  */
 function slugDAgent(contact: ReturnType<typeof contactDuBien>): string | null {
   return contact?.is_agent && contact.slug ? contact.slug : null;
+}
+
+/** TCK-3951 — le propriétaire et le personnel de l'agence : aucun envoi, et l'écran où leur geste se fait. */
+function PasEnVisiteur({ property, place }: { readonly property: PropertyDetail; readonly place: PlaceSurLeBien }) {
+  const t = useTranslations('bookings.tunnel');
+  const proprietaire = place === 'proprietaire';
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-12">
+      <EmptyState
+        data-testid="booking-pas-en-visiteur"
+        icon={proprietaire ? <House className="size-8" aria-hidden /> : <FilePlus2 className="size-8" aria-hidden />}
+        title={t(`place.${place}.titre`)}
+        description={t(`place.${place}.texte`)}
+        action={
+          <div className="flex flex-col-reverse justify-center gap-2 sm:flex-row">
+            <Button variant="outline" size="lg" className="h-11 px-4" nativeButton={false} render={<LienLocalise href={`/properties/${property.slug}`} />}>
+              {t('backToProperty')}
+            </Button>
+            <Button
+              size="lg"
+              className="h-11 px-4"
+              nativeButton={false}
+              render={<LienLocalise href={proprietaire ? `/app/properties/${property.id}` : lienSaisirUneDemande(property.id)} />}
+            >
+              {t(`place.${place}.action`)}
+            </Button>
+          </div>
+        }
+      />
+    </div>
+  );
 }
 
 function HorsSejourCourt({ property, vente }: { readonly property: PropertyDetail; readonly vente: boolean }) {

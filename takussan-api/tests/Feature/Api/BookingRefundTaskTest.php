@@ -251,15 +251,27 @@ class BookingRefundTaskTest extends TestCase
     }
 
     /**
+     * TCK-3945 — prévenir l'agent désigné ne lui confie pas la tâche : elle ne revient qu'à un
+     * collaborateur accepté, et va sinon à l'administrateur, comme avant (décision du porteur).
+     */
+    public function test_an_agent_who_never_accepted_is_not_assigned_the_refund_task(): void
+    {
+        $this->property->collaborators()->update(['accepted_at' => null]);
+        $admin = $this->agencyAdmin($this->agency);
+
+        $this->assertSame($admin->id, app(BookingRefundTaskService::class)->assigneeFor($this->bookingOfClient())->id);
+    }
+
+    /**
      * TCK-3006 — la tâche est interne (acomptes et reversements du bailleur) : le client qui annule
-     * une réservation hors agence n'en est pas le créateur, donc ne la lit ni ne la coche, en fiche
+     * une réservation chez un particulier n'en est pas le créateur, donc ne la lit ni ne la coche, en fiche
      * comme en liste. L'hôte, assigné, la garde.
      */
     public function test_the_client_who_closes_is_not_the_creator_and_cannot_read_nor_patch_the_task(): void
     {
-        $hote = User::factory()->create();
-        $bien = Property::factory()->create(['agency_id' => null, 'user_id' => $hote->id]);
-        $booking = $this->bookingOfClient(['property_id' => $bien->id, 'agency_id' => null]);
+        $hote = User::factory()->hoteIndividuel()->create();
+        $bien = Property::factory()->deLHote($hote)->create();
+        $booking = $this->bookingOfClient(['property_id' => $bien->id, 'agency_id' => $bien->agency_id]);
         $this->paidDeposit($booking);
 
         $task = app(BookingRefundTaskService::class)->openFor($booking, $this->client->id);

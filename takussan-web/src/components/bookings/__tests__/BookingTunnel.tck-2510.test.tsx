@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -68,6 +68,11 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace }) }));
 vi.mock('@/lib/queries/bookings', () => ({
   useCreateBooking: () => ({ mutateAsync, isPending: false }),
 }));
+// TCK-3951 — la place du compte, dite par l'API : lue seulement pour un compte connecté.
+const place = vi.hoisted(() => ({ etat: {} as { data?: unknown; isFetched: boolean; failureCount: number } }));
+vi.mock('@/lib/queries/conversations', () => ({
+  usePropertyConversation: (slug: string | null) => (slug ? place.etat : { data: undefined, isFetched: false, failureCount: 0 }),
+}));
 vi.mock('../useNuitsPrises', () => ({
   useNuitsPrises: (_slug: string, _actif: boolean, lecture = 0) => {
     nuits.lectures.push(lecture);
@@ -134,7 +139,12 @@ beforeEach(() => {
   telephone.demander.mockReset();
   telephone.verifier.mockReset();
   auth.user = { id: 1 };
+  place.etat = placeDite(false, false);
 });
+
+function placeDite(is_owner: boolean, can_record_booking: boolean) {
+  return { data: { data: { is_owner, can_record_booking } }, isFetched: true, failureCount: 0 };
+}
 
 afterEach(() => {
   vi.useRealTimers();
@@ -595,5 +605,59 @@ describe('TCK-3430 — l’écran des dates sur un écran bas', () => {
 
     const barre = container.querySelector('.sticky.bottom-0')!;
     expect((await styleCompile(barre.className))({ largeur, hauteur }).position).toBe(largeur < 1024 ? 'sticky' : 'static');
+  });
+});
+
+describe('TCK-3951 — le propriétaire et le personnel n’envoient rien d’ici', () => {
+  const SEJOUR = { debut: '2026-12-13', fin: '2026-12-16', personnes: 2 };
+
+  it.each([
+    [true, false, 'C’est votre bien', 'Gérer ce bien', '/app/properties/7'],
+    [false, true, 'Réservez pour un client', 'Saisir une demande pour un client', '/app/bookings?saisir=7'],
+  ])('is_owner %s, can_record_booking %s : « %s », et le lien vers son geste', (proprietaire, personnel, titre, lien, href) => {
+    place.etat = placeDite(proprietaire, personnel);
+    rendre(bien('daily', 20_000), 'fr', SEJOUR);
+
+    expect(screen.getByText(titre)).toBeInTheDocument();
+    expect(screen.getByText(lien).closest('a')).toHaveAttribute('href', href);
+    expect(screen.queryByRole('button', { name: 'Envoyer la demande' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Continuer' })).toBeNull();
+  });
+
+  it('tant que l’API n’a pas répondu, ou en échec, le bouton reste offert', () => {
+    place.etat = { data: undefined, isFetched: false, failureCount: 0 };
+    rendre(bien('daily', 20_000), 'fr', SEJOUR);
+    expect(screen.getAllByRole('button', { name: 'Envoyer la demande' }).length).toBeGreaterThan(0);
+    cleanup();
+
+    place.etat = { data: undefined, isFetched: false, failureCount: 1 };
+    rendre(bien('daily', 20_000), 'fr', SEJOUR);
+    expect(screen.getAllByRole('button', { name: 'Envoyer la demande' }).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['le propriétaire', true, 0],
+    ['un autre compte', false, 1],
+    ['une lecture en échec, qui ne retient personne', null, 1],
+  ])('connexion par code : %s — la demande attend que l’API dise qui c’est', async (_qui, proprietaire, envois) => {
+    telephone.actif = true;
+    telephone.demander.mockResolvedValue({ attente: 60, codeApercu: null });
+    telephone.verifier.mockResolvedValue({ token: 'jeton', user: { id: 9 } });
+    mutateAsync.mockResolvedValue({ data: { id: 1, reference_number: 'X', total_amount: 1, currency: 'XOF', response_deadline: null } });
+    auth.user = null;
+    place.etat = { data: undefined, isFetched: false, failureCount: 0 };
+    const vue = rendre(bien('daily', 20_000), 'fr', SEJOUR);
+    fireEvent.change(await screen.findByLabelText('Votre numéro'), { target: { value: '771234567' } });
+    accepterEtEnvoyer('Recevoir le code');
+    fireEvent.change(await screen.findByLabelText('Code reçu par SMS'), { target: { value: '123456' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Confirmer et envoyer la demande' })[0]!);
+    await waitFor(() => expect(auth.user).toEqual({ id: 9 }));
+    await act(async () => {});
+    expect(mutateAsync).not.toHaveBeenCalled();
+
+    place.etat = proprietaire === null ? { data: undefined, isFetched: false, failureCount: 1 } : placeDite(proprietaire, false);
+    await act(async () => vue.rerender(withIntl(<BookingTunnel property={bien('daily', 20_000)} sejourInitial={SEJOUR} />, 'fr')));
+    expect(mutateAsync).toHaveBeenCalledTimes(envois);
+    if (proprietaire) expect(screen.getByText('C’est votre bien')).toBeInTheDocument();
   });
 });

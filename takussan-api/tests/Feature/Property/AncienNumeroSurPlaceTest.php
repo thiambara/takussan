@@ -32,14 +32,12 @@ class AncienNumeroSurPlaceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->titulaire = User::factory()->create(['phone' => self::ANCIEN, 'phone_verified_at' => now(), 'phone_whatsapp' => true]);
+        $this->titulaire = User::factory()->hoteIndividuel()->create(['phone' => self::ANCIEN, 'phone_verified_at' => now(), 'phone_whatsapp' => true]);
     }
 
     private function bien(bool $radar, string $telephone = '77 000 09 01', ?User $titulaire = null, ?string $libelle = null): Property
     {
-        $bien = Property::factory()->published()->create([
-            'user_id' => ($titulaire ?? $this->titulaire)->id,
-            'agency_id' => null,
+        $bien = Property::factory()->published()->deLHote($titulaire ?? $this->titulaire)->create([
             'metadata' => $radar ? ['radar_listing_id' => 42] : null,
         ]);
         $bien->contacts()->create(['label' => $libelle, 'phone' => $telephone, 'has_whatsapp' => true, 'position' => 0]);
@@ -166,7 +164,7 @@ class AncienNumeroSurPlaceTest extends TestCase
     /** Porter puis quitter le numéro d'autrui ne touche pas à ses annonces ; et sa proposition n'est pas la mienne. */
     public function test_seuls_les_biens_du_titulaire_sont_concernes(): void
     {
-        $autre = User::factory()->create(['phone' => self::ANCIEN, 'phone_verified_at' => null]);
+        $autre = User::factory()->hoteIndividuel()->create(['phone' => self::ANCIEN, 'phone_verified_at' => null]);
         $duRadar = $this->bien(radar: true, titulaire: $autre);
         $saisi = $this->bien(radar: false, titulaire: $autre);
         $gardien = $this->bien(radar: true, telephone: '+221770000999');

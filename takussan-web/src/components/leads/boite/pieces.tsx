@@ -94,7 +94,8 @@ export interface GestesDeLaDemandeProps {
   readonly messageWhatsApp: string;
   /** Le geste est touché : l'appelant l'enregistre (`POST …/contacts`) et attend le retour. */
   readonly onContact: (lead: ContactLead, canal: CanalDeContact) => void;
-  readonly onVisite: (lead: ContactLead) => void;
+  /** Absent : le lecteur n'est pas du personnel de l'agence de la demande, et l'API refuse (P341.02). */
+  readonly onVisite?: (lead: ContactLead) => void;
 }
 
 const GESTE = 'inline-flex min-w-0 items-center justify-center gap-2 whitespace-nowrap font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring';
@@ -107,6 +108,11 @@ const TON_PRIMAIRE = 'bg-primary text-primary-foreground hover:bg-primary-deep';
 function numeroDe(lead: ContactLead): string | null {
   const brut = lead.phone?.replace(/[^\d+]/g, '') ?? '';
   return /\d{6,}/.test(brut) ? brut : null;
+}
+
+/** Reste-t-il un geste à montrer au téléphone ? Sans numéro ni visite, la barre serait vide. */
+export function aDesGestesAuTelephone({ lead, onVisite }: Pick<GestesDeLaDemandeProps, 'lead' | 'onVisite'>): boolean {
+  return numeroDe(lead) !== null || onVisite !== undefined;
 }
 
 /** WhatsApp, Appeler : deux liens qui enregistrent le geste au toucher, sans retenir l'ouverture. */
@@ -154,20 +160,23 @@ export function TroisGestes(props: GestesDeLaDemandeProps & { readonly className
   const t = useTranslations('contactLeads');
   const { lead, nom, onVisite, className } = props;
   const classe = (teinte: string) => cn(GESTE, 'h-11 rounded-xl px-2 text-sm', teinte);
+  if (!aDesGestesAuTelephone(props)) return null;
   return (
-    <div data-slot="trois-gestes" className={cn('grid grid-cols-[1.25fr_1fr_1fr] gap-2', className)}>
+    <div data-slot="trois-gestes" className={cn('grid gap-2', onVisite ? 'grid-cols-[1.25fr_1fr_1fr]' : 'grid-cols-2', className)}>
       <LiensDeContact {...props} classe={classe} />
-      <button
-        type="button"
-        onClick={() => onVisite(lead)}
-        aria-label={t('gestures.visitAria', { name: nom })}
-        data-slot="geste-visite"
-        className={cn(classe(TON_DOUX), 'col-start-3')}
-      >
-        <CalendarPlus className="size-icone" strokeWidth={1.75} aria-hidden="true" />
-        {t('gestures.visit')}
-        <ChevronRight className="-ml-1 size-4" strokeWidth={1.75} aria-hidden="true" />
-      </button>
+      {onVisite ? (
+        <button
+          type="button"
+          onClick={() => onVisite(lead)}
+          aria-label={t('gestures.visitAria', { name: nom })}
+          data-slot="geste-visite"
+          className={cn(classe(TON_DOUX), 'col-start-3')}
+        >
+          <CalendarPlus className="size-icone" strokeWidth={1.75} aria-hidden="true" />
+          {t('gestures.visit')}
+          <ChevronRight className="-ml-1 size-4" strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -185,11 +194,13 @@ export function BarreDeLaDemande(props: GestesDeLaDemandeProps) {
           <LiensDeContact {...props} classe={classe} />
         </div>
       ) : null}
-      <button type="button" onClick={() => onVisite(lead)} data-slot="geste-visite" className={cn(GESTE, 'h-12 w-full rounded-xl px-3.5 text-corps', TON_PRIMAIRE)}>
-        <CalendarPlus className="size-icone" strokeWidth={1.75} aria-hidden="true" />
-        {t('gestures.proposeVisitTo', { name: prenom })}
-        <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
-      </button>
+      {onVisite ? (
+        <button type="button" onClick={() => onVisite(lead)} data-slot="geste-visite" className={cn(GESTE, 'h-12 w-full rounded-xl px-3.5 text-corps', TON_PRIMAIRE)}>
+          <CalendarPlus className="size-icone" strokeWidth={1.75} aria-hidden="true" />
+          {t('gestures.proposeVisitTo', { name: prenom })}
+          <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -220,15 +231,21 @@ export function GestesDuBureau(props: GestesDeLaDemandeProps) {
           {t('actions.email')}
         </button>
       )}
-      <button type="button" onClick={() => onVisite(lead)} aria-keyshortcuts="V" data-slot="geste-visite" className={classe(TON_PRIMAIRE)}>
-        <CalendarPlus className="size-icone" strokeWidth={1.75} aria-hidden="true" />
-        {t('gestures.proposeVisit')}
-      </button>
+      {onVisite ? (
+        <button type="button" onClick={() => onVisite(lead)} aria-keyshortcuts="V" data-slot="geste-visite" className={classe(TON_PRIMAIRE)}>
+          <CalendarPlus className="size-icone" strokeWidth={1.75} aria-hidden="true" />
+          {t('gestures.proposeVisit')}
+        </button>
+      ) : null}
       {/* TCK-2885 — à 1440 (`app-fil-commercial` a-0), la barre redit V et T ; dessous, le pied de la
           liste les porte seul. */}
       <span data-slot="raccourcis-de-la-demande" aria-hidden="true" className="ml-auto hidden items-center gap-1 text-ui text-muted-foreground min-[90rem]:flex">
-        <Touche>V</Touche> {t('shortcuts.visit')}
-        <Touche className="ml-2">T</Touche> {t('shortcuts.handle')}
+        {onVisite ? (
+          <>
+            <Touche>V</Touche> {t('shortcuts.visit')}
+          </>
+        ) : null}
+        <Touche className={onVisite ? 'ml-2' : undefined}>T</Touche> {t('shortcuts.handle')}
       </span>
     </div>
   );
@@ -240,16 +257,18 @@ export function Touche({ children, className }: { readonly children: ReactNode; 
 }
 
 /** TCK-2885 — le pied de la liste au bureau : « J K parcourir · V visite · T traiter ». */
-export function PiedDesRaccourcis({ className }: { readonly className?: string }) {
+export function PiedDesRaccourcis({ visite, className }: { readonly visite: boolean; readonly className?: string }) {
   const t = useTranslations('contactLeads.shortcuts');
   return (
     <p data-slot="pied-des-raccourcis" aria-label={t('label')} className={cn('flex items-center justify-center gap-3 px-4 py-4 text-xs text-muted-foreground', className)}>
       <span>
         <Touche className="px-1">J</Touche> <Touche className="px-1">K</Touche> {t('browse')}
       </span>
-      <span>
-        <Touche className="px-1">V</Touche> {t('visit')}
-      </span>
+      {visite ? (
+        <span>
+          <Touche className="px-1">V</Touche> {t('visit')}
+        </span>
+      ) : null}
       <span>
         <Touche className="px-1">T</Touche> {t('handle')}
       </span>

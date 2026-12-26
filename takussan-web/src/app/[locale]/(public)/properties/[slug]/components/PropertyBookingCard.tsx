@@ -3,15 +3,18 @@ import { useTranslations } from 'next-intl';
 import { WhatsAppButton } from '@/components/contact/WhatsAppButton';
 import { ListeDeNumeros } from '@/components/contact/ListeDeNumeros';
 import { ESPACES_DES_LIBELLES_DE_BIEN, libelleLongDuContrat } from '@/lib/biens/libelles-de-bien';
+import type { PlaceSurLeBien } from '@/lib/property/placeSurLeBien';
 import type { PropertyDetail, PropertyOwnerLite } from '@/types/property';
 import { PropertyEntryCost } from './PropertyEntryCost';
 import { actionsDuContrat } from './actions-de-la-fiche';
 import {
-  PropertyActionButton,
   PropertyApplyAfterVisit,
   PropertyCallButton,
+  PropertyContractAction,
   PropertyMessageButton,
   PropertyPrice,
+  SaisirPourUnClient,
+  VotreBien,
 } from './PropertyContactActions';
 import { useAppelDuBien } from './useAppelDuBien';
 
@@ -27,6 +30,8 @@ interface PropertyBookingCardProps {
    * sur son propre bien : l'API répondait 422 APRÈS qu'il ait rédigé son message.
    */
   canMessage?: boolean;
+  /** TCK-3951 — ce que l'API dit du compte connecté ; `null` tant qu'on ne sait pas. */
+  readonly place?: PlaceSurLeBien | null;
 }
 
 /**
@@ -43,6 +48,7 @@ export function PropertyBookingCard({
   onRequestBooking,
   onMessage,
   canMessage = true,
+  place = null,
 }: PropertyBookingCardProps) {
   const t = useTranslations('propertyDetail');
   // TCK-351 — « En location » / « En vente », le mot des cartes, par le dictionnaire du front.
@@ -66,45 +72,60 @@ export function PropertyBookingCard({
       {/* TCK-598 (V9) — sous le prix ; absent quand l'API rend `null`. */}
       <PropertyEntryCost entryCost={property.entry_cost} currency={property.currency} />
 
-      <div className="space-y-2">
-        <PropertyActionButton
-          action={primaire}
-          onRequestVisit={onRequestVisit}
-          onRequestBooking={onRequestBooking}
-          className="w-full"
-        />
-        {secondaire === 'visit' && (
-          <PropertyActionButton
-            action="visit"
-            variant="outline"
-            onRequestVisit={onRequestVisit}
-            onRequestBooking={onRequestBooking}
-            className="w-full"
-          />
-        )}
-        {(hasWhatsApp || hasPhone) && (
-          <div className={hasWhatsApp && hasPhone ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1 gap-2'}>
-            <WhatsAppButton
-              slug={property.slug}
-              title={property.title}
-              hasWhatsApp={hasWhatsApp}
-              className="h-11 min-h-11 gap-2 px-3 py-0 text-sm"
-            >
-              {t('actions.whatsapp')}
-            </WhatsAppButton>
-            {hasPhone && <PropertyCallButton onClick={appel.appeler} enCours={appel.enCours} />}
+      {place === 'proprietaire' ? (
+        <VotreBien propertyId={property.id} />
+      ) : (
+        <>
+          <div className="space-y-2">
+            <PropertyContractAction
+              place={place}
+              propertyId={property.id}
+              action={primaire}
+              onRequestVisit={onRequestVisit}
+              onRequestBooking={onRequestBooking}
+              className="w-full"
+            />
+            {secondaire === 'visit' && (
+              <PropertyContractAction
+                place={place}
+                propertyId={property.id}
+                action="visit"
+                variant="outline"
+                onRequestVisit={onRequestVisit}
+                onRequestBooking={onRequestBooking}
+                className="w-full"
+              />
+            )}
+            {(hasWhatsApp || hasPhone) && (
+              <div className={hasWhatsApp && hasPhone ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1 gap-2'}>
+                <WhatsAppButton
+                  slug={property.slug}
+                  title={property.title}
+                  hasWhatsApp={hasWhatsApp}
+                  className="h-11 min-h-11 gap-2 px-3 py-0 text-sm"
+                >
+                  {t('actions.whatsapp')}
+                </WhatsAppButton>
+                {hasPhone && <PropertyCallButton onClick={appel.appeler} enCours={appel.enCours} />}
+              </div>
+            )}
+            {appel.numeros ? <ListeDeNumeros numeros={appel.numeros} /> : null}
+            {canMessage && <PropertyMessageButton onClick={onMessage} className="w-full" />}
           </div>
-        )}
-        {appel.numeros ? <ListeDeNumeros numeros={appel.numeros} /> : null}
-        {canMessage && <PropertyMessageButton onClick={onMessage} className="w-full" />}
-      </div>
 
-      <div className={secondaire === 'apply' ? 'border-t border-border pt-1' : undefined}>
-        {secondaire === 'apply' && <PropertyApplyAfterVisit onRequestBooking={onRequestBooking} />}
-        <p className="text-xs text-muted-foreground text-center text-pretty">
-          {t('noChargeNotice')}
-        </p>
-      </div>
+          <div className={secondaire === 'apply' ? 'border-t border-border pt-1' : undefined}>
+            {secondaire === 'apply' &&
+              (place === 'personnel' ? (
+                <SaisirPourUnClient propertyId={property.id} variant="outline" className="my-2 w-full" />
+              ) : (
+                <PropertyApplyAfterVisit onRequestBooking={onRequestBooking} />
+              ))}
+            <p className="text-xs text-muted-foreground text-center text-pretty">
+              {t('noChargeNotice')}
+            </p>
+          </div>
+        </>
+      )}
     </section>
   );
 }

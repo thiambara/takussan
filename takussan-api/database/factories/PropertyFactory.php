@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Agency;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\Currency;
 use App\Models\Enums\PropertyStatus;
@@ -64,6 +65,15 @@ class PropertyFactory extends Factory
     private static function estHabitable(mixed $type): bool
     {
         return PropertyLabels::famille($type) === PropertyLabels::FAMILLE_HABITATION;
+    }
+
+    /** TCK-3955 — le bien d'un hôte individuel, dans SON agence ({@see UserFactory::hoteIndividuel()}). */
+    public function deLHote(User $hote): static
+    {
+        return $this->state([
+            'user_id' => $hote->id,
+            'agency_id' => Agency::query()->where('primary_admin_id', $hote->id)->sole()->id,
+        ]);
     }
 
     public function draft(): static

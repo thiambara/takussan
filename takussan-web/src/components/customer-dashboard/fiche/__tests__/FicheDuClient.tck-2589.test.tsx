@@ -416,7 +416,7 @@ describe('TCK-2589 (lot D) — les actions secondaires de la fiche', () => {
   it('7a — le ⋯ du bureau : « Saisir » au seul personnel actif, « Ajouter un document » à tous', async () => {
     rendu();
     await userEvent.click(screen.getByRole('button', { name: 'Plus d’actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: /candidature ou une offre/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Saisir une demande' }));
     expect(await screen.findByText('saisie de la demande ouverte')).toBeInTheDocument();
   });
 
@@ -432,7 +432,7 @@ describe('TCK-2589 (lot D) — les actions secondaires de la fiche', () => {
     await userEvent.click(screen.getByRole('button', { name: '⋯ de l’en-tête' }));
     const feuille = await screen.findByRole('dialog', { name: 'Plus d’actions' });
     expect(within(feuille).getByRole('button', { name: 'Modifier' })).toBeInTheDocument();
-    expect(within(feuille).queryByRole('button', { name: /candidature ou une offre/ })).toBeNull();
+    expect(within(feuille).queryByRole('button', { name: 'Saisir une demande' })).toBeNull();
   });
 
   it('7a — au téléphone, la feuille du ⋯ de l’en-tête porte les trois, et se ferme sur le geste', async () => {
@@ -440,7 +440,7 @@ describe('TCK-2589 (lot D) — les actions secondaires de la fiche', () => {
     await userEvent.click(screen.getByRole('button', { name: '⋯ de l’en-tête' }));
     const feuille = await screen.findByRole('dialog', { name: 'Plus d’actions' });
     const libelles = within(feuille).getAllByRole('button').map((b) => b.textContent?.trim()).filter((l) => l && l !== 'Fermer');
-    expect(libelles).toEqual(['Modifier', expect.stringMatching(/candidature ou une offre/), 'Ajouter un document']);
+    expect(libelles).toEqual(['Modifier', 'Saisir une demande', 'Ajouter un document']);
 
     await userEvent.click(within(feuille).getByRole('button', { name: 'Ajouter un document' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Plus d’actions' })).toBeNull());

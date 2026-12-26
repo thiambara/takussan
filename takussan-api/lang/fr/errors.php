@@ -1032,6 +1032,7 @@ return [
         'feedback_visitor_only' => 'Seul le visiteur peut donner l\'avis du client.',
         'feedback_window_closed' => 'Le délai pour donner un avis sur cette visite est passé.',
         'not_scheduled_confirm' => 'Seule une visite planifiée peut être confirmée.',
+        'own_property' => 'Ce bien est le vôtre : vous n\'avez pas à en demander la visite.',
         'property_closed' => 'Ce bien n\'est plus disponible : la visite ne change plus de créneau.',
         'property_unavailable' => 'Ce bien n\'est pas ouvert aux visites.',
         'reassign_forbidden' => 'Changer l\'agent d\'une visite déjà attribuée demande le droit d\'attribuer.',

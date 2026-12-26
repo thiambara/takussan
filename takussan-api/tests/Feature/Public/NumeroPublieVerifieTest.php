@@ -15,6 +15,7 @@ use App\Models\PlaceText;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\PropertyContact;
+use App\Models\PropertyVisit;
 use App\Models\Review;
 use App\Models\SavedSearch;
 use App\Models\Tag;
@@ -71,7 +72,8 @@ class NumeroPublieVerifieTest extends TestCase
 
     private function compte(string $cas, bool $verifie): User
     {
-        $user = User::factory()->create([
+        $fabrique = $cas === 'particulier' ? User::factory()->hoteIndividuel() : User::factory();
+        $user = $fabrique->create([
             'username' => 'awa-diop',
             'phone' => self::NUMERO,
             'phone_verified_at' => $verifie ? now() : null,
@@ -83,7 +85,7 @@ class NumeroPublieVerifieTest extends TestCase
             AgentProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $agence->id]);
             Property::factory()->published()->create(['user_id' => $user->id, 'agency_id' => $agence->id]);
         } elseif ($cas === 'particulier') {
-            Property::factory()->published()->create(['user_id' => $user->id, 'agency_id' => null]);
+            Property::factory()->published()->deLHote($user)->create();
         } else {
             // TCK-2506 — sans annonce ni profil d'agent, seule l'inscription à l'annuaire donne
             // une fiche à ce compte.
@@ -296,6 +298,10 @@ class NumeroPublieVerifieTest extends TestCase
         $this->indexProperties();
 
         $visiteur = User::factory()->create();
+        // TCK-3959 — une visite du visiteur par bien, menée par le compte balayé : `my-visits` a de quoi répondre.
+        foreach ([$bienAgence, $bienParticulier] as $bien) {
+            PropertyVisit::factory()->create(['property_id' => $bien->id, 'visitor_id' => $visiteur->id, 'agent_id' => $user->id, 'status' => 'scheduled', 'scheduled_at' => now()->addDays(2), 'preferred_window' => 'evening']);
+        }
 
         return [
             'agence' => $agence,
@@ -365,6 +371,7 @@ class NumeroPublieVerifieTest extends TestCase
             'api/public/properties/{slug}/availability' => ['appels' => $parBien('/availability'), 'preuve' => 'occupied'],
             'api/public/properties/{slug}/contact' => ['appels' => $parBien('/contact'), 'preuve' => self::SUR_PLACE],
             'api/public/properties/{slug}/conversation' => ['appels' => $parBien('/conversation'), 'preuve' => 'bien-particulier', 'jeton' => $jeu['jeton']],
+            'api/public/properties/{slug}/my-visits' => ['appels' => $parBien('/my-visits'), 'preuve' => '"preferred_window":"evening"', 'jeton' => $jeu['jeton']],
             'api/public/properties/{slug}/review-eligibility' => ['appels' => $parBien('/review-eligibility'), 'preuve' => 'eligible'],
             'api/public/properties/{slug}/reviews' => ['appels' => $parBien('/reviews'), 'preuve' => self::AVIS],
             'api/public/properties/{slug}/similar' => ['appels' => $parBien('/similar'), 'preuve' => 'bien-particulier'],

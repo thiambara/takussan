@@ -5858,6 +5858,7 @@
       "diff_modified": "Modifié",
       "diff_unchanged": "Inchangé",
       "tenant_immutable": "Le locataire et le bien ne peuvent pas être modifiés dans un avenant.",
+      "echeance_en_cause": "{reference}, échéance du {date}",
       "guarantors_not_carried_over": "{count, plural, one {Le garant du bail actuel n’est pas reporté sur le nouveau bail : rattachez-le au nouveau bail s’il renouvelle son engagement.} other {Les # garants du bail actuel ne sont pas reportés sur le nouveau bail : rattachez au nouveau bail ceux qui renouvellent leur engagement.}}",
       "timeline_title": "Chaîne de baux",
       "timeline_root": "Bail racine",
@@ -13517,6 +13518,18 @@
         "title": "Ce bien est à vendre",
         "description": "Un achat ne se réserve pas : faites une offre depuis la fiche du bien.",
         "cta": "Voir le bien"
+      },
+      "place": {
+        "proprietaire": {
+          "titre": "C’est votre bien",
+          "texte": "Vous ne pouvez pas le réserver vous-même. Ses réservations et son calendrier se gèrent depuis sa fiche.",
+          "action": "Gérer ce bien"
+        },
+        "personnel": {
+          "titre": "Réservez pour un client",
+          "texte": "Ce bien est suivi par votre agence : la réservation se saisit au nom du client, avec ses dates.",
+          "action": "Saisir une demande pour un client"
+        }
       }
     },
     "liste": {
@@ -27145,7 +27158,7 @@
   },
   "saisieDemande": {
     "titre": "Saisir une demande",
-    "entree": "Saisir une candidature ou une offre",
+    "entree": "Saisir une demande",
     "entreeCourte": "Saisir une demande",
     "entreeCandidature": "Saisir sa candidature",
     "entreeOffre": "Saisir son offre",
@@ -27180,8 +27193,9 @@
       "offre": "Offre d’achat",
       "raisonLocation": "Ce bien est à louer : la demande est une candidature.",
       "raisonVente": "Ce bien est à vendre : la demande est une offre d’achat.",
-      "raisonSejour": "Ce bien se loue à la nuit : un séjour se réserve depuis son calendrier, pas ici.",
-      "choisirLeBien": "Choisissez d’abord le bien : il décide de la nature."
+      "choisirLeBien": "Choisissez d’abord le bien : il décide de la nature.",
+      "sejour": "Séjour",
+      "raisonCourtSejour": "Ce bien se loue à la nuit ou à la semaine : la demande est un séjour."
     },
     "montant": {
       "loyer": "Loyer proposé",
@@ -27208,7 +27222,8 @@
     "succes": {
       "candidature": "Candidature enregistrée",
       "offre": "Offre enregistrée",
-      "description": "Le client en est prévenu."
+      "description": "Le client en est prévenu.",
+      "sejour": "Séjour enregistré"
     },
     "erreur": "La demande n’a pas pu être enregistrée. Réessayez.",
     "requis": {
@@ -27216,14 +27231,28 @@
       "bien": "Choisissez le bien.",
       "montant": "Indiquez le montant.",
       "dateEntree": "Indiquez la date d’entrée.",
-      "duree": "Indiquez une durée de 1 à 120 mois."
+      "duree": "Indiquez une durée de 1 à 120 mois.",
+      "arrivee": "Indiquez la date d’arrivée.",
+      "depart": "Indiquez un départ après l’arrivée.",
+      "personnes": "Indiquez de 1 à {max} personnes."
     },
     "codes": {
       "booking": {
         "customer_required": "Choisissez le client : une demande saisie par l’agence est toujours à son nom.",
         "kind_mismatch": "Cette nature ne correspond pas au bien : une candidature vise une location, une offre un bien à vendre.",
-        "field_not_for_kind": "Un champ envoyé ne vaut pas pour cette nature de demande : vérifiez la nature choisie."
+        "field_not_for_kind": "Un champ envoyé ne vaut pas pour cette nature de demande : vérifiez la nature choisie.",
+        "dates_overlap": "Une partie de ces nuits est déjà réservée : choisissez d’autres dates.",
+        "dates_unavailable": "Ce bien est indisponible sur une partie de ces nuits : choisissez d’autres dates."
       }
+    },
+    "enregistrerSejour": "Enregistrer le séjour",
+    "prevenuSejour": "Le client sera prévenu.",
+    "sejour": {
+      "arrivee": "Arrivée",
+      "depart": "Départ",
+      "personnes": "Personnes",
+      "total": "{total} pour {nuits, plural, =1 {# nuit} other {# nuits}}",
+      "acompte": "Acompte {pourcent} % : {acompte}"
     }
   },
   "compteRendu": {
@@ -29410,9 +29439,25 @@
       "submitApplication": "Déposer mon dossier",
       "numbersTitle": "Appeler {name}",
       "numbersDescription": "Choisissez le numéro à composer."
+    },
+    "place": {
+      "votreBien": "C’est votre bien",
+      "gerer": "Gérer ce bien",
+      "saisir": "Saisir une demande pour un client",
+      "saisirCourt": "Pour un client"
     }
   },
   "propertyVisitDialog": {
+    "limit": {
+      "heading": "Vous avez déjà {count, plural, one {# visite en cours} other {# visites en cours}} sur ce bien",
+      "hint": "Ouvrez-en une pour l’annuler si vous voulez en demander une autre.",
+      "noDate": "Date à fixer",
+      "seeMine": "Voir mes visites",
+      "status": {
+        "scheduled": "À confirmer par l’annonceur",
+        "confirmed": "Confirmée"
+      }
+    },
     "types": {
       "in_person": {
         "label": "En personne",
