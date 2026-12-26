@@ -9864,7 +9864,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Quand le réseau coupe pendant l'envoi des photos d'une annonce, réessayer renvoie en double celles qui étaient passées
 - Réf : P350.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-4030
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyWizard.tsx:584-600`, `takussan-web/src/hooks/useApiForm.ts:262-300`
 - Constat :
@@ -9877,6 +9877,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; test d'écran, l'action doublée.
 - Piste : retenir chaque photo dès qu'elle passe ; traiter une action qui lève comme un échec de cette photo ; retirer le compteur dans tous les cas ; dire que le bien est créé, comme pour un refus. Test : deuxième photo qui lève → le réessai n'envoie pas la première.
 - Mesure (2026-12-26, f6aee28fe, mesureur) : relu `PropertyWizard.tsx` (`setPhotosEnvoyees` et `setEnvoiPhotos(null)` après la boucle, aucun `catch` autour de `uploadPropertyPhotosAction`) et `useApiForm.ts` (le `catch` commun rend le message générique) ; test Vitest temporaire (retiré ; vrai composant, actions ou `fetch` doublés ; charge 10 à 17 sur 8 cœurs) : trois photos, la deuxième qui lève, puis « Publier » de nouveau → envois a, b, a, b, c pour une seule création, message « Le serveur est injoignable pour le moment. Réessayez dans un instant. » et « Envoi des photos : 2 sur 3 » encore affiché. Le constat tient ; la coupure après réception par le serveur reste déduite et n'entre pas dans le correctif. Classement : A1, la règle est écrite dans le composant et gardée par le test de TCK-673 (une photo passée ne se renvoie jamais) : une action qui lève se traite comme le refus déjà traité, avec le message `partial.photos` existant, sans texte neuf.
+- Mesure (2026-12-26, 26d517456, implementeur) : test ajouté à `PropertyWizard.test.tsx`, rouge avant le correctif (« Le serveur est injoignable… » au lieu de « Le bien est créé ») → la photo coupée vaut un refus : envois a, b, c, puis b seule, une création, plus de compteur ; contacts coupés, de même ; ablation des deux `catch` : un rouge chacun.
 
 ### Une relance déjà posée après une visite se propose encore comme neuve, et le même geste en crée une seconde
 - Réf : P350.03
