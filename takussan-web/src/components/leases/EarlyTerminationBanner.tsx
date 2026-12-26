@@ -14,10 +14,8 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 interface EarlyTerminationBannerProps {
   readonly lease: Lease;
   /**
-   * Allows hiding the cancel button when the viewer doesn't have authority
-   * (e.g. the tenant on a flow opened by the agent). Defaults to true so
-   * the page can render the banner unconditionally and let the API enforce
-   * the hard rule.
+   * `abilities.cancel_early_termination` : chaque partie n'annule que sa propre demande, l'agence la
+   * sienne et celle du bailleur (TCK-3902). L'API en juge ; le bandeau la suit.
    */
   readonly canCancel?: boolean;
   /**
@@ -109,6 +107,11 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
           <p className="text-sm text-warning">
             {t('banner_effective', { date: fmt.date(lease.early_termination_effective_date) })}
           </p>
+          {lease.early_termination_requested_by_party ? (
+            <p className="text-sm text-warning">
+              {t(`${vente ? 'sale.' : ''}banner_requested_by.${lease.early_termination_requested_by_party}`)}
+            </p>
+          ) : null}
         </div>
 
         {canCancel && cancellationOpen && (

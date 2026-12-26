@@ -5889,6 +5889,11 @@
       "banner_countdown": "Fin dans {days} jours",
       "banner_due_today": "Fin aujourd'hui",
       "banner_effective": "Date effective : {date}",
+      "banner_requested_by": {
+        "tenant": "Demandée par le locataire",
+        "landlord": "Demandée par le bailleur",
+        "agency": "Demandée par l'agence"
+      },
       "banner_penalty_label": "Pénalité",
       "banner_invoice_label": "Facture pénalité",
       "banner_reason_label": "Motif",
@@ -5906,6 +5911,11 @@
         "notice_too_short": "Délai insuffisant — choisissez une date plus tardive.",
         "submit": "Annuler la vente",
         "banner_eyebrow": "Vente en cours d'annulation",
+        "banner_requested_by": {
+          "tenant": "Demandée par l'acheteur",
+          "landlord": "Demandée par le vendeur",
+          "agency": "Demandée par l'agence"
+        },
         "banner_cancel_request": "Maintenir la vente",
         "confirm_cancel": "Oui, maintenir la vente",
         "cancelled_toast_title": "Vente maintenue",

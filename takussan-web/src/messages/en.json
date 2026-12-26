@@ -5932,6 +5932,11 @@
       "banner_countdown": "Ends in {days} days",
       "banner_due_today": "Ends today",
       "banner_effective": "Effective date: {date}",
+      "banner_requested_by": {
+        "tenant": "Requested by the tenant",
+        "landlord": "Requested by the landlord",
+        "agency": "Requested by the agency"
+      },
       "banner_penalty_label": "Penalty",
       "banner_invoice_label": "Penalty invoice",
       "banner_reason_label": "Reason",
@@ -5949,6 +5954,11 @@
         "notice_too_short": "Delay too short — choose a later date.",
         "submit": "Cancel the sale",
         "banner_eyebrow": "Sale being cancelled",
+        "banner_requested_by": {
+          "tenant": "Requested by the buyer",
+          "landlord": "Requested by the seller",
+          "agency": "Requested by the agency"
+        },
         "banner_cancel_request": "Keep the sale",
         "confirm_cancel": "Yes, keep the sale",
         "cancelled_toast_title": "Sale kept",
