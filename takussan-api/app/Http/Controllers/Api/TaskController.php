@@ -101,6 +101,10 @@ class TaskController extends Controller
         if (! empty($data['assigned_to_id'])) {
             $this->authorizeAssignee($user, (int) $data['assigned_to_id'], $parent);
             $data['assigned_to_id'] = $this->routeToSubstitute($user, (int) $data['assigned_to_id'], $parent);
+        } elseif (PersonnelDeLAgence::estPersonnel($user, $parent->getAttribute('agency_id'))) {
+            // TCK-3884 — TCK-083 : « assigned_to_id = creator par défaut ». Le créateur se juge comme tout
+            // assigné ; un bailleur, ou un parent sans agence, garde une tâche sans assigné.
+            $data['assigned_to_id'] = $user->id;
         }
 
         $status = $data['status'] ?? TaskStatus::Open->value;
