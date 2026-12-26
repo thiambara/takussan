@@ -267,6 +267,12 @@ describe('AC2 — préavis et révision à la carte « Durée »', () => {
     expect(screen.getByTestId('suivi-de-la-duree')).toHaveTextContent('révision possible depuis le 1 oct. 2026');
   });
 
+  it('sans date de fin : « aucune indemnité de départ », ni mois annoncés (TCK-3863)', () => {
+    etat.lease = bail(GESTION, { end_date: null, early_termination_penalty_applies: false });
+    monter();
+    expect(screen.getByTestId('carte-duree')).toHaveTextContent('Durée · préavis 3 mois · aucune indemnité de départ');
+  });
+
   it('sans date servie, rien de la révision', () => {
     etat.lease = bail(GESTION, { next_revision_date: null });
     monter();

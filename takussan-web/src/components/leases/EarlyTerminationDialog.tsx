@@ -69,6 +69,8 @@ export function EarlyTerminationDialog({
   const messageErreur = useMessageErreurApi();
   const noticeDays = lease.notice_period_days ?? DEFAULT_NOTICE_DAYS;
   const penaltyMonths = lease.early_termination_penalty_months ?? DEFAULT_PENALTY_MONTHS;
+  // TCK-3863 — un bail sans date de fin n'a pas d'indemnité : l'API le dit, le dialogue aussi.
+  const sansIndemnite = !vente && lease.early_termination_penalty_applies === false;
   const minDate = useMemo(() => todayPlusDays(noticeDays), [noticeDays]);
 
   const [effectiveDate, setEffectiveDate] = useState(minDate);
@@ -125,7 +127,7 @@ export function EarlyTerminationDialog({
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t(vente ? 'sale.dialog_title' : 'dialog_title')}</DialogTitle>
-          <DialogDescription>{t(vente ? 'sale.dialog_subtitle' : 'dialog_subtitle')}</DialogDescription>
+          <DialogDescription>{t(vente ? 'sale.dialog_subtitle' : sansIndemnite ? 'dialog_subtitle_no_penalty' : 'dialog_subtitle')}</DialogDescription>
         </DialogHeader>
 
         {error && <ErrorState className="mb-3" message={error} />}
@@ -162,6 +164,12 @@ export function EarlyTerminationDialog({
               onChange={(e) => setReason(e.target.value)}
             />
           </div>
+
+          {sansIndemnite ? (
+            <p data-testid="no-penalty" className="rounded-md border border-border bg-muted/40 p-3 text-sm">
+              {t('no_penalty_open_ended')}
+            </p>
+          ) : null}
 
           {estimate !== null && (
             <div

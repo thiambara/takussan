@@ -844,7 +844,10 @@ function ListeDesGestes({
     fin === 'preavis'
       ? [
           lease.notice_period_days ? t('preavisJours', { jours: lease.notice_period_days }) : null,
-          lease.early_termination_penalty_months ? t('indemniteMois', { mois: lease.early_termination_penalty_months }) : null,
+          // TCK-3863 — sans date de fin, aucune indemnité : la ligne le dit.
+          lease.early_termination_penalty_applies === false
+            ? t('sansIndemnite')
+            : lease.early_termination_penalty_months ? t('indemniteMois', { mois: lease.early_termination_penalty_months }) : null,
         ]
           .filter(Boolean)
           .join(' · ')
