@@ -223,7 +223,7 @@ class LeaseDraftAbandonTest extends ApiTestCase
         $this->abandonner($this->brouillon, $this->agencyAdmin($this->agence))->assertOk();
 
         $bailleur = User::factory()->create();
-        $sansAgence = Property::factory()->create(['agency_id' => null, 'user_id' => $bailleur->id, 'contract_type' => ContractType::Rent]);
+        $sansAgence = Property::factory()->create(['user_id' => $bailleur->id, 'contract_type' => ContractType::Rent]);
         $bail = $this->bailDuBien($sansAgence, LeaseStatus::Draft, ['landlord_id' => $bailleur->id]);
         $this->abandonner($bail, $bailleur)->assertOk();
     }

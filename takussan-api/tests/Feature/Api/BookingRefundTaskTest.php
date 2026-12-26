@@ -10,6 +10,8 @@ use App\Models\Enums\CollaboratorRole;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\TaskPriority;
 use App\Models\Enums\TaskStatus;
+use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\PropertyCollaborator;
 use App\Models\Task;
@@ -21,6 +23,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsBookingStakeholders;
+use Tests\Concerns\DesignatesPropertyCollaborators;
 use Tests\TestCase;
 
 /**
@@ -30,7 +33,7 @@ use Tests\TestCase;
  */
 class BookingRefundTaskTest extends TestCase
 {
-    use BuildsBookingStakeholders, RefreshDatabase;
+    use BuildsBookingStakeholders, DesignatesPropertyCollaborators, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -246,20 +249,33 @@ class BookingRefundTaskTest extends TestCase
         $this->assertSame($admin->id, $service->assigneeFor($this->bookingOfClient())->id);
 
         $host = User::factory()->create();
-        $this->property = Property::factory()->published()->create(['user_id' => $host->id, 'agency_id' => null]);
+        $this->property = Property::factory()->published()->create(['user_id' => $host->id]);
         $this->assertSame($host->id, $service->assigneeFor($this->bookingOfClient(['agency_id' => null]))->id);
     }
 
     /**
-     * TCK-3945 — prévenir l'agent désigné ne lui confie pas la tâche : elle ne revient qu'à un
-     * collaborateur accepté, et va sinon à l'administrateur, comme avant (décision du porteur).
+     * TCK-4033 (P341.07, décision du porteur) — la tâche revient à l'agent désigné par la route avant l'administrateur ;
+     * parti ou suspendu, ou simple `viewer` ou `co_owner`, il ne la reçoit pas.
      */
-    public function test_an_agent_who_never_accepted_is_not_assigned_the_refund_task(): void
+    public function test_the_refund_task_goes_to_the_agent_designated_through_the_route(): void
     {
-        $this->property->collaborators()->update(['accepted_at' => null]);
+        $this->property->collaborators()->delete();
         $admin = $this->agencyAdmin($this->agency);
+        $aQui = fn (): int => app(BookingRefundTaskService::class)->assigneeFor($this->bookingOfClient())->id;
+        $coOwner = User::factory()->create();
+        OwnerProfile::factory()->create(['user_id' => $coOwner->id, 'agency_id' => $this->agency->id]);
+        $this->parLaRoute($this->property, $coOwner, CollaboratorRole::CoOwner);
+        $this->parLaRoute($this->property, $this->agencyAgent($this->agency), CollaboratorRole::Viewer);
+        $this->assertSame($admin->id, $aQui());
 
-        $this->assertSame($admin->id, app(BookingRefundTaskService::class)->assigneeFor($this->bookingOfClient())->id);
+        $designe = $this->agencyAgent($this->agency);
+        $this->parLaRoute($this->property, $designe);
+        $this->assertSame($designe->id, $aQui());
+
+        AgentProfile::query()->where('user_id', $designe->id)->update(['status' => 'suspended']);
+        $this->assertSame($admin->id, $aQui());
+        AgentProfile::query()->where('user_id', $designe->id)->delete();
+        $this->assertSame($admin->id, $aQui());
     }
 
     /**

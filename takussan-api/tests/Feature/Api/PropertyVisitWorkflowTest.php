@@ -167,8 +167,8 @@ class PropertyVisitWorkflowTest extends TestCase
 
         $owner = User::factory()->create();
         $visitor = User::factory()->create();
-        $agent = User::factory()->create();
         $property = Property::factory()->create(['user_id' => $owner->id]);
+        $agent = User::factory()->withAgentProfile($property->agency_id)->create();
 
         PropertyVisit::factory()->create([
             'property_id' => $property->id,

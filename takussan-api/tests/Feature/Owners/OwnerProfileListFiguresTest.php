@@ -79,7 +79,7 @@ class OwnerProfileListFiguresTest extends ApiTestCase
         Property::factory()->create(['agency_id' => $agency->id, 'user_id' => $landlord->id]); // vacant
         Property::factory()->create(['agency_id' => $agency->id, 'user_id' => $landlord->id, 'archived_at' => now()]); // archivé
         Property::factory()->create(['agency_id' => $agency->id, 'user_id' => $landlord->id])->delete(); // supprimé
-        Property::factory()->create(['user_id' => $landlord->id]); // autre agence
+        Property::factory()->create(['agency_id' => $this->moneyAgency()->id, 'user_id' => $landlord->id]); // autre agence
         // Un bail terminé ne fait pas un bien occupé.
         $ended = Property::factory()->create(['agency_id' => $agency->id, 'user_id' => $landlord->id]);
         Lease::factory()->create(['property_id' => $ended->id, 'agency_id' => $agency->id, 'landlord_id' => $landlord->id, 'status' => LeaseStatus::Terminated, 'start_date' => '2025-01-01', 'end_date' => '2026-01-01']);

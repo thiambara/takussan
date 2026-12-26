@@ -632,12 +632,6 @@ class PropertyVisitVerificationAdverseTest extends ApiTestCase
             ->assertOk()
             ->assertJsonPath('data.agency.id', $this->x->id);
         $this->assertArrayNotHasKey('agency_id', $reponse->json('data'));
-
-        $particulier = $this->client();
-        $sansAgence = $this->bienDe(null, $particulier);
-        Sanctum::actingAs($particulier);
-        $this->getJson("/api/properties/{$sansAgence->id}?fields[properties]=id,title,agency_id")
-            ->assertOk()->assertJsonPath('data.agency', null);
     }
 
     /**

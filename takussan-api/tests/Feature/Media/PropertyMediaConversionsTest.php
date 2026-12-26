@@ -58,7 +58,7 @@ class PropertyMediaConversionsTest extends TestCase
 
         $property = Property::factory()->create([
             'user_id' => $user->id,
-            'agency_id' => $agency?->id,
+            ...($agency !== null ? ['agency_id' => $agency->id] : []),
             'status' => PropertyStatus::Available,
             'visibility' => PropertyVisibility::Public,
         ]);

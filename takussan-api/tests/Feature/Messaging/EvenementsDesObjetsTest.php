@@ -623,7 +623,7 @@ class EvenementsDesObjetsTest extends TestCase
     {
         $proprietaire = User::factory()->create();
         $prospect = User::factory()->create();
-        $bien = Property::factory()->create(['user_id' => $proprietaire->id, 'agency_id' => null]);
+        $bien = Property::factory()->create(['user_id' => $proprietaire->id]);
         $visite = PropertyVisit::factory()->create([
             'property_id' => $bien->id,
             'visitor_id' => $prospect->id,

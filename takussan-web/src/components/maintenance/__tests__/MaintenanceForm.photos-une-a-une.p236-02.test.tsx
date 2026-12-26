@@ -74,15 +74,16 @@ describe('<MaintenanceForm> — photos une à une (P236.02)', () => {
     );
   });
 
-  it('le premier échec arrête l’envoi et lève l’avertissement', async () => {
-    upload.mutateAsync.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('refus'));
+  /** P350.06 (TCK-4034) — la décision renverse le premier comportement de P236.02 : l'échec arrêtait l'envoi. */
+  it('un échec n’arrête plus l’envoi, et l’avertissement compte la photo manquante', async () => {
+    upload.mutateAsync.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('refus')).mockResolvedValue({});
     monter();
     choisir(photos(5));
     fireEvent.click(screen.getByRole('button', { name: 'Signaler le problème' }));
 
-    expect(await screen.findByText('Photos non envoyées')).toBeInTheDocument();
+    expect(await screen.findByText(/1 photo sur 5/)).toBeInTheDocument();
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/maintenance/42'));
-    expect(upload.mutateAsync).toHaveBeenCalledTimes(2);
+    expect(upload.mutateAsync).toHaveBeenCalledTimes(5);
   });
 
   it('la borne de 20 se lit sous le sélecteur', () => {

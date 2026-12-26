@@ -216,17 +216,6 @@ class RepairReassignedOwnersCommandTest extends TestCase
         $this->assertSame($autre->id, (int) $this->p->fresh()->user_id);
     }
 
-    /** ADR-0059 §6 — sans agence, rien ne dit que l'origine est un bailleur : listé. */
-    public function test_un_bien_sans_agence_est_liste(): void
-    {
-        $particulier = User::factory()->create();
-        $libre = $this->bienDe(null, $particulier);
-        $libre->update(['user_id' => $this->x->id]);
-
-        $this->assertStringContainsString("review property={$libre->id} reason=no_agency", $this->repair());
-        $this->assertSame($this->x->id, (int) $libre->fresh()->user_id);
-    }
-
     /** verif-603 m2 — un agent désigné APRÈS la réattribution fautive est un choix de l'agence : rien n'est écrit. */
     public function test_une_designation_posterieure_n_est_pas_ecrasee(): void
     {

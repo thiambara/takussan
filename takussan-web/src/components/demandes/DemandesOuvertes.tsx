@@ -52,7 +52,10 @@ export function useDemandesOuvertes(demandes: readonly DemandeOuverte[]) {
   const basculer = (d: DemandeOuverte) =>
     setCochees((avant) => (avant.includes(cleDe(d)) ? avant.filter((c) => c !== cleDe(d)) : [...avant, cleDe(d)]));
 
-  return { visibles, choisies, refus, enCours, basculer, cloreLesCochees };
+  /** Au moins une demande a été close depuis l'ouverture de la liste. */
+  const dejaCloses = closes.length > 0;
+
+  return { visibles, choisies, dejaCloses, refus, enCours, basculer, cloreLesCochees };
 }
 
 /** La liste à cocher ; l'appelant porte le bouton. */

@@ -6,7 +6,6 @@ use App\Models\Agency;
 use App\Models\Enums\DocumentType;
 use App\Models\Lease;
 use App\Models\Profiles\AgentProfile;
-use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\CoffreDeDocuments;
@@ -102,11 +101,6 @@ class DocumentIndexByTargetTest extends TestCase
         $outside = $this->document($this->property, $this->tenant, DocumentType::Photo, 'Photo de la fuite');
         $this->assertSame([], $this->ids("?filter[documentable_type]=property&filter[documentable_id]={$this->property->id}"));
         $this->getJson("/api/documents/{$outside->id}")->assertForbidden();
-
-        $loose = Property::factory()->create(['agency_id' => null, 'user_id' => User::factory()->create()->id]);
-        $mine = $this->document($loose, $this->tenant, DocumentType::Photo, 'Photo du compteur');
-        $this->assertSame([$mine->id], $this->ids("?filter[documentable_type]=property&filter[documentable_id]={$loose->id}"));
-        $this->getJson("/api/documents/{$mine->id}")->assertOk();
     }
 
     /** AC4 — sans cible, les seuls téléversements de l'appelant (TCK-820). */

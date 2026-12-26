@@ -9,6 +9,9 @@ use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyType;
 use App\Models\Enums\PropertyVisibility;
 use App\Models\Enums\RentPeriod;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Support\Search\PropertyLabels;
@@ -27,7 +30,7 @@ class PropertyFactory extends Factory
 
         return [
             'user_id' => User::factory(),
-            'agency_id' => null,
+            'agency_id' => fn (array $a): int => self::agenceDe($a['user_id'] ?? null),
             'title' => ucfirst($title),
             'slug' => Str::slug($title).'-'.Str::random(6),
             'description' => fake()->paragraphs(2, true),
@@ -53,6 +56,25 @@ class PropertyFactory extends Factory
             'featured' => false,
             'published_at' => now(),
         ];
+    }
+
+    /**
+     * TCK-4035 (ADR-0157) — un bien naît toujours dans une agence. Sans précision, celle de son auteur, comme
+     * `PropertyController::store` : l'espace dont il est l'administrateur principal, sinon l'agence d'un de ses profils.
+     * Un auteur sans agence reçoit son espace individuel, le même que {@see UserFactory::hoteIndividuel()}.
+     */
+    private static function agenceDe(mixed $userId): int
+    {
+        $auteur = $userId instanceof User ? $userId : User::query()->find($userId);
+        if ($auteur === null) {
+            return Agency::factory()->individual()->create()->id;
+        }
+
+        return (int) (Agency::query()->where('primary_admin_id', $auteur->id)->orderBy('id')->value('id')
+            ?? AgencyAdminProfile::query()->where('user_id', $auteur->id)->orderBy('id')->value('agency_id')
+            ?? OwnerProfile::query()->where('user_id', $auteur->id)->orderBy('id')->value('agency_id')
+            ?? AgentProfile::query()->where('user_id', $auteur->id)->orderBy('id')->value('agency_id')
+            ?? UserFactory::ouvrirSonEspace($auteur)->id);
     }
 
     /** Une chambre a exactement UNE chambre. */

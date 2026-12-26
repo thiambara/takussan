@@ -63,7 +63,7 @@ class ContactLeadConvertTest extends ApiTestCase
         $z = $this->agence();
         $bailleur = $this->bailleur($z);
         $lead = PropertyContactLead::factory()->create([
-            'property_id' => $this->bienDe(null, $bailleur)->id, 'agency_id' => null, 'recipient_user_id' => $bailleur->id,
+            'property_id' => $this->bienDe($z, $bailleur)->id, 'agency_id' => null, 'recipient_user_id' => $bailleur->id,
         ]);
 
         Sanctum::actingAs($bailleur);

@@ -41,8 +41,8 @@ use App\Services\Membership\MembershipCapabilityResolver;
  *
  * ⚠️ **La règle « le plus ancien ACCEPTÉ », que le ticket suggérait, est inutilisable en l'état :
  * rien dans le code ne renseigne `accepted_at`.** `PropertyCollaboratorController::store()` ne
- * pose que `invited_at`, il n'existe aucun parcours d'acceptation, et seul le *seeder* remplit la
- * colonne. Adoptée telle quelle, elle aurait renvoyé au propriétaire **tout** collaborateur créé
+ * pose que `invited_at`, il n'existe aucun parcours d'acceptation, et seul le *seeder* remplissait la
+ * colonne (il ne le fait plus, TCK-4033). Adoptée telle quelle, elle aurait renvoyé au propriétaire **tout** collaborateur créé
  * par l'application — c'est-à-dire tous, en production. *Une règle qui n'est vraie que sur les
  * données de démonstration est une régression déguisée en rigueur.*
  *

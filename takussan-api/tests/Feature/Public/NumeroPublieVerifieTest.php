@@ -262,7 +262,7 @@ class NumeroPublieVerifieTest extends TestCase
 
         $commun = ['user_id' => $user->id, 'type' => 'apartment', 'contract_type' => 'rent', 'price' => 350000];
         $bienAgence = Property::factory()->published()->create([...$commun, 'agency_id' => $agence->id, 'slug' => 'bien-agence']);
-        $bienParticulier = Property::factory()->published()->create([...$commun, 'agency_id' => null, 'slug' => 'bien-particulier']);
+        $bienParticulier = Property::factory()->published()->create([...$commun, 'slug' => 'bien-particulier']);
         foreach ([$bienAgence, $bienParticulier] as $bien) {
             Address::factory()->create([
                 'addressable_id' => $bien->id,

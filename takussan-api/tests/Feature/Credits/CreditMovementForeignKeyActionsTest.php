@@ -109,6 +109,10 @@ class CreditMovementForeignKeyActionsTest extends TestCase
         $this->mouvement($agencyId, $lotId, ['actor_id' => $actorId, 'property_boost_id' => $boostId]);
         $this->mouvement($agencyId, $lotId, ['type' => 'spend', 'amount' => -5]);
 
+        // Une agence qui a un bien ne se supprime plus (ADR-0157) : le bien est passé ailleurs, son boost reste à l'acheteuse.
+        $propertyId = DB::table('property_boosts')->where('id', $boostId)->value('property_id');
+        DB::table('properties')->where('id', $propertyId)->update(['agency_id' => Agency::factory()->create()->id]);
+
         DB::table('agencies')->where('id', $agencyId)->delete();
 
         $this->assertSame(0, DB::table('credit_movements')->where('agency_id', $agencyId)->count());

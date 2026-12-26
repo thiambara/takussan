@@ -4,7 +4,8 @@
   `commission_rate` est un terme de commission* et § *Amendement du 2026-10-25, bis — qui écrit la
   ventilation*)
 - **Amendé aussi le 2026-12-25** : l'écran saisit la commission (§ 2) (cf. l'amendement daté de ce jour)
-- **Amendé aussi le 2026-12-25** : les gestes d'une commission et les rapports reviennent au personnel (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-25** : les gestes d'une commission et les rapports reviennent au personnel (cf. l'amendement daté de ce jour)
+- **Amendé le 2026-12-26** : la commission d'un bail activé par le bailleur se complète une fois (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-595](../backlog/tickets/done/TCK-595-tableaux-de-bord-justes-et-pilotage.md)
 - **Précise** : le principe non négociable n° 3 (montant décimal en base),
@@ -328,3 +329,11 @@ des reversements.
    Les chiffres consolidés du § 4 aussi, en plus de `reports.view_agency`.
 2. **« Remettre à payer » rend une ligne soldée ou annulée à l'état `due`**, sans changer son montant. Le geste revient à qui peut
    payer, jamais au bénéficiaire, sous la même 2FA, avec motif, journal et avis. Il remplace le « geste hors de ce ticket » du § 3.
+
+## Amendement du 2026-12-26 — la commission d'un bail ouvert et activé par le bailleur
+
+*Décision du porteur du 2026-12-26 (« ok pour tout »), piste P351.07.*
+
+1. **Les administrateurs sont avertis dès que le bailleur crée un bail** sur un bien de l'agence, pendant que l'agent et la commission se saisissent encore.
+2. **Après l'activation, l'administrateur complète une seule fois** l'agent et le montant de la commission, si le bailleur a activé le bail et que les deux
+   sont vides. Les lignes du grand livre naissent à ce moment (§ 3). C'est la seule exception à `lease.commission_locked` (§ 1 et § 2).

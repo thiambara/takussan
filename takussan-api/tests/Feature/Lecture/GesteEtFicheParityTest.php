@@ -472,7 +472,7 @@ class GesteEtFicheParityTest extends ApiTestCase
     private function parBien(callable $creer): array
     {
         $lignes = [];
-        foreach (['A', 'hors agence', 'A, en corbeille'] as $ou) {
+        foreach (['A', 'C', 'A, en corbeille'] as $ou) {
             foreach ([self::PARTI, self::BAILLEUR, self::DOUBLE] as $nom) {
                 $lignes["{$ou}, {$nom}"] = $creer($this->acteur($nom), $this->biens()[$ou]);
             }
@@ -490,10 +490,10 @@ class GesteEtFicheParityTest extends ApiTestCase
 
         return match ($modele) {
             // Un bien privé : sur un bien publié, `viewMedia` suit la vitrine, que tout compte lit.
-            Property::class => $this->parAuteur(fn (User $u, ?int $agence) => Property::factory()->create([
+            Property::class => $this->parAuteur(fn (User $u, int $agence) => Property::factory()->create([
                 'user_id' => $u->id, 'agency_id' => $agence, 'visibility' => PropertyVisibility::Private,
                 'published_at' => null, 'status' => PropertyStatus::PendingReview,
-            ])),
+            ]), sansAgence: false),
             Customer::class => [
                 'fiche du locataire' => $this->ficheDuLocataire,
                 ...$this->parAuteur(fn (User $u, ?int $agence) => Customer::factory()->create(['added_by_id' => $u->id, 'agency_id' => $agence])),
@@ -538,10 +538,10 @@ class GesteEtFicheParityTest extends ApiTestCase
                     'property_id' => Property::factory()->create(['agency_id' => $a, 'user_id' => $id(self::PARTI)])->id, 'agent_id' => $id(self::PARTI),
                 ]),
             ],
-            PropertyUnavailability::class => $this->parAuteur(fn (User $u, ?int $agence) => PropertyUnavailability::query()->create([
+            PropertyUnavailability::class => $this->parAuteur(fn (User $u, int $agence) => PropertyUnavailability::query()->create([
                 'property_id' => Property::factory()->create(['user_id' => $u->id, 'agency_id' => $agence])->id,
                 'starts_on' => now()->addDay(), 'ends_on' => now()->addDays(2), 'source' => 'manual',
-            ])),
+            ]), sansAgence: false),
             PropertyContactLead::class => $this->parAuteur(fn (User $u, ?int $agence) => PropertyContactLead::factory()->create(['recipient_user_id' => $u->id, 'agency_id' => $agence])),
             Task::class => $this->taches(),
             Document::class => $this->documents(),
@@ -618,7 +618,7 @@ class GesteEtFicheParityTest extends ApiTestCase
     private function interventions(): array
     {
         $lignes = [];
-        foreach (['A', 'hors agence', 'A, en corbeille'] as $ou) {
+        foreach (['A', 'C', 'A, en corbeille'] as $ou) {
             // Hors du bien A, un seul statut.
             foreach ($ou === 'A' ? [MaintenanceStatus::Open, MaintenanceStatus::AwaitingOwner, MaintenanceStatus::Completed] : [MaintenanceStatus::Open] as $statut) {
                 foreach ([self::PARTI, self::LOCATAIRE] as $nom) {
@@ -686,9 +686,9 @@ class GesteEtFicheParityTest extends ApiTestCase
         $lignes['carte d\'identité du bailleur'] = $creer($duBailleur, ['type' => DocumentType::IdCard]);
         $lignes['fiche du client, interne'] = $creer($this->ficheDuClient, ['is_internal' => true]);
 
-        return $lignes + $this->parAuteur(fn (User $u, ?int $agence) => $creer(
+        return $lignes + $this->parAuteur(fn (User $u, int $agence) => $creer(
             Property::factory()->create(['agency_id' => $agence]), ['uploaded_by' => $u->id],
-        ));
+        ), sansAgence: false);
     }
 
     /**

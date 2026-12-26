@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ErrorState } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CapabilityMatrix } from './CapabilityMatrix';
+import { ApiError } from '@/lib/api';
 import { useChangeRoleCapabilities, useUpdateAgencyRole } from '@/lib/queries/agency-roles';
 import { useCapabilityCatalogue } from '@/lib/queries/capabilities';
 import { isCreatableBaseType } from '@/types/agency-role';
@@ -97,6 +98,8 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
   const capabilities = capacitesAffichees(lues, gestes);
   const aEcrire = gestesVers(lues, capabilities);
   const [saved, setSaved] = useState(false);
+  // P350.08 (TCK-4042) — le dernier geste a enregistré l'identité, puis s'est vu refuser les capacités.
+  const [identiteSeule, setIdentiteSeule] = useState(false);
 
   /**
    * Le rôle sélectionné peut changer sans que ce composant soit démonté (la
@@ -110,6 +113,7 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
     saisie.annuler();
     setGestes(AUCUN_GESTE);
     setSaved(false);
+    setIdentiteSeule(false);
   }
 
   const catalogueQuery = useCapabilityCatalogue();
@@ -130,10 +134,12 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
     saisie.annuler();
     setGestes(AUCUN_GESTE);
     setSaved(false);
+    setIdentiteSeule(false);
   }
 
   async function save() {
     setSaved(false);
+    setIdentiteSeule(false);
     if (identityDirty) {
       await updateRole.mutateAsync({
         name: name.trim(),
@@ -141,7 +147,13 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
       });
     }
     if (capabilitiesDirty) {
-      await changeCapabilities.mutateAsync({ add_capabilities: aEcrire.cochees, remove_capabilities: aEcrire.decochees });
+      try {
+        await changeCapabilities.mutateAsync({ add_capabilities: aEcrire.cochees, remove_capabilities: aEcrire.decochees });
+      } catch (err) {
+        // Une coupure ne dit pas si les capacités sont passées : seul un refus de l'API le dit.
+        setIdentiteSeule(identityDirty && err instanceof ApiError);
+        throw err;
+      }
     }
     setSaved(true);
   }
@@ -228,9 +240,10 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
       </div>
 
       {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {messageErreur(error)}
-        </p>
+        <div className="space-y-1 text-sm text-destructive" role="alert">
+          <p>{messageErreur(error)}</p>
+          {identiteSeule ? <p>{t('editor.identite_seule')}</p> : null}
+        </div>
       ) : null}
       {saved && !dirty ? (
         <p className="text-sm text-accent" role="status">

@@ -262,14 +262,13 @@ class DocumentPdfController extends Controller
             return true;
         }
 
-        // TCK-1154 (P86.04) — le collaborateur `agent` ou `manager` accepté, encore personnel de
-        // l'agence du bail, comme `BookingStakeholders::collaborateursAcceptes`. Sans condition de rôle, un
-        // `viewer` accepté téléchargeait la quittance d'un bien que `PropertyPolicy` lui refuse.
+        // TCK-1154 (P86.04) — le collaborateur `agent` ou `manager`, encore personnel de
+        // l'agence du bail, comme `BookingStakeholders::collaborateurs`. Sans condition de rôle, un
+        // `viewer` téléchargeait la quittance d'un bien que `PropertyPolicy` lui refuse.
         // TCK-3480 (P290.07) — et sous l'espace ouvert de cette agence, comme la fiche du bail.
         return AgenceDuLecteur::personnel($user, $lease->agency_id ?? $lease->property?->agency_id)
             && (bool) $lease->property?->collaborators()
                 ->where('user_id', $user->id)
-                ->whereNotNull('accepted_at')
                 ->whereIn('role', [CollaboratorRole::Agent->value, CollaboratorRole::Manager->value])
                 ->exists();
     }

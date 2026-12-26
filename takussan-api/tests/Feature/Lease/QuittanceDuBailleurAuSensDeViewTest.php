@@ -139,7 +139,7 @@ class QuittanceDuBailleurAuSensDeViewTest extends TestCase
         [$createurEnPoste, $bailDuCreateur, $echeanceDuCreateur] = $this->agentCreateur(parti: false);
 
         $particulier = User::factory()->create();
-        $bienSansAgence = Property::factory()->create(['user_id' => $particulier->id, 'agency_id' => null]);
+        $bienSansAgence = Property::factory()->create(['user_id' => $particulier->id]);
         $locataireHorsAgence = Customer::factory()->create(['user_id' => User::factory()->create()->id, 'agency_id' => null]);
         [$bailSansAgence, $echeanceSansAgence] = $this->bailPaye($bienSansAgence, $particulier, null, $locataireHorsAgence);
 
@@ -148,7 +148,7 @@ class QuittanceDuBailleurAuSensDeViewTest extends TestCase
         AgentProfile::factory()->create(['user_id' => $manager->id, 'agency_id' => Agency::factory()->create()->id]);
         PropertyCollaborator::create([
             'property_id' => $this->property->id, 'user_id' => $manager->id,
-            'role' => CollaboratorRole::Manager, 'invited_at' => now()->subDay(), 'accepted_at' => now(),
+            'role' => CollaboratorRole::Manager, 'invited_at' => now()->subDay(),
         ]);
 
         $statutDuBailleur = function (OwnerProfileStatus $statut): Closure {

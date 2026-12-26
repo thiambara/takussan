@@ -192,7 +192,7 @@ class QuiPeutLireTest extends ApiTestCase
 
         $this->assertTable([
             'A, créée par le personnel parti' => [$reservation('A', self::PARTI), [...self::PERSONNEL_A, self::BAILLEUR]],
-            'hors agence, créée par le personnel parti' => [$reservation('hors agence', self::PARTI), [self::PARTI, self::BAILLEUR]],
+            'C, créée par le personnel parti' => [$reservation('C', self::PARTI), [self::BAILLEUR]],
             'A (bien saisi par un agent), du client' => [$reservation('A, saisi par un agent', self::ADMIN, $this->ficheDuClient), [...self::PERSONNEL_A, self::CLIENT]],
             // Le créateur du bien n'en est le bailleur que s'il tient un profil de bailleur dans l'agence.
             'A (bien saisi par le personnel parti)' => [$reservation('A, saisi par le parti', self::ADMIN), self::PERSONNEL_A],
@@ -215,7 +215,7 @@ class QuiPeutLireTest extends ApiTestCase
             'A, conduit par l\'agent' => [$etat('A', self::AGENT), [...self::PERSONNEL_A, self::BAILLEUR]],
             'A, conduit par le personnel parti' => [$etat('A', self::PARTI), [...self::PERSONNEL_A, self::BAILLEUR]],
             'A en corbeille, conduit par le personnel parti' => [$etat('A, en corbeille', self::PARTI), [...self::PERSONNEL_A, self::BAILLEUR]],
-            'hors agence, conduit par le personnel parti' => [$etat('hors agence', self::PARTI), [self::PARTI, self::BAILLEUR]],
+            'C, conduit par le personnel parti' => [$etat('C', self::PARTI), [self::BAILLEUR]],
             'A, conduit par le double, actif dans B' => [$etat('A', self::DOUBLE), [...self::PERSONNEL_A, self::BAILLEUR, self::DOUBLE]],
             // Le conducteur qui tient un profil de bailleur dans l'agence, sur le bien d'un autre.
             'A (bien saisi par un agent), conduit par le bailleur' => [$etat('A, saisi par un agent', self::BAILLEUR), [...self::PERSONNEL_A, self::BAILLEUR]],
@@ -236,7 +236,7 @@ class QuiPeutLireTest extends ApiTestCase
         $this->assertTable([
             'A, demandée par le personnel parti' => [$intervention('A', self::PARTI), [...self::PERSONNEL_A, self::BAILLEUR]],
             'A, demandée par le locataire' => [$intervention('A', self::LOCATAIRE), [...self::PERSONNEL_A, self::BAILLEUR, self::LOCATAIRE]],
-            'hors agence, demandée par le personnel parti' => [$intervention('hors agence', self::PARTI), [self::PARTI, self::BAILLEUR]],
+            'C, demandée par le personnel parti' => [$intervention('C', self::PARTI), [self::PARTI, self::BAILLEUR]],
             // TCK-3249 (P267.03) — bien supprimé, intervention non terminale : lue comme bien en place.
             'A en corbeille, demandée par le locataire' => [$intervention('A, en corbeille', self::LOCATAIRE), [...self::PERSONNEL_A, self::BAILLEUR, self::LOCATAIRE]],
             'A en corbeille, demandée par le personnel parti' => [$intervention('A, en corbeille', self::PARTI), [...self::PERSONNEL_A, self::BAILLEUR]],
@@ -263,7 +263,7 @@ class QuiPeutLireTest extends ApiTestCase
             'A, du client' => [$visite('A', null, null, $this->ficheDuClient), [...self::PERSONNEL_A, self::BAILLEUR, self::CLIENT]],
             // L'agent assigné ne lit que dans l'agence de son profil actif.
             'A (bien saisi par un agent), assignée au double, actif dans B' => [$visite('A, saisi par un agent', null, self::DOUBLE), self::PERSONNEL_A],
-            'hors agence, assignée au personnel parti' => [$visite('hors agence', null, self::PARTI), [self::PARTI, self::BAILLEUR]],
+            'C, assignée au personnel parti' => [$visite('C', null, self::PARTI), [self::BAILLEUR]],
             'B, visitée par le locataire' => [$visite('B', self::LOCATAIRE), [...self::PERSONNEL_B, self::LOCATAIRE]],
             'B, assignée à l\'agent de A' => [$visite('B', null, self::AGENT), self::PERSONNEL_B],
         ], fn (User $u) => VisitesLisibles::restreindre(PropertyVisit::query(), $u), VisitesLisibles::peut(...));

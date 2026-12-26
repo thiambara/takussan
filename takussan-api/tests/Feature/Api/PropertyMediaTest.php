@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Agency;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -314,8 +315,10 @@ class PropertyMediaTest extends TestCase
     /** TCK-892 (P10.09) — `version_urls` suffixe `?v=<updated_at>` : déplacer une photo ne change pas son URL. */
     public function test_reordering_keeps_the_photo_urls(): void
     {
-        $owner = User::factory()->create();
-        $property = Property::factory()->create(['user_id' => $owner->id]);
+        // Un bailleur client de l'agence : l'administrateur, lui, reçoit l'original par une URL signée, datée.
+        $agency = Agency::factory()->create();
+        $owner = User::factory()->withOwnerProfile($agency)->create();
+        $property = Property::factory()->create(['user_id' => $owner->id, 'agency_id' => $agency->id]);
         Sanctum::actingAs($owner);
 
         $r1 = $this->postJson("/api/properties/{$property->id}/media", [

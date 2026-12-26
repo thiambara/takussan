@@ -415,7 +415,7 @@ export type CreateLeasePayload = {
 export function useCreateLease() {
   return useApiMutation<ApiResponse<Lease>, CreateLeasePayload>(
     { path: '/api/leases', method: 'POST' },
-    { invalidate: [['leases', 'list']] },
+    { idempotence: true, invalidate: [['leases', 'list']] },
   );
 }
 

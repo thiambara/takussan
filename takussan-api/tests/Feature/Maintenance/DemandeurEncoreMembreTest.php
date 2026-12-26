@@ -133,7 +133,7 @@ class DemandeurEncoreMembreTest extends TestCase
     public function test_temoin_un_bien_sans_agence_reste_au_demandeur_parti(): void
     {
         $particulier = User::factory()->create();
-        $bienPrive = Property::factory()->create(['user_id' => $particulier->id, 'agency_id' => null]);
+        $bienPrive = Property::factory()->create(['user_id' => $particulier->id]);
         $mr = $this->demandeDe($this->agent, $bienPrive);
         app(TeamMemberSuspensionService::class)->suspend($this->agency, $this->agent, $this->admin);
 

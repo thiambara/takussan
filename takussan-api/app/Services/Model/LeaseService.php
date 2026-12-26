@@ -163,7 +163,7 @@ class LeaseService
         // fiche de A que l'agent de A et de B a ajoutée, sur un bien de B. Même refus.
         // TCK-3695 (P309.01) — ou le client de la réservation citée, que l'émetteur lit et qui est du bien : le bailleur
         // ouvre le bail du candidat qu'il a accepté, sans lire sa fiche. TCK-3699 (P309.02) — ou, pour le bailleur du bien, un
-        // client de ses réservations ou de ses baux : ceux que `GET /api/leases/tenant-options` lui propose.
+        // client de ses réservations, de ses baux ou d'une demande convertie : ceux que `GET /api/leases/tenant-options` lui propose.
         $reservation = ! empty($data['booking_id'])
             ? Booking::query()->whereKey((int) $data['booking_id'])->where('property_id', $property->id)->first()
             : null;

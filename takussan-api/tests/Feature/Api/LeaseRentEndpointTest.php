@@ -76,17 +76,16 @@ class LeaseRentEndpointTest extends TestCase
 
     public function test_actor_with_rent_review_but_no_force_cannot_force(): void
     {
-        // The `agent` role holds `leases.rent_review` but NOT
-        // `leases.rent_review_force` (per RolesAndPermissionsSeeder).
-        // We make this agent the landlord of the lease so the policy's
-        // landlord short-circuit grants access; the force flag must
-        // still be rejected at the service layer.
-        $agent = User::factory()->create();
+        // Le bailleur client d'une agence révise son loyer (`bailleurEcrit`) sans tenir
+        // `leases.rent_review_force` : `force` est refusé par le service.
+        $agency = Agency::factory()->create();
+        $agent = User::factory()->withOwnerProfile($agency)->create();
 
-        $property = Property::factory()->create(['user_id' => $agent->id]);
+        $property = Property::factory()->create(['user_id' => $agent->id, 'agency_id' => $agency->id]);
         $tenant = Customer::factory()->create();
         $lease = Lease::factory()->active()->create([
             'landlord_id' => $agent->id,
+            'agency_id' => $agency->id,
             'property_id' => $property->id,
             'tenant_id' => $tenant->id,
             'monthly_rent' => 200_000,

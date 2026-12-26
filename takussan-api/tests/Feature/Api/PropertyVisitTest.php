@@ -112,15 +112,18 @@ class PropertyVisitTest extends TestCase
     public function test_customer_linked_user_can_list_and_view_visit_with_customer_payload(): void
     {
         $customerUser = User::factory()->create();
+        $property = Property::factory()->create();
         $customer = Customer::factory()->create([
             'user_id' => $customerUser->id,
+            'agency_id' => $property->agency_id,
             'first_name' => 'Awa',
             'last_name' => 'Diop',
             'email' => 'awa.diop@example.test',
             'phone' => '+221770000000',
         ]);
         $visit = PropertyVisit::factory()->create([
-            'visitor_id' => User::factory()->create()->id,
+            'property_id' => $property->id,
+            'visitor_id' => $customerUser->id,
             'customer_id' => $customer->id,
         ]);
 
@@ -141,6 +144,33 @@ class PropertyVisitTest extends TestCase
             ->assertJsonPath('data.customer.user_id', $customerUser->id)
             ->assertJsonPath('data.customer.last_name', 'Diop')
             ->assertJsonPath('data.customer.email', 'awa.diop@example.test');
+    }
+
+    /** TCK-590 (M7′) — la fiche seule donne la visite, pas la fiche : sur un bien d'agence, elle est du CRM. */
+    public function test_customer_linked_user_who_is_not_the_visitor_reads_the_visit_without_the_customer(): void
+    {
+        $customerUser = User::factory()->create();
+        $property = Property::factory()->create();
+        $customer = Customer::factory()->create(['user_id' => $customerUser->id, 'agency_id' => $property->agency_id]);
+        $visit = PropertyVisit::factory()->create([
+            'property_id' => $property->id,
+            'visitor_id' => User::factory()->create()->id,
+            'customer_id' => $customer->id,
+        ]);
+
+        Sanctum::actingAs($customerUser);
+
+        $this->getJson('/api/property-visits?include=customer')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $visit->id)
+            ->assertJsonPath('data.0.customer', null)
+            ->assertJsonPath('data.0.customer_id', null);
+
+        $this->getJson("/api/property-visits/{$visit->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $visit->id)
+            ->assertJsonPath('data.customer', null);
     }
 
     public function test_cannot_confirm_cancelled_visit(): void

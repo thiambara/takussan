@@ -72,8 +72,6 @@ class ConversationContextTest extends ApiTestCase
             // Ni l'un ni l'autre n'est dans l'index Meilisearch (`shouldBeSearchable()`).
             $this->bien(['agency_id' => $agency->id, 'title' => 'Espace de bureau à Mbour', 'visibility' => PropertyVisibility::Private, 'status' => PropertyStatus::Rented]),
             $this->bien(['agency_id' => $agency->id, 'title' => 'Maison familiale - Amitié', 'visibility' => PropertyVisibility::Private, 'status' => PropertyStatus::Draft]),
-            // Le bien PERSONNEL de l'agent, hors de toute agence : la policy l'accepte.
-            $this->bien(['user_id' => $agent->id, 'agency_id' => null, 'title' => 'Terrain personnel à Saly']),
         ];
 
         $archive = $this->bien(['agency_id' => $agency->id, 'title' => 'Villa archivée Almadies', 'status' => PropertyStatus::Archived]);
@@ -82,8 +80,8 @@ class ConversationContextTest extends ApiTestCase
             // Même titre qu'un bien visible : seule l'agence les distingue.
             $this->bien(['agency_id' => $autreAgence->id, 'title' => 'Villa Almadies']),
             $this->bien(['agency_id' => $autreAgence->id, 'title' => 'Espace de bureau à Mbour', 'visibility' => PropertyVisibility::Private]),
-            // Un bien sans agence d'un autre utilisateur.
-            $this->bien(['agency_id' => null, 'title' => 'Villa Almadies particulier']),
+            // Le bien d'un hôte individuel.
+            $this->bien(['title' => 'Villa Almadies particulier']),
         ];
 
         return compact('agency', 'agent', 'visibles', 'archive', 'etrangers');
@@ -141,11 +139,11 @@ class ConversationContextTest extends ApiTestCase
         $this->assertSame([], $this->ids('/api/conversations/context/properties?filter[search]=_'));
     }
 
-    public function test_un_proprietaire_sans_agence_ne_voit_que_ses_biens(): void
+    public function test_un_hote_individuel_ne_voit_que_ses_biens(): void
     {
         ['etrangers' => $etrangers] = $this->monde();
         $particulier = User::factory()->create();
-        $sien = $this->bien(['user_id' => $particulier->id, 'agency_id' => null, 'title' => 'Studio Ouakam']);
+        $sien = $this->bien(['user_id' => $particulier->id, 'title' => 'Studio Ouakam']);
         $this->actingAsApi($particulier);
 
         $this->assertSame([$sien->id], $this->ids('/api/conversations/context/properties'));

@@ -32,6 +32,9 @@ class IdempotentRoutesTest extends TestCase
             // TCK-1410 (P144.08) — le contact anonyme d'un bien et d'un agent.
             'public.properties.contact-lead' => ['public.properties.contact-lead'],
             'public.agents.contact-lead' => ['public.agents.contact-lead'],
+            // TCK-4032 (P350.07) — la création d'un bien et d'un bail.
+            'properties.store' => ['properties.store'],
+            'leases.store' => ['leases.store'],
         ];
     }
 

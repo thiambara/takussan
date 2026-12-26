@@ -43,8 +43,8 @@ use Illuminate\Support\Facades\DB;
  *
  *   · ceux dont l'appelant est propriétaire (`user_id`) ;
  *   · ceux de l'agence où il est PERSONNEL (`$staffAgencyId`, prédicat de TCK-587) ;
- *   · ceux dont il est collaborateur accepté — branche conservée telle quelle (dette D-66 : ni
- *     élargie, ni retirée ; `accepted_at` n'est écrit par rien).
+ *   · ceux dont il est collaborateur `agent` ou `manager`, encore personnel de l'agence du bien
+ *     (TCK-4033 : `accepted_at`, que rien n'écrit, n'est plus lu).
  *
  * La branche « visite dont je suis l'agent » (`agent_id = moi`) ne s'ajoute plus SANS condition :
  * un agent retiré de l'agence voyait encore, dans son agenda, les visites qui lui restaient
@@ -168,9 +168,9 @@ class CalendarEventCollector
      * Les biens qu'un non-super-admin voit dans son agenda.
      *
      * TCK-1154 (P86.04) — la branche collaborateur ne vaut que pour un collaborateur `agent` ou
-     * `manager` accepté, encore personnel de l'agence du bien (`$staffAgencyIds`), comme
-     * `BookingStakeholders::collaborateursAcceptes`. Sans condition de rôle, un `viewer` ou un `co_owner`
-     * accepté lisait l'agenda d'un bien que `PropertyPolicy` lui refuse.
+     * `manager`, encore personnel de l'agence du bien (`$staffAgencyIds`), comme
+     * `BookingStakeholders::collaborateurs`. Sans condition de rôle, un `viewer` ou un `co_owner`
+     * lisait l'agenda d'un bien que `PropertyPolicy` lui refuse.
      *
      * @param  list<int>  $staffAgencyIds  les agences où l'appelant est personnel
      */
@@ -186,7 +186,6 @@ class CalendarEventCollector
                     $collab->whereIn('agency_id', $staffAgencyIds)
                         ->whereHas('collaborators', function (Builder $c) use ($userId): void {
                             $c->where('user_id', $userId)
-                                ->whereNotNull('accepted_at')
                                 ->whereIn('role', [CollaboratorRole::Agent->value, CollaboratorRole::Manager->value]);
                         });
                 });

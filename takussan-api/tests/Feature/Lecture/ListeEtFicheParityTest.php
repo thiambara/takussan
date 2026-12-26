@@ -40,7 +40,7 @@ use Tests\ApiTestCase;
  * Le second sens est celui qui empêche une liste vide de passer le premier. Le décor croise un jeu
  * d'acteurs (super-admin, personnel actif, agent, personnel parti, bailleur, locataire, client,
  * étranger à l'agence, profil dans deux agences) avec des lignes écrites par chacun d'eux, dans
- * l'agence A, l'agence B et hors agence : chaque branche d'une face a au moins une ligne qu'elle
+ * l'agence A, l'agence B, l'agence C et hors agence : chaque branche d'une face a au moins une ligne qu'elle
  * seule atteint, de sorte qu'en retirer une d'UNE face fait rougir ce test (ablation : notes de
  * TCK-3006).
  *
@@ -448,7 +448,7 @@ class ListeEtFicheParityTest extends ApiTestCase
     {
         $lignes = collect();
         foreach ($this->auteurs() as $auteur) {
-            foreach ($this->agences() as $agence) {
+            foreach ([$this->a->id, $this->b->id, $this->c->id] as $agence) {
                 $lignes->push(Property::factory()->create(['user_id' => $auteur->id, 'agency_id' => $agence]));
             }
         }

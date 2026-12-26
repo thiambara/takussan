@@ -189,7 +189,7 @@ class BookingRefundTaskService
 
     /**
      * Option retenue par défaut (question non tranchée) : l'auteur de la réservation s'il est du
-     * personnel ; sinon le premier collaborateur accepté `manager` puis `agent` du bien ; sinon le
+     * personnel ; sinon le premier collaborateur `manager` puis `agent` du bien ; sinon le
      * premier admin de l'agence ; sinon le créateur du bien s'il compte encore (bailleur, hôte sans
      * agence, ou personnel actif — TCK-1726).
      */
@@ -203,7 +203,7 @@ class BookingRefundTaskService
             return $author;
         }
 
-        $collaborator = $this->stakeholders->collaborateursAcceptes($booking, $agencyId)->first();
+        $collaborator = $this->stakeholders->collaborateurs($booking, $agencyId)->first();
         if ($collaborator !== null) {
             return $collaborator;
         }

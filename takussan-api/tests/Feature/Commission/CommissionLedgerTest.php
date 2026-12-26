@@ -377,8 +377,10 @@ class CommissionLedgerTest extends ApiTestCase
         $this->assertSame($this->admin->id, $this->createLease()->agent_id);
 
         $landlord = User::factory()->create();
-        $own = Property::factory()->create(['user_id' => $landlord->id, 'agency_id' => null]);
-        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id]);
+        OwnerProfile::factory()->create(['user_id' => $landlord->id, 'agency_id' => $this->agency->id]);
+        $own = Property::factory()->create(['user_id' => $landlord->id, 'agency_id' => $this->agency->id]);
+        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id, 'agency_id' => $this->agency->id]);
+        Lease::factory()->create(['property_id' => $own->id, 'agency_id' => $this->agency->id, 'landlord_id' => $landlord->id, 'tenant_id' => $tenant->id, 'status' => 'terminated']);
         $this->actingAsApi($landlord);
         $id = $this->postJson('/api/leases', [
             'property_id' => $own->id,

@@ -314,7 +314,7 @@ class InventoryOnsiteSignatureTest extends TestCase
     public function test_ac3_un_collaborateur_du_bien_qui_n_est_pas_du_personnel_recoit_403(string $role): void
     {
         $collaborator = User::factory()->create();
-        $this->property->collaborators()->create(['user_id' => $collaborator->id, 'role' => $role, 'accepted_at' => now()]);
+        $this->property->collaborators()->create(['user_id' => $collaborator->id, 'role' => $role]);
 
         $this->sendCode($collaborator)->assertForbidden();
         Notification::assertNothingSent();

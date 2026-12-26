@@ -191,7 +191,7 @@ class PropertyVisitRequestTest extends TestCase
     public function test_the_owner_cannot_request_a_visit_of_his_own_property(): void
     {
         [, $bailleur, $property] = $this->bienDAgence();
-        $sansAgence = Property::factory()->published()->create(['user_id' => $bailleur->id, 'agency_id' => null]);
+        $sansAgence = Property::factory()->published()->create(['user_id' => $bailleur->id]);
         Notification::fake();
         Sanctum::actingAs($bailleur);
 

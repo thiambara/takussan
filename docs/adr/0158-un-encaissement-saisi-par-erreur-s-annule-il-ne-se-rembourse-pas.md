@@ -1,9 +1,10 @@
 # ADR-0158 — Un encaissement saisi à la main par erreur s'annule, il ne se rembourse pas
 
 - **Statut** : Accepté le 2026-12-26 par le porteur (décisions 324 à 330, « je valide tous les nouveaux points »)
+- **Amendé le 2026-12-26** : l'avis rectificatif va aussi à l'auteur de la saisie (cf. le dernier paragraphe)
 - **Date** : 2026-12-26
 - **Pistes** : P349.01 à P349.06 et P349.08
-- **Voisins** : [ADR-0039](0039-circuit-des-reversements-quatre-yeux-destinations-et-factures.md) (reversements, reprises, factures),
+- **Voisins** : [ADR-0039](0039-les-sorties-d-argent.md) (reversements, reprises, factures),
   [ADR-0049](0049-attribution-des-transactions-et-grand-livre-des-commissions.md) (« Remettre à payer » d'une commission, le précédent)
 
 ## Contexte
@@ -37,3 +38,10 @@ au premier clic, et un loyer ou un acompte accepte une date à venir.
 
 - **Modifier la ligne sur place** : la date et le moyen changeraient sans que personne ne soit averti.
 - **Décocher une ligne au moment du reversement** : l'erreur resterait au relevé, et le loyer réellement dû ne serait toujours pas réclamé.
+
+## Amendement du 2026-12-26 — l'auteur de la saisie apprend qu'elle est annulée
+
+*Décision du porteur du 2026-12-26 (« ok pour tout »), piste P351.09.*
+
+Le bailleur ne reçoit plus l'avis d'un encaissement ou d'un remboursement qu'il a saisi lui-même. L'avis rectificatif du point 4 lui est donc envoyé quand
+quelqu'un d'autre annule sa saisie, même s'il n'avait pas reçu le premier.

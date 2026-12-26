@@ -90,7 +90,7 @@ class ReglesDElementBorneesTest extends TestCase
     public function test_requete_de_base_liste_d_objets_hors_borne_rend_le_seul_422_du_parent(): void
     {
         $owner = User::factory()->create();
-        $bien = Property::factory()->create(['user_id' => $owner->id, 'agency_id' => null]);
+        $bien = Property::factory()->create(['user_id' => $owner->id]);
         Sanctum::actingAs($owner);
 
         $quatreInvalides = array_fill(0, 4, ['phone' => 'pas un numéro', 'has_whatsapp' => 'peut-être']);
@@ -170,7 +170,7 @@ class ReglesDElementBorneesTest extends TestCase
     public function test_borne_technique_l_ordre_des_photos_hors_borne_rend_le_seul_422_du_parent(): void
     {
         $owner = User::factory()->create();
-        $bien = Property::factory()->create(['user_id' => $owner->id, 'agency_id' => null]);
+        $bien = Property::factory()->create(['user_id' => $owner->id]);
         Sanctum::actingAs($owner);
         $borne = self::borneDe(ReorderPropertyMediaRequest::class, 'order');
         $this->assertGreaterThan(0, $borne, '`order` n\'a pas de borne');
