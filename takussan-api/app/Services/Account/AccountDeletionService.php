@@ -14,6 +14,7 @@ use App\Models\Customer;
 use App\Models\DataExport;
 use App\Models\Document;
 use App\Models\Enums\AccountDeletionOrigin;
+use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\DataExportStatus;
 use App\Models\Enums\InvitationStatus;
@@ -46,6 +47,7 @@ use App\Observers\Privacy\PrivacyRegistryObserver;
 use App\Services\Agency\AgencyMemberRemovalService;
 use App\Services\Agency\PresenceDansLAgence;
 use App\Services\Auth\AccountTokenRevoker;
+use App\Services\Membership\MembresJoignables;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\Sms\PhoneNumber;
 use App\Services\Payout\BeneficiaireDuReversement;
@@ -713,7 +715,8 @@ class AccountDeletionService
                 ->whereIn('tenant_id', $tenantCustomerIds)
                 ->whereIn('status', self::openLeaseStatuses())
                 ->saufVentesConclues()
-                ->get(['id', 'reference_number']);
+                ->get(['id', 'reference_number', 'agency_id', 'landlord_id'])
+                ->reject(fn (Lease $bail): bool => $this->plusPersonneNeSolde($bail->agency_id, $bail->landlord_id));
             foreach ($tenantLeases as $lease) {
                 $obligations[] = [
                     'type' => 'lease',
@@ -732,7 +735,9 @@ class AccountDeletionService
                 ->whereIn('payer_id', $tenantCustomerIds)
                 ->whereIn('status', [PaymentStatus::Pending->value, PaymentStatus::Late->value, PaymentStatus::PartiallyPaid->value])
                 ->exceptDepositRefunds()
-                ->get(['id', 'reference_number']);
+                ->with(['lease' => fn ($bail) => $bail->withTrashed()->select(['id', 'agency_id', 'landlord_id'])])
+                ->get(['id', 'reference_number', 'lease_id'])
+                ->reject(fn (LeasePayment $echeance): bool => $this->plusPersonneNeSolde($echeance->lease?->agency_id, $echeance->lease?->landlord_id));
             foreach ($pendingLeasePayments as $payment) {
                 $obligations[] = [
                     'type' => 'lease_payment',
@@ -748,7 +753,10 @@ class AccountDeletionService
             $pendingInvoices = Invoice::query()
                 ->whereIn('customer_id', $tenantCustomerIds)
                 ->whereIn('status', [InvoiceStatus::Sent->value, InvoiceStatus::Overdue->value])
-                ->get(['id', 'reference_number']);
+                ->get(['id', 'reference_number', 'agency_id', 'invoiceable_type', 'invoiceable_id'])
+                ->reject(fn (Invoice $facture): bool => $this->plusPersonneNeSolde($facture->agency_id, $facture->invoiceable_type === Lease::class
+                    ? Lease::withTrashed()->whereKey($facture->invoiceable_id)->value('landlord_id')
+                    : null));
             foreach ($pendingInvoices as $invoice) {
                 $obligations[] = [
                     'type' => 'invoice',
@@ -824,6 +832,16 @@ class AccountDeletionService
         }
 
         return $obligations;
+    }
+
+    /**
+     * P345.03 (TCK-3981 ; ADR-0048, amendement du 2026-12-26, point 3) — l'agence est fermée et vide, et le bailleur du bail ne
+     * peut plus agir : personne ne peut encaisser ni clore, le locataire n'est plus retenu. Les lignes comptables restent.
+     */
+    private function plusPersonneNeSolde(?int $agence, ?int $bailleur): bool
+    {
+        return PresenceDansLAgence::fermeeSansPersonnel($agence)
+            && ($bailleur === null || ! MembresJoignables::profils(AgencyRoleBaseType::Owner, (int) $agence)->where('user_id', $bailleur)->exists());
     }
 
     /** @return list<int> les agences où le compte est, ou a été, agent ou administrateur : un retrait clôt le profil. */
