@@ -4,7 +4,9 @@ namespace Tests\Feature\Api;
 
 use App\Models\Enums\UserStatus;
 use App\Models\Enums\VisitStatus;
+use App\Models\Property;
 use App\Models\PropertyVisit;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
@@ -41,8 +43,8 @@ class VisitesDuProprietaireInjoignableTest extends ApiTestCase
     #[DataProvider('injoignables')]
     public function test_le_proprietaire_injoignable_ne_liste_plus_les_visites_de_son_bien(UserStatus $statut): void
     {
-        $particulier = $this->client();
-        $bien = $this->bienDe(null, $particulier);
+        $particulier = User::factory()->hoteIndividuel()->create();
+        $bien = Property::factory()->published()->deLHote($particulier)->create();
         $visite = PropertyVisit::factory()->create([
             'property_id' => $bien->id, 'visitor_id' => $this->client()->id,
             'status' => VisitStatus::Confirmed, 'scheduled_at' => $this->creneau(jours: 3),
@@ -57,8 +59,8 @@ class VisitesDuProprietaireInjoignableTest extends ApiTestCase
 
     public function test_le_proprietaire_joignable_liste_toujours_les_visites_de_son_bien(): void
     {
-        $particulier = $this->client();
-        $bien = $this->bienDe(null, $particulier);
+        $particulier = User::factory()->hoteIndividuel()->create();
+        $bien = Property::factory()->published()->deLHote($particulier)->create();
         $visite = PropertyVisit::factory()->create([
             'property_id' => $bien->id, 'visitor_id' => $this->client()->id,
             'status' => VisitStatus::Confirmed, 'scheduled_at' => $this->creneau(jours: 3),

@@ -71,7 +71,8 @@ class NumeroPublieVerifieTest extends TestCase
 
     private function compte(string $cas, bool $verifie): User
     {
-        $user = User::factory()->create([
+        $fabrique = $cas === 'particulier' ? User::factory()->hoteIndividuel() : User::factory();
+        $user = $fabrique->create([
             'username' => 'awa-diop',
             'phone' => self::NUMERO,
             'phone_verified_at' => $verifie ? now() : null,
@@ -83,7 +84,7 @@ class NumeroPublieVerifieTest extends TestCase
             AgentProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $agence->id]);
             Property::factory()->published()->create(['user_id' => $user->id, 'agency_id' => $agence->id]);
         } elseif ($cas === 'particulier') {
-            Property::factory()->published()->create(['user_id' => $user->id, 'agency_id' => null]);
+            Property::factory()->published()->deLHote($user)->create();
         } else {
             // TCK-2506 — sans annonce ni profil d'agent, seule l'inscription à l'annuaire donne
             // une fiche à ce compte.
