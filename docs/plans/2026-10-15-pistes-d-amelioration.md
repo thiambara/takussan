@@ -8402,7 +8402,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Supprimer son compte sans mot de passe : le code part et se saisit avant d'apprendre qu'un bail en cours l'empêche
 - Réf : P339.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 et V3 : quoi dire des obligations avant la preuve de possession
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Auth/AccountDeletionController.php:105-124`, `takussan-api/app/Http/Requests/Auth/RequestAccountDeletionRequest.php:177-185`, `takussan-web/src/components/profile/security/AccountDeletionDialog.tsx:93,149-150,291-296`
 - Constat :
@@ -8413,10 +8413,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - P308.04 n'a corrigé que le code de secours brûlé par ce refus. Son mesureur a noté qu'une réserve existe : montrer les obligations avant la preuve les montrerait à qui tient seulement la session.
   - Établi comment : lecture, puis test temporaire.
 - Piste : dire avant l'envoi du code qu'une obligation empêche la suppression, au moins par un refus sans détail à `step-up`, la liste restant après la preuve si l'on garde la réserve de P308.04. Garde : bail en cours → `step-up` refuse et aucun SMS ni e-mail ne part ; bail terminé → 202.
+- Mesure (2026-12-26, b8a01e8d8, mesureur) : relu `sendStepUpCode()`, `RequestAccountDeletionRequest` et le dialogue, lignes exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 8 à 10 sur 8 cœurs), locataire d'un bail en cours, sans mot de passe ni e-mail, numéro vérifié → `step-up` : 202 et un SMS ; demande avec le bon code : 422 `obligations`, le bail nommé. Le constat tient. À savoir : si `step-up` refuse sans détail, comme le dit la `Piste`, ce compte n'atteint plus jamais la preuve, donc n'apprend plus quel bail le retient. Classement : V2 et V3, l'ADR-0033 (amendement du 2026-12-25, § 3) ne montre les obligations qu'après le second facteur, et le correctif en dit quelque chose avant toute preuve. Recommandation : refuser à `step-up`, avant l'envoi, par un code propre qui donne les seules natures en cause (bail, paiement, réservation, reversement), sans référence ni nom ; garder la liste complète et son contrôle après la preuve ; écrire cette exception dans l'ADR-0033.
 
 ### Une invitation dont le profil est suspendu, ou la fiche déjà liée à un autre compte, envoie son code puis refuse au dernier geste
 - Réf : P339.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 et V7 : quel état rendre à l'invité dont le profil est suspendu ou la fiche liée
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Invitation/InvitationService.php:972-1016,1215-1224,1359-1370`, `takussan-api/app/Services/Invitation/AgentInvitationService.php:192-224`, `takussan-api/app/Http/Requests/Invitation/SendInvitationCodeRequest.php`
 - Constat :
@@ -8428,10 +8429,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - P329.06 a corrigé la phrase affichée après ces refus. Le SMS et la saisie restent dépensés, et le lien rouvert offre encore le formulaire.
   - Établi comment : lecture, puis test temporaire.
 - Piste : juger ces deux cas dans `lookupActiveInvitation()`, sans retirer le contrôle sous verrou de `finalizeAccept()`, et se demander si suspendre un brouillon ou lier la fiche doit révoquer l'invitation ouverte. Garde : pour chaque cas, aperçu et `…/code` refusés avec le même code, aucun SMS parti.
+- Mesure (2026-12-26, b8a01e8d8, mesureur) : relu `lookupActiveInvitation()`, `finalizeAccept()`, `lierLaFiche()` et `invitation-apercu.ts`, lignes exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 8 à 10 sur 8 cœurs), profils et fiche mis dans leur état par le test, sans passer par la route de suspension → agent `suspended`, bailleur `blocked`, fiche liée à un autre compte : aperçu 200, code 202 et un SMS, `verify` avec le bon code 409 (`profile_unavailable` deux fois, `tenant_already_linked`), aucun compte créé, invitation toujours `sent`, aperçu suivant 200. Le constat tient. Deux points pour le correctif : la page ne reconnaît un lien fermé qu'à un 410, un 409 à l'aperçu ne s'y lirait pas comme tel (lu) ; et une fiche déjà liée au compte de l'invité lui-même s'accepte aujourd'hui (lu), l'aperçu ne sait pas qui ouvre le lien. Classement : V2, il ferme une entrée par invitation avant la preuve du numéro ; V7, l'état montré est à choisir. Recommandation : profil ni `draft` ni `active` → 410 `invitation.token_suspended` à l'aperçu et au code, état et écran existants, levé si le profil est rétabli ; fiche liée à un compte dont le numéro ou l'e-mail n'est pas celui de l'invitation → 410 `invitation.token_revoked` ; garder les contrôles sous verrou. À coordonner avec P334.02 (PR #2290), qui révoque les invitations d'un prestataire mis en pause.
 
 ### Le propriétaire et l'agent du bien traversent tout le tunnel de réservation avant d'apprendre qu'ils ne peuvent pas réserver
 - Réf : P339.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que la fiche et le tunnel offrent au propriétaire et au personnel de l'agence
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/bookings/BookingTunnel.tsx:95,181-257`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyReservationDialog.tsx:66-122`, `takussan-api/app/Services/Model/BookingService.php:106,125`, `takussan-api/app/Http/Controllers/Public/PublicPropertyController.php:1034-1038`
 - Constat :
@@ -8443,10 +8445,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le contact, lui, sait se retirer : `peutContacterLeBien()` masque « Envoyer un message » à son propre destinataire (lu).
   - Établi comment : lecture, puis test temporaire.
 - Piste : dès que le compte est connu, dire « C'est votre bien » au propriétaire, et mener le personnel de l'agence à la saisie d'une réservation pour un client. Le fait viendrait de l'API, comme `can_message`. Test : pour ces deux comptes, ni la fiche ni le tunnel n'offrent l'envoi ; un autre compte réserve comme avant.
+- Mesure (2026-12-26, b8a01e8d8, mesureur) : relu le tunnel, la boîte de réservation et `BookingService::create()`, lignes exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 8 à 10 sur 8 cœurs), bien d'agence publié, à la nuit → propriétaire : 403 `booking.own_property` ; agent de l'agence, sans client : 422 `booking.customer_required` ; un client : 201. Le constat tient ; l'envoi juste après une connexion par code est lu, non joué. À savoir : `can_message` rend `false` au propriétaire destinataire, mais `true` à l'agent, il ne peut donc pas servir tel quel. Classement : V7, le message au propriétaire et le renvoi du personnel vers la saisie pour un client sont neufs. Recommandation : l'API dit au compte connecté s'il est le propriétaire ou du personnel (règle de `BookingPolicy::recordForCustomer`, la même que l'envoi) ; la fiche et le tunnel remplacent alors le bouton par « C'est votre bien », ou par un lien vers la saisie d'une demande pour un client (TCK-2580) ; tant que la réponse n'est pas là, le bouton reste offert, comme pour le contact.
 
 ### Une photo perdue de l'état des lieux envoie quand même un code SMS à chaque essai, pour une signature impossible
 - Réf : P339.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 et V3 : refus avant l'envoi d'un code de signature, et nom de la pièce montré au porteur du lien
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Inventory/InventorySignatureService.php:104,317-370`, `takussan-api/app/Http/Controllers/Api/ActionLinkController.php:139-190`, `takussan-api/app/Services/Inventory/PhotosDeLEtatDesLieux.php:19`
 - Constat :
@@ -8456,10 +8459,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'état est rare : la soumission a déjà lu toutes les photos. Il faut une perte entre la soumission et la signature.
   - Établi comment : lecture, puis test temporaire.
 - Piste : vérifier la présence des photos avant d'émettre le code, sur les deux voies, sans calculer les empreintes si le coût compte. Garde : photo absente → 422 `inventory.photo_missing` à l'envoi du code et aucun SMS ; photos présentes → 202.
+- Mesure (2026-12-26, b8a01e8d8, mesureur) : relu `sign()`, `sendOnsiteCode()`, `ActionLinkController::sendCode()` et `PhotosDeLEtatDesLieux`, lignes exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 8 à 10 sur 8 cœurs), photo retirée du disque de test → sur place : code 202 et un SMS, signature 422 `inventory.photo_missing` ; par lien, que l'explorateur n'avait pas joué : aperçu 200, code 200 et un SMS, signature 422, même code. Le constat tient sur les deux voies. Classement : V2, il change ce qui précède l'envoi d'une preuve de signature, et l'ADR-0098 (amendement du 2026-12-24, § 1) ne parle que de la soumission et de la signature ; V3, le refus nomme la pièce, que le porteur du lien ne lit aujourd'hui qu'après son code. Recommandation : lire les photos avant d'émettre le code, sur les deux voies, par le même `empreintes()`, donc avec le même 503 si le disque est en panne ; par lien, garder le code `inventory.photo_missing` sans nommer la pièce avant la preuve ; la signature relit toujours les photos ; l'ajouter à l'ADR-0098.
 
 ### Renouveler un bail : l'échéance déjà payée qui bloque la date choisie n'apparaît qu'au bout des trois écrans
 - Réf : P339.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : comment dire la première date possible d'un renouvellement
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/LeaseRenewalService.php:168,344-360`, `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:52-55,110-112,189,400`
 - Constat :
@@ -8469,10 +8473,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'écran n'affiche que la phrase générale. Il ne lit pas `payments` : on n'apprend ni quelle échéance bloque, ni à partir de quel jour commencer (lu).
   - Établi comment : lecture, et test existant joué seul.
 - Piste : dire sous la date, au premier écran, la première date possible d'après les échéances réglées, ou rendre au moins les échéances en cause avec le refus et ramener à l'écran de la date. Test : bail sans fin, mois suivant payé → la date proposée est acceptée par l'API.
+- Mesure (2026-12-26, b8a01e8d8, mesureur) : relu `assertNoSettledOverlap()`, `overlappingRentDues()` et le dialogue, lignes exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 8 à 10 sur 8 cœurs), bail sans fin, loyer dû le 5, celui du 5 décembre déjà payé, jour simulé le 11 novembre → début proposé par l'écran, aujourd'hui : 409 `lease.renewal_overlaps_paid_schedule`, `payments` donnant l'échéance du 2026-12-05 ; début au 6 décembre : 201. Le constat tient, et le cas que l'explorateur déduisait est établi. L'écran n'affiche que la phrase et reste au troisième écran (lu). Classement : V7, la date proposée et le texte sous le champ sont neufs ; aucun montant ni aucune échéance ne change. Recommandation : au refus, revenir à l'écran de la date, nommer les échéances de `payments` et proposer le lendemain de la dernière ; ne pas changer la date par défaut en silence, un renouvellement daté plus tard engage les deux parties. Une échéance de charges se juge sur le début de sa période, pas sur sa date : la date proposée viendrait donc de l'API.
 
 ### Demander une quatrième visite d'un bien : la limite de trois ne se dit qu'après le jour, l'heure et les coordonnées
 - Réf : P339.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que montre la demande de visite quand la limite est atteinte
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Visit/VisitSchedulingService.php:35,312-362`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyVisitDialog.tsx`
 - Constat :
@@ -8481,10 +8486,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Sans compte, la limite ne joue pas (lu).
   - Établi comment : lecture, puis test temporaire.
 - Piste : à l'ouverture, pour un compte connecté qui a déjà trois visites en cours sur ce bien, les montrer avec le lien pour en annuler une, au lieu du formulaire. Test : trois visites en cours → pas de formulaire ; deux → formulaire.
+- Mesure (2026-12-26, b8a01e8d8, mesureur) : relu `assertQuota()` et `PropertyVisitDialog.tsx`, lignes exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 8 à 10 sur 8 cœurs), compte connecté, même bien → trois demandes 201, la quatrième 422 `visit.active_limit_reached`, « Vous avez déjà 3 visites en cours sur ce bien. Annulez-en une avant d'en demander une autre. » ; `visit-slots` rend ensuite vingt créneaux libres sur vingt. Le constat tient ; la boîte ne lit aucune visite du compte et n'offre pas de lien vers elles (lu). Classement : V7, un écran neuf remplace le formulaire. Recommandation : pour un compte connecté, lire à l'ouverture ses visites `scheduled` et `confirmed` sur ce bien ; à trois, les montrer avec un lien vers chacune au lieu du formulaire ; si cette lecture échoue, montrer le formulaire, l'API garde la limite.
 
 ### Petites améliorations sur l'envoi des codes
 - Réf : P339.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 et V7 : canal dit au compte sans e-mail, et refus neuf de la borne des SMS par lien
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/lang/fr/account.php:27`, `takussan-api/app/Http/Controllers/Api/Auth/AccountDeletionController.php:120-123`, `takussan-api/app/Http/Controllers/Api/ActionLinkController.php:139-190`, `takussan-api/app/Services/Lease/LeaseSignatureService.php:441-448`
 - Constat :
@@ -8492,3 +8498,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'envoi du code par lien ne lit pas la borne horaire des SMS, que le bail et l'état des lieux sur place disent avec leur délai depuis TCK-3638 (P308.05). Un envoi arrêté par cette borne rendrait 503 `action_link.sms_not_sent`, sans dire quand réessayer (lu ; que la borne joue pour un numéro porté par le lien reste à vérifier).
   - Établi comment : lecture, et réponse relevée dans le test temporaire de P339.01.
 - Piste : rendre le canal réel et la destination masquée avec le code d'effacement, comme pour les autres codes ; faire passer le lien par `refuserAuDelaDeLaBorneSms`. Test : compte sans e-mail → la réponse ne parle pas d'e-mail ; borne atteinte par lien → 429 avec délai.
+- Mesure (2026-12-26, b8a01e8d8, mesureur) : relu les lignes citées, `SmsChannel` et les textes du dialogue ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 8 à 10 sur 8 cœurs) → compte sans e-mail, en français : 202, un SMS parti, « il vient d'être envoyé à votre adresse e-mail ». Par lien, numéro porté par le lien, un envoi toutes les trois minutes : cinq codes partis, puis 503 `action_link.sms_not_sent`, « Réessayez. », sans `Retry-After` ni délai ; la borne joue donc bien là, ce que l'explorateur laissait à vérifier. Le constat tient, et un point est inexact : l'écran nomme un canal, et le mauvais, « nous vous envoyons un code à 6 chiffres par e-mail » et le bouton « M'envoyer un code par e-mail » (`fr.json`, lu). Un point de la `Piste` ne suffit pas : `refuserAuDelaDeLaBorneSms()` compte par compte, alors que l'envoi au numéro du lien compte par numéro (lu). Classement : V2, codes de preuve et borne des SMS de sécurité, comme P308.05 ; V7, textes et refus neufs. Recommandation : rendre `channel` et la destination masquée avec le code d'effacement, et un texte de l'écran qui suit le canal ; par lien, lire la borne sur la clé réellement comptée et refuser en 429 `action_link.sms_limit_reached` avec son délai, avant d'émettre un code.
