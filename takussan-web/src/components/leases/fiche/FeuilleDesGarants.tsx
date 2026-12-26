@@ -48,11 +48,11 @@ export function useEtatDeLaPiece() {
   return (g: LeaseGuarantor): string | null => (g.id_on_file === undefined ? null : g.id_on_file ? t('pieceRenseignee') : t('pieceManquante'));
 }
 
-/** Le formulaire de modification : le revenu vidé n'est pas un 0, c'est « garder la valeur ». */
-const schemaDeModification = guarantorSchema.extend({
+/** Le revenu laissé vide n'est pas un 0 : inconnu à l'ajout (TCK-3888), « garder la valeur » à la modification. */
+const schemaDuGarant = guarantorSchema.extend({
   monthly_income: z.union([z.number().nonnegative(), z.literal('').transform(() => undefined)]).optional(),
 });
-type ValeursDeModification = z.input<typeof schemaDeModification>;
+type ValeursDuGarant = z.input<typeof schemaDuGarant>;
 
 type Vue = { readonly type: 'liste' } | { readonly type: 'ajout' } | { readonly type: 'modifier'; readonly garant: LeaseGuarantor };
 
@@ -179,8 +179,8 @@ function FormulaireDAjout({
   readonly id: string;
   readonly onEnregistre: () => void;
 }) {
-  const { form, handleSubmit, globalError } = useApiForm<GuarantorFormValues, unknown>({
-    schema: guarantorSchema,
+  const { form, handleSubmit, globalError } = useApiForm<ValeursDuGarant, unknown>({
+    schema: schemaDuGarant,
     defaultValues: {
       first_name: '',
       last_name: '',
@@ -190,7 +190,7 @@ function FormulaireDAjout({
       id_number: '',
       occupation: '',
       employer: '',
-      monthly_income: 0,
+      monthly_income: '',
       relationship_to_tenant: '',
     },
     onSubmit: async (values) => {
@@ -267,8 +267,8 @@ function FormulaireDeModification({
   const modification = useUpdateGuarantor(garant.id, leaseId);
   const autresBaux = Math.max(0, (garant.leases_count ?? 1) - 1);
 
-  const { form, handleSubmit, globalError } = useApiForm<ValeursDeModification, unknown>({
-    schema: schemaDeModification,
+  const { form, handleSubmit, globalError } = useApiForm<ValeursDuGarant, unknown>({
+    schema: schemaDuGarant,
     defaultValues: {
       first_name: fiche.first_name,
       last_name: fiche.last_name,
