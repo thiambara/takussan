@@ -46,7 +46,7 @@ export function clesPerimees(famille: FamilleEcrite, ids: readonly number[] = []
   return [...new Map(cles.map((cle) => [JSON.stringify(cle), cle])).values()];
 }
 
-/** Périme sans attendre : une lecture à l'écran repart tout de suite, les autres à leur prochain montage. */
-export function perimer(client: QueryClient, famille: FamilleEcrite, ids?: readonly number[]): void {
-  for (const queryKey of clesPerimees(famille, ids)) void client.invalidateQueries({ queryKey });
+/** Une lecture à l'écran repart tout de suite, les autres à leur prochain montage. La promesse : ces relectures finies. */
+export async function perimer(client: QueryClient, famille: FamilleEcrite, ids?: readonly number[]): Promise<void> {
+  await Promise.all(clesPerimees(famille, ids).map((queryKey) => client.invalidateQueries({ queryKey })));
 }

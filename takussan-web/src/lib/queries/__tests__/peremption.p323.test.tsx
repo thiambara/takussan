@@ -62,7 +62,7 @@ const LECTEURS: Readonly<Record<FamilleEcrite, ComponentType>> = {
     useLeaseCustomer(ID);
     return (
       <>
-        <CustomerMatches customerId={ID} />
+        <CustomerMatches customerId={ID} firstName="Awa" phone={null} />
         <FilDuClient customer={{ id: ID, first_name: 'Awa', last_name: 'Fall' } as never} notes={[]} demandeDeSaisie={null} />
       </>
     );
@@ -113,10 +113,10 @@ describe.each(FAMILLES)('la famille « %s »', (famille) => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('au succès d’une mutation : les mêmes clés, la page à la charge de l’appelant', () => {
+  it('au succès d’une mutation : les mêmes clés, la page à la charge de l’appelant', async () => {
     const { result, client } = rendreLeHook(() => usePerimer());
     const etat = remplir(client, famille);
-    act(() => result.current(famille, [ID]));
+    await act(() => result.current(famille, [ID]));
     expect(etat()).toEqual(clesPerimees(famille, [ID]));
     expect(refresh).not.toHaveBeenCalled();
   });

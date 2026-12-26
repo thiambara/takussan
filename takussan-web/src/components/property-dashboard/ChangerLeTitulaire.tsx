@@ -102,7 +102,7 @@ function DialogueDuTransfert({
     onSuccess: () => {
       toast.add({ title: t('success', { name: apercu.data?.data.new_owner.name ?? '' }), type: 'success' });
       onFermer();
-      perimer('bien', [propertyId]);
+      void perimer('bien', [propertyId]);
       router.refresh();
     },
   });

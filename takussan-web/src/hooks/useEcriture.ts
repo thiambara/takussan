@@ -37,7 +37,7 @@ export function useEcriture(famille: FamilleEcrite) {
   ): Promise<R> => {
     const resultat = await action();
     if (resultat.ok) {
-      perimer(client, famille, typeof ids === 'function' ? ids(resultat) : ids);
+      void perimer(client, famille, typeof ids === 'function' ? ids(resultat) : ids);
       if (relirePage) router.refresh();
     }
     return resultat;

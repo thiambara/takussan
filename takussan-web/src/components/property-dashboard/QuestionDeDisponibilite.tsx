@@ -46,7 +46,7 @@ export function QuestionDeDisponibilite({ propertyId }: { readonly propertyId: n
       return repondreQuestionDeDisponibilite(token, propertyId, answer, locale);
     },
     onSuccess: () => {
-      perimer('bien', [propertyId]);
+      void perimer('bien', [propertyId]);
       // Le statut et la visibilité de l'en-tête sont rendus côté serveur : loué ou vendu, ils changent.
       router.refresh();
     },

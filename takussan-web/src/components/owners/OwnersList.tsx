@@ -20,7 +20,7 @@
  */
 
 import { useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, Lock, Plus, SlidersHorizontal, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -39,6 +39,7 @@ import { PuceDeFiltre, RangeeDePuces } from '@/components/ui/puce-de-filtre';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
+import { usePerimer } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
@@ -89,7 +90,7 @@ export function OwnersList({
   const tInvite = useTranslations('owners.invite');
   const messageErreur = useMessageErreurApi();
   const toast = useToast();
-  const queryClient = useQueryClient();
+  const perimer = usePerimer();
   const { token } = useAuth();
   const garde = useGardeDoubleFacteur();
   const maintenant = useMinuteCourante();
@@ -152,7 +153,7 @@ export function OwnersList({
     onSuccess: async () => {
       toast.add({ title: tInvite('toasts.resend_success'), type: 'success' });
       // TCK-2641 — la relance réécrit la date d'envoi que la ligne affiche.
-      await queryClient.invalidateQueries({ queryKey: ['owners', agencyId] });
+      await perimer('bailleur');
     },
     onError: (error) => {
       toast.add({ title: tInvite('toasts.error_title'), description: messageErreur(error), type: 'error' });
@@ -168,7 +169,7 @@ export function OwnersList({
     },
     onSuccess: async () => {
       toast.add({ title: tInvite('toasts.revoke_success'), type: 'success' });
-      await queryClient.invalidateQueries({ queryKey: ['owners', agencyId] });
+      await perimer('bailleur');
     },
     onError: (error) => {
       toast.add({ title: tInvite('toasts.error_title'), description: messageErreur(error), type: 'error' });

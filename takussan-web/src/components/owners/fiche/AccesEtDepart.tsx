@@ -78,7 +78,7 @@ export function AccesEtDepart({ owner, agencyId, peutSuspendre, peutRetirer, dev
     onSuccess: (_r, action) => {
       setCible(null);
       toast.add({ title: action === 'suspend' ? t('suspendu') : t('reactive'), type: 'success' });
-      perimer('bailleur', [owner.id]);
+      void perimer('bailleur', [owner.id]);
       // Le statut affiché est celui de la fiche, relue par la page serveur.
       router.refresh();
     },

@@ -313,7 +313,7 @@ export function FicheDuBailleur({ owner, period, moisCourant, biens, agencyId, d
           onCreated={() => {
             void queryClient.invalidateQueries({ queryKey: ['payouts'] });
             // « Reste à verser » de la liste des bailleurs.
-            perimer('bailleur', [owner.id]);
+            void perimer('bailleur', [owner.id]);
             router.refresh();
           }}
         />
@@ -747,6 +747,7 @@ function ReglagesDuMandat({
 function EditionDuMandat({ owner, agencyId, onFermer }: { readonly owner: OwnerProfileDetail; readonly agencyId: number; readonly onFermer: () => void }) {
   const t = useTranslations('owners.fiche.reglages');
   const router = useRouter();
+  const perimer = usePerimer();
   const { token } = useAuth();
   const toast = useToast();
   const messageErreur = useMessageErreurApi();
@@ -770,6 +771,7 @@ function EditionDuMandat({ owner, agencyId, onFermer }: { readonly owner: OwnerP
     }
     try {
       await updateOwnerMandate(token, owner.id, changements);
+      void perimer('bailleur');
       onFermer();
       toast.add({ title: t('enregistre'), type: 'success' });
       router.refresh();

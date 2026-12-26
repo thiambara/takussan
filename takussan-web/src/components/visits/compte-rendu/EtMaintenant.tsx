@@ -36,6 +36,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { ApiError } from '@/lib/api';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { clesPerimees } from '@/lib/queries/peremption';
 import { cheminApi } from '@/lib/chemin-api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomAffichable } from '@/lib/identite';
@@ -211,12 +212,12 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
   const suite = useUpdateVisitReport(visite.id);
   const etape = useApiMutation<ApiResponse<unknown>, { pipeline_stage: 'qualified' }>(
     { path: cheminApi`/api/customers/${client?.id ?? 0}/pipeline-stage`, method: 'PATCH' },
-    { invalidate: [['customers']] },
+    { invalidate: clesPerimees('client', client ? [client.id] : []) },
   );
   const relance = useApiMutation<ApiResponse<{ readonly id: number }>, Record<string, unknown>>({ path: '/api/tasks', method: 'POST' }, { invalidate: [['tasks'], ['agent-crm']] });
   const plusTard = useApiMutation<unknown, { reason_event: string }>(
     { path: cheminApi`/api/customers/${client?.id ?? 0}/suggested-stage/dismiss`, method: 'POST' },
-    { invalidate: [['customers'], ['agent-crm']] },
+    { invalidate: clesPerimees('client', client ? [client.id] : []) },
   );
 
   const [saisir, setSaisir] = useState(false);

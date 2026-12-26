@@ -43,7 +43,7 @@ export function CustomerStageControl({ customerId, name, stage, forme }: Custome
     onSuccess: () => {
       router.refresh();
       // Le fil et l'activité de la fiche (TCK-2093), le pipeline et « Ma journée ».
-      perimer('client', [customerId]);
+      void perimer('client', [customerId]);
     },
   });
 

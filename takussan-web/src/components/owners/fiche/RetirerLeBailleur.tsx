@@ -78,7 +78,7 @@ export function RetirerLeBailleur({
     onSuccess: () => {
       onOpenChange(false);
       toast.add({ title: t('retire', { nom }), type: 'success' });
-      perimer('bailleur', [ownerProfileId]);
+      void perimer('bailleur', [ownerProfileId]);
       // « Parti le … » et les gestes retirés se lisent sur la fiche, relue par la page serveur.
       router.refresh();
     },
