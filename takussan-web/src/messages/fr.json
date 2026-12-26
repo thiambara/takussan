@@ -27590,6 +27590,7 @@
         "titre": "Relancer dans {jours, plural, one {# jour} other {# jours}}",
         "detail": "Tâche {date} · délai modifiable",
         "prevue": "Relance prévue {date}",
+        "dejaPosee": "Relance déjà posée",
         "delai": "Dans combien de jours",
         "jours": "{jours, plural, one {# jour} other {# jours}}",
         "creer": "Créer la relance",

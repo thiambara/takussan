@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import {
   CalendarPlus,
+  Check,
   ChevronRight,
   CircleHelp,
   ClipboardPen,
@@ -229,7 +230,9 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
   const [autresBiens, setAutresBiens] = useState(false);
   const [joursDeRelance, setJoursDeRelance] = useState<number>(2);
   const [ouverte, setOuverte] = useState<Suite | null>(null);
-  const [relancePrevue, setRelancePrevue] = useState<string | null>(null);
+  // P350.03 (TCK-4040) — la relance que la visite porte déjà ; celle qu'on vient de poser, en attendant la relecture.
+  const [relancePosee, setRelancePosee] = useState<{ readonly due_at: string | null } | null>(null);
+  const relanceOuverte = visite.follow_up_task ?? relancePosee;
   const [maintenant] = useState(() => new Date());
 
   const { suites, conseillee } = suitesDeLaVisite(verdict, bien?.nature ?? null);
@@ -293,7 +296,7 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
         taskable_type: 'App\\Models\\Customer',
         from_visit_id: visite.id,
       });
-      setRelancePrevue(echeance);
+      setRelancePosee({ due_at: echeance });
       setOuverte(null);
       await choisir('remind');
     } catch (err) {
@@ -394,6 +397,18 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
         );
       }
       case 'remind':
+        // Une seule relance par visite : la suivante se pose depuis la fiche du client. Sans date, ce lecteur ne lit pas la tâche.
+        if (!sansFiche && relanceOuverte) {
+          return (
+            <LigneDeSuite
+              key={s}
+              icone={Clock}
+              titre={<>{relanceOuverte.due_at ? t('suites.remind.prevue', { date: jourCourt(relanceOuverte.due_at) }) : t('suites.remind.dejaPosee')}{conseil}</>}
+              inactif
+              droite={<Check className="size-4 flex-none text-muted-foreground" strokeWidth={1.75} aria-hidden />}
+            />
+          );
+        }
         return (
           <LigneDeSuite
             key={s}
@@ -402,9 +417,7 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
             detail={
               sansFiche
                 ? t('ficheRequise')
-                : relancePrevue
-                  ? t('suites.remind.prevue', { date: jourCourt(relancePrevue) })
-                  : t('suites.remind.detail', { date: jourCourt(echeanceDeRelance(maintenant, joursDeRelance)) })
+                : t('suites.remind.detail', { date: jourCourt(echeanceDeRelance(maintenant, joursDeRelance)) })
             }
             inactif={sansFiche}
             ouverte={depliee === 'remind'}

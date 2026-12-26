@@ -37,14 +37,25 @@ final class ClientCite
             return false;
         }
 
-        $visite = is_numeric($source['from_visit_id'] ?? null) ? PropertyVisit::query()
-            ->whereKey((int) $source['from_visit_id'])->where('customer_id', $customer->getKey())->first() : null;
-        if ($visite !== null && $user->can('view', $visite)) {
+        if (self::visite($user, $customer, $source) !== null) {
             return true;
         }
 
         return is_numeric($source['from_booking_id'] ?? null) && self::parLaReservation($user, $customer, Booking::query()
             ->whereKey((int) $source['from_booking_id'])->where('kind', BookingKind::Application->value)->first());
+    }
+
+    /**
+     * TCK-4040 (P350.03) — la visite citée, si elle est celle de ce client et que l'auteur la lit.
+     *
+     * @param  array<string, mixed>  $source  le corps reçu, avec {@see self::CHAMPS}
+     */
+    public static function visite(User $user, Customer $customer, array $source): ?PropertyVisit
+    {
+        $visite = is_numeric($source['from_visit_id'] ?? null) ? PropertyVisit::query()
+            ->whereKey((int) $source['from_visit_id'])->where('customer_id', $customer->getKey())->first() : null;
+
+        return $visite !== null && $user->can('view', $visite) ? $visite : null;
     }
 
     /** TCK-3695 (P309.01) — le client de la réservation d'où naît le bail. */

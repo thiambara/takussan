@@ -15,6 +15,8 @@ import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
 export function relecturesDUneTache(customerId?: number | null): QueryKey[] {
   const partout: QueryKey[] = [['agent-crm', 'tasks'], ['calendar']];
   if (customerId === null) return partout;
+  // TCK-4040 — la visite dont la tâche est la suite dit si sa relance est encore ouverte.
+  partout.push(['visits', 'detail']);
   if (customerId === undefined) {
     return [...partout, ['crm-pipeline', 'customer'], ['agent-crm', 'customer'], FIL_QUERY_KEY.tousLesClients()];
   }

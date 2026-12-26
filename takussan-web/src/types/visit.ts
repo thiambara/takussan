@@ -179,6 +179,11 @@ export interface PropertyVisit {
    */
   report?: CompteRendu | null;
   /**
+   * TCK-4040 — la relance encore ouverte née de cette visite, au lecteur du compte rendu, au détail seulement ; `null` :
+   * aucune. `due_at` nul : elle existe, et ce lecteur ne lit pas la tâche.
+   */
+  readonly follow_up_task?: { readonly due_at: string | null } | null;
+  /**
    * TCK-2585 — la carte du visiteur, pour le personnel de l'agence du bien (et le propriétaire d'un
    * bien sans agence) ; `null` pour tout autre lecteur. `visits_on_property` compte celle-ci.
    *

@@ -27590,6 +27590,7 @@
         "titre": "Follow up in {jours, plural, one {# day} other {# days}}",
         "detail": "Task {date} · adjustable",
         "prevue": "Follow-up set for {date}",
+        "dejaPosee": "Follow-up already set",
         "delai": "In how many days",
         "jours": "{jours, plural, one {# day} other {# days}}",
         "creer": "Create the follow-up",

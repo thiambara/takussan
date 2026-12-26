@@ -122,3 +122,61 @@ describe('« Annuler » la relance du lendemain (P350.04)', () => {
     expect(choixEffaces()).toBe(1);
   });
 });
+
+describe('la relance déjà posée, l’écran rouvert (P350.03)', () => {
+  const ECHEANCE = '2027-01-04T09:00:00+00:00';
+  const posees = () => api.appels('/api/tasks').filter((a) => a.methode === 'POST').length;
+  const lignes = async () => {
+    await screen.findByText('Saisir sa candidature maintenant');
+    await act(() => api.auRepos());
+  };
+
+  it.each([
+    ['le choix enregistré', { ...FAIT, follow_up: 'remind' }],
+    ['le choix non enregistré après la tâche', FAIT],
+  ])('%s : « Relance prévue » et sa date, à la place du bouton', async (_cas, report) => {
+    monter(visiteDe({ report, follow_up_task: { due_at: ECHEANCE } } as Partial<PropertyVisit>));
+    await lignes();
+    expect(screen.getByText('Relance prévue lun. 4 janv.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Relancer dans|Relance prévue/ })).toBeNull();
+    expect(screen.queryByText(/délai modifiable/)).toBeNull();
+  });
+
+  it('une relance que le lecteur ne lit pas : « Relance déjà posée », sans date ni lien', async () => {
+    monter(visiteDe({ follow_up_task: { due_at: null } }));
+    await lignes();
+    const ligne = screen.getByText('Relance déjà posée');
+    expect(ligne.closest('a, button')).toBeNull();
+    expect(screen.queryByText(/Relance prévue|Relancer dans/)).toBeNull();
+  });
+
+  it('aucune relance ouverte, même si le choix enregistré est « relancer » : le bouton est là', async () => {
+    monter(visiteDe({ report: { ...FAIT, follow_up: 'remind' }, follow_up_task: null } as Partial<PropertyVisit>));
+    await lignes();
+    expect(screen.getByRole('button', { name: /Relancer dans/ })).toBeInTheDocument();
+  });
+
+  it('« Passer » ne pose pas de seconde tâche', async () => {
+    ecran(true);
+    const user = userEvent.setup();
+    monter(visiteDe({ follow_up_task: { due_at: ECHEANCE } }), 'etape=et-maintenant');
+    await user.click(await screen.findByRole('button', { name: 'Passer' }));
+    await act(() => api.auRepos());
+    expect(posees()).toBe(0);
+  });
+
+  it('juste créée, elle n’est plus proposée, et tout geste sur une tâche du client relit la visite', async () => {
+    const user = userEvent.setup();
+    const { client } = monter();
+    client.setQueryData(['visits', 'detail', 228], {});
+    await user.click(await screen.findByRole('button', { name: /Relancer dans/ }));
+    api.sur('PATCH', RAPPORT, () => { throw new ApiError(500, { message: 'Panne' }); });
+    await user.click(await screen.findByRole('button', { name: 'Créer la relance' }));
+
+    expect(await screen.findByText(/^Relance prévue/)).toBeInTheDocument();
+    await act(() => api.auRepos());
+    expect(screen.queryByRole('button', { name: /Relancer dans|Relance prévue/ })).toBeNull();
+    expect(posees()).toBe(1);
+    expect(client.getQueryState(['visits', 'detail', 228])?.isInvalidated).toBe(true);
+  });
+});

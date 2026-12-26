@@ -370,7 +370,8 @@ function useRelanceDuLendemain(visite: PropertyVisit) {
     if (enVol.current) return;
     const client = visite.customer ?? null;
     const choisie = visite.report?.follow_up ?? compteRendu.follow_up ?? null;
-    if (!client || choisie) {
+    // P350.03 — ni si la visite porte déjà une relance ouverte, le choix n'ayant pas été enregistré.
+    if (!client || choisie || visite.follow_up_task) {
       ensuite();
       return;
     }

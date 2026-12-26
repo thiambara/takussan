@@ -105,6 +105,8 @@ class Task extends AbstractModel
 
     protected $fillable = [
         'title', 'description', 'taskable_id', 'taskable_type',
+        // TCK-4040 — la visite dont elle est la suite : aucune requête ne la nomme, le serveur la pose.
+        'visit_id',
         'assigned_to_id', 'created_by_id', 'due_at', 'completed_at',
         'status', 'priority', 'metadata',
     ];
