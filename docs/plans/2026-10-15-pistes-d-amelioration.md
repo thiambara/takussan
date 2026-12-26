@@ -9747,7 +9747,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### « Marquer la pénalité réglée » part au premier clic, sans date ni moyen, et ne se reprend pas
 - Réf : P349.04
-- Statut : validé — ADR-0158, points 3 à 5 et 8 : « Marquer la pénalité réglée » ouvre une feuille comme celle du loyer, avec le montant, le moyen et la date, et rien ne part avant la validation ; le règlement d'une pénalité saisi à la main s'annule comme celui d'un loyer, seul, sans toucher au loyer, avec les mêmes droits, motif et refus ; la feuille est livrable avant l'annulation ; tests : ouverture → aucun appel ; date et moyen envoyés et gardés ; date de demain → refusée ; pénalité annulée → de nouveau due, loyer inchangé ; pénalité déjà reversée → reprise de sa seule part ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4025
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/leases/LeaseSchedule.tsx:266-301,448-452`, `takussan-api/app/Services/Lease/LateFeeSettlement.php:28-95`, `takussan-api/app/Http/Requests/Api/MarkLateFeePaidRequest.php:60-61`
 - Constat :
@@ -9760,6 +9760,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : une feuille comme celle du loyer (montant, moyen, date), et la même annulation que P349.01. Test : clic → rien n'est envoyé avant la validation ; date et moyen partent.
 - Mesure (2026-12-26, 476faf5d3, mesureur) : relu `LeaseSchedule.tsx` (l'entrée du menu appelle `constaterPenaliteReglee` au clic, avec le seul `paymentId`), `LateFeeSettlement`, `MarkLateFeePaidRequest` (date et moyen acceptés) ; `route:list` → aucune route d'annulation ; test PHPUnit temporaire (requêtes HTTP, base de test, horloge au 10 décembre 2026 ; retiré ; charge 5,5 sur 8 cœurs) : appel sans corps → `late_fee_paid_at` à l'instant du clic, aucun moyen gardé ; second appel daté du 8 décembre → 409 `lease_payment.late_fee_not_due` ; aucune notification créée ; relevé du bailleur : 10 000 F brut, 9 000 F nets. Le constat tient. Classement : V1, la feuille change la date écrite sur un règlement et l'annulation en défait un. Recommandation : la feuille du loyer (montant, moyen, date), sans attendre l'annulation, qui suit la décision de P349.01.
 - Mesure (2026-12-26, a056a25c3, humain) : décision 327 du porteur du 2026-12-26 (« je valide tous les nouveaux points », points 324 à 330), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : date et moyen d'un règlement de pénalité, et son annulation ».
+- Mesure (2026-12-26, 2072c09e8, implementeur) : avant correctif, le menu envoyait `mark-paid` au clic (corps `{}`), et `late-fee/annul` n'existait pas → `AnnulationDEncaissementTest` 18 verts, 88 verts sur huit classes voisines, 65 verts au front (`LaPenaliteReglee.test.tsx`, `LeaseSchedule.test.tsx` et deux voisins) ; ablation : 2 rouges.
 
 ### « Marquer payée » sur une facture part au premier clic, et plus rien ne la reprend, pas même un avoir
 - Réf : P349.05
