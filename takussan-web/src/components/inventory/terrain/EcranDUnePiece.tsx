@@ -402,7 +402,9 @@ function PhotosAuTelephone({ inventory, room, attente, onPhotos, onReessayer, en
   const t = useTranslations('inventory.terrain.piece');
   const id = useId();
   const jointes = photosDeLaPiece(inventory, room).filter((p) => !p.element_label);
-  const enAttente = attente.filter((p) => !p.element);
+  const locales = attente.filter((p) => !p.element);
+  const enAttente = locales.filter((p) => p.statut !== 'recue');
+  const envoyees = jointes.length + locales.length - enAttente.length;
   const enPanne = enAttente.some((p) => p.statut === 'attente');
   const sortie = inventory.type === 'move_out';
   return (
@@ -417,8 +419,13 @@ function PhotosAuTelephone({ inventory, room, attente, onPhotos, onReessayer, en
         {jointes.map((p, i) => (
           <Vignette key={p.id} vignette={p.preview_url} src={p.url} alt={t('photoAlt', { index: i + 1, piece: room.name })} />
         ))}
-        {enAttente.map((p) => (
-          <Vignette key={`a${p.id}`} src={p.apercu} enAttente alt={t('photoEnAttente')} />
+        {locales.map((p, i) => (
+          <Vignette
+            key={`a${p.id}`}
+            src={p.apercu}
+            enAttente={p.statut !== 'recue'}
+            alt={p.statut === 'recue' ? t('photoAlt', { index: jointes.length + i + 1, piece: room.name }) : t('photoEnAttente')}
+          />
         ))}
         <BoutonDeFichier
           cible={`${id}-galerie`}
@@ -429,7 +436,7 @@ function PhotosAuTelephone({ inventory, room, attente, onPhotos, onReessayer, en
         </BoutonDeFichier>
         {sortie ? (
           <p className="pl-1 text-ui leading-snug text-muted-foreground">
-            {t('photosDeSortie', { n: jointes.length + enAttente.length })}
+            {t('photosDeSortie', { n: jointes.length + locales.length })}
             <br />
             {t('photosDEntree', { n: entree ? photosDeLaPiece(entree, room).length : 0 })}
           </p>
@@ -438,7 +445,7 @@ function PhotosAuTelephone({ inventory, room, attente, onPhotos, onReessayer, en
       {sortie ? null : (
         <p className="mt-2 flex items-center gap-1.5 text-ui text-muted-foreground" aria-live="polite">
           <Clock className="size-3.5 flex-none" strokeWidth={1.75} aria-hidden />
-          {t('photosEtat', { envoyees: jointes.length, attente: enAttente.length })}
+          {t('photosEtat', { envoyees, attente: enAttente.length })}
           {enPanne ? (
             <button type="button" onClick={onReessayer} className="ml-1 font-medium text-primary underline-offset-2 hover:underline">
               {t('reessayerPhotos')}
@@ -455,7 +462,7 @@ function PhotosAuBureau({ inventory, room, attente, onPhotos, onReessayer }: Ecr
   const id = useId();
   const [survol, setSurvol] = useState(false);
   const jointes = photosDeLaPiece(inventory, room).filter((p) => !p.element_label);
-  const enAttente = attente.filter((p) => !p.element);
+  const locales = attente.filter((p) => !p.element);
   return (
     <div className="grid grid-cols-5 gap-3">
       {jointes.map((p, i) => (
@@ -463,10 +470,14 @@ function PhotosAuBureau({ inventory, room, attente, onPhotos, onReessayer }: Ecr
           <VignettePrivee vignette={p.preview_url} original={p.url} alt={t('photoAlt', { index: i + 1, piece: room.name })} className="size-full object-cover" />
         </span>
       ))}
-      {enAttente.map((p) => (
+      {locales.map((p, i) => (
         <span key={`a${p.id}`} className="relative block aspect-4/3 overflow-hidden rounded-lg bg-muted">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={p.apercu} alt={t('photoEnAttente')} className="size-full object-cover opacity-60" />
+          <img
+            src={p.apercu}
+            alt={p.statut === 'recue' ? t('photoAlt', { index: jointes.length + i + 1, piece: room.name }) : t('photoEnAttente')}
+            className={cn('size-full object-cover', p.statut !== 'recue' && 'opacity-60')}
+          />
           {p.statut === 'attente' ? (
             <button type="button" onClick={onReessayer} className="absolute inset-x-2 bottom-2 rounded-md bg-card px-2 py-1 text-xs font-medium text-primary">
               {t('reessayerPhotos')}
@@ -544,7 +555,7 @@ function PhotoDeLElement({ inventory, room, attente, onPhotos, element, taille }
           vignette={jointe?.preview_url}
           original={jointe ? jointe.url : enAttente?.apercu}
           alt={t('photoElement', { element: element.label })}
-          className={cn('size-full object-cover', !jointe && 'opacity-60')}
+          className={cn('size-full object-cover', !jointe && enAttente?.statut !== 'recue' && 'opacity-60')}
         />
       </span>
     );

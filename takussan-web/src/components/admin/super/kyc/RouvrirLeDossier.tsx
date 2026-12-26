@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { attendreLaRelecture } from '@/lib/attendre-la-relecture';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { postReouvertureKyc, type DossierKyc } from '@/lib/queries/file-kyc';
 
@@ -31,12 +32,9 @@ export function RouvrirLeDossier({ dossier, nom, onRouvert }: { readonly dossier
   const envoi = useMutation({
     mutationFn: () => postReouvertureKyc(dossier.id, motif.trim()),
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['super-admin', 'kyc'] }),
-        queryClient.invalidateQueries({ queryKey: ['super-admin', 'system-metrics'] }),
-        agenceId !== null ? queryClient.invalidateQueries({ queryKey: ['super-admin', 'agency', agenceId] }) : null,
-      ]);
       changer(false);
+      // La page choisit le dossier suivant dans la file relue : l'ancienne lui rendrait celui-ci.
+      await attendreLaRelecture(queryClient, ['super-admin', 'kyc'], ['super-admin', 'system-metrics'], ...(agenceId !== null ? [['super-admin', 'agency', agenceId]] : []));
       onRouvert();
     },
   });

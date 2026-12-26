@@ -105,6 +105,8 @@ export function MaintenanceForm({
             type: 'warning',
             timeout: 0,
           });
+        } finally {
+          void uploadPhotos.relire();
         }
       }
       return res;

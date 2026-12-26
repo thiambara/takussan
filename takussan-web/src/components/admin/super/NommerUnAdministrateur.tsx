@@ -48,8 +48,8 @@ export function NommerUnAdministrateur({ agencyId, surFermeture }: { readonly ag
           ? { reason, first_name: personne.first_name.trim(), last_name: personne.last_name.trim(), email: personne.email.trim() }
           : { reason, user_id: Number(choix) },
       ),
-    onSuccess: async ({ data }) => {
-      await queryClient.invalidateQueries({ queryKey: ['super-admin', 'agency', agencyId] });
+    onSuccess: ({ data }) => {
+      void queryClient.invalidateQueries({ queryKey: ['super-admin', 'agency', agencyId] });
       toast.add({ title: t(data.outcome === 'invited' ? 'invite' : 'nomme'), type: 'success' });
       surFermeture();
     },

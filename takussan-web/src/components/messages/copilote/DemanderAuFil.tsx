@@ -10,6 +10,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { codeMetierDe } from '@/lib/api';
 import { LONGUEUR_MAX_DE_LA_QUESTION, QUESTION_EN_COURS, useDeciderLaSuggestion, useEtatDuCopilote, usePoserUneQuestion } from '@/lib/queries/copilote';
+import { resteApresEnvoi } from '../composeur/brouillonsParFil';
 import { AvisSurLaProposition, CadreDeLAssistant, LectureCoupee, MarqueDeLAssistant, PourVousSeulement } from './GrammaireDeLAssistant';
 import { EtatDeLAssistant, raisonDuSilence } from './EtatDeLAssistant';
 
@@ -60,7 +61,8 @@ export function DemanderAuFil({ conversationId, ouvert, onOuvertChange, onVersLe
     poser.mutate(
       { question: q },
       {
-        onSuccess: () => setQuestion(''),
+        // TCK-3918 — la question suivante, tapée pendant l'envoi, reste.
+        onSuccess: () => setQuestion((champ) => resteApresEnvoi(champ, q)),
         onError: (erreur) => {
           if (codeMetierDe(erreur) !== QUESTION_EN_COURS) return;
           setRefuseeA(Date.now());

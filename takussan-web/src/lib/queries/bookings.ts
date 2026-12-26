@@ -246,6 +246,8 @@ export function useCreateBookingPayment(bookingId: number) {
     {
       // TCK-1400 (ADR-0072) — renvoyé après une réponse perdue, l'acompte n'est encaissé qu'une fois.
       idempotence: true,
+      // « Régler » s'efface quand le paiement ouvert est lu : un second clic en ouvrirait un autre.
+      attendreLaRelecture: true,
       invalidate: [
         ['bookings', 'detail', bookingId],
         ['bookings', 'list'],

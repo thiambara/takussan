@@ -119,6 +119,8 @@ export function useInitiatePayment(paymentType: GatewayPaymentType, paymentId: n
   }, {
     // Un 409 (« déjà payée » : réglée ailleurs entre la lecture et le geste) relit le résumé du loyer et
     // l'historique : la page cesse d'offrir un paiement qui n'a plus lieu d'être (TCK-2650, TCK-2625).
+    // P336.03, au porteur : partir chez le fournisseur dès la réponse n'est pas tranché ; le départ attend encore.
+    attendreLaRelecture: true,
     invalidate: [['me', 'rent-summary'], ['payments', 'history']],
     relireSurErreur: true,
   });
