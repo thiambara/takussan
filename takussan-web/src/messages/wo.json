@@ -907,7 +907,8 @@
       "useApp": "Jëfandikoo sama application",
       "useRecovery": "Jëfandikoo kodd bu reccu",
       "cancel": "Bàyyi",
-      "invalidCode": "Kodd bi baaxul."
+      "invalidCode": "Kodd bi baaxul.",
+      "reconnect": "Se reconnecter"
     },
     "register": {
       "acceptTerms": "Nangu naa <terms>sart yi</terms> ak <privacy>politigu sutura</privacy>.",

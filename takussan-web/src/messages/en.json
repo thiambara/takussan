@@ -971,7 +971,8 @@
       "useApp": "Use my app",
       "useRecovery": "Use a recovery code",
       "cancel": "Cancel",
-      "invalidCode": "Invalid code."
+      "invalidCode": "Invalid code.",
+      "reconnect": "Sign in again"
     },
     "resetPassword": {
       "title": "New password",

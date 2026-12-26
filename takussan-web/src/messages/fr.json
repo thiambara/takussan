@@ -928,7 +928,8 @@
       "useApp": "Utiliser mon application",
       "useRecovery": "Utiliser un code de récupération",
       "cancel": "Annuler",
-      "invalidCode": "Code invalide."
+      "invalidCode": "Code invalide.",
+      "reconnect": "Se reconnecter"
     },
     "resetPassword": {
       "title": "Nouveau mot de passe",
