@@ -41,7 +41,7 @@ class BookingPaymentPolicy extends BasePolicy
         return $this->isStaffOf($user, $booking->agency_id)
             // TCK-1932 (P190.03, décision du porteur) — le bailleur du bien (`BailleurDuBien`), plus
             // l'agent qui l'a saisi : suspendu ou retiré, il ouvrait et vérifiait le paiement.
-            || ($booking->property !== null && BailleurDuBien::est($user, $booking->property->user_id, $booking->property->agency_id))
+            || ($booking->property !== null && BailleurDuBien::est($user, $booking->property->user_id, $booking->property->agency_id, $booking->property))
             || ($booking->customer?->user_id === $user->id);
     }
 

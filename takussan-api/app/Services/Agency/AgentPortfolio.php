@@ -126,10 +126,12 @@ class AgentPortfolio
             'held_properties' => Property::query()
                 ->where('user_id', $member->id)
                 ->where('agency_id', $agencyId)
-                ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('owner_profiles')
-                    ->where('owner_profiles.user_id', $member->id)
-                    ->where('owner_profiles.agency_id', $agencyId)
-                    ->whereNull('owner_profiles.deleted_at')),
+                // TCK-3982 — d'un titulaire aussi bailleur, les seuls biens gardés par l'agence.
+                ->where(fn (Builder $q) => $q->where('held_by_agency', true)
+                    ->orWhereNotExists(fn ($p) => $p->selectRaw('1')->from('owner_profiles')
+                        ->where('owner_profiles.user_id', $member->id)
+                        ->where('owner_profiles.agency_id', $agencyId)
+                        ->whereNull('owner_profiles.deleted_at'))),
         };
     }
 }

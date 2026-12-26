@@ -23,6 +23,7 @@ use App\Services\Billing\QuotaResolver;
 use App\Services\Maintenance\MaintenanceSummary;
 use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Property\BailleurDuBien;
 use App\Services\Property\GestesDuBien;
 use App\Services\Property\MotifsHorsLigne;
 use App\Services\Property\PrimaryPropertyContact;
@@ -127,6 +128,14 @@ class PropertyController extends Controller
             $data['owner_id'] ?? null,
             $request->parentDemande(),
             $isProposal,
+        );
+        // TCK-3982 (P342.01) — au nom d'un auteur aussi bailleur, sans « à moi » (`owner_id`), il est à l'agence.
+        $data['held_by_agency'] = $titulaires->gardeParLAgence(
+            $request->user(),
+            ! empty($data['agency_id']) ? (int) $data['agency_id'] : null,
+            $titulaire,
+            ($data['owner_id'] ?? null) !== null || $isProposal,
+            $request->parentDemande(),
         );
         // TCK-1000 (Q2) — le bailleur invité : le bien reste au nom de l'auteur jusqu'à l'acceptation.
         $data['pending_owner_profile_id'] = $titulaires->bailleurEnAttente(
@@ -344,7 +353,7 @@ class PropertyController extends Controller
             // jamais `user_id` : sous le bien d'un bailleur, le lot doit déjà être à ce bailleur.
             abort_code_if(
                 $newParent !== null && TitulaireALaSaisie::tenuParUnBailleur($newParent)
-                    && (int) $newParent->user_id !== (int) $property->user_id,
+                    && ((int) $newParent->user_id !== (int) $property->user_id || BailleurDuBien::gardeParLAgence($property)),
                 422,
                 'property.parent_owner_mismatch',
             );

@@ -4,6 +4,7 @@ namespace App\Services\Maintenance;
 
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\OwnerProfile;
+use App\Services\Property\BailleurDuBien;
 
 /**
  * TCK-592 — ADR-0037 : le plafond de travaux du bailleur, lu en un seul endroit.
@@ -22,11 +23,12 @@ class OwnerApprovalThreshold
      */
     public const OWNER_AGREED_COST = 'owner_agreed_actual_cost';
 
-    /** Le plafond du couple (bailleur du bien, agence du bien). Nul : pas d'accord requis. */
+    /** Le plafond du couple (bailleur du bien, agence du bien). Nul : pas d'accord requis, comme sur un bien gardé par l'agence. */
     public function of(MaintenanceRequest $mr): ?string
     {
         $property = $mr->bienSuivi();
-        if ($property === null || $property->agency_id === null || $property->user_id === null) {
+        if ($property === null || $property->agency_id === null || $property->user_id === null
+            || BailleurDuBien::gardeParLAgence($property)) {
             return null;
         }
 

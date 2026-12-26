@@ -78,6 +78,14 @@ class PropertyDuplicationService
             // elle reste au bailleur de la source, et ne passe à `$actor` que si la source est tenue
             // par le personnel (ou sans agence).
             $clone->user_id = app(TitulaireALaSaisie::class)->titulaireDeLaCopie($source, $actor);
+            // TCK-3982 (P342.01) — au nom de l'acteur, la copie d'un bien de l'agence reste à l'agence.
+            $clone->held_by_agency = app(TitulaireALaSaisie::class)->gardeParLAgence(
+                $actor,
+                $clone->agency_id !== null ? (int) $clone->agency_id : null,
+                (int) $clone->user_id,
+                TitulaireALaSaisie::tenuParUnBailleur($source),
+                null,
+            );
             // TCK-597 (verif-597 B1) — le verrou plateforme SUIT la copie, délibérément : copier
             // une annonce masquée ne doit pas la remettre en ligne sous un autre identifiant.
             $clone->platform_hold_at = $source->platform_hold_at;

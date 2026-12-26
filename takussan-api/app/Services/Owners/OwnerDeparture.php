@@ -12,7 +12,9 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Payout\OwnerStatementService;
+use App\Services\Payout\PiecesGardees;
 use App\Services\Payout\PiecesNonReversees;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * TCK-2753 (ADR-0108 § 1 à 4) — ce qu'un bailleur laisse encore dans une agence, et qui empêche son
@@ -31,6 +33,9 @@ use App\Services\Payout\PiecesNonReversees;
  *  - `upcoming_payouts` : ses reversements de l'agence en cours (`PayoutStatus::upcoming()`) ;
  *  - `unpaid_out_pieces` : ses pièces reversables qu'aucun reversement ne porte
  *    ({@see PiecesNonReversees}, la règle de l'effacement d'un compte).
+ *
+ * TCK-3982 (P342.01) — un bien, un bail ou une pièce gardés par l'agence ne sont pas à lui : ils ne comptent pas ici,
+ * mais dans son portefeuille de membre du personnel (`AgentPortfolio`).
  *
  * Ce qu'il DOIT à l'agence ne bloque pas (§ 3) : la reprise en attente et le trop-versé se lisent à
  * part, pour le journal du départ (`OwnerDepartureService`).
@@ -67,10 +72,12 @@ final class OwnerDeparture
                 'properties' => Property::query()
                     ->where('agency_id', $agencyId)
                     ->where('user_id', $landlord->id)
+                    ->where('held_by_agency', false)
                     ->count(),
                 'leases' => Lease::query()
                     ->where('agency_id', $agencyId)
                     ->where('landlord_id', $landlord->id)
+                    ->where('held_by_agency', false)
                     ->whereIn('status', array_map(fn (LeaseStatus $s): string => $s->value, self::BAUX_EN_COURS))
                     ->saufVentesConclues()
                     ->count(),
@@ -80,8 +87,9 @@ final class OwnerDeparture
                     ->where('landlord_id', $landlord->id)
                     ->where('payee_role', PayeeRole::Landlord->value)
                     ->whereIn('status', array_map(fn (PayoutStatus $s): string => $s->value, PayoutStatus::upcoming()))
+                    ->tap(fn (Builder $q) => PiecesGardees::horsReversementsGardes($q))
                     ->count(),
-                'unpaid_out_pieces' => $this->pieces->compte($landlord, $agencyId),
+                'unpaid_out_pieces' => $this->pieces->compte($landlord, $agencyId, commeBailleur: true),
             ],
             'balance' => $balance,
         ];

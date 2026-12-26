@@ -1743,6 +1743,8 @@
       "owner": {
         "label": "On whose behalf are you entering this property?",
         "hint": "Optional. Without a choice, the property stays with the agency; the chosen landlord will be notified.",
+        "hint_mine": "You are also a landlord of this agency: say whether this property is yours or the agency's. Without a choice, it is the agency's.",
+        "mine": "Mine ({name})",
         "agency": "The agency (no landlord)",
         "loading": "Loading landlords…",
         "empty": "No active landlord matches.",

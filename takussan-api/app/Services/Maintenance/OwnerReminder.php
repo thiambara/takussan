@@ -119,7 +119,7 @@ class OwnerReminder
     {
         $property = $mr->bienSuivi();
         $owner = $property?->owner;
-        if ($property === null || $owner === null || ! BailleurDuBien::est($owner, $property->user_id, $property->agency_id)) {
+        if ($property === null || $owner === null || ! BailleurDuBien::est($owner, $property->user_id, $property->agency_id, $property)) {
             return null;
         }
 

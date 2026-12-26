@@ -34,6 +34,7 @@ use App\Services\Media\PrivateMediaAccess;
 use App\Services\Onboarding\HostIndividualOnboardingService;
 use App\Services\Privacy\ConsentLedger;
 use App\Services\Property\PublishReadiness;
+use App\Services\Property\TitulaireALaSaisie;
 use App\Support\CanonicalPhone;
 use App\Support\PhoneMasker;
 use App\Support\TempsReel\CodeDeSignal;
@@ -529,10 +530,16 @@ final class RadarClaims
             ->map(fn ($id) => (int) $id)
             ->all();
 
+        $garde = app(TitulaireALaSaisie::class)->gardeParLAgence($user, (int) $agency->id, (int) $user->id, false, null);
         foreach (Property::query()->whereIn('id', $ids)->get() as $property) {
             // ADR-0059 § 4 (TCK-2439) : journal du modèle coupé — un `updated` portant `user_id` serait relu par
             // `properties:repair-reassigned-owners` comme une réattribution. Le déplacement se journalise plus bas.
-            $property->disableLogging()->forceFill(['agency_id' => $agency->id, 'user_id' => $user->id])->save();
+            $property->disableLogging()->forceFill([
+                'agency_id' => $agency->id,
+                'user_id' => $user->id,
+                // TCK-3982 — au nom d'un compte du personnel aussi bailleur, l'annonce est à l'agence.
+                'held_by_agency' => $garde,
+            ])->save();
         }
 
         $leads = DB::table('property_contact_leads')->where(fn ($query) => $query->whereIn('property_id', $ids)->orWhereIn('agency_id', $spaces));

@@ -469,7 +469,7 @@ class BookingService
             $property = ReservationsLisibles::bien($locked);
             if ($user->id === $locked->customer?->user_id) {
                 $by = CancellationBy::Customer;
-            } elseif ($property && BailleurDuBien::est($user, $property->user_id, $locked->agency_id ?? $property->agency_id)) {
+            } elseif ($property && BailleurDuBien::est($user, $property->user_id, $locked->agency_id ?? $property->agency_id, $property)) {
                 // TCK-1726 (P160.06) — l'agent qui a saisi le bien annule au titre du personnel.
                 $by = CancellationBy::Owner;
             } else {

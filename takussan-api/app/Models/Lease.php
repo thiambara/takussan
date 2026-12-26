@@ -69,7 +69,7 @@ class Lease extends AbstractModel implements HasMedia
     private ?array $dueSummary = null;
 
     protected $fillable = [
-        'property_id', 'landlord_id', 'tenant_id', 'agency_id',
+        'property_id', 'landlord_id', 'tenant_id', 'agency_id', 'held_by_agency',
         'booking_id', 'renewed_from_lease_id', 'guarantor_id',
         // TCK-595 (ADR-0049 §1) — le négociateur, personnel de l'agence du bien.
         'agent_id',
@@ -96,7 +96,11 @@ class Lease extends AbstractModel implements HasMedia
         'early_termination_reason', 'notice_period_days', 'early_termination_invoice_id',
     ];
 
+    /** TCK-3982 — la réponse du bien (« gardé par l'agence »), que le bail né de lui porte. */
+    protected $attributes = ['held_by_agency' => false];
+
     protected $casts = [
+        'held_by_agency' => 'boolean',
         'type' => LeaseType::class,
         'status' => LeaseStatus::class,
         'currency' => Currency::class,
@@ -621,6 +625,7 @@ class Lease extends AbstractModel implements HasMedia
         'landlord_id' => 'imprimé par les parties',
         'tenant_id' => 'imprimé par les parties',
         'agency_id' => 'imprimé par les parties',
+        'held_by_agency' => 'à qui va le loyer côté bailleur, le locataire n\'y est pas partie',
         'agent_id' => 'négociateur interne à l\'agence (ADR-0049 §1), pas une partie au contrat',
         'guarantor_id' => 'ancienne colonne ; les garants imprimés sont ceux du pivot',
         'booking_id' => 'origine du bail, pas un terme',
@@ -649,7 +654,7 @@ class Lease extends AbstractModel implements HasMedia
     /** Les colonnes dont la modification ne change pas le contrat signé. */
     public const CONTRACT_NEUTRAL_COLUMNS = [
         'status', 'signed_at', 'contract_sha256', 'signature_requested_at', 'updated_at',
-        'metadata', 'tenant_welcomed_at',
+        'metadata', 'tenant_welcomed_at', 'held_by_agency',
         // ADR-0152 — ce qui était réglé avant n'est pas un terme du contrat.
         'rent_settled_until', 'deposit_settled', 'arrears_rent', 'settlement_declared_by_id', 'settlement_declared_at',
     ];

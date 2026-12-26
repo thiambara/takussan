@@ -11943,6 +11943,8 @@
       "owner": {
         "label": "Au nom de qui saisissez-vous ce bien ?",
         "hint": "Facultatif. Sans choix, le bien reste celui de l'agence ; le bailleur choisi en sera prévenu.",
+        "hint_mine": "Vous êtes aussi bailleur de cette agence : dites si ce bien est à vous ou à l'agence. Sans choix, il est à l'agence.",
+        "mine": "À moi ({name})",
         "agency": "L'agence (aucun bailleur)",
         "loading": "Chargement des bailleurs…",
         "empty": "Aucun bailleur actif ne correspond.",

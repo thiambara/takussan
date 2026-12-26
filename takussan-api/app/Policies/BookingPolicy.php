@@ -183,7 +183,7 @@ class BookingPolicy extends BasePolicy
         $property = ReservationsLisibles::bien($booking);
 
         return $property !== null
-            && $this->bailleurEcrit($user, $property->user_id, $booking->agency_id ?? $property->agency_id);
+            && $this->bailleurEcrit($user, $property->user_id, $booking->agency_id ?? $property->agency_id, $property);
     }
 
     /**
@@ -195,6 +195,6 @@ class BookingPolicy extends BasePolicy
     private function ownerOfProperty(User $user, ?Property $property): bool
     {
         return $property !== null
-            && BailleurDuBien::est($user, $property->user_id, $property->agency_id);
+            && BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property);
     }
 }

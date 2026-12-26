@@ -32,6 +32,7 @@ use App\Services\Payout\PayoutApprovalRule;
 use App\Services\Payout\PayoutApprovers;
 use App\Services\Payout\PayoutCalculator;
 use App\Services\Payout\PayoutClawbacks;
+use App\Services\Payout\PiecesGardees;
 use App\Support\SegregationOfDuties;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -605,12 +606,13 @@ class PayoutService
     private function assertItemsInScope(Agency $agency, User $landlord, array $leaseIds, array $bookingIds, array $billIds): void
     {
         $leaseTypes = array_map(fn ($t) => $t->value, PayoutCalculator::LEASE_TYPES);
-        $leasePayments = LeasePayment::query()->with('lease:id,agency_id,landlord_id')->whereIn('id', $leaseIds)->get()->keyBy('id');
+        $leasePayments = LeasePayment::query()->with('lease:id,agency_id,landlord_id,held_by_agency')->whereIn('id', $leaseIds)->get()->keyBy('id');
         foreach ($leaseIds as $id) {
             $payment = $leasePayments->get($id);
             if ($payment === null || $payment->lease === null
                 || (int) $payment->lease->agency_id !== (int) $agency->id
-                || (int) $payment->lease->landlord_id !== (int) $landlord->id) {
+                || (int) $payment->lease->landlord_id !== (int) $landlord->id
+                || ! PiecesGardees::reversableA($landlord, (int) $agency->id, $payment->lease)) {
                 $this->foreignItem('lease_payment_ids', $id);
             }
             if ($payment->status !== PaymentStatus::Paid || ! in_array($payment->payment_type?->value, $leaseTypes, true)) {
@@ -622,14 +624,15 @@ class PayoutService
         $bookingPayments = BookingPayment::query()->with([
             'booking:id,agency_id,property_id',
             // TCK-3247 — le bien supprimé compris, comme la préparation : ses encaissements restent dus à son bailleur.
-            'booking.property' => fn ($q) => $q->withTrashed()->select(['id', 'user_id']),
+            'booking.property' => fn ($q) => $q->withTrashed()->select(['id', 'user_id', 'held_by_agency']),
         ])
             ->whereIn('id', $bookingIds)->get()->keyBy('id');
         foreach ($bookingIds as $id) {
             $payment = $bookingPayments->get($id);
             if ($payment === null || $payment->booking === null
                 || (int) $payment->booking->agency_id !== (int) $agency->id
-                || (int) $payment->booking->property?->user_id !== (int) $landlord->id) {
+                || (int) $payment->booking->property?->user_id !== (int) $landlord->id
+                || ! PiecesGardees::reversableA($landlord, (int) $agency->id, $payment->booking->property)) {
                 $this->foreignItem('booking_payment_ids', $id);
             }
             if ($payment->status !== PaymentStatus::Paid || ! in_array($payment->payment_type?->value, $bookingTypes, true)) {
@@ -645,12 +648,13 @@ class PayoutService
         $this->assertNotHeldForRefund($bookingIds);
 
         $bills = ServiceProviderBill::query()
-            ->with(['property' => fn ($q) => $q->withTrashed()->select(['id', 'user_id'])])->whereIn('id', $billIds)->get()->keyBy('id');
+            ->with(['property' => fn ($q) => $q->withTrashed()->select(['id', 'user_id', 'held_by_agency'])])->whereIn('id', $billIds)->get()->keyBy('id');
         foreach ($billIds as $id) {
             $bill = $bills->get($id);
             if ($bill === null
                 || (int) $bill->agency_id !== (int) $agency->id
-                || (int) $bill->property?->user_id !== (int) $landlord->id) {
+                || (int) $bill->property?->user_id !== (int) $landlord->id
+                || ! PiecesGardees::reversableA($landlord, (int) $agency->id, $bill->property)) {
                 $this->foreignItem('service_provider_bill_ids', $id);
             }
             if (! $this->billImputable($bill)) {
@@ -684,12 +688,13 @@ class PayoutService
             return;
         }
 
-        $rows = LeasePayment::query()->with('lease:id,agency_id,landlord_id')->whereIn('id', $lateFeeIds)->get()->keyBy('id');
+        $rows = LeasePayment::query()->with('lease:id,agency_id,landlord_id,held_by_agency')->whereIn('id', $lateFeeIds)->get()->keyBy('id');
         foreach ($lateFeeIds as $id) {
             $row = $rows->get($id);
             if ($row === null || $row->lease === null
                 || (int) $row->lease->agency_id !== (int) $agency->id
-                || (int) $row->lease->landlord_id !== (int) $landlord->id) {
+                || (int) $row->lease->landlord_id !== (int) $landlord->id
+                || ! PiecesGardees::reversableA($landlord, (int) $agency->id, $row->lease)) {
                 $this->foreignItem('late_fee_lease_payment_ids', $id);
             }
         }

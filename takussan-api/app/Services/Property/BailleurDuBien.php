@@ -2,7 +2,9 @@
 
 namespace App\Services\Property;
 
+use App\Models\Lease;
 use App\Models\Profiles\OwnerProfile;
+use App\Models\Property;
 use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
 use Illuminate\Contracts\Database\Eloquent\Builder;
@@ -23,16 +25,42 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
  * propriétaire dans l'agence. Sans condition de statut, délibérément (voie la plus étroite) : le
  * bailleur suspendu reste jugé par `BasePolicy::landlordWrites`, comme avant. Le personnel créateur
  * est jugé par la branche du personnel et ses capacités.
+ *
+ * TCK-3982 (P342.01 ; ADR-0036, amendement du 2026-12-26) — une personne peut être du personnel ET bailleur de la
+ * même agence : son profil ne dit plus à qui est le bien. `held_by_agency`, sur le bien et sur le bail, le dit :
+ * gardé par l'agence, il n'a pas de bailleur, quels que soient les profils de son titulaire.
  */
 final class BailleurDuBien
 {
-    public static function est(?User $user, mixed $designeId, mixed $agencyId): bool
+    /**
+     * `$porteur` est le bien ou le bail dont `$designeId` est la colonne : lui seul porte la marque. Obligatoire, pour
+     * qu'aucun lecteur de la règle ne l'oublie ; `null` pour un porteur absent, que `$designeId` nul refuse déjà.
+     */
+    public static function est(?User $user, mixed $designeId, mixed $agencyId, ?object $porteur): bool
     {
         if ($user === null || $designeId === null || (int) $designeId !== (int) $user->id) {
             return false;
         }
 
-        return $agencyId === null || self::tientUnProfil($user, (int) $agencyId);
+        return ($agencyId === null || self::tientUnProfil($user, (int) $agencyId))
+            && ($porteur === null || ! self::gardeParLAgence($porteur));
+    }
+
+    /**
+     * Le bien ou le bail est-il gardé par l'agence ? `$porteur` est un modèle ou une ligne brute. Un modèle chargé sans la
+     * colonne la relit : une sélection partielle ne doit pas rendre un bien à qui il n'est pas. Une ligne brute la porte,
+     * ou l'accès échoue.
+     */
+    public static function gardeParLAgence(object $porteur): bool
+    {
+        if (! $porteur instanceof Property && ! $porteur instanceof Lease) {
+            return (bool) $porteur->held_by_agency;
+        }
+        if (! array_key_exists('held_by_agency', $porteur->getAttributes()) && $porteur->exists) {
+            return (bool) $porteur->newQueryWithoutScopes()->whereKey($porteur->getKey())->value('held_by_agency');
+        }
+
+        return (bool) $porteur->getAttribute('held_by_agency');
     }
 
     /**
@@ -57,14 +85,23 @@ final class BailleurDuBien
      * propriétaire. Lue par les listes des baux, des états des lieux et des réservations, pour
      * qu'une ligne refusée par `view` ne reste pas dans la liste. `$user` peut n'être qu'un
      * identifiant : `PortfolioScope` ne porte que celui du bailleur (TCK-2275).
+     *
+     * TCK-3982 — la marque se lit à côté de `$colonneAgence`, sur la même table.
      */
     public static function restreindre(Builder $query, User|int $user, string $colonne = 'user_id', string $colonneAgence = 'agency_id'): Builder
     {
         $userId = $user instanceof User ? (int) $user->id : $user;
 
         return $query->where($colonne, $userId)
+            ->where(self::colonneDeLaMarque($colonneAgence), false)
             ->where(fn (Builder $q) => $q->whereNull($colonneAgence)
                 ->orWhereIn($colonneAgence, self::agences($userId)));
+    }
+
+    /** `held_by_agency`, qualifiée comme la colonne d'agence de la même ligne. */
+    private static function colonneDeLaMarque(string $colonneAgence): string
+    {
+        return preg_replace('/agency_id$/', 'held_by_agency', $colonneAgence);
     }
 
     /**

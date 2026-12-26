@@ -58,7 +58,7 @@ final class LandlordSignatory
      */
     private static function isLandlord(User $user, Lease $lease): bool
     {
-        return BailleurDuBien::est($user, $lease->landlord_id, $lease->agency_id);
+        return BailleurDuBien::est($user, $lease->landlord_id, $lease->agency_id, $lease);
     }
 
     private static function isMandatedStaff(User $user, Lease $lease): bool

@@ -70,7 +70,7 @@ final class ClientCite
                 ->orWhereIn('id', BailleurDuBien::restreindre(Lease::query()->select('tenant_id'), $user, 'landlord_id')))
             ->when($property->agency_id !== null, fn (Builder $q) => $q->where('agency_id', $property->agency_id));
 
-        if (! BailleurDuBien::est($user, $property->user_id, $property->agency_id)) {
+        if (! BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property)) {
             $clients->whereRaw('false');
         }
 

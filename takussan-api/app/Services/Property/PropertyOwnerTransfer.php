@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\DB;
  *
  *  - jamais depuis un bailleur : un bien tenu par un bailleur de son agence ne change pas de
  *    titulaire (`property.owner_transfer_forbidden`) ;
+ *    Gardé par l'agence (`held_by_agency`, TCK-3982), il n'a pas de bailleur : il passe, et la marque s'efface,
+ *    sur lui et sur les baux qui le suivent ;
  *  - vers un bailleur ACTIF de l'agence du bien, membre du personnel ou non (la règle de `owner_id` à la
  *    saisie, {@see TitulaireALaSaisie::bailleurActif()}) ;
  *  - un lot sous le bien d'un bailleur ne passe qu'à ce bailleur (Q4, `property.parent_owner_mismatch`) ;
@@ -92,12 +94,12 @@ final class PropertyOwnerTransfer
 
             // ADR-0059 § 4 — journal du modèle coupé, comme la passation : ce transfert se journalise
             // sous son propre évènement, plus bas.
-            $bien->disableLogging()->forceFill(['user_id' => $owner->id])->save();
+            $bien->disableLogging()->forceFill(['user_id' => $owner->id, 'held_by_agency' => false])->save();
             // TCK-2753 (r1) — rejugé sous verrou après l'écriture : bien puis profil, l'ordre du départ.
             $this->titulaires->exigerActifSousVerrou((int) $owner->id, (int) $bien->agency_id);
             if ($bilan['leases_moved'] !== []) {
                 Lease::query()->whereIn('id', $bilan['leases_moved'])->toBase()
-                    ->update(['landlord_id' => $owner->id, 'updated_at' => now()]);
+                    ->update(['landlord_id' => $owner->id, 'held_by_agency' => false, 'updated_at' => now()]);
             }
 
             $journal = activity('Property')->performedOn($bien);

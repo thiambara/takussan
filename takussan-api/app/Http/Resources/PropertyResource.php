@@ -522,7 +522,7 @@ class PropertyResource extends BaseResource
      */
     private function leBoostSeLitPar(User $user): bool
     {
-        return BailleurDuBien::est($user, $this->resource->getAttribute('user_id'), $this->resource->getAttribute('agency_id'))
+        return BailleurDuBien::est($user, $this->resource->getAttribute('user_id'), $this->resource->getAttribute('agency_id'), $this->resource)
             || $this->lePersonnelLit($user);
     }
 
@@ -531,7 +531,8 @@ class PropertyResource extends BaseResource
     {
         $agencyId = $this->resource->getAttribute('agency_id');
         $ownerId = $this->resource->getAttribute('user_id');
-        if ($agencyId === null || $ownerId === null) {
+        // TCK-3982 — un bien gardé par l'agence n'a pas de bailleur, donc pas de fiche à ouvrir.
+        if ($agencyId === null || $ownerId === null || BailleurDuBien::gardeParLAgence($this->resource)) {
             return null;
         }
         $profil = OwnerProfile::query()->where('agency_id', $agencyId)->where('user_id', $ownerId)->first();
