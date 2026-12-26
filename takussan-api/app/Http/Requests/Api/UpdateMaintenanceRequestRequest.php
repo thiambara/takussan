@@ -109,9 +109,11 @@ class UpdateMaintenanceRequestRequest extends BaseFormRequest
      */
     public function rules(): array
     {
+        $maintenanceRequest = $this->route('maintenanceRequest');
+
         return [
-            // TCK-592 — un compte assignable AU BIEN, plus « un compte qui existe ».
-            'assigned_to' => ['sometimes', 'nullable', 'integer', new AssignableProvider($this->route('maintenanceRequest')?->bienSuivi())],
+            // TCK-592 — un compte assignable AU BIEN, plus « un compte qui existe » ; ou l'assigné déjà porté (TCK-3961).
+            'assigned_to' => ['sometimes', 'nullable', 'integer', new AssignableProvider($maintenanceRequest?->bienSuivi(), $maintenanceRequest?->assigned_to)],
             'access_instructions' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'priority' => ['sometimes', Rule::enum(MaintenancePriority::class)],
             'status' => ['prohibited'],

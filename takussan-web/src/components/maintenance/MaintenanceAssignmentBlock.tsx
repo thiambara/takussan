@@ -50,10 +50,13 @@ export function MaintenanceAssignmentBlock({ request }: { readonly request: Main
   const staff = useAssignableStaff(agencyId);
   const update = useUpdateMaintenanceRequest(request.id);
 
-  const [assignee, setAssignee] = useState<string>(
-    request.assigned_to !== null ? String(request.assigned_to) : NONE,
-  );
-  const [scheduledAt, setScheduledAt] = useState<string>(toLocalValue(request.scheduled_at));
+  // P343.01 (TCK-3961) — `null` : champ non touché, qui suit la fiche et ne part pas à l'enregistrement.
+  const [typedAssignee, setTypedAssignee] = useState<string | null>(null);
+  const [typedSlot, setTypedSlot] = useState<string | null>(null);
+  const savedAssignee = request.assigned_to !== null ? String(request.assigned_to) : NONE;
+  const savedSlot = toLocalValue(request.scheduled_at);
+  const assignee = typedAssignee ?? savedAssignee;
+  const scheduledAt = typedSlot ?? savedSlot;
   const [inviteOpen, setInviteOpen] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -63,10 +66,14 @@ export function MaintenanceAssignmentBlock({ request }: { readonly request: Main
 
   const save = async () => {
     setSaved(false);
-    await update.mutateAsync({
-      assigned_to: assignee === NONE ? null : Number(assignee),
-      scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null,
-    });
+    const changes = {
+      ...(assignee !== savedAssignee ? { assigned_to: assignee === NONE ? null : Number(assignee) } : {}),
+      ...(scheduledAt !== savedSlot ? { scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null } : {}),
+    };
+    if (Object.keys(changes).length > 0) await update.mutateAsync(changes);
+    // La mutation attend la relecture de la fiche : les champs la montrent de nouveau.
+    setTypedAssignee(null);
+    setTypedSlot(null);
     setSaved(true);
   };
 
@@ -89,7 +96,7 @@ export function MaintenanceAssignmentBlock({ request }: { readonly request: Main
           </label>
           <Select
             value={assignee}
-            onValueChange={(value) => setAssignee((value as string | null) ?? NONE)}
+            onValueChange={(value) => setTypedAssignee((value as string | null) ?? NONE)}
             items={[{ value: NONE, label: t('nobody') }, ...options]}
           >
             <SelectTrigger id="maintenance-assignee" className="w-full">
@@ -117,7 +124,7 @@ export function MaintenanceAssignmentBlock({ request }: { readonly request: Main
           <label htmlFor="maintenance-scheduled-at" className="mb-1.5 text-sm font-medium">
             {t('slot_label')}
           </label>
-          <DateTimePicker id="maintenance-scheduled-at" value={scheduledAt} onValueChange={setScheduledAt} />
+          <DateTimePicker id="maintenance-scheduled-at" value={scheduledAt} onValueChange={setTypedSlot} />
           {unavailable ? (
             <p className="mt-1 text-xs text-warning">{t('unavailable_that_day')}</p>
           ) : null}

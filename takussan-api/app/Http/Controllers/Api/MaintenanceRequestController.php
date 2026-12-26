@@ -296,8 +296,10 @@ class MaintenanceRequestController extends Controller
                 app(OwnerApprovalThreshold::class)->forgetOwnerCost($locked);
             }
 
-            $assignmentChanged = array_key_exists('assigned_to', $data);
-            $assigneeId = $data['assigned_to'] ?? null;
+            // TCK-3961 — l'assigné renvoyé tel que la requête l'a lu n'est pas une assignation : la règle ne l'a pas
+            // jugé, il n'écrase donc pas une réassignation faite entre-temps.
+            $assigneeId = isset($data['assigned_to']) ? (int) $data['assigned_to'] : null;
+            $assignmentChanged = array_key_exists('assigned_to', $data) && $assigneeId !== $maintenanceRequest->assigned_to;
             unset($data['assigned_to']);
 
             $wasUrgent = $locked->priority === MaintenancePriority::Urgent;
