@@ -9731,7 +9731,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Le reversement au bailleur prend toute la période : une ligne encaissée par erreur ne s'en retire pas
 - Réf : P349.03
-- Statut : validé — ADR-0158, point 5, livré avec P349.01 ou après elle : l'annulation d'un encaissement déjà versé au bailleur est permise et crée une reprise de sa part nette, imputée au reversement suivant par `PayoutClawbacks`, selon ADR-0039 (amendement du 2026-10-24) ; tant que le reversement n'est pas versé, l'annulation est refusée et l'écran dit de l'annuler d'abord ; aucune ligne ne se décoche dans le dialogue du reversement ; tests : loyer de 200 000 reversé à 180 000 net, puis annulé → reprise de 180 000 au reversement suivant ; reversement en préparation ou approuvé → 422 ; loyer payé de nouveau ensuite → compté une fois, la reprise gardée ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4023
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/payments/CreatePayoutDialog.tsx:223-240`, `takussan-api/app/Services/Payout/PayoutCalculator.php:70-90`, `takussan-api/app/Services/Payout/PayoutClawbacks.php:50`, `takussan-api/app/Services/Model/PayoutService.php:348-370`
 - Constat :
@@ -9743,6 +9743,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : dépend de P349.01 : l'annulation d'un encaissement déjà reversé crée la reprise. À défaut, laisser décocher une ligne, avec un motif. Test : loyer reversé puis annulé → reprise au reversement suivant.
 - Mesure (2026-12-26, 476faf5d3, mesureur) : relu `CreatePayoutDialog::submit` (toutes les lignes de `prep.lines` partent, aucune case), `PayoutCalculator::leasePayments`, `PayoutClawbacks::recordRefund` (appelé avec une somme remboursée) ; test PHPUnit temporaire (requêtes HTTP, base de test, horloge au 10 décembre 2026 ; retiré ; charge 5,5 sur 8 cœurs) : deux loyers de 200 000 F payés, `POST /api/payouts` avec un seul → créé, net 180 000 F ; le relevé garde 360 000 F nets à verser ; reversement passé à `completed` en base de test, puis `cancel` → 422 `payout.cannot_cancel`. Le constat tient. Classement : V1, la piste change le montant reversé ou crée une reprise. Recommandation : trancher P349.01 d'abord, et faire naître la reprise de l'annulation ; ne laisser décocher une ligne, avec un motif, que si P349.01 est refusée.
 - Mesure (2026-12-26, a056a25c3, humain) : décision 326 du porteur du 2026-12-26 (« je valide tous les nouveaux points », points 324 à 330), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : ce qui entre dans un reversement, et la reprise au bailleur ».
+- Mesure (2026-12-26, 2072c09e8, implementeur) : avant correctif, l'annulation d'un loyer déjà versé est refusée (422 `annul_in_payout`), sans rien à défaire → 200, reprise de 180 000 F, décembre inchangé (200 000 brut, 180 000 net), janvier à −180 000 puis soldé par le loyer payé pour de bon ; ablation : 1 rouge ; `PayoutClawbackTest` reste vert.
 
 ### « Marquer la pénalité réglée » part au premier clic, sans date ni moyen, et ne se reprend pas
 - Réf : P349.04
