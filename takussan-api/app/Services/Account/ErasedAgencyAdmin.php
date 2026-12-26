@@ -74,13 +74,15 @@ class ErasedAgencyAdmin
 
     /**
      * P318.05 (TCK-3680) — les agences que l'effacement ferait passer `inactive`, à dire AVANT la demande.
-     * Une succession n'y est pas : elle retient la demande, donc rien ne ferme tant qu'elle est due.
+     * Une succession n'y est pas : elle retient la demande, donc rien ne ferme tant qu'elle est due. Sauf `$parLaPlateforme`,
+     * que la succession ne retient pas : l'agence ferme avec le compte (P345.06, TCK-3983).
      *
      * @return Collection<int, Agency>
      */
-    public function closing(User $user): Collection
+    public function closing(User $user, bool $parLaPlateforme = false): Collection
     {
-        return $this->plan($user)->where('outcome', self::DEACTIVATE)->pluck('agency')
+        return $this->plan($user)
+            ->whereIn('outcome', $parLaPlateforme ? [self::DEACTIVATE, self::SUCCESSION] : [self::DEACTIVATE])->pluck('agency')
             ->filter(fn (Agency $agency) => $this->canDeactivate($agency))->values();
     }
 

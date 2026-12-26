@@ -682,7 +682,8 @@ class AccountDeletionService
      *
      * @param  bool  $parLaPlateforme  TCK-3725 (P313.02 ; ADR-0048, amendement du 2026-12-25, point 1) — l'effacement
      *                                 vient de la console : la succession n'est pas opposée, un compte bloqué ne
-     *                                 pouvant nommer personne. L'agence passe `inactive` à l'exécution.
+     *                                 pouvant nommer personne. L'agence passe `inactive` à l'exécution : ce qu'elle
+     *                                 doit à un tiers retient donc l'effacement (P345.06).
      * @return array<int,array{type:string,id:int,reference:?string,label:string}>
      */
     public function collectOpenObligations(User $user, bool $parLaPlateforme = false): array
@@ -818,7 +819,7 @@ class AccountDeletionService
             ];
         }
 
-        array_push($obligations, ...$this->argentDuAuxTiers($user));
+        array_push($obligations, ...$this->argentDuAuxTiers($user, $parLaPlateforme));
 
         // TCK-2166 (P204.02) — une agence qui garde du personnel sans autre administrateur : le
         // compte nomme d'abord un autre administrateur (décision du porteur, 2026-10-24).
@@ -862,10 +863,10 @@ class AccountDeletionService
      *
      * @return list<array{type: string, id: int, reference: ?string, label: string}>
      */
-    private function argentDuAuxTiers(User $user): array
+    private function argentDuAuxTiers(User $user, bool $parLaPlateforme): array
     {
         $obligations = [];
-        foreach (app(ErasedAgencyAdmin::class)->closing($user) as $agency) {
+        foreach (app(ErasedAgencyAdmin::class)->closing($user, $parLaPlateforme) as $agency) {
             $creanciers = $agency->kind?->isIndividual() ? collect() : app(PiecesNonReversees::class)->creanciers((int) $agency->id, (int) $user->id);
             foreach ($creanciers as $tiers) {
                 $obligations[] = [
