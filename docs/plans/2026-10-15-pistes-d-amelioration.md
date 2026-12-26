@@ -427,7 +427,7 @@ voie d'écriture (angle 13, puis 47).
 | 348 | Phrases de l'écran qui disent un geste ou un motif « journalisé », « tracé » ou « enregistré » (`takussan-web/src/messages/fr.json`) face aux appels `activity()` et aux modèles `Auditable` de `takussan-api/app`, et à ce que le journal rend à qui le lit, hors du masquage d'un avis de P314.09 et des canaux d'avis de l'angle 297 : trace promise jamais écrite, écrite sans auteur ni motif, ou illisible pour l'agence — né de P314.09 | fait |
 | 349 | Encaissement saisi par erreur, à la main (mauvaise échéance, mauvais bail, mauvaise date, mauvais moyen, mauvais montant : `mark-paid` d'une échéance, d'une pénalité et d'une facture, acompte de réservation, `takussan-api/app/Services/Model`, `takussan-api/app/Services/Lease/LateFeeSettlement.php`, et les écrans qui les portent), hors de la date des paiements en ligne de P315.05 et des décisions de l'angle 314 : seule issue un remboursement qui n'a pas eu lieu, quittance et avis déjà partis, somme déjà reversée au bailleur — né de P315.05 | fait |
 | 350 | Gestes faits de plusieurs requêtes envoyées l'une après l'autre par le navigateur (bail créé puis signature demandée, bien puis équipements, contacts et photos, demande d'intervention puis photos, état des lieux puis photos, sous `takussan-web/src/components`), quand la page se ferme, se recharge ou perd le réseau entre deux, hors de la redirection tardive de P316.03 et des brouillons de l'angle 344 : objet resté à moitié fait sans que personne le sache, reprise qui crée un doublon, étape manquante qu'aucun écran ne propose de finir — né de P316.03 | fait |
-| 351 | Gestes que le bailleur fait à la place de l'agence sur son bien géré (loyer encaissé par lui, `LeasePaymentPolicy`, `BasePolicy::landlordWrites`, réservation confirmée, prestataire assigné, sous `takussan-api/app/Policies` et `takussan-api/app/Services`), face aux comptes qui supposent que l'agence tient l'argent (`PayoutCalculator`, `PiecesNonReversees`, commission, relevé de gérance), hors de l'agence fermée de P318.02 : loyer reçu par le bailleur puis dit dû par l'agence, commission ou reversement sur une somme qu'elle n'a pas eue, agence non prévenue du geste — né de P318.02 | à faire |
+| 351 | Gestes que le bailleur fait à la place de l'agence sur son bien géré (loyer encaissé par lui, `LeasePaymentPolicy`, `BasePolicy::landlordWrites`, réservation confirmée, prestataire assigné, sous `takussan-api/app/Policies` et `takussan-api/app/Services`), face aux comptes qui supposent que l'agence tient l'argent (`PayoutCalculator`, `PiecesNonReversees`, commission, relevé de gérance), hors de l'agence fermée de P318.02 : loyer reçu par le bailleur puis dit dû par l'agence, commission ou reversement sur une somme qu'elle n'a pas eue, agence non prévenue du geste — né de P318.02 | fait |
 | 352 | Doublons d'encaissement en ligne (`metadata.gateway_duplicate_payment`, `DuplicatePayments`) face à ce qui compte l'argent (rapprochement bancaire, clôture de la plateforme, obligations relues avant l'effacement d'un compte, sous `takussan-api/app/Services/Accounting`, `takussan-api/app/Services/Billing` et `takussan-api/app/Services/Account`), hors des écrans et du geste de P320.02 : crédit du relevé sans candidat, somme encaissée par la plateforme que l'agence est priée de rendre, compte effacé avant d'être remboursé — né de P320.02 | à faire |
 | 353 | Échec ou expiration d'un paiement en ligne d'acompte de réservation (branche `FAILED` de `PaymentGatewayService::applyStatusToPayment`, qui n'épargne que le loyer), quand un second paiement est ouvert ou que le personnel encaisse entre-temps (`takussan-web/src/components/bookings/BookingDetail.tsx`, page de retour) : ligne passée `failed` par l'échec d'un ancien essai, geste de payer perdu ou offert deux fois — né de P320.01 | à faire |
 | 354 | Créneau d'une intervention (`maintenance_requests.scheduled_at`) gardé quand le prestataire qui l'avait refuse, est retiré ou remplacé (`MaintenanceRequestService::assign`, `decline`, fin de collaboration), face à ce qui le relit : agenda, tournée, rappels, message de relance, avis daté au demandeur, acceptation par le suivant (`takussan-api/app/Services/Maintenance`, `takussan-web/src/components/maintenance`), hors de l'avis au demandeur de P321.05 : date promise au locataire que personne ne tient, ou imposée au prestataire suivant sans qu'il l'ait choisie — né de P321.05 | à faire |
@@ -9950,3 +9950,131 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : dire dans chaque cas ce qui a été fait et ce qui ne l'a pas été. Test : seconde requête en échec → le message nomme les deux moitiés.
 - Mesure (2026-12-26, f6aee28fe, mesureur) : relu les trois écrans et `PreferenceResolver` (`saved_search_match` absent de `MOBILE_DEFAULT_EVENTS`) ; test Vitest temporaire (retiré ; vrai composant, actions ou `fetch` doublés ; charge 10 à 17 sur 8 cœurs), un cas par écran, que l'entrée disait non joués : réglage WhatsApp en échec → la liste s'ouvre sans aucun avertissement ; « Loué » refusé après une candidature cochée → son refus est parti (`/api/bookings/31/reject`), le dialogue ne montre que « Refusé par l’API » ; capacités du rôle refusées après le nom → le nom est envoyé, l'écran ne montre que « Capacité refusée ». Les trois points tiennent. Classement : V7, chaque correctif est un texte neuf. Recommandation : une phrase par cas (« Votre alerte est créée, mais pas sur WhatsApp », « Les demandes cochées sont closes ; le bien n'a pas changé de statut », « Le nom est enregistré ; les capacités ne le sont pas »), sans changer l'ordre des écritures.
 - Mesure (2026-12-26, a056a25c3, delegue) : relu l'entrée et la `Mesure` du mesureur, `EtapeChercheur.tsx`, `PasserLeBienDialog.tsx`, `useDemandesOuvertes`, `AgencyRoleEditor.tsx`, les `ToastProvider` du front, TCK-3542 et TCK-3775 ; cherché `porteur (` sur ces trois écrans, archive comprise; aucun test lancé, code cité inchangé depuis f6aee28fe (`git log` vide) → les trois points tiennent à la lecture. Un obstacle que la `Mesure` ne dit pas, pour l'alerte : l'écran part aussitôt vers `/properties`, et `/onboarding` a son propre `ToastProvider`, distinct de celui du site public ; un message posé avant le départ ne se lirait pas, et rester sur l'écran ferait créer une seconde alerte au clic suivant. Délégation : V7, pour les deux autres, une phrase vraie ajoutée à un refus déjà affiché, l'ordre voulu par TCK-3542 étant gardé ; ni droit, ni donnée, ni écriture ne changent, un commit la défait. L'alerte est laissée au porteur : où dire l'échec est un choix d'écran ; ce que je conseille : le dire sur la page des résultats, et seulement si l'interrupteur était allumé.
+
+## Angle 351 — Gestes du bailleur à la place de l'agence sur son bien géré
+
+*Exploré le 2026-12-26 sur `pre-dev` 392d61676, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `LeasePolicy`, `LeasePaymentPolicy`, `BasePolicy`, `BookingPolicy`, `BookingMoneyAccess`, `PayoutPolicy`, `LeasePaymentService`, `LateFeeSettlement`, `BookingPaymentService`, `DepositRefundService`, `ObservedRefundPayout`, `PayoutCalculator`, `PiecesNonReversees`, `BookingService`, `LeaseSignatureService::signOnPaper`, les écouteurs de `Lease`, `Booking`, `Payments` et `Maintenance`, ADR-0039 et ADR-0158 en partie. Mesures : un test PHPUnit temporaire (retiré), requêtes HTTP sur la base de test, avis simulés, horloge au 20 septembre 2026, charge 5 à 7 sur 8 cœurs ; agence `standard` avec un administrateur et un agent, bailleur inscrit, commission de 10 % au bail et de 8 % à l'agence. « Personne à l'agence » veut dire : ni l'un ni l'autre n'a reçu d'avis. Limites : aucun écran n'a été joué ; les gestes offerts au bailleur sont lus dans `abilities`. Hors du champ : l'agence fermée (P318.02), la rupture du bail, qui prévient déjà l'agence, et le bien gardé par l'agence (angle 342).*
+
+### Le loyer que le bailleur a reçu lui-même est ensuite dû par l'agence, qui le lui verse une seconde fois
+- Réf : P351.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/LeasePolicy.php:142-153`, `takussan-api/app/Services/Model/LeasePaymentService.php:60-125`, `takussan-api/app/Services/Lease/LateFeeSettlement.php:24-90`, `takussan-api/app/Services/Booking/BookingMoneyAccess.php:71-76`, `takussan-api/app/Services/Payout/PayoutCalculator.php:70-93,102-122,247-270`
+- Constat :
+  - Le bailleur peut toujours encaisser une échéance de son bail (lu, `recordPayment`), et l'API lui sert le geste (mesuré, `record_payment: true`). Rien n'écrit qui détient l'argent, et `PayoutCalculator` reprend toute pièce `paid` (lu).
+  - mesuré, loyer de 200 000 F marqué payé en espèces par le bailleur :
+    - son relevé : brut 200 000, commission 20 000, « reste à verser » 180 000 ;
+    - l'effacement de son compte est retenu par `payout_due`, « reversement dû par » l'agence ;
+    - la préparation propose la ligne à l'agence sans dire qui l'a encaissée ; `POST /api/payouts` par l'agent → 201, 180 000 F net.
+  - Le bailleur aurait donc 380 000 F pour un loyer de 200 000 F, et l'agence paierait 180 000 F qu'elle n'a pas reçus.
+  - mesuré, même effet pour une pénalité de 10 000 F (net dû 9 000 F de plus) et pour un acompte de séjour de 30 000 F (net dû 27 600 F).
+  - mesuré : le tableau de bord de l'agence compte ces 200 000 F dans l'encaissé du mois, et le loyer attend un crédit sur son compte en banque. L'agence peut l'écarter du rapprochement, avec le motif « autre compte » ; le reversement n'en tient pas compte (lu).
+  - Aucun geste ne dit « reçu par le bailleur ». L'annulation d'ADR-0158 remettrait le loyer à payer, alors qu'il l'est.
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : à trancher (argent). Écrire au règlement qui a reçu la somme, l'agence ou le bailleur. Reçue par le bailleur : elle solde le locataire, reste au relevé sur une ligne « reçu par vous », n'est jamais reversée, et la commission de l'agence devient due par le bailleur. Autre voie : réserver l'encaissement au personnel dès que le bien a une agence. `collector_id`, que P349.08 fait écrire, dit qui a saisi, pas qui détient. Test : loyer marqué payé par le bailleur → 0 F à reverser, ou 403 selon la décision.
+
+### La caution que le bailleur a reçue lui-même est dite détenue, et l'agence doit la rendre au locataire
+- Réf : P351.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/LeasePolicy.php:142-153,161-174`, `takussan-api/app/Models/Lease.php:716-731`, `takussan-api/app/Services/Lease/DepositRefundService.php:145-175`, `takussan-api/app/Policies/PayoutPolicy.php:62-64`
+- Constat :
+  - mesuré, caution de 400 000 F marquée payée en espèces par le bailleur : le tableau de bord de l'agence compte 400 000 F de cautions détenues.
+  - mesuré : le bailleur reçoit l'avis `lease_payment.deposit_received_landlord`. Son texte dit de la somme qu'il vient de recevoir : « Elle est détenue jusqu'à la fin du bail […] et ne vous est pas reversée » (lu).
+  - mesuré, bail fini, le bailleur restitue la caution : 201, un versement de 400 000 F `pending` naît au nom de l'agence. Personne à l'agence n'est averti (agence sans seuil d'approbation).
+  - Le bailleur ne peut pas marquer ce versement effectué : `PayoutPolicy::update` refuse qui est `landlord_id`, alors que le bénéficiaire est ici le locataire (mesuré : faux pour lui, vrai pour l'agent). S'il a déjà rendu l'argent, la restitution reste ouverte, et l'agence peut payer une seconde fois.
+  - mesuré : ce versement retient ensuite l'effacement du compte du bailleur (« Payout in progress »).
+  - Établi comment : lecture ; requêtes HTTP et appels de policy en test.
+- Piste : à trancher avec P351.01 : la caution porte aussi qui la détient. Détenue par le bailleur, elle sort des cautions de l'agence, sa restitution est un geste constaté par lui, sans versement de l'agence, et l'avis dit « vous la détenez ». Test : caution reçue par le bailleur, puis restituée → aucun versement à faire par l'agence.
+
+### L'acompte que le bailleur rend lui-même au client lui est repris une seconde fois sur son prochain reversement
+- Réf : P351.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Booking/BookingMoneyAccess.php:57-62`, `takussan-api/app/Services/Model/BookingPaymentService.php:168-235`, `takussan-api/app/Services/Payout/ObservedRefundPayout.php:39-130`, `takussan-web/src/components/bookings/BookingRefundPanel.tsx:232`
+- Constat :
+  - Le remboursement par le bailleur suit le chemin de l'agence : un versement « constaté », dit sorti du compte de l'agence, et une reprise de la part déjà reversée (lu, commentaires des l. 214-220).
+  - mesuré : acompte de 30 000 F encaissé par l'agent, 27 600 F versés au bailleur, réservation annulée, puis le bailleur enregistre le remboursement, motif « Rendu en main propre » → 200. Une reprise de 27 600 F naît contre lui, et un versement `completed` de 30 000 F au client est écrit au nom de l'agence.
+  - Le bailleur a donc rendu 30 000 F et en doit encore 27 600. L'agence garde les 30 000 F du client.
+  - mesuré : la tâche « remboursement à traiter » de l'agent passe `done`, sans avis à l'agence. Seul le bailleur, auteur du geste, est averti côté gestion.
+  - Le débit de 30 000 F n'apparaîtra jamais sur le relevé bancaire de l'agence (déduit, à vérifier).
+  - Le dialogue annonce la reprise, mais ne demande pas qui rend l'argent (lu). L'agent au rôle système n'a pas ce geste : le bailleur l'a (mesuré, `refund: true` pour lui, `false` pour l'agent).
+  - Établi comment : lecture ; requêtes HTTP de test ; le reversement a été passé `completed` directement en base.
+- Piste : à trancher (argent). Dire qui a rendu la somme. Rendue par le bailleur : ni versement constaté de l'agence, ni reprise de ce qu'il a déjà payé ; si l'agence détient encore l'acompte, elle le lui doit. Sinon, réserver ce geste à qui détient l'argent. Test : la séquence ci-dessus → aucune reprise.
+
+### L'agence n'apprend pas qu'un loyer, une caution, une pénalité ou un acompte a été encaissé par le bailleur
+- Réf : P351.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/LeasePaymentService.php:130-170`, `takussan-api/app/Services/Lease/LateFeeSettlement.php:24-90`, `takussan-api/app/Services/Model/BookingPaymentService.php:83-120`
+- Constat :
+  - mesuré, chaque somme marquée reçue par le bailleur : loyer et caution préviennent le locataire et le bailleur lui-même ; pénalité et acompte ne préviennent personne. Personne à l'agence, dans les quatre cas.
+  - L'acompte payé en ligne, lui, prévient les membres qui suivent la réservation (lu, `NotifyPartiesOfBookingPayment`).
+  - La ligne rend `collector_id` nul (mesuré ; P349.08, validée, le fera écrire). Seul le journal nomme l'auteur (mesuré).
+  - L'agence prépare donc le reversement de P351.01 sans aucun signe que l'argent n'est pas chez elle.
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : prévenir l'agent du bail, à défaut les administrateurs, quand l'auteur est le bailleur (la règle de `NotifyOnEarlyTermination`), et le dire sur la ligne de la préparation. À revoir si P351.01 retire le geste. Test : encaissement par le bailleur → un avis à l'agent ; par l'agent → aucun.
+
+### Le bailleur accepte ou refuse une réservation sans que l'agent du bien en soit averti, alors que son annulation l'avertit
+- Réf : P351.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/BookingService.php:311-430`, `takussan-api/app/Listeners/Booking/NotifyOnBookingCancelled.php:28-45`
+- Constat :
+  - mesuré, agent collaborateur accepté du bien : le bailleur confirme (200) ou refuse (200) → seul le client est averti ; le bailleur annule (200) → le client et l'agent sont avertis.
+  - `BookingStakeholders` nomme déjà « les parties prenantes » de la demande et de l'annulation, moins l'auteur (lu) ; l'acceptation et le refus ne la lisent pas.
+  - L'agent peut donc continuer à traiter une demande déjà tranchée.
+  - Dans l'autre sens, l'agent qui confirme ne prévient pas le bailleur non plus (mesuré).
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : prévenir les mêmes personnes que l'annulation, moins l'auteur, à l'acceptation et au refus. Test : bailleur qui confirme ou refuse → l'agent a un avis, le bailleur aucun.
+
+### Le bailleur révise le loyer ou renouvelle le bail, et l'agence qui le gère n'en sait rien
+- Réf : P351.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Policies/LeasePolicy.php:213-226,316-329`, `takussan-api/app/Listeners/Lease/NotifyLandlordOfRentReview.php:23-41`, `takussan-api/app/Listeners/Lease/NotifyTenantOfRenewal.php:17-33`, `takussan-api/app/Services/Lease/RentReviewService.php`
+- Constat :
+  - mesuré, bail avec un agent : le bailleur passe le loyer de 200 000 à 190 000 F (200), puis renouvelle à 180 000 F (201, bail `active`) → aucun avis à l'agent ni à l'administrateur.
+  - mesuré, la même révision faite par l'agent → le bailleur est averti (`lease.rent_reviewed_landlord`).
+  - La révision réécrit les échéances à venir (lu) : l'agence réclame un autre montant et touche une autre commission sans l'avoir su.
+  - Contre-exemple : la rupture prévient l'agent du bail, à défaut les administrateurs, sauf l'auteur (lu, `NotifyOnEarlyTermination`, TCK-3747).
+  - Établi comment : lecture ; requêtes HTTP de test, locataire sans compte.
+- Piste : la règle de TCK-3747 pour la révision et le renouvellement. Test : geste du bailleur → un avis à l'agent ; geste de l'agent → aucun pour lui.
+
+### Le bailleur ouvre et active seul un bail de l'agence : personne n'y est averti, et aucune commission ne naît
+- Réf : P351.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Policies/LeasePolicy.php:63-80`, `takussan-api/app/Services/Model/LeaseService.php` (`COMMISSION_TERMS`, `create`), `takussan-api/app/Services/Lease/LeaseSignatureService.php:244-290`, `takussan-api/app/Services/Commission/CommissionLedgerService.php:48-57`
+- Constat :
+  - mesuré : le bailleur crée un bail pour le client d'une de ses réservations (201), puis l'active avec le contrat signé sur papier (200, `active`). Seul le locataire reçoit un avis.
+  - mesuré : le bail porte l'agence, mais ni agent, ni montant, ni taux de commission. C'est voulu à la saisie : le bailleur, débiteur, n'écrit pas ces termes (P227.01).
+  - Sans montant, le grand livre n'écrit aucune ligne, et seule l'activation l'appelle (lu, `grep` de `generateFor`). Le montant saisi après coup par l'agence ne ferait donc naître aucune ligne (déduit, à vérifier).
+  - Sans agent au bail, les avis qui visent l'agent retombent sur les administrateurs (lu, `NotifyOnEarlyTermination`).
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : prévenir l'agence à l'activation par le bailleur, et lui laisser compléter agent et commission, avec les lignes du grand livre écrites à ce moment. Test : bail activé par le bailleur → un avis à l'agence ; commission complétée → les lignes naissent une fois.
+
+### Le bailleur confie une intervention à un prestataire, le retire ou approuve son devis, et l'agence n'en est pas avertie
+- Réf : P351.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Listeners/Maintenance/NotifyMaintenanceParticipants.php:109-131`, `takussan-api/app/Policies/MaintenanceRequestPolicy.php:194-201,413-424`
+- Constat :
+  - mesuré : le bailleur assigne un intervenant (200) → l'intervenant et le demandeur sont avertis ; il le retire (200) → l'intervenant seul. Personne à l'agence.
+  - mesuré : il approuve un devis de 90 000 F encore au statut « soumis » (200, `approved`) → le prestataire seul est averti.
+  - TCK-3751 (P321.06) ne prévient l'équipe que si le devis attendait la décision du bailleur (`awaiting_owner`). Le commentaire écarte les autres cas : « elle ou lui l'a fait sans l'attendre » (lu). Pourtant l'équipe avait reçu l'avis du devis soumis et peut encore le traiter.
+  - Dans l'agence, deux personnes peuvent donc chercher un prestataire pour la même panne.
+  - Établi comment : lecture ; requêtes HTTP de test, un agent de l'agence tenant lieu de prestataire.
+- Piste : quand l'auteur est le bailleur, prévenir l'équipe de l'assignation, du retrait et de la décision sur un devis soumis. Test : chacun des trois gestes → un avis à l'équipe ; faits par l'équipe → aucun avis neuf.
+
+### Petites améliorations sur les avis que le bailleur reçoit de ses propres gestes
+- Réf : P351.09
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Model/LeasePaymentService.php:159-166`, `takussan-api/app/Listeners/Payments/NotifyPartiesOfBookingRefund.php:38-43`
+- Constat :
+  - **Loyer** : le bailleur qui marque un loyer payé reçoit « Loyer reçu », avec le montant qu'il vient de saisir (mesuré).
+  - **Remboursement** : celui qui enregistre un remboursement d'acompte reçoit l'avis du remboursement (mesuré).
+  - Contre-exemple : la révision et le renouvellement écartent l'auteur (lu, `NotifyLandlordOfRentReview`, `NotifyLandlordOfRenewal`).
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : écarter l'auteur dans ces deux envois. Test : geste du bailleur → aucun avis pour lui ; geste de l'agent → l'avis part.
