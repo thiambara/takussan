@@ -33,6 +33,7 @@ import { useApiForm } from '@/hooks/useApiForm';
 import { useFormulaireRelu } from '@/hooks/useFormulaireRelu';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { useDeclarerLEdition } from '@/lib/biens/edition-en-cours';
 import { espaceDeLOnglet, type EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { ApiError } from '@/lib/api';
 import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
@@ -75,6 +76,10 @@ interface PropertyFormProps {
   readonly property: PropertyDetail;
   /** Le catalogue d'équipements ; `null` : il n'a pas pu être lu (TCK-3382). */
   readonly tags?: Tag[] | null;
+  /** Faux : la section qui le porte est montée mais cachée (TCK-3799). Sa barre d'enregistrement s'efface, sa saisie reste. */
+  readonly affiche?: boolean;
+  /** Rouvre la section qui le porte : un enregistrement lancé d'ailleurs a été refusé (TCK-3801). */
+  readonly onMontrer?: () => void;
 }
 
 function toDefaults(property: PropertyDetail): PropertyFormValues {
@@ -210,7 +215,7 @@ const CHAMPS_SOLIDAIRES = [
 /** Hauteur de la barre d'enregistrement (bordure + `pt-4` + bouton `lg` + `pb-4`), mesurée. */
 const SAVE_BAR_HEIGHT_PX = 73;
 
-export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
+export function PropertyForm({ property, tags = [], affiche = true, onMontrer }: PropertyFormProps) {
   const t = useTranslations('property.form');
   // TCK-292 — les six vocabulaires d'enum viennent du dictionnaire ; `./options` ne porte plus que
   // l'espace de noms et la fabrique. Les hooks sont posés AVANT toute sortie anticipée.
@@ -240,12 +245,14 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
     id: 'property-form-save-bar',
     corner: 'bottom-full',
     height: SAVE_BAR_HEIGHT_PX,
-    enabled: !telephone,
+    enabled: !telephone && affiche,
     safeAreaInset: 'calc(var(--spacing) * 4 + env(safe-area-inset-bottom))',
   });
 
   // TCK-3724 — l'espace de l'enregistrement en cours : le bien et ses équipements partent sous le même, reprise comprise.
   const espaceDeLEnvoi = useRef<EspaceDeLOnglet>(null);
+  // TCK-3801 (P331.05) — un enregistrement demandé par un geste de l'en-tête (« Enregistrer et publier ») reste sur la page.
+  const surPlace = useRef({ demande: false, abouti: false });
   const lues = toDefaults(property);
   const { form, isSubmitting, globalError, handleSubmit, clearGlobalError } =
     useApiForm<PropertyFormValues, PropertyDetail>({
@@ -279,7 +286,8 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
       },
       onSuccess: async (result) => {
         if (!result?.id) {
-          router.push('/app/properties');
+          if (!surPlace.current.demande) router.push('/app/properties');
+          surPlace.current.abouti = true;
           router.refresh();
           return;
         }
@@ -325,7 +333,10 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
         } else {
           setSuccessMessage(t('updated'));
         }
-        router.push('/app/properties');
+        // Sur place, ce qui vient de partir n'est plus une modification : la base des champs suit.
+        if (surPlace.current.demande) form.reset(form.getValues());
+        else router.push('/app/properties');
+        surPlace.current.abouti = true;
         router.refresh();
       },
     });
@@ -338,10 +349,20 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
   // `useFormState` et non `form.formState` lu au rendu : compilé, la lecture resterait figée (TCK-571).
   const { isDirty } = useFormState({ control: form.control });
   useAvertissementDepart(isDirty);
+  useDeclarerLEdition(property.id, isDirty, {
+    enregistrer: async () => {
+      surPlace.current = { demande: true, abouti: false };
+      await handleSubmit();
+      const { abouti } = surPlace.current;
+      surPlace.current = { demande: false, abouti: false };
+      return abouti;
+    },
+    montrer: () => onMontrer?.(),
+  });
   // TCK-3145 (P259.01) — la règle de `PiedDEnregistrement` (TCK-2635) : au téléphone, tant qu'il y a des modifications,
   // « Enregistrer » est dans la barre d'action de la coque, à la place des onglets et des gestes du bien.
   const idFormulaire = useId();
-  const enBarre = telephone && isDirty;
+  const enBarre = telephone && isDirty && affiche;
   // TCK-564 — `useWatch`, jamais `watch()` lu pendant le rendu (cf. `wizard/steps/StepBien.tsx`).
   // Dans les étapes du parcours, une lecture `watch()` restait figée une fois compilée. Ici, dans
   // l'HÔTE du formulaire, elle ne l'est pas aujourd'hui — mais seulement parce que la sortie du

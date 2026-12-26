@@ -322,6 +322,44 @@ describe('Le composeur', () => {
     expect(corpsDe('PATCH', '/api/admin/announcements/1')[0]).toMatchObject({ is_active: true, segment: EN_DIFFUSION.segment });
   });
 
+  // P331.07 (TCK-3805, ADR-0154) — arrêter une annonce fausse pour la corriger est l'usage attendu.
+  describe('« Arrêter la diffusion » depuis le tiroir', () => {
+    async function ouvrirLaCorrection(titre?: string) {
+      const u = userEvent.setup();
+      monter();
+      await trouver('Nouveau : payez votre loyer par Wave');
+      await u.click(within(table()).getByRole('button', { name: 'Modifier « Nouveau : payez votre loyer par Wave »' }));
+      const tiroir = await screen.findByTestId('composeur-d-annonce');
+      if (titre) await u.type(within(tiroir).getByLabelText('Titre · français'), titre);
+      return { u, tiroir };
+    }
+
+    it('corrigée : le tiroir garde la saisie et dit « Arrêtée » ; « Enregistrer » ne relance pas l’annonce', async () => {
+      const { u, tiroir } = await ouvrirLaCorrection(' ou Orange Money');
+      await u.click(within(tiroir).getByRole('button', { name: 'Arrêter la diffusion' }));
+
+      expect(await within(tiroir).findByText('Arrêtée')).toBeInTheDocument();
+      expect(within(tiroir).getByLabelText('Titre · français')).toHaveValue('Nouveau : payez votre loyer par Wave ou Orange Money');
+      expect(tiroir).not.toHaveTextContent(/la correction s’applique immédiatement/);
+      expect(within(tiroir).queryByRole('button', { name: 'Arrêter la diffusion' })).toBeNull();
+      const enregistrer = within(tiroir).getByRole('button', { name: 'Enregistrer les modifications' });
+      await waitFor(() => expect(enregistrer).toHaveFocus());
+
+      await u.click(enregistrer);
+      await waitFor(() => expect(screen.queryByTestId('composeur-d-annonce')).toBeNull());
+      const [corps] = corpsDe('PATCH', '/api/admin/announcements/1');
+      expect(corps).toMatchObject({ is_active: false, title: { fr: 'Nouveau : payez votre loyer par Wave ou Orange Money' } });
+      expect(ligne('Nouveau : payez votre loyer par Wave ou Orange Money')).toHaveTextContent('Arrêtée');
+    });
+
+    it('rien de modifié : le tiroir se ferme', async () => {
+      const { u, tiroir } = await ouvrirLaCorrection();
+      await u.click(within(tiroir).getByRole('button', { name: 'Arrêter la diffusion' }));
+      await waitFor(() => expect(screen.queryByTestId('composeur-d-annonce')).toBeNull());
+      expect(corpsDe('PATCH', '/api/admin/announcements/1')).toHaveLength(0);
+    });
+  });
+
   it('retirer tout le public d’une annonce ciblée le DIT à l’API (`segment: {}`)', async () => {
     const u = userEvent.setup();
     monter();

@@ -29,7 +29,14 @@ import { CLE_DES_PLANS, commissionLue, prixLu, quotasLus } from './plans';
  * Au téléphone, les plans en lignes libellées, sans panneau ni bouton (AC6).
  */
 
-export function PlansDeLaPlateforme({ telephone }: { readonly telephone: boolean }) {
+interface PlansDeLaPlateformeProps {
+  readonly telephone: boolean;
+  /** Demande avant un geste qui jetterait la saisie du plan ouvert (`useDemanderAvant`). */
+  readonly demander: (geste: () => void) => void;
+  readonly onModifies: (nombre: number) => void;
+}
+
+export function PlansDeLaPlateforme({ telephone, demander, onModifies }: PlansDeLaPlateformeProps) {
   const t = useTranslations('superAdmin.abonnements');
   const { params, remplacer } = useVueDansLUrl();
   const peutAgir = usePeutAgir(GESTE_SUPER_ADMIN);
@@ -42,7 +49,9 @@ export function PlansDeLaPlateforme({ telephone }: { readonly telephone: boolean
   // Le panneau n'est rendu qu'au bureau, et qu'à qui porte le geste : il n'existe pas en lecture (AC6).
   const panneauOuvert = !telephone && peutAgir && (selection === 'nouveau' || planOuvert !== null);
 
-  const ouvrir = (id: number) => remplacer({ plan: id });
+  const ouvrir = (id: number) => {
+    if (id !== selection) demander(() => remplacer({ plan: id }));
+  };
   const fermer = () => {
     const id = selection;
     remplacer({ plan: null });
@@ -99,7 +108,15 @@ export function PlansDeLaPlateforme({ telephone }: { readonly telephone: boolean
           </p>
         ) : null}
       </div>
-      {panneauOuvert ? <PanneauDuPlan key={selection === 'nouveau' ? 'nouveau' : planOuvert?.id} plan={planOuvert} surFermer={fermer} /> : null}
+      {panneauOuvert ? (
+        <PanneauDuPlan
+          key={selection === 'nouveau' ? 'nouveau' : planOuvert?.id}
+          plan={planOuvert}
+          surFermer={fermer}
+          surQuitter={() => demander(fermer)}
+          onModifies={onModifies}
+        />
+      ) : null}
     </div>
   );
 }

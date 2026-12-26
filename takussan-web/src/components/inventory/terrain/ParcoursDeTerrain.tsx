@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Check, CircleDashed, Plus } from 'lucide-react';
@@ -14,6 +14,7 @@ import { remonterEnHaut } from '@/components/shared/contenu-principal';
 import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -73,6 +74,8 @@ function Parcours({
   // Les pièces telles que le serveur les a : une photo ne s'envoie que pour une pièce (et un élément)
   // qu'il connaît déjà (`UploadRoomPhotosInventoryRequest`, `Rule::in`).
   const enregistrees = useRef(JSON.stringify(piecesPourLeServeur(inventory.rooms, inventory.type)));
+  // La même valeur, lue au RENDU : la référence sert la file de photos, qui la compare hors du rendu.
+  const [enregistreesVues, setEnregistreesVues] = useState(() => JSON.stringify(piecesPourLeServeur(inventory.rooms, inventory.type)));
   const [photosRestees, setPhotosRestees] = useState(0);
   const [courant, setCourant] = useState(() => {
     // Un entier dans [1, n] (q4 de la contre-vérification de 065941306 : `?piece=2.5` rendait un écran vide).
@@ -99,6 +102,7 @@ function Parcours({
     try {
       await patch.mutateAsync({ rooms: corps });
       enregistrees.current = JSON.stringify(corps);
+      setEnregistreesVues(enregistrees.current);
       setEnregistreA(new Date());
       return true;
     } catch {
@@ -117,16 +121,9 @@ function Parcours({
   // perdraient sans le dire. Le navigateur demande confirmation tant qu'une photo n'est pas partie (q2 de
   // la contre-vérification de 065941306). La navigation DANS l'application n'est pas gardée ici :
   // « Terminer » et « Enregistrer et quitter » vident la file avant de partir.
-  const photosEnFile = photos.file.length > 0;
-  useEffect(() => {
-    if (!photosEnFile) return;
-    const retenir = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', retenir);
-    return () => window.removeEventListener('beforeunload', retenir);
-  }, [photosEnFile]);
+  // TCK-3811 (P331.10) — de même pour une saisie qui diffère du dernier enregistrement réussi.
+  const saisieEnAttente = JSON.stringify(piecesPourLeServeur(rooms, inventory.type)) !== enregistreesVues;
+  useAvertissementDepart(photos.file.length > 0 || saisieEnAttente);
 
   /**
    * Avant de QUITTER le parcours : la file vit dans cet écran, partir la perdrait. Elle se vide d'abord ;

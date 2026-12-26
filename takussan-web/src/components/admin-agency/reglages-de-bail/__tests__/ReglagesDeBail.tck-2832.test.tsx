@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -87,6 +88,24 @@ describe('ReglagesDeBail (TCK-2832, approche A)', () => {
   it('sans modification, aucune barre d’enregistrement', () => {
     render(withIntl(<ReglagesDeBail />));
     expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
+  });
+
+  it('TCK-3809 — modifiée, un lien qui quitte la page demande ; « Rester » garde la valeur, « Abandonner » la remet et part', async () => {
+    const parti = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+    render(withIntl(<><Link href="/app/leases" onClick={parti}>Baux</Link><ReglagesDeBail /></>));
+    await saisir('Délai de grâce', '7');
+
+    await userEvent.click(screen.getByRole('link', { name: 'Baux' }));
+    expect(await screen.findByRole('dialog', { name: 'Quitter sans enregistrer ?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Rester' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(parti).not.toHaveBeenCalled();
+    expect(champ('Délai de grâce')).toHaveValue('7');
+
+    await userEvent.click(screen.getByRole('link', { name: 'Baux' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Abandonner les modifications' }));
+    await waitFor(() => expect(parti).toHaveBeenCalledTimes(1));
+    expect(champ('Délai de grâce')).toHaveValue('0');
   });
 
   it('AC1 — un seul « Enregistrer » n’écrit que les valeurs modifiées', async () => {

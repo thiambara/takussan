@@ -71,8 +71,8 @@ interface CustomerFormProps {
   readonly forme?: 'page' | 'feuille';
   /** L'`id` du `<form>`, pour un bouton d'envoi posé hors de lui (`form=`). */
   readonly idDuFormulaire?: string;
-  /** L'envoi en cours et la saisie modifiée, pour le pied et la garde de sortie du panneau. */
-  readonly onEtat?: (etat: { readonly enCours: boolean; readonly modifie: boolean }) => void;
+  /** L'envoi en cours et le nombre de champs modifiés, pour le pied et la garde de sortie du panneau. */
+  readonly onEtat?: (etat: { readonly enCours: boolean; readonly modifies: number }) => void;
   /**
    * TCK-955 — l'admin (ou le super-admin) a le geste « Afficher » du numéro de pièce. L'API tranche
    * de toute façon : ce drapeau n'évite que de proposer un geste voué au refus.
@@ -296,11 +296,12 @@ export function CustomerForm({
 
   // P08.06 (TCK-755) — avertir avant de quitter la page, seulement quand le formulaire est modifié.
   // `useFormState` et non `form.formState` lu au rendu : compilé, la lecture resterait figée (TCK-571).
-  const { isDirty, errors } = useFormState({ control: form.control });
+  const { isDirty, dirtyFields, errors } = useFormState({ control: form.control });
   useAvertissementDepart(isDirty);
+  const modifies = isDirty ? Math.max(1, Object.keys(dirtyFields).length) : 0;
   useEffect(() => {
-    onEtat?.({ enCours: isSubmitting, modifie: isDirty });
-  }, [onEtat, isSubmitting, isDirty]);
+    onEtat?.({ enCours: isSubmitting, modifies });
+  }, [onEtat, isSubmitting, modifies]);
   // Une section repliée qui porte une erreur (422, validation) s'ouvre : l'erreur ne se cache pas.
   const sectionsEnErreur = (Object.keys(SECTIONS_DES_CHAMPS) as SectionDuFormulaire[]).filter((section) =>
     SECTIONS_DES_CHAMPS[section].some((champ) => errors[champ] !== undefined),

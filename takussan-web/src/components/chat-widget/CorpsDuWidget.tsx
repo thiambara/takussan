@@ -8,6 +8,7 @@ import { MessageSquare, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { ConversationList } from '@/components/messages/ConversationList';
 import { ChatView } from '@/components/messages/ChatView';
+import { useBrouillonsParFil } from '@/components/messages/composeur/brouillonsParFil';
 import { PropertyDraftChatView } from '@/components/messages/PropertyDraftChatView';
 import { useChatDraft } from '@/context/ChatDraftContext';
 import { useBasLibreDuDock, useFloatingDockSlot } from '@/components/floating-dock';
@@ -71,6 +72,8 @@ export function CorpsDuWidget() {
   const [open, setOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const launcherRef = useRef<HTMLButtonElement | null>(null);
+  // TCK-3795 (P331.01) — un brouillon par conversation : tenus ici, ils survivent au retour à la liste.
+  const brouillons = useBrouillonsParFil();
 
   /**
    * TCK-500 — la discussion demandée depuis la fiche d'un bien.
@@ -276,6 +279,7 @@ export function CorpsDuWidget() {
                 <ChatView
                   conversationId={conversationAffichee}
                   variant="widget"
+                  brouillons={brouillons}
                   onBack={retourALaListe}
                 />
               </div>
