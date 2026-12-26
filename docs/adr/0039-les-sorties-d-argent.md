@@ -6,7 +6,8 @@
 - **Amendé aussi le 2026-12-24** : le taux figé à l'encaissement, le net relu, le seuil rejugé au paiement, et qui a approuvé (§ 4) (cf. l'amendement daté de ce jour)
 - **Amendé aussi le 2026-12-25** : le délai de grâce d'un bail signé après son début, l'échéancier d'un bail sans fin, et le relevé rattrapé d'un mois (cf. l'amendement daté de ce jour)
 - **Amendé aussi le 2026-12-25** : la date d'un paiement en ligne et d'un remboursement (cf. le dernier amendement)
-- **Amendé le 2026-12-26** : l'état d'une destination dit au titulaire agence par agence, et une échéance de loyer abandonnée (cf. le dernier amendement)
+- **Amendé le 2026-12-26** : l'état d'une destination dit au titulaire agence par agence, et une échéance de loyer abandonnée (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-26** : l'indemnité de départ anticipé et la retenue sur caution reviennent au bailleur (cf. le dernier amendement) ; qui détient une somme, et ce que devient un doublon : [ADR-0159](0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-594](../backlog/tickets/done/TCK-594-sorties-d-argent-calculees-et-validees.md), [TCK-2270](../backlog/tickets/done/TCK-2270-facture-d-intervention-contestee-ou-annulee.md) (amendement du 2026-10-25), [TCK-2375](../backlog/tickets/done/TCK-2375-echeance-de-caution-et-restitution-bornee.md) (amendement du 2026-10-25 sur la caution)
 - **Précise** : le principe non négociable n° 3 (« le montant est décimal en base, entier ×100 à la
@@ -1377,3 +1378,18 @@ règle du § 4 ne change pas : deux personnes, et les mêmes approbateurs.
    L'échéance est annulée sans encaissement : elle n'est plus due, ne porte plus de pénalité et n'entre dans aucun reversement. Le bailleur
    et le locataire en sont avertis. Noter payé un loyer jamais reçu n'est donc plus la seule issue.
 3. **L'échéance payée en partie** ne s'abandonne pas encore.
+
+## Amendement du 2026-12-26 — l'indemnité de départ anticipé et la retenue sur caution reviennent au bailleur
+
+*Décisions du porteur du 2026-12-26 (« ok pour tout »), pistes P355.01, P355.02 et P355.04.*
+
+1. **L'indemnité de départ anticipé entre au brut du bailleur** (§ 3), par sa facture payée, une seule fois, sur une ligne à elle et au taux de
+   commission du bail. Le § 3 la cherchait sur une échéance `penalty` que plus aucun code n'écrit.
+2. **Les indemnités déjà payées ne sont pas reprises d'office.** Un relevé en lecture seule en donne la liste au porteur, qui décide. Seules les factures
+   payées après la mise en service entrent au calcul.
+3. **L'agence renonce à une indemnité, elle ne l'annule pas.** Tant que le préavis court, la facture ne s'annule plus par la voie ordinaire.
+   « Renoncer à l'indemnité » revient à l'administrateur de l'agence, avec motif et journal, et avertit le bailleur et le locataire. Le bail peut alors se
+   terminer. Le geste débloque aussi un bail dont la facture était déjà annulée.
+4. **La part retenue sur une caution revient au bailleur.** Une fois sa facture réglée, elle quitte les cautions détenues et entre au relevé et au
+   reversement, sur une ligne à elle, sans commission : la caution n'est pas un revenu de gestion. Les travaux payés par l'agence restent des frais
+   refacturés.
