@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { StatusBadge } from '@/components/console';
@@ -36,10 +37,12 @@ import { gestesDeLaFacture } from './gestes-de-la-facture';
 import { GesteMotive } from './GesteMotive';
 import { PayOnlineButton } from './PayOnlineButton';
 import { RemboursementDeLaFacture } from './RemboursementDeLaFacture';
-import { SaisirUnReglement } from './SaisirUnReglement';
 import { useAgencyInvoiceDefaults } from '@/hooks/useAgencyInvoiceDefaults';
 import { usePaymentProviders } from '@/hooks/usePaymentProviders';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+
+// TCK-1041 — zod et react-hook-form ne sont chargés qu'à l'ouverture de la feuille.
+const SaisirUnReglement = dynamic(() => import('./SaisirUnReglement').then((m) => m.SaisirUnReglement));
 
 interface InvoiceDetailDialogProps {
   readonly invoiceId: number | null;

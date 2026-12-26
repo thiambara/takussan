@@ -2,7 +2,6 @@
 
 import { useId } from 'react';
 import { useTranslations } from 'next-intl';
-import { z } from 'zod';
 
 import { FormGlobalError, FormSelect } from '@/components/forms';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
@@ -10,15 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useApiForm } from '@/hooks/useApiForm';
 import { aujourdhuiADakar, dateEnvoyee } from '@/lib/finances/date-d-encaissement';
-import { msgValidation } from '@/lib/schemas/messages';
-
-const MOYENS = ['cash', 'bank_transfer', 'mobile_money', 'check', 'card'] as const;
-
-const schema = z.object({
-  payment_method: z.enum(MOYENS),
-  paid_at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, msgValidation('common.dateInvalid')),
-});
-type Valeurs = z.infer<typeof schema>;
+import { MOYENS_DU_REGLEMENT, reglementSchema, type ReglementFormValues as Valeurs } from '@/lib/schemas/payment';
 
 /** Le moyen, et la date sauf si c'est le jour même : l'API horodate alors à l'instant. */
 export interface Reglement {
@@ -47,7 +38,7 @@ export function SaisirUnReglement({ titre, effet, montant, confirmer, valider, o
   const tCommon = useTranslations('common');
   const formId = useId();
   const { form, handleSubmit, isSubmitting, globalError } = useApiForm<Valeurs, unknown>({
-    schema,
+    schema: reglementSchema,
     defaultValues: { payment_method: 'cash', paid_at: aujourdhuiADakar() },
     onSubmit: ({ payment_method, paid_at }) => valider({ payment_method, ...dateEnvoyee(paid_at, aujourdhuiADakar()) }),
   });
@@ -68,7 +59,7 @@ export function SaisirUnReglement({ titre, effet, montant, confirmer, valider, o
             control={form.control}
             name="payment_method"
             label={t('moyen')}
-            options={MOYENS.map((value) => ({ value, label: tMoyens(value) }))}
+            options={MOYENS_DU_REGLEMENT.map((value) => ({ value, label: tMoyens(value) }))}
           />
           <FormDatePicker<Valeurs> control={form.control} name="paid_at" label={t('date')} max={aujourdhuiADakar()} required />
           <FormGlobalError>{globalError}</FormGlobalError>

@@ -82,3 +82,13 @@ export type CreateInvoiceFormValues = z.infer<typeof createInvoiceSchema>;
 
 // TCK-594 (ADR-0039 §1) — `createPayoutSchema` est supprimé : un reversement ne se saisit plus, il se
 // prépare depuis les pièces (`CreatePayoutDialog`).
+
+/** ADR-0158, point 8 — les moyens d'un règlement saisi à la main (pénalité, facture). */
+export const MOYENS_DU_REGLEMENT = ['cash', 'bank_transfer', 'mobile_money', 'check', 'card'] as const;
+
+export const reglementSchema = z.object({
+  payment_method: z.enum(MOYENS_DU_REGLEMENT),
+  paid_at: isoDate,
+});
+
+export type ReglementFormValues = z.infer<typeof reglementSchema>;
