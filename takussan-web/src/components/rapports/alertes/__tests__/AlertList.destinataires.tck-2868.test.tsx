@@ -207,3 +207,57 @@ describe('P330.04 — l’alerte se relit à l’ouverture, et seul ce qui chang
     expect(updateThresholdAlertAction).not.toHaveBeenCalled();
   });
 });
+
+describe('P343.03 (TCK-3965) — des destinataires choisis sont partis', () => {
+  const PARTIE = 99;
+  const ouvrir = async (choisis: number[]) => {
+    vi.mocked(updateThresholdAlertAction).mockResolvedValue({ ok: true, data: VACANCE });
+    render(withIntl(<AlertList initialAlerts={[{ ...VACANCE, recipient_ids: choisis }]} />));
+    fireEvent.click(within(ligneDe(9)).getByRole('button', { name: /Modifier ou supprimer/ }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: T.modifier }));
+    return champ();
+  };
+  const choisir = async (qui: HTMLElement, ...noms: string[]) => {
+    const u = userEvent.setup();
+    await u.click(qui);
+    for (const name of noms) await u.click(await screen.findByRole('option', { name }));
+    await u.keyboard('{Escape}');
+  };
+  const enregistrer = async () => {
+    fireEvent.click(screen.getByRole('button', { name: T.enregistrer }));
+    await waitFor(() => expect(updateThresholdAlertAction).toHaveBeenCalledTimes(1));
+    return vi.mocked(updateThresholdAlertAction).mock.calls[0]![1];
+  };
+
+  it.each([
+    ['tous partis', [PARTIE]],
+    ['un parti sur deux', [3, PARTIE]],
+  ])('%s, seuil changé → le seuil seul', async (_, choisis) => {
+    await ouvrir(choisis);
+    fireEvent.change(screen.getByLabelText(A.threshold), { target: { value: '70' } });
+    expect(await enregistrer()).toEqual({ threshold: 70 });
+  });
+
+  it('tous partis : le champ dit « Personne », sans l’aide qui promet tous les administrateurs', async () => {
+    const qui = await ouvrir([PARTIE]);
+    await waitFor(() => expect(qui).toHaveTextContent('Personne'));
+    expect(qui).not.toHaveTextContent(T.tousLesAdministrateurs);
+    expect(screen.queryByText(T.quiEstPrevenuAide)).toBeNull();
+    expect(qui).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('tous partis, quelqu’un choisi → ce choix part', async () => {
+    const qui = await ouvrir([PARTIE]);
+    await choisir(qui, 'Awa Diop');
+    await waitFor(() => expect(qui).toHaveTextContent('Awa Diop'));
+    expect(screen.getByText(T.quiEstPrevenuAide)).toBeInTheDocument();
+    expect(await enregistrer()).toEqual({ recipient_ids: [3] });
+  });
+
+  it('un parti sur deux, le restant retiré → retour à tous, dit et envoyé', async () => {
+    const qui = await ouvrir([3, PARTIE]);
+    await choisir(qui, 'Awa Diop');
+    await waitFor(() => expect(qui).toHaveTextContent(T.tousLesAdministrateurs));
+    expect(await enregistrer()).toEqual({ recipient_ids: null });
+  });
+});

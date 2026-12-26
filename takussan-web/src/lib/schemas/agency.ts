@@ -19,7 +19,7 @@ export const agencyFormSchema = z.object({
   license_number: z
     .string()
     .trim()
-    .max(100, msgValidation('agency.licenseTooLong'))
+    .max(255, msgValidation('agency.licenseTooLong')) // la borne d'`AgencyUpdateRequest` (TCK-3969)
     .optional()
     .or(z.literal('')),
   description: z

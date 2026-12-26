@@ -461,7 +461,7 @@ export function PropertyForm({ property, tags = [], affiche = true, onMontrer, c
           required
           profil="phrase"
           placeholder={t('fields.titlePlaceholder')}
-          maxLength={200}
+          maxLength={255}
         />
         <div className="grid gap-4 md:grid-cols-2">
           <FormSelect

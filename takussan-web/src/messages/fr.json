@@ -23855,7 +23855,6 @@
     },
     "property": {
       "titleRequired": "Le titre est requis.",
-      "titleTooLong": "Le titre est trop long (200 caractères max).",
       "typeRequired": "Le type de bien est requis.",
       "contractTypeRequired": "Le type de contrat est requis.",
       "priceRequired": "Le prix est requis.",

@@ -24,6 +24,12 @@ describe('propertyFormSchema', () => {
     }
   });
 
+  it('P343.07 — le titre a la borne de l’API : 255 caractères passent, 256 non', () => {
+    expect(propertyFormSchema.safeParse({ ...baseValid, title: 'a'.repeat(255) }).success).toBe(true);
+    const refus = propertyFormSchema.safeParse({ ...baseValid, title: 'a'.repeat(256) });
+    expect(refus.error?.issues.map((i) => i.message)).toEqual(['validation.maintenance.titleTooLong']);
+  });
+
   it('requires a positive price', () => {
     const result = propertyFormSchema.safeParse({ ...baseValid, price: 0 });
     expect(result.success).toBe(false);

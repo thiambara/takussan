@@ -207,9 +207,10 @@ export const leasePaymentSchema = z.object({
 
 export type LeasePaymentFormValues = z.infer<typeof leasePaymentSchema>;
 
+// TCK-3973 — les longueurs de l'API (`BorneLesChampsDuGarant`) ; le téléphone et les notes restent plus étroits.
 export const guarantorSchema = z.object({
-  first_name: z.string().trim().min(1, msgValidation('common.firstNameRequired')).max(100),
-  last_name: z.string().trim().min(1, msgValidation('common.lastNameRequired')).max(100),
+  first_name: z.string().trim().min(1, msgValidation('common.firstNameRequired')).max(255),
+  last_name: z.string().trim().min(1, msgValidation('common.lastNameRequired')).max(255),
   phone: optionalPhoneSchema,
   email: z
     .string()
@@ -227,20 +228,20 @@ export const guarantorSchema = z.object({
   occupation: z
     .string()
     .trim()
-    .max(150)
+    .max(255)
     .optional()
     .or(z.literal('').transform(() => undefined)),
   employer: z
     .string()
     .trim()
-    .max(150)
+    .max(255)
     .optional()
     .or(z.literal('').transform(() => undefined)),
   monthly_income: z.number().nonnegative().optional(),
   relationship_to_tenant: z
     .string()
     .trim()
-    .max(100)
+    .max(255)
     .optional()
     .or(z.literal('').transform(() => undefined)),
   notes: z

@@ -151,6 +151,23 @@ export const ficheDeLAgenceSchema = agencyFormSchema.extend({
 
 export type ValeursDeLaFiche = z.infer<typeof ficheDeLAgenceSchema>;
 
+/**
+ * P343.05 (TCK-3969) — le schéma de la fiche d'une agence DONNÉE : son téléphone et sa description ne se jugent que
+ * modifiés. L'API et l'ouverture d'agence par la console prennent un téléphone libre et une description sans borne ;
+ * une telle valeur, jugée ici sans avoir été touchée, bloquait l'enregistrement de toutes les sections.
+ */
+export function schemaDeLaFiche(enregistree: Agency): z.ZodType<ValeursDeLaFiche> {
+  const lues = valeursDeLAgence(enregistree);
+  const { phone, description } = agencyFormSchema.shape;
+  // La valeur enregistrée passe telle quelle ; toute autre garde la règle et le message du champ.
+  const enregistre = (cle: 'phone' | 'description') => z.literal((lues[cle] ?? '').trim());
+
+  return ficheDeLAgenceSchema.extend({
+    phone: z.string().trim().pipe(phone.or(enregistre('phone'))),
+    description: z.string().trim().optional().pipe(description.or(enregistre('description'))),
+  });
+}
+
 /** Le corps du `PATCH` : les clés de la configuration et celles de la vitrine, toutes facultatives. */
 export type CorpsDeLaFiche = Partial<AgencyFormPayload> & {
   tagline?: string | null;

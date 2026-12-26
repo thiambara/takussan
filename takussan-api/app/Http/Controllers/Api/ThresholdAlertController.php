@@ -113,22 +113,26 @@ class ThresholdAlertController extends Controller
 
         $validated = $request->validated();
 
-        // TCK-2866 — le choix re-jugé sur la mesure qu'aura l'alerte : un changement de mesure (vers un
-        // chiffre consolidé) refuse un choix devenu trop large, même s'il n'est pas renvoyé.
+        $before = $thresholdAlert->chosenRecipientIds();
         if (array_key_exists('recipient_ids', $validated)) {
             $validated['recipient_ids'] = $this->chosen($validated['recipient_ids']);
         }
-        // Par une requête, et non la relation : posée sur l'alerte, elle sortirait dans la ressource.
-        $agency = Agency::query()->find($thresholdAlert->agency_id);
-        if ($agency !== null) {
-            ThresholdAlertRecipients::assertChoosable(
-                $agency,
-                (string) ($validated['metric'] ?? $thresholdAlert->metric),
-                array_key_exists('recipient_ids', $validated) ? ($validated['recipient_ids'] ?? []) : $thresholdAlert->chosenRecipientIds(),
-            );
+        $metric = (string) ($validated['metric'] ?? $thresholdAlert->metric);
+        $chosen = array_key_exists('recipient_ids', $validated) ? ($validated['recipient_ids'] ?? []) : $before;
+
+        // TCK-2866 — le choix re-jugé sur la mesure qu'aura l'alerte : un changement de mesure (vers un
+        // chiffre consolidé) refuse un choix devenu trop large, même s'il n'est pas renvoyé.
+        // P343.04 (TCK-3963) — et seulement si l'un des deux change : un ancien destinataire faisait refuser un seuil,
+        // ou l'extinction. Il n'est pas prévenu pour autant ({@see ThresholdAlertRecipients::forAlert()}).
+        $sameChoice = array_diff($chosen, $before) === [] && array_diff($before, $chosen) === [];
+        if ($metric !== (string) $thresholdAlert->metric || ! $sameChoice) {
+            // Par une requête, et non la relation : posée sur l'alerte, elle sortirait dans la ressource.
+            $agency = Agency::query()->find($thresholdAlert->agency_id);
+            if ($agency !== null) {
+                ThresholdAlertRecipients::assertChoosable($agency, $metric, $chosen);
+            }
         }
 
-        $before = $thresholdAlert->chosenRecipientIds();
         $thresholdAlert->update($validated);
         $this->traceUpdate($request->user(), $thresholdAlert, $before);
 

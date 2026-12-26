@@ -170,6 +170,26 @@ class ThresholdAlertRecipientsChoiceTest extends ApiTestCase
             ->assertOk()->assertJsonPath('data.recipient_ids', []);
     }
 
+    /** P343.04 (TCK-3963) — un choix que ni la mesure ni les destinataires envoyés ne changent n'est pas rejugé. */
+    public function test_un_ancien_destinataire_n_empeche_ni_de_changer_le_seuil_ni_d_eteindre(): void
+    {
+        $id = $this->creer(['recipient_ids' => [$this->awa->id, $this->moussa->id]])->assertCreated()->json('data.id');
+        $this->moussa->agencyAdminProfiles()->update(['status' => AgencyAdminProfileStatus::Suspended->value]);
+        $choix = [$this->awa->id, $this->moussa->id];
+        $modifier = fn (array $corps) => $this->actingAsApi($this->awa)->patchJson("/api/threshold-alerts/{$id}", $corps);
+
+        foreach ([['threshold' => 70], ['is_enabled' => false], ['metric' => 'maintenance_open', 'threshold' => 71], ['recipient_ids' => array_reverse($choix), 'threshold' => 72]] as $corps) {
+            $modifier($corps)->assertOk();
+            $this->assertEqualsCanonicalizing($choix, ThresholdAlert::query()->find($id)->chosenRecipientIds());
+        }
+
+        // Une autre mesure, ou un autre choix, est jugé en entier.
+        $modifier(['metric' => 'overdue_count'])->assertStatus(422)->assertJsonPath('code', 'threshold_alert.recipient_not_allowed');
+        $modifier(['recipient_ids' => [$this->moussa->id]])->assertStatus(422)->assertJsonPath('code', 'threshold_alert.recipient_not_allowed');
+        $this->assertEqualsCanonicalizing($choix, ThresholdAlert::query()->find($id)->chosenRecipientIds());
+        $modifier(['recipient_ids' => [$this->awa->id]])->assertOk()->assertJsonPath('data.recipient_ids', [$this->awa->id]);
+    }
+
     public function test_un_choisi_qui_perd_le_droit_n_est_plus_prevenu_et_personne_ne_le_remplace(): void
     {
         $id = $this->creer(['metric' => 'overdue_count', 'recipient_ids' => [$this->moussa->id]])->assertCreated()->json('data.id');

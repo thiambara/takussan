@@ -433,6 +433,10 @@ function FormulaireDAlerte({
   /** Les possibles RELUS à l'API : une lecture en échec ne retire personne du choix. */
   const [possibles, setPossibles] = useState<ReadonlySet<number> | null>(null);
   const recipientIds = possibles === null ? saisie.valeurs.destinataires : saisie.valeurs.destinataires.filter((x) => possibles.has(x));
+  // P343.03 (TCK-3965) — tant que ni la mesure ni le choix ne sont touchés, le choix enregistré reste tel quel : retirer
+  // de lui-même les destinataires partis envoyait `null`, soit « tous », pour un simple changement de seuil.
+  const choixTouche = saisie.modifies.has('metric') || saisie.modifies.has('destinataires');
+  const tousPartis = !choixTouche && saisie.valeurs.destinataires.length > 0 && recipientIds.length === 0;
   const [error, setError] = useState<string | null>(null);
 
   const nomDuCandidat = (x: number) =>
@@ -491,7 +495,7 @@ function FormulaireDAlerte({
           ...(modifies.has('seuil') ? { threshold: parsed } : {}),
           ...(modifies.has('severity') ? { severity } : {}),
           ...(modifies.has('delai') ? { cooldown_hours: delai } : {}),
-          ...(memesPersonnes(recipientIds, alerte.recipient_ids ?? []) ? {} : { recipient_ids: input.recipient_ids }),
+          ...(choixTouche && !memesPersonnes(recipientIds, alerte.recipient_ids ?? []) ? { recipient_ids: input.recipient_ids } : {}),
           ...(modifies.has('channel') ? { channel } : {}),
         }
       : {};
@@ -585,11 +589,13 @@ function FormulaireDAlerte({
           value={recipientIds.map(String)}
           onValueChange={(v) => saisie.saisir('destinataires', (v ?? []).map(Number))}
         >
-          <SelectTrigger id={`${id}-destinataires`} className="w-full" aria-describedby={`${id}-destinataires-aide`} data-slot="destinataires">
+          <SelectTrigger id={`${id}-destinataires`} className="w-full" aria-describedby={tousPartis ? undefined : `${id}-destinataires-aide`} data-slot="destinataires">
             <SelectValue>
               {(choisis: string[]) =>
                 choisis.length === 0
-                  ? t('tousLesAdministrateurs')
+                  ? tousPartis
+                    ? t('destinatairesCompte', { n: 0 })
+                    : t('tousLesAdministrateurs')
                   : choisis.map((x) => nomDuCandidat(Number(x))).join(', ')
               }
             </SelectValue>
@@ -602,9 +608,11 @@ function FormulaireDAlerte({
             ))}
           </SelectContent>
         </Select>
-        <p id={`${id}-destinataires-aide`} className="text-xs text-pretty text-muted-foreground">
-          {candidats === null ? t('destinatairesChargement') : t('quiEstPrevenuAide')}
-        </p>
+        {tousPartis ? null : (
+          <p id={`${id}-destinataires-aide`} className="text-xs text-pretty text-muted-foreground">
+            {candidats === null ? t('destinatairesChargement') : t('quiEstPrevenuAide')}
+          </p>
+        )}
       </div>
       <div>
         <p id={`${id}-canal`} className="mb-1.5 text-sm font-medium text-foreground">

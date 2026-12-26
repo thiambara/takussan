@@ -28,11 +28,13 @@ import { ApiError } from '@/lib/api';
 import { customerSettableStatusValues } from '@/lib/enums/customer';
 import {
   CUSTOMER_LOCALE_DEFAULT,
+  customerEditSchema,
   customerFormSchema,
   customerLocaleValues,
   customerStatusValues,
   idTypeValues,
   champsModifiesDuClient,
+  exigencesDeLaFiche,
   normaliseCustomerForm,
   sansCriteres,
   sansStatut,
@@ -248,9 +250,10 @@ export function CustomerForm({
 
   const ecrire = useEcriture('client');
   const lues = toDefaults(mode === 'edit' ? customer : undefined);
+  const exige = mode === 'edit' ? exigencesDeLaFiche(lues) : { first_name: true, last_name: true };
   const { form, isSubmitting, globalError, handleSubmit, clearGlobalError } =
     useApiForm<CustomerFormValues, CustomerDetail>({
-      schema: customerFormSchema,
+      schema: mode === 'edit' ? customerEditSchema(lues) : customerFormSchema,
       defaultValues:
         mode === 'create' && initial
           ? { ...lues, ...Object.fromEntries(Object.entries(initial).filter(([, v]) => Boolean(v))) }
@@ -422,8 +425,8 @@ export function CustomerForm({
             <>
               {/* Maquette a-2 : prénom et nom côte à côte à toute largeur, la langue seule sur sa ligne. */}
               <div className="grid grid-cols-2 gap-4">
-                <FormInput control={control} name="first_name" profil="nom" autoComplete="off" label={t('firstName')} placeholder={t('firstNamePlaceholder')} required />
-                <FormInput control={control} name="last_name" profil="nom" autoComplete="off" label={t('lastName')} placeholder={t('lastNamePlaceholder')} required />
+                <FormInput control={control} name="first_name" profil="nom" autoComplete="off" label={t('firstName')} placeholder={t('firstNamePlaceholder')} required={exige.first_name} />
+                <FormInput control={control} name="last_name" profil="nom" autoComplete="off" label={t('lastName')} placeholder={t('lastNamePlaceholder')} required={exige.last_name} />
               </div>
               <FormInput control={control} name="occupation" profil="mots" label={t('occupation')} placeholder={t('occupationPlaceholder')} />
               <FormSelect control={control} name="locale" label={t('locale')} options={localeOptions} placeholder={t('localeDefault')} />
@@ -454,8 +457,8 @@ export function CustomerForm({
         <>
         <div className="rounded-xl bg-card p-6 space-y-4">
           <div className="grid gap-4 lg:grid-cols-2">
-            <FormInput control={control} name="first_name" profil="nom" autoComplete="off" label={t('firstName')} placeholder={t('firstNamePlaceholder')} required />
-            <FormInput control={control} name="last_name" profil="nom" autoComplete="off" label={t('lastName')} placeholder={t('lastNamePlaceholder')} required />
+            <FormInput control={control} name="first_name" profil="nom" autoComplete="off" label={t('firstName')} placeholder={t('firstNamePlaceholder')} required={exige.first_name} />
+            <FormInput control={control} name="last_name" profil="nom" autoComplete="off" label={t('lastName')} placeholder={t('lastNamePlaceholder')} required={exige.last_name} />
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <FormInput
