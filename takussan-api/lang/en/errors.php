@@ -437,6 +437,10 @@ return [
     'invitation' => [
         // TCK-3857 (ADR-0123, amendement du 2026-12-26) — un lien partagé que le code ne peut pas ouvrir.
         'share_country_not_allowed' => 'Codes are not sent by SMS to this country code, so this link could not be opened. Invite this person by email.',
+        // TCK-3859 (ADR-0033, amendement du 2026-12-26) — un compte ne naît pas sans voie d'entrée.
+        'email_required_for_country' => "SMS codes are not sent to this country code. Add this person's email address: the invitation will go out by email.",
+        'email_required' => 'Sign-in codes are not sent to this number. Give an email address to create your account.',
+        'email_taken' => 'This address already has an account. Ask the agency to invite you there, or give another address.',
         'already_member' => 'This account is already a member of the agency with this profile: the invitation has nothing to add.',
         'sms_daily_cap_reached' => 'The agency\'s daily limit of SMS invitations has been reached. Try again tomorrow, or invite by email.',
         // TCK-2927 (ADR-0123 § 4) — invitation partagée : le lien ne prouve pas le numéro.

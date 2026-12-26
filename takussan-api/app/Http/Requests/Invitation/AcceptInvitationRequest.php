@@ -31,6 +31,9 @@ class AcceptInvitationRequest extends BaseFormRequest
             'first_name' => ['nullable', 'string', 'max:120'],
             'last_name' => ['nullable', 'string', 'max:120'],
             'password' => ['nullable', 'string', Password::defaults()],
+            // TCK-3859 — exigée par le service quand le compte n'aurait sinon aucune voie d'entrée
+            // (numéro que les codes ne servent pas) ; ignorée partout ailleurs.
+            'email' => ['nullable', 'string', 'email:rfc', 'max:255'],
         ];
     }
 }
