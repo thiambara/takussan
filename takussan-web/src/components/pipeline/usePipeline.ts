@@ -10,6 +10,7 @@ import { useCustomerStageMutation } from '@/hooks/useCustomerStageMutation';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
 import { borneeALaPeriode, cleDeLaListe, cleDesFiltres, cleDUneColonne, ETAPES_TERMINALES, type EtatDuPipeline, filtresDeLaListe, filtresDUneColonne, parametresDesStats, type SegmentDuPipeline } from '@/lib/crm/pipeline';
+import { perimer } from '@/lib/queries/peremption';
 import { PIPELINE_COLUMN_PAGE_SIZE, type PagePipeline, dismissSuggestedStage, fetchPipelineColumn, fetchPipelineColumnPage, fetchPipelineList, fetchPipelineStats } from '@/lib/queries/pipeline';
 import type { CustomerPipelineStage } from '@/types/customer';
 import type { PipelineCustomerCard } from '@/types/pipeline';
@@ -186,7 +187,8 @@ export function usePlusTard() {
       if (!p.suggested_stage) return;
       await dismissSuggestedStage(token, p.id, p.suggested_stage.reason);
     },
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: PIPELINE_QUERY_KEY.root() }),
+    // Refusée, la proposition a changé : le pipeline se relit aussi.
+    onSettled: (_rien, erreur, p) => void (erreur ? queryClient.invalidateQueries({ queryKey: PIPELINE_QUERY_KEY.root() }) : perimer(queryClient, 'client', [p.id])),
   });
 }
 

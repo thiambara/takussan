@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 const actions = vi.hoisted(() => ({
   fetchPropertyMediaAction: vi.fn(),
@@ -9,6 +10,7 @@ const actions = vi.hoisted(() => ({
   reorderPropertyMediaAction: vi.fn(),
   deletePropertyMediaAction: vi.fn(),
 }));
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/app/actions/dashboard-properties', () => actions);
 
 // La réduction passe par un canvas, que jsdom n'a pas : les fichiers passent tels quels.
@@ -45,7 +47,7 @@ describe('<PropertyMediaPanel> — la photo envoyée vient de la réponse de l�
   });
 
   it('la ligne « envoyée » a sa photo dans la grille, sans relire la liste', async () => {
-    const { container } = render(withIntl(<PropertyMediaPanel propertyId={8} />));
+    const { container } = render(avecRequetes(withIntl(<PropertyMediaPanel propertyId={8} />)));
     const input = await screen.findByTestId('media-manager-input');
 
     fireEvent.change(input, {

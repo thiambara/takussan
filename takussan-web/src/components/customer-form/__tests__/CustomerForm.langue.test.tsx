@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { CustomerDetail } from '@/types/customer';
 import { CustomerForm } from '../CustomerForm';
 
@@ -48,7 +49,7 @@ describe('CustomerForm — langue des messages', () => {
   it('montre la langue de la fiche, et ne la renvoie pas inchangée', async () => {
     updateCustomerAction.mockResolvedValueOnce({ ok: true, data: fiche });
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />)));
 
     expect(screen.getByLabelText('Langue des messages')).toHaveTextContent('Anglais');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
@@ -60,7 +61,7 @@ describe('CustomerForm — langue des messages', () => {
   it('envoie null à la création quand la langue n’est pas choisie', async () => {
     createCustomerAction.mockResolvedValueOnce({ ok: true, data: { id: 9 } });
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="create" onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="create" onSuccess={vi.fn()} />)));
     await user.type(screen.getByLabelText(/Prénom/), 'Awa');
     await user.type(screen.getByLabelText(/^Nom/), 'Diop');
     await user.type(screen.getByLabelText('Téléphone'), '77 123 45 67');

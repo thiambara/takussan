@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/context/AuthContext';
 import { useCan } from '@/hooks/useCan';
+import { usePerimer } from '@/hooks/useEcriture';
 import { ApiError } from '@/lib/api';
 import { AGENT_CRM_QUERY_KEY, fetchAgencyAgents, setCustomerPrimaryContact } from '@/lib/queries/agent-crm';
 import { InitialesDuClient } from '@/components/customer-dashboard/liste/pieces';
@@ -42,6 +43,7 @@ export function CustomerReferent({ customerId, agencyId, relationships, forme }:
   const t = useTranslations('agentCrm.referent');
   const { token, user } = useAuth();
   const router = useRouter();
+  const perimer = usePerimer();
   const [target, setTarget] = useState('');
   const [changer, setChanger] = useState(false);
 
@@ -64,6 +66,7 @@ export function CustomerReferent({ customerId, agencyId, relationships, forme }:
     onSuccess: () => {
       setTarget('');
       setChanger(false);
+      void perimer('client', [customerId]);
       router.refresh();
     },
   });

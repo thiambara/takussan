@@ -15,6 +15,7 @@ import { JaugeDuQuota } from '@/components/property-dashboard/ModesDeLaListe';
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
 import { PropertyListFilters } from '@/components/property-dashboard/PropertyListFilters';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
 import type { PropertyListItem } from '@/types/property';
 
@@ -50,7 +51,7 @@ const BAILLEURS = [
 
 describe('TCK-2908 (AC1) — « Tous les bailleurs »', () => {
   const rendre = (extra: Partial<React.ComponentProps<typeof PropertyListFilters>> = {}) =>
-    render(withIntl(<PropertyListFilters currentUserId={1} mode="gestion" total={84} bailleurOptions={BAILLEURS} {...extra} />));
+    render(avecRequetes(withIntl(<PropertyListFilters currentUserId={1} mode="gestion" total={84} bailleurOptions={BAILLEURS} {...extra} />)));
 
   /** Au bureau, panneau déplié. */
   const deplier = async (extra: Partial<React.ComponentProps<typeof PropertyListFilters>> = {}) => {
@@ -94,7 +95,7 @@ describe('TCK-2908 (AC1) — « Tous les bailleurs »', () => {
 
   it('en Annonces : pas de liste, mais la puce nomme le bailleur venu de la Gestion', () => {
     nav.params = new URLSearchParams('mode=annonces&owner_profile_id=40');
-    render(withIntl(<PropertyListFilters currentUserId={1} mode="annonces" bailleurOptions={BAILLEURS} />));
+    render(avecRequetes(withIntl(<PropertyListFilters currentUserId={1} mode="annonces" bailleurOptions={BAILLEURS} />)));
     expect(screen.queryByRole('combobox', { name: 'Bailleur' })).toBeNull();
     expect(screen.getByRole('button', { name: /Bailleur:\s*Mouhamed Sène/ })).toBeInTheDocument();
   });
@@ -127,10 +128,10 @@ const page = (data: PropertyListItem[]) =>
 
 describe('TCK-2908 (AC2) — les chiffres des 30 derniers jours sur la carte d’annonce', () => {
   it('« 312 vues · 9 contacts · 3 visites (30 j) » ; au singulier « 1 contact » ; plus de favoris', () => {
-    render(withIntl(<PropertyList page={page([
+    render(avecRequetes(withIntl(<PropertyList page={page([
       bien({ stats_30d: { views: 312, contacts: 9, visits: 3 } }),
       bien({ stats_30d: { views: 1, contacts: 1, visits: 1 } }),
-    ])} currentUserId={1} presentation="annonces" />));
+    ])} currentUserId={1} presentation="annonces" />)));
     const [a, b] = screen.getAllByTestId('chiffres-30-jours');
     expect(a).toHaveTextContent('312 vues · 9 contacts · 3 visites (30 j)');
     expect(b).toHaveTextContent('1 vue · 1 contact · 1 visite (30 j)');
@@ -138,7 +139,7 @@ describe('TCK-2908 (AC2) — les chiffres des 30 derniers jours sur la carte d�
   });
 
   it('sans `stats_30d`, la carte ne présente pas le compteur de toujours comme celui des 30 jours', () => {
-    render(withIntl(<PropertyList page={page([bien({ stats_30d: undefined })])} currentUserId={1} presentation="annonces" />));
+    render(avecRequetes(withIntl(<PropertyList page={page([bien({ stats_30d: undefined })])} currentUserId={1} presentation="annonces" />)));
     expect(screen.queryByTestId('chiffres-30-jours')).toBeNull();
     expect(screen.getByTestId('carte-annonce')).not.toHaveTextContent('(30 j)');
   });
@@ -146,12 +147,12 @@ describe('TCK-2908 (AC2) — les chiffres des 30 derniers jours sur la carte d�
 
 describe('TCK-2908 (AC3) — « Offre Pro » sur la jauge du quota', () => {
   it.each(['telephone', 'bureau'] as const)('%s : « Offre Pro » à droite du chiffre', (presentation) => {
-    render(withIntl(<JaugeDuQuota used={67} limit={100} offre="Pro" presentation={presentation} />));
+    render(avecRequetes(withIntl(<JaugeDuQuota used={67} limit={100} offre="Pro" presentation={presentation} />)));
     expect(within(screen.getByTestId('jauge-du-quota')).getByTestId('offre-du-quota')).toHaveTextContent('Offre Pro');
   });
 
   it('sans nom d’offre (bailleur, refus de l’abonnement), rien', () => {
-    render(withIntl(<JaugeDuQuota used={67} limit={100} offre={null} presentation="bureau" />));
+    render(avecRequetes(withIntl(<JaugeDuQuota used={67} limit={100} offre={null} presentation="bureau" />)));
     expect(screen.queryByTestId('offre-du-quota')).toBeNull();
   });
 });

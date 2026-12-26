@@ -9,6 +9,7 @@ import {
   detachCustomerTagAction,
 } from '@/app/actions/dashboard-customers';
 import { Input } from '@/components/ui/input';
+import { useEcriture } from '@/hooks/useEcriture';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { ESPACE_DES_ETIQUETTES_CRM, libelleEquipement } from '@/lib/libelle-equipement';
 import { cn } from '@/lib/utils';
@@ -76,6 +77,8 @@ export function CustomerTagPicker({
   const t = useTranslations('crm.tags');
   const [ouvert, setOuvert] = useState(false);
   const libelle = useLibelleEtiquette();
+  // L'action relit la page (`revalidatePath`) ; ici, seules les lectures du navigateur.
+  const ecrire = useEcriture('client');
   const [tags, setTags] = useState<TagChip[]>(initialTags);
   const [input, setInput] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -135,7 +138,7 @@ export function CustomerTagPicker({
       }
       setError(null);
       startTransition(async () => {
-        const res = await attachCustomerTagsAction(customerId, [normalized], espaceDeLOnglet());
+        const res = await ecrire(() => attachCustomerTagsAction(customerId, [normalized], espaceDeLOnglet()), { ids: [customerId], relirePage: false });
         if (res.ok && res.data) {
           setTags(res.data);
           setInput('');
@@ -144,7 +147,7 @@ export function CustomerTagPicker({
         }
       });
     },
-    [customerId, tags],
+    [customerId, ecrire, tags],
   );
 
   const detach = useCallback(
@@ -153,7 +156,7 @@ export function CustomerTagPicker({
       rendreFocus.current = { vers: 'retirer', id: tagId, voisin: tags[i + 1]?.id ?? tags[i - 1]?.id ?? null };
       setError(null);
       startTransition(async () => {
-        const res = await detachCustomerTagAction(customerId, tagId, espaceDeLOnglet());
+        const res = await ecrire(() => detachCustomerTagAction(customerId, tagId, espaceDeLOnglet()), { ids: [customerId], relirePage: false });
         if (res.ok) {
           setTags((prev) => prev.filter((t) => t.id !== tagId));
         } else if (!res.ok) {
@@ -161,7 +164,7 @@ export function CustomerTagPicker({
         }
       });
     },
-    [customerId, tags],
+    [customerId, ecrire, tags],
   );
 
   const refermer = () => {

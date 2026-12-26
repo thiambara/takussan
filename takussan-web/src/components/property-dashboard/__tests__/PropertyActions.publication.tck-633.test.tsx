@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PropertyDetail, PropertyListItem } from '@/types/property';
 import { PropertyHeaderActions } from '../PropertyHeaderActions';
 import { PropertyRowActions } from '../PropertyRowActions';
@@ -101,7 +102,7 @@ describe.each(Object.entries(MENUS))('publier depuis « %s » (TCK-633)', (_nom,
   it('un compte prêt publie au premier geste, sans boîte de dialogue', async () => {
     m.publier.mockResolvedValue({ ok: true, data: { id: 47, status: 'available' } });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await cliquerPublier(user);
 
@@ -113,7 +114,7 @@ describe.each(Object.entries(MENUS))('publier depuis « %s » (TCK-633)', (_nom,
   it('« Publier » qui part en validation promet la mise en ligne une fois approuvé (TCK-3357)', async () => {
     m.publier.mockResolvedValue({ ok: true, data: { id: 47, status: 'pending_review' } });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await cliquerPublier(user);
 
@@ -126,7 +127,7 @@ describe.each(Object.entries(MENUS))('publier depuis « %s » (TCK-633)', (_nom,
       .mockResolvedValueOnce({ ok: false, status: 422, message: 'x', missing: ['terms'], contactIsSelf: true })
       .mockResolvedValueOnce({ ok: true, data: { id: 47, status: 'available' } });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await cliquerPublier(user);
 
@@ -143,7 +144,7 @@ describe.each(Object.entries(MENUS))('publier depuis « %s » (TCK-633)', (_nom,
     m.user = { ...PRET, phone: null, phone_verified_at: null };
     m.publier.mockResolvedValue({ ok: false, status: 422, message: 'x', missing: ['verified_phone'], contactIsSelf: true });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await cliquerPublier(user);
 
@@ -156,7 +157,7 @@ describe.each(Object.entries(MENUS))('publier depuis « %s » (TCK-633)', (_nom,
     m.user = { ...PRET, phone: null, phone_verified_at: null };
     m.publier.mockResolvedValue({ ok: false, status: 422, message: 'x', missing: ['verified_phone'], contactIsSelf: true });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await cliquerPublier(user);
     const dialogue = await screen.findByRole('dialog', { name: 'Avant de publier' });
@@ -171,7 +172,7 @@ describe.each(Object.entries(MENUS))('publier depuis « %s » (TCK-633)', (_nom,
   it('un refus qui n’est pas un manque de coordonnées se dit, sans boîte', async () => {
     m.publier.mockResolvedValue({ ok: false, status: 422, message: 'Limite d’annonces atteinte.', missing: null, contactIsSelf: true });
     const user = userEvent.setup();
-    render(withIntl(menu.rendre()));
+    render(avecRequetes(withIntl(menu.rendre())));
 
     await cliquerPublier(user);
 

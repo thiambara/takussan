@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 import frMessages from '@/messages/fr.json';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-2988 (décision 2b du porteur, 2026-11-21) — l'en-tête de `/app/properties/new` au téléphone, compacté comme
@@ -54,7 +55,7 @@ beforeEach(() => {
 });
 
 function monter() {
-  render(withIntl(<PropertyWizard tags={[]} />));
+  render(avecRequetes(withIntl(<PropertyWizard tags={[]} />)));
   return screen.getByRole('banner');
 }
 

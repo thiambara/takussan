@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-2601 (AC5) — le bureau : dès 1280 px (dès 1024 dans le cadre d'entrée de `/publish`, TCK-2934 — l'assistant
@@ -149,7 +150,7 @@ function monter(etape = 5) {
     noteDuPied: (id) => `note de l’étape ${id}`,
   };
   const user = userEvent.setup();
-  render(withIntl(<Session><AssistantDePublication brouillon={brouillon.etat as never} anonyme={anonyme} fraisDAgence={false} /></Session>));
+  render(avecRequetes(withIntl(<Session><AssistantDePublication brouillon={brouillon.etat as never} anonyme={anonyme} fraisDAgence={false} /></Session>)));
   return user;
 }
 

@@ -11,6 +11,7 @@ import {
   reorderPropertyMediaAction,
   uploadPropertyPhotosAction,
 } from '@/app/actions/dashboard-properties';
+import { useEcriture } from '@/hooks/useEcriture';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import type { DeplacementDePhoto } from '@/lib/queries/properties-server';
 
@@ -33,6 +34,8 @@ interface PropertyMediaPanelProps {
 export function PropertyMediaPanel({ propertyId }: PropertyMediaPanelProps) {
   const t = useTranslations('propertyDashboard.media');
   const [items, setItems] = useState<MediaItem[]>([]);
+  // Le gestionnaire relit la liste lui-même, et l'action la page (`revalidatePath`).
+  const ecrire = useEcriture('bien');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,7 +70,7 @@ export function PropertyMediaPanel({ propertyId }: PropertyMediaPanelProps) {
     async (files: File[]): Promise<MediaItem[]> => {
       const formData = new FormData();
       for (const f of files) formData.append('photos', f);
-      const res = await uploadPropertyPhotosAction(propertyId, formData, espaceDeLOnglet());
+      const res = await ecrire(() => uploadPropertyPhotosAction(propertyId, formData, espaceDeLOnglet()), { ids: [propertyId], relirePage: false });
       if (!res.ok) throw new Error(res.message);
       return (res.data ?? []).map((m) => ({
         id: m.id,
@@ -76,15 +79,15 @@ export function PropertyMediaPanel({ propertyId }: PropertyMediaPanelProps) {
         original: m.original,
       }));
     },
-    [propertyId],
+    [ecrire, propertyId],
   );
 
   const handleReorder = useCallback(
     async (deplacement: DeplacementDePhoto) => {
-      const res = await reorderPropertyMediaAction(propertyId, deplacement, espaceDeLOnglet());
+      const res = await ecrire(() => reorderPropertyMediaAction(propertyId, deplacement, espaceDeLOnglet()), { ids: [propertyId], relirePage: false });
       if (!res.ok) throw new Error(res.message);
     },
-    [propertyId],
+    [ecrire, propertyId],
   );
 
   // P243.02 (TCK-2371) — la liste relue après un geste refusé, et après un déplacement réussi (TCK-3822).
@@ -103,10 +106,10 @@ export function PropertyMediaPanel({ propertyId }: PropertyMediaPanelProps) {
 
   const handleDelete = useCallback(
     async (mediaId: number) => {
-      const res = await deletePropertyMediaAction(propertyId, mediaId, espaceDeLOnglet());
+      const res = await ecrire(() => deletePropertyMediaAction(propertyId, mediaId, espaceDeLOnglet()), { ids: [propertyId], relirePage: false });
       if (!res.ok) throw new Error(res.message);
     },
-    [propertyId],
+    [ecrire, propertyId],
   );
 
   if (loading) {

@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
+import { useEcriture } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useEditionModifiee } from '@/lib/biens/edition-en-cours';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
@@ -86,6 +87,7 @@ export function useGestesRapides(
   const router = useRouter();
   const toast = useToast();
   const messageErreur = useMessageErreurApi();
+  const ecrire = useEcriture('bien');
   const [pending, startTransition] = useTransition();
   // L'erreur de la suppression : elle se dit DANS son dialogue.
   const [erreurDeSuppression, setErreurDeSuppression] = useState<string | null>(null);
@@ -119,7 +121,6 @@ export function useGestesRapides(
         // TCK-597 (§8) — une mise en ligne qui revient `pending_review` n'est PAS publiée : l'agence
         // modère, et l'écran le dit au lieu d'annoncer un succès qui n'a pas eu lieu.
         signalerSucces(result.data?.status === 'pending_review' ? t('sentForReviewStatus') : succes);
-        router.refresh();
       } catch (erreur) {
         setErreurDeConfirmation(messageErreur(erreur, t('error')));
       }
@@ -140,7 +141,6 @@ export function useGestesRapides(
             ? t('statusUpdated')
             : t('published'),
       );
-      router.refresh();
     },
     onEchec: (message) => signalerEchec(message || t('error')),
   });
@@ -149,12 +149,15 @@ export function useGestesRapides(
   const enVolAilleurs = useGesteEnVol(property.id);
   const enVol = pending || publication.enCours || enVolAilleurs || aSonder !== null;
 
-  const confirmer = () => lancer(() => updatePropertyVisibilityAction(property.id, 'private', espaceDeLOnglet()), t('unpublished'));
+  const confirmer = () => lancer(() => ecrire(() => updatePropertyVisibilityAction(property.id, 'private', espaceDeLOnglet()), { ids: [property.id] }), t('unpublished'));
 
   const dupliquer = () => {
     startTransition(async () => {
       try {
-        const result = await pendantLeGeste(property.id, () => duplicatePropertyAction(property.id, espaceDeLOnglet()));
+        const result = await pendantLeGeste(property.id, () =>
+          // La page se relit après la navigation vers la copie.
+          ecrire(() => duplicatePropertyAction(property.id, espaceDeLOnglet()), { relirePage: false }),
+        );
         if (!result.ok) {
           signalerEchec(result.message ?? t('duplicateFailed'));
           return;
@@ -195,7 +198,10 @@ export function useGestesRapides(
     setErreurDeSuppression(null);
     startTransition(async () => {
       try {
-        const result = await pendantLeGeste(property.id, () => deletePropertyAction(property.id, espaceDeLOnglet()));
+        const result = await pendantLeGeste(property.id, () =>
+          // `apresSuppression` quitte la fiche, ou relit la liste.
+          ecrire(() => deletePropertyAction(property.id, espaceDeLOnglet()), { relirePage: false }),
+        );
         if (!result.ok) {
           setErreurDeSuppression(result.message ?? t('deleteFailed'));
           return;

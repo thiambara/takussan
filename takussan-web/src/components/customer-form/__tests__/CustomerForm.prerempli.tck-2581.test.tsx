@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import { CustomerForm } from '../CustomerForm';
 
 const routeur = vi.hoisted(() => ({ refresh: vi.fn() }));
@@ -62,7 +63,7 @@ const VISITE_SANS_FICHE = {
 async function page(recherche: Record<string, string>) {
   const client = new QueryClient();
   const arbre = async () =>
-    withIntl(<QueryClientProvider client={client}>{await NouveauClient({ searchParams: Promise.resolve(recherche) })}</QueryClientProvider>);
+    avecRequetes(withIntl(<QueryClientProvider client={client}>{await NouveauClient({ searchParams: Promise.resolve(recherche) })}</QueryClientProvider>));
   const { rerender } = render(await arbre());
   /** Ce que fait `router.refresh()` : la page relue, l'état des composants gardé. */
   return { relire: async () => rerender(await arbre()) };
@@ -85,7 +86,7 @@ describe('CustomerForm — prérempli depuis la visite (TCK-2581)', () => {
   it('part du prénom, du nom et du numéro du visiteur, et les envoie', async () => {
     createCustomerAction.mockResolvedValueOnce({ ok: true, data: { id: 9 } });
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="create" initial={{ first_name: 'Mouhamed', last_name: 'Fall', phone: '+221770001122' }} onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="create" initial={{ first_name: 'Mouhamed', last_name: 'Fall', phone: '+221770001122' }} onSuccess={vi.fn()} />)));
 
     expect(screen.getByLabelText(/Prénom/)).toHaveValue('Mouhamed');
     expect(screen.getByLabelText(/^Nom/)).toHaveValue('Fall');
@@ -96,7 +97,7 @@ describe('CustomerForm — prérempli depuis la visite (TCK-2581)', () => {
   });
 
   it('un champ vide ne masque pas le défaut', () => {
-    render(withIntl(<CustomerForm mode="create" initial={{ first_name: 'Mouhamed', last_name: '' }} onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="create" initial={{ first_name: 'Mouhamed', last_name: '' }} onSuccess={vi.fn()} />)));
     expect(screen.getByLabelText(/Prénom/)).toHaveValue('Mouhamed');
     expect(screen.getByLabelText(/^Nom/)).toHaveValue('');
   });

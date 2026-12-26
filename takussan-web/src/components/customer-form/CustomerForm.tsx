@@ -21,6 +21,7 @@ import {
 import { useApiForm } from '@/hooks/useApiForm';
 import { useFormulaireRelu } from '@/hooks/useFormulaireRelu';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
+import { useEcriture } from '@/hooks/useEcriture';
 import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { ApiError } from '@/lib/api';
@@ -245,6 +246,7 @@ export function CustomerForm({
     ...customerLocaleValues.map((v) => ({ value: v, label: localeDisplayLabel(v, locale) })),
   ];
 
+  const ecrire = useEcriture('client');
   const lues = toDefaults(mode === 'edit' ? customer : undefined);
   const { form, isSubmitting, globalError, handleSubmit, clearGlobalError } =
     useApiForm<CustomerFormValues, CustomerDetail>({
@@ -269,11 +271,11 @@ export function CustomerForm({
         setDuplicates(null);
         const result =
           mode === 'edit' && customer
-            ? await updateCustomerAction(customer.id, payload, espaceDeLOnglet())
-            : await createCustomerAction({
+            ? await ecrire(() => updateCustomerAction(customer.id, payload, espaceDeLOnglet()), { ids: [customer.id], relirePage: false })
+            : await ecrire(() => createCustomerAction({
                 ...sansStatut(payload as CustomerFormPayload),
                 ...(visiteDOrigine !== undefined ? { property_visit_id: visiteDOrigine } : {}),
-              }, espaceDeLOnglet());
+              }, espaceDeLOnglet()), { relirePage: false });
         if (!result.ok) {
           if (result.duplicates) setDuplicates(result.duplicates);
           throw new ApiError(result.status ?? 500, {

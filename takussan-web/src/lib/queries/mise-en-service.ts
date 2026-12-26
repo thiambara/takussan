@@ -1,5 +1,6 @@
 import { apiRequest } from '@/lib/api';
 import { cheminApi } from '@/lib/chemin-api';
+import { agenceKeys } from '@/lib/queries/cles-des-familles';
 
 /**
  * TCK-1830 (P136.05) — la mise en service d'une agence (`GET /api/agencies/{id}/setup-status`) :
@@ -15,7 +16,7 @@ export interface SetupStatusResponse {
   readonly data: { readonly complete: boolean; readonly steps: readonly EtapeMiseEnService[] };
 }
 
-export const cleMiseEnService = (agencyId: number | null) => ['agencies', agencyId, 'setup-status'] as const;
+export const cleMiseEnService = agenceKeys.miseEnService;
 
 export const cheminMiseEnService = (agencyId: number) => cheminApi`/api/agencies/${agencyId}/setup-status`;
 

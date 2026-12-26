@@ -21,6 +21,7 @@ import { useApiQuery } from '@/hooks/useApiQuery';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { codeMetierDe } from '@/lib/api';
 import { formatCurrency, formatDate } from '@/lib/format';
+import { bailleursKeys } from '@/lib/queries/cles-des-familles';
 import { OWNER_PROFILE_FIELDS, raisonSocialeDe, type OwnerProfileSummary } from '@/lib/queries/owners';
 import { useCreatePayout, usePayoutPreparation, useUnverifyPayoutMethod, useVerifyPayoutMethod } from '@/lib/queries/payments';
 import type { PaginatedResponse } from '@/types/api';
@@ -92,7 +93,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
   const [verificationRetiree, setVerificationRetiree] = useState(false);
 
   const owners = useApiQuery<PaginatedResponse<OwnerProfileSummary>>(
-    ['owners', 'payout-dialog', agencyId],
+    [...bailleursKeys.all(), 'payout-dialog', agencyId],
     '/api/owners',
     {
       params: {

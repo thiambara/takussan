@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { CustomerDetail } from '@/types/customer';
 import { CustomerForm } from '../CustomerForm';
 import { poserProfilActifNavigateur } from '@/lib/profil-actif-navigateur';
@@ -23,7 +24,7 @@ vi.mock('@/app/actions/dashboard-customers', () => ({
 
 async function remplir() {
   const user = userEvent.setup();
-  render(withIntl(<CustomerForm mode="create" onSuccess={vi.fn()} />));
+  render(avecRequetes(withIntl(<CustomerForm mode="create" onSuccess={vi.fn()} />)));
   await user.type(screen.getByLabelText(/Prénom/), 'Awa');
   await user.type(screen.getByLabelText(/^Nom/), 'Diop');
   await user.type(screen.getByLabelText('Téléphone'), '77 123 45 67');
@@ -115,7 +116,7 @@ describe('CustomerForm — doublon et critères', () => {
     const base = { id: 4, first_name: 'Awa', last_name: 'Diop', email: 'awa@example.sn', pipeline_stage: 'lead', status: 'active' };
     const user = userEvent.setup();
 
-    const { unmount } = render(withIntl(<CustomerForm mode="edit" customer={base as unknown as CustomerDetail} onSuccess={vi.fn()} />));
+    const { unmount } = render(avecRequetes(withIntl(<CustomerForm mode="edit" customer={base as unknown as CustomerDetail} onSuccess={vi.fn()} />)));
     expect(screen.queryByLabelText('Budget maximum (FCFA)')).not.toBeInTheDocument();
     await user.type(screen.getByLabelText(/Prénom/), ' Marie');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
@@ -125,7 +126,7 @@ describe('CustomerForm — doublon et critères', () => {
 
     // Le personnel, qui les lit, les voit, et renvoie celui qu'il change (TCK-3633).
     const lue = { ...base, budget_max: '300000.00', seeking_cities: ['Dakar'] };
-    render(withIntl(<CustomerForm mode="edit" customer={lue as unknown as CustomerDetail} onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="edit" customer={lue as unknown as CustomerDetail} onSuccess={vi.fn()} />)));
     expect(screen.getByLabelText('Budget maximum (FCFA)')).toHaveValue('300000');
     await user.type(screen.getByLabelText('Villes'), ', Thiès');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
@@ -144,7 +145,7 @@ describe('CustomerForm — avertissement de départ (TCK-755)', () => {
 
   it("n'avertit pas sur un formulaire intact, avertit dès qu'un champ est saisi", async () => {
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="create" onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="create" onSuccess={vi.fn()} />)));
     expect(quitterLaPage()).toBe(false);
 
     await user.type(screen.getByLabelText(/Prénom/), 'Awa');
