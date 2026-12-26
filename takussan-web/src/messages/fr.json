@@ -5264,7 +5264,17 @@
       "payeeLe": "Payée le {date}{moyen, select, wave { par Wave} orange_money { par Orange Money} card { par carte bancaire} other {}}.",
       "rembourseeLe": "Remboursé par le fournisseur de paiement : {montant}, le {date}.",
       "avoirPropose": "La facture reste payée. Un avoir de même montant l'annule dans vos comptes.",
-      "emettreUnAvoir": "Émettre un avoir"
+      "emettreUnAvoir": "Émettre un avoir",
+      "reglement": {
+        "effet": "La facture sera notée payée à la date du paiement.",
+        "effetBrouillon": "La facture sera émise, avec son numéro définitif, et notée payée à la date du paiement.",
+        "confirmer": "Enregistrer le paiement"
+      },
+      "remettreAPayer": {
+        "action": "Remettre à payer",
+        "effet": "La facture {reference} redevient due et garde son numéro ; la date et le moyen du paiement s’effacent. À utiliser si elle a été notée payée par erreur : si vous avez rendu de l’argent, ce n’est pas ce geste.",
+        "fait": "La facture est de nouveau à payer."
+      }
     },
     "payoutDialog": {
       "viewStatement": "Voir le relevé du mois",
@@ -11093,7 +11103,8 @@
         "commission_reopened": "Commission remise à payer",
         "quote_reopened": "Décision sur le devis reprise",
         "kyc_reopened": "Dossier KYC rouvert",
-        "late_fee_annulled": "Règlement de la pénalité annulé"
+        "late_fee_annulled": "Règlement de la pénalité annulé",
+        "invoice_reopened": "Facture remise à payer"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",

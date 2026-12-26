@@ -24,6 +24,7 @@ import {
   useInvoice,
   useInvoiceCancel,
   useInvoiceMarkPaid,
+  useInvoiceReopen,
   useInvoiceSend,
 } from '@/lib/queries/payments';
 import type { Locale } from '@/i18n/config';
@@ -32,8 +33,10 @@ import type { InvoiceStatus } from '@/types/invoice';
 import { INVOICE_STATUS_TONE } from './constants';
 import { EncaissementEnTrop } from './EncaissementEnTrop';
 import { gestesDeLaFacture } from './gestes-de-la-facture';
+import { GesteMotive } from './GesteMotive';
 import { PayOnlineButton } from './PayOnlineButton';
 import { RemboursementDeLaFacture } from './RemboursementDeLaFacture';
+import { SaisirUnReglement } from './SaisirUnReglement';
 import { useAgencyInvoiceDefaults } from '@/hooks/useAgencyInvoiceDefaults';
 import { usePaymentProviders } from '@/hooks/usePaymentProviders';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -92,11 +95,14 @@ export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = fal
   const { data, isLoading, isError, error } = useInvoice(invoiceId);
   const send = useInvoiceSend(invoiceId ?? 0);
   const markPaid = useInvoiceMarkPaid(invoiceId ?? 0);
+  const reopen = useInvoiceReopen(invoiceId ?? 0);
   const cancel = useInvoiceCancel(invoiceId ?? 0);
 
   const [actionError, setActionError] = useState<string | null>(null);
   // Le dialogue reste monté d'une facture à l'autre : la date choisie ne vaut que pour la sienne.
   const [saisie, setSaisie] = useState<{ readonly facture: number | null; readonly jour: string } | null>(null);
+  // P349.05 — la feuille ouverte par-dessus la fiche : rien ne part avant sa validation.
+  const [feuille, setFeuille] = useState<{ readonly facture: number | null; readonly geste: 'marquerPayee' | 'remettreAPayer' } | null>(null);
   const nouvelleEcheance = saisie !== null && saisie.facture === invoiceId ? saisie.jour : '';
   const handleAction = async (fn: () => Promise<unknown>) => {
     setActionError(null);
@@ -271,10 +277,14 @@ export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = fal
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={markPaid.isPending}
-                  onClick={() => void handleAction(() => markPaid.mutateAsync())}
+                  onClick={() => setFeuille({ facture: invoiceId, geste: 'marquerPayee' })}
                 >
-                  {markPaid.isPending ? t('working') : t('markPaid')}
+                  {t('markPaid')}
+                </Button>
+              ) : null}
+              {gestes.remettreAPayer ? (
+                <Button type="button" variant="outline" onClick={() => setFeuille({ facture: invoiceId, geste: 'remettreAPayer' })}>
+                  {t('remettreAPayer.action')}
                 </Button>
               ) : null}
               {gestes.annuler ? (
@@ -306,6 +316,32 @@ export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = fal
                 {t('close')}
               </Button>
             </div>
+
+            {feuille?.facture === invoiceId && feuille.geste === 'marquerPayee' ? (
+              <SaisirUnReglement
+                titre={t('markPaid')}
+                effet={t(status === 'draft' ? 'reglement.effetBrouillon' : 'reglement.effet')}
+                montant={formatCurrency(invoice.total_amount, locale, { currency: invoice.currency || 'XOF' })}
+                confirmer={t('reglement.confirmer')}
+                valider={async (reglement) => {
+                  await markPaid.mutateAsync(reglement);
+                  setFeuille(null);
+                }}
+                onFermer={() => setFeuille(null)}
+              />
+            ) : null}
+            {feuille?.facture === invoiceId && feuille.geste === 'remettreAPayer' ? (
+              <GesteMotive
+                titre={t('remettreAPayer.action')}
+                effet={t('remettreAPayer.effet', { reference: invoice.reference_number ?? '—' })}
+                confirmer={t('remettreAPayer.action')}
+                fait={t('remettreAPayer.fait')}
+                echec={t('actionFailed')}
+                enCours={reopen.isPending}
+                valider={(reason) => reopen.mutateAsync({ reason })}
+                onFermer={() => setFeuille(null)}
+              />
+            ) : null}
           </div>
         ) : null}
       </DialogContent>

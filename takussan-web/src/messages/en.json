@@ -5307,7 +5307,17 @@
       "payeeLe": "Paid on {date}{moyen, select, wave { by Wave} orange_money { by Orange Money} card { by card} other {}}.",
       "rembourseeLe": "Refunded by the payment provider: {montant}, on {date}.",
       "avoirPropose": "The invoice stays paid. A credit note for the same amount cancels it in your books.",
-      "emettreUnAvoir": "Issue a credit note"
+      "emettreUnAvoir": "Issue a credit note",
+      "reglement": {
+        "effet": "The invoice will be recorded as paid on the payment date.",
+        "effetBrouillon": "The invoice will be issued, with its final number, and recorded as paid on the payment date.",
+        "confirmer": "Record the payment"
+      },
+      "remettreAPayer": {
+        "action": "Set back to unpaid",
+        "effet": "Invoice {reference} becomes due again and keeps its number; the payment date and method are cleared. Use this if it was marked as paid by mistake: if you gave money back, this is not the right action.",
+        "fait": "The invoice is due again."
+      }
     },
     "payoutDialog": {
       "viewStatement": "View the month's statement",
@@ -11093,7 +11103,8 @@
         "commission_reopened": "Commission marked as owed again",
         "quote_reopened": "Quote decision reopened",
         "kyc_reopened": "KYC file reopened",
-        "late_fee_annulled": "Late fee payment cancelled"
+        "late_fee_annulled": "Late fee payment cancelled",
+        "invoice_reopened": "Invoice set back to unpaid"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",

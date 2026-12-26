@@ -167,6 +167,7 @@ agence POST api/invoices/{invoice}/cancel
 agence POST api/invoices/{invoice}/credit-note
 agence POST api/invoices/{invoice}/duplicate-refunded
 agence POST api/invoices/{invoice}/mark-paid
+agence POST api/invoices/{invoice}/reopen
 agence POST api/invoices/{invoice}/send
 agence POST api/kpi-configs
 agence POST api/lease-payments/{payment}/annul

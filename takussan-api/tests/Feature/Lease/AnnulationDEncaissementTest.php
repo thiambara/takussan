@@ -96,6 +96,8 @@ class AnnulationDEncaissementTest extends ApiTestCase
         $echeance = $this->echeance();
         $agent = $this->agencyAgent($this->agence);
         $this->regler($echeance, par: $agent);
+        // Avant P349.08, `collector_id` nommait l'auteur de l'échéance : c'est le journal qui dit qui a saisi le règlement.
+        DB::table('lease_payments')->where('id', $echeance->id)->update(['collector_id' => $this->admin->id]);
         $this->assertSame(200_000.0, $this->brut('2026-12'));
 
         $this->annuler($echeance)

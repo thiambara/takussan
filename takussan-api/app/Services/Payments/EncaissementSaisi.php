@@ -28,7 +28,7 @@ final class EncaissementSaisi
         $gateway = is_array($payment->metadata['gateway'] ?? null) ? $payment->metadata['gateway'] : [];
         $par = $gateway['settled_by'] ?? null;
 
-        return $par === PaymentGatewayService::SETTLED_MANUALLY || ($par === null && empty($gateway['transactions']));
+        return $par === PaymentGatewayService::SETTLED_MANUALLY || ($par === null && empty($gateway['transactions']) && empty($gateway['transaction_id']));
     }
 
     /**
@@ -57,7 +57,7 @@ final class EncaissementSaisi
      */
     public static function auteurId(LeasePayment|BookingPayment|Invoice $payment): ?int
     {
-        $auteur = self::auteurAuJournal($payment, 'properties->attributes->status', PaymentStatus::Paid->value) ?? $payment->getAttribute('collector_id');
+        $auteur = self::auteurAuJournal($payment, 'attribute_changes->attributes->status', PaymentStatus::Paid->value) ?? $payment->getAttribute('collector_id');
 
         return $auteur !== null ? (int) $auteur : null;
     }

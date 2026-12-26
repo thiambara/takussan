@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { CalendarClock, MoreHorizontal } from 'lucide-react';
 import { useIssuePaymentLink, useLeasePayments, useMarkDuplicateRefunded } from '@/lib/queries/leases';
 import { EmptyState, ErreurDeLecture } from '@/components/feedback';
@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Locale } from '@/i18n/config';
 import type { LeasePayment } from '@/types/lease';
 import { cn } from '@/lib/utils';
 import { PayOnlineButton } from '@/components/payments/PayOnlineButton';
@@ -165,7 +164,6 @@ export function LeaseSchedule({
   onEncaisser,
   relance,
 }: LeaseScheduleProps) {
-  const locale = useLocale() as Locale;
   const t = useTranslations('lease.schedule');
   const tFiche = useTranslations('lease.fiche.echeancier');
   const tScheduleStatus = useTranslations('lease.schedule.status');

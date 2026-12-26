@@ -60,6 +60,8 @@ export type InvoiceAbilities = {
   readonly refund_duplicate?: boolean;
   /** TCK-3748 (P320.04) — « Émettre un avoir » : payée, puis entièrement remboursée, sans avoir. */
   readonly credit?: boolean;
+  /** P349.05 — « Remettre à payer » : payée à la main par erreur. */
+  readonly reopen?: boolean;
 };
 
 export type InvoiceKind = 'invoice' | 'credit_note';
