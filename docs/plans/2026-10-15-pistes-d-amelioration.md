@@ -8045,7 +8045,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Petites améliorations : l'espace du prestataire se nomme mal, et ses avis manquent au menu
 - Réf : P335.08
-- Statut : validé — un espace sans agence a un seul nom partout, « Prestataire », sans sous-ligne quand elle répète le nom, dans l'écran de choix, le menu et « Moi » ; l'entrée de menu des avis reçus s'ouvre au prestataire ; « À régler » lit aussi ses pièces requises manquantes, avec un texte qui ne parle pas de reversements ; tests : un par écran, et pièce requise envoyée → rien dans « À régler » ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-3883
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/profile/ChoixDEspace.tsx:57`, `takussan-web/src/components/profile/EspacesDuMenu.tsx:87,142`, `takussan-web/src/components/navigation-publique/EcranDuCompte.tsx:387`, `takussan-web/src/lib/navigation/catalogue.ts:300-306`, `takussan-web/src/lib/profil/faits-du-sommaire.ts`
 - Constat :
@@ -8057,6 +8057,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : une seule fonction pour le nom et la sous-ligne d'un espace sans agence (la sous-ligne pourrait compter les agences, voir P335.05) ; ouvrir l'entrée des avis au prestataire ; lire ses pièces dans « À régler ».
 - Mesure (2026-12-26, a7c7296fb, mesureur) : relu `ChoixDEspace.tsx`, `EspacesDuMenu.tsx`, `EcranDuCompte.tsx`, `catalogue.ts:300-306`, `faits-du-sommaire.ts` et `sommaire.ts` ; test Vitest temporaire (retiré, charge 11 à 13 sur 8 cœurs) → la carte de choix du prestataire écrit « Prestataire » deux fois ; test PHP temporaire : `GET /api/me/pieces` lui rend une `cni` requise et manquante, que « À régler » ne lit que pour un bailleur actif. Les autres points sont lus : même calcul dans le menu, « Personnel » dans « Moi » (`moi.espaces.personnel`), entrée des avis fermée au prestataire. Les quatre points tiennent. Classement : V7, le nom d'un espace sans agence, une entrée de menu et un rappel neufs sont des choix visibles. Recommandation : « Prestataire » partout, sans sous-ligne quand elle répète le nom ; ouvrir l'entrée des avis reçus au prestataire ; lire ses pièces requises dans « À régler », avec un texte qui ne parle pas de reversements.
 - Mesure (2026-12-26, 32275084a, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation des agents reprise ; noms, entrée et rappel seulement ; la page des avis lui est déjà ouverte, aucun droit ne change ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : noms d’espace, entrée de menu et rappel visibles ».
+- Mesure (2026-12-26, acc46edea, implementeur) : reproduit avant correctif : « Prestataire » deux fois au choix d'espace, au menu et à la feuille, « Personnel » dans « Moi », aucune entrée d'avis au menu, pièces du prestataire non lues → `identiteDEspace` pour les quatre écrans, entrée des avis ouverte, « À régler » lit ses pièces requises avec son propre texte ; 9 cas neufs rouges sans le correctif, verts avec, et pièce requise envoyée → rien dans « À régler ».
 
 ## Angle 336 — Le succès d'un geste dit seulement après la relecture des listes
 
