@@ -90,9 +90,11 @@ interface PaletteDeConsoleProps {
   readonly onOuverteChange: (ouverte: boolean) => void;
   readonly comptes: ReadonlyMap<string, number>;
   readonly retourDuFocus?: RefObject<HTMLElement | null>;
+  /** Une page est choisie : la coque lui donnera le focus (ADR-0156 § 2). */
+  readonly onChoisirUnePage?: () => void;
 }
 
-export function PaletteDeConsole({ ouverte, onOuverteChange, comptes, retourDuFocus }: PaletteDeConsoleProps) {
+export function PaletteDeConsole({ ouverte, onOuverteChange, comptes, retourDuFocus, onChoisirUnePage }: PaletteDeConsoleProps) {
   const t = useTranslations('nav.superAdmin.coque.palette');
   const champ = useRef<HTMLInputElement>(null);
   const fermeeParUnChoix = useRef(false);
@@ -116,6 +118,7 @@ export function PaletteDeConsole({ ouverte, onOuverteChange, comptes, retourDuFo
           <ContenuDeLaPalette
             champ={champ}
             comptes={comptes}
+            onChoisirUnePage={onChoisirUnePage}
             fermer={() => {
               fermeeParUnChoix.current = true;
               onOuverteChange(false);
@@ -130,10 +133,12 @@ export function PaletteDeConsole({ ouverte, onOuverteChange, comptes, retourDuFo
 function ContenuDeLaPalette({
   champ,
   comptes,
+  onChoisirUnePage,
   fermer,
 }: {
   readonly champ: RefObject<HTMLInputElement | null>;
   readonly comptes: ReadonlyMap<string, number>;
+  readonly onChoisirUnePage?: () => void;
   readonly fermer: () => void;
 }) {
   const t = useTranslations('nav.superAdmin.coque.palette');
@@ -258,6 +263,7 @@ function ContenuDeLaPalette({
 
   const choisir = (option: OptionDeConsole | undefined) => {
     if (!option?.href) return;
+    onChoisirUnePage?.();
     router.push(option.href);
     fermer();
   };

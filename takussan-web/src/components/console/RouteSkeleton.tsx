@@ -24,9 +24,11 @@ import { cn } from '@/lib/utils';
  * ## Ce composant est DÉCORATIF, et le dit
  *
  * `aria-hidden="true"` sur le conteneur, comme les squelettes de `DataState`. Une esquisse n'a
- * aucun contenu à annoncer, et l'annonce du changement de route est déjà tenue par le route
- * announcer de Next. Un `role="status"` sans libellé n'annoncerait rien tout en réclamant qu'on
- * l'entende.
+ * aucun contenu à annoncer. Un `role="status"` sans libellé n'annoncerait rien tout en réclamant qu'on
+ * l'entende. L'annonce de la page est tenue par la COQUE (`ChangementDePage`, ADR-0156) : celle de Next
+ * lit le titre une seule fois, au changement de page, et ce repli paraît justement avant lui.
+ *
+ * `data-squelette-de-page` dit à la coque que la page n'est pas là : elle attend pour y poser le focus.
  *
  * ⚠ Il ne prend NI traduction NI donnée : un `loading.tsx` doit rendre au premier tick, et tout
  * `await` qu'il ferait — `getTranslations()` compris — suspendrait le repli lui-même, donc
@@ -52,7 +54,7 @@ function EnTete() {
 
 export function RouteSkeleton({ variant, rows, className }: RouteSkeletonProps) {
   return (
-    <div className={cn('space-y-6', className)} aria-hidden="true" data-testid="route-skeleton" data-variant={variant}>
+    <div className={cn('space-y-6', className)} aria-hidden="true" data-squelette-de-page="" data-testid="route-skeleton" data-variant={variant}>
       <EnTete />
       {variant === 'list' ? <CorpsListe rows={rows ?? 6} /> : null}
       {variant === 'dashboard' ? <CorpsTableauDeBord rows={rows ?? 4} /> : null}

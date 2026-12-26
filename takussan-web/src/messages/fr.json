@@ -1279,6 +1279,7 @@
       "created": "Bien créé. Ouverture de la fiche…",
       "updated": "Modifications enregistrées.",
       "updatedOffline": "Modifications enregistrées. L'annonce est retirée du site jusqu'à sa validation par l'administrateur de l'agence.",
+      "contactsSaveFailed": "Le bien est enregistré. En revanche, nous n’avons pas pu enregistrer les contacts sur place. Réessayez.",
       "close": "Fermer",
       "general": {
         "title": "Informations générales",
@@ -2076,7 +2077,6 @@
       }
     },
     "properties": {
-      "metaTitle": "Mes biens",
       "title": "Mes biens",
       "publish": "Publier un bien",
       "titleAgency": "Biens"
@@ -2131,7 +2131,6 @@
         "newLease": "Nouveau bail"
       },
       "visits": {
-        "metaTitle": "Mes visites",
         "title": "Visites",
         "subtitle": "Planifiez et suivez vos visites."
       },
@@ -15998,7 +15997,8 @@
         "title": "Alertes",
         "subtitle": "Ce qui a sonné, et qui est prévenu.",
         "subtitleReadOnly": "Ce qui a sonné, et qui est prévenu. En lecture seule.",
-        "metaTitle": "Alertes · Console Takussan"
+        "metaTitle": "Alertes · Console Takussan",
+        "metaTitleRegles": "Règles · Alertes · Console Takussan"
       },
       "featureFlags": {
         "title": "Paramètres",
@@ -16446,7 +16446,7 @@
         }
       },
       "privacyRequests": {
-        "metaTitle": "Demandes de droits — Console Takussan",
+        "metaTitle": "Demandes de droits · Console Takussan",
         "title": "Demandes de droits",
         "subtitle": "Accès, rectification, opposition, effacement, portabilité : chaque demande suivie jusqu'à sa réponse, dans le délai légal de {jours} jours.",
         "subtitleSansDelai": "Accès, rectification, opposition, effacement, portabilité : chaque demande suivie jusqu'à sa réponse, dans le délai légal."
@@ -16859,7 +16859,7 @@
         },
         "forbidden": "Le Radar est réservé aux opérateurs support et super-admin.",
         "listing": {
-          "metaTitle": "Fiche Radar",
+          "metaTitle": "Fiche Radar · Console Takussan",
           "title": "Annonce n° {id}",
           "back": "Retour au Radar",
           "forbidden": "Le Radar est réservé aux opérateurs support et super-admin.",
@@ -17156,7 +17156,7 @@
           }
         },
         "advertiser": {
-          "metaTitle": "Annonceur du Radar",
+          "metaTitle": "Annonceur du Radar · Console Takussan",
           "title": "Annonceur n° {id}",
           "back": "Retour aux annonceurs",
           "forbidden": "Le Radar est réservé aux opérateurs support et super-admin.",
@@ -17631,7 +17631,7 @@
           }
         },
         "advertisers": {
-          "metaTitle": "Annonceurs du Radar",
+          "metaTitle": "Annonceurs du Radar · Console Takussan",
           "title": "Annonceurs",
           "subtitle": "Les files du démarchage : qui lire, qui contacter, qui relancer, qui publier.",
           "back": "Retour au Radar",
@@ -17781,7 +17781,7 @@
         "followUpsDue": "{count, plural, =0 {Aucune relance due} one {# relance due} other {# relances dues}}",
         "observatoryLink": "Observatoire",
         "observatory": {
-          "metaTitle": "Observatoire du Radar",
+          "metaTitle": "Observatoire du Radar · Console Takussan",
           "title": "Observatoire",
           "subtitle": "Ce que la collecte dit du marché : qui publie le plus, et où Takussan manque de biens.",
           "back": "Retour au Radar",
@@ -17948,7 +17948,7 @@
           }
         },
         "publication": {
-          "metaTitle": "Publier pour l’annonceur",
+          "metaTitle": "Publier pour l’annonceur · Console Takussan",
           "title": "Publier pour {name}",
           "titleUnnamed": "Publier pour l’annonceur n° {id}",
           "back": "Retour à la fiche de l’annonceur",
@@ -18145,7 +18145,7 @@
         },
         "crawlLink": "Collecte",
         "crawl": {
-          "metaTitle": "Collecte — Radar",
+          "metaTitle": "Collecte · Radar · Console Takussan",
           "title": "Collecte automatique",
           "subtitle": "Les sites lus d’office, et chacun de leurs passages.",
           "back": "Retour au Radar",
@@ -18256,8 +18256,8 @@
           "aria": "Espaces du Radar"
         },
         "targets": {
-          "metaTitle": "Cibles — Radar",
-          "detailMetaTitle": "Cible — Radar",
+          "metaTitle": "Cibles · Radar · Console Takussan",
+          "detailMetaTitle": "Cible · Radar · Console Takussan",
           "title": "Cibles",
           "subtitle": "Ce que la collecte cherche. Une source « ciblée » ne saisit que les annonces qui peuvent correspondre à une cible active.",
           "readOnly": "Ce que la collecte cherche. Seul le super-administrateur crée, règle ou retire une cible.",
@@ -18496,7 +18496,7 @@
             "historyShort": "Historique"
           },
           "revisions": {
-            "metaTitle": "Révisions de la demande — Radar",
+            "metaTitle": "Révisions de la demande · Radar · Console Takussan",
             "title": "Révisions de la demande",
             "subtitle": "Ce que l’IA a changé dans les cibles, passage après passage, et pourquoi. Une révision se défait tant qu’aucune plus récente ne touche les mêmes cibles.",
             "readOnly": "Ce que l’IA a changé dans les cibles, passage après passage, et pourquoi. Seul le super-administrateur défait une révision.",

@@ -2,10 +2,10 @@
 
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ContactsSurPlaceDuBien } from '@/components/contact/ContactsSurPlaceDuBien';
+import { ContactsSurPlaceDuBien, type ContactsAEnregistrer } from '@/components/contact/ContactsSurPlaceDuBien';
 import { RelireAuRefus } from '@/components/layout/RelireAuRefus';
 import { PropertyCollaboratorsPanel } from '@/components/property-dashboard/PropertyCollaboratorsPanel';
 import { PropertyOverviewPanel } from '@/components/property-dashboard/PropertyOverviewPanel';
@@ -130,6 +130,7 @@ export function PropertyDetailTabs({ property, tags, personnel = false, lienVers
   // TCK-3799 (P331.03, ADR-0154 § 1) — une fois ouverte, « Édition » reste montée et cachée : la saisie est là au retour.
   const [editionOuverte, setEditionOuverte] = useState(enEdition);
   if (enEdition && !editionOuverte) setEditionOuverte(true);
+  const contactsSurPlace = useRef<ContactsAEnregistrer>(null);
   const editionMontee = editionOuverte && sections.edit;
   const setPosition = (suivante: Position) => setCle(`${suivante.onglet}:${suivante.section}`);
 
@@ -220,9 +221,9 @@ export function PropertyDetailTabs({ property, tags, personnel = false, lienVers
         </div>
         {editionMontee ? (
           <div hidden={!enEdition}>
-            <PropertyForm mode="edit" property={property} tags={tags} affiche={enEdition} onMontrer={() => aller({ onglet: 'annonce', section: 'edit' })} />
-            {/* TCK-633 (lot C) — les contacts sur place d'une annonce existante, enregistrés à part. */}
-            <ContactsSurPlaceDuBien propertyId={property.id} />
+            <PropertyForm mode="edit" property={property} tags={tags} affiche={enEdition} onMontrer={() => aller({ onglet: 'annonce', section: 'edit' })} contactsSurPlace={contactsSurPlace} />
+            {/* TCK-633 (lot C) — les contacts sur place d'une annonce existante : enregistrés à part, ou avec le bien (P331.04). */}
+            <ContactsSurPlaceDuBien ref={contactsSurPlace} propertyId={property.id} />
           </div>
         ) : null}
         {/* L'onglet peut être monté sans être ouvert (`keepMounted`) : ses autres sections, non. */}
