@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Http\Filters\AsLandlordFilter;
 use App\Http\Filters\RangeFilter;
 use App\Http\Resources\PropertyVisitResource;
 use App\Jobs\SendPropertyVisitReminders;
@@ -194,7 +195,8 @@ class PropertyVisit extends AbstractModel
 
     /**
      * TCK-590 — `filter[unassigned]=1` : les visites sans agent, à prendre en charge ;
-     * `filter[mine]=1` : celles dont je suis l'agent.
+     * `filter[mine]=1` : celles dont je suis l'agent ; `filter[as_landlord]=1` : celles des biens dont
+     * je suis le bailleur (TCK-3952).
      *
      * @return array<int, AllowedFilter>
      */
@@ -214,6 +216,8 @@ class PropertyVisit extends AbstractModel
                 $q->where('agent_id', $userId);
             }
         });
+
+        $filters[] = AllowedFilter::custom('as_landlord', new AsLandlordFilter);
 
         // TCK-2578 (ADR-0101 § 6) — « À clore » : confirmée dont l'heure est passée, ou terminée
         // sans compte rendu depuis au plus `visits.report_pending_days` jours.
