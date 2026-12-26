@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import type { LoyersDuMois } from '@/lib/accueil/loyers-du-mois';
-import { useVisitesAConfirmer } from '@/lib/queries/accueil';
+import { useVisitesAConfirmerDuBailleur } from '@/lib/queries/accueil';
 import { useLoyersEnRetard } from '@/lib/queries/accueil-bailleur';
 import { useDevisAttendantLeBailleur } from '@/lib/queries/maintenance-signalement';
 
@@ -15,7 +15,7 @@ import { useDevisAttendantLeBailleur } from '@/lib/queries/maintenance-signaleme
  */
 export function ResumeDuBailleur({ jour, landlordId, loyers }: { readonly jour: string; readonly landlordId: number; readonly loyers: LoyersDuMois | null }) {
   const t = useTranslations('accueil.bailleur.resume');
-  const visites = useVisitesAConfirmer(true);
+  const visites = useVisitesAConfirmerDuBailleur();
   const devis = useDevisAttendantLeBailleur();
   const retards = useLoyersEnRetard(landlordId, true);
   const nVisites = visites.data?.meta.total;
