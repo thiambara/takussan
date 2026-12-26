@@ -1,6 +1,7 @@
 # ADR-0118 — Interventions : le motif d'annulation, le téléphone du demandeur au personnel, et la demande de créneau du locataire
 
 - **Statut** : Accepté le 2026-11-15 — décision du porteur « implémente tout », modalités à revoir
+- **Amendé le 2026-12-26** : qui lit les créneaux proposés, et ce que devient un passage quand le prestataire change (cf. l'amendement daté de ce jour)
 - **Date** : 2026-11-15
 - **Tickets** : TCK-2917 (API), TCK-2918 (écrans)
 - **S'appuie sur** : TCK-592 (kit d'accès du prestataire, P6 ; matrice acteur × cible), TCK-2637 (le numéro d'un locataire va aux seuls lecteurs du bail), TCK-2652 (files d'attente, `MaintenanceQueue`), TCK-2700/2715 (l'instant d'un créneau et son horizon), TCK-2786 (journal de l'intervention)
@@ -66,3 +67,15 @@ Table `maintenance_reschedule_requests` : `maintenance_request_id` (cascade), `r
 - `ServiceProviderProfile::overdueSlotsSubquery()`, `ServiceProviderProfileController`, `SuggestedProvidersController`.
 - `App\Services\Maintenance\AgencyResponseTime`.
 - Tests : `MaintenanceCancelWithReasonTest`, `MaintenanceRequesterPhoneVisibilityTest`, `MaintenanceRescheduleRequestTest`, `ServiceProviderOverdueSlotsTest`, `AgencyMaintenanceResponseTimeTest`.
+
+## Amendement du 2026-12-26 — les créneaux proposés se lisent, et un passage dépassé ne se transmet pas
+
+*Décisions du porteur du 2026-12-26 (« ok pour tout »), pistes P354.01, P354.03, P354.04, P354.06 et P354.07.*
+
+1. **La demande de créneau se lit sur la fiche** de l'agence, du bailleur et du prestataire, avec un bouton par créneau encore à venir. Un prestataire qui
+   n'a pas accepté la lit sans bouton (§ 3).
+2. **Elle attend l'agence jusqu'à ce qu'une date soit posée.** Le refus ou le retrait du prestataire n'éteint plus ce signal, qu'il éteint toujours pour ses
+   devis (revient sur TCK-2967).
+3. **Changer de prestataire vide un passage dépassé** et garde un passage à venir (précise TCK-3749). L'ancienne date reste au journal.
+4. **Le prestataire peut accepter en proposant son créneau** depuis l'application, comme dans l'assistant d'entrée.
+5. **Avant de mettre un prestataire en pause**, l'agence lit ses passages prévus et peut les confier à quelqu'un d'autre. La pause garde ses effets.
