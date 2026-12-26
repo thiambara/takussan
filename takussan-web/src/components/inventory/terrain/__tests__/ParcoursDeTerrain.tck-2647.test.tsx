@@ -523,6 +523,16 @@ describe('TCK-2647 — la sortie comparée à l’entrée (AC6)', () => {
     await waitFor(() => expect(patch.mutateAsync).toHaveBeenCalled());
     expect(dernierPatch().rooms[0].elements?.map((e) => e.retention_amount)).toEqual([35000, 50000]);
   });
+
+  it.each([false, true])('P328.07 (TCK-3856) — un bail en euros dit sa caution et ses retenues en euros (bureau : %s)', (bureau) => {
+    etat.bureau = bureau;
+    etat.bail = { ...(etat.bail as object), deposit_amount: '1000.00', currency: 'EUR' };
+    ouvrir(sortie([{ label: 'Murs', state: 'endommagé', notes: 'trou', entry_state: 'bon', retention_amount: '150.00' }]));
+
+    const total = screen.getByText('Retenues proposées').closest('p') as HTMLElement;
+    expect(total).toHaveTextContent(/150,00\s€ sur (la caution de |une caution de )?1\s000,00\s€/);
+    expect(screen.getAllByText(/^150,00\s€$/)).toHaveLength(2);
+  });
 });
 
 describe('TCK-2647 — au bureau, la liste des pièces à côté de la pièce', () => {

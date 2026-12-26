@@ -114,7 +114,7 @@ function MaintenanceDetailBody({ request }: { readonly request: MaintenanceReque
             <dt className="font-semibold uppercase tracking-wide">{t('actual_cost')}</dt>
             <dd className="mt-0.5 whitespace-nowrap text-foreground">
               {request.actual_cost !== null
-                ? formatCurrency(request.actual_cost, locale)
+                ? formatCurrency(request.actual_cost, locale, { currency: request.property?.agency?.currency ?? 'XOF' })
                 : '—'}
             </dd>
           </div>

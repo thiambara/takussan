@@ -78,7 +78,7 @@ class MaintenanceRequestController extends Controller
         // P216.03 (TCK-2124) — `include[]=…` vaut un `include` absent (TCK-1407, TCK-1866), et n'est plus casté.
         $include = ParametreUnique::chaine($request, 'include');
         if ($include !== null && in_array('property', explode(',', $include), true)) {
-            $paginator->getCollection()->loadMissing(['property.address', 'property.agency:id,name']);
+            $paginator->getCollection()->loadMissing(['property.address', 'property.agency:id,name,currency']);
         }
 
         // TCK-3617 — et le locataire dont l'agence est suspendue lit pourquoi, et qui joindre pour une urgence.
@@ -244,7 +244,7 @@ class MaintenanceRequestController extends Controller
 
         if ($includes->contains('property')) {
             // TCK-592 — l'agence du bien : le bloc d'assignation lit son carnet.
-            $maintenanceRequest->loadMissing(['property.address', 'property.agency:id,name']);
+            $maintenanceRequest->loadMissing(['property.address', 'property.agency:id,name,currency']);
         }
 
         $maintenanceRequest->loadMissing(

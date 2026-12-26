@@ -56,6 +56,8 @@ export interface EcranDUnePieceProps {
   readonly bureau: boolean;
   /** Sortie : l'entrée reprise (sa date, le compte de ses photos), quand elle est lue. */
   readonly entree?: Inventory | null;
+  /** Sortie : la devise du bail, celle des retenues ; sans elle, le franc. */
+  readonly devise?: string | null;
   /** Bureau : ce qui se pose à droite du titre de la pièce (les retenues proposées d'une sortie). */
   readonly aDroite?: ReactNode;
 }
@@ -561,7 +563,7 @@ function PhotoDeLElement({ inventory, room, attente, onPhotos, element, taille }
 }
 
 /** Sortie : « Retenue sur la caution 35 000 F ✕ », ou « Ajouter une retenue » puis le montant. */
-function Retenue({ element, onElement, bureau }: LigneProps) {
+function Retenue({ element, onElement, bureau, devise }: LigneProps) {
   const t = useTranslations('inventory.terrain.sortie');
   const f = useFormatteurs();
   const [saisie, setSaisie] = useState<string | null>(null);
@@ -599,7 +601,7 @@ function Retenue({ element, onElement, bureau }: LigneProps) {
   if (valeur !== null && valeur > 0) {
     return bureau ? (
       <span className="inline-flex items-center gap-1">
-        <span className="font-semibold tabular-nums">{f.montantCourt(valeur)}</span>
+        <span className="font-semibold tabular-nums">{f.montantCourt(valeur, devise)}</span>
         <button type="button" aria-label={t('retirer', { element: element.label })} onClick={() => onElement({ retention_amount: null })} className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted">
           <X className="size-3.5" aria-hidden />
         </button>
@@ -608,7 +610,7 @@ function Retenue({ element, onElement, bureau }: LigneProps) {
       <div className="flex h-12 items-center gap-3 rounded-lg border border-border bg-card px-3">
         <span className="flex-1 text-sm font-medium">{t('retenue')}</span>
         <button type="button" onClick={() => setSaisie(String(valeur))} className="text-base font-semibold tabular-nums">
-          {f.montantCourt(valeur)}
+          {f.montantCourt(valeur, devise)}
         </button>
         <button type="button" aria-label={t('retirer', { element: element.label })} onClick={() => onElement({ retention_amount: null })} className="-mr-1.5 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted">
           <X className="size-4" aria-hidden />

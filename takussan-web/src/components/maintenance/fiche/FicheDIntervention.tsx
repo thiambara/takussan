@@ -297,7 +297,7 @@ function Details({ request }: { readonly request: InterventionEnFile }) {
       {ligne(tFiche('statut'), <MaintenanceStatusBadge status={request.status} />)}
       {ligne(t('assignee'), personne(request.assignee) ?? t('unassigned'))}
       {ligne(t('scheduled_for'), request.scheduled_at ? f.dateTime(request.scheduled_at) : '—')}
-      {ligne(t('actual_cost'), request.actual_cost !== null && request.actual_cost !== undefined ? f.montantCourt(request.actual_cost) : '—')}
+      {ligne(t('actual_cost'), request.actual_cost !== null && request.actual_cost !== undefined ? f.montantCourt(request.actual_cost, request.property?.agency?.currency) : '—')}
       {/* TCK-2918 — le motif de l'annulation (ADR-0118 § 1), relu ici par l'agence. */}
       {request.status === 'cancelled' && request.cancellation_reason ? (
         <div className="col-span-full min-w-0" data-slot="motif-de-l-annulation">

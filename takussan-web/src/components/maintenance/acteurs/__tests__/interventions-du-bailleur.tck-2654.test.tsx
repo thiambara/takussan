@@ -212,6 +212,19 @@ describe('InterventionsDuBailleur — TCK-2654', () => {
     expect(document.querySelector('[data-slot="devis-a-decider"]')).toBeNull();
   });
 
+  it('P328.07 (TCK-3856) — en cours : le coût réel dans la devise de l’agence, le devis dans la sienne', async () => {
+    reseau.devis = [];
+    const property = { id: 8, title: 'Appartement Mermoz', slug: null, agency: { id: 1, name: 'Dakar Immo', currency: 'EUR' } };
+    reseau.enCours = [
+      { ...LIGNE_DU_DEVIS, id: 11, title: 'Au coût réel', status: 'in_progress', actual_cost: 120, property },
+      { ...LIGNE_DU_DEVIS, id: 12, title: 'Au devis', status: 'assigned', property },
+    ];
+    monter();
+    const ligne = async (nom: string) => (await screen.findByRole('link', { name: nom })).closest('[data-slot="bailleur-en-cours"]');
+    expect(await ligne('Au coût réel')).toHaveTextContent(/120,00\s€/);
+    expect(await ligne('Au devis')).toHaveTextContent(/485\s000\sF\sCFA/);
+  });
+
   it('en cours : « Sous le seuil : sans accord » quand le devis ne dépasse pas le plafond de la fiche — égal compris (ADR-0037 § 2)', async () => {
     reseau.devis = [];
     const enCours = (id: number, quote_amount: number) => ({ ...LIGNE_DU_DEVIS, id, title: `Ligne ${id}`, status: 'assigned', quote_amount, quote_decision_at: null });

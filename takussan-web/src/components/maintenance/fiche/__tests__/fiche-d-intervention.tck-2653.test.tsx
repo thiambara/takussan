@@ -203,6 +203,17 @@ const suggestion = () => waitFor(() => {
 });
 const ecritures = () => reseau.appels.filter((a) => a.methode !== 'GET');
 
+describe('P328.07 (TCK-3856) — le coût réel se dit dans la devise de l’agence', () => {
+  it.each([
+    ['EUR', /120,00\s€/],
+    ['XOF', /120\sF/],
+  ])('agence en %s', async (currency, attendu) => {
+    reseau.demande = demande({ actual_cost: 120, property: { id: 78, title: 'Immeuble Mermoz', slug: null, agency: { id: 1, name: 'Dakar Immo', currency } } });
+    rendre();
+    await waitFor(() => expect(document.querySelector('[data-slot="details"]')).toHaveTextContent(attendu));
+  });
+});
+
 describe('Fiche — à dispatcher (AC3)', () => {
   it('le geste principal est « Prestataire et créneau », avec la suggestion de l’API', async () => {
     rendre();

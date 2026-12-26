@@ -312,6 +312,8 @@ export interface ContexteDuBail {
   readonly start_date: string | null;
   readonly end_date: string | null;
   readonly deposit_amount: number | string | null;
+  /** P328.07 — la devise du bail : celle de sa caution et des retenues. */
+  readonly currency?: string | null;
   readonly property_id: number;
   readonly property?: {
     readonly id: number;

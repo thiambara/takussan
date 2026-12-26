@@ -23,6 +23,7 @@ use App\Services\Invitation\InvitationService;
 use App\Services\Payments\AmountsByCurrency;
 use App\Services\Payout\OwnerStatementService;
 use App\Services\Payout\OwnerStatementSnapshots;
+use App\Services\Payout\PayoutCalculator;
 use App\Services\Property\Occupation;
 use App\Services\Reporting\OverdueInstalment;
 use App\Sorts\OwnerLastPayoutSort;
@@ -546,6 +547,8 @@ final class OwnerDirectory
                 'payment_method' => $lastPayout->payment_method?->value,
             ],
             'next_payout' => $statement['next_payout'] ?? null,
+            // P328.07 — la devise de l'agence, celle du plafond ; `figures` peut manquer.
+            'currency' => $agency === null ? null : PayoutCalculator::agencyCurrency($agency)->value,
             'works_approval_threshold' => $profile->works_approval_threshold !== null ? (float) $profile->works_approval_threshold : null,
             // TCK-2909 — les termes du mandat, et la pièce « mandat de gestion » déposée sur le profil.
             'mandate' => $this->mandateOf($profile),

@@ -711,7 +711,7 @@ function FicheBien({ bien }: { readonly bien: BienDuDossier }) {
     <>
       <Photos bien={bien} />
       <div data-testid="moderation-bien">
-        <p className="font-display text-[1.0625rem] font-semibold tabular-nums">{bien.price !== null ? f.montantCourt(bien.price) : '—'}</p>
+        <p className="font-display text-[1.0625rem] font-semibold tabular-nums">{bien.price !== null ? f.montantCourt(bien.price, bien.currency) : '—'}</p>
         <p className="text-[0.8125rem] text-muted-foreground">
           {[adresseDuBien(bien), bien.surface !== null ? t('surface', { surface: f.nombre(bien.surface) }) : null].filter(Boolean).join(' · ')}
         </p>
@@ -746,7 +746,7 @@ function CarteComparee({ bien, agence, etiquette, communs }: { readonly bien: Bi
         <p className="line-clamp-2 text-[0.8125rem] font-semibold">{bien.title}</p>
         <p className="text-muted-foreground">{[agence, bien.reference].filter(Boolean).join(' · ')}</p>
         <p className="tabular-nums">
-          <span className={surligneDe.prix}>{bien.price !== null ? f.montantCourt(bien.price) : '—'}</span>
+          <span className={surligneDe.prix}>{bien.price !== null ? f.montantCourt(bien.price, bien.currency) : '—'}</span>
         </p>
         {bien.surface !== null ? (
           <p>
