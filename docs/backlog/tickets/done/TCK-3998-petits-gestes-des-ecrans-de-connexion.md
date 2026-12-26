@@ -3,7 +3,7 @@ id: TCK-3998
 title: "Écrans de connexion : page de départ gardée après un nouveau mot de passe, second facteur de publication, nouveau secret"
 status: done
 phase: P1
-family: polish
+family: front
 estimate: S
 wave: null
 created: 2026-12-26
