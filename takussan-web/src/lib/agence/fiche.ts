@@ -158,18 +158,14 @@ export type ValeursDeLaFiche = z.infer<typeof ficheDeLAgenceSchema>;
  */
 export function schemaDeLaFiche(enregistree: Agency): z.ZodType<ValeursDeLaFiche> {
   const lues = valeursDeLAgence(enregistree);
-  const jugeSiModifie = (cle: 'phone' | 'description') =>
-    z
-      .string()
-      .trim()
-      .superRefine((valeur, ctx) => {
-        if (valeur === (lues[cle] ?? '').trim()) return;
-        for (const { message } of agencyFormSchema.shape[cle].safeParse(valeur).error?.issues ?? []) {
-          ctx.addIssue({ code: 'custom', message });
-        }
-      });
+  const { phone, description } = agencyFormSchema.shape;
+  // La valeur enregistrée passe telle quelle ; toute autre garde la règle et le message du champ.
+  const enregistre = (cle: 'phone' | 'description') => z.literal((lues[cle] ?? '').trim());
 
-  return ficheDeLAgenceSchema.extend({ phone: jugeSiModifie('phone'), description: jugeSiModifie('description') });
+  return ficheDeLAgenceSchema.extend({
+    phone: z.string().trim().pipe(phone.or(enregistre('phone'))),
+    description: z.string().trim().optional().pipe(description.or(enregistre('description'))),
+  });
 }
 
 /** Le corps du `PATCH` : les clés de la configuration et celles de la vitrine, toutes facultatives. */
