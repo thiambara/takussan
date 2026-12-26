@@ -19,6 +19,7 @@ use App\Rules\PersonnelDeLAgence;
 use App\Services\Agency\FermetureDemandee;
 use App\Services\Crm\ContactGestureService;
 use App\Services\Messaging\FilDeLObjet;
+use App\Services\Property\BailleurDuBien;
 use App\Support\Logging\SafeExceptionContext;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -208,6 +209,10 @@ class GestesDeLaVisite
      */
     public function demander(Property $property, ?User $visiteur, array $saisie): PropertyVisit
     {
+        // TCK-3953 — le bailleur ne demande pas la visite de son propre bien : l'agence traitait une
+        // demande sans objet. Avant toute écriture, donc avant tout avis ; `planifier()` ne change pas.
+        abort_code_if(BailleurDuBien::est($visiteur, $property->user_id, $property->agency_id), 403, 'visit.own_property');
+
         $customerId = ($visiteur !== null && $property->agency_id !== null)
             ? Customer::query()->where('user_id', $visiteur->id)->where('agency_id', $property->agency_id)->value('id')
             : null;

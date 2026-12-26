@@ -97,6 +97,8 @@ describe('la fiche et le propriétaire du bien', () => {
     monter(contrat);
 
     expect(screen.queryByRole('button', { name: DEMANDER })).toBeNull();
+    // TCK-3953 — ni la visite de son propre bien, que l'API refuse (`visit.own_property`).
+    expect(screen.queryByRole('button', { name: /^(Demander une visite|Visiter)$/ })).toBeNull();
     // La carte du bureau et la barre basse.
     expect(screen.getAllByText('C’est votre bien')).toHaveLength(2);
     for (const lien of screen.getAllByText('Gérer ce bien')) expect(lien.closest('a')).toHaveAttribute('href', '/app/properties/7');

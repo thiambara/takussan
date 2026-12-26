@@ -352,7 +352,7 @@ export function PropertyDetailContent({
         startIndex={lightboxIndex}
         title={property.title}
       />
-      {visitMonte && (
+      {visitMonte && place !== 'proprietaire' && (
         <PropertyVisitDialog
           property={property}
           contactName={destinataire?.name ?? null}

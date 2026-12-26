@@ -2,11 +2,15 @@
 
 namespace Tests\Feature\Public;
 
+use App\Models\Agency;
+use App\Models\Customer;
 use App\Models\Enums\VisitStatus;
 use App\Models\Enums\VisitType;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -163,5 +167,68 @@ class PropertyVisitRequestTest extends TestCase
         $this->postJson('/api/public/properties/unknown-slug/visit-request', [
             'scheduled_at' => now()->addDay()->setTime(10, 0)->toIso8601String(),
         ])->assertNotFound();
+    }
+
+    /** @return array{0: Agency, 1: User, 2: Property} l'agence, le bailleur et son bien publié */
+    private function bienDAgence(): array
+    {
+        $agency = Agency::factory()->create();
+        $bailleur = User::factory()->withOwnerProfile($agency)->create();
+        // Une admin : elle recevait l'avis d'une demande sans objet.
+        AgencyAdminProfile::factory()->create(['user_id' => User::factory(), 'agency_id' => $agency->id]);
+
+        return [$agency, $bailleur, Property::factory()->published()->create(['user_id' => $bailleur->id, 'agency_id' => $agency->id])];
+    }
+
+    private function creneau(): string
+    {
+        return now()->addDays(2)->setTime(10, 0)->toIso8601String();
+    }
+
+    /** Le propriétaire ne demande pas la visite de son bien, par aucune des deux portes : ni visite, ni avis à l'agence. */
+    public function test_the_owner_cannot_request_a_visit_of_his_own_property(): void
+    {
+        [, $bailleur, $property] = $this->bienDAgence();
+        $sansAgence = Property::factory()->published()->create(['user_id' => $bailleur->id, 'agency_id' => null]);
+        Notification::fake();
+        Sanctum::actingAs($bailleur);
+
+        foreach ([$property, $sansAgence] as $sien) {
+            $this->postJson("/api/public/properties/{$sien->slug}/visit-request", ['scheduled_at' => $this->creneau()])
+                ->assertForbidden()->assertJsonPath('code', 'visit.own_property');
+            $this->postJson('/api/property-visits', ['property_id' => $sien->id, 'scheduled_at' => $this->creneau()])
+                ->assertForbidden()->assertJsonPath('code', 'visit.own_property');
+        }
+
+        $this->assertDatabaseCount('property_visits', 0);
+        $this->assertDatabaseCount('customers', 0);
+        Notification::assertNothingSent();
+    }
+
+    /** `properties.user_id` est le créateur (TCK-1718) : l'agent qui a saisi le bien n'en est pas le propriétaire. */
+    public function test_the_agent_who_created_the_property_can_still_request_a_visit(): void
+    {
+        [$agency] = $this->bienDAgence();
+        $agent = User::factory()->withAgentProfile($agency)->create();
+        $property = Property::factory()->published()->create(['user_id' => $agent->id, 'agency_id' => $agency->id]);
+        Sanctum::actingAs($agent);
+
+        $this->postJson("/api/public/properties/{$property->slug}/visit-request", ['scheduled_at' => $this->creneau()])
+            ->assertCreated();
+    }
+
+    /** L'hôte individuel, bailleur et administrateur, planifie toujours la visite d'un client sur son bien. */
+    public function test_an_individual_host_still_plans_a_visit_for_a_customer(): void
+    {
+        [$agency, $hote, $property] = $this->bienDAgence();
+        AgencyAdminProfile::factory()->create(['user_id' => $hote->id, 'agency_id' => $agency->id]);
+        $customer = Customer::factory()->create(['agency_id' => $agency->id]);
+        Sanctum::actingAs($hote);
+
+        $this->postJson('/api/property-visits', [
+            'property_id' => $property->id,
+            'customer_id' => $customer->id,
+            'scheduled_at' => $this->creneau(),
+        ])->assertCreated()->assertJsonPath('data.status', VisitStatus::Confirmed->value);
     }
 }
