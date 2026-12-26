@@ -8897,7 +8897,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Dans l'espace de bailleur du double, les biens, les baux, les interventions et l'agenda restent ceux de l'agence
 - Réf : P342.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : le filtre par défaut sur ses biens et l'accès à ceux de l'agence sont un comportement neuf, et TCK-2749 mène exprès l'admin aussi bailleur à « Argent »
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/(dashboard)/app/leases/(liste)/page.tsx:32`, `takussan-web/src/app/(dashboard)/app/maintenance/(liste)/page.tsx:43`, `takussan-web/src/app/(dashboard)/app/calendar/page.tsx:18-23`, `takussan-web/src/app/(dashboard)/app/properties/(liste)/page.tsx`, `takussan-api/app/Services/Property/PropertyListScope.php`
 - Constat :
@@ -8907,10 +8907,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Que les droits s'additionnent est voulu (principe n° 2). C'est la vue proposée par défaut qui ne suit pas l'espace choisi.
   - Établi comment : lecture, test HTTP ; pages non ouvertes.
 - Piste : dériver ces vues de `resoudrePersona`, comme « Paiements », et filtrer par défaut sur les biens de la personne dans l'espace de bailleur, avec un accès à ceux de l'agence. Test : un double, chaque page sous chacun de ses deux profils.
+- Mesure (2026-12-26, 17279d82a, mesureur) : relu les quatre pages, `personas.ts`, `PropertyListScope`, ADR-0089, ADR-0096, ADR-0031 § 1 et TCK-2749 ; deux tests temporaires (retirés, charge 6 à 9 sur 8 cœurs). Pages rendues, composants remplacés par une étiquette, sous `owner:N` → double agent et double administrateur : « Baux » et « Interventions » en vue agence, agenda en audience `staff`, comme sous leur profil du personnel ; bailleur seul (témoin) : ses vues à lui. API, base de test, sous `X-Profile-Id: owner:N` (profil actif confirmé par `GET /api/auth/me`), un bien, un bail et une intervention à chaque double, deux à un autre bailleur, soit quatre dans l'agence → biens, baux, interventions et évènements de bail de l'agenda : 4 à chaque double, 2 au bailleur seul ; `filter[user_id]` sur les biens et `filter[landlord_id]` sur les baux n'en rendent qu'un au double. Le constat tient, avec une précision : « Paiements » ne suit le profil actif que pour l'agent ; l'administrateur d'agence standard est mené à « Argent » quel que soit son profil (lu, TCK-2749). Classement : V7, ADR-0089 n'écrit la règle que pour le menu et ADR-0096 pour l'accueil et « Rapports », et le filtre par défaut avec un accès aux biens de l'agence est un comportement visible neuf. Recommandation : suivre le profil actif sur ces pages, droits inchangés, après P342.06, car la vue bailleur d'« Interventions » demande encore toute la portée du lecteur ; la vue bailleur de « Baux » devrait de même filtrer par `landlord_id`.
 
 ### Aucun compte de démonstration n'est à la fois du personnel et bailleur d'une agence standard
 - Réf : P342.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V4 et V7 : la piste ajoute des données de démonstration, et l'agence qui les porte et le moment où elles se sèment restent à choisir
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/database/seeders/Demo/PersonasDeFideliteSeeder.php`, `takussan-api/tests/Concerns/CreatesAgencyMembers.php`
 - Constat :
@@ -8919,3 +8920,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Les défauts P342.01 à P342.07 ne se voient donc pas dans l'application de développement.
   - Établi comment : `SELECT`, lecture.
 - Piste : un persona de démonstration, administrateur et bailleur d'une agence standard, avec un bien à lui et un bien d'un autre bailleur ; une fabrique du même cas dans `CreatesAgencyMembers`.
+- Mesure (2026-12-26, 17279d82a, mesureur) : `SELECT` sur la base de développement (3 agences `standard`, 1 `individual`) joignant `owner_profiles` aux profils d'agent et d'administrateur par compte et agence → un seul couple, l'administrateur de l'agence `individual`, aucun dans une agence `standard` ; aucun compte `@personas.takussan.test` n'y est semé. Relu `UserSeeder` (le profil de bailleur ajouté au seul hôte `individual`, TCK-2776), `PersonasDeFideliteSeeder` (son seul double est l'hôte) et `CreatesAgencyMembers` (aucune aide pour les deux profils) ; TCK-2749 avait déjà noté ce manque, qui l'a privé d'une mesure HTTP. Le constat tient. La piste ne suffit pas telle quelle : `PersonasDeFideliteSeeder` ne se joue pas avec `migrate:fresh --seed` (TCK-2798), donc le cas resterait absent de la base de développement tant que personne ne le lance. Classement : V4, la piste change les données que les seeders écrivent (même lecture que pour TCK-789), et V7, choisir entre le jeu de démonstration et les personas à la demande n'est écrit nulle part ; la seule aide de test relèverait de A5. Recommandation : les personas à la demande, avec leur retrait, un double administrateur et un double agent, plus l'aide dans `CreatesAgencyMembers` ; ne pas toucher au jeu de `migrate:fresh --seed`.
