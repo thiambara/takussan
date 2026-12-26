@@ -23,10 +23,10 @@ export const CLES_PERIMEES = {
           AGENT_CRM_QUERY_KEY.matchingCustomers(id),
           PROPERTY_COLLABORATORS_QUERY_KEY.list(id),
         ],
-  /** Les recherches de clients, la journée, le locataire d'un bail ; pour une fiche, ses blocs CRM et son fil. */
+  /** Les recherches de clients, la journée, le pipeline, le locataire d'un bail ; pour une fiche, ses blocs CRM et son fil. */
   client: (id?: number): QueryKey[] =>
     id === undefined
-      ? [clientsKeys.all(), choixDuBailKeys.clients()]
+      ? [clientsKeys.all(), clientsKeys.pipeline(), choixDuBailKeys.clients()]
       : [...CLES_PERIMEES.client(), choixDuBailKeys.client(id), clientsKeys.crm(id), clientsKeys.fil(id)],
   /** La liste des bailleurs, le choix du bailleur d'un bien et d'un reversement, les pièces et l'inventaire de départ. */
   bailleur: () => [bailleursKeys.all()],

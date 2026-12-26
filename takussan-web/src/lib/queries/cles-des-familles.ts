@@ -15,6 +15,8 @@ export const biensKeys = {
 export const clientsKeys = {
   /** Toute lecture de clients : recherches, étape proposée, relances et suggestions de la journée. */
   all: () => ['customers'] as const,
+  /** Le pipeline : colonnes, listes, statistiques. */
+  pipeline: () => ['crm-pipeline'] as const,
   /** Les blocs CRM d'une fiche : activité, éléments liés, biens rapprochés. */
   crm: (id: number) => ['agent-crm', 'customer', id] as const,
   /** Le fil d'une fiche. */
