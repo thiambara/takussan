@@ -6265,7 +6265,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le titulaire changé : la fiche dit encore qu'aucun numéro ne s'affiche sur l'annonce, ou tait que le nouveau n'en a pas
 - Réf : P323.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3887
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-dashboard/ChangerLeTitulaire.tsx:95-105`, `takussan-web/src/components/property-dashboard/PropertyCollaboratorsPanel.tsx:52-61,117-128`, `takussan-api/app/Http/Controllers/Api/PropertyCollaboratorController.php:162-194`, `takussan-web/src/components/property-dashboard/PropertyList.tsx:155`
 - Constat :
@@ -6278,6 +6278,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; composants réels montés ensemble, API simulée.
 - Piste : invalider `PROPERTY_COLLABORATORS_QUERY_KEY` au succès du transfert, et celle des biens touchés après un lot. Test : transfert vers un bailleur sans numéro → l'avertissement paraît.
 - Mesure (2026-12-25, 162f779f6, mesureur) : relu les fichiers cités (`ContactsSurPlaceDuBien.tsx` est sous `components/contact`) ; test Vitest temporaire (retiré ; vrais composants, vrai `createQueryClient`, API et actions doublées), transfert confirmé dans les deux sens → titulaire sans numéro remplacé par un bailleur qui en a un : l'avertissement reste ; cas inverse, que l'explorateur avait seulement déduit : l'avertissement ne paraît pas ; collaborateurs lus 1 fois dans les deux cas. Contre-épreuve : lecture périmée → l'avertissement est juste dans les deux sens. Le changement d'agent en lot est lu, non joué. Le constat tient. Classement : A1, TCK-3308 (AC1, AC2) dit quand le panneau avertit, et `ContactsSurPlaceDuBien` périme déjà cette clé ; correctif : périmer `PROPERTY_COLLABORATORS_QUERY_KEY.list(id)` au succès du transfert, et pour les biens touchés par un lot. Ni numéro ni donnée neuve exposés, V3 n'est pas touché.
+- Mesure (2026-12-26, 4e9dc6b50, implementeur) : titulaire changé dans les deux sens, et agent changé par un lot, panneau « Agent principal » monté à côté : l'avertissement restait celui d'avant (3 cas rouges) → les collaborateurs entrent dans la table des clés, le transfert et le lot (`updated_ids`) la lisent : l'avertissement paraît ou disparaît dans les trois cas.
 
 ### Le bailleur suspendu reste « Actif » dans la liste des bailleurs, que la page serveur vient pourtant de relire
 - Réf : P323.03
