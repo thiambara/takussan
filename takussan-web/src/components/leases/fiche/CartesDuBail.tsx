@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { AlertTriangle, Check } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { aujourdhuiADakar } from '@/lib/finances/date-d-encaissement';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { LeaseWithRelations } from '@/lib/queries/leases';
 import { cn } from '@/lib/utils';
@@ -20,10 +21,7 @@ import { RelancerLeLoyer, type RelanceDeLaFiche } from './RelanceDuLoyer';
  * nombre de jours de retard se compte ici, depuis l'échéance que l'API dit échue (`is_overdue`).
  */
 
-/** Aujourd'hui à Dakar (`AAAA-MM-JJ`). Dakar vit en UTC toute l'année (GMT, sans heure d'été). */
-export function aujourdhuiADakar(maintenant: Date = new Date()): string {
-  return maintenant.toISOString().slice(0, 10);
-}
+export { aujourdhuiADakar };
 
 /** Jours entre deux dates `AAAA-MM-JJ` — partagé avec l'échéancier, pour que la carte et la ligne disent le même retard. */
 export function joursEntre(debut: string, fin: string): number {

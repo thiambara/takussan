@@ -62,3 +62,5 @@ Réf : **P349.05** du fichier de pistes. Un clic notait la facture payée, sans 
 - Aucun avis rectificatif : noter une facture payée n'en envoyait aucun.
 - Défaut de P349.01 trouvé ici et corrigé : l'auteur de la saisie se cherchait dans `properties` alors que le journal le garde dans `attribute_changes` ; `collector_id` le masquait. Le test du loyer met désormais un autre `collector_id`.
 - Ablation : refus « en ligne » et « rapprochée » retirés, retour `overdue` retiré → 2 rouges sur 20.
+- `markPaid` lit `validatedAvecInstants()` : lue par `validated()`, une date à décalage s'écrivait à son heure murale (`InstantRecuConvertiTest`, rouge aux vérifications du lot).
+- `aujourdhuiADakar` vit dans `lib/finances/date-d-encaissement` : prise dans `CartesDuBail`, elle faisait charger les textes du bail à la page des paiements (`check:i18n-namespaces`).

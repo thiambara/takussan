@@ -92,7 +92,8 @@ class RemettreUneFactureAPayerTest extends ApiTestCase
         $facture = $this->facture(['status' => InvoiceStatus::Overdue, 'due_date' => '2026-12-01', 'last_reminder_sent_at' => '2026-12-04 09:00:00']);
         $this->payer($facture)->assertOk();
         $this->remettre($facture)->assertOk()->assertJsonPath('data.status', 'overdue');
-        $this->payer($facture, ['payment_method' => 'cash', 'paid_at' => '2026-12-18'])->assertOk()->assertJsonPath('data.paid_at', '2026-12-18T00:00:00+00:00');
+        // Un décalage reçu est l'instant qu'il dit, pas son heure murale.
+        $this->payer($facture, ['payment_method' => 'cash', 'paid_at' => '2026-12-18T01:00:00+01:00'])->assertOk()->assertJsonPath('data.paid_at', '2026-12-18T00:00:00+00:00');
     }
 
     public function test_l_annulation_d_un_preavis_se_rouvre_avec_la_facture_de_son_indemnite(): void

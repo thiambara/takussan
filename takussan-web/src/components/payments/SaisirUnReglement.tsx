@@ -9,8 +9,7 @@ import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useApiForm } from '@/hooks/useApiForm';
-import { aujourdhuiADakar } from '@/components/leases/fiche/CartesDuBail';
-import { dateEnvoyee } from '@/lib/finances/date-d-encaissement';
+import { aujourdhuiADakar, dateEnvoyee } from '@/lib/finances/date-d-encaissement';
 import { msgValidation } from '@/lib/schemas/messages';
 
 const MOYENS = ['cash', 'bank_transfer', 'mobile_money', 'check', 'card'] as const;
