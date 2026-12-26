@@ -28798,6 +28798,21 @@
       "unpublished": "Bien dépublié.",
       "statusUpdated": "Statut mis à jour.",
       "archived": "Bien archivé.",
+      "editionModifiee": {
+        "publier": {
+          "titre": "Publier avec votre correction ?",
+          "texte": "Votre correction n’est pas enregistrée. Sans elle, c’est le texte d’avant qui sera en ligne.",
+          "enregistrer": "Enregistrer et publier",
+          "sansLaCorrection": "Publier sans la correction"
+        },
+        "dupliquer": {
+          "titre": "Dupliquer sans votre correction ?",
+          "texte": "Votre correction n’est pas enregistrée. La copie part du bien enregistré, et vous quittez cette page.",
+          "rester": "Rester",
+          "sansLaCorrection": "Dupliquer sans la correction"
+        },
+        "nonPublie": "Le bien n’est pas publié : l’enregistrement n’a pas abouti. L’erreur est dans « Édition »."
+      },
       "duplicateFailed": "Duplication impossible.",
       "duplicated": "Bien dupliqué.",
       "unpublishTitle": "Dépublier ce bien ?",

@@ -220,7 +220,7 @@ export function PropertyDetailTabs({ property, tags, personnel = false, lienVers
         </div>
         {editionMontee ? (
           <div hidden={!enEdition}>
-            <PropertyForm mode="edit" property={property} tags={tags} affiche={enEdition} />
+            <PropertyForm mode="edit" property={property} tags={tags} affiche={enEdition} onMontrer={() => aller({ onglet: 'annonce', section: 'edit' })} />
             {/* TCK-633 (lot C) — les contacts sur place d'une annonce existante, enregistrés à part. */}
             <ContactsSurPlaceDuBien propertyId={property.id} />
           </div>

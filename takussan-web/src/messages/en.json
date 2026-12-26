@@ -28798,6 +28798,21 @@
       "unpublished": "Property unpublished.",
       "statusUpdated": "Status updated.",
       "archived": "Property archived.",
+      "editionModifiee": {
+        "publier": {
+          "titre": "Publish with your correction?",
+          "texte": "Your correction is not saved. Without it, the previous text goes online.",
+          "enregistrer": "Save and publish",
+          "sansLaCorrection": "Publish without the correction"
+        },
+        "dupliquer": {
+          "titre": "Duplicate without your correction?",
+          "texte": "Your correction is not saved. The copy is made from the saved property, and you leave this page.",
+          "rester": "Stay",
+          "sansLaCorrection": "Duplicate without the correction"
+        },
+        "nonPublie": "The property is not published: saving did not go through. The error is under “Edit”."
+      },
       "duplicateFailed": "Duplication failed.",
       "duplicated": "Property duplicated.",
       "unpublishTitle": "Unpublish this property?",

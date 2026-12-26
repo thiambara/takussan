@@ -23,9 +23,11 @@ import {
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { useEditionModifiee } from '@/lib/biens/edition-en-cours';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { pendantLeGeste, useGesteEnVol } from '@/lib/biens/gestes-en-vol';
 
+import { DialogueDeLEditionModifiee } from './DialogueDeLEditionModifiee';
 import { DemandesEnAttenteDuBien } from './DemandesEnAttenteDuBien';
 import { PasserLeBienDialog, type StatutQuiRetire } from './PasserLeBienDialog';
 import { SondeDesDemandes } from './SondeDesDemandes';
@@ -170,6 +172,25 @@ export function useGestesRapides(
     });
   };
 
+  // TCK-3801 (P331.05, ADR-0154 § 3) — « Publier » et « Dupliquer » partent du bien enregistré : une correction en cours
+  // dans la fiche se propose d'abord. Dans la liste, aucune édition ne se déclare : les gestes partent comme avant.
+  const edition = useEditionModifiee(property.id);
+  const [aDecider, setADecider] = useState<{ readonly geste: 'publier' | 'dupliquer'; readonly ouvert: boolean }>({ geste: 'publier', ouvert: false });
+  const cesserDeDemander = () => setADecider((d) => ({ ...d, ouvert: false }));
+  const enregistrerPuisPublier = () => {
+    if (!edition) return;
+    startTransition(async () => {
+      const enregistre = await pendantLeGeste(property.id, edition.enregistrer);
+      cesserDeDemander();
+      if (enregistre) {
+        publication.publier();
+        return;
+      }
+      edition.montrer();
+      signalerEchec(t('editionModifiee.nonPublie'));
+    });
+  };
+
   const supprimer = () => {
     setErreurDeSuppression(null);
     startTransition(async () => {
@@ -197,6 +218,18 @@ export function useGestesRapides(
   const dialogues = (
     <>
       {publication.dialogue}
+      <DialogueDeLEditionModifiee
+        ouvert={aDecider.ouvert}
+        geste={aDecider.geste}
+        enCours={enVol}
+        onRester={cesserDeDemander}
+        onEnregistrer={enregistrerPuisPublier}
+        onSansLaCorrection={() => {
+          cesserDeDemander();
+          if (aDecider.geste === 'publier') publication.publier();
+          else dupliquer();
+        }}
+      />
       <PasserLeBienDialog propertyId={property.id} title={property.title} statut={statutPris} open={statutPrisOuvert} onOpenChange={setStatutPrisOuvert} />
       {aSonder === null ? null : (
         <SondeDesDemandes
@@ -264,7 +297,7 @@ export function useGestesRapides(
 
   return {
     enVol,
-    publier: publication.publier,
+    publier: () => (edition ? setADecider({ geste: 'publier', ouvert: true }) : publication.publier()),
     changerStatut: (status) => {
       if (status === property.status) return;
       if (status === 'rented' || status === 'sold') {
@@ -277,7 +310,7 @@ export function useGestesRapides(
       }
       publication.changerStatut(status);
     },
-    dupliquer,
+    dupliquer: () => (edition ? setADecider({ geste: 'dupliquer', ouvert: true }) : dupliquer()),
     demanderConfirmation: (geste) => {
       if (geste === 'archive') ouvrirLeStatut('archived');
       else setConfirmationOuverte(true);
