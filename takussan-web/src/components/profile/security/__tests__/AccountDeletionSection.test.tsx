@@ -76,6 +76,21 @@ describe('AccountDeletionSection i18n', () => {
     expect(screen.queryByText('Why are you leaving?')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['user', 'Suppression programmée', 'Annuler la suppression'],
+    ['platform', 'Suppression décidée par Takussan', 'Contester et annuler la suppression'],
+  ])('demande en cours, origine %s : le titre et le bouton la disent (TCK-3908)', async (origin, titre, bouton) => {
+    getAccountDeletionRequestActionMock.mockResolvedValue({
+      ok: true,
+      data: { id: 1, days_remaining: 12, requested_at: null, scheduled_for: '2027-01-25T10:00:00+00:00', origin },
+    });
+    renderSection('fr');
+
+    expect(await screen.findByText(titre)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: bouton })).toBeInTheDocument();
+    expect(screen.queryByText(/le 25 janv\. 2027/) !== null).toBe(origin === 'platform');
+  });
+
   it('keeps English labels valid when locale is English', async () => {
     renderSection('en');
 

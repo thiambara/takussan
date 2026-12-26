@@ -3902,7 +3902,10 @@
         "message": "Votre compte sera supprimé dans {days} jours.",
         "messageSingular": "Votre compte sera supprimé demain.",
         "messageToday": "Votre compte sera supprimé aujourd'hui.",
-        "cancel": "Annuler la suppression"
+        "cancel": "Annuler la suppression",
+        "decidedTitle": "Suppression décidée par Takussan",
+        "decidedMessage": "Takussan a décidé de supprimer votre compte le {date}. Si vous contestez cette décision, annulez la suppression avant cette date : la personne qui l'a décidée en sera prévenue.",
+        "decidedCancel": "Contester et annuler la suppression"
       },
       "errors": {
         "generic": "Une erreur est survenue, veuillez réessayer.",
@@ -25113,6 +25116,10 @@
         }
       },
       "account": {
+        "deletion_contested": {
+          "title": "Effacement contesté : {member}",
+          "body": "{member} conteste l'effacement de compte que vous aviez décidé, prévu le {scheduled_for}. L'effacement est annulé et le compte reste ouvert."
+        },
         "phone_changed": {
           "title": "Numéro de téléphone remplacé",
           "body": "Le numéro de téléphone vérifié de votre compte a été remplacé. Si ce n'est pas vous, contactez le support."

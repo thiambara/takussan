@@ -34,5 +34,5 @@ export function BandeauDeSuppressionRelu() {
   }, [chemin, inconnue]);
 
   if (!demande || demande.executed_at) return null;
-  return <AccountDeletionBanner daysRemaining={demande.days_remaining} onCancelled={() => setDemande(null)} />;
+  return <AccountDeletionBanner demande={demande} onCancelled={() => setDemande(null)} />;
 }

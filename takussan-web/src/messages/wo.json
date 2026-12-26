@@ -2669,7 +2669,10 @@
         "message": "Sa kont di nañu ko suufeel ci {days} fan.",
         "messageSingular": "Sa kont di nañu ko suufeel ëllëg.",
         "messageToday": "Sa kont di nañu ko suufeel tey.",
-        "cancel": "Aju ndogal li"
+        "cancel": "Aju ndogal li",
+        "decidedTitle": "Suppression décidée par Takussan",
+        "decidedMessage": "Takussan a décidé de supprimer votre compte le {date}. Si vous contestez cette décision, annulez la suppression avant cette date : la personne qui l'a décidée en sera prévenue.",
+        "decidedCancel": "Contester et annuler la suppression"
       },
       "errors": {
         "generic": "Am na njuumte, jéemal ko ba pare.",
@@ -25113,6 +25116,10 @@
         }
       },
       "account": {
+        "deletion_contested": {
+          "title": "Effacement contesté : {member}",
+          "body": "{member} conteste l'effacement de compte que vous aviez décidé, prévu le {scheduled_for}. L'effacement est annulé et le compte reste ouvert."
+        },
         "phone_changed": {
           "title": "Nimero telefon bi soppi nañu ko",
           "body": "Nimero telefon bu ñu dëggal ci sa kont, soppi nañu ko. Su dul yow, jokkoo ak support bi."

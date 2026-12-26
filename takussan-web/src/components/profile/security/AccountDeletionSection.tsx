@@ -10,6 +10,7 @@ import {
   getAgencesQuiFermentAction,
 } from '@/app/actions/account-deletion';
 import { AccountDeletionDialog } from './AccountDeletionDialog';
+import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { AccountDeletionRequest, AgenceQuiFerme } from '@/lib/account-deletion';
 
 interface Props {
@@ -34,12 +35,12 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
   const t = useTranslations('account.deletion.section');
   const tDialog = useTranslations('account.deletion.dialog');
   const tBanner = useTranslations('account.deletion.banner');
+  const fmt = useFormatteurs();
   const router = useRouter();
 
   const [request, setRequest] = useState<AccountDeletionRequest | null | undefined>(undefined);
   // TCK-1994 (P172.05) — une lecture en échec n'est pas « aucune demande » : elle proposerait de
-  // demander la suppression à un compte qui l'a peut-être déjà programmée (et une nouvelle demande
-  // la reprogramme). Le message de l'action s'affiche, sans bouton.
+  // demander la suppression à un compte qui l'a peut-être déjà programmée. Le message de l'action s'affiche, sans bouton.
   const [erreurLecture, setErreurLecture] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [agencesQuiFerment, setAgencesQuiFerment] = useState<AgenceQuiFerme[]>([]);
@@ -83,6 +84,8 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
     });
   }
 
+  const decidee = request?.origin === 'platform';
+
   return (
     <div className="rounded-2xl border border-destructive/30 bg-card p-6">
       <div className="flex items-start justify-between gap-3">
@@ -104,9 +107,11 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
         </div>
       ) : (
         <div className="mt-4 rounded-md border border-destructive/30 bg-destructive/10 p-4 text-destructive">
-          <p className="font-semibold">{tBanner('title')}</p>
+          <p className="font-semibold">{tBanner(decidee ? 'decidedTitle' : 'title')}</p>
           <p className="text-sm">
-            {tDialog('successBody', { days: String(request.days_remaining) })}
+            {decidee
+              ? tBanner('decidedMessage', { date: fmt.date(request.scheduled_for) })
+              : tDialog('successBody', { days: String(request.days_remaining) })}
           </p>
           <div className="mt-3">
             <Button
@@ -117,7 +122,7 @@ export function AccountDeletionSection({ twoFactorEnabled, hasUsablePassword }: 
               disabled={pending}
               className="border-destructive/40 text-destructive hover:bg-destructive/10"
             >
-              {tBanner('cancel')}
+              {tBanner(decidee ? 'decidedCancel' : 'cancel')}
             </Button>
           </div>
         </div>

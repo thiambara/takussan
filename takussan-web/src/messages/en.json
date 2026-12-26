@@ -3945,7 +3945,10 @@
         "message": "Your account will be deleted in {days} days.",
         "messageSingular": "Your account will be deleted tomorrow.",
         "messageToday": "Your account will be deleted today.",
-        "cancel": "Cancel deletion"
+        "cancel": "Cancel deletion",
+        "decidedTitle": "Deletion decided by Takussan",
+        "decidedMessage": "Takussan has decided to delete your account on {date}. If you contest this decision, cancel the deletion before that date: the person who decided it will be told.",
+        "decidedCancel": "Contest and cancel the deletion"
       },
       "errors": {
         "generic": "Something went wrong, please try again.",
@@ -25113,6 +25116,10 @@
         }
       },
       "account": {
+        "deletion_contested": {
+          "title": "Account deletion contested: {member}",
+          "body": "{member} is contesting the account deletion you had decided, scheduled for {scheduled_for}. The deletion is cancelled and the account stays open."
+        },
         "phone_changed": {
           "title": "Phone number replaced",
           "body": "The verified phone number on your account was replaced. If this was not you, contact support."
