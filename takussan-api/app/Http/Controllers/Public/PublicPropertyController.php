@@ -71,7 +71,6 @@ use App\Support\CaseInsensitive;
 use App\Support\DistanceHaversine;
 use App\Support\FinInclusive;
 use App\Support\VisitorFingerprint;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -971,19 +970,7 @@ class PublicPropertyController extends Controller
      */
     public function visitSlots(VisitSlotsPublicPropertyRequest $request, VisitSchedulingService $scheduling, string $slug): JsonResponse
     {
-        $property = $request->property()->loadMissing(PrimaryPropertyContact::eagerLoads());
-        $date = CarbonImmutable::createFromFormat('Y-m-d', $request->validated('date'), VisitSchedulingService::TIMEZONE)->startOfDay();
-
-        $primary = PrimaryPropertyContact::for($property);
-        $agent = PersonnelDeLAgence::estPersonnel($primary, $property->agency_id) ? $primary : null;
-
-        return $this->json([
-            'data' => [
-                'date' => $date->format('Y-m-d'),
-                'timezone' => VisitSchedulingService::TIMEZONE,
-                'slots' => $scheduling->availableSlots($property, $date, $agent),
-            ],
-        ]);
+        return $this->json(['data' => $scheduling->grilleDuVisiteur($request->property(), $request->validated('date'))]);
     }
 
     /**

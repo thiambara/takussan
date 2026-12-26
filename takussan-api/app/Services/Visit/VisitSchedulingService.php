@@ -6,7 +6,9 @@ use App\Models\Enums\VisitStatus;
 use App\Models\Property;
 use App\Models\PropertyVisit;
 use App\Models\User;
+use App\Rules\PersonnelDeLAgence;
 use App\Services\Agency\FermetureDemandee;
+use App\Services\Property\PrimaryPropertyContact;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -128,6 +130,28 @@ class VisitSchedulingService
         }
 
         return $slots;
+    }
+
+    /**
+     * La grille d'un visiteur, sur la fiche publique comme sur sa visite (TCK-3855) : une journée à Dakar, jugée avec
+     * le contact principal du bien quand il est du personnel. Rien sur les visites qui occupent un créneau.
+     *
+     * @param  string  $jour  `AAAA-MM-JJ`
+     * @return array{date: string, timezone: string, slots: list<array{start: string, label: string, available: bool}>}
+     */
+    public function grilleDuVisiteur(Property $property, string $jour): array
+    {
+        $property->loadMissing(PrimaryPropertyContact::eagerLoads());
+        $date = CarbonImmutable::createFromFormat('Y-m-d', $jour, self::TIMEZONE)->startOfDay();
+
+        $primary = PrimaryPropertyContact::for($property);
+        $agent = PersonnelDeLAgence::estPersonnel($primary, $property->agency_id) ? $primary : null;
+
+        return [
+            'date' => $date->format('Y-m-d'),
+            'timezone' => self::TIMEZONE,
+            'slots' => $this->availableSlots($property, $date, $agent),
+        ];
     }
 
     /**

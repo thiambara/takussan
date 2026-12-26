@@ -351,6 +351,8 @@ class DateInventoryByValueTest extends TestCase
             .'(`fields[property_visits]=…,can_confirm`, TCK-2849) : un booléen (`peutConfirmer`), jamais une date.',
         'App\Http\Resources\PropertyVisitResource::property_has_public_page' => '`when()` sur la seule visite de la route '
             .'(TCK-3781) : un BOOLÉEN, jamais une date. `PagePubliqueDuBienTest`.',
+        'App\Http\Resources\PropertyVisitResource::property_no_longer_available' => '`when()` sur la seule visite de la route '
+            .'(TCK-3855) : un BOOLÉEN, jamais une date. `CreneauxDeLaVisiteTest`.',
         'App\Http\Resources\ReviewResource::decided_by' => '`when()` sur le personnel de l\'agence de l\'avis (TCK-3708) : '
             .'un identifiant ENTIER et un nom (`Decideur::nom()`), jamais une date.',
         'App\Http\Resources\ReviewResource::reported_count' => '`when(viewReports)` (TCK-2722) : même lecteur que '

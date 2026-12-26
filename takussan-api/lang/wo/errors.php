@@ -1025,6 +1025,7 @@ return [
         'feedback_visitor_only' => 'Ki seeti rekk moo mën a joxe xalaatu kiliyaan bi.',
         'feedback_window_closed' => 'Jamono joxe xalaat ci seeti bii wees na.',
         'not_scheduled_confirm' => 'Seeti bu ñu planifier rekk lañu mën a dëggal.',
+        'property_closed' => 'Ce bien n\'est plus disponible : la visite ne change plus de créneau.',
         'property_unavailable' => 'Kër gii, seeti mënuñu ko.',
         'reassign_forbidden' => 'Soppi ajaanu seetaan bu ñu joxe ba noppi, laaj na sañ-sañu joxe.',
         'report_exists' => 'Cette visite a déjà son compte rendu : modifiez-le.',
