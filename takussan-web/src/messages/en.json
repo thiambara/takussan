@@ -19907,6 +19907,12 @@
         "draftUnavailable": "No model could write the draft. Try again in a moment.",
         "changed": "This text changed after you opened it: reload it, review it again, then publish."
       },
+      "conflict": {
+        "save": "This text has been changed in the meantime: your changes are not saved.",
+        "draft": "This text was changed while the draft was being written: the AI draft was not saved.",
+        "saved": "Saved version",
+        "mine": "Save mine"
+      },
       "placeholders": {
         "author": "Takussan editorial team",
         "intro": "One or two sentences introducing the place.",

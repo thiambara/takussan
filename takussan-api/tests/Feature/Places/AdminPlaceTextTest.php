@@ -87,7 +87,13 @@ class AdminPlaceTextTest extends TestCase
 
     private function saisie(array $surcharge = []): array
     {
-        return $surcharge + ['intro' => 'Chapeau relu.', 'body' => "## Vivre à Mermoz\n\nUn paragraphe. [Les annonces](/places/dakar/mermoz)", 'author_name' => 'Awa Ndiaye'];
+        return $surcharge + ['intro' => 'Chapeau relu.', 'body' => "## Vivre à Mermoz\n\nUn paragraphe. [Les annonces](/places/dakar/mermoz)", 'author_name' => 'Awa Ndiaye'] + $this->lu();
+    }
+
+    /** Ce que l'écran a lu avant d'écrire : la version enregistrée, ou rien (P330.06). */
+    private function lu(string $locale = 'fr'): array
+    {
+        return ['updated_at' => PlaceText::query()->where('locale', $locale)->first()?->updated_at?->toIso8601String()];
     }
 
     /** Ce que le relecteur a lu : la version enregistrée, qu'il nomme en publiant. */
@@ -118,7 +124,7 @@ class AdminPlaceTextTest extends TestCase
         $this->superAdmin();
         $this->modele();
 
-        $this->postJson($this->url('/draft'))
+        $this->postJson($this->url('/draft'), $this->lu())
             ->assertOk()
             ->assertJsonPath('data.text.status', 'draft')
             ->assertJsonPath('data.text.reviewed_by', null)
@@ -143,7 +149,7 @@ class AdminPlaceTextTest extends TestCase
         PlaceText::factory()->forPlace($this->mermoz)->published($relecteur)->create(['locale' => 'fr', 'intro' => 'Intro fr publiée']);
         $this->modele();
 
-        $this->postJson($this->url('/draft', 'en'))->assertOk()->assertJsonPath('data.text.author_name', 'Takussan editorial team');
+        $this->postJson($this->url('/draft', 'en'), $this->lu('en'))->assertOk()->assertJsonPath('data.text.author_name', 'Takussan editorial team');
 
         $en = $this->publique('en');
         $this->assertSame('fr', $en['text']['locale']);
@@ -187,7 +193,7 @@ class AdminPlaceTextTest extends TestCase
         PlaceText::factory()->forPlace($this->mermoz)->published($admin)->create(['author_name' => 'Awa Ndiaye']);
         $this->modele();
 
-        $this->postJson($this->url('/draft'))->assertOk()->assertJsonPath('data.text.status', 'draft')->assertJsonPath('data.text.author_name', 'Awa Ndiaye');
+        $this->postJson($this->url('/draft'), $this->lu())->assertOk()->assertJsonPath('data.text.status', 'draft')->assertJsonPath('data.text.author_name', 'Awa Ndiaye');
 
         $this->assertNull($this->publique()['text']);
     }
@@ -278,7 +284,7 @@ class AdminPlaceTextTest extends TestCase
         $this->superAdmin();
         $this->modele();
 
-        $this->postJson($this->url('/draft'))->assertOk();
+        $this->postJson($this->url('/draft'), $this->lu())->assertOk();
 
         $this->assertCount(1, $this->entrees);
         $entree = json_decode($this->entrees[0], true, flags: JSON_THROW_ON_ERROR);
@@ -295,7 +301,7 @@ class AdminPlaceTextTest extends TestCase
         $this->superAdmin();
         $this->modele();
 
-        $this->postJson("/api/admin/places/city/{$this->dakar->id}/texts/en/draft")->assertOk();
+        $this->postJson("/api/admin/places/city/{$this->dakar->id}/texts/en/draft", $this->lu('en'))->assertOk();
 
         $entree = json_decode($this->entrees[0], true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame(['langue', 'lieu', 'annonces_en_ligne', 'prix'], array_keys($entree));
@@ -325,7 +331,7 @@ class AdminPlaceTextTest extends TestCase
 
         $this->superAdmin();
         $this->modele();
-        $this->postJson($this->url('/draft'))->assertOk();
+        $this->postJson($this->url('/draft'), $this->lu())->assertOk();
 
         $brut = $this->entrees[0];
         $prix = json_decode($brut, true, flags: JSON_THROW_ON_ERROR)['prix'];
@@ -356,12 +362,69 @@ class AdminPlaceTextTest extends TestCase
 
         $this->superAdmin();
         $this->modele();
-        $this->postJson($this->url('/draft'))->assertOk();
+        $this->postJson($this->url('/draft'), $this->lu())->assertOk();
 
         $this->assertNull(json_decode($this->entrees[0], true, flags: JSON_THROW_ON_ERROR)['prix']);
         $this->assertStringNotContainsString('987654', $this->entrees[0]);
         $this->assertStringNotContainsString('111111', $this->entrees[0]);
         $this->assertStringNotContainsString('333333', $this->entrees[0]);
+    }
+
+    // ── P330.06 — on n'écrit que sur la version lue ──────────────────────────────────────────────────
+
+    public function test_enregistrer_sur_une_version_qui_a_change_est_refuse_puis_la_sienne_passe(): void
+    {
+        $this->superAdmin();
+        $this->putJson($this->url(), $this->saisie())->assertOk();
+        $lu = $this->lu();
+        $this->travel(5)->seconds();
+        $this->putJson($this->url(), $this->saisie(['intro' => 'Chapeau du collègue']))->assertOk();
+
+        $this->putJson($this->url(), ['intro' => 'Le mien'] + $lu + $this->saisie())->assertStatus(409)->assertJsonPath('code', 'place_text.changed');
+        $this->assertSame('Chapeau du collègue', PlaceText::query()->sole()->intro);
+
+        // « Enregistrer la mienne » : la même saisie, avec la version qu'on vient de lire.
+        $this->travel(5)->seconds();
+        $this->putJson($this->url(), $this->saisie(['intro' => 'Le mien']))->assertOk()->assertJsonPath('data.text.intro', 'Le mien');
+    }
+
+    public function test_un_premier_texte_ecrit_entre_temps_et_une_version_tue_sont_refuses(): void
+    {
+        $this->superAdmin();
+        $lu = $this->lu();
+        $this->assertNull($lu['updated_at']);
+        $this->putJson($this->url(), $this->saisie())->assertOk();
+
+        $this->putJson($this->url(), $lu + $this->saisie())->assertStatus(409);
+        $this->putJson($this->url(), array_diff_key($this->saisie(), ['updated_at' => 1]))->assertStatus(422)->assertJsonValidationErrors(['updated_at']);
+        $this->postJson($this->url('/draft'))->assertStatus(422)->assertJsonValidationErrors(['updated_at']);
+    }
+
+    public function test_un_texte_enregistre_pendant_la_redaction_n_est_pas_remplace_par_le_brouillon(): void
+    {
+        $this->superAdmin();
+        $this->putJson($this->url(), $this->saisie())->assertOk();
+        PlaceTextDraft::fake(function () {
+            $this->travel(5)->seconds();
+            PlaceText::query()->sole()->update(['intro' => 'Écrit pendant la rédaction']);
+
+            return ['intro' => 'Brouillon.', 'body' => 'Corps.'];
+        });
+
+        $this->postJson($this->url('/draft'), $this->lu())->assertStatus(409)->assertJsonPath('code', 'place_text.changed');
+
+        $this->assertSame('Écrit pendant la rédaction', PlaceText::query()->sole()->intro);
+    }
+
+    public function test_un_brouillon_demande_sur_une_version_perimee_n_appelle_pas_le_modele(): void
+    {
+        $this->superAdmin();
+        $this->modele();
+        $this->putJson($this->url(), $this->saisie())->assertOk();
+
+        $this->postJson($this->url('/draft'), ['updated_at' => null])->assertStatus(409);
+
+        $this->assertSame([], $this->entrees);
     }
 
     /** On ne signe que la version lue : un texte remplacé depuis l'écran du relecteur ne se publie pas. */
@@ -398,7 +461,7 @@ class AdminPlaceTextTest extends TestCase
         $this->superAdmin();
         $this->modele($sortie);
 
-        $this->postJson($this->url('/draft'))->assertStatus(422)->assertJsonPath('code', 'place_text.draft_invalid');
+        $this->postJson($this->url('/draft'), $this->lu())->assertStatus(422)->assertJsonPath('code', 'place_text.draft_invalid');
 
         $this->assertSame(0, PlaceText::query()->count());
     }
@@ -409,7 +472,7 @@ class AdminPlaceTextTest extends TestCase
         config(['ai.roles.redaction' => []]);
         $this->modele();
 
-        $this->postJson($this->url('/draft'))->assertStatus(503)->assertJsonPath('code', 'place_text.draft_unavailable');
+        $this->postJson($this->url('/draft'), $this->lu())->assertStatus(503)->assertJsonPath('code', 'place_text.draft_unavailable');
 
         $this->assertSame([], $this->entrees);
         $this->assertSame(0, PlaceText::query()->count());

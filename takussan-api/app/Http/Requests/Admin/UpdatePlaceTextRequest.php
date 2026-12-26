@@ -30,7 +30,18 @@ class UpdatePlaceTextRequest extends BaseFormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return self::regles();
+        return self::regles() + self::versionLue();
+    }
+
+    /**
+     * P330.06 (ADR-0153) — la version que l'écran a lue, `null` quand il n'y avait pas de texte. La clé est exigée : sans
+     * elle, l'écriture remplacerait sans le savoir le texte d'un autre (409 `place_text.changed`).
+     *
+     * @return array<string, mixed>
+     */
+    public static function versionLue(): array
+    {
+        return ['updated_at' => ['present', 'nullable', 'date']];
     }
 
     /**
