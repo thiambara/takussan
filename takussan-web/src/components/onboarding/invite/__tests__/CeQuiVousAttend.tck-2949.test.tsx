@@ -25,7 +25,7 @@ const RESUME_DU_BAILLEUR: ResumeDInvite = {
   role: 'owner',
   properties_count: 3,
   titles: ['Appartement F4 à Mermoz', 'Studio à Ouakam', 'Villa à Ngor'],
-  last_rent: { amount: 350000, paid_at: '2026-11-05T10:00:00+00:00' },
+  last_rent: { amount: 350000, currency: 'XOF', paid_at: '2026-11-05T10:00:00+00:00' },
   missing_documents: 2,
 };
 
@@ -62,6 +62,12 @@ describe('<CeQuiVousAttend> chiffré (TCK-2949)', () => {
     expect(panneau).not.toHaveTextContent(A.bailleur.titre);
   });
 
+  it('P328.06 (TCK-3802) — un loyer en euros se dit en euros', () => {
+    render(withIntl(<CeQuiVousAttend qui="bailleur" agence="Dakar Immo" resume={{ ...VIDE, last_rent: { amount: 1000, currency: 'EUR', paid_at: '2026-11-05T10:00:00+00:00' } }} />));
+    const derniere = Array.from(screen.getByRole('complementary').querySelectorAll('li')).at(-1)!;
+    expect(espaces(derniere.textContent)).toBe(`${A.chiffres.loyer}1 000,00 € reçus le 5 nov.`);
+  });
+
   it('AC2 — sans résumé (404 → null) : les lignes génériques, sans chiffre', () => {
     render(withIntl(<CeQuiVousAttend qui="bailleur" agence="Dakar Immo" resume={null} pieces={[piece('cni')]} />));
     const panneau = screen.getByRole('complementary');
@@ -84,7 +90,7 @@ describe('<CeQuiVousAttend> chiffré (TCK-2949)', () => {
         <CeQuiVousAttend
           qui="bailleur"
           agence="Dakar Immo"
-          resume={{ ...VIDE, properties_count: 0, last_rent: { amount: 120000, paid_at: null } }}
+          resume={{ ...VIDE, properties_count: 0, last_rent: { amount: 120000, currency: 'XOF', paid_at: null } }}
         />,
       ),
     );
@@ -106,7 +112,7 @@ describe('<CeQuiVousAttend> chiffré (TCK-2949)', () => {
         <CeQuiVousAttend
           qui="agent"
           agence="Dakar Immo"
-          resume={{ role: 'agent', properties_count: 12, titles: [], last_rent: { amount: 1, paid_at: null }, missing_documents: 1 }}
+          resume={{ role: 'agent', properties_count: 12, titles: [], last_rent: { amount: 1, currency: 'XOF', paid_at: null }, missing_documents: 1 }}
           pieces={[piece('cni')]}
         />,
       ),
@@ -126,7 +132,7 @@ describe('<CeQuiVousAttend> chiffré (TCK-2949)', () => {
           qui="prestataire"
           agence="Dakar Immo"
           intervention="Fuite sous évier"
-          resume={{ role: 'service_provider', properties_count: 4, titles: ['X'], last_rent: { amount: 1, paid_at: null }, missing_documents: 2 }}
+          resume={{ role: 'service_provider', properties_count: 4, titles: ['X'], last_rent: { amount: 1, currency: 'XOF', paid_at: null }, missing_documents: 2 }}
           pieces={[piece('insurance'), piece('license')]}
         />,
       ),

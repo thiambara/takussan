@@ -71,9 +71,12 @@ export interface DecisionRendue {
 
 interface DossierDeModerationProps {
   readonly dossier: Dossier;
-  /** Le motif codé, gardé d'un dossier à l'autre (la précision, elle, ne voyage pas). */
+  /** Le motif codé, gardé d'un dossier à l'autre. */
   readonly code: ModerationReasonCode | '';
   readonly onCode: (code: ModerationReasonCode | '') => void;
+  /** La précision de CE dossier (P331.10) : elle ne va jamais à un autre, et se retrouve quand on revient. */
+  readonly precision: string;
+  readonly onPrecision: (precision: string) => void;
   /** « 7 sur 410 » et ses flèches (téléphone, panneau superposé). */
   readonly position: { readonly n: number; readonly total: number };
   readonly onPrecedent?: () => void;
@@ -108,6 +111,8 @@ export function DossierDeModeration({
   dossier,
   code,
   onCode,
+  precision,
+  onPrecision,
   position,
   onPrecedent,
   onSuivant,
@@ -128,7 +133,6 @@ export function DossierDeModeration({
     tables: [{ t: useTranslations('superAdmin.moderation.erreurs'), codes: ERREURS_DE_MODERATION }],
   });
 
-  const [precision, setPrecision] = useState('');
   const [precisionOuverte, setPrecisionOuverte] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [paire, setPaire] = useState(0);
@@ -305,7 +309,7 @@ export function DossierDeModeration({
             )}
             <div className={cn('space-y-2 max-md:hidden', tenuParUnAutre && 'opacity-45')}>
               {masque ? (
-                <MotifDeRepublication id={idPrecision} valeur={precision} onChange={setPrecision} />
+                <MotifDeRepublication id={idPrecision} valeur={precision} onChange={onPrecision} />
               ) : (
                 <ChampsDuMotif
                   idMotif={idMotif}
@@ -313,7 +317,7 @@ export function DossierDeModeration({
                   code={code}
                   onCode={onCode}
                   precision={precision}
-                  onPrecision={setPrecision}
+                  onPrecision={onPrecision}
                   ouverte={precisionOuverte}
                   onOuvrir={() => setPrecisionOuverte(true)}
                   desactive={tenuParUnAutre}
@@ -389,7 +393,7 @@ export function DossierDeModeration({
           >
             <div className="space-y-4">
               {masque ? (
-                <MotifDeRepublication id={`${idPrecision}-feuille`} valeur={precision} onChange={setPrecision} />
+                <MotifDeRepublication id={`${idPrecision}-feuille`} valeur={precision} onChange={onPrecision} />
               ) : (
                 <MotifEnListe
                   id={`${idMotif}-feuille`}
@@ -397,7 +401,7 @@ export function DossierDeModeration({
                   code={code}
                   onCode={onCode}
                   precision={precision}
-                  onPrecision={setPrecision}
+                  onPrecision={onPrecision}
                 />
               )}
               {feuille === 'hide' && dossier.type === 'property' ? <RappelDuVerrou agence={dossier.agency?.name ?? null} /> : null}

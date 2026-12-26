@@ -218,6 +218,23 @@ describe('Collecte — l’onglet Sites (TCK-3067)', () => {
     expect(screen.getByLabelText('Pages au plus')).toHaveValue('5');
   });
 
+  it('P331.10 (TCK-3811) — des réglages modifiés se retrouvent quand on replie la ligne puis la déplie, sans rien écrire', async () => {
+    const user = monterCollecte(SUPER);
+    const deplier = await screen.findByTestId('radar-collecte-deplier-expat_dakar');
+    await user.click(deplier);
+    const frequence = screen.getByLabelText('Fréquence (minutes)');
+    await user.clear(frequence);
+    await user.type(frequence, '720');
+
+    await user.click(deplier);
+    expect(deplier).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('radar-collecte-portee-expat_dakar')).not.toBeVisible();
+    await user.click(deplier);
+    expect(screen.getByLabelText('Fréquence (minutes)')).toBeVisible();
+    expect(screen.getByLabelText('Fréquence (minutes)')).toHaveValue('720');
+    expect(api.appels().filter((a) => a.methode !== 'GET')).toEqual([]);
+  });
+
   it('AC3 — portée ciblée sans cible active : l’avertissement, et « Poser une cible » au super-administrateur', async () => {
     monterCollecte(SUPER);
 

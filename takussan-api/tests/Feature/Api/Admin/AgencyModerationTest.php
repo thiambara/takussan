@@ -12,6 +12,10 @@ use App\Models\Enums\KycDossierStatus;
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\KycDossier;
 use App\Models\Plan;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\ServiceProviderAgencyCollaboration;
+use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -70,6 +74,44 @@ class AgencyModerationTest extends TestCase
             ->assertJsonPath('data.0.last_activity_at', '2026-03-05T12:00:00+00:00');
 
         Carbon::setTestNow();
+    }
+
+    /**
+     * P328.05 (TCK-3800) — « Membres » compte les personnes de `User::scopeMembreDe()`, celles de l'onglet Équipe :
+     * agent, bailleur ou administrateur, sans regard au statut, une fois chacune ; ni prestataire, ni compte supprimé.
+     */
+    public function test_la_colonne_membres_compte_les_personnes_de_l_onglet_equipe(): void
+    {
+        $this->actingAsRole('super_admin');
+        [$adminSeul, $peuplee, $vide] = [
+            Agency::factory()->create(['name' => 'Membres Un']),
+            Agency::factory()->create(['name' => 'Membres Trois']),
+            Agency::factory()->create(['name' => 'Membres Zero']),
+        ];
+        AgencyAdminProfile::factory()->create(['agency_id' => $adminSeul->id]);
+
+        AgentProfile::factory()->inactive()->create(['agency_id' => $peuplee->id]);
+        $this->assertDatabaseHas('agent_profiles', ['agency_id' => $peuplee->id, 'status' => 'inactive']);
+        User::factory()->withOwnerProfile($peuplee)->create();
+        $deuxProfils = User::factory()->withOwnerProfile($peuplee)->create();
+        AgencyAdminProfile::factory()->create(['agency_id' => $peuplee->id, 'user_id' => $deuxProfils->id]);
+        // Hors du compte : un prestataire, un compte supprimé, un profil retiré, un brouillon sans compte.
+        ServiceProviderAgencyCollaboration::query()->create([
+            'service_provider_profile_id' => ServiceProviderProfile::factory()->create()->id,
+            'agency_id' => $peuplee->id, 'status' => 'active', 'started_at' => now()->subMonth(),
+        ]);
+        User::factory()->withAgentProfile($peuplee)->create()->delete();
+        AgentProfile::factory()->create(['agency_id' => $peuplee->id])->delete();
+        AgentProfile::factory()->draft()->create(['agency_id' => $peuplee->id]);
+
+        $liste = fn (string $sort): array => collect($this->getJson("/api/admin/agencies?filter[search]=Membres&sort={$sort}")->assertOk()->json('data'))
+            ->pluck('members_count', 'name')->all();
+
+        $this->assertSame(['Membres Trois' => 3, 'Membres Un' => 1, 'Membres Zero' => 0], $liste('-members_count'));
+        $this->assertSame(['Membres Zero' => 0, 'Membres Un' => 1, 'Membres Trois' => 3], $liste('members_count'));
+        foreach ([[$adminSeul, 1], [$peuplee, 3], [$vide, 0]] as [$agence, $attendu]) {
+            $this->getJson("/api/admin/agencies/{$agence->id}/team")->assertOk()->assertJsonPath('meta.total', $attendu);
+        }
     }
 
     public function test_index_filters_by_created_range_and_sorts_by_volume(): void

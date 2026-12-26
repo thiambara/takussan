@@ -77,8 +77,8 @@ const LISTE = {
     operateur(4, { level: 'viewer', first_name: 'Khady', last_name: 'Sy', email: 'khady.sy@takussan.sn', last_login_at: null }),
   ],
   pending_invitations: [
-    { id: 7, email: 'ndeye.sall@takussan.sn', role: 'super_admin', status: 'sent', agency_id: null, invited_by: 1, expires_at: '2026-12-05T10:00:00Z', created_at: '2026-11-28T10:00:00Z', is_expired: false, metadata: null },
-    { id: 8, email: 'ancien@takussan.sn', role: 'super_admin', status: 'expired', agency_id: null, invited_by: 99, expires_at: '2026-11-20T10:00:00Z', created_at: '2026-11-13T10:00:00Z', is_expired: true, metadata: null },
+    { id: 7, email: 'ndeye.sall@takussan.sn', role: 'super_admin', status: 'sent', agency_id: null, invited_by: 1, expires_at: '2026-12-05T10:00:00Z', created_at: '2026-11-28T10:00:00Z', is_expired: false },
+    { id: 8, email: 'ancien@takussan.sn', role: 'super_admin', status: 'expired', agency_id: null, invited_by: 99, expires_at: '2026-11-20T10:00:00Z', created_at: '2026-11-13T10:00:00Z', is_expired: true },
   ],
 };
 

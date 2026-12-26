@@ -67,6 +67,12 @@
       "vide": "empty",
       "versionChangee": "This setting changed while the window was open. Saving will replace the new version: {version}",
       "repartir": "Start again from the saved version"
+    },
+    "sortie": {
+      "titre": "Leave without saving?",
+      "texte": "{n, plural, one {Your change is not saved.} other {Your # changes are not saved.}}",
+      "rester": "Stay",
+      "abandonner": "Discard changes"
     }
   },
   "console": {
@@ -3622,12 +3628,6 @@
         "enregistrer": "Save",
         "enregistrement": "Saving…",
         "annuler": "Cancel",
-        "sortie": {
-          "titre": "Discard your changes?",
-          "texte": "What you entered has not been saved to the record.",
-          "rester": "Keep editing",
-          "abandonner": "Discard"
-        },
         "sousTitre": "Client record"
       },
       "ecrire": "Message",
@@ -12046,12 +12046,6 @@
           "nonEnregistrees": "not saved",
           "bureau": "{n, plural, one {# unsaved change} other {# unsaved changes}} · {champs}"
         },
-        "sortie": {
-          "titre": "Leave without saving?",
-          "texte": "{n, plural, one {Your change is not saved.} other {Your # changes are not saved.}}",
-          "rester": "Stay",
-          "abandonner": "Discard changes"
-        },
         "identite": {
           "titre": "Identity and contact",
           "texte": "The name your clients see, and the contact details on your public profile.",
@@ -15335,11 +15329,6 @@
       "annuler": "Cancel",
       "enregistrer": "Save",
       "enregistreA": "Saved at {heure}",
-      "abandonTitre": "Discard your changes?",
-      "abandonCorps": "The text of “{nom}” ({canal}) was edited and is not saved. These changes will be lost.",
-      "abandonner": "Discard",
-      "resterSur": "Stay on “{nom}”",
-      "abandonCorpsVers": "{canal, select, sms {The SMS text} other {The email body}} of “{nom}” has been changed and not saved. Opening “{vers}” will discard these changes.",
       "apercu": "Preview",
       "apercuExemple": "with sample data",
       "apercuEmail": "As it will reach the inbox",
@@ -28832,6 +28821,21 @@
       "unpublished": "Property unpublished.",
       "statusUpdated": "Status updated.",
       "archived": "Property archived.",
+      "editionModifiee": {
+        "publier": {
+          "titre": "Publish with your correction?",
+          "texte": "Your correction is not saved. Without it, the previous text goes online.",
+          "enregistrer": "Save and publish",
+          "sansLaCorrection": "Publish without the correction"
+        },
+        "dupliquer": {
+          "titre": "Duplicate without your correction?",
+          "texte": "Your correction is not saved. The copy is made from the saved property, and you leave this page.",
+          "rester": "Stay",
+          "sansLaCorrection": "Duplicate without the correction"
+        },
+        "nonPublie": "The property is not published: saving did not go through. The error is under “Edit”."
+      },
       "duplicateFailed": "Duplication failed.",
       "duplicated": "Property duplicated.",
       "unpublishTitle": "Unpublish this property?",

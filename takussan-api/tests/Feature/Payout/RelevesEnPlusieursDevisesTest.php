@@ -151,6 +151,7 @@ class RelevesEnPlusieursDevisesTest extends ApiTestCase
         $this->assertEquals($avant['remaining_to_pay'], $reponse->json('meta.summary.remaining_to_pay'));
         $this->assertEquals([['currency' => 'EUR', 'remaining_to_pay' => 900]], $reponse->json('meta.summary.other_currencies'));
         $this->assertSame(2, $reponse->json('meta.summary.with_remaining'));
+        $this->assertSame(['XOF', 'XOF'], [$lignes[$this->mixte->id]['currency'], $reponse->json('meta.summary.currency')]);
 
         $fiche = $this->getJson("/api/owners/{$this->profil($this->mixte)->id}?period=2026-09")->assertOk()->json('data');
         $this->assertEquals([200_000, 180_000], [$fiche['figures']['collected'], $fiche['balance']['remaining_to_pay']]);
@@ -158,6 +159,21 @@ class RelevesEnPlusieursDevisesTest extends ApiTestCase
             'currency' => 'EUR', 'collected' => 1_000, 'commission' => 100, 'fees' => 0, 'net' => 900, 'paid_out' => 0, 'remaining_to_pay' => 900,
         ]], $fiche['figures']['other_currencies']);
         $this->assertEquals([['currency' => 'EUR', 'remaining_to_pay' => 900]], $fiche['balance']['other_currencies']);
+    }
+
+    /** P328.03 (TCK-3798) — le carnet d'une agence en euros dit la devise de ses montants, ligne et résumé. */
+    public function test_le_carnet_d_une_agence_en_euros_dit_ses_montants_en_euros(): void
+    {
+        $this->agency->forceFill(['currency' => 'EUR'])->save();
+        $this->loyerEnEuros();
+
+        $reponse = $this->getJson('/api/owners')->assertOk();
+        $ligne = collect($reponse->json('data'))->firstWhere('user_id', $this->mixte->id);
+
+        $this->assertEquals(['EUR', 900, 1_000], [$ligne['currency'], $ligne['remaining_to_pay'], $ligne['collected_this_month']]);
+        $this->assertEquals([['currency' => 'XOF', 'remaining_to_pay' => 180_000, 'collected_this_month' => 200_000]], $ligne['other_currencies']);
+        $this->assertEquals(['EUR', 900], [$reponse->json('meta.summary.currency'), $reponse->json('meta.summary.remaining_to_pay')]);
+        $this->assertEquals([['currency' => 'XOF', 'remaining_to_pay' => 270_000]], $reponse->json('meta.summary.other_currencies'));
     }
 
     /** Un bailleur soldé en francs à qui il reste des euros compte parmi ceux à qui verser. */

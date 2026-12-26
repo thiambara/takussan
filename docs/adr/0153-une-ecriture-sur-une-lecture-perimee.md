@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté le 2026-12-25 par la session, sur la délégation du porteur du 2026-12-23
 - **Date** : 2026-12-25
+- **Amendé le 2026-12-26** : l'écriture par différence vaut aussi pour l'état des lieux, les contacts d'une annonce et les droits d'un rôle (cf. l'amendement)
 - **Pistes** : P330.08 ; appliqué par P330.02, P330.04, P330.05 et P330.06
 - **Précise** : [ADR-0141](0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md) (publier signe la version lue) et la règle de P303.09 (TCK-3579)
 
@@ -33,3 +34,11 @@ refusent déjà une version périmée, chacun à sa façon. TCK-3579 dit « Enre
 
 `useSaisieRelue` et `VersionChangeeAilleurs` au front. À livrer (P330.08) : une garde qui recense les routes qui remplacent une liste, avec un
 test à deux lecteurs pour chacune, ou une exception nommée.
+
+## Amendement du 2026-12-26 — les trois listes qui attendaient le porteur
+
+*Décisions du porteur du 2026-12-26 (« ok pour tout »), pistes P330.01, P330.03 et P330.07.*
+
+La règle 1 s'applique à trois listes de plus : les pièces d'un état des lieux, retenues comprises, les contacts sur place d'une annonce, et
+les capacités d'un rôle. La même pièce ou le même contact changés des deux côtés gardent le dernier enregistrement, avec la ligne de P303.09.
+Une capacité retirée par un autre ne revient que si la personne la coche elle-même.

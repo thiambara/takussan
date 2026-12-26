@@ -84,6 +84,8 @@ export type OwnerProfileSummary = {
   readonly contact_email?: string | null;
   readonly remaining_to_pay?: number | null;
   readonly collected_this_month?: number | null;
+  /** P328.03 — la devise de ces deux montants, celle de l'agence ; `null` pour qui ne lit pas le relevé. */
+  readonly currency?: string | null;
   /** P268.01 — les deux montants dans les autres devises que celle de l'agence. */
   readonly other_currencies?: AvecAutresDevises<'remaining_to_pay' | 'collected_this_month'>['other_currencies'];
   readonly last_payout_at?: string | null;
@@ -174,6 +176,8 @@ export interface ResumeDuCarnet {
   readonly owners: number;
   readonly properties: number;
   readonly remaining_to_pay: number | null;
+  /** P328.03 — la devise de `remaining_to_pay`, celle de l'agence ; `null` avec lui. */
+  readonly currency?: string | null;
   readonly other_currencies?: AvecAutresDevises<'remaining_to_pay'>['other_currencies'];
   readonly with_remaining: number | null;
   readonly invitations: number;

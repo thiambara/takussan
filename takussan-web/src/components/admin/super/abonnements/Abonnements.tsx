@@ -1,13 +1,16 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
 
+import { DialogueDeSortie } from '@/components/forms/DialogueDeSortie';
 import { Geste, PageDeConsole } from '@/components/admin/super/briques';
 import { ONGLETS_DE_PAGE } from '@/components/console/PageHeader';
 import { Button } from '@/components/ui/button';
+import { useDemanderAvant } from '@/hooks/useDemanderAvant';
 import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
 import { requeteAvec, useVueDansLUrl, valeurBornee } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -42,6 +45,9 @@ export function Abonnements() {
   const fmt = useFormatteurs();
   const { params, remplacer } = useVueDansLUrl();
   const telephone = useMatchesMaxWidth(767);
+  // TCK-3807 (P331.08, ADR-0154) — l'en-tête (« Nouveau plan… ») et la table remplacent tous deux le plan ouvert.
+  const [modifies, setModifies] = useState(0);
+  const { demander, ...sortie } = useDemanderAvant(modifies > 0);
   const onglet: OngletDesAbonnements = valeurBornee(params, 'onglet', ONGLETS) ?? 'agences';
 
   // Le compte de l'onglet « Plans » : la même requête que la table (une seule lecture, partagée par le cache).
@@ -91,7 +97,7 @@ export function Abonnements() {
   const actions =
     onglet === 'plans' && !telephone ? (
       <Geste geste={GESTE_SUPER_ADMIN}>
-        <Button type="button" onClick={() => remplacer({ plan: 'nouveau' })} data-testid="abonnements-nouveau-plan">
+        <Button type="button" onClick={() => { if (params.get('plan') !== 'nouveau') demander(() => remplacer({ plan: 'nouveau' })); }} data-testid="abonnements-nouveau-plan">
           <Plus className="size-4" aria-hidden="true" />
           {t('nouveauPlan')}
         </Button>
@@ -104,7 +110,8 @@ export function Abonnements() {
 
   return (
     <PageDeConsole {...entete} sousNavigation={onglets}>
-      {onglet === 'plans' ? <PlansDeLaPlateforme telephone={telephone} /> : <AbonnementsDesAgences telephone={telephone} />}
+      {onglet === 'plans' ? <PlansDeLaPlateforme telephone={telephone} demander={demander} onModifies={setModifies} /> : <AbonnementsDesAgences telephone={telephone} />}
+      <DialogueDeSortie {...sortie} nombre={modifies} />
     </PageDeConsole>
   );
 }

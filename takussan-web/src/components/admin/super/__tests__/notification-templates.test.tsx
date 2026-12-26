@@ -1,6 +1,6 @@
 /**
  * TCK-3058 — les modèles de notification : l'aperçu rend la saisie (AC1), la portée vient de `meta` (AC5), « Modifié »
- * et « Abandonner vos modifications ? » (AC6), « Enregistré à » et « Revenir au texte par défaut » (AC7), aucune
+ * et « Quitter sans enregistrer ? » (AC6), « Enregistré à » et « Revenir au texte par défaut » (AC7), aucune
  * `IntlError` (AC8), l'alerte du SMS et son remplacement (AC4), et les gestes du `super_admin` seul.
  *
  * Remplace `TemplateEditor.test.tsx` (ADR-0140) : l'éditeur et son dialogue de prévisualisation n'existent plus.
@@ -147,7 +147,7 @@ describe('Modèles de notification — TCK-3058', () => {
     await api.auRepos();
   });
 
-  it('AC6 — une saisie non enregistrée : changer d’événement demande ; « Rester sur … » garde, « Abandonner » change', async () => {
+  it('AC6 — une saisie non enregistrée : changer d’événement demande ; « Rester » garde, « Abandonner » change ; fermer la page prévient', async () => {
     servir();
     const user = userEvent.setup();
     rendre(<ModelesDeNotification />, { compte: COMPTE, gestes: SUPER_ADMIN });
@@ -162,22 +162,21 @@ describe('Modèles de notification — TCK-3058', () => {
 
     await user.type(corpsDe(), ' !');
     await user.click(within(nav).getByRole('button', { name: /Paiement reçu/ }));
-    const dialogue = await screen.findByRole('dialog', { name: 'Abandonner vos modifications ?' });
-    // CONF-3 : la maquette nomme l'événement qu'on garde et celui qu'on ouvrirait.
-    expect(dialogue).toHaveTextContent('En ouvrant « Paiement reçu », ces modifications seront perdues.');
-    await user.click(within(dialogue).getByRole('button', { name: 'Rester sur « Réservation confirmée »' }));
+    const dialogue = await screen.findByRole('dialog', { name: 'Quitter sans enregistrer ?' });
+    expect(dialogue).toHaveTextContent('Votre modification n’est pas enregistrée.');
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
+    await user.click(within(dialogue).getByRole('button', { name: 'Rester' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(corpsDe()).toHaveValue('Bonjuor {{ user.first_name }} !');
 
     // Changer de canal demande aussi.
     await user.click(screen.getByRole('button', { name: 'SMS' }));
     const dialogueDuCanal = await screen.findByRole('dialog');
-    expect(dialogueDuCanal).not.toHaveTextContent('En ouvrant');
-    await user.click(within(dialogueDuCanal).getByRole('button', { name: 'Rester sur « Réservation confirmée »' }));
+    await user.click(within(dialogueDuCanal).getByRole('button', { name: 'Rester' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     await user.click(within(nav).getByRole('button', { name: /Paiement reçu/ }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Abandonner' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Abandonner les modifications' }));
     expect(await screen.findByRole('heading', { name: 'Paiement reçu' })).toBeInTheDocument();
     await api.auRepos();
   });

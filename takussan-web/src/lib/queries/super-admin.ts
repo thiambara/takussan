@@ -842,8 +842,8 @@ export async function patchAdminAnnouncement(
   return appelBff<{ data: AnnouncementPayload & { id: number } }>(cheminApi`/api/super-admin/announcements/${id}`, { method: 'PATCH', body: payload });
 }
 
-export async function deactivateAdminAnnouncement(id: number): Promise<{ data: AnnouncementPayload & { id: number } }> {
-  return appelBff<{ data: AnnouncementPayload & { id: number } }>(cheminApi`/api/super-admin/announcements/${id}/deactivate`, { method: 'POST' });
+export async function deactivateAdminAnnouncement(id: number): Promise<{ data: Announcement }> {
+  return appelBff<{ data: Announcement }>(cheminApi`/api/super-admin/announcements/${id}/deactivate`, { method: 'POST' });
 }
 
 // TCK-3055 — les colonnes de la liste des annonces : les quatre que lit `state` (TCK-3054) y sont toutes.
@@ -1148,7 +1148,6 @@ export interface SuperAdminPendingInvitation {
    * le ferait dépendre de l'horloge du navigateur.
    */
   is_expired: boolean;
-  metadata: Record<string, unknown> | null;
 }
 
 export interface SuperAdminCooptationListing {

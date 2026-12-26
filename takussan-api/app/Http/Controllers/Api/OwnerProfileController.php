@@ -8,12 +8,14 @@ use App\Http\Requests\Api\Owners\UpdateOwnerProfileRequest;
 use App\Http\Resources\IncludedUserResource;
 use App\Http\Resources\OwnerProfileDetailResource;
 use App\Http\Resources\OwnerProfileResource;
+use App\Models\Agency;
 use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Invitation;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use App\Policies\OwnerProfilePolicy;
 use App\Services\Owners\OwnerDirectory;
+use App\Services\Payout\PayoutCalculator;
 use App\Services\Privacy\PersonalDataAccessLogger;
 use App\Support\AgencyKindGuard;
 use App\Support\Http\ParametreUnique;
@@ -118,7 +120,10 @@ class OwnerProfileController extends Controller
         $readsMoney = OwnerDirectory::readsMoney($user);
         // TCK-2641 — l'encaissé du mois (`gross` du relevé servi) sort de la même passe.
         $figures = $readsMoney ? $this->directory->monthFigures($profiles) : [];
+        // P328.03 — la devise de ces montants, celle de l'agence du carnet : une lecture pour toutes les lignes.
+        $currency = $readsMoney ? $this->currencyOf($user) : null;
         foreach ($profiles as $profile) {
+            $profile->setAttribute('currency', $currency);
             $profile->setAttribute('remaining_to_pay', $figures[(int) $profile->id]['remaining_to_pay'] ?? null);
             $profile->setAttribute('collected_this_month', $figures[(int) $profile->id]['collected'] ?? null);
             // P268.01 — absent quand tout est dans la devise de l'agence.
@@ -133,7 +138,7 @@ class OwnerProfileController extends Controller
         IncludedUserResource::preload($paginator->items());
 
         return $this->paginated($paginator, OwnerProfileResource::collection($paginator)->resolve($request), [
-            'summary' => $this->summary($user, $request, $readsMoney),
+            'summary' => [...$this->summary($user, $request, $readsMoney), 'currency' => $currency],
         ]);
     }
 
@@ -281,6 +286,14 @@ class OwnerProfileController extends Controller
         }
 
         return $perimeter;
+    }
+
+    /** La devise de l'agence dont `visibleScope` lit le carnet : celle des montants hors `other_currencies`. */
+    private function currencyOf(User $user): ?string
+    {
+        $agency = Agency::query()->find($user->agency_id, ['id', 'currency']);
+
+        return $agency === null ? null : PayoutCalculator::agencyCurrency($agency)->value;
     }
 
     /**

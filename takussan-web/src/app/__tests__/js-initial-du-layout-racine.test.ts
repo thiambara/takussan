@@ -23,7 +23,7 @@ describe('JS initial du layout racine', () => {
 
   it('le traceur voit react-hook-form quand un module client l’importe (témoin)', () => {
     // Sans ce témoin, un traceur qui ne suit plus rien rendrait le premier test vert.
-    const temoin = paquetsDuGrapheClient(join(RACINE_SRC, 'components', 'messages', 'ChatView.tsx'), INTERDITS);
+    const temoin = paquetsDuGrapheClient(join(RACINE_SRC, 'components', 'property-form', 'PropertyForm.tsx'), INTERDITS);
     expect(temoin.some((t) => t.startsWith('react-hook-form'))).toBe(true);
   });
 });

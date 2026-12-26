@@ -293,6 +293,8 @@ export function LigneDuSite({ source, idNoteOperateur }: { readonly source: Rada
   const queryClient = useQueryClient();
   const regle = usePeutAgir('platform.radar.publish');
   const [deplie, setDeplie] = useState(false);
+  // TCK-3811 (P331.10) — dépliés une fois, les réglages restent montés : replier la ligne ne jette pas la saisie.
+  const [reglagesMontes, setReglagesMontes] = useState(false);
   const [retour, setRetour] = useState<string | null>(null);
   const idReglages = `radar-collecte-reglages-${source.site}`;
 
@@ -339,7 +341,10 @@ export function LigneDuSite({ source, idNoteOperateur }: { readonly source: Rada
             aria-expanded={deplie}
             aria-controls={deplie ? idReglages : undefined}
             aria-label={t(deplie ? 'collapse' : 'expand', { site: nom })}
-            onClick={() => setDeplie((d) => !d)}
+            onClick={() => {
+              setDeplie((d) => !d);
+              setReglagesMontes(true);
+            }}
             className="-ml-1 inline-flex size-8 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             data-testid={`radar-collecte-deplier-${source.site}`}
           >
@@ -470,12 +475,14 @@ export function LigneDuSite({ source, idNoteOperateur }: { readonly source: Rada
         </div>
       ) : null}
 
-      {regle && deplie ? (
-        <ReglagesDuSite
-          source={source}
-          occupe={occupe}
-          onRegler={(changes) => regler.mutate(changes)}
-        />
+      {regle && reglagesMontes ? (
+        <div hidden={!deplie}>
+          <ReglagesDuSite
+            source={source}
+            occupe={occupe}
+            onRegler={(changes) => regler.mutate(changes)}
+          />
+        </div>
       ) : null}
 
       {erreur ? (
