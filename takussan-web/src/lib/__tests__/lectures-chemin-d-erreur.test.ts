@@ -150,14 +150,13 @@ const OUVERTES: Readonly<Record<string, string>> = {
   "payments/CustomerPayments.tsx › CustomerPayments › resumeQ": "le loyer dû et le bail disparaissent",
   "profile/ProfileReviewsList.tsx › ReceivedReviewsInbox › propertiesQuery": "le filtre par bien n'offre aucun bien",
   "property-dashboard/ChangerLeTitulaire.tsx › DialogueDuTransfert › bailleurs": "« aucun bailleur » au changement de titulaire",
-  "publication/PublierSansCompte.tsx › PublierSansCompte › equipements": "aucun équipement à cocher",
   "service-providers/ServiceProvidersList.tsx › ServiceProvidersList › filtreeQuery": "une liste filtrée montre tout le carnet",
   "visits/par-le-temps/VisitesParLeTemps.tsx › AujourdhuiDuTelephone › aClore": "les visites à clore disparaissent",
   "visits/par-le-temps/VisitesParLeTemps.tsx › AujourdhuiDuTelephone › aConfirmer": "les visites à confirmer disparaissent",
   "visits/par-le-temps/VisitesParLeTemps.tsx › AujourdhuiDuTelephone › plusTard": "les visites à venir disparaissent",
 };
 
-const OUVERTES_AU_PLUS = 30;
+const OUVERTES_AU_PLUS = 29;
 
 const LECTURES_DE_BASE = ['useQuery', 'useApiQuery', 'useInfiniteQuery'];
 const LIT_L_ECHEC = ['isError', 'error', 'status', 'isSuccess'];

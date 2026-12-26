@@ -10,6 +10,7 @@ import { Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
+import type { LectureRelancable } from '@/components/feedback';
 import { FormGlobalError } from '@/components/forms';
 import { fieldDensityScope } from '@/components/ui/field-density';
 import { useApiForm } from '@/hooks/useApiForm';
@@ -238,6 +239,8 @@ type EtatBrouillon = 'attente' | 'vide' | 'restaure';
  * - le départ : son titre et ce qui suit la première question (`depart`).
  */
 export interface ModeAnonyme {
+  /** TCK-3960 — la requête du catalogue d'équipements, que ce navigateur lit : son échec s'y dit et s'y relance. */
+  readonly lectureDesTags?: LectureRelancable;
   readonly photosInitiales: readonly PhotoGardee[];
   readonly surPhotos: (photos: readonly PhotoGardee[]) => void;
   readonly surPublier: (
@@ -954,7 +957,7 @@ export function AssistantDePublication({
           ? 'steps.caracteristiques.subtitle'
           : 'steps.caracteristiques.subtitleShort',
       ),
-      body: <StepCaracteristiques form={form} tags={tags} />,
+      body: <StepCaracteristiques form={form} tags={tags} lectureDesTags={anonyme?.lectureDesTags} />,
     },
     {
       id: 'prix',

@@ -120,7 +120,8 @@ export function PublierSansCompte({
   const [choisi, setChoisi] = useState<string | null>(null);
   const [echecChoix, setEchecChoix] = useState(false);
 
-  const tags: Tag[] = (equipements.data?.data ?? []).map((e) => ({
+  // TCK-3960 (P344.07) — `null` tant que le catalogue n'est pas lu : une liste vide ferait perdre les équipements choisis.
+  const tags: Tag[] | null = equipements.data?.data?.map((e) => ({
     id: e.id,
     name: e.name,
     slug: e.slug,
@@ -128,8 +129,8 @@ export function PublierSansCompte({
     icon: null,
     color: null,
     description: null,
-    status: 'approved',
-  }));
+    status: 'approved' as const,
+  })) ?? null;
 
   const memoire = brouillon.stockage.persistance === 'memoire';
   const reprise = useSyncExternalStore(abonnerALHistorique, repriseDeLAdresse, aucuneReprise);
@@ -218,6 +219,7 @@ export function PublierSansCompte({
   }
 
   const anonyme: ModeAnonyme = {
+    lectureDesTags: equipements,
     entreeParTelephone,
     preparerLEspace,
     photosInitiales: brouillon.photos,
