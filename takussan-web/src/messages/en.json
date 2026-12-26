@@ -4226,6 +4226,7 @@
       "unassigned": "The job is no longer assigned to {provider}.",
       "accepted": "{provider} accepted the job.",
       "declined": "{provider} declined the job.",
+      "passageTombe": "The visit on {date} is no longer planned.",
       "status": "Status: {status}.",
       "statuses": {
         "open": "Open",

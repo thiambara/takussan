@@ -392,6 +392,8 @@ class MaintenanceRequestService
                 $mr->assigned_to = null;
                 $mr->accepted_at = null;
                 $mr->status = MaintenanceStatus::Open;
+                // TCK-4048 — rien n'est plus commencé : la date du partant resterait celle du suivant, que `transition()` n'écrase pas.
+                $mr->started_at = null;
                 $dropped = self::dropSchedule($mr);
                 $mr->save();
 

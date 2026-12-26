@@ -63,6 +63,7 @@ class SyncMaintenanceConversation
         // TCK-2967 — l'annulation a SON code (elle passe par `transition`, qui ne la dit pas) : il clôt tout ce
         // que la demande attendait encore (`eteint` au catalogue). `data.status` reste `cancelled`.
         $code = $event->to === MaintenanceStatus::Cancelled ? CodesDuFil::INTERVENTION_ANNULEE : CodesDuFil::intervention($event->cause);
+        $tombe = $event->passageAVenirTombe();
         $this->evenements->ecrire($conversation, $mr, $code, [
             'status' => $event->to->value,
             'from' => $event->from?->value,
@@ -70,6 +71,7 @@ class SyncMaintenanceConversation
                 ? $mr->assignee
                 : User::query()->find($event->context['previous_assignee_id'] ?? $mr->assigned_to)),
             'actor_name' => $event->actor?->nameWithoutContact(),
+            ...($tombe !== null ? [MaintenanceStatusChanged::PREVIOUS_SCHEDULED_AT => $tombe] : []),
         ], $this->gesteAttendu($conversation, $mr, $event->cause));
     }
 

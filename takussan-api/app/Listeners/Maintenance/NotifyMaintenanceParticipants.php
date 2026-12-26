@@ -14,7 +14,6 @@ use App\Services\Maintenance\ProviderEligibility;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\NotificationRenderer;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Support\Carbon;
 
 /**
  * TCK-592 (C7, P4, P13, O14) — chacun apprend ce qui le regarde, dans SA langue.
@@ -168,11 +167,9 @@ class NotifyMaintenanceParticipants implements ShouldQueue
      */
     private function passageTombe(MaintenanceStatusChanged $event, array $requester): array
     {
-        $previous = $event->context[MaintenanceStatusChanged::PREVIOUS_SCHEDULED_AT] ?? null;
+        $previous = $event->passageAVenirTombe();
 
-        return is_string($previous) && Carbon::parse($previous)->isFuture()
-            ? [[$requester, 'schedule_dropped', ['scheduled_at' => $previous]]]
-            : [];
+        return $previous !== null ? [[$requester, 'schedule_dropped', ['scheduled_at' => $previous]]] : [];
     }
 
     /**

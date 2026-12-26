@@ -4183,6 +4183,7 @@
       "unassigned": "L'intervention n'est plus confiée à {provider}.",
       "accepted": "{provider} a accepté l'intervention.",
       "declined": "{provider} a refusé l'intervention.",
+      "passageTombe": "Le passage du {date} n’est plus prévu.",
       "status": "Statut : {status}.",
       "statuses": {
         "open": "Ouverte",

@@ -2925,6 +2925,7 @@
       "unassigned": "Liggéey bi ñu dénkatu ko {provider}.",
       "accepted": "{provider} nangu na liggéey bi.",
       "declined": "{provider} bañ na liggéey bi.",
+      "passageTombe": "Le passage du {date} n’est plus prévu.",
       "status": "Fi mu tollu : {status}.",
       "statuses": {
         "open": "Ubbi na",
