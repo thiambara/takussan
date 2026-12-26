@@ -86,6 +86,9 @@ class PropertyController extends Controller
             )]);
         }
 
+        // TCK-3982 — « gardé par l'agence » se lit sur chaque ligne (contact, boost, fiche du bailleur) : une requête par page.
+        BailleurDuBien::chargerLaMarque($biens);
+
         $this->primeOnlineAndOccupancy($biens, $request);
 
         // TCK-2638 (lot B2, vérification adverse d1) — l'appelant est amorcé avec les titulaires : la fin

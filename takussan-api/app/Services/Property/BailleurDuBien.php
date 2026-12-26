@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Collection;
 
 /**
  * TCK-1718 (P160.01 à P160.03, porteur 2026-10-22) — l'utilisateur que désigne une colonne de
@@ -61,6 +62,24 @@ final class BailleurDuBien
         }
 
         return (bool) $porteur->getAttribute('held_by_agency');
+    }
+
+    /**
+     * TCK-3982 — la marque de toute une page en une requête. Une liste qui ne demande que quelques colonnes
+     * (`fields[properties]=…`) la ferait sinon relire bien par bien par {@see self::gardeParLAgence()}.
+     *
+     * @param  Collection<int, Property>  $biens
+     */
+    public static function chargerLaMarque(Collection $biens): void
+    {
+        $partiels = $biens->filter(fn (Property $b): bool => $b->exists && ! array_key_exists('held_by_agency', $b->getAttributes()));
+        if ($partiels->isEmpty()) {
+            return;
+        }
+
+        $marques = Property::query()->withoutGlobalScopes()->whereKey($partiels->map(fn (Property $b) => $b->getKey())->all())->toBase()->pluck('held_by_agency', 'id');
+        $partiels->each(fn (Property $b) => $b->setAttribute('held_by_agency', (bool) ($marques[$b->getKey()] ?? false))
+            ->syncOriginalAttribute('held_by_agency'));
     }
 
     /**

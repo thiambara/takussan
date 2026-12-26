@@ -4,16 +4,19 @@ namespace Tests\Feature\Property;
 
 use App\Models\Agency;
 use App\Models\Customer;
+use App\Models\Enums\AgentProfileStatus;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Lease;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Agency\AgentPortfolio;
 use App\Services\Model\LeaseService;
 use App\Services\Property\BailleurDuBien;
+use App\Services\Property\GestesDuBien;
 use App\Services\Property\TitulaireALaSaisie;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -198,6 +201,28 @@ class BienGardeParLAgenceTest extends ApiTestCase
 
         $this->assertFalse(BailleurDuBien::est($this->double, $partiel->user_id, $partiel->agency_id, $partiel));
         $this->assertFalse(TitulaireALaSaisie::tenuParUnBailleur($partiel));
+    }
+
+    /**
+     * L'agent suspendu reste bailleur : ses gestes valent sur le bien à lui, plus sur celui qu'il a saisi pour
+     * l'agence. La liste juge une page par groupes ; les deux biens n'y sont pas le même groupe.
+     */
+    public function test_la_liste_ne_confond_pas_les_gestes_du_bien_a_lui_et_du_bien_garde(): void
+    {
+        $aLui = $this->saisi($this->double, ['owner_id' => $this->double->id]);
+        $garde = $this->saisi($this->double);
+        AgentProfile::query()->where('user_id', $this->double->id)->update(['status' => AgentProfileStatus::Suspended->value]);
+        $lecteur = User::query()->findOrFail($this->double->id);
+
+        $attendu = fn (Property $bien): bool => $lecteur->can('update', $bien->fresh());
+        $this->assertTrue($attendu($aLui));
+        $this->assertFalse($attendu($garde));
+
+        foreach ([[$aLui, $garde], [$garde, $aLui]] as $ordre) {
+            $gestes = app(GestesDuBien::class)->pourLaPage($lecteur, array_map(fn (Property $b): int => (int) $b->id, $ordre));
+            $this->assertTrue($gestes[$aLui->id]['update']);
+            $this->assertFalse($gestes[$garde->id]['update']);
+        }
     }
 
     public function test_les_lectures_du_bailleur_ne_montrent_que_les_biens_a_lui(): void
