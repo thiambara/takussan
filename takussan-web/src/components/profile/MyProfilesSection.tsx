@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useMyProfiles } from '@/hooks/useProfiles';
 import { HREF_DES_PIECES } from '@/lib/profil/sommaire';
 import type { Profile, ProfileType } from '@/types/profile';
+import { AgencesDuPrestataire } from './AgencesDuPrestataire';
 import { ProfileBadge, profileTypeLabel } from './ProfileBadge';
 
 /**
@@ -131,6 +132,8 @@ export function MyProfilesSection() {
                   {t('vosPieces')}
                 </Link>
               ) : null}
+              {/* TCK-3975 — en brouillon, une collaboration `paused` est une invitation en attente, pas une pause. */}
+              {profile.type === 'service_provider' && profile.status !== 'draft' ? <AgencesDuPrestataire /> : null}
             </li>
           );
         })}

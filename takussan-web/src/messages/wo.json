@@ -22431,6 +22431,26 @@
       "intro": "Une carte par profil.",
       "activeProfile": "· Profil buy dox",
       "vosPieces": "Vos pièces",
+      "agences": {
+        "title": "Vos agences",
+        "error": "Impossible de charger vos agences.",
+        "empty": "Vous ne travaillez avec aucune agence pour le moment.",
+        "pausedHint": "Seule l’agence peut reprendre la collaboration.",
+        "statuts": {
+          "active": "Active",
+          "paused": "En pause",
+          "ended": "Terminée"
+        },
+        "leave": {
+          "action": "Quitter",
+          "actionFor": "Quitter {agence}",
+          "title": "Quitter {agence} ?",
+          "description": "Vos interventions non terminées pour {agence} vous seront retirées. Vous ne pourrez y revenir que si l’agence vous invite de nouveau.",
+          "confirm": "Quitter l’agence",
+          "failed": "Impossible de quitter cette agence pour le moment. Réessayez.",
+          "done": "Vous avez quitté {agence}."
+        }
+      },
       "statuts": {
         "active": "Actif",
         "archived": "Archivé",
