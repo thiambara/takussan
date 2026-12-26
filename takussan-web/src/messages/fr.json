@@ -5316,7 +5316,8 @@
       "unverifyDone": "Vérification retirée : l'agence ne paie plus vers cette destination.",
       "unverifyFailed": "La vérification n'a pas pu être retirée.",
       "verifyFailed": "La vérification a échoué.",
-      "notesExemple": "Ex. : Reversement des loyers de mars, frais de gestion déduits"
+      "notesExemple": "Ex. : Reversement des loyers de mars, frais de gestion déduits",
+      "clawbackOutstanding": "Ce bailleur doit encore {amount} à l'agence, que ce calcul ne retient pas. La somme se retiendra sur un prochain reversement, ou se solde dans « Reprises en cours » s'il l'a réglée autrement."
     },
     "payoutDetail": {
       "title": "Reversement {reference}",
@@ -5817,6 +5818,28 @@
         "canalNomme": "{canal, select, whatsapp {WhatsApp} call {appel} other {relance}} {voyelle, select, oui {d’} other {de }}{nom}",
         "suite": "Son loyer s’ajoutera à votre versement dès qu’il sera encaissé.",
         "liste": "{debut} et {fin}"
+      }
+    },
+    "reprisesEnCours": {
+      "titre": "Reprises en cours",
+      "description": "Des loyers ou des acomptes déjà reversés ont été remboursés : ces bailleurs doivent rendre leur part. Elle se retient sur leur prochain reversement. Si un bailleur vous l'a réglée autrement, soldez-la ici.",
+      "lectureEchouee": "Les reprises en cours n'ont pas pu être lues.",
+      "bailleurSansNom": "Bailleur sans nom",
+      "originePiece": "{bien} · remboursé le {date}",
+      "originePenalite": "{bien} · pénalité de retard remboursée le {date}",
+      "resteDu": "Reste dû : {montant}",
+      "surMontant": "sur {montant}",
+      "solder": "Solder",
+      "solderDe": "Solder la reprise de {bailleur}",
+      "surUnReversement": "Un reversement pas encore versé en retient une part.",
+      "echec": "La reprise n'a pas pu être soldée.",
+      "dialogue": {
+        "titre": "Solder la reprise",
+        "consequence": "{bailleur} ne devra plus {montant} à l'agence, et ses prochains reversements ne seront plus diminués de cette somme. Ce geste ne s'annule pas.",
+        "note": "Référence du règlement reçu, ou motif",
+        "noteExemple": "Ex. : Virement reçu le 12 mars, réf. VIR-0312",
+        "annuler": "Annuler",
+        "confirmer": "Solder"
       }
     }
   },
@@ -11055,7 +11078,8 @@
         "review_published": "Avis publié",
         "commission_reopened": "Commission remise à payer",
         "quote_reopened": "Décision sur le devis reprise",
-        "kyc_reopened": "Dossier KYC rouvert"
+        "kyc_reopened": "Dossier KYC rouvert",
+        "payout_clawback_settled": "Reprise au bailleur soldée à la main"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",

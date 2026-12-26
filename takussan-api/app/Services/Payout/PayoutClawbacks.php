@@ -9,6 +9,7 @@ use App\Models\Enums\PayoutStatus;
 use App\Models\LeasePayment;
 use App\Models\Payout;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -186,25 +187,48 @@ final class PayoutClawbacks
             $query->lockForUpdate();
         }
         $rows = $query->get(['id', 'amount']);
+        $remaining = $this->remaining($rows);
+
+        return $rows
+            ->map(fn (object $row): object => (object) ['id' => (int) $row->id, 'remaining' => $remaining[(int) $row->id]])
+            ->filter(fn (object $row): bool => $row->remaining > 0)
+            ->values();
+    }
+
+    /**
+     * Le reste dû de chaque reprise non soldée : son montant, moins les imputations des reversements qui gardent leurs
+     * pièces.
+     *
+     * @param  Collection<int, object{id: int, amount: numeric-string}>  $rows
+     * @return array<int, float>
+     */
+    public function remaining(Collection $rows): array
+    {
         if ($rows->isEmpty()) {
-            return collect();
+            return [];
         }
 
-        $imputed = DB::table(self::IMPUTATIONS)
-            ->join('payouts', 'payouts.id', '=', self::IMPUTATIONS.'.payout_id')
+        $imputed = $this->heldImputations(PayoutStatus::holdingItems())
             ->whereIn(self::IMPUTATIONS.'.payout_clawback_id', $rows->pluck('id'))
-            ->whereIn('payouts.status', array_map(fn (PayoutStatus $s) => $s->value, PayoutStatus::holdingItems()))
             ->groupBy(self::IMPUTATIONS.'.payout_clawback_id')
             ->selectRaw(self::IMPUTATIONS.'.payout_clawback_id AS id, SUM('.self::IMPUTATIONS.'.amount) AS total')
             ->pluck('total', 'id');
 
-        return $rows
-            ->map(fn (object $row): object => (object) [
-                'id' => (int) $row->id,
-                'remaining' => round((float) $row->amount - (float) ($imputed[$row->id] ?? 0), 2),
-            ])
-            ->filter(fn (object $row): bool => $row->remaining > 0)
-            ->values();
+        return $rows->mapWithKeys(fn (object $row): array => [
+            (int) $row->id => round((float) $row->amount - (float) ($imputed[$row->id] ?? 0), 2),
+        ])->all();
+    }
+
+    /**
+     * Les imputations des reversements de ces statuts.
+     *
+     * @param  list<PayoutStatus>  $statuses
+     */
+    public function heldImputations(array $statuses): Builder
+    {
+        return DB::table(self::IMPUTATIONS)
+            ->join('payouts', 'payouts.id', '=', self::IMPUTATIONS.'.payout_id')
+            ->whereIn('payouts.status', array_map(fn (PayoutStatus $s) => $s->value, $statuses));
     }
 
     /**

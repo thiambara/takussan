@@ -24,6 +24,7 @@ import { PayoutDetailDialog } from './PayoutDetailDialog';
 import { PayoutsTable } from './PayoutsTable';
 import { PaymentsHistoryFilters } from './PaymentsHistoryFilters';
 import { PaymentsHistoryTable } from './PaymentsHistoryTable';
+import { ReprisesEnCours } from './ReprisesEnCours';
 import { ServiceProviderBillsTable } from './ServiceProviderBillsTable';
 
 /**
@@ -134,6 +135,7 @@ export function PaymentsTabs() {
 
         <TabsContent value="payouts" className="space-y-4">
           {estBailleur ? <OwnerStatementPanel /> : null}
+          {peutReverser ? <ReprisesEnCours /> : null}
           <PayoutsTable onSelect={setPayoutId} />
         </TabsContent>
 

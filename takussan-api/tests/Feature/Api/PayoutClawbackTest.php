@@ -7,6 +7,7 @@ use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Enums\BookingPaymentType;
+use App\Models\Enums\Capability;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Integration;
@@ -28,6 +29,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -389,6 +391,107 @@ class PayoutClawbackTest extends TestCase
                 $this->assertStringNotContainsString('Net repris', $text);
             }
         }
+    }
+
+    /**
+     * P346.04 (TCK-4012 ; ADR-0039, amendement du 2026-10-24, point 2.9) — une dette sans pièce qui l'absorbe se lit à
+     * la préparation et dans la liste de l'agence ; soldée à la main, avec sa note, elle n'est plus ni due ni imputée.
+     */
+    public function test_a_clawback_no_payout_absorbs_is_read_then_settled_by_hand(): void
+    {
+        [$agency, $landlord, $lease, $id] = $this->owedClawback();
+        $agent = $this->agencyAgent($agency);
+        Sanctum::actingAs($agent);
+
+        $preparation = $this->octoberPreparation($landlord)->assertOk();
+        $this->assertEquals([135_000, 0], [$preparation->json('data.clawback_outstanding'), $preparation->json('data.totals.clawback')]);
+        $this->getJson('/api/payout-clawbacks')->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $id)
+            ->assertJsonPath('data.0.landlord_id', $landlord->id)
+            ->assertJsonPath('data.0.landlord_name', $landlord->full_name)
+            ->assertJsonPath('data.0.lease_reference', $lease->reference_number)
+            ->assertJsonPath('data.0.property_title', $lease->property->title)
+            ->assertJsonPath('data.0.refunded_at', '2026-10-20T11:00:00+00:00')
+            ->assertJsonPath('data.0.amount', 135_000)
+            ->assertJsonPath('data.0.remaining', 135_000)
+            ->assertJsonPath('data.0.held_by_payout', false)
+            ->assertJsonPath('data.0.abilities.settle', true);
+
+        // Une première tranche passe par un reversement versé : seul le reste se solde à la main.
+        $carried = $this->leasePayment($lease, 100_000, LeasePaymentType::Rent, '2026-10-21 10:00:00');
+        $this->complete($this->payout($agency, $landlord, [$carried->id], 0), '2026-10-22 09:00:00');
+        Sanctum::actingAs($agent);
+        $this->getJson('/api/payout-clawbacks')->assertJsonPath('data.0.amount', 135_000)->assertJsonPath('data.0.remaining', 45_000);
+
+        $this->postJson("/api/payout-clawbacks/{$id}/settle", ['note' => '  '])->assertUnprocessable()->assertJsonValidationErrors('note');
+        $this->postJson("/api/payout-clawbacks/{$id}/settle", ['note' => 'Virement du 25 octobre, réf. VIR-12'])->assertOk()
+            ->assertJsonPath('data.id', $id)->assertJsonPath('data.settled_amount', 45_000);
+
+        $row = DB::table('payout_clawbacks')->find($id);
+        $this->assertEquals([45_000, $agent->id, 'Virement du 25 octobre, réf. VIR-12'], [$row->settled_amount, $row->settled_by_id, $row->settlement_note]);
+        $this->assertNotNull($row->settled_at);
+        $this->assertDatabaseHas('activity_log', ['event' => 'payout_clawback_settled', 'causer_id' => $agent->id, 'subject_id' => $row->source_payout_id]);
+
+        $this->getJson('/api/payout-clawbacks')->assertJsonPath('meta.total', 0);
+        $this->assertEquals(0, $this->octoberPreparation($landlord)->json('data.clawback_outstanding'));
+        $this->postJson("/api/payout-clawbacks/{$id}/settle", ['note' => 'Encore'])->assertUnprocessable()->assertJsonPath('code', 'payout.clawback_not_due');
+        $this->payout($agency, $landlord, [$this->leasePayment($lease, 100_000, LeasePaymentType::Rent, '2026-10-26 10:00:00')->id], 90_000);
+    }
+
+    /** Point 2.9, « Refus » : annuler le reversement qui la porte rouvrirait une reprise déjà soldée. */
+    public function test_a_clawback_held_by_an_unfinished_payout_is_not_settled_until_that_payout_gives_it_back(): void
+    {
+        [$agency, $landlord, $lease, $id] = $this->owedClawback();
+        $payout = $this->payout($agency, $landlord, [$this->leasePayment($lease, 100_000, LeasePaymentType::Rent, '2026-10-21 10:00:00')->id], 0);
+
+        $this->getJson('/api/payout-clawbacks')->assertJsonPath('data.0.remaining', 45_000)
+            ->assertJsonPath('data.0.held_by_payout', true)->assertJsonPath('data.0.abilities.settle', false);
+        $this->postJson("/api/payout-clawbacks/{$id}/settle", ['note' => 'Reçu'])->assertUnprocessable()->assertJsonPath('code', 'payout.clawback_held');
+        $this->assertNull(DB::table('payout_clawbacks')->find($id)->settled_at);
+
+        app(PayoutService::class)->cancel(Payout::query()->findOrFail($payout), $this->agencyAgent($agency));
+        $this->postJson("/api/payout-clawbacks/{$id}/settle", ['note' => 'Reçu'])->assertOk()->assertJsonPath('data.settled_amount', 135_000);
+    }
+
+    /** Sans la capacité, d'une autre agence, ou pour sa propre dette : rien ne se lit ni ne se solde. */
+    public function test_only_the_staff_who_prepares_payouts_reads_and_settles_the_clawbacks_of_its_agency(): void
+    {
+        [$agency, $landlord, , $id] = $this->owedClawback();
+        $settle = fn () => $this->postJson("/api/payout-clawbacks/{$id}/settle", ['note' => 'Reçu']);
+
+        foreach ([$this->agentWithout($agency, Capability::PayoutsCreate), $landlord, $this->ownerWith($agency, Capability::PayoutsCreate)] as $refused) {
+            Sanctum::actingAs($refused);
+            $this->getJson('/api/payout-clawbacks')->assertForbidden();
+            $settle()->assertForbidden();
+        }
+
+        Sanctum::actingAs($this->agencyAgent($this->moneyAgency()));
+        $this->getJson('/api/payout-clawbacks')->assertOk()->assertJsonPath('meta.total', 0);
+        $settle()->assertNotFound();
+
+        $both = $this->agencyAgentAndOwner($agency);
+        DB::table('payout_clawbacks')->where('id', $id)->update(['landlord_id' => $both->id]);
+        Sanctum::actingAs($both);
+        $this->getJson('/api/payout-clawbacks')->assertJsonPath('data.0.abilities.settle', false);
+        $settle()->assertForbidden();
+
+        $this->assertNull(DB::table('payout_clawbacks')->find($id)->settled_at);
+    }
+
+    /** @return array{0: Agency, 1: User, 2: Lease, 3: int} une reprise de 135 000, sans pièce neuve à reverser */
+    private function owedClawback(): array
+    {
+        [$agency, $landlord, $lease, $rent] = $this->paidOutSeptember();
+        $this->travelTo('2026-10-20 11:00:00');
+        $this->refundByWebhook($rent, 150_000);
+
+        return [$agency, $landlord, $lease, (int) DB::table('payout_clawbacks')->value('id')];
+    }
+
+    private function octoberPreparation(User $landlord): TestResponse
+    {
+        return $this->getJson("/api/payouts/preparation?landlord_id={$landlord->id}&period_start=2026-10-01&period_end=2026-10-31");
     }
 
     /** @param  list<int>  $leaseIds  @param  list<int>  $bookingIds */

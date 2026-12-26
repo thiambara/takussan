@@ -5359,7 +5359,8 @@
       "unverifyDone": "Verification withdrawn: the agency no longer pays to this destination.",
       "unverifyFailed": "The verification could not be withdrawn.",
       "verifyFailed": "Verification failed.",
-      "notesExemple": "e.g. March rent payout, management fees deducted"
+      "notesExemple": "e.g. March rent payout, management fees deducted",
+      "clawbackOutstanding": "This landlord still owes {amount} to the agency, which this calculation does not withhold. It will be withheld from a later payout, or can be settled under “Outstanding clawbacks” if they repaid it another way."
     },
     "payoutDetail": {
       "title": "Payout {reference}",
@@ -5860,6 +5861,28 @@
         "canalNomme": "{canal, select, whatsapp {WhatsApp} call {call} other {reminder}} from {nom}",
         "suite": "The rent will be added to your payout as soon as it is collected.",
         "liste": "{debut} and {fin}"
+      }
+    },
+    "reprisesEnCours": {
+      "titre": "Outstanding clawbacks",
+      "description": "Rent or booking payments already paid out have been refunded: these landlords owe their share back. It is withheld from their next payout. If a landlord repaid you another way, settle it here.",
+      "lectureEchouee": "The outstanding clawbacks could not be loaded.",
+      "bailleurSansNom": "Unnamed landlord",
+      "originePiece": "{bien} · refunded on {date}",
+      "originePenalite": "{bien} · late fee refunded on {date}",
+      "resteDu": "Still owed: {montant}",
+      "surMontant": "out of {montant}",
+      "solder": "Settle",
+      "solderDe": "Settle the clawback of {bailleur}",
+      "surUnReversement": "A payout not yet paid withholds part of it.",
+      "echec": "The clawback could not be settled.",
+      "dialogue": {
+        "titre": "Settle the clawback",
+        "consequence": "{bailleur} will no longer owe {montant} to the agency, and their next payouts will no longer be reduced by this amount. This cannot be undone.",
+        "note": "Reference of the payment received, or reason",
+        "noteExemple": "E.g. Transfer received on 12 March, ref. VIR-0312",
+        "annuler": "Cancel",
+        "confirmer": "Settle"
       }
     }
   },
@@ -11055,7 +11078,8 @@
         "review_published": "Review published",
         "commission_reopened": "Commission marked as owed again",
         "quote_reopened": "Quote decision reopened",
-        "kyc_reopened": "KYC file reopened"
+        "kyc_reopened": "KYC file reopened",
+        "payout_clawback_settled": "Landlord clawback settled by hand"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
