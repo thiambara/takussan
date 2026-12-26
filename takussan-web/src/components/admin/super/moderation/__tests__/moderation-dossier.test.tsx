@@ -216,6 +216,61 @@ describe('le motif', () => {
   });
 });
 
+/** P331.10 (TCK-3811) — la précision se garde par dossier, en mémoire de la page. */
+describe('la précision tapée, d’un dossier à l’autre', () => {
+  const champ = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: /^Précision/ });
+  const ouvert = (cle: string) => waitFor(() => expect(screen.getByTestId('moderation-dossier')).toHaveAttribute('data-dossier', cle));
+  const aller = async (user: ReturnType<typeof userEvent.setup>, sens: 'Suivant' | 'Précédent', cle: string) => {
+    await user.click(screen.getByRole('button', { name: sens }));
+    await ouvert(cle);
+  };
+
+  it('elle ne va pas au dossier suivant, et se retrouve au retour ; décidé, le dossier l’oublie', async () => {
+    const user = userEvent.setup();
+    api.sur('POST', /review(:|%3A)7\/decide$/, { data: { id: 'review:7', decision: 'hide', closed: ['review:7'] } });
+    monter([AVIS_SIGNALE, AVIS_SUSPECT], '', 'review');
+    await screen.findByTestId('moderation-dossier');
+    await choisirMotif(user, 'Autre motif');
+    await user.type(champ(), 'Propos diffamatoires');
+
+    await aller(user, 'Suivant', AVIS_SUSPECT.key);
+    expect(champ()).toHaveValue('');
+    await user.type(champ(), 'Compte neuf');
+    await aller(user, 'Précédent', AVIS_SIGNALE.key);
+    expect(champ()).toHaveValue('Propos diffamatoires');
+
+    await user.click(screen.getByRole('button', { name: /Masquer l’avis/ }));
+    await ouvert(AVIS_SUSPECT.key);
+    expect(api.appels().find((a) => a.methode === 'POST')?.corps).toMatchObject({ decision: 'hide', reason: 'Propos diffamatoires' });
+    expect(champ()).toHaveValue('Compte neuf');
+    await aller(user, 'Précédent', AVIS_SIGNALE.key);
+    expect(champ()).toHaveValue('');
+  });
+
+  it('décidés en lot : le dossier traité l’oublie, celui qui a échoué la garde', async () => {
+    const user = userEvent.setup();
+    api.sur('POST', '/api/admin/moderation/decide-batch', ({ corps }) => ({
+      data: (corps as { ids: string[] }).ids.map((id, i) => (i === 0 ? { id, ok: true, decision: 'hide', closed: [id] } : { id, ok: false, code: 'moderation.claimed_by_other' })),
+    }));
+    monter([AVIS_SIGNALE, AVIS_SUSPECT], '', 'review');
+    await screen.findByTestId('moderation-dossier');
+    await choisirMotif(user, 'Autre motif');
+    await user.type(champ(), 'Premier');
+    await aller(user, 'Suivant', AVIS_SUSPECT.key);
+    await user.type(champ(), 'Second');
+    await choisirMotif(user, 'Spam');
+
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner tous les dossiers de la page' }));
+    await user.click(within(screen.getByTestId('moderation-lot')).getByRole('button', { name: 'Masquer l’avis' }));
+    await user.click(within(await screen.findByTestId('moderation-bilan')).getByRole('button', { name: 'Revenir à la file' }));
+    await ouvert(AVIS_SUSPECT.key);
+    expect(champ()).toHaveValue('Second');
+    await aller(user, 'Précédent', AVIS_SIGNALE.key);
+    expect(screen.queryByDisplayValue('Premier')).toBeNull();
+    expect(screen.queryByDisplayValue('Second')).toBeNull();
+  });
+});
+
 describe('AC9 — la prise en charge', () => {
   it('un dossier pris par un autre : « Pris par Awa Sarr », décisions désactivées, pastille dans la liste', async () => {
     monter([PRIS_PAR_AWA]);

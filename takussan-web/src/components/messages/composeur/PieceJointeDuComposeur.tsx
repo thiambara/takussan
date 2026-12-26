@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Camera, FileText, Image as IconeImage, Loader2, Paperclip, X } from 'lucide-react';
 import {
@@ -20,12 +20,13 @@ import {
   type NatureDePiece,
   type RefusDePiece,
 } from '@/lib/messages/piece-jointe';
+import type { Changement } from './brouillonsParFil';
 
 /** La pièce prête à partir avec le prochain envoi, et son aperçu local. */
 export interface PieceEnAttente {
   readonly fichier: File;
   readonly nature: NatureDePiece;
-  /** `URL.createObjectURL` de l'image, révoquée quand la pièce change. `null` pour un PDF. */
+  /** `URL.createObjectURL` de l'image, révoquée quand la pièce change (`brouillonsParFil`). `null` pour un PDF. */
   readonly apercu: string | null;
 }
 
@@ -36,61 +37,46 @@ const CLE_DU_REFUS: Record<RefusDePiece, 'type' | 'imageTropLourde' | 'pdfTropLo
 };
 
 /**
- * TCK-2632 — l'état de la pièce du composeur : le choix, le refus AVANT l'envoi (type, 10 Mo pour
+ * TCK-2632 — les gestes de la pièce du composeur : le choix, le refus AVANT l'envoi (type, 10 Mo pour
  * un PDF, 8 Mo pour une image APRÈS réduction), la réduction d'une image de plus de 20 Mpx, et
- * l'aperçu local.
+ * l'aperçu local. TCK-3795 — la pièce vit dans le brouillon de SON fil : une réduction finie après
+ * qu'on l'a quitté s'y range.
  */
-export function usePieceEnAttente() {
+export function useGestesDeLaPiece(ecrire: (changement: Changement) => void) {
   const t = useTranslations('messaging.composer');
-  const [piece, setPiece] = useState<PieceEnAttente | null>(null);
-  const [preparation, setPreparation] = useState(false);
-  const [refus, setRefus] = useState<string | null>(null);
-  const tour = useRef(0);
-
-  useEffect(() => {
-    const url = piece?.apercu;
-    return () => {
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [piece?.apercu]);
 
   async function choisir(brut: File) {
-    const moi = ++tour.current;
-    setRefus(null);
+    let moi = 0;
+    ecrire((b) => ({ tour: (moi = b.tour + 1), refus: null, preparation: false }));
+    /** N'écrit que si aucun autre choix n'est venu entre-temps. */
+    const conclure = (changement: Changement) => ecrire((b) => (b.tour === moi ? { preparation: false, ...(typeof changement === 'function' ? changement(b) : changement) } : {}));
     const avant = refusAvantReduction(brut);
     if (avant) {
-      setPiece(null);
-      setRefus(t(`refus.${CLE_DU_REFUS[avant]}`));
+      conclure({ piece: null, refus: t(`refus.${CLE_DU_REFUS[avant]}`) });
       return;
     }
     const nature = natureDeLaPiece(brut)!;
     let fichier = brut;
     if (nature === 'image') {
-      setPreparation(true);
+      ecrire({ preparation: true });
       try {
         fichier = await preparerImage(brut);
-      } finally {
-        if (moi === tour.current) setPreparation(false);
+      } catch (err) {
+        conclure({});
+        throw err;
       }
-      if (moi !== tour.current) return;
       const apres = refusApresReduction(fichier);
       if (apres) {
-        setPiece(null);
-        setRefus(t(`refus.${CLE_DU_REFUS[apres]}`));
+        conclure({ piece: null, refus: t(`refus.${CLE_DU_REFUS[apres]}`) });
         return;
       }
     }
-    setPiece({ fichier, nature, apercu: nature === 'image' ? URL.createObjectURL(fichier) : null });
+    conclure(() => ({ piece: { fichier, nature, apercu: nature === 'image' ? URL.createObjectURL(fichier) : null } }));
   }
 
-  function retirer() {
-    tour.current++;
-    setPiece(null);
-    setPreparation(false);
-    setRefus(null);
-  }
+  const retirer = () => ecrire((b) => ({ tour: b.tour + 1, piece: null, preparation: false, refus: null }));
 
-  return { piece, preparation, refus, setRefus, choisir, retirer };
+  return { choisir, retirer };
 }
 
 interface BoutonDePieceJointeProps {

@@ -67,6 +67,12 @@
       "vide": "vide",
       "versionChangee": "Ce réglage a changé pendant que la fenêtre était ouverte. L’enregistrer remplacera la nouvelle version : {version}",
       "repartir": "Repartir de la version enregistrée"
+    },
+    "sortie": {
+      "titre": "Quitter sans enregistrer ?",
+      "texte": "{n, plural, one {Votre modification n’est pas enregistrée.} other {Vos # modifications ne sont pas enregistrées.}}",
+      "rester": "Rester",
+      "abandonner": "Abandonner les modifications"
     }
   },
   "console": {
@@ -2346,12 +2352,6 @@
         "enregistrer": "Enregistrer",
         "enregistrement": "Enregistrement…",
         "annuler": "Annuler",
-        "sortie": {
-          "titre": "Abandonner les modifications ?",
-          "texte": "Ce que vous avez saisi n’est pas enregistré sur la fiche.",
-          "rester": "Continuer la saisie",
-          "abandonner": "Abandonner"
-        },
         "sousTitre": "Fiche client"
       },
       "ecrire": "Écrire",
@@ -10770,12 +10770,6 @@
           "nonEnregistrees": "{n, plural, one {non enregistrée} other {non enregistrées}}",
           "bureau": "{n, plural, one {# modification non enregistrée} other {# modifications non enregistrées}} · {champs}"
         },
-        "sortie": {
-          "titre": "Quitter sans enregistrer ?",
-          "texte": "{n, plural, one {Votre modification n’est pas enregistrée.} other {Vos # modifications ne sont pas enregistrées.}}",
-          "rester": "Rester",
-          "abandonner": "Abandonner les modifications"
-        },
         "identite": {
           "titre": "Identité et contact",
           "texte": "Le nom que voient vos clients, et les coordonnées de votre fiche publique.",
@@ -14741,11 +14735,6 @@
       "annuler": "Annuler",
       "enregistrer": "Enregistrer",
       "enregistreA": "Enregistré à {heure}",
-      "abandonTitre": "Abandonner vos modifications ?",
-      "abandonCorps": "Le texte de « {nom} » ({canal}) a été modifié et n’est pas enregistré. Ces modifications seront perdues.",
-      "abandonner": "Abandonner",
-      "resterSur": "Rester sur « {nom} »",
-      "abandonCorpsVers": "{canal, select, sms {Le texte du SMS} other {Le corps de l’e-mail}} « {nom} » a été modifié et n’est pas enregistré. En ouvrant « {vers} », ces modifications seront perdues.",
       "apercu": "Aperçu",
       "apercuExemple": "avec les données d’exemple",
       "apercuEmail": "Tel qu’il arrivera dans la boîte",
@@ -28825,6 +28814,21 @@
       "unpublished": "Dindi nañu kër gi ci génn gi.",
       "statusUpdated": "Soppi nañu nekkin bi.",
       "archived": "Denc nañu kër gi.",
+      "editionModifiee": {
+        "publier": {
+          "titre": "Publier avec votre correction ?",
+          "texte": "Votre correction n’est pas enregistrée. Sans elle, c’est le texte d’avant qui sera en ligne.",
+          "enregistrer": "Enregistrer et publier",
+          "sansLaCorrection": "Publier sans la correction"
+        },
+        "dupliquer": {
+          "titre": "Dupliquer sans votre correction ?",
+          "texte": "Votre correction n’est pas enregistrée. La copie part du bien enregistré, et vous quittez cette page.",
+          "rester": "Rester",
+          "sansLaCorrection": "Dupliquer sans la correction"
+        },
+        "nonPublie": "Le bien n’est pas publié : l’enregistrement n’a pas abouti. L’erreur est dans « Édition »."
+      },
       "duplicateFailed": "Mënunu ko defaraat.",
       "duplicated": "Bien dupliqué.",
       "unpublishTitle": "Dépublier ce bien ?",

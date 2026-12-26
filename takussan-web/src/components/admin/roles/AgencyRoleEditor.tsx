@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Loader2, ShieldCheck } from 'lucide-react';
 
@@ -27,6 +27,8 @@ interface AgencyRoleEditorProps {
   readonly canEdit: boolean;
   /** P291.07 (TCK-3443) — capacités lues, et sans `roles.edit_custom` : la lecture seule s'explique. */
   readonly editionFermee?: boolean;
+  /** Combien de champs sont modifiés ; `0` au démontage. À passer stable. */
+  readonly onModifies?: (nombre: number) => void;
 }
 
 /** Deux listes de capacités portent-elles le même ensemble ? L'ordre ne compte pas. */
@@ -69,7 +71,7 @@ function memeChampDuRole(champ: keyof SaisieDuRole, a: SaisieDuRole[keyof Saisie
  * Le montrer en lecture seule est donc l'état honnête — et c'est ce qu'on
  * veut voir pour décider quoi cloner.
  */
-export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = false }: AgencyRoleEditorProps) {
+export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = false, onModifies }: AgencyRoleEditorProps) {
   const t = useTranslations('admin.roles');
   const tCommon = useTranslations('common.actions');
   const nomDuRole = useNomDuRole();
@@ -109,6 +111,11 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
   const identityDirty = saisie.modifies.has('name') || saisie.modifies.has('description');
   const capabilitiesDirty = saisie.modifies.has('capabilities');
   const dirty = identityDirty || capabilitiesDirty;
+  const nombreDeModifies = saisie.modifies.size;
+  useEffect(() => {
+    onModifies?.(nombreDeModifies);
+    return () => onModifies?.(0);
+  }, [onModifies, nombreDeModifies]);
   const isPending = updateRole.isPending || syncCapabilities.isPending;
 
   function reset() {

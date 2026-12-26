@@ -70,7 +70,8 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
 
   const [rechargeable, setRechargeable] = useState<Record<number, boolean>>({});
   const [rejecting, setRejecting] = useState<number | null>(null);
-  const [reason, setReason] = useState('');
+  // TCK-3797 (P331.02) — un motif par facture : le prestataire le lit sur la sienne.
+  const [reasons, setReasons] = useState<Record<number, string>>({});
   const [error, setError] = useState<string | null>(null);
 
   const act = async (fn: () => Promise<unknown>) => {
@@ -90,6 +91,7 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
     if (mode !== 'agency' || !peut) return null;
     if (peut.validate || peut.reject) {
       if (peut.reject && rejecting === bill.id) {
+        const reason = reasons[bill.id] ?? '';
         return (
           <div className="flex min-w-64 flex-col gap-2">
             <Textarea
@@ -98,7 +100,7 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
               aria-label={t('rejectionReason')}
               rows={2}
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => setReasons((prev) => ({ ...prev, [bill.id]: e.target.value }))}
             />
             <div className="flex gap-2">
               <Button
@@ -109,7 +111,7 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
                 onClick={async () => {
                   if (await act(() => reject.mutateAsync({ id: bill.id, rejection_reason: reason.trim() }))) {
                     setRejecting(null);
-                    setReason('');
+                    setReasons((prev) => ({ ...prev, [bill.id]: '' }));
                   }
                 }}
               >

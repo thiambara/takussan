@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus, ShieldCheck } from 'lucide-react';
 
+import { DialogueDeSortie } from '@/components/forms/DialogueDeSortie';
 import { EchecDeLecture, EmptyState, ErrorState } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ import { repliDeLaListe } from '@/lib/focus-de-ligne';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useAgencyRoles } from '@/lib/queries/agency-roles';
 import { useCanAll, useMyCapabilities } from '@/hooks/useCan';
+import { useDemanderAvant } from '@/hooks/useDemanderAvant';
 import { useFocusFinal } from '@/hooks/useFocusFinal';
 import type { AgencyRole } from '@/types/agency-role';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -69,6 +71,9 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
   const [createOpen, setCreateOpen] = useState(false);
   const [cloneSource, setCloneSource] = useState<AgencyRole | null>(null);
   const [pendingDelete, setPendingDelete] = useState<AgencyRole | null>(null);
+  // TCK-3803 (P331.06, ADR-0154) — l'éditeur se remonte par rôle : en choisir un autre jetterait sa saisie.
+  const [modifies, setModifies] = useState(0);
+  const { demander, ...sortie } = useDemanderAvant(modifies > 0);
   const focus = useFocusFinal(LISTE_DES_ROLES, 'declencheur');
 
   const roles = useMemo(() => rolesQuery.data?.data ?? [], [rolesQuery.data]);
@@ -141,7 +146,9 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
             selectedId={selected?.id ?? null}
             canCreate={canCreate}
             canDelete={canDelete}
-            onSelect={(role) => setSelectedId(role.id)}
+            onSelect={(role) => {
+              if (role.id !== selected?.id) demander(() => setSelectedId(role.id));
+            }}
             onClone={(role) => {
               setCloneSource(role);
               setCreateOpen(true);
@@ -159,6 +166,7 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
               role={selected}
               canEdit={canEdit}
               editionFermee={editionFermee}
+              onModifies={setModifies}
             />
           ) : (
             <EmptyState
@@ -169,6 +177,8 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
           )}
         </div>
       )}
+
+      <DialogueDeSortie {...sortie} nombre={modifies} />
 
       <CreateRoleDialog
         agencyId={agencyId}
