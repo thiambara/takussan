@@ -68,4 +68,17 @@ describe('LigneDeVisite — le geste qui reste', () => {
     expect(screen.getByRole('link', { name: 'Autre créneau' }).className).not.toMatch(/\bbg-secondary\b/);
     expect(screen.getByRole('button', { name: 'Confirmer' })).toBeTruthy();
   });
+
+  it('TCK-3852 — chez l’admin, l’heure et le jour ouvrent la rangée ; chez le bailleur, ils ouvrent le titre, comme avant', () => {
+    monter(false);
+    const rangee = screen.getByRole('listitem');
+    expect([...rangee.querySelectorAll('p')].slice(0, 3).map((p) => p.textContent)).toEqual(['11:00', 'sam. 14 nov.', 'Maison familiale avec jardin · Ouakam']);
+    cleanup();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        {withIntl(<LigneDeVisite v={VISITE} refusee={false} onRefus={() => {}} pour="bailleur" />)}
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole('listitem').querySelector('p')!.textContent).toBe('sam. 14 nov. · 11:00 — Maison familiale avec jardin · Ouakam');
+  });
 });

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { CalendarClock } from 'lucide-react';
 
 import { LienTonal, RangeeAFaire } from '@/components/accueil/pieces';
+import { gesteDeRangee, gesteDiscret, RangeeDuPanneau } from './PanneauAFaire';
 import { ConfirmerALHeure } from '@/components/visits/par-le-temps/cartes';
 import { nomDuVisiteur, useHeuresProposees, type HeureProposee } from '@/components/visits/par-le-temps/pieces';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -20,9 +21,12 @@ import { heureDeVisitePassee } from '@/lib/visites/heure-passee';
 import { jourEnClair } from '@/lib/visites/planification';
 import type { PropertyVisit } from '@/types/visit';
 
+/** « Confirmer 10:30 » et son chevron au pointeur grossier : 44 px chacun. */
+const PILULE_TACTILE = 'pointer-coarse:h-controle-action pointer-coarse:[&>*]:min-w-controle pointer-coarse:[&>*]:justify-center';
+
 /**
- * TCK-2624 — une visite à confirmer, en rangée du bureau : « Mer. 11 nov. · 09:30 — Villa
- * contemporaine, Almadies », le visiteur et l'agent, puis « Autre créneau » et « Confirmer ».
+ * TCK-2624 — une visite à confirmer, en rangée du bureau : l'heure et le jour, « Villa contemporaine ·
+ * Almadies », le visiteur et l'agent, puis « Autre créneau » et « Confirmer ».
  *
  * Le geste est celui de la liste des visites (TCK-2587) : une visite à heure fixée se confirme à son
  * heure ; une TRANCHE se confirme à une heure libre de son agent (`ConfirmerALHeure`), et « Autre
@@ -31,19 +35,22 @@ import type { PropertyVisit } from '@/types/visit';
  *
  * TCK-3763 — l'heure fixée passée, il ne reste qu'« Autre créneau ».
  *
- * TCK-2869 — l'accueil du bailleur monte la même rangée (`pour="bailleur"`) : seul le détail change,
- * « Proposée par Sokhna Sène · visiteur : Pape Gueye » (maquette `app-accueil` e2, bureau).
+ * TCK-2869 — l'accueil du bailleur monte la même visite (`pour="bailleur"`) : « Proposée par Sokhna Sène ·
+ * visiteur : Pape Gueye » (maquette `app-accueil` e2, bureau). TCK-3852 — il garde sa rangée, où l'heure et
+ * le jour ouvrent le titre ; chez l'admin, ils ouvrent la rangée du panneau. `tete` : le seul bouton plein.
  */
 export function LigneDeVisite({
   v,
   refusee,
   onRefus,
   pour = 'admin',
+  tete = false,
 }: {
   readonly v: PropertyVisit;
   readonly refusee: boolean;
   readonly onRefus: () => void;
   readonly pour?: 'admin' | 'bailleur';
+  readonly tete?: boolean;
 }) {
   const t = useTranslations('accueil.admin.visites');
   const tBailleur = useTranslations('accueil.bailleur.visite');
@@ -90,41 +97,46 @@ export function LigneDeVisite({
       },
     );
 
-  const voir = (libelle: string, href: string) => (
-    <Link href={href} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'px-2')}>
-      {libelle}
-    </Link>
+  const auPanneau = pour === 'admin';
+  const tonal = auPanneau ? gesteDeRangee() : 'h-8 px-3 text-ui font-semibold';
+
+  const gestes = refusee ? (
+    // Le seul geste qui reste prend la place du bouton tonal (maquette : « Voir » d'une rangée).
+    <LienTonal href={`/app/visits/${v.id}`} className={tonal}>
+      {t('voir')}
+    </LienTonal>
+  ) : (
+    <>
+      <Link href={`/app/visits/${v.id}?heure=autre`} className={auPanneau ? gesteDiscret : cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'px-2')}>
+        {t('autreCreneau')}
+      </Link>
+      {tranche ? (
+        <ConfirmerALHeure
+          v={v}
+          proposees={proposees.heures}
+          etat={proposees.etat}
+          enCours={confirmer.isPending}
+          onConfirmer={onConfirmer}
+          taille="table"
+          className={auPanneau ? cn(PILULE_TACTILE, tete && 'border-transparent bg-primary text-primary-foreground') : undefined}
+          classeDUneHeure={auPanneau ? 'pointer-coarse:min-h-controle' : undefined}
+        />
+      ) : heureDeVisitePassee(v) ? null : (
+        <Button
+          variant={tete ? 'default' : 'secondary'}
+          className={auPanneau ? gesteDeRangee(tete) : tonal}
+          disabled={confirmer.isPending || !v.scheduled_at}
+          onClick={() => onConfirmer(v, { start: null, label: f.heure(v.scheduled_at) })}
+        >
+          {t('confirmer')}
+        </Button>
+      )}
+    </>
   );
 
-  return (
-    <RangeeAFaire
-      icone={CalendarClock}
-      titre={t('titre', { jour: jour ?? '', quand, bien })}
-      detail={detail}
-      gestes={
-        refusee ? (
-          // Le seul geste qui reste prend la place du bouton tonal (maquette : « Voir » d'une rangée).
-          <LienTonal href={`/app/visits/${v.id}`} className="h-8 px-3 text-ui font-semibold">
-            {t('voir')}
-          </LienTonal>
-        ) : (
-          <>
-            {voir(t('autreCreneau'), `/app/visits/${v.id}?heure=autre`)}
-            {tranche ? (
-              <ConfirmerALHeure v={v} proposees={proposees.heures} etat={proposees.etat} enCours={confirmer.isPending} onConfirmer={onConfirmer} taille="table" />
-            ) : heureDeVisitePassee(v) ? null : (
-              <Button
-                variant="secondary"
-                className="h-8 px-3 text-ui font-semibold"
-                disabled={confirmer.isPending || !v.scheduled_at}
-                onClick={() => onConfirmer(v, { start: null, label: f.heure(v.scheduled_at) })}
-              >
-                {t('confirmer')}
-              </Button>
-            )}
-          </>
-        )
-      }
-    />
+  return auPanneau ? (
+    <RangeeDuPanneau icone={CalendarClock} quand={quand} suite={jour} titre={bien} detail={detail} gestes={gestes} />
+  ) : (
+    <RangeeAFaire icone={CalendarClock} titre={t('titre', { jour: jour ?? '', quand, bien })} detail={detail} gestes={gestes} />
   );
 }

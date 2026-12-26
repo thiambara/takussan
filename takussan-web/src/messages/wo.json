@@ -27859,6 +27859,8 @@
     },
     "aFaire": {
       "toutVoir": "Tout voir",
+      "toutVoirDe": "Tout voir : {file}",
+      "autres": "{n, plural, one {Voir l’autre} other {Voir les # autres}}",
       "ilYa": {
         "min": "il y a {n} min",
         "h": "il y a {n} h",
@@ -27945,7 +27947,7 @@
       },
       "impayes": {
         "carte": "Impayés · {n, plural, one {# échéance} other {# échéances}}",
-        "total": "{n, plural, one {# échéance} other {# échéances}} · {montant}",
+        "echeances": "{n, plural, one {# échéance} other {# échéances}}",
         "relancer": "Relancer",
         "relancerTout": "Relancer tout",
         "relancerUn": "Relancer",

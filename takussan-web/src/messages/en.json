@@ -27859,6 +27859,8 @@
     },
     "aFaire": {
       "toutVoir": "See all",
+      "toutVoirDe": "See all: {file}",
+      "autres": "{n, plural, one {See # more} other {See # more}}",
       "ilYa": {
         "min": "{n} min ago",
         "h": "{n} h ago",
@@ -27909,14 +27911,14 @@
         "carte": "{n, plural, one {# request to assign} other {# requests to assign}}",
         "plusAncienne": "Oldest: {quand}",
         "attribuer": "Assign",
-        "autres": "{n, plural, one {See the other unassigned request} other {See the # other unassigned requests}}",
+        "autres": "{n, plural, one {See # more unassigned request} other {See # more unassigned requests}}",
         "sansNom": "Unnamed request",
         "sansMessage": "No message"
       },
       "visites": {
         "carte": "{n, plural, one {# visit to confirm} other {# visits to confirm}}",
         "laPlusProche": "Next one: {quand}",
-        "autres": "{n, plural, one {See the other visit to confirm} other {See the # other visits to confirm}}",
+        "autres": "{n, plural, one {See # more visit to confirm} other {See # more visits to confirm}}",
         "titre": "{jour} · {quand} — {bien}",
         "detailAvecAgent": "{visiteur} · agent: {agent}",
         "voir": "View",
@@ -27945,11 +27947,11 @@
       },
       "impayes": {
         "carte": "Unpaid · {n, plural, one {# instalment} other {# instalments}}",
-        "total": "{n, plural, one {# instalment} other {# instalments}} · {montant}",
+        "echeances": "{n, plural, one {# instalment} other {# instalments}}",
         "relancer": "Remind",
         "relancerTout": "Remind all",
         "relancerUn": "Remind",
-        "autres": "{n, plural, one {See the other unpaid instalment} other {See the # other unpaid instalments}}",
+        "autres": "{n, plural, one {See # more unpaid instalment} other {See # more unpaid instalments}}",
         "jours": "{n, plural, one {# day} other {# days}}",
         "tranches": {
           "1_30": "{n} under 30 days",

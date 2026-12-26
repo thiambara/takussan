@@ -336,6 +336,8 @@ export function ConfirmerALHeure({
   enCours,
   onConfirmer,
   taille = 'carte',
+  className,
+  classeDUneHeure,
 }: {
   readonly v: PropertyVisit;
   readonly proposees: readonly HeureProposee[];
@@ -343,6 +345,9 @@ export function ConfirmerALHeure({
   readonly enCours: boolean;
   readonly onConfirmer: (v: PropertyVisit, heure: HeureProposee) => void;
   readonly taille?: 'carte' | 'table';
+  /** TCK-3852 — la pilule et chaque heure du choix, à la taille de la surface qui les monte. */
+  readonly className?: string;
+  readonly classeDUneHeure?: string;
 }) {
   const t = useTranslations('visits.parLeTemps');
   const [ouvert, setOuvert] = useState(false);
@@ -375,7 +380,7 @@ export function ConfirmerALHeure({
     return <span className={cn(taille === 'carte' ? 'ml-auto px-2' : '', 'text-ui text-muted-foreground')}>{t('aucuneHeureLibre')}</span>;
   }
   return (
-    <span className={pilule} data-slot="confirmer-a-l-heure">
+    <span className={cn(pilule, className)} data-slot="confirmer-a-l-heure">
       <button
         type="button"
         disabled={!premiere || enCours}
@@ -408,7 +413,7 @@ export function ConfirmerALHeure({
                   setOuvert(false);
                   onConfirmer(v, h);
                 }}
-                className="flex min-h-9 w-full items-center rounded-md px-2.5 text-left text-sm tabular-nums outline-none hover:bg-muted focus-visible:bg-muted"
+                className={cn('flex min-h-9 w-full items-center rounded-md px-2.5 text-left text-sm tabular-nums outline-none hover:bg-muted focus-visible:bg-muted', classeDUneHeure)}
               >
                 {t('confirmerA', { heure: h.label })}
               </button>

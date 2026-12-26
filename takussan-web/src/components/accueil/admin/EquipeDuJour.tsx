@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
@@ -16,9 +17,11 @@ import { useEquipeDuJour } from '@/lib/queries/accueil';
  * (« 2 visites · 4 demandes »). Le front n'invente ni « Au bureau » ni « Sur le terrain », que l'API
  * ne sait pas.
  *
- * Colonne de droite au bureau (sous « Ce mois »), sous « À faire » au téléphone.
+ * Colonne de droite au bureau (sous « Ce mois »), sous « À faire » au téléphone ; `PlaceDeLEquipe` (TCK-3852) la
+ * monte à deux emplacements, d'où l'`id` propre à chacun.
  */
-export function EquipeDuJour({ agencyId }: { readonly agencyId: number }) {
+export function EquipeDuJour({ agencyId, className }: { readonly agencyId: number; readonly className?: string }) {
+  const titre = useId();
   const t = useTranslations('accueil.equipe');
   const tBlocs = useTranslations('accueil.blocs');
   const equipe = useEquipeDuJour(agencyId, true);
@@ -55,15 +58,15 @@ export function EquipeDuJour({ agencyId }: { readonly agencyId: number }) {
   }
 
   return (
-    <section data-slot="equipe-du-jour" aria-labelledby="equipe-du-jour-titre">
+    <section data-slot="equipe-du-jour" aria-labelledby={titre} className={className}>
       <div className="rounded-xl border border-border bg-card max-md:mx-4">
         <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-          <h2 id="equipe-du-jour-titre" className="min-w-0 flex-1 truncate text-corps font-semibold">
+          <h2 id={titre} className="min-w-0 flex-1 truncate text-corps font-semibold">
             {t('titre')}
           </h2>
           <Link
             href="/app/calendar"
-            className="inline-flex flex-none items-center rounded text-sm font-medium text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring"
+            className="relative inline-flex flex-none items-center rounded text-sm font-medium text-primary outline-none before:absolute before:-inset-x-2 before:top-1/2 before:h-controle before:-translate-y-1/2 focus-visible:ring-3 focus-visible:ring-ring"
           >
             {t('calendrier')}
           </Link>
@@ -90,10 +93,13 @@ function LigneDAgent({ a }: { readonly a: AgentDuJour }) {
         {initiales(nom)}
       </span>
       <div className="min-w-0 flex-1 leading-tight">
-        <p className="truncate text-sm font-medium">{nom}</p>
-        {texteEtat ? <p className="truncate text-xs text-muted-foreground">{texteEtat}</p> : null}
+        {/* TCK-3852 — la journée sur la ligne du nom : l'heure de la première visite et un nom long se lisent en entier. */}
+        <div className="flex items-baseline gap-2">
+          <p className="min-w-0 flex-1 text-sm font-medium break-words">{nom}</p>
+          <span className="flex-none text-xs tabular-nums text-encre-douce">{t('journee', { visites: a.visits_today_count, demandes: a.open_leads_count })}</span>
+        </div>
+        {texteEtat ? <p className="mt-0.5 text-xs text-muted-foreground">{texteEtat}</p> : null}
       </div>
-      <span className="flex-none text-xs tabular-nums text-encre-douce">{t('journee', { visites: a.visits_today_count, demandes: a.open_leads_count })}</span>
     </li>
   );
 }
