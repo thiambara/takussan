@@ -8828,12 +8828,13 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Les règles du bien « sans agence » se retirent, une fois l'agence obligatoire
 - Réf : P341.09
-- Statut : validé — ADR-0157, point 5 : les branches qui ne servent qu'un bien sans agence se retirent par lots, un domaine par livraison, avec les tests qui ne jouent qu'elles ; seulement après la livraison de P341.08 ; aucune règle d'un bien d'agence ne change, et un bail, une réservation, un fil ou une fiche client sans agence garde ses règles ; une branche qui sert aussi à autre chose reste
+- Statut : fait · TCK-4043 — reste : les autres domaines, un par livraison : visites, interventions, baux et réservations d'un bien, demandes et fiches client, documents et états des lieux, messagerie, avis, mise en avant
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Policies/PropertyPolicy.php`, et les lieux que rend `grep -rnE "sans agence|hors de toute agence" takussan-api/app`
 - Constat : établi dans P341.05 : « sans agence » ou « hors de toute agence » est écrit 107 fois dans 82 fichiers de `app/`, toutes lignes, pas seulement les biens.
 - Piste : ADR-0157, point 5.
 - Mesure (2026-12-26, 14373d349, humain) : entrée neuve, inscrite par la session sur la décision 301 du porteur ; aucun test lancé.
+- Mesure (2026-12-26, e55930297, implementeur) : P341.08 livrée (`TCK-4035`), donc ouverte. Domaine livré : le bien lui-même (droits, liste, mise en ligne, modération, titulaire, contact, agent responsable). Avant : un bien relu sans sa colonne `agency_id` passait pour un bien sans agence et rendait `update`, `delete`, `publish` et `duplicate` à l’auteur parti ; `BienSansAgenceNOuvreRienTest`, rouge en entier. Après : 8 verts, 4 ablations rouges, 62 fichiers de tests ciblés verts (644 tests, puis le test neuf découpé par geste). « sans agence » ou « hors de toute agence » : 108 lignes dans 83 fichiers de `app/` avant, 95 après, baux, réservations, fils et fiches compris.
 
 ## Angle 342 — Une personne, deux profils dans la même agence
 
