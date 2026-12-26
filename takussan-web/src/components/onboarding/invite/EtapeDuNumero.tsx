@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { phoneSendOtpAction, phoneVerifyOtpAction } from '@/app/actions/security';
+import { numeroDejaVerifie } from '@/lib/numero-deja-verifie';
 import { INDICATIF_PAR_DEFAUT, decomposerTelephone, formaterTelephone, numeroComposable } from '@/lib/phone';
 import { cn } from '@/lib/utils';
 
@@ -52,15 +53,6 @@ function delai(secondes: number): string {
   return `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, '0')}`;
 }
 
-/**
- * P305.04 (TCK-3589) — l'API refuse d'envoyer ou de juger un code pour un numéro DÉJÀ vérifié : vérifié ailleurs entre-temps,
- * ou par une première demande dont la réponse s'est perdue. Pour cette étape, c'est fait. (Un autre numéro que celui
- * du compte est refusé autrement : il demande la preuve de l'ancien.)
- */
-function dejaVerifie(refus: object): boolean {
-  return 'code' in refus && refus.code === 'phone.already_verified';
-}
-
 export function EtapeDuNumero({ numero, onNumero, agence, onVerifie, panneau }: EtapeDuNumeroProps) {
   const t = useTranslations('onboarding.invite.numero');
   const decalage = useDecalageDuClavier();
@@ -90,7 +82,7 @@ export function EtapeDuNumero({ numero, onNumero, agence, onVerifie, panneau }: 
     try {
       const res = await phoneSendOtpAction(numero);
       if (!res.ok) {
-        if (dejaVerifie(res)) {
+        if (numeroDejaVerifie(res)) {
           onVerifie();
           return;
         }
@@ -121,7 +113,7 @@ export function EtapeDuNumero({ numero, onNumero, agence, onVerifie, panneau }: 
     setErreurDuCode(null);
     try {
       const res = await phoneVerifyOtpAction(saisi);
-      if (!res.ok && !dejaVerifie(res)) {
+      if (!res.ok && !numeroDejaVerifie(res)) {
         setErreurDuCode(res.message);
         return;
       }

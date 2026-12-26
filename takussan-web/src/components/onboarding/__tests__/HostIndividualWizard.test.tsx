@@ -250,8 +250,8 @@ describe('<HostIndividualWizard> — trois étapes', () => {
     // Et les réponses données avant le changement de parcours sont là.
     expect(screen.getByText('Thiès')).toBeInTheDocument();
     // TCK-566 — le récapitulatif lit le numéro par groupes (`+221 77 000 00 01`) ;
-    // la valeur enregistrée, elle, reste en E.164 compact.
-    expect(screen.getByText('+221 77 000 00 01')).toBeInTheDocument();
+    // la valeur enregistrée, elle, reste en E.164 compact. P340.02 — le numéro vérifié du COMPTE l'emporte sur la saisie.
+    expect(screen.getByText('+221 77 000 00 00')).toBeInTheDocument();
   });
 });
 
@@ -409,5 +409,81 @@ describe('<HostIndividualWizard> — saisie du téléphone (TCK-566)', () => {
     await user.click(envoyer);
     await waitFor(() => expect(phoneSendOtpAction).toHaveBeenCalledTimes(1));
     expect(phoneSendOtpAction).toHaveBeenCalledWith('+221780143710');
+  });
+});
+
+/**
+ * P340.02 (TCK-3938) — seul le compte dit si son numéro est vérifié (P305.04, `reprendreLeNumero`). Le brouillon, gardé
+ * 90 jours, fermait l'étape à qui l'avait vérifié ailleurs, et l'ouvrait à qui en avait changé.
+ */
+describe('<HostIndividualWizard> — le numéro d’un brouillon (P340.02)', () => {
+  const CHAMPS = frMessages.onboarding.host.steps.identity;
+  const DEJA = { ok: false, code: 'phone.already_verified', message: 'Ce numéro est déjà vérifié.' };
+  const brouillonAvec = (step: number, phone: string, verified: boolean) => ({
+    step,
+    data: {
+      intent: 'individual',
+      agency: { name: 'Espace de Awa', primary_city: 'Thiès', currency: 'XOF' },
+      phone_otp: { phone, code: '', verified },
+      cgu_accepted: true,
+    },
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localisation = { city: 'Dakar', currency: 'XOF', country_calling_code: '+221' };
+    phoneSendOtpAction.mockResolvedValue({ ok: true, data: { sent: true } });
+  });
+
+  it('compte vérifié, brouillon « non vérifié » : l’étape est franchissable, avec le numéro du compte', async () => {
+    utilisateur = UTILISATEUR_VERIFIE;
+    brouillon = brouillonAvec(1, '+221770000001', false);
+    render(withIntl(<HostIndividualWizard />));
+
+    expect(await screen.findByText(CHAMPS.otp.statusVerified)).toBeInTheDocument();
+    expect(screen.getByLabelText(CHAMPS.fields.phone)).toHaveValue('770000000');
+    expect(screen.getByRole('button', { name: /Suivant/i })).toBeEnabled();
+  });
+
+  it('compte non vérifié, brouillon « vérifié » : la création ne part pas, et l’étape redemande le code', async () => {
+    utilisateur = { ...UTILISATEUR_VERIFIE, phone: '+221770000000', phone_verified_at: null };
+    brouillon = brouillonAvec(2, '+221782222222', true);
+    render(withIntl(<HostIndividualWizard />));
+
+    expect(await screen.findByText(RAIL.recap.warnings.otpRequired)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Terminer|Publier|Créer/i })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /Précédent/i }));
+    expect(screen.getByLabelText(CHAMPS.fields.phone)).toHaveValue('782222222');
+    expect(screen.getByRole('button', { name: CHAMPS.otp.sendCta })).toBeEnabled();
+  });
+
+  it('un brouillon garde l’indicatif géolocalisé d’un numéro saisi sans lui', async () => {
+    utilisateur = { ...UTILISATEUR_VERIFIE, phone: null, phone_verified_at: null };
+    localisation = { city: 'Paris', currency: 'EUR', country_calling_code: '+33' };
+    brouillon = brouillonAvec(1, '612345678', false);
+    render(withIntl(<HostIndividualWizard />));
+    fireEvent.click(await screen.findByRole('button', { name: CHAMPS.otp.sendCta }));
+    await waitFor(() => expect(phoneSendOtpAction).toHaveBeenCalledWith('+33612345678'));
+  });
+
+  it.each(['l’envoi', 'la vérification', 'le code accepté'])('« déjà vérifié », ou le code juste (%s) : l’étape est faite, et le compte relu', async (moment) => {
+    utilisateur = { ...UTILISATEUR_VERIFIE, phone_verified_at: null };
+    brouillon = brouillonAvec(1, '+221770000000', false);
+    if (moment === 'l’envoi') phoneSendOtpAction.mockResolvedValue(DEJA);
+    phoneVerifyOtpAction.mockResolvedValue(moment === 'le code accepté' ? { ok: true, data: null } : DEJA);
+    const user = userEvent.setup();
+    render(withIntl(<HostIndividualWizard />));
+
+    await user.click(await screen.findByRole('button', { name: CHAMPS.otp.sendCta }));
+    if (moment !== 'l’envoi') {
+      await user.type(await screen.findByLabelText(CHAMPS.fields.otpCode), '123456');
+      refreshUser.mockClear();
+      await user.click(screen.getByRole('button', { name: CHAMPS.otp.verifyCta }));
+    }
+
+    expect(await screen.findByText(CHAMPS.otp.statusVerified)).toBeInTheDocument();
+    expect(refreshUser).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /Suivant/i })).toBeEnabled();
+    expect(toastAdd).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }));
   });
 });
