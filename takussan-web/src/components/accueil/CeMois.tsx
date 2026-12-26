@@ -70,6 +70,8 @@ function useTexteDuChiffre() {
 type CleConnue = 'encaisse' | 'impayes' | 'occupation' | 'bauxActifs' | 'biens' | 'enRetard' | 'prochaineEcheance' | 'documentsRecents';
 
 const LIEN = 'outline-none focus-visible:ring-3 focus-visible:ring-ring';
+/** « Rapport », « Voir le rapport du mois » : une cible de 44 px au doigt, sans rien déplacer. */
+const CIBLE = 'relative before:absolute before:-inset-x-2 before:-bottom-2 before:h-controle';
 
 export function CeMois({ chiffres, rapport, pleineLargeur = false }: CeMoisProps) {
   const t = useTranslations('accueil.ceMois');
@@ -90,7 +92,7 @@ export function CeMois({ chiffres, rapport, pleineLargeur = false }: CeMoisProps
             {t('titre')}
           </h2>
           {rapport ? (
-            <Link href={rapport} className={cn('inline-flex items-center gap-0.5 rounded text-ui font-medium text-primary', LIEN)}>
+            <Link href={rapport} className={cn('inline-flex items-center gap-0.5 rounded text-ui font-medium text-primary', LIEN, CIBLE)}>
               {t('rapportCourt')}
               <ChevronRight className="size-3.5" aria-hidden="true" />
             </Link>
@@ -124,7 +126,7 @@ export function CeMois({ chiffres, rapport, pleineLargeur = false }: CeMoisProps
         <div className="mb-2 flex items-baseline justify-between gap-3">
           <h2 className="text-ui font-semibold text-muted-foreground">{t('titre')}</h2>
           {rapport ? (
-            <Link href={rapport} className={cn('inline-flex items-center gap-0.5 rounded text-sm font-medium text-primary', LIEN)}>
+            <Link href={rapport} className={cn('inline-flex items-center gap-0.5 rounded text-sm font-medium text-primary', LIEN, CIBLE)}>
               {t('rapport')}
               <ChevronRight className="size-4" aria-hidden="true" />
             </Link>
@@ -185,7 +187,7 @@ export function SqueletteDeCeMois({ rapport, pleineLargeur = false }: { readonly
           {t('titre')}
         </h2>
         {rapport ? (
-          <Link href={rapport} className={cn('inline-flex items-center gap-0.5 rounded text-ui font-medium text-primary', LIEN)}>
+          <Link href={rapport} className={cn('inline-flex items-center gap-0.5 rounded text-ui font-medium text-primary', LIEN, CIBLE)}>
             {t('rapportCourt')}
             <ChevronRight className="size-3.5" aria-hidden="true" />
           </Link>

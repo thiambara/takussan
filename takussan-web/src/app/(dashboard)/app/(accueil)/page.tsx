@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { getMeAction } from '@/app/actions/auth';
 import { fetchAgencyAction } from '@/app/actions/admin-agency';
 import { AFaireAdmin } from '@/components/accueil/admin/AFaireAdmin';
-import { EquipeDuJour } from '@/components/accueil/admin/EquipeDuJour';
+import { PlaceDeLEquipe } from '@/components/accueil/admin/PlaceDeLEquipe';
 import { ResumeDuJour } from '@/components/accueil/admin/ResumeDuJour';
 import { AFaireBailleur, type FilesDeLHote } from '@/components/accueil/bailleur/AFaireBailleur';
 import { DemarrerDuBailleur } from '@/components/accueil/bailleur/DemarrerDuBailleur';
@@ -268,7 +268,11 @@ export default async function DashboardPage() {
       vide={chiffres !== null && chiffres.length === 0 && !accueilClient && !accueilPrestataire ? <DashboardEmpty roles={user.roles} /> : null}
       blocs={
         accueilAdmin !== null ? (
-          <AFaireAdmin agencyId={accueilAdmin} />
+          <div>
+            <AFaireAdmin agencyId={accueilAdmin} />
+            {/* TCK-3852 — rien n'attend : l'équipe passe sous « Tout est à jour », au bureau large. */}
+            <PlaceDeLEquipe place="blocs" agencyId={accueilAdmin} />
+          </div>
         ) : accueilBailleur ? (
           <>
             {/* TCK-2850 — à gauche au-dessus de « À faire » ; à droite au bureau large quand rien n'attend (e6). */}
@@ -316,7 +320,7 @@ export default async function DashboardPage() {
       }
       colonne={
         accueilAdmin !== null ? (
-          <EquipeDuJour agencyId={accueilAdmin} />
+          <PlaceDeLEquipe place="colonne" agencyId={accueilAdmin} />
         ) : accueilBailleur ? (
           <EnCoursSurVosBiens landlordId={user.id} />
         ) : accueilLocataire ? (
