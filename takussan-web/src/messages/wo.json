@@ -4120,7 +4120,9 @@
       "avis": "Avis de versement (PDF)",
       "echecAvis": "L’avis de versement n’a pas pu être téléchargé. Réessayez.",
       "nomDeLAvis": "avis-de-versement-{reference}.pdf",
-      "cashNoteExemple": "Ex. : Reçu n° 0142 remis en main propre"
+      "cashNoteExemple": "Ex. : Reçu n° 0142 remis en main propre",
+      "offsetByClawback": "Compensé par une reprise de {amount} : aucun argent n'est à verser.",
+      "nothingToPay": "Net à zéro : aucun argent n'est à verser."
     },
     "customer": {
       "nextTitle": "Fey bi ci topp",

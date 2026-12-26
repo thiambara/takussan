@@ -210,10 +210,13 @@ class PayoutService
             // sans elle, un reversement approuvé ne se payait plus qu'en espèces ou par chèque. Il ne
             // cite qu'une destination du bénéficiaire vérifiée pour l'agence ; elle entre dans
             // l'empreinte figée.
+            // TCK-4008 — à net nul, rien ne part : aucune destination ne se fige, citée ou prévue.
             $cited = $payoutMethodId !== null && $payoutMethodId !== '';
-            $destination = $cited
-                ? $this->approvableDestination($locked, (int) $payoutMethodId)
-                : ($locked->payout_method_id !== null ? PayoutMethod::withTrashed()->find($locked->payout_method_id) : null);
+            $destination = match (true) {
+                GestesDuReversement::sansVersement($locked) => null,
+                $cited => $this->approvableDestination($locked, (int) $payoutMethodId),
+                default => $locked->payout_method_id !== null ? PayoutMethod::withTrashed()->find($locked->payout_method_id) : null,
+            };
 
             // VERIF-594 passe 5, P5-1 — la destination figée est vérifiée pour l'agence, citée ou non :
             // celle citée à la préparation n'était contrôlée que pour son titulaire, si bien que
@@ -295,28 +298,17 @@ class PayoutService
                 'payout.amount_changed_since_approval',
             );
 
-            $method = $this->paymentMethodOf($data['payment_method'] ?? null, $locked);
-            abort_code_if($method === null, 422, 'payout.payment_method_required');
-
-            $reference = isset($data['transaction_id']) ? trim((string) $data['transaction_id']) : '';
-            abort_code_if($method !== PaymentMethod::Cash && $reference === '', 422, 'payout.reference_required');
-
-            $destination = $this->verifiedDestination($locked, $method, $data['payout_method_id'] ?? null);
-            $this->assertApprovedDestination($locked, $destination);
-            $this->assertNotFreshlyVerifiedBy($locked, $destination, $actor);
+            $versement = GestesDuReversement::sansVersement($locked)
+                // TCK-4008 — net nul : un moyen, une référence ou une destination, prévus ou envoyés, ne s'écrivent pas.
+                ? ['transaction_id' => null, 'payment_method' => null, 'payout_method_id' => null]
+                : $this->versement($locked, $data, $actor);
 
             $locked->update([
                 'status' => PayoutStatus::Completed,
                 'processed_at' => $data['processed_at'] ?? now(),
                 'processed_by_id' => $actor->id,
-                'transaction_id' => $reference !== '' ? $reference : $locked->transaction_id,
-                'payment_method' => $method,
-                'payout_method_id' => $destination?->id ?? $locked->payout_method_id,
                 'notes' => isset($data['notes']) && trim((string) $data['notes']) !== '' ? $data['notes'] : $locked->notes,
-                'metadata' => array_merge(
-                    $locked->metadata ?? [],
-                    $this->disbursement->disburse($locked, $destination, $reference !== '' ? $reference : null),
-                ),
+                ...$versement,
             ]);
 
             // VERIF-594 passe 3, P3-2 — la caution rendue solde SA ligne `deposit_refund` du bail.
@@ -341,6 +333,35 @@ class PayoutService
         ]);
 
         return $payout;
+    }
+
+    /**
+     * L'argent qui part : moyen, référence, destination vérifiée, et ce que le décaissement en garde.
+     *
+     * @param  array<string,mixed>  $data
+     * @return array<string,mixed>
+     */
+    private function versement(Payout $locked, array $data, User $actor): array
+    {
+        $method = $this->paymentMethodOf($data['payment_method'] ?? null, $locked);
+        abort_code_if($method === null, 422, 'payout.payment_method_required');
+
+        $reference = isset($data['transaction_id']) ? trim((string) $data['transaction_id']) : '';
+        abort_code_if($method !== PaymentMethod::Cash && $reference === '', 422, 'payout.reference_required');
+
+        $destination = $this->verifiedDestination($locked, $method, $data['payout_method_id'] ?? null);
+        $this->assertApprovedDestination($locked, $destination);
+        $this->assertNotFreshlyVerifiedBy($locked, $destination, $actor);
+
+        return [
+            'transaction_id' => $reference !== '' ? $reference : $locked->transaction_id,
+            'payment_method' => $method,
+            'payout_method_id' => $destination?->id ?? $locked->payout_method_id,
+            'metadata' => array_merge(
+                $locked->metadata ?? [],
+                $this->disbursement->disburse($locked, $destination, $reference !== '' ? $reference : null),
+            ),
+        ];
     }
 
     /**

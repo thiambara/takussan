@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Contracts\Payments\DisbursementDriverContract;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\BookingPayment;
@@ -12,6 +13,7 @@ use App\Models\Integration;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Payout;
+use App\Models\PayoutMethod;
 use App\Models\User;
 use App\Services\Dashboard\PortfolioMetrics;
 use App\Services\Dashboard\PortfolioScope;
@@ -26,6 +28,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsMoneyOut;
 use Tests\Concerns\CreatesAgencyMembers;
@@ -284,6 +287,67 @@ class PayoutClawbackTest extends TestCase
         $this->soldePar($rent, Integration::factory()->create(['provider' => 'wave', 'agency_id' => $agency->id]), $lateFee);
 
         return [$agency, $landlord, $lease, $rent];
+    }
+
+    /**
+     * P346.02 (TCK-4008 ; ADR-0039, amendement du 2026-10-24, point 2.6) — le reversement que la reprise ramène à
+     * zéro : l'approbation ne fige aucune destination, le paiement n'en demande aucune, ni moyen, ni référence, et
+     * n'appelle pas le fournisseur. Ce qui est envoyé quand même ne s'enregistre pas.
+     */
+    #[DataProvider('corpsDUnNetNul')]
+    public function test_a_payout_brought_to_zero_is_settled_without_method_destination_nor_disbursement(bool $sentAnyway): void
+    {
+        $this->app->instance(DisbursementDriverContract::class, new class implements DisbursementDriverContract
+        {
+            public function disburse(Payout $payout, ?PayoutMethod $destination, ?string $reference): array
+            {
+                throw new LogicException('aucun argent ne part');
+            }
+
+            public function name(): string
+            {
+                return 'refus';
+            }
+        });
+        [$agency, $landlord, $lease, $rent] = $this->paidOutSeptember();
+        $agency->forceFill(['payout_approval_threshold' => 0])->save();
+        $this->refundByWebhook($rent, 150_000);
+        // Une destination citée que personne n'a vérifiée : un net positif la refuserait.
+        $destination = PayoutMethod::factory()->create(['user_id' => $landlord->id]);
+        $small = $this->leasePayment($lease, 20_000, LeasePaymentType::Rent, '2026-09-20 10:00:00');
+        Sanctum::actingAs($this->agencyAgent($agency));
+        $id = (int) $this->postJson('/api/payouts', [
+            'landlord_id' => $landlord->id, 'lease_payment_ids' => [$small->id], 'payment_method' => 'wave', 'payout_method_id' => $destination->id,
+        ])->assertCreated()->assertJsonPath('data.net_amount', 0)->json('data.id');
+
+        $this->actingWithStepUp($this->agencyAdmin($agency));
+        $this->postJson("/api/payouts/{$id}/approve", $sentAnyway ? ['payout_method_id' => $destination->id] : [])
+            ->assertOk()->assertJsonPath('data.payout_method_id', null)->assertJsonPath('data.approved_destination_masked', null);
+        $this->actingWithStepUp($this->agencyAdmin($agency));
+        $this->postJson("/api/payouts/{$id}/mark-processed", $sentAnyway
+            ? ['payment_method' => 'wave', 'transaction_id' => 'W-1', 'payout_method_id' => $destination->id]
+            : [])->assertOk()->assertJsonPath('data.status', 'completed');
+
+        $payout = Payout::findOrFail($id);
+        $this->assertSame([null, null, null, null], [$payout->payment_method, $payout->transaction_id, $payout->payout_method_id, $payout->metadata['destination_masked'] ?? null]);
+        $this->assertNotNull($payout->processed_at);
+    }
+
+    /** @return array<string, array{bool}> */
+    public static function corpsDUnNetNul(): array
+    {
+        return ['corps vide' => [false], 'moyen, référence et destination envoyés quand même' => [true]];
+    }
+
+    /** P346.02 — témoin : un net positif exige toujours son moyen et sa référence. */
+    public function test_a_positive_net_still_requires_its_method_and_reference(): void
+    {
+        [$agency, $landlord, $lease] = $this->paidOutSeptember();
+        $rent = $this->leasePayment($lease, 20_000, LeasePaymentType::Rent, '2026-09-20 10:00:00');
+        $id = $this->payout($agency, $landlord, [$rent->id], 18_000);
+
+        $this->actingWithStepUp($this->agencyAdmin($agency));
+        $this->postJson("/api/payouts/{$id}/mark-processed")->assertStatus(422)->assertJsonValidationErrors(['payment_method', 'transaction_id']);
     }
 
     /** @param  list<int>  $leaseIds  @param  list<int>  $bookingIds */

@@ -5410,7 +5410,9 @@
       "avis": "Payout notice (PDF)",
       "echecAvis": "The payout notice could not be downloaded. Please try again.",
       "nomDeLAvis": "payout-notice-{reference}.pdf",
-      "cashNoteExemple": "e.g. Receipt no. 0142 handed over in person"
+      "cashNoteExemple": "e.g. Receipt no. 0142 handed over in person",
+      "offsetByClawback": "Offset by a clawback of {amount}: no money is to be paid out.",
+      "nothingToPay": "The net is zero: no money is to be paid out."
     },
     "customer": {
       "nextTitle": "Next payment",
