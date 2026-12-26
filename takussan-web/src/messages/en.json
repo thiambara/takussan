@@ -25081,7 +25081,8 @@
         },
         "dossier_piece_requested": {
           "title": "Document requested for your file",
-          "body": "For your request {reference} ({property}), the agency asks you for: {piece, select, identity {identity document} payslips {salary slips} employment_certificate {employment certificate} guarantor_commitment {guarantor commitment} guarantor_identity {guarantor identity document} proof_of_funds {proof of funds} other {a document}}. Upload it from your booking."
+          "body": "For your request {reference} ({property}), the agency asks you for: {piece, select, identity {identity document} payslips {salary slips} employment_certificate {employment certificate} guarantor_commitment {guarantor commitment} guarantor_identity {guarantor identity document} proof_of_funds {proof of funds} other {a document}}. Upload it from your booking before {deadline}.",
+          "body_unnamed": "For your request {reference} ({property}), the agency asks you for: {piece, select, identity {identity document} payslips {salary slips} employment_certificate {employment certificate} guarantor_commitment {guarantor commitment} guarantor_identity {guarantor identity document} proof_of_funds {proof of funds} other {a document}}. Upload it from your booking."
         },
         "counter_offer_received": {
           "title": "Counter-offer on your offer",
@@ -29249,7 +29250,13 @@
       "area": "Area",
       "floors": "Floors",
       "year": "Year",
-      "parking": "Parking"
+      "parking": "Parking",
+      "inline": {
+        "bedrooms": "{count, plural, one {# bedroom} other {# bedrooms}}",
+        "bathrooms": "{count, plural, one {# bath} other {# baths}}",
+        "floor": "floor {value}",
+        "floors": "{count, plural, one {# floor} other {# floors}}"
+      }
     },
     "description": "Description",
     "collapse": "Show less",
@@ -29322,9 +29329,7 @@
       "agencyFee": "Agency fee",
       "monthlyCharges": "Monthly charges",
       "months": "{count, plural, one {# month} other {# months}}",
-      "total": "Total to move in",
-      "showDetails": "See the breakdown",
-      "hideDetails": "Hide the breakdown"
+      "total": "Total to move in"
     },
     "trust": {
       "phoneVerified": "Phone verified",

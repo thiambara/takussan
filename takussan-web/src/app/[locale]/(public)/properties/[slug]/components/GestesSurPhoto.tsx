@@ -1,13 +1,17 @@
 'use client';
 import { Share2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { CompareToggleButton } from '@/components/compare/CompareToggleButton';
 import { FavoriteButton } from '@/components/favorites/FavoriteButton';
+import type { ComparePreview } from '@/lib/compare';
 import { ZONE_TACTILE_44 } from '@/lib/zone-tactile';
 
 interface GestesSurPhotoProps {
   readonly propertyId: number;
   /** Le prix affiché : la référence du suivi de prix d'un favori anonyme (TCK-2508). */
   readonly prix: number | null;
+  /** Titre et vignette, gardés pour la barre du comparateur. */
+  readonly apercu: ComparePreview;
   /** Le partage de la fiche (`PropertyShareDialog`), le même que celui de `PropertyHeader`. */
   readonly onShare: () => void;
 }
@@ -19,8 +23,11 @@ interface GestesSurPhotoProps {
  * Seulement sous `md` : à partir de là, la photo n'ouvre plus la page et `PropertyHeader` garde les
  * deux gestes sous le titre — le bureau ne change pas. Le favori est le `FavoriteButton` partagé, en
  * pastille pleine comme le retour (`surPhoto`) ; le partage ouvre la boîte de la fiche.
+ *
+ * TCK-3850 — « comparer » les rejoint, EN DERNIER : favori puis comparateur, l'ordre des cartes de liste.
+ * Il était une icône seule sous le titre.
  */
-export function GestesSurPhoto({ propertyId, prix, onShare }: GestesSurPhotoProps) {
+export function GestesSurPhoto({ propertyId, prix, apercu, onShare }: GestesSurPhotoProps) {
   const t = useTranslations('propertyDetail');
   return (
     <div data-slot="gestes-sur-photo" className="flex items-center gap-2 md:hidden">
@@ -33,6 +40,7 @@ export function GestesSurPhoto({ propertyId, prix, onShare }: GestesSurPhotoProp
         <Share2 className="size-[18px]" aria-hidden />
       </button>
       <FavoriteButton propertyId={propertyId} prix={prix} surPhoto />
+      <CompareToggleButton propertyId={propertyId} preview={apercu} surface="pastille" />
     </div>
   );
 }

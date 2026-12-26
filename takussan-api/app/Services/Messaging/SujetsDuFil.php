@@ -89,7 +89,7 @@ final class SujetsDuFil
                 'response_deadline', 'awaiting', 'property.id', 'property.title',
                 'customer.id', 'customer.first_name', 'customer.last_name', 'abilities',
             ],
-            'charger' => ['property', 'customer', 'latestCounterOffer'],
+            'charger' => ['property', 'customer', 'latestCounterOffer', 'piecesDemandees'],
         ],
         // TCK-2958 — trois types d'objets de CARTE, qui ne sont pas sujets d'un fil.
         'lease_payment' => [

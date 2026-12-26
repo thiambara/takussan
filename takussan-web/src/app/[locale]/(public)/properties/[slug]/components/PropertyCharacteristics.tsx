@@ -6,6 +6,7 @@ import { disponibiliteDe } from '@/lib/property-availability';
 import { ESPACES_DES_LIBELLES_DE_BIEN, libelleDeBien } from '@/lib/biens/libelles-de-bien';
 import { statutPourLeVisiteur } from '@/lib/biens/statut-au-visiteur';
 import type { PropertyDetail } from '@/types/property';
+import { etageDuBien } from './etage-du-bien';
 
 function Row({ label, value }: { label: string; value: string | number | null | undefined }) {
   if (value === null || value === undefined || value === '') return null;
@@ -36,19 +37,15 @@ export function PropertyCharacteristics({ property }: { property: PropertyDetail
    * `null` dans les deux premiers cas, et le filtre de `visible` la retire alors comme les autres.
    */
   const disponibilite = disponibiliteDe(property);
+  const etage = etageDuBien(property);
   const rows: Array<{ label: string; value: string | number | null | undefined }> = [
     { label: t('rows.type'), value: libelleDeBien(tType, 'type', property.type) },
     { label: t('rows.contract'), value: libelleDeBien(tContrat, 'contract_type', property.contract_type) },
     { label: t('rows.period'), value: libelleDeBien(tPeriode, 'rent_period', property.rent_period) },
     // TCK-2638 — ni « Validé » ni « Disponible » au visiteur (`statutPourLeVisiteur`).
     { label: t('rows.status'), value: statutPourLeVisiteur(property, tStatut) },
-    {
-      label: t('rows.floor'),
-      value:
-        property.floor_number !== null && property.total_floors
-          ? `${property.floor_number} / ${property.total_floors}`
-          : property.floor_number ?? property.total_floors ?? null,
-    },
+    // TCK-3850 — le seul nombre d'étages se lit « Étages », jamais « Étage 5 ».
+    { label: etage?.cle === 'floors' ? t('specs.floors') : t('rows.floor'), value: etage?.valeur },
     // TCK-508 — l'état COMPLET, les cinq valeurs : la fiche est le seul endroit où « À rénover »
     // se lit. Le libellé vient du dictionnaire du front (TCK-351).
     { label: t('rows.condition'), value: libelleDeBien(tEtat, 'condition', property.condition) },

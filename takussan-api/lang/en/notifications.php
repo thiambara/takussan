@@ -602,8 +602,10 @@ return [
             // TCK-2872 — to the customer: the agency asks for a document of their file.
             'dossier_piece_requested' => [
                 'title' => 'Document requested for your file',
-                'body' => 'For your request :reference (:property), the agency asks you for: :piece. Upload it from your booking.',
-                'sms' => 'Takussan: for your request :reference (:property), the agency asks you for: :piece.',
+                'body' => 'For your request :reference (:property), the agency asks you for: :piece. Upload it from your booking before :deadline.',
+                'body_unnamed' => 'For your request :reference (:property), the agency asks you for: :piece. Upload it from your booking.',
+                'sms' => 'Takussan: request :reference, the agency asks you for: :piece. Upload it before :deadline.',
+                'sms_unnamed' => 'Takussan: for your request :reference (:property), the agency asks you for: :piece.',
             ],
             // TCK-2873 — to the customer: the agency counters their offer with another price.
             'counter_offer_received' => [

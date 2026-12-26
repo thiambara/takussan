@@ -278,6 +278,12 @@ class Booking extends AbstractModel
         return $this->hasMany(BookingDossierItem::class);
     }
 
+    /** TCK-3853 — celles qui ont tenu ou tiennent la demande, `document_exists` disant si la pièce est reçue : une requête pour une page. */
+    public function piecesDemandees(): HasMany
+    {
+        return $this->dossierItems()->whereNotNull('first_requested_at')->withExists('document');
+    }
+
     /** TCK-2893 (ADR-0110 § 3) — les garants de la candidature ou de l'offre, trois au plus. */
     public function guarantors(): BelongsToMany
     {

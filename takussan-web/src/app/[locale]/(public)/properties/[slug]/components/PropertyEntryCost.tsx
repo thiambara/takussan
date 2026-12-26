@@ -1,7 +1,6 @@
 'use client';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronDown } from 'lucide-react';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { PropertyEntryCost as CoutDEntree } from '@/types/property';
 
@@ -9,10 +8,10 @@ interface PropertyEntryCostProps {
   readonly entryCost: CoutDEntree | null | undefined;
   readonly currency: string | null;
   /**
-   * TCK-2501 — le premier écran mobile : le TOTAL d'abord, sous le titre, et le détail replié
-   * derrière un bouton (`aria-expanded`). Sans lui, le bloc déplié de la carte de réservation.
+   * TCK-2501 — le premier écran du téléphone : le TOTAL d'abord, sous le titre. TCK-3850 — ses lignes
+   * dessous, toujours visibles : replié, le bloc écrivait déjà ce que « Voir le détail » révélait.
    */
-  readonly repliable?: boolean;
+  readonly compact?: boolean;
 }
 
 /**
@@ -24,12 +23,11 @@ interface PropertyEntryCostProps {
  *
  * Absent — pas « 0 F » — quand l'API rend `null` : hors location mensuelle, ou rien de renseigné.
  */
-export function PropertyEntryCost({ entryCost, currency, repliable = false }: PropertyEntryCostProps) {
+export function PropertyEntryCost({ entryCost, currency, compact = false }: PropertyEntryCostProps) {
   const t = useTranslations('propertyDetail.entryCost');
   const fmt = useFormatteurs();
   // TCK-2501 — rendu deux fois (bloc mobile, carte de bureau) : un identifiant par instance.
   const id = useId();
-  const [deplie, setDeplie] = useState(false);
   if (!entryCost) return null;
 
   const lignes: { cle: string; libelle: string; valeur: string }[] = [];
@@ -48,44 +46,27 @@ export function PropertyEntryCost({ entryCost, currency, repliable = false }: Pr
 
   const titreId = `${id}-titre`;
 
-  if (repliable) {
-    const detailId = `${id}-detail`;
+  if (compact) {
     return (
       <section aria-labelledby={titreId} className="rounded-xl border border-border bg-card p-3 text-sm">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 id={titreId} className="bg-card text-muted-foreground">{t('title')}</h2>
-            <p
-              className="font-display text-xl font-semibold text-foreground tabular-nums"
-              data-testid="cout-d-entree-total"
-            >
-              {fmt.montant(entryCost.total, currency)}
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-expanded={deplie}
-            aria-controls={detailId}
-            onClick={() => setDeplie((v) => !v)}
-            className="-mr-1 inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-medium text-foreground underline underline-offset-4"
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h2 id={titreId} className="bg-card text-muted-foreground">{t('title')}</h2>
+          <p
+            className="font-display text-xl font-semibold whitespace-nowrap text-foreground tabular-nums"
+            data-testid="cout-d-entree-total"
           >
-            {deplie ? t('hideDetails') : t('showDetails')}
-            <ChevronDown className={`size-4 transition-transform ${deplie ? 'rotate-180' : ''}`} aria-hidden />
-          </button>
+            {fmt.montant(entryCost.total, currency)}
+          </p>
         </div>
-        {deplie ? (
-          <dl id={detailId} className="mt-2 space-y-1 border-t border-border pt-2 tabular-nums">
+        {lignes.length > 0 && (
+          <dl className="mt-2 flex flex-wrap justify-between gap-x-5 gap-y-1.5 border-t border-border pt-2 tabular-nums">
             {lignes.map((ligne) => (
-              <div key={ligne.cle} className="flex items-baseline justify-between gap-3">
-                <dt className="bg-card text-muted-foreground">{ligne.libelle}</dt>
-                <dd className="text-foreground">{ligne.valeur}</dd>
+              <div key={ligne.cle}>
+                <dt className="bg-card text-xs text-muted-foreground">{ligne.libelle}</dt>
+                <dd className="font-medium text-foreground">{ligne.valeur}</dd>
               </div>
             ))}
           </dl>
-        ) : (
-          <p id={detailId} className="mt-0.5 text-pretty bg-card text-muted-foreground">
-            {lignes.map((ligne) => `${ligne.libelle} ${ligne.valeur}`).join(' · ')}
-          </p>
         )}
       </section>
     );
@@ -103,7 +84,7 @@ export function PropertyEntryCost({ entryCost, currency, repliable = false }: Pr
         ))}
         <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-border pt-2">
           <dt className="font-semibold text-foreground">{t('total')}</dt>
-          <dd className="font-semibold text-foreground" data-testid="cout-d-entree-total">
+          <dd className="text-base font-semibold text-foreground" data-testid="cout-d-entree-total">
             {fmt.montant(entryCost.total, currency)}
           </dd>
         </div>

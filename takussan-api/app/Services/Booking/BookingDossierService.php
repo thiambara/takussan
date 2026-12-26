@@ -28,7 +28,8 @@ use Illuminate\Support\Facades\DB;
  * - **La complétude est dérivée** (`received` / `required` / `missing`), en UNE requête pour la page
  *   ({@see self::prime()}), servie par `BookingResource::dossier`.
  * - **« Demander »** : au plus une fois par pièce et par 24 h (429), jamais pour une pièce reçue
- *   (422) ; le client est prévenu par `booking.dossier_piece_requested` (ADR-0032).
+ *   (422) ; le client est prévenu par `booking.dossier_piece_requested` (ADR-0032). La première demande d'une pièce tient
+ *   la réservation trois jours ({@see BookingExpirationService::responseDeadline()}), et l'avis dit la date limite (TCK-3853).
  * - **Une réservation fermée** (refusée, annulée, expirée, terminée) garde son dossier lisible et
  *   n'accepte plus ni dépôt ni demande (422 `booking.dossier_closed`).
  */
@@ -161,7 +162,10 @@ final class BookingDossierService
         $this->assertOpen($booking);
         $this->item($booking, $piece);
 
-        $item = DB::transaction(function () use ($booking, $piece, $user): BookingDossierItem {
+        [$item, $relue] = DB::transaction(function () use ($booking, $piece, $user): array {
+            // TCK-3853 — sous le verrou que prend l'expiration : une demande close entre-temps n'annonce aucune date.
+            $relue = Booking::query()->whereKey($booking->getKey())->lockForUpdate()->firstOrFail();
+            $this->assertOpen($relue);
             /** @var BookingDossierItem $item */
             $item = BookingDossierItem::query()
                 ->where('booking_id', $booking->id)
@@ -176,9 +180,14 @@ final class BookingDossierService
                 'booking.dossier_request_throttled',
             );
 
-            $item->forceFill(['requested_at' => now(), 'requested_by_id' => $user->id])->save();
+            $item->forceFill([
+                // Une pièce demandée avant la colonne garde `null` : elle ne tient rien.
+                'first_requested_at' => $item->requested_at === null ? now() : $item->first_requested_at,
+                'requested_at' => now(),
+                'requested_by_id' => $user->id,
+            ])->save();
 
-            return $item;
+            return [$item, $relue];
         });
 
         $client = $booking->customer?->user;
@@ -186,7 +195,10 @@ final class BookingDossierService
             app(NotificationService::class)->send(
                 $client,
                 NotificationCode::BookingDossierPieceRequested,
-                BookingNotificationParams::for($booking, NotificationCode::BookingDossierPieceRequested) + ['piece' => $piece->value],
+                BookingNotificationParams::for($booking, NotificationCode::BookingDossierPieceRequested) + [
+                    'piece' => $piece->value,
+                    'deadline' => app(BookingExpirationService::class)->responseDeadline($relue)?->toIso8601String(),
+                ],
                 BookingNotificationParams::target($booking),
             );
         }

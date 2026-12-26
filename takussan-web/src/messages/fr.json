@@ -25081,7 +25081,8 @@
         },
         "dossier_piece_requested": {
           "title": "Pièce demandée pour votre dossier",
-          "body": "Pour votre demande {reference} ({property}), l'agence vous demande : {piece, select, identity {pièce d'identité} payslips {bulletins de salaire} employment_certificate {attestation de travail} guarantor_commitment {engagement du garant} guarantor_identity {pièce d'identité du garant} proof_of_funds {justificatif de fonds} other {une pièce}}. Déposez-la depuis votre réservation."
+          "body": "Pour votre demande {reference} ({property}), l'agence vous demande : {piece, select, identity {pièce d'identité} payslips {bulletins de salaire} employment_certificate {attestation de travail} guarantor_commitment {engagement du garant} guarantor_identity {pièce d'identité du garant} proof_of_funds {justificatif de fonds} other {une pièce}}. Déposez-la depuis votre réservation avant le {deadline}.",
+          "body_unnamed": "Pour votre demande {reference} ({property}), l'agence vous demande : {piece, select, identity {pièce d'identité} payslips {bulletins de salaire} employment_certificate {attestation de travail} guarantor_commitment {engagement du garant} guarantor_identity {pièce d'identité du garant} proof_of_funds {justificatif de fonds} other {une pièce}}. Déposez-la depuis votre réservation."
         },
         "counter_offer_received": {
           "title": "Contre-proposition sur votre offre",
@@ -29249,7 +29250,13 @@
       "area": "Surface",
       "floors": "Étages",
       "year": "Année",
-      "parking": "Parking"
+      "parking": "Parking",
+      "inline": {
+        "bedrooms": "{count, plural, one {# chambre} other {# chambres}}",
+        "bathrooms": "{count} SDB",
+        "floor": "étage {value}",
+        "floors": "{count, plural, one {# étage} other {# étages}}"
+      }
     },
     "description": "Description",
     "collapse": "Réduire",
@@ -29322,9 +29329,7 @@
       "agencyFee": "Frais d'agence",
       "monthlyCharges": "Charges mensuelles",
       "months": "{count, plural, one {# mois} other {# mois}}",
-      "total": "Total à l'entrée",
-      "showDetails": "Voir le détail",
-      "hideDetails": "Masquer le détail"
+      "total": "Total à l'entrée"
     },
     "trust": {
       "phoneVerified": "Téléphone vérifié",
