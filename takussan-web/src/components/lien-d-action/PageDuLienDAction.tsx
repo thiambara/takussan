@@ -127,8 +127,9 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
 
   useEffect(() => {
     let annule = false;
-    lireLienDAction(jeton)
-      .then(etatLu, etatDuRefus)
+    void lireLienDAction(jeton)
+      .then(etatLu)
+      .catch(etatDuRefus)
       .then((lu) => {
         if (!annule) setEtat(lu);
       });
