@@ -52,5 +52,5 @@ Réf : **P350.06** du fichier de pistes. Sur les deux formulaires, la boucle ent
 
 ## Notes d'implémentation
 
-- `photos-de-la-demande.test.tsx` joue les deux formulaires et absorbe `MaintenanceForm.echec-photos.tck-2146.test.tsx` ainsi que le cas « le premier échec arrête l'envoi » (P236.02), que la décision renverse.
+- `photos-de-la-demande.test.tsx` joue les deux formulaires. Le cas « le premier échec arrête l'envoi » (P236.02), que la décision renverse, dit désormais le contraire.
 - Ablation : arrêt au premier échec → 6 rouges ; compte retiré → 4 rouges.

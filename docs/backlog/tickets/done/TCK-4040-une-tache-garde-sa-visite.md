@@ -3,7 +3,7 @@ id: TCK-4040
 title: "La visite rouverte dit que sa relance est déjà posée, et ne la fait plus poser deux fois"
 status: done
 phase: P1
-family: fullstack
+family: full
 estimate: M
 wave: null
 created: 2026-12-26
