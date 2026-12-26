@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Enums\BookingKind;
 use App\Models\Lease;
 use App\Models\Property;
+use App\Models\PropertyContactLead;
 use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Rules\PersonnelDeLAgence;
@@ -58,6 +59,7 @@ final class ClientCite
     /**
      * TCK-3699 (P309.02) — les clients que le bailleur de ce bien peut nommer à son bail : ceux de ses réservations et de ses
      * baux, de l'agence du bien quand il en a une ({@see ContactDeLAgenceDuBien}). Personne d'autre que lui n'en tire rien.
+     * TCK-4031 (P341.03 ; amendement du 2026-12-26) — et les fiches nées d'une demande de contact qu'il a convertie.
      *
      * @return Builder<Customer>
      */
@@ -67,7 +69,9 @@ final class ClientCite
             ->where(fn (Builder $q) => $q
                 ->whereIn('id', Booking::query()->select('customer_id')->whereNotNull('customer_id')
                     ->whereHas('property', fn (Builder $p) => BailleurDuBien::restreindre($p->withTrashed(), $user)))
-                ->orWhereIn('id', BailleurDuBien::restreindre(Lease::query()->select('tenant_id'), $user, 'landlord_id')))
+                ->orWhereIn('id', BailleurDuBien::restreindre(Lease::query()->select('tenant_id'), $user, 'landlord_id'))
+                ->orWhere(fn (Builder $converti) => $converti->where('added_by_id', $user->id)
+                    ->whereIn('id', PropertyContactLead::query()->select('customer_id')->whereNotNull('customer_id'))))
             ->when($property->agency_id !== null, fn (Builder $q) => $q->where('agency_id', $property->agency_id));
 
         if (! BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property)) {

@@ -8,11 +8,13 @@ use App\Models\Customer;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Capability;
+use App\Models\Enums\ContactLeadChannel;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\RentPeriod;
 use App\Models\Lease;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
+use App\Models\PropertyContactLead;
 use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Services\Lecture\ClientCite;
@@ -296,6 +298,45 @@ class ClientCiteTest extends ApiTestCase
 
         $this->assertSame([], $this->candidatsAuBail($bien));
         $this->postJson('/api/leases', $this->corpsDuBail($bien, $ailleurs->id))->assertForbidden();
+    }
+
+    /** La demande déposée sur le bien, convertie en fiche par la vraie route. */
+    private function convertitUneDemande(User $auteur, Property $bien): int
+    {
+        $demande = PropertyContactLead::factory()->create([
+            'property_id' => $bien->id, 'agency_id' => $bien->agency_id, 'recipient_user_id' => $auteur->id,
+            'channel' => ContactLeadChannel::Form, 'handled_at' => null, 'customer_id' => null,
+        ]);
+        Sanctum::actingAs($auteur);
+
+        return $this->postJson("/api/contact-leads/{$demande->id}/convert")->assertCreated()->json('customer.id');
+    }
+
+    /** TCK-4031 (P341.03) — la fiche née de la demande qu'il a convertie : proposée, puis admise au bail. */
+    public function test_le_bailleur_choisit_le_client_de_la_demande_qu_il_a_convertie(): void
+    {
+        [$agence, $autre] = Agency::factory()->count(2)->create()->all();
+        $bailleur = $this->bailleurDe($agence);
+        OwnerProfile::factory()->create(['user_id' => $bailleur->id, 'agency_id' => $autre->id]);
+        $bien = $this->bienA($bailleur, $agence);
+        $laSienne = $this->convertitUneDemande($bailleur, $bien);
+        $etrangeres = [
+            'convertie par l\'agent' => $this->convertitUneDemande($this->agencyAgent($agence), $bien),
+            'fiche d\'une autre agence' => $this->convertitUneDemande($bailleur, $this->bienA($bailleur, $autre)),
+            // Sans demande : ajoutée à son nom, elle n'est pas née d'une conversion.
+            'fiche sans demande' => Customer::factory()->create(['agency_id' => $agence->id, 'added_by_id' => $bailleur->id])->id,
+        ];
+        Sanctum::actingAs($bailleur);
+
+        $this->assertSame([$laSienne], $this->candidatsAuBail($bien));
+        $this->getJson("/api/leases/tenant-options?property_id={$bien->id}")
+            ->assertExactJsonStructure(['data' => [['id', 'first_name', 'last_name', 'user_id']]]);
+
+        unset($etrangeres['fiche sans demande']); // non proposée, mais lue par son auteur : l'API l'admet déjà.
+        foreach ($etrangeres as $cas => $client) {
+            $this->assertSame(403, $this->postJson('/api/leases', $this->corpsDuBail($bien, $client))->getStatusCode(), $cas);
+        }
+        $this->postJson('/api/leases', $this->corpsDuBail($bien, $laSienne))->assertCreated();
     }
 
     /** TCK-3699 — la liste s'ouvre à qui ouvre un bail sur ce bien ; le personnel n'y lit que les siens, jamais ceux du bailleur. */
