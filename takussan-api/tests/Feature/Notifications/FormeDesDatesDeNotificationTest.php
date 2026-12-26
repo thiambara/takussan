@@ -32,6 +32,7 @@ use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\ParticipantRole;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Enums\TaskStatus;
 use App\Models\Enums\VisitStatus;
 use App\Models\Enums\VisitWindow;
@@ -66,6 +67,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\BuildsBookingStakeholders;
+use Tests\Support\OperateursPlateforme;
 use Tests\Support\SessionsDImpersonation;
 use Tests\TestCase;
 
@@ -80,7 +82,7 @@ use Tests\TestCase;
  */
 class FormeDesDatesDeNotificationTest extends TestCase
 {
-    use BuildsBookingStakeholders, RefreshDatabase, SessionsDImpersonation;
+    use BuildsBookingStakeholders, OperateursPlateforme, RefreshDatabase, SessionsDImpersonation;
 
     private const DATE = '/^\d{4}-\d{2}-\d{2}$/';
 
@@ -118,6 +120,8 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::LeaseOverlapsConfirmedStays,
         NotificationCode::ImpersonationEnded,
         NotificationCode::AgencyMemberDeletionRequested,
+        // TCK-3908 — l'effacement décidé par la plateforme, contesté : avis à l'opérateur.
+        NotificationCode::AccountDeletionContested,
         // TCK-2642 — l'avis de révision au bailleur.
         NotificationCode::LeaseRentReviewedLandlord,
         // TCK-3753 — l'avis de renouvellement au bailleur.
@@ -425,6 +429,17 @@ class FormeDesDatesDeNotificationTest extends TestCase
     }
 
     /** TCK-2642 — la révision de loyer, revue par l'admin d'agence : le bailleur est prévenu, `effective_date` en date. */
+    public function test_la_contestation_d_un_effacement_decide_par_la_plateforme(): void
+    {
+        $compte = User::factory()->create();
+        $suppressions = app(AccountDeletionService::class);
+        $suppressions->requestDeletion($compte, 'Compte frauduleux', null, 'operator', $this->operateur(PlatformProfileLevel::SuperAdmin));
+
+        $suppressions->cancelDeletion($compte);
+
+        $this->assertFormes(NotificationCode::AccountDeletionContested);
+    }
+
     public function test_la_revision_de_loyer_au_bailleur(): void
     {
         $lease = Lease::factory()->active()->create([

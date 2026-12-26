@@ -42,7 +42,26 @@ class PrivacyRegistryObserver
 
     public function deletionRequestCreated(AccountDeletionRequest $deletion): void
     {
+        // TCK-3908 (P334.04) — décidé par la plateforme, l'effacement n'est pas une demande de la personne.
+        if ($deletion->decidedByPlatform()) {
+            return;
+        }
+
         $this->open(PrivacyRequestType::Erasure, $deletion->user, ['account_deletion_request_id' => $deletion->id], $deletion->requested_at);
+    }
+
+    /**
+     * TCK-3910 (P334.05) — la personne demande l'effacement que la plateforme avait déjà décidé : sa demande s'inscrit, une
+     * fois, avec l'échéance de l'effacement en cours. `due_at` se dérive de `received_at` à la création : elle se pose après.
+     */
+    public function personAlsoAsks(AccountDeletionRequest $deletion): void
+    {
+        if (PrivacyRequest::query()->where('account_deletion_request_id', $deletion->id)->exists()) {
+            return;
+        }
+
+        $this->open(PrivacyRequestType::Erasure, $deletion->user, ['account_deletion_request_id' => $deletion->id], now())
+            ->update(['due_at' => $deletion->terme()]);
     }
 
     public function deletionRequestUpdated(AccountDeletionRequest $deletion): void
@@ -65,9 +84,9 @@ class PrivacyRegistryObserver
     }
 
     /** @param  array<string, int>  $link */
-    private function open(PrivacyRequestType $type, ?User $user, array $link, mixed $receivedAt): void
+    private function open(PrivacyRequestType $type, ?User $user, array $link, mixed $receivedAt): PrivacyRequest
     {
-        PrivacyRequest::query()->create($link + [
+        return PrivacyRequest::query()->create($link + [
             'user_id' => $user?->id,
             'requester_name' => $user !== null ? $user->full_name : '—',
             'requester_contact' => $user?->email ?? $user?->phone,

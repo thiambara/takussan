@@ -5,19 +5,26 @@ namespace Tests\Feature\Admin\Platform;
 use App\Domain\Notifications\NotificationCode;
 use App\Models\AccountDeletionRequest;
 use App\Models\Agency;
+use App\Models\Enums\AccountDeletionOrigin;
 use App\Models\Enums\AgencyKind;
 use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PlatformProfileLevel;
+use App\Models\Enums\PrivacyRequestStatus;
+use App\Models\Enums\PrivacyRequestType;
 use App\Models\Enums\UserStatus;
 use App\Models\Lease;
+use App\Models\PrivacyRequest;
 use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\PlatformProfile;
 use App\Models\User;
+use App\Notifications\AccountDeletionReminderNotification;
 use App\Notifications\AccountDeletionRequestedNotification;
 use App\Notifications\CodedNotification;
 use App\Services\Account\AccountDeletionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Laravel\Sanctum\Sanctum;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\EnvoisParCode;
 use Tests\Support\OperateursPlateforme;
@@ -175,6 +182,101 @@ class AdminUserLifecycleTest extends TestCase
 
         $this->assertSame(UserStatus::Deleted, User::withTrashed()->findOrFail($admin->id)->status);
         $this->assertSame(AgencyStatus::Inactive, $agence->fresh()->status);
+    }
+
+    /**
+     * TCK-3908 (P334.04) — l'effacement décidé par la plateforme le dit, n'entre pas au registre des droits, et sa
+     * contestation prévient l'opérateur qui l'a décidé ; le journal garde l'origine et le motif.
+     */
+    public function test_un_effacement_decide_par_la_plateforme_le_dit_et_sa_contestation_previent_l_operateur(): void
+    {
+        Notification::fake();
+        $compte = User::factory()->create(['first_name' => 'Moussa', 'last_name' => 'Sarr']);
+        $autre = $this->operateur(PlatformProfileLevel::SuperAdmin);
+        $operateur = $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
+        $this->postJson("/api/admin/users/{$compte->id}/erase", ['reason' => self::MOTIF])->assertStatus(202);
+
+        $demande = AccountDeletionRequest::query()->where('user_id', $compte->id)->sole();
+        $this->assertSame(AccountDeletionOrigin::Platform, $demande->origin);
+        $this->assertSame($operateur->id, (int) $demande->decided_by_id);
+        $this->assertSame(0, PrivacyRequest::query()->count());
+
+        app()->setLocale('fr');
+        $courriel = null;
+        Notification::assertSentTo($compte, AccountDeletionRequestedNotification::class, function ($avis) use (&$courriel, $compte): bool {
+            $courriel = $avis->toMail($compte);
+
+            return true;
+        });
+        $texte = implode(' ', [$courriel->subject, ...$courriel->introLines, ...$courriel->outroLines]);
+        $this->assertStringContainsString('Takussan a décidé de supprimer votre compte', $texte);
+        $this->assertStringContainsString('Pour contester cette décision', $texte);
+        $this->assertStringNotContainsString('votre demande', $texte);
+        $this->assertStringNotContainsString('mot de passe', $texte);
+        $rappel = (new AccountDeletionReminderNotification($demande))->toMail($compte);
+        $this->assertStringNotContainsString("changez d'avis", implode(' ', $rappel->introLines));
+
+        $this->app['auth']->forgetGuards();
+        Sanctum::actingAs($compte);
+        $this->getJson('/api/auth/me/deletion-request')->assertOk()->assertJsonPath('data.origin', 'platform');
+        $this->deleteJson('/api/auth/me/deletion-request')->assertNoContent();
+
+        $this->assertSame(0, AccountDeletionRequest::query()->count());
+        Notification::assertSentTo($operateur, CodedNotification::class, self::deCode(NotificationCode::AccountDeletionContested));
+        Notification::assertNotSentTo($autre, CodedNotification::class);
+        $annulee = Activity::query()->where('event', 'account.deletion.cancelled')->sole();
+        $this->assertSame('platform', $annulee->properties['origin']);
+        $this->assertSame(self::MOTIF, $annulee->properties['reason']);
+        $this->assertSame($operateur->id, $annulee->properties['decided_by_id']);
+    }
+
+    /** TCK-3908 — un opérateur retiré depuis ne reçoit plus le nom d'un compte : le journal garde la contestation. */
+    public function test_un_operateur_retire_ne_recoit_pas_la_contestation(): void
+    {
+        Notification::fake();
+        $compte = User::factory()->create();
+        $operateur = $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
+        $this->postJson("/api/admin/users/{$compte->id}/erase", ['reason' => self::MOTIF])->assertStatus(202);
+        PlatformProfile::query()->where('user_id', $operateur->id)->update(['revoked_at' => now()]);
+
+        $this->app['auth']->forgetGuards();
+        Sanctum::actingAs($compte);
+        $this->deleteJson('/api/auth/me/deletion-request')->assertNoContent();
+
+        Notification::assertNotSentTo($operateur->fresh(), CodedNotification::class);
+        $this->assertSame(1, Activity::query()->where('event', 'account.deletion.cancelled')->count());
+    }
+
+    /**
+     * TCK-3910 (P334.05) — la personne redemande l'effacement que la plateforme a fixé : même ligne, même échéance, même
+     * motif, aucun courriel de plus ; sa demande s'inscrit une fois au registre, avec cette échéance.
+     */
+    public function test_la_demande_de_la_personne_ne_reecrit_pas_l_effacement_de_la_plateforme(): void
+    {
+        Notification::fake();
+        $compte = User::factory()->create();
+        $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
+        $this->postJson("/api/admin/users/{$compte->id}/erase", ['reason' => self::MOTIF])->assertStatus(202);
+        $demande = AccountDeletionRequest::query()->where('user_id', $compte->id)->sole();
+
+        $this->travel(20)->days();
+        $this->app['auth']->forgetGuards();
+        Sanctum::actingAs($compte);
+        foreach ([1, 2] as $_) {
+            $this->postJson('/api/auth/me/deletion-request', ['password' => 'password', 'reason' => 'Je pars.'])
+                ->assertStatus(202)
+                ->assertJsonPath('data.id', $demande->id);
+        }
+
+        $this->assertEquals($demande->getAttributes(), AccountDeletionRequest::query()->sole()->getAttributes());
+        Notification::assertSentToTimes($compte, AccountDeletionRequestedNotification::class, 1);
+        $entree = PrivacyRequest::query()->sole();
+        $this->assertSame(PrivacyRequestType::Erasure, $entree->type);
+        $this->assertTrue($entree->received_at->isToday());
+        $this->assertSame($demande->scheduled_for->timestamp, $entree->due_at->timestamp);
+
+        $this->deleteJson('/api/auth/me/deletion-request')->assertNoContent();
+        $this->assertSame(PrivacyRequestStatus::Withdrawn, $entree->fresh()->status);
     }
 
     public function test_seul_le_super_admin_efface_et_jamais_un_operateur(): void

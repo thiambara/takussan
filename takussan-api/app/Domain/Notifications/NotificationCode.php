@@ -376,6 +376,8 @@ enum NotificationCode: string
     /** Au compte bloqué ou réactivé depuis la console. */
     case AccountBlocked = 'account.blocked';
     case AccountReactivated = 'account.reactivated';
+    /** TCK-3908 (P334.04) — à l'opérateur : la personne conteste l'effacement qu'il a décidé, et l'a annulé. */
+    case AccountDeletionContested = 'account.deletion_contested';
     /** Aux admins de l'agence : un bien dépublié parce que son seul contact a été effacé. */
     case PropertyUnpublishedContactErased = 'property.unpublished_contact_erased';
     /** Aux autres `super_admin` : un opérateur a été retiré (ADR-0047). */
@@ -557,6 +559,7 @@ enum NotificationCode: string
             self::BoostEnded, self::PropertyProposed, self::AgencyUpgradeRequested => NotificationType::System,
             self::MaintenanceUrgentCreated, self::MaintenanceUrgentEscalated => NotificationType::Maintenance,
             self::OwnerWeeklyDigest /* TCK-2985 */ => NotificationType::System,
+            self::AccountDeletionContested => NotificationType::System,
             self::ProviderCollaborationEndedByProvider, self::ProviderCollaborationEndedByAgency, self::ProviderCollaborationResumed => NotificationType::System,
         };
     }
@@ -687,6 +690,7 @@ enum NotificationCode: string
             self::MaintenanceUrgentCreated, self::MaintenanceUrgentEscalated => null,
             // TCK-2985 — éteint par défaut (`PreferenceResolver::OPT_IN_EVENTS`).
             self::OwnerWeeklyDigest => 'owner_weekly_digest',
+            self::AccountDeletionContested => null,
             self::ProviderCollaborationEndedByProvider, self::ProviderCollaborationEndedByAgency, self::ProviderCollaborationResumed => null,
         };
     }
@@ -872,6 +876,7 @@ enum NotificationCode: string
             self::ProviderCollaborationEndedByProvider => ['provider' => self::PARAM_PERSON, 'agency' => self::PARAM_TEXT],
             self::ProviderCollaborationEndedByAgency => ['agency' => self::PARAM_TEXT],
             self::ProviderCollaborationResumed => ['agency' => self::PARAM_TEXT],
+            self::AccountDeletionContested => ['member' => self::PARAM_PERSON, 'scheduled_for' => self::PARAM_DATE],
             // TCK-2985 — des nombres et des totaux, rien de nominatif d'un locataire.
             self::OwnerWeeklyDigest => [
                 'agency' => self::PARAM_TEXT,

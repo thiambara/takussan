@@ -116,6 +116,17 @@ return [
         'pay_at_agency' => 'It is to be settled with your agency; it will not be requested with the online payment.',
     ],
 
+    // TCK-3908 (P334.04) — l'effacement décidé par la plateforme.
+    'account_deletion_decided' => [
+        'subject' => 'Takussan has decided to delete your account',
+        'greeting' => 'Hello,',
+        'intro' => 'Takussan has decided to delete your account. The deletion will be carried out on :date.',
+        'consequences' => 'Your personal data will be irreversibly anonymized. Accounting and legal records (payments, leases, invoices) will be retained anonymously in accordance with applicable law.',
+        'action' => 'Contest the deletion',
+        'ignore' => 'To contest this decision, sign in before that date and cancel the deletion from your profile: the person who decided it will be told. If your account is blocked, contact support.',
+        'sms' => 'Takussan has decided to delete your account on :date. To contest this, sign in before that date and cancel the deletion.',
+    ],
+
     'account_deletion_requested' => [
         'subject' => 'Account deletion request received',
         'greeting' => 'Hello,',
@@ -169,6 +180,9 @@ return [
         'subject' => 'Reminder: account deletion in :days days',
         'greeting' => 'Hello,',
         'intro' => 'Your account will be deleted in :days days, on :date. If you change your mind, you can still cancel the deletion.',
+        // TCK-3908 — décidée par la plateforme.
+        'intro_decided' => 'Takussan has decided to delete your account: it will be deleted in :days days, on :date. To contest this decision, cancel the deletion before that date.',
+        'ignore_decided' => 'If you do not contest this decision, no further action is required.',
         'action' => 'Cancel deletion',
         'ignore' => 'If you confirm the deletion, no further action is required.',
         // P193.04 (TCK-2051) — un compte sans e-mail : SMS au numéro vérifié.
@@ -662,6 +676,11 @@ return [
         ],
         // TCK-589 p3-1 — avis à l'ANCIEN numéro remplacé, et au compte. Aucun numéro dans le texte.
         'account' => [
+            'deletion_contested' => [
+                'title' => 'Account deletion contested: :member',
+                'body' => ':member is contesting the account deletion you had decided, scheduled for :scheduled_for. The deletion is cancelled and the account stays open.',
+                'sms' => 'Takussan: :member is contesting the account deletion you had decided. It is cancelled.',
+            ],
             'phone_changed' => [
                 'title' => 'Phone number replaced',
                 'body' => 'The verified phone number on your account was replaced. If this was not you, contact support.',

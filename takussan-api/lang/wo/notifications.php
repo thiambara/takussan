@@ -117,6 +117,17 @@ return [
         'pay_at_agency' => 'Ci sa ajaans nga koy fey ; duñu ko laaj bu ngay fey ci internet.',
     ],
 
+    // TCK-3908 (P334.04) — l'effacement décidé par la plateforme.
+    'account_deletion_decided' => [
+        'subject' => 'Takussan a décidé de supprimer votre compte',
+        'greeting' => 'Bonjour,',
+        'intro' => 'Takussan a décidé de supprimer votre compte. La suppression sera exécutée le :date.',
+        'consequences' => 'Vos données personnelles seront anonymisées de manière irréversible. Les enregistrements comptables et légaux (paiements, baux, factures) seront conservés sous forme anonyme conformément à la loi.',
+        'action' => 'Contester la suppression',
+        'ignore' => 'Pour contester cette décision, connectez-vous avant cette date et annulez la suppression depuis votre profil : la personne qui l\'a décidée en sera prévenue. Si votre compte est bloqué, contactez le support.',
+        'sms' => 'Takussan a décidé de supprimer votre compte le :date. Pour contester, connectez-vous avant cette date et annulez la suppression.',
+    ],
+
     'account_deletion_requested' => [
         'subject' => 'Ndogalu suufeel kont nañ ko jaaxal',
         'greeting' => 'Salaam,',
@@ -168,6 +179,9 @@ return [
         'subject' => 'Faalewu : suufeel kont ci :days fan',
         'greeting' => 'Salaam,',
         'intro' => 'Sa kont di nañu ko suufeel ci :days fan, ci :date. Soo soppee xel, manga ko aju ba leegi.',
+        // TCK-3908 — décidée par la plateforme.
+        'intro_decided' => 'Takussan a décidé de supprimer votre compte : il sera supprimé dans :days jours, le :date. Pour contester cette décision, annulez la suppression avant cette date.',
+        'ignore_decided' => 'Si vous ne contestez pas cette décision, aucune action n\'est requise.',
         'action' => 'Aju ndogal li',
         'ignore' => 'Soo dëggee suufeel bi, ñakkul wax dara.',
         // P193.04 (TCK-2051) — un compte sans e-mail : SMS au numéro vérifié.
@@ -662,6 +676,11 @@ return [
         ],
         // TCK-589 p3-1 — avis à l'ANCIEN numéro remplacé, et au compte. Aucun numéro dans le texte.
         'account' => [
+            'deletion_contested' => [
+                'title' => 'Effacement contesté : :member',
+                'body' => ':member conteste l\'effacement de compte que vous aviez décidé, prévu le :scheduled_for. L\'effacement est annulé et le compte reste ouvert.',
+                'sms' => 'Takussan : :member conteste l\'effacement de compte que vous aviez décidé. Il est annulé.',
+            ],
             'phone_changed' => [
                 'title' => 'Nimero telefon bi soppi nañu ko',
                 'body' => 'Nimero telefon bu ñu dëggal ci sa kont, soppi nañu ko. Su dul yow, jokkoo ak support bi.',
