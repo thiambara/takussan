@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Rules\InstantIso;
 use App\Rules\MarkdownRestreint;
 
 /**
@@ -41,7 +42,7 @@ class UpdatePlaceTextRequest extends BaseFormRequest
      */
     public static function versionLue(): array
     {
-        return ['updated_at' => ['present', 'nullable', 'date']];
+        return ['updated_at' => ['present', 'nullable', 'date', new InstantIso]];
     }
 
     /**
