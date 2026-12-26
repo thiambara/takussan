@@ -416,7 +416,7 @@ voie d'écriture (angle 13, puis 47).
 | 337 | Passage d'une page à l'autre de `/app` et de `/super-admin` sans rechargement (liens de la colonne et des onglets de section, `router.push` après une création, sous `takussan-web/src/components/layout` et `takussan-web/src/app`), hors du focus après un geste sur la même page de l'angle 306 : place du focus dans la page neuve, titre annoncé à un lecteur d'écran, titre de l'onglet du navigateur — né de P306.01 | fait |
 | 338 | Police du navigateur agrandie (20 et 24 px par défaut) sur les surfaces que l'angle 307 n'a pas ouvertes : console `/super-admin` (rail de 56 px, colonne de 224, seuil de 767 pixels lu par quatorze composants), tunnel de réservation, onboarding, publication d'un bien, pages ouvertes par un lien, et `/app` avec des données (tableaux, agenda, graphiques), sous `takussan-web/src/components` : geste rogné, table et cartes montées ensemble ou aucune des deux, colonne illisible — né de P307.01 et P307.03 | fait |
 | 339 | Refus que l'API connaît déjà avant de demander à la personne une étape coûteuse (code SMS envoyé, fichier téléversé, dossier rempli, paiement ouvert, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers/Api`), hors de la signature du bail de P308.02 et des consignes d'erreur de l'angle 329 : étape faite pour rien, SMS dépensé, motif appris seulement au dernier geste — né de P308.02 | fait |
-| 340 | Étapes d'un parcours en plusieurs temps dont la preuve ou la réponse de l'étape d'avant n'est plus valable (code expiré, défi périmé, lien fermé, brouillon effacé, sous `takussan-web/src/components/auth`, `takussan-web/src/components/onboarding`, `takussan-web/src/components/bookings` et `takussan-web/src/app/invitations`), hors du second facteur de l'entrée par téléphone de P308.01 : écran sans retour ni renvoi, seule issue le rechargement, saisie perdue — né de P308.01 | à faire |
+| 340 | Étapes d'un parcours en plusieurs temps dont la preuve ou la réponse de l'étape d'avant n'est plus valable (code expiré, défi périmé, lien fermé, brouillon effacé, sous `takussan-web/src/components/auth`, `takussan-web/src/components/onboarding`, `takussan-web/src/components/bookings` et `takussan-web/src/app/invitations`), hors du second facteur de l'entrée par téléphone de P308.01 : écran sans retour ni renvoi, seule issue le rechargement, saisie perdue — né de P308.01 | fait |
 | 341 | Tests de `takussan-api/tests/Feature` qui posent par fabrique un état qu'aucune route ne donne à l'acteur (client ajouté par le bailleur, auteur ou agence qu'aucun écrivain ne pose), hors du locataire du bailleur de P309.01 : parcours vert en test et refusé à toute personne réelle, geste offert dont l'étape d'avant est fermée à ce rôle — né de P309.01 et P309.02 | à faire |
 | 342 | Personne qui tient deux profils dans la même agence (agent ou administrateur, et bailleur) face à ce qui n'en suppose qu'un (`memberProfileTypesAt`, `X-Profile-Id` et le sélecteur d'espace, `AgentPortfolio::held_properties`, suspension qui bloque les deux d'un coup, `takussan-web/src/components/admin/equipe`, `takussan-web/src/lib/profil`), hors du changement de rôle de P310.01 et P310.02 : biens à soi mêlés à ceux de l'agence, droit ou refus du mauvais profil, contrôle à deux personnes tenu par une seule — né de P310.01 | à faire |
 | 343 | Formulaires d'édition qui renvoient tout l'objet, face aux règles qui jugent chaque valeur selon l'auteur ou l'état du jour, même quand elle n'a pas changé (`Rule::exists(…)->where`, `Rule::in`, listes bornées aux objets actifs, sous `takussan-api/app/Http/Requests`, et les corps composés par `takussan-web/src/components`), hors du quartier de P312.02 et P312.03 et des champs omis de l'angle 185 : objet qu'un collègue ne peut plus enregistrer, refus sur un champ que personne n'a touché — né de P312.02 | à faire |
@@ -459,6 +459,7 @@ voie d'écriture (angle 13, puis 47).
 | 380 | Tables à largeurs fixes de la console (`table-fixed`, une seule colonne sans largeur) posées à côté d'un panneau de largeur fixe, de 768 à 1279 px à police normale (`takussan-web/src/components/admin/super`, `takussan-web/src/components/admin/finances`), hors du portefeuille de crédits de P338.03 : colonne sans largeur réduite à rien, en-têtes superposés, donnée qu'aucun défilement ne rend — né de P338.03 | à faire |
 | 381 | Étapes de l'assistant de publication, pages ouvertes par un lien (`takussan-web/src/components/lien-public`, `takussan-web/src/components/radar-claim`) et graphiques des rapports avec des données, à 20 et 24 px de police, que le banc de l'angle 338 n'a pas pu ouvrir (`takussan-web/src/components/property-form/wizard`, `takussan-web/src/components/charts`) : colonne ou feuille en pixels trop étroite pour son texte, geste sous la barre du bas, seuils `max-[389px]` face aux classes en `rem` — né des limites de l'angle 338 | à faire |
 | 382 | Bornes et refus écrits, traduits et testés que rien n'appelle hors des tests (`assert*` de `takussan-api/app/Services`, codes de `takussan-api/lang/fr/errors.php`), à commencer par le quota d'agents de l'offre (`QuotaResolver::assertCanAddAgent`, `quota.agents_exceeded`) : limite affichée au client et jamais appliquée, refus promis par un commentaire — né de l'angle 339 | à faire |
+| 383 | Saisie déjà faite quand un bouton envoie se connecter (appelants de `hrefConnexionPour` et de `useSeReconnecter` : `PropertyReservationDialog`, `SaveSearchDialog`, `PrevenirDeLaSelection`, `FavoriteButton`, sous `takussan-web/src/components` et `takussan-web/src/app/[locale]/(public)`), hors du tunnel de réservation de P340.06, des liens d'invitation et de la session coupée de P316.02 : message, critères, cases et choix absents au retour de la connexion, geste à refaire de zéro — né de P340.06 | à faire |
 
 
 ---
@@ -8510,3 +8511,112 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, et réponse relevée dans le test temporaire de P339.01.
 - Piste : rendre le canal réel et la destination masquée avec le code d'effacement, comme pour les autres codes ; faire passer le lien par `refuserAuDelaDeLaBorneSms`. Test : compte sans e-mail → la réponse ne parle pas d'e-mail ; borne atteinte par lien → 429 avec délai.
 - Mesure (2026-12-26, b8a01e8d8, mesureur) : relu les lignes citées, `SmsChannel` et les textes du dialogue ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 8 à 10 sur 8 cœurs) → compte sans e-mail, en français : 202, un SMS parti, « il vient d'être envoyé à votre adresse e-mail ». Par lien, numéro porté par le lien, un envoi toutes les trois minutes : cinq codes partis, puis 503 `action_link.sms_not_sent`, « Réessayez. », sans `Retry-After` ni délai ; la borne joue donc bien là, ce que l'explorateur laissait à vérifier. Le constat tient, et un point est inexact : l'écran nomme un canal, et le mauvais, « nous vous envoyons un code à 6 chiffres par e-mail » et le bouton « M'envoyer un code par e-mail » (`fr.json`, lu). Un point de la `Piste` ne suffit pas : `refuserAuDelaDeLaBorneSms()` compte par compte, alors que l'envoi au numéro du lien compte par numéro (lu). Classement : V2, codes de preuve et borne des SMS de sécurité, comme P308.05 ; V7, textes et refus neufs. Recommandation : rendre `channel` et la destination masquée avec le code d'effacement, et un texte de l'écran qui suit le canal ; par lien, lire la borne sur la clé réellement comptée et refuser en 429 `action_link.sms_limit_reached` avec son délai, avant d'émettre un code.
+
+## Angle 340 — Étapes d'un parcours dont la preuve d'avant ne vaut plus
+
+*Exploré le 2026-12-26 sur `pre-dev` eeeb228b9, par l'explorateur. Tout a été relu par l'explorateur lui-même, sans sous-agent : entrée par téléphone, par e-mail et par invitation, retour de Google, second facteur, mot de passe oublié, vérification d'adresse, assistants d'accueil, choix du professionnel, feuilles de publication, tunnel de réservation. Les mesures viennent de tests temporaires (retirés) : vrais écrans sous Vitest, API doublée ; un test PHP par HTTP, base de test, SMS simulés, limites de débit coupées. Charge relevée à 11,7 sur 8 cœurs : aucune durée n'est citée. Aucun navigateur réel, aucun SMS réel.*
+
+*Ce que le relevé a écarté : l'invitation (code mort, lien fermé) et la connexion par téléphone ramènent au code ou au numéro ; la vérification d'adresse et le changement d'adresse proposent un lien neuf ; les assistants du bailleur, de l'agent et du prestataire ont leur correctif (P305.04, TCK-3589).*
+
+### Ouvrir son agence : une fois le code envoyé, impossible d'en demander un autre ou de corriger le numéro
+- Réf : P340.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/onboarding/orientation/EtapePro.tsx:467-545`, `takussan-web/src/components/onboarding/invite/EtapeDuNumero.tsx:80-130`
+- Constat :
+  - Le premier envoi pose `envoye`, que rien ne remet à faux. Ce drapeau désactive le champ du numéro (`:514`) et le bouton « Recevoir le code » (`:516`). Aucun « Renvoyer » ni « Modifier » n'existe (lu).
+  - mesuré, numéro non vérifié, code envoyé puis refusé (« Code de vérification invalide ou expiré. ») : champ désactivé, « Recevoir le code » désactivé, « Créer mon espace pro » désactivé. Il ne reste que « Retour ».
+  - Le code vit cinq minutes, et cinq essais faux le tuent (lu). Un SMS qui n'arrive pas ou un chiffre mal tapé donnent le même blocage, sans attendre l'expiration.
+  - Quitter l'étape ou recharger est la seule issue. Le nom et la ville sont des états locaux de cette étape, donc perdus (lu, non joué).
+  - Établi comment : lecture, puis test Vitest temporaire du vrai écran, actions doublées.
+- Piste : reprendre `EtapeDuNumero`, qui offre déjà le renvoi avec son délai et « Modifier ». Test : code refusé → un renvoi et une correction du numéro sont possibles, et le nom de l'agence reste saisi.
+
+### Devenir hôte : un brouillon qui se trompe sur le numéro vérifié bloque l'assistant
+- Réf : P340.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/onboarding/HostIndividualWizard.tsx:142`, `:160-172`, `:240-261`, `:436-444`, `:519`, `:531`, `takussan-web/src/components/wizard/WizardReprenable.tsx:227`, `takussan-web/src/components/onboarding/invite/numero-du-compte.ts:30`
+- Constat :
+  - C'est le défaut de P305.04, resté dans le quatrième assistant : TCK-3589 a corrigé ceux du bailleur, de l'agent et du prestataire. Ici, `relireBrouillon` ne normalise que le téléphone, et le `verified` du brouillon l'emporte sur celui du compte (lu).
+  - mesuré, compte au numéro vérifié, brouillon `verified: false` : badge « en attente », « Suivant » désactivé. « Envoyer le code » répond « Envoi du code impossible — Ce numéro est déjà vérifié. », et rien ne bouge. L'écran n'offre que ce bouton et « Précédent ».
+  - mesuré, compte non vérifié avec un autre numéro, brouillon `verified: true` : le récapitulatif dit « Téléphone vérifié : Oui », l'envoi part avec un code vide et est refusé. De retour à l'étape, le champ et le bouton d'envoi sont désactivés, parce que le brouillon dit « vérifié ».
+  - Le brouillon vit 90 jours sur le serveur et se rouvre : recharger ne débloque pas (lu).
+  - Établi comment : lecture, puis test Vitest temporaire du vrai assistant, brouillon et actions doublés.
+- Piste : passer par `reprendreLeNumero` et traiter `phone.already_verified` comme une vérification faite, comme TCK-3589. Garde : les deux brouillons ci-dessus joués pour les quatre assistants.
+
+### Devenir hôte : changer le numéro après l'envoi du code mène à un refus dont on ne sort pas
+- Réf : P340.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/onboarding/HostIndividualWizard.tsx:422`, `:459-483`, `:507-519`, `:531`, `:538`, `takussan-api/app/Http/Requests/Onboarding/HostIndividualOnboardRequest.php:56-62`
+- Constat :
+  - Modifier le numéro après l'envoi remet `verified` à faux, mais garde le champ du code et le code reçu par l'ancien numéro (lu). La vérification n'envoie que le code, que l'API juge contre le numéro du compte, donc l'ancien (lu).
+  - mesuré, écran : code envoyé au 77 000 00 00, champ changé en 78 222 22 22, puis code du premier saisi → accepté. Le récapitulatif dit « +221 78 222 22 22 — Téléphone vérifié : Oui », alors qu'un seul envoi est parti, vers le premier.
+  - mesuré, API : même suite → le compte porte le 77 000 00 00 vérifié ; la création de l'espace rend 422, « Ce numéro n'est pas celui de votre compte : renvoyez le code à ce numéro. »
+  - Ce renvoi est impossible : l'état dit « vérifié », donc le champ et « Envoyer le code » sont désactivés (lu `:519`, `:531` ; désactivation mesurée dans P340.02).
+  - Le refus de l'API vient de P125.06 (TCK-1345) : il protège la donnée, mais l'écran n'a pas suivi.
+  - Établi comment : lecture, test Vitest temporaire pour l'écran, test PHP temporaire pour l'API ; les deux moitiés n'ont pas été jouées ensemble.
+- Piste : changer le numéro retire le champ du code et exige un nouvel envoi ; un refus sur `phone_otp.phone` rouvre l'étape avec `verified` à faux. Test : code du premier numéro après changement → jamais « vérifié » pour le second.
+
+### Un numéro déjà vérifié est traité comme un échec sur les écrans du profil et de la publication
+- Réf : P340.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/onboarding/orientation/EtapePro.tsx:482-499`, `takussan-web/src/components/publication/FeuilleDePublication.tsx:100-126`, `takussan-web/src/components/contact/CoordonneesPublication.tsx:193-214`, `takussan-web/src/components/profile/ProfileContactSection.tsx:190-212`, `takussan-web/src/components/profile/security/PhoneVerificationSection.tsx:57`, `takussan-web/src/components/onboarding/invite/EtapeDuNumero.tsx:60-62`
+- Constat :
+  - L'API refuse l'envoi et la vérification d'un numéro déjà vérifié par le compte : 422 `phone.already_verified` (mesuré par P305.04). Cela arrive quand la réponse de la vérification s'est perdue, ou quand le numéro a été vérifié dans un autre onglet.
+  - Seul `EtapeDuNumero` lit ce code et avance (mesuré : `grep -rn already_verified` sous `takussan-web/src`, hors tests, rend ce seul lecteur pour le téléphone).
+  - Les cinq autres écrans affichent « Ce numéro est déjà vérifié. » en erreur et restent sur la saisie du code (lu). Dans la feuille de publication, ce refus arrête `publier()` avant la mise en ligne (lu `:119-126`).
+  - Que recharger suffise à en sortir est à vérifier sur chacun.
+  - Établi comment : lecture et `grep` ; ces cinq écrans n'ont pas été joués avec ce refus.
+- Piste : dans l'action commune, rendre ce refus comme une réussite et relire le compte. Test : réponse perdue puis code rejoué → l'écran avance.
+
+### Lien de réinitialisation expiré : le refus vient après la saisie, sans bouton pour en demander un autre
+- Réf : P340.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/(auth)/auth/reset-password/page.tsx:53-66`, `:75-91`, `:105`, `takussan-api/config/auth.php:99`, `:110`
+- Constat :
+  - L'écran « Demander un nouveau lien » n'est rendu que si le jeton ou l'adresse manquent dans l'URL (lu `:75`). Un lien expiré les porte tous les deux.
+  - mesuré, lien mort (422 `password_reset.invalid_link`) : le refus s'affiche après deux saisies du mot de passe, le formulaire reste ouvert et ne pourra jamais aboutir. Le seul lien de la page est « Retour à la connexion ».
+  - Le lien vaut 60 minutes, celui d'activation d'une agence sept jours (lu). Pour une activation expirée, redemander un lien ordinaire perd `activation=1`, donc l'arrivée sur `/onboarding/agency-admin` (lu, non joué).
+  - Établi comment : lecture, puis test Vitest temporaire de la vraie page.
+- Piste : sur ce code, montrer l'écran déjà écrit pour l'URL incomplète, avec l'adresse préremplie ; pour une activation, dire à qui redemander le lien. Test : `password_reset.invalid_link` → un lien vers `/auth/forgot-password` est présent.
+
+### Réserver avec un compte à double authentification : après le code, on recommence tout à la connexion et le message est perdu
+- Réf : P340.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/bookings/useIdentiteParTelephone.ts:105-121`, `takussan-web/src/components/bookings/BookingTunnel.tsx:168-170`, `:199-202`, `:250-256`, `takussan-api/app/Services/Auth/PhoneLoginService.php`
+- Constat :
+  - Quand le code est juste mais que le compte a un second facteur, ou des conditions à accepter, le tunnel quitte la page pour `/auth/login` (lu `:112`). La connexion et la feuille de publication, elles, traitent ces deux étapes sur place (lu).
+  - mesuré : l'adresse de retour garde le bien, l'arrivée et le départ (et le nombre de personnes, lu). Au retour, le message à l'hôte est vide et la case des conditions décochée ; rien n'est gardé dans le navigateur.
+  - La personne doit retaper son numéro et redemander un code. mesuré, API : une seconde demande dans la minute répond « un code vient d'y être envoyé » alors qu'aucun nouveau code ne part ; il faut savoir que le précédent sert encore.
+  - Une session expirée au moment d'envoyer (401) prend le même chemin et perd le même message (lu).
+  - Établi comment : lecture, test Vitest temporaire du vrai tunnel, test PHP temporaire pour la seconde demande.
+- Piste : réutiliser `useEntreeParTelephone`, qui porte déjà ces deux étapes ; à défaut, garder le message le temps de la connexion. Test : compte à second facteur → la réservation part sans quitter le tunnel, message compris.
+
+### Connexion Google interrompue : le défi expiré accepte encore des codes, et la page demandée est oubliée
+- Réf : P340.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/auth/DefiSecondFacteur.tsx:26-120`, `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback/page.tsx:69-78`, `:88`, `:104`, `:113`, `takussan-web/src/lib/publication/reprise-oauth.ts:45-51`, `takussan-api/app/Services/Auth/OAuthSessionOpener.php:74`, `:92`
+- Constat :
+  - Le défi vaut cinq minutes et cinq essais (lu). mesuré, défi mort (422 `oauth_challenge_invalid`) : « Ce défi de connexion a expiré ou a déjà servi. Reconnectez-vous. », mais la saisie reste ouverte et envoie de nouveaux codes, tous voués au refus. Aucun bouton ne porte « Se reconnecter » : c'est « Annuler ».
+  - mesuré : parti d'une réservation (`/fr/bookings?property=…`), « Annuler » mène à `/auth/login` sans la page demandée. Un retour de Google en échec (`oauth_state_invalid`) mène à `/auth/login?error=oauth_expired`, sans elle non plus.
+  - La page est pourtant mémorisée. `retourApresEchecOAuth` ne la rend que pour `/publish`, choix écrit par TCK-2777 ; tout autre départ « garde la connexion » (lu).
+  - Établi comment : lecture, puis test Vitest temporaire du vrai écran et de la vraie page de retour.
+- Piste : sur `oauth_challenge_invalid`, fermer la saisie et proposer « Se reconnecter » ; passer la page mémorisée en `redirect` à la connexion, par le filtre `destinationInterne`. Tests : défi mort → plus de champ ; échec depuis une réservation → `redirect` présent.
+
+### Petites améliorations : page oubliée après un nouveau mot de passe, second facteur de publication, secret de renouvellement
+- Réf : P340.08
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/app/(auth)/auth/reset-password/page.tsx:48-52`, `takussan-web/src/components/auth/MotDePasseOublie.tsx:46`, `takussan-web/src/components/publication/FeuilleSansCompte.tsx:372-399`, `takussan-api/app/Http/Controllers/Api/Auth/TwoFactorController.php:231-237`, `takussan-web/src/components/bookings/useIdentiteParTelephone.ts:87-103`
+- Constat :
+  - **Mot de passe oublié en route** : l'écran de demande connaît la page de départ, mais ni l'e-mail ni le navigateur ne la gardent ; après le nouveau mot de passe, la connexion mène à l'accueil. La vérification d'adresse, elle, la mémorise (`memoire-de-l-intention.ts`) (lu).
+  - **Publier sans compte, second facteur** : l'étape n'offre ni renvoi du code SMS ni changement de numéro, que TCK-3630 a ajoutés à la connexion. Un code SMS mort ramène toutefois à l'étape du code (lu).
+  - **Changer d'application d'authentification** : si le secret a expiré, le refus demande d'en générer un nouveau, mais il faut annuler puis tout reprendre (lu).
+  - **Réserver par téléphone** : l'indicatif non servi et le délai avant un nouvel essai ne sont pas dits, alors que la connexion les dit (lu, à vérifier à l'écran).
+  - Établi comment : lecture seule.
+- Piste : mémoriser la page de départ comme pour la vérification d'adresse ; reprendre les gestes de la connexion dans la feuille ; un bouton « Générer un nouveau secret » dans le refus. Test par écran.
