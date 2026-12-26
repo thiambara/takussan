@@ -75,7 +75,8 @@ class PlatformMetricsSnapshotTest extends TestCase
         $this->assertEquals(40000.0, (float) $row->mrr_amount);
         $this->assertEquals(15000.0, (float) $row->mrr_trialing_amount);
         $this->assertSame(3, $row->active_subscriptions);
-        $this->assertSame(4, $row->agencies_total);
+        // Les quatre abonnées, et l'espace de chacun des deux biens encaissés (TCK-4035).
+        $this->assertSame(6, $row->agencies_total);
         $this->assertNotNull($row->stocks_captured_at);
     }
 

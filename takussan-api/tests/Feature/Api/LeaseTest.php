@@ -24,7 +24,7 @@ class LeaseTest extends TestCase
         $property = Property::factory()->create(['user_id' => $landlord->id]);
         // TCK-587 (B2) — le locataire doit être dans le périmètre du bailleur : un client de
         // fabrique appartient à un inconnu, et `LeaseService::create` refuse de le rattacher.
-        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id]);
+        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id, 'agency_id' => $property->agency_id]);
 
         Sanctum::actingAs($landlord);
 
@@ -108,7 +108,7 @@ class LeaseTest extends TestCase
     {
         $landlord = User::factory()->create();
         $property = Property::factory()->create(['user_id' => $landlord->id]);
-        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id]);
+        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id, 'agency_id' => $property->agency_id]);
 
         return [$landlord, [
             'property_id' => $property->id,

@@ -49,7 +49,10 @@ class PropertyPrimaryContactTest extends TestCase
         $property = Property::factory()->published()->create(['user_id' => $owner->id]);
 
         foreach ($agents as [$user, $inviteLe]) {
-            AgentProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $property->agency_id]);
+            // Les biens d'un même hôte partagent son espace : l'agent peut déjà en être.
+            if (! $user->isAgentAt($property->agency_id)) {
+                AgentProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $property->agency_id]);
+            }
             PropertyCollaborator::create([
                 'property_id' => $property->id,
                 'user_id' => $user->id,

@@ -161,7 +161,7 @@ class BookingPaymentTest extends TestCase
     // `refund_amount` ; seul un remboursement total la passe à `refunded`.
     public function test_owner_can_partially_refund_paid_payment(): void
     {
-        $owner = User::factory()->create();
+        $owner = User::factory()->withTwoFactor()->create();
         $property = Property::factory()->create(['user_id' => $owner->id]);
         $booking = Booking::factory()->create(['property_id' => $property->id]);
         $payment = BookingPayment::factory()->paid()->create([
@@ -169,7 +169,7 @@ class BookingPaymentTest extends TestCase
             'amount' => 100000,
         ]);
 
-        Sanctum::actingAs($owner);
+        $this->actingAs($owner, 'sanctum');
 
         $this->postJson("/api/booking-payments/{$payment->id}/refund", [
             'refund_amount' => 50000,
@@ -188,7 +188,7 @@ class BookingPaymentTest extends TestCase
 
     public function test_cannot_refund_more_than_paid(): void
     {
-        $owner = User::factory()->create();
+        $owner = User::factory()->withTwoFactor()->create();
         $property = Property::factory()->create(['user_id' => $owner->id]);
         $booking = Booking::factory()->create(['property_id' => $property->id]);
         $payment = BookingPayment::factory()->paid()->create([
@@ -196,7 +196,7 @@ class BookingPaymentTest extends TestCase
             'amount' => 100000,
         ]);
 
-        Sanctum::actingAs($owner);
+        $this->actingAs($owner, 'sanctum');
 
         $this->postJson("/api/booking-payments/{$payment->id}/refund", [
             'refund_amount' => 200000,
@@ -205,7 +205,7 @@ class BookingPaymentTest extends TestCase
 
     public function test_cannot_refund_non_paid_payment(): void
     {
-        $owner = User::factory()->create();
+        $owner = User::factory()->withTwoFactor()->create();
         $property = Property::factory()->create(['user_id' => $owner->id]);
         $booking = Booking::factory()->create(['property_id' => $property->id]);
         $payment = BookingPayment::factory()->create([
@@ -213,7 +213,7 @@ class BookingPaymentTest extends TestCase
             'status' => PaymentStatus::Pending,
         ]);
 
-        Sanctum::actingAs($owner);
+        $this->actingAs($owner, 'sanctum');
 
         $this->postJson("/api/booking-payments/{$payment->id}/refund", [
             'refund_amount' => 10000,

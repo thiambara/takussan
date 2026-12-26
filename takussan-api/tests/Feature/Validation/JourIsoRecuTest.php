@@ -49,7 +49,7 @@ class JourIsoRecuTest extends ApiTestCase
     {
         $bailleur = User::factory()->create();
         $bien = Property::factory()->create(['user_id' => $bailleur->id]);
-        $locataire = Customer::factory()->create(['added_by_id' => $bailleur->id]);
+        $locataire = Customer::factory()->create(['added_by_id' => $bailleur->id, 'agency_id' => $bien->agency_id]);
 
         return [$bailleur, [
             'property_id' => $bien->id, 'tenant_id' => $locataire->id, 'type' => 'residential_rent',

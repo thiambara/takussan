@@ -65,3 +65,4 @@ ADR-0157, points 1 à 4 : une migration rattache chaque bien sans agence, lignes
 - Un hôte individuel ne peut pas resoumettre un bien rejeté : `agency.standard_only` ferme la route. C'était déjà vrai avant ce ticket.
 - `ouvrirSonEspace()` pose le rôle d'agence à la main : sous `createQuietly()` ou `Event::fake()`, `HasAgencyRole` ne le pose pas.
 - La règle « parent de la même agence » à la création d'un lot n'est plus atteinte par un compte ordinaire : l'autorisation refuse avant, en 403.
+- Un tiers rattaché par la seule fiche client lit la visite sans la fiche (TCK-590) ; l'ancien test ne la lisait que sur un bien sans agence. Le locataire d'un bail est une fiche de l'agence du bien, même chez l'hôte.

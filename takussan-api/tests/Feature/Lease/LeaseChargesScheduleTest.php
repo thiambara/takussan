@@ -185,7 +185,7 @@ class LeaseChargesScheduleTest extends TestCase
     {
         $landlord = User::factory()->create();
         $property = Property::factory()->create(['user_id' => $landlord->id]);
-        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id]);
+        $tenant = Customer::factory()->create(['added_by_id' => $landlord->id, 'agency_id' => $property->agency_id]);
         $start = now()->addMonth()->startOfMonth();
         Sanctum::actingAs($landlord);
 
