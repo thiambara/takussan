@@ -19,6 +19,7 @@ import { fetchResponsablesDuLot, type ResponsableDuLot } from '@/lib/biens/respo
 import { fetchAbonnement } from '@/lib/queries/offre';
 import { nomAffichable } from '@/lib/identite';
 import { getToken } from '@/lib/session';
+import { dansSonEspaceDeBailleur } from '@/lib/profil/espace-de-bailleur';
 import { isOwner } from '@/lib/roles';
 import {
   fetchDashboardProperties,
@@ -51,7 +52,8 @@ import { jourDeLApiOuRien } from '@/lib/jour-de-l-api';
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('dashboard.properties');
   // Le mot du H1 : « Biens » pour l'agence, « Mes biens » pour le bailleur (P337.06).
-  return { title: estDeLAgence((await getMeAction()).roles) ? t('titleAgency') : t('title') };
+  const user = await getMeAction();
+  return { title: estDeLAgence(user.roles) && !(await dansSonEspaceDeBailleur(user)) ? t('titleAgency') : t('title') };
 }
 
 /**
@@ -116,6 +118,9 @@ export default async function Page({
   // page rend 200 + le squelette au lieu du 307.*
   if (!token) return null;
 
+  // TCK-3958 — le personnel aussi bailleur, dans son espace de bailleur, ne voit que ses biens : « Mes biens ».
+  const commeBailleur = await dansSonEspaceDeBailleur(user);
+
   const page = Number.parseInt(asString(params.page) ?? '1', 10) || 1;
   const perPage = parsePerPage(asString(params.per_page));
   const filters = {
@@ -139,6 +144,7 @@ export default async function Page({
     // TCK-2928 — « Biens suivis » de la fiche d'un membre : `filter[agent]` (TCK-2926), la règle que la
     // fiche compte ; un identifiant, ou rien.
     agent: /^[1-9]\d*$/.test(asString(params.agent) ?? '') ? asString(params.agent) : undefined,
+    as_landlord: commeBailleur ? '1' : undefined,
   };
   const sort = asString(params.sort);
 
@@ -197,14 +203,14 @@ export default async function Page({
   const agence = estDeLAgence(user.roles);
   const [premiere, resume, quota, offre, bailleurs, responsables] = await Promise.all([
     listeDansLesBornes(token, listeDuMode(modeDemande)),
-    fetchPortfolioSummary(token, { user_id: filters.user_id, agent: filters.agent, include_archived: filters.include_archived }),
+    fetchPortfolioSummary(token, { user_id: filters.user_id, agent: filters.agent, as_landlord: filters.as_landlord, include_archived: filters.include_archived }),
     // Le quota est celui de l'AGENCE (`GET /api/me/quota`) : le bailleur ne le consomme pas (TCK-627).
     agence ? fetchListingQuotaAction() : Promise.resolve(null),
     // TCK-2908 — « Offre Pro » à côté du quota : le nom de l'offre (`GET /api/me/subscription`, TCK-2669),
     // lu par le seul personnel ; un refus (403 `agency.staff_only`) ou une panne n'affichent rien.
     agence ? nomDeLOffre(token) : Promise.resolve(null),
     // TCK-2908 — « Tous les bailleurs » (panneau du bureau, mode Gestion) : sans lecture possible, pas de liste.
-    agence && user.agency_id ? fetchBailleursDuFiltre(token, user.agency_id).catch(() => null) : Promise.resolve(null),
+    agence && !commeBailleur && user.agency_id ? fetchBailleursDuFiltre(token, user.agency_id).catch(() => null) : Promise.resolve(null),
     // TCK-616 — « Changer l'agent responsable » : le personnel actif de l'agence, lu au serveur.
     agence ? fetchResponsablesDuLot(token, user.agency_id, { id: user.id, name: nomAffichable(user) }) : Promise.resolve([]),
   ]);
@@ -221,7 +227,8 @@ export default async function Page({
     response,
     resume,
     selecteur,
-    titre: t(agence ? 'titleAgency' : 'title'),
+    titre: t(agence && !commeBailleur ? 'titleAgency' : 'title'),
+    basculeMesBiens: agence && !commeBailleur,
     // « Proposer un bien à mon agence » pour le bailleur, en-tête comme barre (TCK-587, TCK-2638).
     publier: proposeAuBailleur(user.roles) ? tNav('proposeProperty') : t('publish'),
     responsables,
@@ -282,6 +289,8 @@ type ContexteDeLaPage = {
   readonly selecteur: boolean;
   readonly titre: string;
   readonly publier: string;
+  /** « Mes biens » bascule la liste de l'agence : sans objet pour qui n'y lit que les siens. */
+  readonly basculeMesBiens: boolean;
   /**
    * TCK-616 — les choix de « Changer l'agent responsable » (barre du lot) : le personnel actif de
    * l'agence (`fetchResponsablesDuLot`). Le filtre d'agent garde `buildAgentOptions` : `filter[user_id]`
@@ -343,7 +352,7 @@ function CoqueDeLaListe({
  * des pastilles et de la bande en UN appel `portfolio-summary` — aucune liste `per_page=1` (AC3).
  */
 function pageGestion(contexte: ContexteDeLaPage & { readonly bailleurs: readonly BailleurDuFiltre[] | null }) {
-  const { user, response, resume, bailleurs, responsables } = contexte;
+  const { user, response, resume, bailleurs, responsables, basculeMesBiens } = contexte;
   const agentOptions = buildAgentOptions(response.data, user);
   // Au bureau, UNE carte : la bande d'occupation, la barre, la table, la pagination en pied.
   return (
@@ -352,7 +361,7 @@ function pageGestion(contexte: ContexteDeLaPage & { readonly bailleurs: readonly
         currentUserId={user.id}
         agentOptions={agentOptions}
         mode="gestion"
-        basculeMesBiens={estDeLAgence(user.roles)}
+        basculeMesBiens={basculeMesBiens}
         bailleurOptions={bailleurs ?? undefined}
         enTete={<BandeOccupation resume={resume} className="max-lg:hidden" />}
         total={response.meta.total}
@@ -378,7 +387,7 @@ function pageAnnonces(
     readonly bailleurs: readonly BailleurDuFiltre[] | null;
   },
 ) {
-  const { user, response, resume, quota, bailleurs, responsables } = contexte;
+  const { user, response, resume, quota, bailleurs, responsables, basculeMesBiens } = contexte;
   const agentOptions = buildAgentOptions(response.data, user);
   return (
     <CoqueDeLaListe {...contexte} mode="annonces">
@@ -389,7 +398,7 @@ function pageAnnonces(
       <PropertyListFilters
         currentUserId={user.id}
         agentOptions={agentOptions}
-        basculeMesBiens={estDeLAgence(user.roles)}
+        basculeMesBiens={basculeMesBiens}
         // TCK-2908 — pas de liste en Annonces, mais la puce d'un bailleur venu de la Gestion le nomme.
         bailleurOptions={bailleurs ?? undefined}
         total={response.meta.total}

@@ -119,6 +119,8 @@ export interface ParametresDeLOccupation {
   readonly bien: number | null;
   /** `false` : aucune lecture (« Mon agenda » est affiché). */
   readonly actif: boolean;
+  /** TCK-3958 — les seuls biens dont la personne est le bailleur. */
+  readonly commeBailleur?: boolean;
 }
 
 /**
@@ -126,12 +128,12 @@ export interface ParametresDeLOccupation {
  * par la page, qui pose le résumé dans la tête de page au bureau. Les biens touchés par la fenêtre
  * d'abord, puis le reste du parc en location.
  */
-export function useOccupationDesBiens({ jour, de, a, aujourdhui, evenements, bien, actif }: ParametresDeLOccupation) {
+export function useOccupationDesBiens({ jour, de, a, aujourdhui, evenements, bien, actif, commeBailleur = false }: ParametresDeLOccupation) {
   const t = useTranslations('agenda.occupation');
   const ids = biensDesEvenements(evenements);
   const concernes = useBiensParIdentifiants(ids, actif && bien === null);
   const seul = useBienDeLAgenda(actif ? bien : null);
-  const locatifs = useBiensLocatifs(actif && bien === null);
+  const locatifs = useBiensLocatifs(actif && bien === null, commeBailleur);
   const reference = jour >= de && jour <= a ? jour : de;
   const biens: BienDeLAgenda[] = (() => {
     if (bien !== null) return seul.data?.data ?? [];

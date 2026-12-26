@@ -102,6 +102,8 @@ export interface CalendarPageProps {
   persona?: PersonaDeLAgenda;
   /** TCK-591 §6 — l'abonnement iCal du personnel d'une agence (agent, admin d'agence). */
   abonnement?: boolean;
+  /** TCK-3958 — les seuls biens dont la personne est le bailleur (`as_landlord`), événements comme choix du bien. */
+  commeBailleur?: boolean;
 }
 
 function personaDe(audience: CalendarAudience, defaultMine: boolean): PersonaDeLAgenda {
@@ -117,7 +119,7 @@ function personaDe(audience: CalendarAudience, defaultMine: boolean): PersonaDeL
  * `property`, `mine` ; la vue choisie s'écrit toujours (son défaut dépend de l'écran et de la
  * personne : un lien copié s'ouvre ainsi pareil partout).
  */
-export function CalendarPage({ initialFocus, audience = 'staff', defaultMine = false, persona: personaDonnee, abonnement = false }: CalendarPageProps) {
+export function CalendarPage({ initialFocus, audience = 'staff', defaultMine = false, persona: personaDonnee, abonnement = false, commeBailleur = false }: CalendarPageProps) {
   const t = useTranslations('agenda');
   const tCal = useTranslations('calendar');
   const tCommon = useTranslations('common');
@@ -189,6 +191,7 @@ export function CalendarPage({ initialFocus, audience = 'staff', defaultMine = f
     property_id: propertyId ?? undefined,
     types,
     mine: staff && mine,
+    ...(commeBailleur ? { as_landlord: true } : {}),
     enabled: ecran !== null,
   });
   const evenements: readonly CalendarEvent[] = query.data?.data ?? [];
@@ -196,7 +199,7 @@ export function CalendarPage({ initialFocus, audience = 'staff', defaultMine = f
   // Les séjours du jour, quand « Mon agenda » ne les demande pas : le compte replié vers l'occupation.
   const occupationOfferte = modes.includes('occupation');
   const sejoursAPart = mode === 'agenda' && occupationOfferte && !types.includes('booking') && view !== 'list';
-  const sejours = useCalendar({ start_date: jour, end_date: jour, property_id: propertyId ?? undefined, types: ['booking'], enabled: ecran !== null && sejoursAPart });
+  const sejours = useCalendar({ start_date: jour, end_date: jour, property_id: propertyId ?? undefined, types: ['booking'], ...(commeBailleur ? { as_landlord: true } : {}), enabled: ecran !== null && sejoursAPart });
   const sejoursDuJour = sejoursAPart ? (sejours.data?.data ?? []) : null;
 
   // Les visites du jour, pour le téléphone et l'adresse des gestes de terrain.
@@ -205,7 +208,7 @@ export function CalendarPage({ initialFocus, audience = 'staff', defaultMine = f
   });
   const visites = new Map<number, PropertyVisit>((visitesLues.data?.data ?? []).map((v) => [v.id, v]));
 
-  const occupation = useOccupationDesBiens({ jour, de: fenetre.de, a: fenetre.a, aujourdhui, evenements, bien: propertyId, actif: ecran !== null && mode === 'occupation' });
+  const occupation = useOccupationDesBiens({ jour, de: fenetre.de, a: fenetre.a, aujourdhui, evenements, bien: propertyId, actif: ecran !== null && mode === 'occupation', commeBailleur });
 
   const bienLu = useBienDeLAgenda(propertyId !== null && titreDuBien?.id !== propertyId ? propertyId : null);
   const bien = propertyId === null ? null : titreDuBien?.id === propertyId ? titreDuBien : { id: propertyId, titre: bienLu.data?.data[0]?.title ?? tCal('propertyFallback', { id: String(propertyId) }) };
@@ -449,6 +452,7 @@ export function CalendarPage({ initialFocus, audience = 'staff', defaultMine = f
           onReinitialiser={() => remplacer({ types: null })}
           bien={bien}
           onBien={setBien}
+          commeBailleur={commeBailleur}
           onAbonnement={
             abonnement
               ? () => {

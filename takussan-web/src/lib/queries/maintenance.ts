@@ -76,6 +76,8 @@ export interface MaintenanceListParams {
   readonly property_id?: number;
   /** TCK-2919 — les interventions d'un bail (`filter[lease_id]`, lien « Interventions » de la fiche du bail). */
   readonly lease_id?: number;
+  /** TCK-3958 — les interventions des biens dont le lecteur est le bailleur (`filter[as_landlord]`). */
+  readonly as_landlord?: boolean;
   readonly page?: number;
   readonly per_page?: number;
   readonly sort?: string;
@@ -93,6 +95,7 @@ function toSpatieParams(
   if (params?.category) filter.category = params.category;
   if (params?.property_id) filter.property_id = params.property_id;
   if (params?.lease_id) filter.lease_id = params.lease_id;
+  if (params?.as_landlord) filter.as_landlord = 1;
   if (params?.search) filter.search = params.search;
 
   return {

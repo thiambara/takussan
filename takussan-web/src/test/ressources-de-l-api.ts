@@ -168,7 +168,7 @@ const baux: DescriptionDeRessource = {
   filtresPermis: [
     'id', 'property_id', 'landlord_id', 'tenant_id', 'agency_id', 'agent_id', 'type', 'status', 'currency',
     'payment_frequency', 'renewed_from_lease_id', 'monthly_rent_min', 'monthly_rent_max', 'a_traiter', 'motif',
-    'onboarding_pending', 'search',
+    'onboarding_pending', 'search', 'as_landlord',
   ],
   modele: 'app/Models/Lease.php',
 };

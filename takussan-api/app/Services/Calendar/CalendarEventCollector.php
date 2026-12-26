@@ -22,9 +22,11 @@ use App\Services\Lecture\InterventionsLisibles;
 use App\Services\Lecture\TachesLisibles;
 use App\Services\Maintenance\ProviderEligibility;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Property\BailleurDuBien;
 use App\Services\Visit\VisitSchedulingService;
 use App\Support\DayRange;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -50,6 +52,9 @@ use Illuminate\Support\Facades\DB;
  *
  * Les tâches sont personnelles (un sous-ensemble de `TachesLisibles`, TCK-3006) ; les interventions planifiées
  * suivent le périmètre des biens, plus celles assignées à l'appelant (le prestataire).
+ *
+ * TCK-3958 (P342.09) — `$asLandlord` borne les cinq types aux biens dont l'appelant est le bailleur
+ * ({@see BailleurDuBien}) : l'espace de bailleur d'un membre du personnel. Il ne fait que restreindre.
  *
  * ## La forme des dates : heure murale UTC, exception délibérée à ADR-0018 (TCK-1502, P94.02)
  *
@@ -98,6 +103,7 @@ class CalendarEventCollector
         bool $mine = false,
         ?int $propertyId = null,
         array $propertyIds = [],
+        bool $asLandlord = false,
     ): Collection {
         $isAdmin = $user->agitEnConsole();
         $userId = (int) $user->id;
@@ -122,7 +128,7 @@ class CalendarEventCollector
             ? app(ProviderEligibility::class)->agencyIdsWhereAssignable($user)
             : $staffAgencyIds;
 
-        $restrict = function (Builder $q, string $propertyKey = 'property_id') use ($propertyId, $propertyIds, $isAdmin, $userId, $staffAgencyId, $staffAgencyIds): void {
+        $restrict = function (Builder $q, string $propertyKey = 'property_id') use ($propertyId, $propertyIds, $isAdmin, $userId, $staffAgencyId, $staffAgencyIds, $asLandlord): void {
             if ($propertyId) {
                 $q->where($propertyKey, $propertyId);
             }
@@ -131,6 +137,9 @@ class CalendarEventCollector
             }
             if (! $isAdmin) {
                 $q->whereHas('property', fn (Builder $p) => self::scopeVisibleProperties($p, $userId, $staffAgencyId, $staffAgencyIds));
+            }
+            if ($asLandlord) {
+                BailleurDuBien::restreindreParLeBien($q, $userId);
             }
         };
 
@@ -143,13 +152,13 @@ class CalendarEventCollector
             $events = $events->merge($this->visits($start, $end, $restrict, $mine, $userId, $isAdmin, $staffAgencyIds));
         }
         if (in_array('task', $types, true)) {
-            $events = $events->merge($this->tasks($start, $end, $mine, $user, $staffAgencyId));
+            $events = $events->merge($this->tasks($start, $end, $mine, $user, $staffAgencyId, $asLandlord));
         }
         if (in_array('lease_event', $types, true)) {
             $events = $events->merge($this->leaseEvents($start, $end, $restrict));
         }
         if (in_array('maintenance', $types, true)) {
-            $events = $events->merge($this->maintenance($start, $end, $restrict, $mine, $user, $staffAgencyId, $propertyId, $propertyIds, $assignableAgencyIds));
+            $events = $events->merge($this->maintenance($start, $end, $restrict, $mine, $user, $staffAgencyId, $propertyId, $propertyIds, $assignableAgencyIds, $asLandlord));
         }
 
         return $events->sortBy('start')->values();
@@ -372,7 +381,7 @@ class CalendarEventCollector
      *
      * @return Collection<int, array<string, mixed>>
      */
-    private function tasks(Carbon $start, Carbon $end, bool $mine, User $user, ?int $staffAgencyId): Collection
+    private function tasks(Carbon $start, Carbon $end, bool $mine, User $user, ?int $staffAgencyId, bool $asLandlord = false): Collection
     {
         $userId = (int) $user->id;
         $query = TachesLisibles::restreindre(Task::query(), $user)
@@ -386,6 +395,15 @@ class CalendarEventCollector
 
         if (! $user->agitEnConsole() && $staffAgencyId !== null) {
             TachesLisibles::parentDans($query, [$staffAgencyId]);
+        }
+        // TCK-3958 (P342.09) — une tâche ne tient à un de ses biens que par son parent : le bien, ou sa réservation.
+        if ($asLandlord) {
+            $query->whereHasMorph('taskable', [Property::class, Booking::class], function (Builder $parent, string $type) use ($userId): void {
+                $parent->withoutGlobalScope(SoftDeletingScope::class);
+                $type === Property::class
+                    ? BailleurDuBien::restreindre($parent, $userId)
+                    : BailleurDuBien::restreindreParLeBien($parent, $userId);
+            });
         }
 
         // TCK-617 (décision du porteur, 2026-11-16) — la tâche d'un parent supprimé en douceur reste à
@@ -484,6 +502,7 @@ class CalendarEventCollector
         ?int $propertyId,
         array $propertyIds,
         array $assignableAgencyIds = [],
+        bool $asLandlord = false,
     ): Collection {
         $userId = (int) $user->id;
         $isAdmin = $user->agitEnConsole();
@@ -511,6 +530,10 @@ class CalendarEventCollector
 
         if ($mine) {
             $query->where($assigned);
+        }
+        // Celle qu'il suit comme agent sur le bien d'un autre n'entre pas par `$assigned`.
+        if ($asLandlord) {
+            BailleurDuBien::restreindreParLeBien($query, $user);
         }
 
         if ($isAdmin) {
