@@ -252,7 +252,7 @@ return [
             'subject' => 'Early termination cancelled — lease :reference',
             'intro' => 'The early termination request on lease :reference has been cancelled. The lease remains active.',
             'intro_by' => 'The early termination request on lease :reference has been cancelled by :author. The lease remains active.',
-            'author' => ['tenant' => 'the tenant', 'landlord' => 'the landlord', 'agency' => 'the agency'],
+            'author' => ['tenant' => 'the tenant', 'landlord' => 'the landlord', 'agency' => 'the agency', 'platform' => 'Takussan'],
         ],
         'confirmed' => [
             'subject' => 'Lease terminated — :reference',
@@ -270,7 +270,7 @@ return [
             'subject' => 'Sale cancellation withdrawn — contract :reference',
             'intro' => 'The cancellation request on contract :reference has been withdrawn. The sale remains active.',
             'intro_by' => 'The cancellation request on contract :reference has been withdrawn by :author. The sale remains active.',
-            'author' => ['tenant' => 'the buyer', 'landlord' => 'the seller', 'agency' => 'the agency'],
+            'author' => ['tenant' => 'the buyer', 'landlord' => 'the seller', 'agency' => 'the agency', 'platform' => 'Takussan'],
         ],
         'confirmed' => [
             'subject' => 'Sale cancelled — contract :reference',
@@ -1218,6 +1218,12 @@ return [
                 'title' => '{1} One month without rent: lease :reference|[0,*] :count months without rent: lease :reference',
                 'body' => '{1} No rent was issued in :from for lease :reference (:property). It is not created automatically: issue it from the lease page if it is due.|[0,*] No rent was issued for :count months of lease :reference (:property), between :from and :to. They are not created automatically: issue those that are due from the lease page.',
                 'sms' => '{1} Takussan: no rent issued in :from for lease :reference.|[0,*] Takussan: :count months without rent issued for lease :reference, between :from and :to.',
+            ],
+            // P345.02 — the platform ends the lease of a landlord whose account is closed.
+            'ended_by_platform' => [
+                'title' => 'Your lease ends on :effective_date',
+                'body' => 'The landlord can no longer manage your lease :reference for :property. Takussan is ending it: it stops on :effective_date, at the end of the notice period. You have no penalty to pay. Rent is still due until that date.',
+                'sms' => 'Takussan: your lease :reference (:property) ends on :effective_date. No penalty to pay.',
             ],
         ],
         // TCK-2913 (ADR-0098, amendement B) — l'état des lieux signé par les deux parties : son PDF.

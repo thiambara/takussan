@@ -68,6 +68,7 @@ export function AbandonnerLEcheance({
             id="abandon-echeance-motif"
             value={motif}
             maxLength={MOTIF_MAX}
+            placeholder={t('motifExemple')}
             onChange={(e) => setMotif(e.target.value)}
           />
         </div>

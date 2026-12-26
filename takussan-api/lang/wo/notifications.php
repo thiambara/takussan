@@ -251,7 +251,7 @@ return [
             'subject' => 'Tas bu jëkk neenal — luwé :reference',
             'intro' => 'Tas bu jëkk laaj bi (luwé :reference) neenal nañ ko. Luwé bi des ci jàpp.',
             'intro_by' => 'La demande de résiliation anticipée du bail :reference a été annulée par :author. Le bail reste actif.',
-            'author' => ['tenant' => 'le locataire', 'landlord' => 'le bailleur', 'agency' => 'l\'agence'],
+            'author' => ['tenant' => 'le locataire', 'landlord' => 'le bailleur', 'agency' => 'l\'agence', 'platform' => 'Takussan'],
         ],
         'confirmed' => [
             'subject' => 'Luwé jeex na — :reference',
@@ -269,7 +269,7 @@ return [
             'subject' => 'Annulation de la vente retirée — contrat :reference',
             'intro' => 'La demande d\'annulation du contrat :reference a été retirée. La vente reste active.',
             'intro_by' => 'La demande d\'annulation du contrat :reference a été retirée par :author. La vente reste active.',
-            'author' => ['tenant' => 'l\'acheteur', 'landlord' => 'le vendeur', 'agency' => 'l\'agence'],
+            'author' => ['tenant' => 'l\'acheteur', 'landlord' => 'le vendeur', 'agency' => 'l\'agence', 'platform' => 'Takussan'],
         ],
         'confirmed' => [
             'subject' => 'Vente annulée — contrat :reference',
@@ -1219,6 +1219,12 @@ return [
                 'title' => '{1} Un mois sans loyer : bail :reference|[0,*] :count mois sans loyer : bail :reference',
                 'body' => '{1} Aucun loyer n\'a été émis en :from pour le bail :reference (:property). Il n\'est pas créé d\'office : émettez-le depuis la fiche du bail s\'il est dû.|[0,*] Aucun loyer n\'a été émis pour :count mois du bail :reference (:property), entre :from et :to. Ils ne sont pas créés d\'office : émettez ceux qui sont dus depuis la fiche du bail.',
                 'sms' => '{1} Takussan : aucun loyer émis en :from pour le bail :reference.|[0,*] Takussan : :count mois sans loyer émis pour le bail :reference, entre :from et :to.',
+            ],
+            // P345.02 — la plateforme met fin au bail d'un bailleur dont le compte est fermé.
+            'ended_by_platform' => [
+                'title' => 'Fin de votre bail le :effective_date',
+                'body' => 'Le bailleur ne peut plus gérer votre bail :reference pour :property. Takussan y met fin : il s\'arrête le :effective_date, au terme du préavis. Vous n\'avez aucune pénalité à payer. Le loyer reste dû jusqu\'à cette date.',
+                'sms' => 'Takussan : votre bail :reference (:property) prend fin le :effective_date. Aucune pénalité à payer.',
             ],
         ],
         // TCK-2913 (ADR-0098, amendement B) — l'état des lieux signé par les deux parties : son PDF.

@@ -4,7 +4,11 @@ namespace App\Services\Account;
 
 use App\Models\Agency;
 use App\Models\Enums\AgencyStatus;
+use App\Models\Lease;
 use App\Services\Admin\NominationDAdministrateur;
+use App\Services\Lease\EarlyTerminationService;
+use App\Services\Lease\FinDeBailParLaConsole;
+use App\Services\Lease\GestesDuBail;
 use App\Support\AgencyKindGuard;
 
 /**
@@ -25,6 +29,8 @@ final class IssueDesObligations
         'third_party_payout' => 'make_payout',
     ];
 
+    public function __construct(private readonly EarlyTerminationService $preavis) {}
+
     /**
      * @param  list<array{type: string, id: int, reference: ?string, label: string, agency_id: ?int, role: string}>  $obligations
      * @return list<array<string, mixed>>
@@ -42,14 +48,39 @@ final class IssueDesObligations
                     && NominationDAdministrateur::attendue($agence),
             ]]);
 
-        return array_map(static fn (array $o): array => [
+        $baux = Lease::query()->with(['agency', 'landlord'])
+            ->whereKey(array_column(array_filter($obligations, static fn (array $o): bool => $o['type'] === 'lease'), 'id'))
+            ->get()->keyBy('id');
+
+        return array_map(fn (array $o): array => [
             'type' => $o['type'],
             'id' => $o['id'],
             'reference' => $o['reference'],
             'label' => $o['label'],
             'role' => $o['role'],
             'gesture' => self::GESTES[$o['type']],
+            ...($o['type'] === 'lease' ? $this->finDuBail($baux[$o['id']]) : []),
             'agency' => $agences[$o['agency_id']] ?? null,
         ], $obligations);
+    }
+
+    /**
+     * P345.02 (TCK-3991) — le bail dont personne d'autre ne peut décider : la console y met fin, à la date dite ; une fin déjà
+     * posée, ou qui tombe avant le terme du préavis, s'attend.
+     *
+     * @return array{}|array{gesture: string, effective_date: ?string}
+     */
+    private function finDuBail(Lease $bail): array
+    {
+        if (GestesDuBail::preavisEnCours($bail)) {
+            return ['gesture' => 'await_lease_end', 'effective_date' => $bail->early_termination_effective_date?->toDateString()];
+        }
+        if (! FinDeBailParLaConsole::ouverte($bail)) {
+            return [];
+        }
+
+        return GestesDuBail::preavisTientAvantLaFin($bail)
+            ? ['gesture' => 'end_lease_by_console', 'effective_date' => $this->preavis->premiereDateDEffet($bail)->toDateString()]
+            : ['gesture' => 'await_lease_end', 'effective_date' => $bail->end_date?->toDateString()];
     }
 }

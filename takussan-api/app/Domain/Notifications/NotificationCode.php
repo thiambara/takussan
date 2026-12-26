@@ -294,6 +294,9 @@ enum NotificationCode: string
     /** TCK-3627 (P299.03) — des mois passés d'un bail sans fin n'ont aucun loyer : à l'agence, une fois. */
     case LeaseScheduleGap = 'lease.schedule_gap';
 
+    /** P345.02 (TCK-3991) — la console met fin au bail d'un hôte bloqué : au locataire, même sans compte, avec la date. */
+    case LeaseEndedByPlatform = 'lease.ended_by_platform';
+
     /**
      * TCK-2913 (ADR-0098, amendement B) — l'état des lieux est signé par les deux parties : son PDF
      * (empreinte figée) se télécharge depuis sa fiche. Au locataire, au bailleur du bail et à l'agence (TCK-3533).
@@ -552,7 +555,8 @@ enum NotificationCode: string
             self::PropertyCalendarConflict, self::PropertyCalendarFeedFailing => NotificationType::System,
             self::LeaseSignatureRequested, self::LeaseSignedByParty,
             self::LeaseSignatureCompleted, self::LeaseOverlapsConfirmedStays => NotificationType::Lease,
-            self::LeaseRenewedLandlord /* TCK-3753 */, self::LeaseRentReviewedLandlord /* TCK-2642 */, self::LeaseScheduleGap /* TCK-3627 */ => NotificationType::Lease,
+            self::LeaseRenewedLandlord /* TCK-3753 */, self::LeaseRentReviewedLandlord /* TCK-2642 */, self::LeaseScheduleGap /* TCK-3627 */,
+            self::LeaseEndedByPlatform /* P345.02 */ => NotificationType::Lease,
             self::InventorySignatureRequested, self::InventoryDisputed, self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable /* TCK-2913 */ => NotificationType::Lease,
             self::PayoutAwaitingApproval, self::PayoutDue, self::PayoutProcessed, self::PayoutFailed,
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved,
@@ -658,6 +662,8 @@ enum NotificationCode: string
             self::LeasePaymentWrittenOff, self::LeasePaymentWrittenOffLandlord => null,
             // TCK-3627 — dit une seule fois : un interrupteur coupé perdrait les loyers manquants.
             self::LeaseScheduleGap => null,
+            // P345.02 — la fin d'un logement : aucun interrupteur ne la tait.
+            self::LeaseEndedByPlatform => null,
             // TCK-594 — une sortie d'argent n'a pas d'interrupteur : l'approbateur, le payeur et le
             // bénéficiaire en sont toujours avisés, et un changement de destination est le signal
             // d'un détournement (ADR-0039 §6).
@@ -831,6 +837,7 @@ enum NotificationCode: string
             // TCK-3753 — `end_date` nul : un bail sans fin ({@see self::unnamedParams()}).
             self::LeaseRenewedLandlord => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE, 'rent' => self::PARAM_MONEY],
             // TCK-3627 — `from` et `to` : le premier et le dernier mois sans loyer.
+            self::LeaseEndedByPlatform => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'effective_date' => self::PARAM_DATE],
             self::LeaseScheduleGap => ['count' => self::PARAM_COUNT, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'from' => self::PARAM_MONTH, 'to' => self::PARAM_MONTH],
             self::PayoutAwaitingApproval, self::PayoutDue => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY],
             // `transaction` et `destination` (forme masquée) valent « — » pour un paiement en espèces.
@@ -1040,6 +1047,8 @@ enum NotificationCode: string
             // sans compte, ou le numéro de la fiche (TCK-1493). Sans préférence, aucun canal mobile
             // vers un compte.
             self::LeasePaymentRefunded,
+            // P345.02 — il doit quitter le logement : joint par tous les moyens.
+            self::LeaseEndedByPlatform,
             // P345.04 — un geste humain de l'agence, joint comme le remboursement.
             self::LeasePaymentWrittenOff,
             // TCK-2793 — de même pour la pénalité payée seule.
@@ -1098,6 +1107,8 @@ enum NotificationCode: string
             self::LeasePaymentRecorded,
             // TCK-2320 — et le remboursement de cette échéance par le fournisseur.
             self::LeasePaymentRefunded,
+            // P345.02 — transactionnel : la fin de son bail.
+            self::LeaseEndedByPlatform,
             // P345.04 — et l'abandon de cette échéance.
             self::LeasePaymentWrittenOff,
             // TCK-2793 — et celui de sa pénalité payée seule.

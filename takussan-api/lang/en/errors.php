@@ -500,6 +500,7 @@ return [
     'lease' => [
         'commission_forbidden' => 'Only agency staff allowed to open leases can set the commission and the negotiator.',
         'commission_locked' => 'The commission and the negotiator are set on a draft lease: once activated, its commission is already split.',
+        'console_end_not_open' => 'The console can only end a running lease of a blocked individual host, when no one else can act on the landlord\'s side.', // P345.02
         'currency_mismatch' => 'The lease must be in the agency\'s currency.',
         'guarantor_already_attached' => 'This guarantor is already attached to the lease.',
         // TCK-607 (n3) — ADR-0042, amendement du 2026-11-16.

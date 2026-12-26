@@ -4665,7 +4665,8 @@
       "banner_requested_by": {
         "tenant": "Demandée par le locataire",
         "landlord": "Demandée par le bailleur",
-        "agency": "Demandée par l'agence"
+        "agency": "Demandée par l'agence",
+        "platform": "Décidée par Takussan"
       },
       "banner_penalty_label": "Pénalité",
       "banner_invoice_label": "Facture pénalité",
@@ -4687,7 +4688,8 @@
         "banner_requested_by": {
           "tenant": "Demandée par l'acheteur",
           "landlord": "Demandée par le vendeur",
-          "agency": "Demandée par l'agence"
+          "agency": "Demandée par l'agence",
+          "platform": "Décidée par Takussan"
         },
         "banner_cancel_request": "Maintenir la vente",
         "confirm_cancel": "Oui, maintenir la vente",
@@ -5355,6 +5357,7 @@
           "titre": "Abandonner l’échéance",
           "effet": "{periode}, {montant} : le locataire n’aura plus à payer cette échéance, ni sa pénalité. Rien n’est encaissé et rien n’ira au bailleur. Tous deux seront prévenus. Ce geste ne s’annule pas.",
           "motif": "Motif (gardé au journal)",
+          "motifExemple": "Ex. : locataire parti sans adresse, dette irrécouvrable.",
           "annuler": "Annuler",
           "confirmer": "Abandonner l’échéance",
           "fait": "Échéance abandonnée.",
@@ -9743,6 +9746,7 @@
         "audit_export_downloaded": "Export du journal téléchargé",
         "agency_spotlight_purchased": "Mise en avant de l’agence achetée",
         "agency_spotlight_offer_yielded": "Mise en avant offerte cédée à un achat",
+        "super_admin_lease_ended": "Bail terminé par la plateforme",
         "lease_payment_written_off": "Échéance de loyer abandonnée",
         "duplicate_refunded": "Doublon remboursé",
         "leases": "Baux brouillons transmis à un autre agent",
@@ -15257,10 +15261,18 @@
         },
         "geste": {
           "end_lease": "L'agence ou le bailleur met fin au bail, ou le locataire donne congé.",
+          "end_lease_by_console": "Personne d'autre ne peut mettre fin à ce bail. La plateforme le peut : il s'arrêterait le {date}, au terme du préavis.",
+          "await_lease_end": "Le bail prend fin le {date}. L'effacement sera possible ensuite.",
           "settle_payment": "L'agence ou le bailleur enregistre le paiement, ou l'agence l'abandonne si c'est un loyer.",
           "settle_invoice": "L'agence enregistre le règlement ou annule la facture.",
           "close_booking": "L'agence mène la réservation à son terme, ou l'annule.",
           "make_payout": "L'agence prépare et verse le reversement."
+        },
+        "finDeBail": {
+          "action": "Mettre fin au bail",
+          "titre": "Mettre fin au bail",
+          "effet": "Le bail s'arrête le {date}, au terme du préavis prévu. Le locataire est prévenu avec cette date et ne paie aucune pénalité. La caution et les sommes dues ne changent pas.",
+          "motif": "Motif (journalisé, jamais montré au locataire)"
         },
         "sansAdministrateur": "L'agence n'a plus d'administrateur joignable : <lien>nommer un administrateur</lien> depuis sa fiche."
       }

@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\Admin\AiUsageController;
 use App\Http\Controllers\Api\Admin\FailedJobController; // TCK-3070
 use App\Http\Controllers\Api\Admin\FeatureFlagController;
 use App\Http\Controllers\Api\Admin\IntegrationController as AdminIntegrationController;
+use App\Http\Controllers\Api\Admin\LeaseEndController;
 use App\Http\Controllers\Api\Admin\MaintenanceController; // TCK-3070
 use App\Http\Controllers\Api\Admin\PlanController;
 use App\Http\Controllers\Api\Admin\PlatformPayoutController;
@@ -329,6 +330,8 @@ final class ProtectedActions
         UserLifecycleController::class.'@block',
         UserLifecycleController::class.'@reactivate',
         UserLifecycleController::class.'@erase',
+        // P345.02 — mettre fin au bail d'un hôte bloqué.
+        LeaseEndController::class.'@store',
         // Vérification adverse B1 — lever le verrou d'un compte rouvre son accès.
         UserSupportController::class.'@unlock',
         UserSupportController::class.'@reset2fa',

@@ -82,4 +82,33 @@ describe('UserLifecycleActions — un effacement refusé dit qui lève l’oblig
     expect(within(alerte).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/super-admin/agencies/7']);
     expect(within(alerte).getAllByRole('listitem')[1]).toHaveTextContent(/^Autre chose\.$/);
   });
+
+  /** P345.02 (TCK-3991) */
+  it('bail d’un hôte bloqué : la console y met fin, motif à l’appui, puis la ligne dit la date attendue', async () => {
+    const alerte = await effacerEtLire([
+      { type: 'lease', id: 41, reference: 'LS-41', label: 'Bail actif LS-41 à terminer.', role: 'landlord', gesture: 'end_lease_by_console', effective_date: '2027-02-24', agency: null },
+    ]);
+    expect(alerte).toHaveTextContent('il s\'arrêterait le 24 févr. 2027');
+    api.sur('POST', '/api/admin/leases/41/end', { data: { id: 41, effective_date: '2027-02-24' } });
+
+    const user = userEvent.setup();
+    await user.click(within(alerte).getByRole('button', { name: 'Mettre fin au bail' }));
+    const dialogue = await screen.findByRole('dialog', { name: 'Mettre fin au bail' });
+    expect(dialogue).toHaveTextContent('ne paie aucune pénalité');
+    const confirmer = within(dialogue).getByRole('button', { name: 'Mettre fin au bail' });
+    expect(confirmer).toBeDisabled();
+    await user.type(within(dialogue).getByLabelText(/Motif/), 'Fraude, dossier 345');
+    await user.click(confirmer);
+
+    expect(await within(alerte).findByRole('status')).toHaveTextContent('Le bail prend fin le 24 févr. 2027.');
+    expect(api.appels('/api/admin/leases/41/end')[0].corps).toEqual({ reason: 'Fraude, dossier 345' });
+  });
+
+  it('fin déjà prévue : la date, sans bouton', async () => {
+    const alerte = await effacerEtLire([
+      { type: 'lease', id: 41, reference: 'LS-41', label: 'Bail actif LS-41 à terminer.', role: 'landlord', gesture: 'await_lease_end', effective_date: '2027-02-24', agency: null },
+    ]);
+    expect(alerte).toHaveTextContent('Le bail prend fin le 24 févr. 2027.');
+    expect(within(alerte).queryByRole('button')).not.toBeInTheDocument();
+  });
 });

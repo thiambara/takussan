@@ -5940,7 +5940,8 @@
       "banner_requested_by": {
         "tenant": "Requested by the tenant",
         "landlord": "Requested by the landlord",
-        "agency": "Requested by the agency"
+        "agency": "Requested by the agency",
+        "platform": "Decided by Takussan"
       },
       "banner_penalty_label": "Penalty",
       "banner_invoice_label": "Penalty invoice",
@@ -5962,7 +5963,8 @@
         "banner_requested_by": {
           "tenant": "Requested by the buyer",
           "landlord": "Requested by the seller",
-          "agency": "Requested by the agency"
+          "agency": "Requested by the agency",
+          "platform": "Decided by Takussan"
         },
         "banner_cancel_request": "Keep the sale",
         "confirm_cancel": "Yes, keep the sale",
@@ -6630,6 +6632,7 @@
           "titre": "Write off this payment",
           "effet": "{periode}, {montant}: the tenant will no longer owe this payment or its late fee. Nothing is collected and nothing goes to the landlord. Both will be told. This can’t be undone.",
           "motif": "Reason (kept in the log)",
+          "motifExemple": "E.g. tenant left with no address, debt can’t be recovered.",
           "annuler": "Cancel",
           "confirmer": "Write off",
           "fait": "Payment written off.",
@@ -11018,6 +11021,7 @@
         "audit_export_downloaded": "Audit log export downloaded",
         "agency_spotlight_purchased": "Agency spotlight purchased",
         "agency_spotlight_offer_yielded": "Offered spotlight yielded to a purchase",
+        "super_admin_lease_ended": "Lease ended by the platform",
         "lease_payment_written_off": "Payment written off",
         "duplicate_refunded": "Duplicate payment refunded",
         "leases": "Draft leases handed over to another agent",
@@ -15848,10 +15852,18 @@
         },
         "geste": {
           "end_lease": "The agency or the landlord ends the lease, or the tenant gives notice.",
+          "end_lease_by_console": "No one else can end this lease. The platform can: it would stop on {date}, at the end of the notice period.",
+          "await_lease_end": "The lease ends on {date}. Erasure will be possible after that.",
           "settle_payment": "The agency or the landlord records the payment, or the agency writes it off if it is rent.",
           "settle_invoice": "The agency records the payment or cancels the invoice.",
           "close_booking": "The agency sees the booking through, or cancels it.",
           "make_payout": "The agency prepares and pays the payout."
+        },
+        "finDeBail": {
+          "action": "End the lease",
+          "titre": "End the lease",
+          "effet": "The lease stops on {date}, at the end of its notice period. The tenant is told that date and pays no penalty. The deposit and the amounts due don't change.",
+          "motif": "Reason (logged, never shown to the tenant)"
         },
         "sansAdministrateur": "The agency has no reachable administrator left: <lien>name an administrator</lien> from its page."
       }

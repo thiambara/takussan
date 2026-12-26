@@ -500,6 +500,7 @@ return [
     'lease' => [
         'commission_forbidden' => 'Personelu ajaans bi rekk ñoo mën a tëral komisioŋ bi ak ki ko jëflante, su ñu leen may ubbi ay kontaraa.',
         'commission_locked' => 'Komisioŋ bi ak ki ko jëflante dañuy tëru ci kontaraa bu nekkagul ci jëfandikoo : bu ñu ko taalee, komisioŋ bi séddalees na ko ba noppi.',
+        'console_end_not_open' => 'La console ne met fin qu\'au bail en cours d\'un hôte particulier bloqué, quand personne d\'autre ne peut agir du côté du bailleur.', // P345.02
         'currency_mismatch' => 'Le bail doit être dans la devise de l\'agence.',
         'guarantor_already_attached' => 'Garant bii takk nañu ko ci bail bi ba noppi.',
         // TCK-607 (n3) — ADR-0042, amendement du 2026-11-16.

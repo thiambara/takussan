@@ -62,7 +62,7 @@ final class AuditFamilies
             'super_admin_agency_admin_named', 'super_admin_agency_reinstated', 'super_admin_agency_reopened',
             'super_admin_agency_suspended', 'super_admin_bootstrapped',
             'super_admin_data_export_requested', 'super_admin_invitation_resent', 'super_admin_invitation_revoked',
-            'super_admin_invited', 'super_admin_kyc_reminded', 'super_admin_operator_level_changed',
+            'super_admin_invited', 'super_admin_kyc_reminded', 'super_admin_lease_ended', 'super_admin_operator_level_changed',
             'super_admin_operator_revoked', 'super_admin_password_reset_forced', 'super_admin_role_attached',
             'super_admin_role_pending', 'super_admin_sessions_revoked', 'super_admin_upgrade_kyc_reminded',
             'super_admin_user_blocked', 'super_admin_user_erasure_requested', 'super_admin_user_reactivated',

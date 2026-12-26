@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\Admin\GlobalSearchController;
 use App\Http\Controllers\Api\Admin\HealthcheckController;
 use App\Http\Controllers\Api\Admin\IntegrationController;
 use App\Http\Controllers\Api\Admin\KycController;
+use App\Http\Controllers\Api\Admin\LeaseEndController;
 use App\Http\Controllers\Api\Admin\MaintenanceController;
 use App\Http\Controllers\Api\Admin\ModerationQueueController;
 use App\Http\Controllers\Api\Admin\NotificationTemplateController;
@@ -205,6 +206,9 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     });
     Route::post('users/{user}/erase', [UserLifecycleController::class, 'erase'])
         ->name('admin.users.erase');
+    // P345.02 (ADR-0048, amendement du 2026-12-26) — la fin du bail d'un hôte bloqué, sans geste déclaré (`super_admin` seul).
+    Route::post('leases/{lease}/end', [LeaseEndController::class, 'store'])
+        ->name('admin.leases.end');
     Route::post('users/{user}/impersonate', [UserImpersonationController::class, 'start'])
         ->name('admin.users.impersonate');
     Route::post('users/{user}/data-exports', [DataExportController::class, 'store'])
