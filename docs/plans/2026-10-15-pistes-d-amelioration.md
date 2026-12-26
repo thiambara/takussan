@@ -9441,7 +9441,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Une reprise qu'aucun reversement n'absorbe reste due sans que l'agence la voie ni puisse la solder
 - Réf : P346.04
-- Statut : validé — l'agence voit et solde une reprise qu'aucun reversement n'absorbe, selon ADR-0039 (amendement du 2026-10-24, point 2.9) : le reste dû est rendu par la préparation des reversements du bailleur, et une liste des reprises en cours de l'agence le rend aussi ; le geste de solde est réservé à `payouts.create`, sous le second facteur de l'agence, avec une note obligatoire, sous verrou et journalisé ; refus 422 tant qu'un reversement pas encore `completed` porte une imputation ; tests : dette sans pièce → reste dû rendu ; soldée → plus imputée ni due ; imputation ouverte → 422 ; sans note → 422 ; sans la capacité, ou autre agence → refus ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4012
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutPreparationService.php:66-70`, `takussan-api/app/Services/Payout/PayoutClawbacks.php:177-205`, `takussan-api/database/migrations/2026_10_24_050000_create_payout_clawbacks_tables.php:37-40`, `docs/adr/0039-les-sorties-d-argent.md:644-660`
 - Constat :
@@ -9455,6 +9455,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : rendre le reste dû à la préparation, puis la liste et le geste de solde du point 2.9. Tests : dette sans pièce → reste dû rendu ; reprise soldée → plus imputée ; imputation ouverte → 422.
 - Mesure (2026-12-26, 3c803d6a2, mesureur) : relu `PayoutPreparationService.php:66-70`, `PayoutClawbacks::outstanding` (lit `settled_at`), `OwnerDepartureService` et l'ADR-0039, amendement du 2026-10-24, point 2.9. `grep` de `settled_at|settled_amount|settled_by_id|settlement_note` sous `takussan-api/app` → aucune écriture pour une reprise (seul le radar écrit ses propres colonnes) ; `php artisan route:list` → aucune route de reprise. Sonde temporaire (retirée ; base créée par le test, charge 6 à 7 sur 8 cœurs), 135 000 dus et aucune pièce en octobre → la préparation rend `clawback: 0` et aucune clé ne dit la dette. Le bailleur qui rembourse directement reste débiteur : lu, rien ne peut marquer la reprise soldée ; non joué. Le constat tient. Classement : V1, le geste de solde écrit un montant réglé. Recommandation : la piste telle quelle, règles du point 2.9 ; le reste dû à la préparation peut se livrer d'abord, seul.
 - Mesure (2026-12-26, 14373d349, humain) : décision 316 du porteur du 2026-12-26 (« ok pour tout », points 301 et 314 à 317), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : solde à la main d'une somme due par le bailleur ».
+- Mesure (2026-12-26, bd85176cb, implementeur) : 135 000 dus et aucune pièce en octobre → la préparation ne disait rien et aucune route ne soldait ; `clawback_outstanding`, la liste et le solde livrés, trois tests dans `PayoutClawbackTest` et `ReprisesEnCours.test.tsx` ; ablations : 5 rouges à l'API, 4 à l'écran.
 
 ### Une reprise naît sans que l'agence soit prévenue, et l'avis au bailleur ne dit pas que son prochain reversement baissera
 - Réf : P346.05
