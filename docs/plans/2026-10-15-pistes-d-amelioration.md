@@ -8832,7 +8832,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### L'agent qui ouvre son espace de bailleur trouve sa journée d'agent, et l'administrateur les chiffres de l'agence
 - Réf : P342.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3950
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Dashboard/DashboardRoleResolver.php:43-85`, `takussan-web/src/app/(dashboard)/app/(accueil)/page.tsx:185-215`
 - Constat :
@@ -8849,10 +8849,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, test HTTP, test de la page.
 - Piste : que `DashboardRoleResolver` parte du type du profil actif, et ne retombe sur l'ordre d'aujourd'hui que sans profil actif ou pour l'hôte. Tests : les trois comptes ci-dessus, sous chacun de leurs profils.
 - Mesure (2026-12-26, f486ed15d, mesureur) : relu `DashboardRoleResolver::resolve()` (aucune lecture du profil actif), la page `(accueil)/page.tsx` (`payload.data.role === 'agent'` rend « Ma journée » ; `loyers` exige le rôle `owner`), ADR-0096, ADR-0089 et `ResolveActiveProfile` ; test temporaire (retiré, base de test, avis simulés, charge 7 à 10 sur 8 cœurs) sous `X-Profile-Id: owner:N`, profil lié vérifié (`active_profile_id` rend `owner:N`, `request()->activeProfile()` un `OwnerProfile`) → `GET /api/dashboard/me` rend `owner` au bailleur seul, `agent` au double agent, `agency_admin` au double administrateur. Sans en-tête, le profil du personnel est lié et la vue est la sienne. `DashboardMeTest` : 15 verts. Le constat tient ; la page n'a pas été rendue de nouveau. Classement : A1, l'attendu est écrit (ADR-0096 : « `/app` rend la journée de la persona du profil actif » ; ADR-0089 : « le profil actif décide de la disposition »), aucun droit ne change, la vue `owner` ne porte que sur ses propres biens. Correctif : hors console, quand le profil actif est un `OwnerProfile`, rendre la vue `owner` ; dans tous les autres cas, l'ordre d'aujourd'hui, `test_priority_agent_wins_over_owner_when_user_has_both` compris.
+- Mesure (2026-12-26, 1eea88d03, implementeur) : test HTTP sous `X-Profile-Id`, trois comptes et chacun de leurs profils → avant correctif, l'espace de bailleur rend `agent` à l'agent aussi bailleur et `agency_admin` à l'administrateur aussi bailleur (2 cas rouges, 3 témoins verts) → `DashboardRoleResolver` rend la vue `owner` sous un `OwnerProfile` actif, et l'ordre d'avant sinon ; `DashboardMeTest` : 20 verts, un seul bien compté sur deux ; les 2 rouges d'avant correctif valent ablation.
 
 ### L'accueil du bailleur propose au double de valider les devis des autres bailleurs
 - Réf : P342.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3952
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/queries/maintenance-signalement.ts:96-143`, `takussan-web/src/components/accueil/bailleur/AFaireBailleur.tsx:64-68,349-375`, `takussan-api/app/Services/Lecture/InterventionsLisibles.php`, `takussan-api/app/Policies/MaintenanceRequestPolicy.php:219-225`
 - Constat :
@@ -8865,6 +8866,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, test HTTP ; le bloc n'a pas été rendu avec ces données.
 - Piste : un filtre d'API « dont je suis le bailleur » (`BailleurDuBien`) pour les interventions et les visites, envoyé par les blocs du bailleur. Test : personnel et bailleur, un devis à lui, un à un autre → un seul rendu.
 - Mesure (2026-12-26, f486ed15d, mesureur) : relu `PARAMETRES_DES_DEVIS_DU_BAILLEUR` et `PARAMETRES_DES_EN_COURS_DU_BAILLEUR` (statut seul), `parametresDesVisitesAConfirmer`, `InterventionsLisibles::restreindreDans()` (la branche du personnel ajoute toute l'agence) et TCK-2624 ; test temporaire (retiré, base de test, avis simulés, charge 7 à 10 sur 8 cœurs) sous `X-Profile-Id: owner:N`, un devis en attente et une visite `scheduled` sur le bien de chacun de trois bailleurs, dont un double agent et un double administrateur → devis : 1 pour le bailleur seul, 3 pour chaque double ; `can_decide_quote` faux et approbation 403 sur celui d'autrui, 200 sur le sien ; visites : 1 pour le bailleur seul, 3 pour chaque double, `can_confirm` vrai sur les trois. Le constat tient ; le bloc n'a pas été rendu. Classement : A1, TCK-2624 l'écrit (AC5 : « Un devis d'un bien d'un autre bailleur n'apparaît jamais » ; « visites à confirmer sur ses biens » ; « le bailleur que ses biens »), et aucun droit de lecture ne change. Correctif : un filtre facultatif des deux listes, « dont je suis le bailleur » (`BailleurDuBien::restreindre` sur le bien), envoyé par les seules lectures du bailleur (`AFaireBailleur`, `ResumeDuBailleur`, `EnCoursSurVosBiens`, `InterventionsDuBailleur`) ; la file de visites de l'administrateur et la pastille restent sans filtre, donc sous une autre clé de cache.
+- Mesure (2026-12-26, 1eea88d03, implementeur) : test HTTP, un devis en attente et une visite `scheduled` sur le bien du double et sur celui d'un autre bailleur → la portée rend les deux à l'agent comme à l'administrateur aussi bailleurs → `filter[as_landlord]=1` (`BailleurDuBien`) sur les deux listes, envoyé par les lectures du bailleur seules : un seul rendu ; `AsLandlordFilterTest` 4 verts (400 sur les 4 avant), `AFaireBailleur` 28 verts ; ablation du filtre au front : 1 rouge. Les listes complètes de « Tout voir » restent à P342.09.
 
 ### Un membre qui a cessé d'être bailleur ne peut plus changer de rôle, et le message l'envoie vers une réactivation refusée
 - Réf : P342.07
@@ -8886,7 +8888,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Suspendre l'agent suspend aussi le bailleur : ses biens restent, mais il ne décide plus rien sur eux
 - Réf : P342.08
-- Statut : validé — la suspension continue de prendre tous les profils de la personne dans l'agence (TCK-587), et la réactivation de les rendre ; quand la personne est à la fois du personnel et bailleur de l'agence, la confirmation le dit avant l'envoi, depuis la page Équipe comme depuis la fiche du bailleur : son accès à l'équipe et son accès de bailleur sont coupés ensemble, et elle ne pourra plus donner son accord sur ses propres biens d'ici là ; la confirmation de réactivation dit de même que les deux reviennent ; une personne qui ne tient qu'un profil garde le texte actuel ; aucun droit ni aucun statut ne change ; tests : double → la phrase nomme les deux accès sur les deux écrans, à la suspension et à la réactivation ; agent seul et bailleur seul → texte actuel ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-3954
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Membership/TeamMemberSuspensionService.php:133-164`, `takussan-web/src/components/owners/fiche/AccesEtDepart.tsx:120-140`, `takussan-web/src/messages/fr.json` (`suspendreDetail`, `owners.fiche.acces`)
 - Constat :
@@ -8899,6 +8901,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : au choix du porteur, suspendre le seul profil visé (Équipe : le personnel ; fiche du bailleur : le bailleur), ou garder les deux et le dire avant de confirmer. Test : suspendre l'agent d'un double, et ce que son profil de bailleur garde.
 - Mesure (2026-12-26, f486ed15d, mesureur) : relu `TeamMemberSuspensionService::profilesIn()` et `changes()`, `AccesEtDepart.tsx`, les textes `effetSuspendre`, `suspendreDetail` et `suspendDescription` (aucun ne nomme l'autre profil) et TCK-587 § 5 ; test temporaire (retiré, base de test, avis simulés, charge 7 à 10 sur 8 cœurs), double suspendu par la page Équipe → profils `suspended` et `blocked` ; il lit son bien (200), son approbation du devis en attente rend 403, celle de l'administrateur aussi ; retiré de l'équipe (200), il reste `blocked` comme bailleur. Le constat tient ; les écrans n'ont pas été joués. Classement : V2, ne suspendre que le profil visé change qui peut agir après une suspension, et TCK-587 a écrit « **tous** les profils de la cible dans l'agence » ; V7, le dire avant de confirmer est un texte neuf. Recommandation : garder la suspension des deux profils et la dire dans la confirmation quand la personne en tient deux.
 - Mesure (2026-12-26, 7ba796ff5, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation des agents reprise ; c'est la règle déjà écrite, rendue visible ; ne suspendre qu'un des deux profils changerait qui peut agir (V2) et n'est pas couvert par la délégation ; aucun test lancé ; statut précédent : « retenu · à valider — V2 et V7 : TCK-587 a écrit que la suspension prend tous les profils de la personne dans l'agence ».
+- Mesure (2026-12-26, 1eea88d03, implementeur) : les deux confirmations rendues avec un double ne nommaient qu'un accès → une phrase nomme l'accès à l'équipe et l'accès de bailleur, à la suspension et à la réactivation, sur la page Équipe et sur la fiche du bailleur, qui le lit de l'API (`suspension_includes_staff_access`, la règle même de la suspension) ; un seul profil, un bailleur parti ou une autre agence gardent le texte d'avant ; `ConsoleDeLEquipe` et `FicheDuBailleur` 83 verts, `OwnerProfileShowTest` 14 verts ; ablation des deux écrans : 5 rouges.
 
 ### Dans l'espace de bailleur du double, les biens, les baux, les interventions et l'agenda restent ceux de l'agence
 - Réf : P342.09

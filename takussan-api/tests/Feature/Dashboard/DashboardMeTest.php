@@ -10,11 +10,15 @@ use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\RentPeriod;
 use App\Models\KpiConfig;
 use App\Models\Lease;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\ThresholdAlert;
 use App\Models\User;
 use App\Services\Dashboard\KpiResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 
 /**
@@ -206,6 +210,51 @@ class DashboardMeTest extends ApiTestCase
 
         $data = $this->apiGet('/api/dashboard/me')->assertOk()->json('data');
         $this->assertSame('agent', $data['role']);
+    }
+
+    /**
+     * TCK-3950 (P342.05) — la vue suit l'espace ouvert (ADR-0096) : le bailleur, l'agent aussi bailleur et
+     * l'administrateur aussi bailleur, chacun sous chacun de ses profils.
+     *
+     * @param  list<string>  $roles
+     */
+    #[DataProvider('vuesParProfilActif')]
+    public function test_the_view_follows_the_active_profile(array $roles, string $profilActif, string $vue): void
+    {
+        $agency = Agency::factory()->create();
+        $user = $this->apiActingAsRole($roles[0], ['agency' => $agency]);
+        foreach (array_slice($roles, 1) as $role) {
+            $this->materializeRoleProfile($user, $role, $agency);
+        }
+        // Un bien d'un autre bailleur : la vue `owner` ne le compte pas.
+        Property::factory()->create(['agency_id' => $agency->id]);
+        Property::factory()->create(['agency_id' => $agency->id, 'user_id' => $user->id]);
+
+        $profil = match ($profilActif) {
+            'owner' => OwnerProfile::class,
+            'agent' => AgentProfile::class,
+            'agency_admin' => AgencyAdminProfile::class,
+        };
+        $id = $profil::query()->where('user_id', $user->id)->where('agency_id', $agency->id)->sole()->id;
+
+        $reponse = $this->apiGet('/api/dashboard/me', ['X-Profile-Id' => "{$profilActif}:{$id}"])
+            ->assertOk()
+            ->assertJsonPath('data.role', $vue);
+        if ($vue === 'owner') {
+            $reponse->assertJsonPath('data.metrics.portfolio_total', 1);
+        }
+    }
+
+    /** @return array<string,array{list<string>,string,string}> */
+    public static function vuesParProfilActif(): array
+    {
+        return [
+            'bailleur seul' => [['owner'], 'owner', 'owner'],
+            'agent et bailleur, espace de bailleur' => [['agent', 'owner'], 'owner', 'owner'],
+            'agent et bailleur, espace d\'agent' => [['agent', 'owner'], 'agent', 'agent'],
+            'administrateur et bailleur, espace de bailleur' => [['agency_admin', 'owner'], 'owner', 'owner'],
+            'administrateur et bailleur, espace d\'administrateur' => [['agency_admin', 'owner'], 'agency_admin', 'agency_admin'],
+        ];
     }
 
     public function test_response_shape_matches_contract(): void

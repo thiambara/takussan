@@ -8,7 +8,8 @@ import type { OwnerStatement, PaymentHistoryRow, Payout } from '@/types/invoice'
 /**
  * TCK-2624 (lot 2) — les lectures propres à l'accueil du bailleur. Les autres files sont celles des
  * écrans qui les portent déjà, sous LEUR clé (un geste de l'accueil relit la même famille) :
- *  - visites à confirmer : `useVisitesAConfirmer` (`lib/queries/accueil`, la file de la pastille) ;
+ *  - visites à confirmer : `useVisitesAConfirmerDuBailleur` (`lib/queries/accueil`, la file de la pastille, sur ses
+ *    seuls biens) ;
  *  - devis à valider, en cours sur ses biens : `useDevisAttendantLeBailleur`, `useEnCoursDuBailleur`
  *    (`lib/queries/maintenance-signalement`, TCK-2654).
  */

@@ -18,7 +18,8 @@ use Tests\Support\MaintenanceActors;
  * paramètre près : `PARAMETRES_DES_DEVIS_DU_BAILLEUR` et `PARAMETRES_DES_EN_COURS_DU_BAILLEUR`
  * (takussan-web/src/lib/queries/maintenance-signalement.ts), lues par `AFaireBailleur` et
  * `EnCoursSurVosBiens`. Le cloisonnement est la branche bailleur de
- * {@see MaintenanceRequest::scopeVisibleTo()} (`BailleurDuBien::restreindre`).
+ * {@see MaintenanceRequest::scopeVisibleTo()} (`BailleurDuBien::restreindre`), et `filter[as_landlord]`
+ * pour qui est aussi du personnel (`AsLandlordFilterTest`).
  */
 class DevisDuBailleurCloisonneTest extends ApiTestCase
 {
@@ -31,10 +32,10 @@ class DevisDuBailleurCloisonneTest extends ApiTestCase
         .'&fields[users]=id,first_name,last_name,username';
 
     private const DEVIS = '/api/maintenance-requests?'.self::CHAMPS
-        .'&filter[status]=awaiting_owner&include=property,requester,assignee&sort=-created_at&per_page=10';
+        .'&filter[status]=awaiting_owner&filter[as_landlord]=1&include=property,requester,assignee&sort=-created_at&per_page=10';
 
     private const EN_COURS = '/api/maintenance-requests?'.self::CHAMPS
-        .'&filter[status]=open,acknowledged,quote_requested,quote_submitted,approved,assigned,in_progress'
+        .'&filter[status]=open,acknowledged,quote_requested,quote_submitted,approved,assigned,in_progress&filter[as_landlord]=1'
         .'&include=property,assignee&sort=-created_at&per_page=5';
 
     public function test_ac5_le_bailleur_ne_voit_jamais_le_devis_d_un_autre_bailleur_sur_son_accueil(): void
