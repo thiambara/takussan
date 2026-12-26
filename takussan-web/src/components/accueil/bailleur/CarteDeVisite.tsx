@@ -69,7 +69,7 @@ export function CarteDeVisite({ v, geste, onRefus }: { readonly v: PropertyVisit
 
   let primaire = null;
   if (geste && tranche) {
-    primaire = <ConfirmerALHeure v={v} proposees={proposees.heures} etat={proposees.etat} enCours={confirmer.isPending} onConfirmer={onConfirmer} />;
+    primaire = <ConfirmerALHeure v={v} proposees={proposees.heures} etat={proposees.etat} enCours={confirmer.isPending} onConfirmer={(visite, h) => void onConfirmer(visite, h)} />;
   } else if (geste && !heureDeVisitePassee(v)) {
     // TCK-3763 — l'heure fixée passée, il ne reste qu'« Autre créneau ».
     primaire = (

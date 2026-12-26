@@ -114,7 +114,7 @@ export function LigneDeVisite({
           proposees={proposees.heures}
           etat={proposees.etat}
           enCours={confirmer.isPending}
-          onConfirmer={onConfirmer}
+          onConfirmer={(visite, heure) => void onConfirmer(visite, heure)}
           taille="table"
           className={auPanneau ? cn(PILULE_TACTILE, tete && 'border-transparent bg-primary text-primary-foreground') : undefined}
           classeDUneHeure={auPanneau ? 'pointer-coarse:min-h-controle' : undefined}
