@@ -10,6 +10,7 @@ use App\Rules\ProfilGoogleBusiness;
 use App\Rules\TelephoneJoignable;
 use App\Services\Admin\PlatformSettingService;
 use App\Support\TelephoneSaisi;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Validation\Rule;
 
 /**
@@ -98,7 +99,9 @@ class AgencyUpdateRequest extends BaseFormRequest
                 'required', 'integer', 'distinct',
                 Rule::exists('properties', 'id')
                     ->where('agency_id', $this->route('agency') instanceof Agency ? $this->route('agency')->getKey() : 0)
-                    ->whereNull('deleted_at'),
+                    // P343.06 (TCK-3971) — ou supprimé, s'il est DÉJÀ dans la sélection : refusé, il empêchait
+                    // d'en ajouter un autre et de réordonner.
+                    ->where(fn (Builder $query) => $query->whereNull('deleted_at')->orWhereIn('id', $this->selectionEnregistree())),
             ],
             'email' => ['sometimes', 'nullable', 'email', 'max:255'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
@@ -146,6 +149,14 @@ class AgencyUpdateRequest extends BaseFormRequest
             ...$this->legalRules(),
             'slug' => $this->slugRules(),
         ];
+    }
+
+    /** @return list<int> les biens que la vitrine de l'agence porte déjà */
+    private function selectionEnregistree(): array
+    {
+        $agency = $this->route('agency');
+
+        return array_values(array_map('intval', $agency instanceof Agency ? ($agency->showcase_property_ids ?? []) : []));
     }
 
     /**
