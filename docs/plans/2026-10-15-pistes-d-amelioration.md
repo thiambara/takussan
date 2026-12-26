@@ -8520,7 +8520,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Ouvrir son agence : une fois le code envoyé, impossible d'en demander un autre ou de corriger le numéro
 - Réf : P340.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : place du renvoi et de « Modifier » dans l'étape de l'espace pro
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/onboarding/orientation/EtapePro.tsx:467-545`, `takussan-web/src/components/onboarding/invite/EtapeDuNumero.tsx:80-130`
 - Constat :
@@ -8530,10 +8530,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Quitter l'étape ou recharger est la seule issue. Le nom et la ville sont des états locaux de cette étape, donc perdus (lu, non joué).
   - Établi comment : lecture, puis test Vitest temporaire du vrai écran, actions doublées.
 - Piste : reprendre `EtapeDuNumero`, qui offre déjà le renvoi avec son délai et « Modifier ». Test : code refusé → un renvoi et une correction du numéro sont possibles, et le nom de l'agence reste saisi.
+- Mesure (2026-12-26, d7b3bf8f7, mesureur) : relu `NumeroAVerifier` et `EtapeDuNumero` ; test Vitest temporaire (retiré ; vrai `EtapePro`, actions doublées) → code refusé : numéro, « Recevoir le code » et « Créer mon espace pro » désactivés, seuls restent « Retour » et la saisie d'un autre code ; ni renvoi ni « Modifier ». Le constat tient ; la perte du nom et de la ville en quittant l'étape est lue, non jouée. La `Piste` ne se prend pas telle quelle : `EtapeDuNumero` est un écran entier (titre, colonne, bouton collant), alors que `EtapePro` a déjà le sien, avec le nom et la ville au-dessus (lu). Classement : V7, les deux gestes sont écrits pour les assistants d'invité (TCK-2613), pas pour cet écran, et leur place y est à choisir. Recommandation : garder l'encadré, y ajouter sous le code « Renvoyer » avec le délai rendu par l'API, et « Modifier » à côté du numéro figé, avec les textes existants d'`onboarding.invite.numero` ; aucun texte neuf, le nom et la ville restent saisis.
 
 ### Devenir hôte : un brouillon qui se trompe sur le numéro vérifié bloque l'assistant
 - Réf : P340.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/onboarding/HostIndividualWizard.tsx:142`, `:160-172`, `:240-261`, `:436-444`, `:519`, `:531`, `takussan-web/src/components/wizard/WizardReprenable.tsx:227`, `takussan-web/src/components/onboarding/invite/numero-du-compte.ts:30`
 - Constat :
@@ -8543,10 +8544,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le brouillon vit 90 jours sur le serveur et se rouvre : recharger ne débloque pas (lu).
   - Établi comment : lecture, puis test Vitest temporaire du vrai assistant, brouillon et actions doublés.
 - Piste : passer par `reprendreLeNumero` et traiter `phone.already_verified` comme une vérification faite, comme TCK-3589. Garde : les deux brouillons ci-dessus joués pour les quatre assistants.
+- Mesure (2026-12-26, d7b3bf8f7, mesureur) : relu `relireBrouillon`, `reprendreLeNumero` et TCK-3589 ; test Vitest temporaire (retiré ; vrai assistant, brouillon et actions doublés) → compte vérifié et brouillon `verified: false` : « À vérifier », « Suivant » désactivé, « Envoyer le code » affiche « Ce numéro est déjà vérifié. » et rien ne bouge ; compte non vérifié et brouillon `verified: true` : champ et envoi désactivés, « Téléphone vérifié : Oui » au récapitulatif, création envoyée avec un code vide. Test PHP temporaire (retiré ; routes réelles, base de test, SMS simulés) → `send-otp` et `verify-otp` d'un compte vérifié : 422 `phone.already_verified`. Le constat tient. Classement : A1, même défaut et même attendu que P305.04, écrit dans `reprendreLeNumero` (seul le compte dit si son numéro est vérifié, et ce numéro l'emporte sur la saisie) ; le correctif applique cette règle à la relecture du brouillon, sans perdre l'indicatif géolocalisé, et traite `phone.already_verified` comme une vérification faite, à l'envoi comme à la vérification ; l'API ne change pas.
 
 ### Devenir hôte : changer le numéro après l'envoi du code mène à un refus dont on ne sort pas
 - Réf : P340.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/onboarding/HostIndividualWizard.tsx:422`, `:459-483`, `:507-519`, `:531`, `:538`, `takussan-api/app/Http/Requests/Onboarding/HostIndividualOnboardRequest.php:56-62`
 - Constat :
@@ -8557,10 +8559,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le refus de l'API vient de P125.06 (TCK-1345) : il protège la donnée, mais l'écran n'a pas suivi.
   - Établi comment : lecture, test Vitest temporaire pour l'écran, test PHP temporaire pour l'API ; les deux moitiés n'ont pas été jouées ensemble.
 - Piste : changer le numéro retire le champ du code et exige un nouvel envoi ; un refus sur `phone_otp.phone` rouvre l'étape avec `verified` à faux. Test : code du premier numéro après changement → jamais « vérifié » pour le second.
+- Mesure (2026-12-26, d7b3bf8f7, mesureur) : relu `PhoneOtpField` et `HostIndividualOnboardRequest` ; test Vitest temporaire (retiré ; vrai assistant, actions doublées) → code envoyé au 77 000 00 00, champ changé en 78 222 22 22 : le champ du code reste ; code accepté → badge « Vérifié », un seul envoi parti, création demandée avec le 78 222 22 22 ; après le refus, retour à l'étape : numéro et envoi désactivés. Test PHP temporaire (retiré ; base de test, SMS simulés, limites de débit coupées) → compte au 77 000 00 00 vérifié ; création avec l'autre numéro : 422 sur `phone_otp.phone`, « renvoyez le code à ce numéro ». Le constat tient. La seconde moitié de la `Piste` ne suffit pas : envoyer alors le code au second numéro rend 403 `phone.change_requires_proof`, le premier étant vérifié ; rouvrir l'étape avec `verified` à faux mènerait donc à un autre refus. Classement : A1, le commentaire du champ écrit l'attendu (changer le numéro oblige à renvoyer le code et à revérifier) et `reprendreLeNumero` dit que le numéro vérifié du compte l'emporte ; le correctif retire le champ du code et le code saisi dès que le numéro change, et, sur un refus de `phone_otp.phone`, relit le compte et reprend son numéro et son état ; l'API ne change pas.
 
 ### Un numéro déjà vérifié est traité comme un échec sur les écrans du profil et de la publication
 - Réf : P340.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/onboarding/orientation/EtapePro.tsx:482-499`, `takussan-web/src/components/publication/FeuilleDePublication.tsx:100-126`, `takussan-web/src/components/contact/CoordonneesPublication.tsx:193-214`, `takussan-web/src/components/profile/ProfileContactSection.tsx:190-212`, `takussan-web/src/components/profile/security/PhoneVerificationSection.tsx:57`, `takussan-web/src/components/onboarding/invite/EtapeDuNumero.tsx:60-62`
 - Constat :
@@ -8570,10 +8573,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Que recharger suffise à en sortir est à vérifier sur chacun.
   - Établi comment : lecture et `grep` ; ces cinq écrans n'ont pas été joués avec ce refus.
 - Piste : dans l'action commune, rendre ce refus comme une réussite et relire le compte. Test : réponse perdue puis code rejoué → l'écran avance.
+- Mesure (2026-12-26, d7b3bf8f7, mesureur) : relu les écrans cités ; test Vitest temporaire (retiré ; vrais écrans, `phone.already_verified` rendu par l'action doublée) → `EtapePro` (à l'envoi et à la vérification), la feuille de publication, `CoordonneesPublication`, le profil et la section Sécurité (à la vérification) affichent « Ce numéro est déjà vérifié. », restent sur la saisie et ne relisent pas le compte ; la feuille ne publie pas. Test PHP temporaire (retiré) → même code rejoué après une vérification réussie : 422 `phone.already_verified`. Le constat tient, sur les cinq écrans, que l'explorateur n'avait pas joués. Recharger relit `phone_verified_at` du compte, donc en sort (lu, non joué). Classement : A1, TCK-3589 a écrit l'attendu pour ce même refus (« pour cette étape, c'est fait ») ; le correctif, sur chaque écran, relit le compte et suit le chemin d'une vérification réussie, avec les textes existants. Ne pas rendre l'envoi « réussi » dans l'action commune : l'écran dirait « Code envoyé » sans qu'aucun code parte. L'API reste seul juge et ne change pas.
 
 ### Lien de réinitialisation expiré : le refus vient après la saisie, sans bouton pour en demander un autre
 - Réf : P340.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que dit un lien d'activation expiré
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/(auth)/auth/reset-password/page.tsx:53-66`, `:75-91`, `:105`, `takussan-api/config/auth.php:99`, `:110`
 - Constat :
@@ -8582,10 +8586,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le lien vaut 60 minutes, celui d'activation d'une agence sept jours (lu). Pour une activation expirée, redemander un lien ordinaire perd `activation=1`, donc l'arrivée sur `/onboarding/agency-admin` (lu, non joué).
   - Établi comment : lecture, puis test Vitest temporaire de la vraie page.
 - Piste : sur ce code, montrer l'écran déjà écrit pour l'URL incomplète, avec l'adresse préremplie ; pour une activation, dire à qui redemander le lien. Test : `password_reset.invalid_link` → un lien vers `/auth/forgot-password` est présent.
+- Mesure (2026-12-26, d7b3bf8f7, mesureur) : relu la page et `PasswordResetController` ; test Vitest temporaire (retiré ; vraie page, API doublée) → à l'ouverture, rien ne dit le lien mort ; après les deux saisies, 422 `password_reset.invalid_link` : « Ce lien de réinitialisation est invalide ou a expiré. Demandez-en un nouveau. », le formulaire reste ouvert, seul lien « ← Retour à la connexion » ; même écran avec `activation=1`. Le constat tient : la page dit de demander un lien sans y mener. La perte de `activation=1` par un lien ordinaire est lue, non jouée. Classement : V7, l'activation demande un texte neuf et un choix de destinataire ; pour le lien ordinaire seul, montrer l'écran « Lien invalide » déjà écrit relèverait de A1. Recommandation : sur ce code, remplacer le formulaire par cet écran et son lien « Demander un nouveau lien », adresse préremplie ; pour une activation, le même écran, qui dit de demander un nouveau lien d'activation à l'équipe Takussan, sans proposer le lien ordinaire. Ne rien vérifier à l'ouverture : l'API ne dit pas si un compte existe.
 
 ### Réserver avec un compte à double authentification : après le code, on recommence tout à la connexion et le message est perdu
 - Réf : P340.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 et V7 : second facteur et conditions dans le tunnel, que TCK-2510 renvoie à la connexion
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/bookings/useIdentiteParTelephone.ts:105-121`, `takussan-web/src/components/bookings/BookingTunnel.tsx:168-170`, `:199-202`, `:250-256`, `takussan-api/app/Services/Auth/PhoneLoginService.php`
 - Constat :
@@ -8595,10 +8600,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Une session expirée au moment d'envoyer (401) prend le même chemin et perd le même message (lu).
   - Établi comment : lecture, test Vitest temporaire du vrai tunnel, test PHP temporaire pour la seconde demande.
 - Piste : réutiliser `useEntreeParTelephone`, qui porte déjà ces deux étapes ; à défaut, garder le message le temps de la connexion. Test : compte à second facteur → la réservation part sans quitter le tunnel, message compris.
+- Mesure (2026-12-26, d7b3bf8f7, mesureur) : relu `useIdentiteParTelephone`, `useEntreeParTelephone`, le tunnel et `PhoneLoginService` ; test Vitest temporaire (retiré ; vrai tunnel, API doublée) → `requires_2fa` : départ vers `/auth/login`, bien et dates gardés ; rien dans `localStorage` ni `sessionStorage` ; tunnel rouvert sur ces dates : message vide, case décochée ; un 401 à l'envoi prend le même chemin et ne garde rien non plus. Test PHP temporaire (retiré ; base de test, SMS simulés, limites de débit coupées) → seconde demande vingt secondes après : même 202, même phrase, `retry_after` 40, aucun second SMS ; le premier code sert encore, le second facteur demandé ne le consomme pas (lu). Le constat tient. Classement : V2, il déplace l'ouverture de session d'un compte à second facteur ; V7, TCK-2510 a choisi de renvoyer ces cas à la connexion plutôt que de recopier ces écrans, choix d'avant l'extraction de `useEntreeParTelephone` (TCK-2601). Recommandation : prendre `useEntreeParTelephone` dans le tunnel, comme la feuille de publication, second facteur et conditions sur place ; pour le 401 et le drapeau éteint, garder le message dans `sessionStorage`, pour ce bien, effacé à la reprise ; la case des conditions se recoche.
 
 ### Connexion Google interrompue : le défi expiré accepte encore des codes, et la page demandée est oubliée
 - Réf : P340.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 et V7 : page demandée gardée après un échec de Google, que TCK-2777 a écartée
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/auth/DefiSecondFacteur.tsx:26-120`, `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback/page.tsx:69-78`, `:88`, `:104`, `:113`, `takussan-web/src/lib/publication/reprise-oauth.ts:45-51`, `takussan-api/app/Services/Auth/OAuthSessionOpener.php:74`, `:92`
 - Constat :
@@ -8607,10 +8613,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - La page est pourtant mémorisée. `retourApresEchecOAuth` ne la rend que pour `/publish`, choix écrit par TCK-2777 ; tout autre départ « garde la connexion » (lu).
   - Établi comment : lecture, puis test Vitest temporaire du vrai écran et de la vraie page de retour.
 - Piste : sur `oauth_challenge_invalid`, fermer la saisie et proposer « Se reconnecter » ; passer la page mémorisée en `redirect` à la connexion, par le filtre `destinationInterne`. Tests : défi mort → plus de champ ; échec depuis une réservation → `redirect` présent.
+- Mesure (2026-12-26, d7b3bf8f7, mesureur) : relu les fichiers cités et `OAuthSessionOpener` ; test Vitest temporaire (retiré ; vrai écran et vraie page de retour, API doublée) → `oauth_challenge_invalid` : « Ce défi de connexion a expiré ou a déjà servi. Reconnectez-vous. », la saisie reste ouverte et un second code part ; « Annuler » mène à `/auth/login`, sans la réservation de départ, encore dans `sessionStorage` ; `auth.oauth_state_invalid` mène à `/auth/login?error=oauth_expired`, sans elle non plus. Le constat tient ; les cinq essais et leur fin en 422 sont écrits dans `OAuthSecondFactorTest` (lu, non lancé). Classement : V2, parcours de connexion ; V7, « Se reconnecter » est un geste neuf, et TCK-2777 a écrit que tout autre départ garde la connexion et que la chaîne mémorisée, inscriptible par tout script de l'origine, ne se suit pas sans session. Recommandation : sur `oauth_challenge_invalid`, retirer la saisie et proposer « Se reconnecter » ; vers la connexion seulement, porter la page mémorisée en `redirect`, filtrée par `destinationInterne` au départ et à l'arrivée : elle n'est suivie qu'une fois la session ouverte, donc l'argument de TCK-2777 tient.
 
 ### Petites améliorations : page oubliée après un nouveau mot de passe, second facteur de publication, secret de renouvellement
 - Réf : P340.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : quatre gestes ou textes neufs sur des écrans de connexion
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/app/(auth)/auth/reset-password/page.tsx:48-52`, `takussan-web/src/components/auth/MotDePasseOublie.tsx:46`, `takussan-web/src/components/publication/FeuilleSansCompte.tsx:372-399`, `takussan-api/app/Http/Controllers/Api/Auth/TwoFactorController.php:231-237`, `takussan-web/src/components/bookings/useIdentiteParTelephone.ts:87-103`
 - Constat :
@@ -8620,3 +8627,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - **Réserver par téléphone** : l'indicatif non servi et le délai avant un nouvel essai ne sont pas dits, alors que la connexion les dit (lu, à vérifier à l'écran).
   - Établi comment : lecture seule.
 - Piste : mémoriser la page de départ comme pour la vérification d'adresse ; reprendre les gestes de la connexion dans la feuille ; un bouton « Générer un nouveau secret » dans le refus. Test par écran.
+- Mesure (2026-12-26, d7b3bf8f7, mesureur) : relu les écrans cités ; test Vitest temporaire (retiré ; vrai tunnel, API doublée) → `phone_country_not_allowed` : « Ce numéro n'est pas valide. Vérifiez l'indicatif et les chiffres. » ; 429 : « Trop de demandes en peu de temps. Patientez un instant avant de réessayer. », sans délai, alors que la connexion dit les deux depuis TCK-3787 et TCK-3789 (lu). Les trois autres points tiennent à la lecture : « Mot de passe oublié » n'envoie que l'adresse et ne mémorise rien ; l'étape du second facteur de la feuille n'a ni renvoi ni changement de numéro, ce que TCK-3630 a laissé hors périmètre ; le secret de renouvellement vit dix minutes, et son refus laisse le formulaire ouvert avec « Annuler » seul. Classement : V7, page mémorisée, gestes et bouton neufs ; le point du tunnel seul relèverait de A1. Recommandation : le tunnel dit l'indicatif non servi et le délai comme la connexion (réglé d'office si P340.06 prend `useEntreeParTelephone`) ; la page de départ mémorisée un jour, comme pour la vérification d'adresse ; dans la feuille, le renvoi et « Changer de numéro » de la connexion ; sur `two_factor_renewal_missing` seulement, un bouton « Générer un nouveau secret ».
