@@ -50,7 +50,7 @@ vi.mock('@/components/console', () => ({
 
 // TCK-2624 — les blocs de l'admin (client, react-query) sont éprouvés par leurs propres tests.
 vi.mock('@/components/accueil/admin/AFaireAdmin', () => ({ AFaireAdmin: () => <div data-testid="a-faire-admin" /> }));
-vi.mock('@/components/accueil/admin/EquipeDuJour', () => ({ EquipeDuJour: () => <div data-testid="equipe-du-jour" /> }));
+vi.mock('@/components/accueil/admin/PlaceDeLEquipe', () => ({ PlaceDeLEquipe: ({ place }: { place: string }) => (place === 'colonne' ? <div data-testid="equipe-du-jour" /> : null) }));
 vi.mock('@/components/accueil/admin/ResumeDuJour', () => ({ ResumeDuJour: ({ jour }: { jour: string }) => jour }));
 vi.mock('@/components/accueil/bailleur/AFaireBailleur', () => ({
   // TCK-2869 — plus de `confirmeLesVisites` : la capacité vient de chaque visite (`can_confirm`).

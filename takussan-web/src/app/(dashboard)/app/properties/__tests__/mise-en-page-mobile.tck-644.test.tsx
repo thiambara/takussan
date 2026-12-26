@@ -7,9 +7,8 @@ import type { User } from '@/types/user';
  *
  *  - AC4 : la page réserve en bas la place du lanceur de messagerie (`RESERVE_SOUS_LANCEUR`), sans
  *    quoi la dernière carte et la pagination finissent sous le bouton « Messagerie » ;
- *  - l'en-tête tient sur UNE rangée sous `lg` (titre à gauche, « Publier un bien » à droite) et
- *    laisse sa ligne de contexte à l'écran large : à 390 px elle coûtait deux lignes avant la
- *    première carte ;
+ *  - l'en-tête tient sur UNE rangée à toute largeur (TCK-3851 : titre, mode, « Publier un bien »), sans ligne de
+ *    contexte : la bande et les onglets disent déjà les comptes ;
  *  - TCK-2638 (lot B) — les deux modes partagent la même enveloppe pleine largeur ; les compteurs de la
  *    bande d'avant sont devenus les pastilles et les onglets du mode Annonces, qui portent leur nom
  *    (`ModesDeLaListe.tck-2638.test.tsx`).
@@ -38,7 +37,7 @@ const recu = vi.hoisted(() => ({
 vi.mock('@/components/console', () => ({
   PageHeader: (props: Record<string, unknown>) => {
     recu.entete = props;
-    return null;
+    return <h1>titre</h1>;
   },
 }));
 vi.mock('@/components/contact/AvertissementNumeroNonVerifie', () => ({ AvertissementNumeroNonVerifie: () => null }));
@@ -58,9 +57,9 @@ vi.mock('@/components/property-dashboard/PropertyPagination', () => ({ PropertyP
 const memoire = vi.hoisted(() => ({ mode: 'annonces' as string }));
 vi.mock('@/lib/biens/mode-memorise', () => ({ modeMemoriseDesBiens: async () => memoire.mode }));
 vi.mock('@/components/property-dashboard/ModesDeLaListe', () => ({
-  SelecteurDeMode: () => null,
+  SelecteurDeMode: () => <i data-mode="" />,
   PastillesGestion: () => null,
-  TuilesGestion: () => null,
+  BandeOccupation: () => null,
   PastillesAnnonces: () => null,
   OngletsAnnonces: () => null,
   JaugeDuQuota: () => null,
@@ -99,19 +98,21 @@ for (const mode of ['annonces', 'gestion']) {
       expect(classes).toContain('max-md:pb-6');
     });
 
-    it('l’en-tête tient sur une rangée sous lg, et sa ligne de contexte attend sm', async () => {
-      await rendre();
-      const entete = recu.entete ?? {};
-      expect(String(entete.className).split(/\s+/)).toEqual(
-        expect.arrayContaining(['flex-row', 'items-center', 'justify-between']),
-      );
-      const { renderToStaticMarkup } = await import('react-dom/server');
-      const contexte = renderToStaticMarkup(<>{entete.description as React.ReactNode}</>);
-      // En Annonces, la ligne dit le portefeuille et ce qui en est en ligne (maquette a-1).
-      expect(contexte).toContain(mode === 'annonces' ? 'sousTitre' : 'subtitle');
-      expect(contexte).toMatch(/class="[^"]*\bhidden\b[^"]*\bsm:inline\b/);
-      const action = renderToStaticMarkup(<>{entete.actions as React.ReactNode}</>);
-      expect(action).toContain('href="/app/properties/new"');
+    it('TCK-3851 — le titre, le mode et « Publier » tiennent sur UNE rangée ; sous md, le mode seul (la coque porte le reste)', async () => {
+      const html = await rendre();
+      const page = document.createElement('div');
+      page.innerHTML = html;
+      const titre = page.querySelector('h1')!;
+      const selecteur = page.querySelector('[data-mode]')!;
+      const publier = page.querySelector('a[href="/app/properties/new"]')!;
+      const rangee = selecteur.parentElement!;
+      expect([...rangee.classList]).toEqual(expect.arrayContaining(['flex', 'items-center']));
+      expect([...rangee.classList]).not.toContain('flex-wrap');
+      // L'ordre du DOM est celui de la lecture.
+      expect([...rangee.children].map((enfant) => [titre, selecteur, publier].findIndex((el) => enfant.contains(el)))).toEqual([0, 1, 2]);
+      expect([...titre.parentElement!.classList]).toContain('max-md:hidden');
+      expect([...publier.classList]).toContain('max-md:hidden');
+      expect(recu.entete).not.toHaveProperty('description');
     });
   });
 }

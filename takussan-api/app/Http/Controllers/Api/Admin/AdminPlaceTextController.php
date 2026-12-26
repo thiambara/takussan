@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Base\Controller;
+use App\Http\Requests\Admin\DraftPlaceTextRequest;
 use App\Http\Requests\Admin\PublishPlaceTextRequest;
 use App\Http\Requests\Admin\UpdatePlaceTextRequest;
 use App\Http\Resources\Api\Admin\AdminPlaceTextResource;
@@ -15,6 +16,7 @@ use App\Models\User;
 use App\Services\Places\BrouillonDeTexteDeLieu;
 use App\Services\Places\SlugPublicDeLieu;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,19 +59,24 @@ class AdminPlaceTextController extends Controller
     public function update(UpdatePlaceTextRequest $request, string $type, string $id, string $locale): JsonResponse
     {
         $lieu = $this->lieu($type, $id);
-        $texte = $this->ecrireLeContenu($lieu, $locale, $request->validated(), $request->user());
+        $texte = $this->ecrireLeContenu($lieu, $locale, $request->validated(), $this->versionLue($request->validated('updated_at')), $request->user());
 
         return $this->reponse($lieu, $locale, $texte);
     }
 
-    public function draft(Request $request, string $type, string $id, string $locale): JsonResponse
+    public function draft(DraftPlaceTextRequest $request, string $type, string $id, string $locale): JsonResponse
     {
         $lieu = $this->lieu($type, $id);
-        // L'appel au modèle se fait HORS transaction : il dure, et une erreur SQL n'a rien à y défaire.
+        $vu = $this->versionLue($request->validated('updated_at'));
+        $avant = $this->texte($lieu, $locale);
+        // Déjà changé : inutile de faire rédiger un brouillon qui ne s'enregistrerait pas.
+        $this->exigerLaVersionLue($avant, $vu);
+        // L'appel au modèle se fait HORS transaction : il dure, et une erreur SQL n'a rien à y défaire. Le texte a pu
+        // changer pendant ce temps : la version se rejuge sous verrou.
         $redige = $this->brouillons->rediger($lieu, $locale, $request->user());
-        $signature = $this->texte($lieu, $locale)?->author_name ?: self::SIGNATURE_PAR_DEFAUT[$locale];
+        $signature = $avant?->author_name ?: self::SIGNATURE_PAR_DEFAUT[$locale];
 
-        $texte = $this->ecrireLeContenu($lieu, $locale, $redige + ['author_name' => $signature], $request->user());
+        $texte = $this->ecrireLeContenu($lieu, $locale, $redige + ['author_name' => $signature], $vu, $request->user());
 
         return $this->reponse($lieu, $locale, $texte);
     }
@@ -85,7 +92,7 @@ class AdminPlaceTextController extends Controller
             abort_code_if($texte === null, 404, 'place_text.not_found');
             abort_code_if($texte->published_at !== null, 422, 'place_text.already_published');
             // On ne signe que la version lue : un texte changé depuis l'écran du relecteur est refusé.
-            abort_code_if($vu === null || $texte->updated_at === null || ! $texte->updated_at->equalTo($vu), 409, 'place_text.changed');
+            $this->exigerLaVersionLue($texte, $vu);
 
             $maintenant = now();
             $texte->forceFill([
@@ -124,14 +131,17 @@ class AdminPlaceTextController extends Controller
 
     /**
      * Écrit `intro`, `body`, `author_name` et remet la ligne en BROUILLON (cf. l'en-tête). Un texte qui était
-     * publié quitte le site : c'est journalisé et notifié.
+     * publié quitte le site : c'est journalisé et notifié. P330.06 — refusé (409) si le texte n'est plus celui que
+     * l'écran a lu (`$vu`), rien n'étant alors écrit.
      *
      * @param  array{intro: string, body: string, author_name: string}  $contenu
      */
-    private function ecrireLeContenu(GeoCity|GeoNeighborhood $lieu, string $locale, array $contenu, User $par): PlaceText
+    private function ecrireLeContenu(GeoCity|GeoNeighborhood $lieu, string $locale, array $contenu, ?CarbonImmutable $vu, User $par): PlaceText
     {
-        return DB::transaction(function () use ($lieu, $locale, $contenu, $par): PlaceText {
-            $texte = $this->texteVerrouille($lieu, $locale) ?? new PlaceText([
+        $ecrire = function () use ($lieu, $locale, $contenu, $vu, $par): PlaceText {
+            $texte = $this->texteVerrouille($lieu, $locale);
+            $this->exigerLaVersionLue($texte, $vu);
+            $texte ??= new PlaceText([
                 'place_type' => PlaceText::typeDe($lieu),
                 'place_id' => $lieu->getKey(),
                 'locale' => $locale,
@@ -150,11 +160,28 @@ class AdminPlaceTextController extends Controller
             }
 
             return $texte;
-        });
+        };
+
+        try {
+            return DB::transaction($ecrire);
+        } catch (UniqueConstraintViolationException) {
+            // Deux premiers textes du même lieu écrits en même temps : aucune ligne à verrouiller, l'index départage.
+            abort_code(409, 'place_text.changed');
+        }
     }
 
-    private function versionLue(string $valeur): ?CarbonImmutable
+    private function exigerLaVersionLue(?PlaceText $texte, ?CarbonImmutable $vu): void
     {
+        $enregistree = $texte?->updated_at;
+        $laMeme = $texte === null ? $vu === null : ($vu !== null && $enregistree !== null && $enregistree->equalTo($vu));
+        abort_code_unless($laMeme, 409, 'place_text.changed');
+    }
+
+    private function versionLue(?string $valeur): ?CarbonImmutable
+    {
+        if ($valeur === null) {
+            return null;
+        }
         try {
             return CarbonImmutable::parse($valeur);
         } catch (\Throwable) {

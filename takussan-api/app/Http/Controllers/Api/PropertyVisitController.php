@@ -11,6 +11,7 @@ use App\Http\Requests\Api\ClaimPropertyVisitRequest;
 use App\Http\Requests\Api\CompletePropertyVisitRequest;
 use App\Http\Requests\Api\ConfirmPropertyVisitRequest;
 use App\Http\Requests\Api\FeedbackPropertyVisitRequest;
+use App\Http\Requests\Api\PropertyVisitSlotsRequest;
 use App\Http\Requests\Api\ReschedulePropertyVisitRequest;
 use App\Http\Requests\Api\StorePropertyVisitReportRequest;
 use App\Http\Requests\Api\StorePropertyVisitRequest;
@@ -570,6 +571,15 @@ class PropertyVisitController extends Controller
         $this->attribuer($visit, $user->id);
 
         return $this->json(['data' => PropertyVisitResource::make($visit->refresh())->resolve($request)]);
+    }
+
+    /**
+     * GET /api/property-visits/{visit}/slots?date=AAAA-MM-JJ — TCK-3855 (P327.06). Les créneaux où le demandeur peut
+     * reporter SA visite : ceux de la route publique, qui rend 404 dès que le bien n'est plus publié.
+     */
+    public function visitSlots(PropertyVisitSlotsRequest $request, PropertyVisit $visit): JsonResponse
+    {
+        return $this->json(['data' => $this->gestes->creneauxProposables($request->user(), $visit, $request->validated('date'))]);
     }
 
     /**

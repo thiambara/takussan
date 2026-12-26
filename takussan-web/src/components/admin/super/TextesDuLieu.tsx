@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { codeMetierDe } from '@/lib/api';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { lireMarkdownRestreint, type Enligne } from '@/lib/places/markdown-restreint';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console'; // TCK-3057
@@ -94,21 +95,23 @@ export function TextesDuLieu({ type, id, nom, titre, etats }: TextesDuLieuProps)
 function TexteDUneLangue({ type, id, locale }: { readonly type: TypeDeLieu; readonly id: number; readonly locale: LangueDeTexte }) {
   const t = useTranslations('superAdmin.textesDeLieu');
   const lu = useQuery({ queryKey: textesDeLieuKeys.texte(type, id, locale), queryFn: () => lireTexte(type, id, locale) });
-  // L'issue du dernier geste vit ICI : l'éditeur, lui, se remonte quand le texte rendu a changé.
   const [issue, setIssue] = useState<Issue | null>(null);
 
   if (lu.isLoading) return <p role="status" className="text-sm text-muted-foreground">{t('loading')}</p>;
   if (erreurRemplaceLEcran(lu) || !lu.data) return <p role="alert" className="text-sm text-destructive">{t('error')}</p>;
 
-  // TCK-3577 (P303.05) — la clé se tire du TEXTE, pas de sa date : « Dépublier » n'écrit que l'état de publication, et
-  // n'a rien à remplacer dans une saisie en cours.
-  return <Editeur key={JSON.stringify(texteEnregistre(lu.data))} type={type} id={id} locale={locale} lu={lu.data} issue={issue} setIssue={setIssue} />;
+  return <Editeur type={type} id={id} locale={locale} lu={lu.data} issue={issue} setIssue={setIssue} />;
 }
 
 /** Les trois champs de l'éditeur, tels que l'API les rend. */
 function texteEnregistre({ text }: TexteDuLieuLu): SaisieDeTexte {
   return { intro: text?.intro ?? '', body: text?.body ?? '', author_name: text?.author_name ?? '' };
 }
+
+const memeTexte = (a: SaisieDeTexte, b: SaisieDeTexte) => a.intro === b.intro && a.body === b.body && a.author_name === b.author_name;
+
+/** Le texte a changé depuis la lecture : l'API n'a rien écrit. */
+const texteChange = (erreur: unknown) => codeMetierDe(erreur) === 'place_text.changed';
 
 type GesteDeTexte = 'save' | 'draft' | 'publish' | 'unpublish';
 
@@ -138,6 +141,7 @@ function Editeur({
     tables: [{ t: useTranslations('superAdmin.textesDeLieu.errors'), codes: CODES_DE_TEXTE }],
     validation: true,
   });
+  const tRelecture = useTranslations('common.relecture');
   const queryClient = useQueryClient();
   const idIntro = useId();
   const idCorps = useId();
@@ -146,10 +150,21 @@ function Editeur({
   const texte = lu.text;
   const depart = texteEnregistre(lu);
   const [saisie, setSaisie] = useState<SaisieDeTexte>(depart);
+  // P330.06 — le texte d'où la saisie est partie. Une relecture du même texte (« Dépublier » n'écrit que l'état de
+  // publication) ne touche à rien ; un AUTRE texte se suit si rien n'est saisi, et sinon se dit, sans rien remplacer.
+  const [base, setBase] = useState<SaisieDeTexte>(depart);
+  const [refuse, setRefuse] = useState(false);
+  const repartir = (de: SaisieDeTexte) => {
+    setSaisie(de);
+    setBase(de);
+    setRefuse(false);
+  };
+  if (!memeTexte(base, depart) && (memeTexte(saisie, base) || memeTexte(saisie, depart))) repartir(depart);
   const [apercu, setApercu] = useState(false);
   const [confirmation, setConfirmation] = useState<'publish' | 'draft' | null>(null);
 
-  const modifie = saisie.intro !== depart.intro || saisie.body !== depart.body || saisie.author_name !== depart.author_name;
+  const modifie = !memeTexte(saisie, depart);
+  const conflit = modifie && (refuse || !memeTexte(base, depart));
   const complet = saisie.intro.trim() !== '' && saisie.body.trim() !== '' && saisie.author_name.trim() !== '';
   const publie = texte?.status === 'published';
 
@@ -157,9 +172,9 @@ function Editeur({
     mutationFn: (g: GesteDeTexte) => {
       switch (g) {
         case 'save':
-          return enregistrerTexte(type, id, locale, saisie);
+          return enregistrerTexte(type, id, locale, saisie, texte?.updated_at ?? null);
         case 'draft':
-          return redigerBrouillon(type, id, locale);
+          return redigerBrouillon(type, id, locale, texte?.updated_at ?? null);
         case 'publish':
           return publierTexte(type, id, locale, texte?.updated_at ?? '');
         case 'unpublish':
@@ -170,12 +185,23 @@ function Editeur({
     onSuccess: (donnees, g) => {
       setConfirmation(null);
       setIssue({ ok: true, texte: t(`done.${g}`) });
-      // Un texte rendu identique à celui d'avant (espaces rognés, même brouillon) ne remonte pas l'éditeur : la
-      // saisie repart ici de la réponse.
-      if (g === 'save' || g === 'draft') setSaisie(texteEnregistre(donnees));
+      if (g === 'save' || g === 'draft') repartir(texteEnregistre(donnees));
       queryClient.setQueryData(textesDeLieuKeys.texte(type, id, locale), donnees);
     },
-    onError: (erreur) => setIssue({ ok: false, texte: messageErreurApi(erreur, t('errors.generic')) }),
+    onError: async (erreur, g) => {
+      if ((g !== 'save' && g !== 'draft') || !texteChange(erreur)) {
+        setIssue({ ok: false, texte: messageErreurApi(erreur, t('errors.generic')) });
+        return;
+      }
+      // P330.06 — on relit la version enregistrée : l'écran la montre, et le geste suivant la nomme.
+      await queryClient.invalidateQueries({ queryKey: textesDeLieuKeys.texte(type, id, locale) });
+      if (g === 'save') {
+        setRefuse(true);
+        return;
+      }
+      setConfirmation(null);
+      setIssue({ ok: false, texte: t('conflict.draft') });
+    },
   });
   const occupe = geste.isPending;
 
@@ -216,12 +242,25 @@ function Editeur({
         )}
       </div>
 
+      {conflit ? (
+        <div role="alert" className="space-y-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+          <p>{t('conflict.save')}</p>
+          <Apercu intro={lu.text?.intro ?? ''} corps={lu.text?.body ?? ''} signature={lu.text?.author_name} libelle={t('conflict.saved')} />
+          <Geste geste={GESTE_SUPER_ADMIN}>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" variant="outline" disabled={occupe} onClick={() => repartir(depart)}>{tRelecture('repartir')}</Button>
+              <Button type="button" size="sm" disabled={occupe || !complet} onClick={() => geste.mutate('save')}>{t('conflict.mine')}</Button>
+            </div>
+          </Geste>
+        </div>
+      ) : null}
+
       {publie && modifie ? <p className="text-sm text-muted-foreground">{t('editPublishedWarning')}</p> : null}
 
       {/* TCK-3057 — les écritures du texte, sous le geste de leurs routes (`admin-places.php`, super-admin seul). */}
       <Geste geste={GESTE_SUPER_ADMIN}>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" disabled={occupe || !modifie || !complet} onClick={() => geste.mutate('save')}>
+        <Button type="button" size="sm" disabled={occupe || !modifie || !complet || conflit} onClick={() => geste.mutate('save')}>
           {t('save')}
         </Button>
         <Button
@@ -310,11 +349,12 @@ function rendreEnligne(contenu: Enligne[]): ReactNode[] {
 }
 
 /** L'aperçu du texte tel que la page du lieu le lira : chapeau, puis le Markdown restreint, jamais du HTML injecté. */
-function Apercu({ intro, corps }: { readonly intro: string; readonly corps: string }) {
+function Apercu({ intro, corps, signature, libelle }: { readonly intro: string; readonly corps: string; readonly signature?: string; readonly libelle?: string }) {
   const t = useTranslations('superAdmin.textesDeLieu');
   const blocs = lireMarkdownRestreint(corps);
   return (
-    <div aria-label={t('previewLabel')} className="space-y-3 rounded-lg border border-border bg-background p-4 text-sm text-foreground">
+    <div role="group" aria-label={libelle ?? t('previewLabel')} className="space-y-3 rounded-lg border border-border bg-background p-4 text-sm text-foreground">
+      {libelle ? <p className="text-xs font-medium text-muted-foreground">{signature ? `${libelle} · ${signature}` : libelle}</p> : null}
       {intro.trim() !== '' ? <p className="text-base text-muted-foreground">{intro}</p> : null}
       {blocs.map((b, i) => {
         if (b.type === 'titre') {

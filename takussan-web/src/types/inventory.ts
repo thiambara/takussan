@@ -43,6 +43,8 @@ export const INVENTORY_ELEMENT_STATES: readonly InventoryElementState[] = [
 ] as const;
 
 export interface InventoryElement {
+  /** TCK-3812 — son identité, posée par l'API et gardée d'une écriture à l'autre : un renommage n'en change pas. */
+  readonly id?: string;
   readonly label: string;
   /**
    * TCK-2647 — `null` tant que l'élément n'est pas qualifié : un brouillon de terrain part des éléments
@@ -62,6 +64,8 @@ export interface InventoryElement {
 }
 
 export interface InventoryRoom {
+  /** TCK-3812 — son identité, que ses photos gardent (`room_photos.*.room_id`). */
+  readonly id?: string;
   readonly name: string;
   readonly condition: InventoryCondition;
   readonly notes?: string | null;
@@ -94,10 +98,14 @@ export interface InventoryRoomPhoto {
   readonly room_name: string;
   /** TCK-2646 — la photo d'un ÉLÉMENT de la pièce (un élément abîmé), absente pour une photo de la pièce. */
   readonly element_label?: string | null;
+  /** TCK-3812 — l'identifiant de cet élément. */
+  readonly element_id?: string | null;
 }
 
 /** TCK-596 — `show` seulement : les photos groupées dans l'ordre des pièces. */
 export interface InventoryRoomPhotoGroup {
+  /** TCK-3812 — l'identifiant de la pièce ; `null` pour les photos d'une pièce disparue. */
+  readonly room_id?: string | null;
   readonly room_name: string;
   readonly photos: readonly InventoryRoomPhoto[];
 }

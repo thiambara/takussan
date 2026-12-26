@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Megaphone } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import type { PropertyListItem } from '@/types/property';
 
 import { PasserLeBienDialog, type StatutPris } from './PasserLeBienDialog';
@@ -19,8 +20,8 @@ export function SignalementLoueEncoreEnLigne({
   forme,
 }: {
   readonly property: Pick<PropertyListItem, 'id' | 'title' | 'occupancy' | 'abilities'>;
-  /** `ligne` : sous le titre, dans une liste ; `carte` : l'encart de la fiche. */
-  readonly forme: 'ligne' | 'carte';
+  /** `ligne` : sous le titre, dans une liste ; `rangee` : la seconde ligne du tableau (TCK-3851) ; `carte` : l'encart de la fiche. */
+  readonly forme: 'ligne' | 'rangee' | 'carte';
 }) {
   const t = useTranslations('bienLoue');
   const [ouvert, setOuvert] = useState(false);
@@ -34,7 +35,10 @@ export function SignalementLoueEncoreEnLigne({
     );
   }
   return (
-    <span className="relative z-10 mt-1 flex flex-wrap items-center gap-x-2 text-xs" data-testid="loue-encore-en-ligne">
+    <span
+      className={cn('relative z-10 flex flex-wrap items-center gap-x-2', forme === 'rangee' ? 'w-fit text-detail' : 'mt-1 text-xs')}
+      data-testid="loue-encore-en-ligne"
+    >
       <span className="text-warning">{t('signalement')}</span>
       {peut ? (
         <button

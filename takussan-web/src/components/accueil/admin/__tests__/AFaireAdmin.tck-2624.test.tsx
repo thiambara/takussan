@@ -16,6 +16,7 @@ import { usePendingVisitsCount } from '@/lib/queries/visits';
 
 import { AFaireAdmin } from '../AFaireAdmin';
 import { EquipeDuJour } from '../EquipeDuJour';
+import { PlaceDeLEquipe } from '../PlaceDeLEquipe';
 
 const etat = vi.hoisted(() => ({
   biens: 1,
@@ -101,6 +102,11 @@ const EQUIPE = {
     { user_id: 13, name: 'Modou Thiam', avatar_url: null, visits_today_count: 1, first_visit_at: null, open_leads_count: 2, current_absence: null },
   ],
 };
+
+const AGING_VIDE = (() => {
+  const zero = { count: 0, amount: 0 };
+  return { as_of: '2026-11-10', group_by: 'tenant', buckets: { '1_30': zero, '31_60': zero, '61_90': zero, '90_plus': zero }, total: zero, rows: [], deposits_held: { total: 0, by_landlord: [] } };
+})();
 
 const page = (data: unknown[], total: number) => ({ data: total > 0 ? data : [], meta: { total, per_page: 20, current_page: 1, last_page: 1, pending_count: total } });
 
@@ -211,45 +217,123 @@ describe('les files lues', () => {
     expect([echeance.get('filter[days_late_min]'), echeance.get('sort')]).toEqual(['1', '-days_late']);
   });
 
-  it('téléphone : une carte par file, chacune avec son compte et son verbe — dans l’ordre de la maquette', async () => {
+  it('téléphone : les impayés en premier, avec leurs tranches, puis une ligne par file, son compte et son verbe (TCK-3852, AC2)', async () => {
     monter();
     await screen.findAllByText('3 demandes à attribuer');
-    const cartes = within(telephone()).getAllByRole('listitem');
-    expect(cartes.map((c) => c.querySelector('p span, p.text-corps')?.textContent)).toEqual([
-      '1 bien à valider',
-      '3 demandes à attribuer',
-      '12 visites à confirmer',
-      '5 avis à modérer',
-      'Impayés · 16 échéances',
-    ]);
-    expect(within(cartes[0]!).getByRole('button', { name: 'Valider' })).toBeTruthy();
-    expect(within(cartes[0]!).getByText('Appartement F3 à Sacré-Cœur · par Oumy Samb')).toBeTruthy();
-    expect(within(cartes[0]!).getByText('depuis hier')).toBeTruthy();
-    expect(within(cartes[1]!).getByText('Plus ancienne : il y a 2 h')).toBeTruthy();
-    expect(within(cartes[2]!).getByRole('link', { name: 'Voir' }).getAttribute('href')).toBe('/app/visits?vue=to_confirm');
-    expect(within(cartes[3]!).getByText('Le plus ancien : 3 jours')).toBeTruthy();
-    expect(within(cartes[4]!).getByText('33 715 000 F')).toBeTruthy();
-    expect(within(cartes[4]!).getByRole('link', { name: 'Relancer' }).getAttribute('href')).toBe('/app/agency/finances?tab=impayes&relance=file');
+    await within(telephone()).findByText('Impayés · 16 échéances');
+    const impayes = within(telephone()).getByRole('region', { name: 'Impayés' });
+    expect(telephone().firstElementChild).toBe(impayes);
+    expect(within(impayes).getByText('33 715 000 F')).toBeTruthy();
+    expect(within(impayes).getByText('9 de moins de 30 jours · 3 entre 31 et 60 · 4 de plus de 90')).toBeTruthy();
+    expect(within(impayes).getByRole('link', { name: 'Relancer' }).getAttribute('href')).toBe('/app/agency/finances?tab=impayes&relance=file');
+    expect(within(impayes).getByRole('link', { name: 'Tout voir : Impayés' }).getAttribute('href')).toBe('/app/agency/finances?tab=impayes');
+
+    const lignes = within(telephone()).getAllByRole('listitem');
+    expect(lignes.map((l) => l.querySelector('p')?.textContent)).toEqual(['12 visites à confirmer', '3 demandes à attribuer', '1 bien à valider', '5 avis à modérer']);
+    expect(within(lignes[0]!).getByRole('link', { name: 'Voir' }).getAttribute('href')).toBe('/app/visits?vue=to_confirm');
+    expect(within(lignes[1]!).getByText('Plus ancienne : il y a 2 h')).toBeTruthy();
+    expect(within(lignes[1]!).getByRole('button', { name: 'Attribuer' })).toBeTruthy();
+    expect(within(lignes[2]!).getByRole('button', { name: 'Valider' })).toBeTruthy();
+    expect(within(lignes[2]!).getByRole('link', { name: '1 bien à valider' }).getAttribute('href')).toBe('/app/agency/moderation/properties?selected=9');
+    expect(within(lignes[2]!).getByText('Appartement F3 à Sacré-Cœur · par Oumy Samb')).toBeTruthy();
+    expect(within(lignes[2]!).getByText('depuis hier')).toBeTruthy();
+    expect(within(lignes[3]!).getByText('Le plus ancien : 3 jours')).toBeTruthy();
+    expect(within(lignes[3]!).getByRole('link', { name: 'Modérer' })).toBeTruthy();
   });
 
-  it('bureau : les groupes, leurs comptes, les tranches des impayés et « Voir les N autres »', async () => {
+  it('bureau : un panneau, le plus urgent d’abord, chaque rangée ouverte par son délai, un seul lien par file (TCK-3852)', async () => {
+    Object.assign(etat, { kyc: 'pending' });
     monter();
     await screen.findAllByText('3 demandes à attribuer');
-    expect(within(groupe('Demandes non attribuées')).getAllByRole('listitem')).toHaveLength(2);
-    expect(within(groupe('Demandes non attribuées')).getByRole('link', { name: /Voir l’autre demande non attribuée/ }).getAttribute('href')).toBe('/app/leads?filtre=unassigned');
-    expect(within(groupe('Visites à confirmer')).getByText('mer. 11 nov. · 09:30 — Villa contemporaine · Almadies')).toBeTruthy();
-    expect(within(groupe('Visites à confirmer')).getByText('Pape Gueye · agent : Khady Faye')).toBeTruthy();
-    expect(within(groupe('Visites à confirmer')).getByRole('link', { name: /Voir les 11 autres visites à confirmer/ })).toBeTruthy();
-    const impayes = groupe('Impayés');
-    expect(within(impayes).getByText('16 échéances · 33 715 000 F')).toBeTruthy();
-    expect(within(impayes).getByText('9 de moins de 30 jours · 3 entre 31 et 60 · 4 de plus de 90')).toBeTruthy();
-    expect(within(impayes).getByText('Seydou Camara · Villa blanche, Yoff')).toBeTruthy();
-    expect(within(impayes).getByText('94 jours')).toBeTruthy();
+    await within(bureau()).findByText('94 jours');
+    await within(bureau()).findByRole('region', { name: 'L’agence' });
+    expect(within(bureau()).getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['Impayés', 'Visites à confirmer', 'Demandes non attribuées', 'À valider', 'L’agence']);
+    const delais = (nom: string) => within(groupe(nom)).getAllByRole('listitem').map((l) => l.querySelector('p')?.textContent);
+    expect(delais('Impayés')).toEqual(['94 jours']);
+    expect(delais('Visites à confirmer')).toEqual(['09:30']);
+    expect(delais('Demandes non attribuées')).toEqual(['il y a 2 h', 'il y a 5 h']);
+    expect(delais('À valider')).toEqual(['depuis hier', '3 jours']);
+
+    const lien = (nom: string, texte: RegExp) => within(groupe(nom)).getByRole('link', { name: texte });
+    expect(lien('Demandes non attribuées', /^Voir l’autre demande non attribuée$/).getAttribute('href')).toBe('/app/leads?filtre=unassigned');
+    expect(lien('Demandes non attribuées', /^Voir l’autre demande/).textContent).toBe('Voir l’autre');
+    expect(lien('Visites à confirmer', /^Voir les 11 autres visites à confirmer$/).textContent).toBe('Voir les 11 autres');
+    expect(lien('Impayés', /^Voir les 15 autres échéances impayées$/).getAttribute('href')).toBe('/app/agency/finances?tab=impayes');
+
+    const visite = within(groupe('Visites à confirmer'));
+    expect(visite.getByText('mer. 11 nov.')).toBeTruthy();
+    expect(visite.getByText('Villa contemporaine · Almadies')).toBeTruthy();
+    expect(visite.getByText('Pape Gueye · agent : Khady Faye')).toBeTruthy();
+    const impayes = within(groupe('Impayés'));
+    expect(impayes.getByText('16 échéances')).toBeTruthy();
+    expect(impayes.getByText('33 715 000 F')).toBeTruthy();
+    expect(impayes.getByText('9 de moins de 30 jours · 3 entre 31 et 60 · 4 de plus de 90')).toBeTruthy();
+    expect(impayes.getByText('Seydou Camara · Villa blanche, Yoff')).toBeTruthy();
+  });
+
+  it('une file entière dans ses rangées garde « Tout voir »', async () => {
+    etat.demandes = 2;
+    monter();
+    await screen.findAllByText('2 demandes à attribuer');
+    expect(within(groupe('Demandes non attribuées')).getByRole('link', { name: 'Tout voir : Demandes non attribuées' }).textContent).toBe('Tout voir');
+  });
+});
+
+describe('TCK-3852 — un seul bouton plein, celui de la tête de file (AC3)', () => {
+  const pleins = (zone: HTMLElement) => [...zone.querySelectorAll('a, button')].filter((b) => b.classList.contains('bg-primary')).map((b) => b.textContent);
+  const lu = async () => {
+    await api.auRepos();
+    return [pleins(telephone()), pleins(bureau())];
+  };
+
+  it('avec des impayés : « Relancer tout », et rien d’autre', async () => {
+    monter();
+    await screen.findAllByText('3 demandes à attribuer');
+    expect(await lu()).toEqual([['Relancer'], ['Relancer tout']]);
+  });
+
+  it('sans impayé, la file suivante prend la tête, dans l’ordre du panneau', async () => {
+    etat.impayes = 0;
+    monter();
+    await screen.findAllByText('3 demandes à attribuer');
+    expect(await lu()).toEqual([['Voir'], ['Confirmer']]);
+  });
+
+  it('… et la visite en tranche garde le plein sur son heure', async () => {
+    Object.assign(etat, { impayes: 0, tranche: true, demandes: 0 });
+    monter();
+    const heure = await screen.findByRole('button', { name: 'Confirmer 10:30' });
+    expect(heure.closest('[data-slot="confirmer-a-l-heure"]')!.classList.contains('bg-primary')).toBe(true);
+  });
+
+  it('ni impayé ni visite : la première demande seule ; puis le bien', async () => {
+    Object.assign(etat, { impayes: 0, visites: 0 });
+    const { unmount } = monter();
+    await screen.findAllByText('3 demandes à attribuer');
+    expect(await lu()).toEqual([['Attribuer'], ['Attribuer']]);
+    unmount();
+    etat.demandes = 0;
+    monter();
+    await screen.findAllByText('1 bien à valider');
+    expect(await lu()).toEqual([['Valider'], ['Valider']]);
+  });
+
+  it('tant que les impayés se lisent, leur place est tenue et aucun bouton n’est plein', async () => {
+    let repondre = () => {};
+    api.sur('GET', '/api/agencies/7/finance/aging', () => new Promise((r) => (repondre = () => r({ data: { ...AGING_VIDE } }))));
+    monter();
+    await screen.findAllByText('3 demandes à attribuer');
+    expect(bureau().firstElementChild).toHaveAttribute('data-slot', 'squelette-des-impayes');
+    expect(telephone().firstElementChild).toHaveAttribute('data-slot', 'squelette-de-carte');
+    expect([pleins(telephone()), pleins(bureau())]).toEqual([[], []]);
+    repondre();
+    await waitFor(() => expect(pleins(bureau())).toEqual(['Confirmer']));
+    expect(bureau().querySelector('[data-slot="squelette-des-impayes"]')).toBeNull();
   });
 });
 
 describe('TCK-2854 — le chargement de « À faire » (maquette e7)', () => {
-  it('AC3 — au bureau, des groupes à rangées (titre + au moins deux rangées), pas des cartes ; au téléphone, des cartes', async () => {
+  it('AC3 — au bureau, le panneau : ses bandes et leurs rangées (titre + au moins deux rangées), pas des cartes ; au téléphone, la carte des impayés puis des lignes (TCK-3852)', async () => {
     monter();
     const chargement = document.querySelector<HTMLElement>('[data-slot="a-faire-chargement"]')!;
     expect(chargement).not.toBeNull();
@@ -257,11 +341,15 @@ describe('TCK-2854 — le chargement de « À faire » (maquette e7)', () => {
 
     const [aTelephone, auBureau] = [...chargement.children].filter((e) => !e.classList.contains('sr-only')) as HTMLElement[];
     expect(aTelephone!.className).toContain('md:hidden');
-    expect(aTelephone!.querySelectorAll('[data-slot="squelette-de-carte"]')).toHaveLength(2);
+    expect(aTelephone!.querySelectorAll('[data-slot="squelette-de-carte"]')).toHaveLength(1);
+    expect(aTelephone!.querySelector('[data-slot="squelette-de-lignes"]')).not.toBeNull();
 
     expect(auBureau!.className).toContain('max-md:hidden');
     expect(auBureau!.querySelector('[data-slot="squelette-de-carte"]')).toBeNull();
-    const groupes = [...auBureau!.querySelectorAll<HTMLElement>('[data-slot="squelette-de-groupe"]')];
+    const groupes = [...auBureau!.querySelectorAll<HTMLElement>('[data-slot="squelette-de-file"]')];
+    // Un seul panneau, les impayés en tête.
+    expect(auBureau!.children).toHaveLength(1);
+    expect(auBureau!.firstElementChild!.firstElementChild).toHaveAttribute('data-slot', 'squelette-des-impayes');
     expect(groupes.length).toBeGreaterThan(0);
     for (const g of groupes) {
       // Le titre du groupe (une barre d'en-tête), puis ses rangées.
@@ -367,6 +455,22 @@ describe('les gestes, sans quitter l’accueil', () => {
     expect(within(rangee).queryByRole('link', { name: 'Autre créneau' })).toBeNull();
   });
 
+  it('« Valider » refusé (403) : « Voir » seul, au téléphone comme au bureau (TCK-3852, AC4)', async () => {
+    api.refuser('POST', '/api/properties/9/approve', 403, { message: 'Refusé' });
+    monter();
+    await screen.findAllByText('1 bien à valider');
+    fireEvent.click(within(telephone()).getByRole('button', { name: 'Valider' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Valider le bien' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Valider', hidden: true })).toBeNull());
+
+    const ligne = within(telephone()).getByText('1 bien à valider').closest('li')!;
+    const rangee = within(groupe('À valider')).getByText('Appartement F3 à Sacré-Cœur').closest('li')!;
+    for (const zone of [ligne, rangee]) {
+      expect(within(zone).queryAllByRole('button')).toHaveLength(0);
+      expect(within(zone).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([['Voir', '/app/agency/moderation/properties?selected=9']]);
+    }
+  });
+
   it('« Attribuer » ouvre l’attribution de la demande, dans L’AGENCE DE LA DEMANDE', async () => {
     monter();
     await screen.findAllByText('3 demandes à attribuer');
@@ -409,6 +513,27 @@ describe('« Équipe aujourd’hui »', () => {
     expect(within(lignes[1]!).getByText('Aucune visite')).toBeTruthy();
     // Ni « Au bureau » ni « Sur le terrain » : l'API ne les sait pas.
     expect(lignes[2]!.querySelectorAll('p')).toHaveLength(1);
+  });
+
+  it('TCK-3852 — sa place : à droite tant que quelque chose attend ; sous « Tout est à jour » au bureau large sinon', async () => {
+    const places = () => {
+      const [blocs, colonne] = ['blocs', 'colonne'].map((p) => screen.getByTestId(p).querySelector('[data-slot="equipe-du-jour"]'));
+      return [blocs?.className ?? null, colonne!.className];
+    };
+    const deux = (
+      <>
+        <div data-testid="blocs"><PlaceDeLEquipe place="blocs" agencyId={7} /></div>
+        <div data-testid="colonne"><PlaceDeLEquipe place="colonne" agencyId={7} /></div>
+      </>
+    );
+    const { unmount } = monter(deux);
+    await screen.findAllByText('Sokhna Sène');
+    await api.auRepos();
+    expect(places()).toEqual([null, '']);
+    unmount();
+    Object.assign(etat, { biens: 0, demandes: 0, visites: 0, avis: 0, impayes: 0 });
+    monter(deux);
+    await waitFor(() => expect(places()).toEqual(['mt-5 max-xl:hidden', 'xl:hidden']));
   });
 
   it('une panne de `team-today` se dit dans le bloc, avec « Réessayer »', async () => {

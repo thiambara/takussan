@@ -30,6 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('property-visits/{visit}/cancel', [PropertyVisitController::class, 'cancel'])->name('property-visits.cancel');
     // TCK-590 — prise en charge par le personnel, et nouveau créneau proposé par le visiteur.
     Route::post('property-visits/{visit}/claim', [PropertyVisitController::class, 'claim'])->name('property-visits.claim');
+    Route::get('property-visits/{visit}/slots', [PropertyVisitController::class, 'visitSlots'])->name('property-visits.visit-slots');
     Route::post('property-visits/{visit}/reschedule', [PropertyVisitController::class, 'reschedule'])->name('property-visits.reschedule');
     Route::post('property-visits/{visit}/feedback', [PropertyVisitController::class, 'feedback'])->name('property-visits.feedback');
     // TCK-2578 (ADR-0101) — le compte rendu de l'agence : créé en POST, modifié en PATCH.

@@ -435,6 +435,12 @@ return [
         'signatory_unavailable' => 'Cette personne ne peut pas signer pour le moment.',
     ],
     'invitation' => [
+        // TCK-3857 (ADR-0123, amendement du 2026-12-26) — un lien partagé que le code ne peut pas ouvrir.
+        'share_country_not_allowed' => 'Les codes par SMS ne sont pas envoyés vers cet indicatif : ce lien ne pourrait pas être ouvert. Invitez cette personne par e-mail.',
+        // TCK-3859 (ADR-0033, amendement du 2026-12-26) — un compte ne naît pas sans voie d'entrée.
+        'email_required_for_country' => "Les codes par SMS ne sont pas envoyés vers cet indicatif. Ajoutez l'adresse e-mail de cette personne : l'invitation partira par e-mail.",
+        'email_required' => 'Les codes de connexion ne sont pas envoyés vers ce numéro. Donnez une adresse e-mail pour créer votre compte.',
+        'email_taken' => "Cette adresse a déjà un compte. Demandez à l'agence de vous y inviter, ou donnez une autre adresse.",
         'already_member' => 'Ce compte est déjà membre de l\'agence sous ce profil : l\'invitation n\'a rien à ajouter.',
         'sms_daily_cap_reached' => 'Le plafond journalier d\'invitations par SMS de l\'agence est atteint. Réessayez demain, ou invitez par e-mail.',
         // TCK-2927 (ADR-0123 § 4) — invitation partagée : le lien ne prouve pas le numéro.
@@ -1025,6 +1031,7 @@ return [
         'feedback_visitor_only' => 'Seul le visiteur peut donner l\'avis du client.',
         'feedback_window_closed' => 'Le délai pour donner un avis sur cette visite est passé.',
         'not_scheduled_confirm' => 'Seule une visite planifiée peut être confirmée.',
+        'property_closed' => 'Ce bien n\'est plus disponible : la visite ne change plus de créneau.',
         'property_unavailable' => 'Ce bien n\'est pas ouvert aux visites.',
         'reassign_forbidden' => 'Changer l\'agent d\'une visite déjà attribuée demande le droit d\'attribuer.',
         'report_exists' => 'Cette visite a déjà son compte rendu : modifiez-le.',

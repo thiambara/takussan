@@ -12,6 +12,7 @@ import {
   uploadPropertyPhotosAction,
 } from '@/app/actions/dashboard-properties';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
+import type { DeplacementDePhoto } from '@/lib/queries/properties-server';
 
 /**
  * TCK-071 — media panel plugged on the property detail / edit page.
@@ -79,14 +80,14 @@ export function PropertyMediaPanel({ propertyId }: PropertyMediaPanelProps) {
   );
 
   const handleReorder = useCallback(
-    async (mediaIds: number[]) => {
-      const res = await reorderPropertyMediaAction(propertyId, mediaIds, espaceDeLOnglet());
+    async (deplacement: DeplacementDePhoto) => {
+      const res = await reorderPropertyMediaAction(propertyId, deplacement, espaceDeLOnglet());
       if (!res.ok) throw new Error(res.message);
     },
     [propertyId],
   );
 
-  // P243.02 (TCK-2371) — la liste relue après un geste refusé.
+  // P243.02 (TCK-2371) — la liste relue après un geste refusé, et après un déplacement réussi (TCK-3822).
   const handleRelire = useCallback(async (): Promise<MediaItem[]> => {
     const res = await fetchPropertyMediaAction(propertyId);
     if (!res.ok) throw new Error(res.message);

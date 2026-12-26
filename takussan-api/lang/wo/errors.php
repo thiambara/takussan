@@ -435,6 +435,12 @@ return [
         'signatory_unavailable' => 'Cette personne ne peut pas signer pour le moment.',
     ],
     'invitation' => [
+        // TCK-3857 (ADR-0123, amendement du 2026-12-26) — un lien partagé que le code ne peut pas ouvrir.
+        'share_country_not_allowed' => 'Les codes par SMS ne sont pas envoyés vers cet indicatif : ce lien ne pourrait pas être ouvert. Invitez cette personne par e-mail.',
+        // TCK-3859 (ADR-0033, amendement du 2026-12-26) — un compte ne naît pas sans voie d'entrée.
+        'email_required_for_country' => "Les codes par SMS ne sont pas envoyés vers cet indicatif. Ajoutez l'adresse e-mail de cette personne : l'invitation partira par e-mail.",
+        'email_required' => 'Les codes de connexion ne sont pas envoyés vers ce numéro. Donnez une adresse e-mail pour créer votre compte.',
+        'email_taken' => "Cette adresse a déjà un compte. Demandez à l'agence de vous y inviter, ou donnez une autre adresse.",
         'already_member' => 'Ce compte est déjà membre de l\'agence sous ce profil : l\'invitation n\'a rien à ajouter.',
         'sms_daily_cap_reached' => 'Limu woote yi ci SMS ci bés bi jot na ci agence bi. Jéemaatal ëllëg, walla woo ko ci e-mail.',
         // TCK-2927 (ADR-0123 § 4) — invitation partagée : le lien ne prouve pas le numéro.
@@ -1025,6 +1031,7 @@ return [
         'feedback_visitor_only' => 'Ki seeti rekk moo mën a joxe xalaatu kiliyaan bi.',
         'feedback_window_closed' => 'Jamono joxe xalaat ci seeti bii wees na.',
         'not_scheduled_confirm' => 'Seeti bu ñu planifier rekk lañu mën a dëggal.',
+        'property_closed' => 'Ce bien n\'est plus disponible : la visite ne change plus de créneau.',
         'property_unavailable' => 'Kër gii, seeti mënuñu ko.',
         'reassign_forbidden' => 'Soppi ajaanu seetaan bu ñu joxe ba noppi, laaj na sañ-sañu joxe.',
         'report_exists' => 'Cette visite a déjà son compte rendu : modifiez-le.',

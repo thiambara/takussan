@@ -9,14 +9,14 @@
  */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { JaugeDuQuota } from '@/components/property-dashboard/ModesDeLaListe';
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
 import { PropertyListFilters } from '@/components/property-dashboard/PropertyListFilters';
 import { withIntl } from '@/test/intl';
 import type { PaginatedResponse } from '@/types/api';
-import type { PropertyListItem, ResumeDuPortefeuille } from '@/types/property';
+import type { PropertyListItem } from '@/types/property';
 
 const nav = vi.hoisted(() => ({ params: new URLSearchParams(), replace: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -43,7 +43,6 @@ beforeEach(() => {
   nav.replace.mockReset();
 });
 
-const RESUME = { total: 84, occupied: 61, vacant: 9, rent_late: 6, notice: 3, for_sale: 0 } as unknown as ResumeDuPortefeuille;
 const BAILLEURS = [
   { id: 31, name: 'Fatou Bailleur' },
   { id: 40, name: 'Mouhamed Sène' },
@@ -51,19 +50,31 @@ const BAILLEURS = [
 
 describe('TCK-2908 (AC1) — « Tous les bailleurs »', () => {
   const rendre = (extra: Partial<React.ComponentProps<typeof PropertyListFilters>> = {}) =>
-    render(withIntl(<PropertyListFilters currentUserId={1} mode="gestion" resume={RESUME} total={84} bailleurOptions={BAILLEURS} {...extra} />));
+    render(withIntl(<PropertyListFilters currentUserId={1} mode="gestion" total={84} bailleurOptions={BAILLEURS} {...extra} />));
 
-  it('le panneau du mode Gestion porte le groupe « Bailleur et agent » et la liste « Tous les bailleurs »', () => {
-    rendre();
+  /** Au bureau, panneau déplié. */
+  const deplier = async (extra: Partial<React.ComponentProps<typeof PropertyListFilters>> = {}) => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (media: string) => ({ matches: true, media, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList,
+    );
+    const rendu = rendre(extra);
+    await userEvent.click(screen.getByRole('button', { name: /^Filtres — / }));
+    return rendu;
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it('le panneau du mode Gestion porte « Tous les bailleurs », juste avant l’agent', async () => {
+    await deplier();
     const panneau = screen.getByTestId('panneau-de-filtres');
-    expect(within(panneau).getByRole('group', { name: 'Bailleur et agent' })).toBeInTheDocument();
+    const listes = within(panneau).getAllByRole('combobox').map((c) => c.getAttribute('aria-label'));
+    expect(listes.indexOf('Agent assigné')).toBe(listes.indexOf('Bailleur') + 1);
     expect(within(panneau).getByRole('combobox', { name: 'Bailleur' })).toHaveTextContent('Tous les bailleurs');
   });
 
   it('choisir un bailleur écrit `owner_profile_id={id}` (le profil) et remet la page à 1', async () => {
     nav.params = new URLSearchParams('page=3&mode=gestion');
     const user = userEvent.setup();
-    rendre();
+    await deplier();
     await user.click(within(screen.getByTestId('panneau-de-filtres')).getByRole('combobox', { name: 'Bailleur' }));
     await user.click(await screen.findByRole('option', { name: 'Mouhamed Sène' }));
     const url = new URLSearchParams((nav.replace.mock.calls.at(-1)?.[0] as string).slice(1));
@@ -88,12 +99,12 @@ describe('TCK-2908 (AC1) — « Tous les bailleurs »', () => {
     expect(screen.getByRole('button', { name: /Bailleur:\s*Mouhamed Sène/ })).toBeInTheDocument();
   });
 
-  it('sans liste de bailleurs (lecteur sans carnet), ni liste ni groupe renommé ; le mode Annonces n’en a pas', () => {
-    const { unmount } = rendre({ bailleurOptions: undefined });
+  it('sans liste de bailleurs (lecteur sans carnet), pas de liste ; le mode Annonces n’en a pas', async () => {
+    const { unmount } = await deplier({ bailleurOptions: undefined });
     expect(screen.queryByRole('combobox', { name: 'Bailleur' })).toBeNull();
-    expect(screen.getByRole('group', { name: 'Agent et portée' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Agent assigné' })).toBeInTheDocument();
     unmount();
-    render(withIntl(<PropertyListFilters currentUserId={1} mode="annonces" bailleurOptions={BAILLEURS} />));
+    await deplier({ mode: 'annonces' });
     expect(screen.queryByRole('combobox', { name: 'Bailleur' })).toBeNull();
   });
 });

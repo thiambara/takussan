@@ -209,4 +209,31 @@ class AlertRuleTest extends TestCase
         $autre = AlertRule::create(['event' => 'ops_ancien_evenement'] + $attributs);
         $this->deleteJson("/api/admin/alert-rules/{$autre->id}")->assertNoContent();
     }
+
+    /** P330.04 — le journal dit combien d'adresses et de webhooks sont entrés et sortis, et n'en écrit aucun. */
+    public function test_le_journal_compte_les_destinataires_changes_sans_les_nommer(): void
+    {
+        Queue::fake();
+        $this->actingAsRole('super_admin');
+        $rule = AlertRule::create([
+            'event' => 'ops_queue_stalled',
+            'channels_json' => ['email', 'slack'],
+            'recipients_json' => ['emails' => ['ops@example.test', 'astreinte@example.test'], 'webhooks' => ['https://hooks.slack.com/services/un']],
+            'is_active' => true,
+        ]);
+
+        $this->patchJson("/api/admin/alert-rules/{$rule->id}", ['recipients' => [
+            'emails' => ['ops@example.test', 'nuit@example.test', 'jour@example.test'],
+            'webhooks' => [],
+        ]])->assertOk();
+
+        $trace = Activity::query()->where('event', 'super_admin_alert_rule_updated')->sole();
+        $this->assertEquals([
+            'event' => 'ops_queue_stalled', 'action' => 'updated',
+            'emails_added' => 2, 'emails_removed' => 1, 'webhooks_added' => 0, 'webhooks_removed' => 1,
+        ], $trace->properties->all());
+        $ligne = (string) json_encode($trace->getAttributes());
+        $this->assertStringNotContainsString('example.test', $ligne);
+        $this->assertStringNotContainsString('hooks.slack.com', $ligne);
+    }
 }

@@ -91,6 +91,8 @@ export interface PropertyVisit {
   } | null;
   /** TCK-3781 — `false` : la page publique du bien rend 404, la fiche ne la lie pas. Détail seulement ; absent, rien ne change. */
   readonly property_has_public_page?: boolean;
+  /** TCK-3855 — bien vendu ou archivé : le visiteur ne reporte plus sa visite, il l'annule. Détail seulement. */
+  readonly property_no_longer_available?: boolean;
   visitor?: {
     id: number;
     first_name?: string | null;

@@ -267,7 +267,7 @@ describe('la prochaine visite et les demandes', () => {
   });
 
   it('P322.03 — un autre créneau proposé périme aussi l’accueil gardé', async () => {
-    api.sur('GET', '/api/public/properties/studio-vdn/visit-slots', { data: { slots: [{ start: '2026-11-13T10:00:00Z', label: '10:00', available: true }] } });
+    api.sur('GET', '/api/property-visits/910/slots', { data: { slots: [{ start: '2026-11-13T10:00:00Z', label: '10:00', available: true }] } });
     const user = userEvent.setup();
     monter();
     const carte = (await screen.findByText('Jeudi 12 nov. · 10:00')).closest('[data-slot="prochaine-visite-client"]') as HTMLElement;

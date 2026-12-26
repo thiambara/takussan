@@ -13418,6 +13418,7 @@
       "typesTous": "Tous"
     },
     "detail": {
+      "bienParti": "Ce bien n’est plus disponible. Vous ne pouvez plus proposer un autre créneau, mais vous pouvez toujours annuler votre visite.",
       "error": "Mënuñu yeb seetlu bi.",
       "back": "← Seetlu yépp",
       "slot": "Waxtu",
@@ -19302,6 +19303,12 @@
         "draftUnavailable": "Aucun modèle n'a pu rédiger le brouillon. Réessayez dans quelques instants.",
         "changed": "Ce texte a changé depuis que vous l'avez ouvert : rechargez-le, relisez-le, puis publiez."
       },
+      "conflict": {
+        "save": "Ce texte a été modifié entre-temps : votre saisie n'est pas enregistrée.",
+        "draft": "Ce texte a été modifié pendant la rédaction : le brouillon de l'IA n'a pas été enregistré.",
+        "saved": "Version enregistrée",
+        "mine": "Enregistrer la mienne"
+      },
       "placeholders": {
         "author": "Rédaction Takussan",
         "intro": "Une ou deux phrases qui présentent le lieu.",
@@ -19790,6 +19797,7 @@
         "super_admin_alert_acknowledged": "Alerte marquée vue",
         "super_admin_alert_rule_created": "Règle d’alerte créée",
         "super_admin_alert_rule_deleted": "Règle d’alerte supprimée",
+        "threshold_alert_updated": "Alerte de seuil modifiée",
         "super_admin_alert_rule_updated": "Règle d’alerte modifiée",
         "super_admin_announcement_created": "Annonce créée",
         "super_admin_announcement_resumed": "Annonce reprise",
@@ -23074,7 +23082,6 @@
     "properties": {
       "metaTitle": "Samay kër",
       "title": "Samay kër",
-      "subtitle": "Topptoo sa portfey kër : génne, nekkin, wone.",
       "publish": "Génne benn kër",
       "titleAgency": "Biens"
     },
@@ -26414,6 +26421,9 @@
     "lastName": "Sant (du war)",
     "password": "Baatu jàll",
     "passwordHint": "8 araf lu néew, ak benn araf ak benn limu.",
+    "adresse": "Adresse e-mail",
+    "adresseAide": "Elle servira à vous connecter. Nous vous écrirons pour la vérifier.",
+    "adresseRequise": "Indiquez votre adresse e-mail.",
     "create": "Sos sama kont te nangu",
     "confirmName": "Votre compte n’a pas encore de nom. Confirmez ou corrigez celui que l’espace a saisi pour vous.",
     "haveAccount": "Am naa kont ba pare",
@@ -26637,7 +26647,8 @@
     },
     "placeholders": {
       "prenom": "Ex. : Awa",
-      "nom": "Ex. : Diop"
+      "nom": "Ex. : Diop",
+      "courriel": "nom@exemple.sn"
     }
   },
   "radarClaim": {
@@ -27852,6 +27863,8 @@
     },
     "aFaire": {
       "toutVoir": "Tout voir",
+      "toutVoirDe": "Tout voir : {file}",
+      "autres": "{n, plural, one {Voir l’autre} other {Voir les # autres}}",
       "ilYa": {
         "min": "il y a {n} min",
         "h": "il y a {n} h",
@@ -27938,7 +27951,7 @@
       },
       "impayes": {
         "carte": "Impayés · {n, plural, one {# échéance} other {# échéances}}",
-        "total": "{n, plural, one {# échéance} other {# échéances}} · {montant}",
+        "echeances": "{n, plural, one {# échéance} other {# échéances}}",
         "relancer": "Relancer",
         "relancerTout": "Relancer tout",
         "relancerUn": "Relancer",
@@ -28145,8 +28158,7 @@
         "aConfirmer": "En attente de confirmation",
         "voir": "Voir la visite",
         "deplacer": "Déplacer",
-        "itineraire": "Itinéraire",
-        "deplacerImpossible": "Impossible d’ouvrir les créneaux de cette visite. Réessayez depuis la visite."
+        "itineraire": "Itinéraire"
       },
       "recherches": {
         "titre": "Vos recherches",
@@ -28763,6 +28775,7 @@
       "contractAll": "Njaay & luwaas",
       "visibilityLabel": "Wone",
       "visibilityAll": "Yépp",
+      "visibilityAllCompact": "Visibilité : toutes",
       "agentLabel": "Ajaŋ bi ko yor",
       "agentAll": "Ajaŋ yépp",
       "createdFrom": "Sosu ginnaaw",
@@ -28794,16 +28807,8 @@
       },
       "panneau": {
         "aria": "Filtres de la liste",
-        "titre": "Filtres",
-        "replier": "Replier les filtres",
-        "reinitialiser": "Réinitialiser",
-        "occupation": "Occupation",
-        "typeEtLieu": "Type et lieu",
-        "lieu": "Lieu",
-        "agentEtPortee": "Agent et portée",
-        "afficher": "Afficher",
-        "plus": "Plus de critères",
-        "bailleurEtAgent": "Bailleur et agent"
+        "boutonAria": "Filtres — {count, plural, =0 {aucun filtre actif} =1 {# filtre actif} other {# filtres actifs}}",
+        "reinitialiser": "Réinitialiser"
       },
       "total": "{count, plural, one {# bien} other {# biens}}",
       "ownerLabel": "Bailleur",
@@ -28962,6 +28967,8 @@
       },
       "tuiles": {
         "aria": "Occupation du portefeuille — filtrer la liste",
+        "tous": "Tous",
+        "auPortefeuille": "au portefeuille",
         "occupes": "Occupés",
         "surTotal": "/ {total}",
         "partALouer": "{part} des biens à louer",
@@ -28978,7 +28985,6 @@
       "ligne": {
         "locataire": "{nom} · bail jusqu’au {date}",
         "locataireSansFin": "{nom}",
-        "jusquAu": "jusqu’au {date}",
         "occupe": "Occupé",
         "sansLocataire": "Sans locataire",
         "sansLocataireDe": "Sans locataire · {bailleur}",
@@ -29018,8 +29024,10 @@
       "publierPour": "Publier l’annonce — {title}",
       "colonnes": {
         "bien": "Bien",
+        "reference": "Réf.",
         "bailleur": "Bailleur",
-        "locataire": "Locataire et fin de bail",
+        "locataire": "Locataire",
+        "finDeBail": "Fin de bail",
         "loyer": "Loyer / mois",
         "ceMois": "Ce mois",
         "agent": "Agent",
@@ -29195,7 +29203,6 @@
         "horsLigne": "Hors ligne"
       },
       "caption": "Annonces",
-      "sousTitre": "{total, plural, one {# bien au portefeuille} other {# biens au portefeuille}} · {online, plural, =0 {aucun en ligne} other {# en ligne}}",
       "quota": {
         "texte": "{used, plural, one {# annonce active} other {# annonces actives}} sur {limit}",
         "aria": "Quota d’annonces de votre agence",

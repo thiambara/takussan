@@ -122,6 +122,8 @@ interface ToutEstAJourProps {
   readonly texte: string;
   /** Le geste positif du persona (« Proposer un bien à mon agence »), jamais « explorer les biens ». */
   readonly action?: ReactNode;
+  /** TCK-3852 — l'admin d'agence : une carte basse, à la place du panneau « À faire ». */
+  readonly basse?: boolean;
   readonly className?: string;
 }
 
@@ -129,8 +131,21 @@ interface ToutEstAJourProps {
  * « Tout est à jour » : quand aucun bloc « À faire » n'a de ligne. Un état POSITIF par persona,
  * jamais un état vide qui invite à « explorer les biens ».
  */
-export function ToutEstAJour({ texte, action, className }: ToutEstAJourProps) {
+export function ToutEstAJour({ texte, action, basse = false, className }: ToutEstAJourProps) {
   const t = useTranslations('accueil.toutEstAJour');
+  if (basse) {
+    return (
+      <div data-slot="tout-est-a-jour" className={cn('flex items-center gap-4 rounded-xl border border-border bg-card p-5', className)}>
+        <span className="inline-flex size-12 flex-none items-center justify-center rounded-full bg-success/10 text-success">
+          <CheckCircle2 className="size-7" strokeWidth={1.5} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <p className="font-display text-lg font-semibold">{t('titre')}</p>
+          <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{texte}</p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div data-slot="tout-est-a-jour" className={cn('flex flex-col items-center rounded-2xl border border-border bg-card px-6 py-9 text-center md:py-16', className)}>
       <span className="inline-flex size-14 items-center justify-center rounded-full bg-success/10 text-success">

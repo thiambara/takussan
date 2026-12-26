@@ -413,21 +413,25 @@ export async function deletePropertyMedia(
   });
 }
 
+/** Le déplacement d'une photo : sa nouvelle place, à partir de 1. La première est la couverture. */
+export interface DeplacementDePhoto {
+  readonly mediaId: number;
+  readonly position: number;
+}
+
 /**
- * TCK-071 — persist a new order for the `photos` collection. The backend
- * uses `PropertyMediaController::reorder` which expects a body of the
- * shape `{ order: number[] }` where the array position becomes the new
- * `order_column`. The first id is therefore the cover photo.
+ * TCK-071, TCK-3822 (P330.09) — le geste part, pas la grille : l'API l'applique à l'ordre enregistré, et la photo
+ * qu'un autre vient de mettre en couverture y reste.
  */
 export async function reorderPropertyMedia(
   token: string,
   propertyId: number,
-  mediaIds: number[],
+  { mediaId, position }: DeplacementDePhoto,
   activeProfileId?: string | null,
 ): Promise<void> {
   await apiRequest<void>(cheminApi`/api/properties/${propertyId}/media/reorder`, {
     method: 'PUT',
-    body: { order: mediaIds },
+    body: { media_id: mediaId, position },
     token,
     activeProfileId,
   });
@@ -441,10 +445,31 @@ export async function setPropertyTags(
   tagNames: string[] = [],
   activeProfileId?: string | null,
 ): Promise<{ status: string | null }> {
+  return ecrireLesEquipements(token, propertyId, tagNames.length > 0 ? { tag_ids: tagIds, tag_names: tagNames } : { tag_ids: tagIds }, activeProfileId);
+}
+
+/** P330.05 — ce que la personne a ajouté et retiré ; ce qu'un collègue a changé entre-temps reste. */
+export interface GestesSurLesEquipements {
+  readonly ajoutes: readonly number[];
+  readonly retires: readonly number[];
+  /** Les noms proposés hors catalogue (TCK-633). */
+  readonly noms: readonly string[];
+}
+
+export async function changePropertyTags(
+  token: string,
+  propertyId: number,
+  { ajoutes, retires, noms }: GestesSurLesEquipements,
+  activeProfileId?: string | null,
+): Promise<{ status: string | null }> {
+  return ecrireLesEquipements(token, propertyId, { add_tag_ids: ajoutes, remove_tag_ids: retires, ...(noms.length > 0 ? { tag_names: noms } : {}) }, activeProfileId);
+}
+
+async function ecrireLesEquipements(token: string, propertyId: number, corps: object, activeProfileId?: string | null): Promise<{ status: string | null }> {
   // TCK-3361 — changer les équipements d'une annonce en ligne peut la renvoyer en file : l'API rend le statut du bien.
   const reponse = await apiRequest<{ property?: { status?: string | null } } | undefined>(cheminApi`/api/properties/${propertyId}/tags`, {
     method: 'POST',
-    body: tagNames.length > 0 ? { tag_ids: tagIds, tag_names: tagNames } : { tag_ids: tagIds },
+    body: corps,
     token,
     activeProfileId,
   });

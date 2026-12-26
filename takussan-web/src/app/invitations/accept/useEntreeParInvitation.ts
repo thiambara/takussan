@@ -39,8 +39,8 @@ interface Options {
    */
   readonly numeroModifiable?: boolean;
   /**
-   * TCK-3789 (P329.05) — un indicatif non servi renvoie au mot de passe : invitation par e-mail seulement, dont le compte
-   * naît avec une adresse. Par SMS ou partagée, il ouvrirait un compte sans voie de connexion (P329.02).
+   * TCK-3789 (P329.05) — un indicatif non servi renvoie au mot de passe : le compte y naît toujours avec
+   * une adresse, celle de l'invitation ou celle que l'API réclame (TCK-3859). Jamais sur une partagée, que le code seul ouvre.
    */
   readonly motDePasseEnIssue?: boolean;
   /** Prénom et nom confirmés par l'invité ; l'API ne les écrit que sur un compte sans nom. */

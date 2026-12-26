@@ -671,3 +671,61 @@ describe('TCK-2903 — dicter la note de la pièce au téléphone', () => {
     expect(screen.queryByRole('button', { name: 'Dicter la note' })).toBeNull();
   });
 });
+
+describe('TCK-3812 — la photo suit sa pièce et son élément renommés', () => {
+  const chambre: InventoryRoom = { id: 'piece-chambre', name: 'Chambre', condition: 'good', notes: null, completed: false, elements: [{ id: 'element-murs', label: 'Murs', state: 'endommagé', notes: null }] };
+  const fiche = () =>
+    brouillon({
+      rooms: [chambre, piece('Cuisine', false)],
+      room_photos: [
+        {
+          room_id: 'piece-chambre',
+          room_name: 'Chambre',
+          photos: [
+            { id: 1, url: 'https://x/vue', room_name: 'Chambre', element_label: null, element_id: null },
+            { id: 2, url: 'https://x/murs', room_name: 'Chambre', element_label: 'Murs', element_id: 'element-murs' },
+          ],
+        },
+        { room_id: null, room_name: 'Grenier', photos: [{ id: 3, url: 'https://x/grenier', room_name: 'Grenier' }] },
+      ],
+    });
+
+  it('à l’écran, avant même l’enregistrement, et l’identifiant part avec le `PATCH`', async () => {
+    const user = userEvent.setup();
+    ouvrir(fiche());
+    await user.click(screen.getByRole('button', { name: 'Modifier la pièce' }));
+    const nom = await screen.findByRole('textbox', { name: /Nom de la pièce/ });
+    await user.clear(nom);
+    await user.type(nom, 'Chambre parentale');
+    await user.keyboard('{Escape}');
+    await user.click(await screen.findByRole('button', { name: 'Modifier l’élément Murs' }));
+    const libelle = await screen.findByRole('textbox', { name: /Nom de l’élément/ });
+    await user.clear(libelle);
+    await user.type(libelle, 'Mur nord');
+    await user.keyboard('{Escape}');
+
+    expect(await screen.findByRole('img', { name: 'Photo 1 de la pièce Chambre parentale' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Photo de l’élément : Mur nord' })).toHaveAttribute('src', 'https://x/murs');
+    await user.click(screen.getByRole('button', { name: /Pièce suivante : Cuisine/ }));
+    await waitFor(() => expect(patch.mutateAsync).toHaveBeenCalled());
+    expect(dernierPatch().rooms[0]).toMatchObject({ id: 'piece-chambre', name: 'Chambre parentale', elements: [{ id: 'element-murs', label: 'Mur nord' }] });
+  });
+
+  it('une photo part pour l’identifiant de sa pièce ; un élément ajouté en porte un aussitôt', async () => {
+    const user = userEvent.setup();
+    const { container } = ouvrir(fiche());
+    await user.upload(container.querySelector('[data-slot="entree-galerie"]') as HTMLInputElement, new File(['x'], 'a.jpg', { type: 'image/jpeg' }));
+    await waitFor(() => expect(upload.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ roomId: 'piece-chambre', roomName: 'Chambre' })));
+
+    await user.click(screen.getByRole('button', { name: 'Ajouter un élément' }));
+    await user.type(screen.getByRole('textbox', { name: 'Nom de l’élément' }), 'Plafond{Enter}');
+    await user.click(screen.getByRole('button', { name: /Pièce suivante : Cuisine/ }));
+    await waitFor(() => expect(patch.mutateAsync).toHaveBeenCalled());
+    expect(dernierPatch().rooms[0].elements?.[1]).toMatchObject({ label: 'Plafond', id: expect.stringMatching(/^[0-9a-f-]{36}$/) });
+  });
+
+  it('une pièce neuve du même nom ne reprend pas la photo d’une pièce disparue', () => {
+    ouvrir({ ...fiche(), rooms: [{ ...chambre, id: 'piece-neuve', name: 'Grenier' }] });
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+});

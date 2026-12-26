@@ -30,7 +30,11 @@ vi.mock('@/hooks/usePersonnelActif', () => ({ usePersonnelActif: () => true, use
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ add: vi.fn() }) }));
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
-  apiFetch: async () => ({ data: { slots: [{ start: '2026-11-12T10:00:00Z', label: '10:00', available: true }] } }),
+  // TCK-3855 — les créneaux se lisent par la visite ; toute autre lecture reste en attente.
+  apiRequest: (chemin: string) =>
+    chemin.startsWith('/api/property-visits/1/slots')
+      ? Promise.resolve({ data: { slots: [{ start: '2026-11-12T10:00:00Z', label: '10:00', available: true }] } })
+      : new Promise(() => {}),
 }));
 vi.mock('@/components/visits/par-le-temps/TableDesVisites', () => ({
   AttribuerA: ({ onChoisir }: { onChoisir: (id: number) => void }) => <button type="button" onClick={() => onChoisir(9)}>collègue 9</button>,

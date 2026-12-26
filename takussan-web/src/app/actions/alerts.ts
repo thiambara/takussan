@@ -78,6 +78,23 @@ export async function updateThresholdAlertAction(
 }
 
 /**
+ * P330.04 — l'alerte telle qu'elle est enregistrée maintenant : le formulaire la relit à l'ouverture, la page l'ayant
+ * reçue à son chargement.
+ */
+export async function lireThresholdAlertAction(id: number): Promise<{ ok: true; data: ThresholdAlert } | { ok: false }> {
+  const token = await getToken();
+  if (!token) return { ok: false };
+
+  try {
+    const res = await apiRequest<{ data: ThresholdAlert }>(cheminApi`/api/threshold-alerts/${id}?include=triggers`, { token });
+    return { ok: true, data: res.data };
+  } catch (err) {
+    journaliserErreurInattendue('alerts', err);
+    return { ok: false };
+  }
+}
+
+/**
  * TCK-2868 — « Qui est prévenu » : les destinataires possibles d'une alerte sur `metric`, avant qu'elle
  * existe (`GET /api/threshold-alerts/recipient-candidates`, TCK-2866 — la garde de la création).
  */

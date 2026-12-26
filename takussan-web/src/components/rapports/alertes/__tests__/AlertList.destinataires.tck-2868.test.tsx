@@ -12,7 +12,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createThresholdAlertAction, recipientCandidatesAction, updateThresholdAlertAction } from '@/app/actions/alerts';
+import { createThresholdAlertAction, lireThresholdAlertAction, recipientCandidatesAction, updateThresholdAlertAction } from '@/app/actions/alerts';
 import type { ThresholdAlert } from '@/lib/queries/alerts';
 import fr from '@/messages/fr.json';
 import { withIntl } from '@/test/intl';
@@ -21,6 +21,7 @@ vi.mock('@/app/actions/alerts', () => ({
   createThresholdAlertAction: vi.fn(),
   deleteThresholdAlertAction: vi.fn(),
   updateThresholdAlertAction: vi.fn(),
+  lireThresholdAlertAction: vi.fn(async () => ({ ok: false })),
   recipientCandidatesAction: vi.fn(),
 }));
 
@@ -58,6 +59,8 @@ beforeEach(() => {
   vi.mocked(createThresholdAlertAction).mockReset();
   vi.mocked(updateThresholdAlertAction).mockReset();
   vi.mocked(recipientCandidatesAction).mockReset();
+  vi.mocked(lireThresholdAlertAction).mockReset();
+  vi.mocked(lireThresholdAlertAction).mockResolvedValue({ ok: false });
   vi.mocked(recipientCandidatesAction).mockImplementation(async (metric) => ({
     ok: true,
     data: metric === 'overdue_amount' ? [{ id: 3, name: 'Awa Diop' }] : [{ id: 3, name: 'Awa Diop' }, { id: 4, name: 'Oumy Samb' }],
@@ -152,9 +155,55 @@ describe('TCK-2868 — qui est prévenu, et par quel canal', () => {
     fireEvent.click(within(ligneDe(9)).getByRole('button', { name: /Modifier ou supprimer/ }));
     fireEvent.click(await screen.findByRole('menuitem', { name: T.modifier }));
     await champ();
+    fireEvent.change(screen.getByLabelText(A.threshold), { target: { value: '75' } });
     fireEvent.click(screen.getByRole('button', { name: T.enregistrer }));
     await waitFor(() => expect(updateThresholdAlertAction).toHaveBeenCalled());
     await waitFor(() => expect(ligneDe(9)).toHaveTextContent(/75\s%/u));
     expect(within(recents()).getByText('E-mail · 2 personnes prévenues')).toBeInTheDocument();
+  });
+});
+
+describe('P330.04 — l’alerte se relit à l’ouverture, et seul ce qui change part', () => {
+  const ouvrirLaModification = async () => {
+    fireEvent.click(within(ligneDe(9)).getByRole('button', { name: /Modifier ou supprimer/ }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: T.modifier }));
+    return champ();
+  };
+
+  it('un destinataire ajouté par un collègue se voit à l’ouverture, et reste quand on change le seuil', async () => {
+    vi.mocked(lireThresholdAlertAction).mockResolvedValue({ ok: true, data: { ...VACANCE, recipient_ids: [3, 4] } });
+    vi.mocked(updateThresholdAlertAction).mockResolvedValue({ ok: true, data: VACANCE });
+    render(withIntl(<AlertList initialAlerts={[{ ...VACANCE, recipient_ids: [3] }]} />));
+    const qui = await ouvrirLaModification();
+    expect(lireThresholdAlertAction).toHaveBeenCalledWith(9);
+    await waitFor(() => expect(qui).toHaveTextContent('Awa Diop, Oumy Samb'));
+
+    fireEvent.change(screen.getByLabelText(A.threshold), { target: { value: '75' } });
+    fireEvent.click(screen.getByRole('button', { name: T.enregistrer }));
+    await waitFor(() => expect(updateThresholdAlertAction).toHaveBeenCalledWith(9, { threshold: 75 }, null));
+  });
+
+  it('un champ déjà touché que la relecture change : la saisie reste, l’écran le dit et propose d’en repartir', async () => {
+    let relire: (r: { ok: true; data: ThresholdAlert }) => void = () => {};
+    vi.mocked(lireThresholdAlertAction).mockReturnValue(new Promise((r) => { relire = r; }));
+    render(withIntl(<AlertList initialAlerts={[VACANCE]} />));
+    await ouvrirLaModification();
+    const seuil = screen.getByLabelText(A.threshold);
+    fireEvent.change(seuil, { target: { value: '75' } });
+    relire({ ok: true, data: { ...VACANCE, threshold: 60 } });
+
+    expect(await screen.findByText(/Ce réglage a changé pendant que la fenêtre était ouverte/)).toHaveTextContent(/60\s%/u);
+    expect(seuil).toHaveValue('75');
+    fireEvent.click(screen.getByRole('button', { name: 'Repartir de la version enregistrée' }));
+    expect(seuil).toHaveValue('60');
+    expect(screen.queryByText(/Ce réglage a changé/)).toBeNull();
+  });
+
+  it('rien de changé : « Enregistrer » ferme sans rien envoyer', async () => {
+    render(withIntl(<AlertList initialAlerts={[VACANCE]} />));
+    await ouvrirLaModification();
+    fireEvent.click(screen.getByRole('button', { name: T.enregistrer }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: T.enregistrer })).toBeNull());
+    expect(updateThresholdAlertAction).not.toHaveBeenCalled();
   });
 });

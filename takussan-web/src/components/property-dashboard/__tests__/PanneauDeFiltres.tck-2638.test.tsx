@@ -1,16 +1,16 @@
 /**
  * TCK-2638 (lot B2) — le bureau de la liste des biens (maquette `app-biens`) :
  *
- *  - Gestion : un panneau de filtres à gauche — ouvert dès `w1440`, replié en bouton « Filtres » dessous,
- *    déplié EN PLACE par ce bouton (décision 1 a) — et une carte qui porte la barre (recherche, tri,
- *    « N biens »), la liste et la pagination ;
- *  - l'occupation du panneau est celle des pastilles et des tuiles : même requête, mêmes comptes ;
+ *  - Gestion : une carte qui porte la bande d'occupation, la barre (recherche, tri, « N biens »), la liste et la
+ *    pagination ;
+ *  - TCK-3851 : dans les deux modes, le panneau de filtres est replié au départ et se déplie AU-DESSUS de la liste ;
+ *    repliés, les filtres posés se lisent sur le bouton et sur les puces ;
  *  - « Retards d'abord » est le tri par défaut de la Gestion, et l'URL reste nue tant qu'on le garde ;
  *  - Annonces : la barre porte recherche, type, visibilité, agent et tri ; le reste dans le même panneau,
  *    replié ;
  *  - rien ne se perd : chaque critère d'avant est atteignable depuis le panneau ou la barre.
  *
- * jsdom ne charge aucune CSS : les classes de largeur (`lg:`, `w1440:`) se lisent sur les éléments.
+ * jsdom ne charge aucune CSS : les classes de largeur (`lg:`, `xl:`) se lisent sur les éléments.
  */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -18,7 +18,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PropertyListFilters } from '@/components/property-dashboard/PropertyListFilters';
 import { withIntl } from '@/test/intl';
-import type { ResumeDuPortefeuille } from '@/types/property';
 
 const nav = vi.hoisted(() => ({ params: new URLSearchParams(), replace: vi.fn() }));
 
@@ -32,15 +31,6 @@ const AGENTS = [
   { id: 8, name: 'Awa Diop' },
 ];
 
-const RESUME = {
-  total: 84,
-  occupied: 61,
-  vacant: 9,
-  rent_late: 6,
-  notice: 3,
-  for_sale: 0,
-} as unknown as ResumeDuPortefeuille;
-
 function rendre(
   mode: 'gestion' | 'annonces',
   extra: Partial<React.ComponentProps<typeof PropertyListFilters>> = {},
@@ -51,7 +41,6 @@ function rendre(
         currentUserId={1}
         agentOptions={AGENTS}
         mode={mode}
-        resume={mode === 'gestion' ? RESUME : undefined}
         total={84}
         {...extra}
       />,
@@ -60,7 +49,9 @@ function rendre(
 }
 
 const classes = (el: Element) => el.className.split(/\s+/);
-const bouton = () => screen.getByRole('button', { name: /^Filtres et tri/ });
+/** Le bouton du bureau ; au téléphone il se nomme « Filtres et tri ». */
+const bouton = () => screen.getByRole('button', { name: /^Filtres — / });
+const boutonDuTelephone = () => screen.getByRole('button', { name: /^Filtres et tri/ });
 const panneau = () => screen.queryByTestId('panneau-de-filtres');
 const barre = () => screen.getByTestId('filtres-ordinateur');
 
@@ -83,80 +74,85 @@ function auBureau(oui: boolean) {
   );
 }
 
+/** Au bureau, panneau déplié. */
+async function deplier(mode: 'gestion' | 'annonces', extra: Parameters<typeof rendre>[1] = {}) {
+  auBureau(true);
+  rendre(mode, extra);
+  await userEvent.click(bouton());
+}
+
 beforeEach(() => {
   nav.params = new URLSearchParams();
   nav.replace.mockClear();
 });
 afterEach(() => vi.restoreAllMocks());
 
-describe('Gestion — le panneau et le bouton « Filtres »', () => {
-  it('ouvert dès w1440, replié en bouton dessous ; le bouton s’efface quand le panneau est là', () => {
-    rendre('gestion');
-    expect(classes(panneau()!)).toEqual(expect.arrayContaining(['hidden', 'w1440:block']));
-    expect(classes(panneau()!)).not.toContain('lg:block');
-    expect(classes(bouton())).toContain('w1440:hidden');
-  });
-
-  it('au bureau sous 1440, « Filtres » déplie le panneau EN PLACE (décision 1 a), sans feuille', async () => {
+describe('Le panneau et le bouton « Filtres » (TCK-3851)', () => {
+  it.each(['gestion', 'annonces'] as const)('%s : replié au départ, même avec des filtres dans l’adresse — le bouton et les puces les disent', (mode) => {
     auBureau(true);
-    const user = userEvent.setup();
-    rendre('gestion');
-    await user.click(bouton());
-    expect(classes(panneau()!)).toContain('lg:block');
-    expect(classes(bouton())).toContain('lg:hidden');
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('« Replier les filtres » le referme à toute largeur ; « Filtres » le rouvre', async () => {
-    auBureau(true);
-    const user = userEvent.setup();
-    rendre('gestion');
-    await user.click(screen.getByRole('button', { name: 'Replier les filtres' }));
+    nav.params = new URLSearchParams('type=villa&only_mine=1&include_archived=1&city=Dakar');
+    rendre(mode);
     expect(panneau()).toBeNull();
-    expect(classes(bouton())).not.toContain('w1440:hidden');
-    expect(classes(bouton())).not.toContain('lg:hidden');
-    await user.click(bouton());
-    expect(panneau()).not.toBeNull();
+    const b = screen.getByRole('button', { name: 'Filtres — 4 filtres actifs' });
+    expect(b).toHaveAttribute('aria-expanded', 'false');
+    expect(b).not.toHaveAttribute('aria-haspopup');
+    const puces = within(screen.getByTestId('filtres-poses')).getAllByRole('button');
+    expect(puces.map((puce) => puce.querySelector('.font-medium')?.textContent).filter(Boolean)).toEqual(['Villa', 'Dakar', 'Mes biens', 'Archivés']);
   });
 
-  it('au téléphone, le même bouton ouvre la feuille', async () => {
+  it('au bureau, « Filtres » le déplie EN PLACE, avant la liste, et le replie ; ses attributs le disent', async () => {
+    auBureau(true);
+    const user = userEvent.setup();
+    rendre('gestion', { children: <p>liste</p> });
+    await user.click(bouton());
+    expect(classes(panneau()!)).toEqual(expect.arrayContaining(['hidden', 'lg:block']));
+    expect(bouton()).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById(bouton().getAttribute('aria-controls')!)).toBe(panneau());
+    expect(panneau()!.compareDocumentPosition(screen.getByText('liste')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(bouton());
+    expect(panneau()).toBeNull();
+  });
+
+  it('au téléphone, le même bouton ouvre la feuille, et dit un dialogue', async () => {
     auBureau(false);
     const user = userEvent.setup();
     rendre('gestion');
-    await user.click(bouton());
+    expect(boutonDuTelephone()).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(boutonDuTelephone()).not.toHaveAttribute('aria-expanded');
+    await user.click(boutonDuTelephone());
     expect(await screen.findByRole('dialog', { name: 'Filtres et tri' })).toBeInTheDocument();
+    expect(panneau()).toBeNull();
   });
-});
 
-describe('Gestion — l’occupation du panneau (les pastilles en boutons radio)', () => {
-  it('comptée par le résumé, cochée par l’URL', () => {
-    nav.params = new URLSearchParams('mode=gestion&occupancy=vacant');
+  it('l’ordre du DOM suit la lecture : « Filtres » avant la recherche au bureau, après elle au téléphone', () => {
+    const avantLaRecherche = (el: HTMLElement) =>
+      Boolean(el.compareDocumentPosition(screen.getByRole('searchbox')) & Node.DOCUMENT_POSITION_FOLLOWING);
+    auBureau(true);
+    const { unmount } = rendre('gestion');
+    expect(avantLaRecherche(bouton())).toBe(true);
+    unmount();
+    auBureau(false);
     rendre('gestion');
-    const groupe = within(panneau()!).getByRole('group', { name: 'Occupation' });
-    const radios = within(groupe).getAllByRole('radio');
-    expect(radios.map((r) => r.closest('label')!.textContent)).toEqual([
-      'Tous84',
-      'Occupés61',
-      'Vacants9',
-      'Loyer en retard6',
-      'Préavis3',
-    ]);
-    expect(within(groupe).getByRole('radio', { name: /Vacants/ })).toBeChecked();
+    expect(avantLaRecherche(boutonDuTelephone())).toBe(false);
   });
 
-  it('la même requête que la pastille : elle remplace la précédente, garde le reste, repart de la page 1', async () => {
+  it('les puces des deux bascules les retirent ; l’onglet « Archivés » des Annonces n’a que la puce de son statut', async () => {
     const user = userEvent.setup();
-    nav.params = new URLSearchParams('mode=gestion&occupancy=vacant&search=Mermoz&page=3');
-    rendre('gestion');
-    await user.click(within(panneau()!).getByRole('radio', { name: /Loyer en retard/ }));
-    expect(derniereUrl()).toBe('?mode=gestion&search=Mermoz&rent_late=1');
-    await user.click(within(panneau()!).getByRole('radio', { name: /Tous/ }));
-    expect(derniereUrl()).toBe('?mode=gestion&search=Mermoz');
+    nav.params = new URLSearchParams('only_mine=1');
+    const { unmount } = rendre('gestion');
+    await user.click(screen.getByRole('button', { name: /Mes biens/ }));
+    expect(derniereUrl()).toBe('?');
+    unmount();
+    nav.params = new URLSearchParams('mode=annonces&status=archived&include_archived=1');
+    rendre('annonces');
+    // La puce du statut, et « Tout réinitialiser ».
+    expect(within(screen.getByTestId('filtres-poses')).getAllByRole('button')).toHaveLength(2);
   });
 
-  it('« À vendre » seulement quand le portefeuille en compte', () => {
-    rendre('gestion', { resume: { ...RESUME, for_sale: 14 } as ResumeDuPortefeuille });
-    expect(within(panneau()!).getByRole('radio', { name: /À vendre/ })).toBeInTheDocument();
+  it('l’occupation n’est plus dans le panneau : la bande la porte', async () => {
+    await deplier('gestion');
+    expect(within(panneau()!).queryAllByRole('radio')).toEqual([]);
   });
 });
 
@@ -225,7 +221,7 @@ describe('Pendant une recherche — le sélecteur dit l’ordre appliqué (véri
     const user = userEvent.setup();
     nav.params = new URLSearchParams('mode=gestion&search=almadies');
     rendre('gestion');
-    await user.click(bouton());
+    await user.click(boutonDuTelephone());
     const feuille = await screen.findByRole('dialog', { name: 'Filtres et tri' });
     expect(within(feuille).getByRole('radio', { name: 'Pertinence' })).toBeChecked();
     await user.click(within(feuille).getByRole('radio', { name: 'Retards d’abord' }));
@@ -244,36 +240,35 @@ describe('Pendant une recherche — le sélecteur dit l’ordre appliqué (véri
 describe('Gestion — la carte de la liste', () => {
   it('« N biens » au bout de la barre ; la liste et la pagination dans la carte', () => {
     rendre('gestion', {
+      enTete: <p>bande</p>,
       sousLaBarre: <p>pastilles</p>,
       pied: <p>pagination</p>,
       children: <p>liste</p>,
     });
     expect(screen.getByTestId('total-de-la-liste')).toHaveTextContent('84 biens');
-    const carte = screen.getByText('liste').parentElement!;
+    const carte = screen.getByText('liste').closest('.lg\\:rounded-xl')!;
     expect(classes(carte)).toEqual(expect.arrayContaining(['lg:rounded-xl', 'lg:border', 'lg:bg-card']));
-    expect(carte.textContent).toBe(
-      `${carte.firstElementChild!.textContent}pastilleslistepagination`,
-    );
+    expect(carte.textContent).toMatch(/^bande.*84 bienspastilleslistepagination$/);
   });
 
-  it('« Réinitialiser » n’apparaît qu’avec un filtre', () => {
+  it('« Réinitialiser » n’apparaît qu’avec un filtre', async () => {
     nav.params = new URLSearchParams('mode=gestion&per_page=50');
-    rendre('gestion');
+    await deplier('gestion');
     expect(within(panneau()!).queryByRole('button', { name: 'Réinitialiser' })).toBeNull();
   });
 
   it('« Réinitialiser » efface les filtres, l’occupation comprise, et garde le mode', async () => {
     const user = userEvent.setup();
     nav.params = new URLSearchParams('mode=gestion&occupancy=vacant&type=villa');
-    rendre('gestion');
+    await deplier('gestion');
     await user.click(within(panneau()!).getByRole('button', { name: 'Réinitialiser' }));
     expect(derniereUrl()).toBe('?mode=gestion');
   });
 });
 
 describe('Rien ne se perd — chaque critère d’avant est atteignable au bureau', () => {
-  it('Gestion : tout est dans le panneau, le tri dans la barre', () => {
-    rendre('gestion');
+  it('Gestion : tout est dans le panneau, le tri dans la barre', async () => {
+    await deplier('gestion');
     const p = panneau()!;
     for (const nom of ['Type', 'Agent assigné', 'Statut', 'Contrat', 'Visibilité']) {
       expect(within(p).getByRole('combobox', { name: nom })).toBeInTheDocument();
@@ -290,7 +285,7 @@ describe('Rien ne se perd — chaque critère d’avant est atteignable au burea
 
   it('la saisie libre se valide par « Appliquer », comme avant', async () => {
     const user = userEvent.setup();
-    rendre('gestion');
+    await deplier('gestion');
     const p = panneau()!;
     await user.type(within(p).getByRole('textbox', { name: 'Ville' }), 'Dakar');
     await user.type(within(p).getByRole('textbox', { name: 'Prix maximum' }), '400000');
@@ -310,10 +305,11 @@ describe('Rien ne se perd — chaque critère d’avant est atteignable au burea
 
     await user.click(bouton());
     const p = panneau()!;
-    expect(within(p).queryByRole('group', { name: 'Occupation' })).toBeNull();
-    // Pas de doublon de la barre dans le panneau.
+    // TCK-3851 — entre `lg` et `xl`, la barre n'a pas la place de ces trois listes : le panneau les porte, et
+    // jamais les deux à la fois.
     for (const nom of ['Type', 'Visibilité', 'Agent assigné']) {
-      expect(within(p).queryByRole('combobox', { name: nom })).toBeNull();
+      expect(classes(within(barre()).getByRole('combobox', { name: nom }).closest('.contents, .xl\\:contents')!)).toEqual(expect.arrayContaining(['hidden', 'xl:contents']));
+      expect(classes(within(p).getByRole('combobox', { name: nom }).closest('[data-testid=criteres-de-la-barre]')!)).toContain('xl:hidden');
     }
     for (const nom of ['Statut', 'Contrat']) {
       expect(within(p).getByRole('combobox', { name: nom })).toBeInTheDocument();
@@ -332,15 +328,15 @@ describe('Rien ne se perd — chaque critère d’avant est atteignable au burea
     expect(derniereUrl()).toBe('?user_id=8');
   });
 
-  it('le bailleur n’a pas « Mes biens » dans le panneau', () => {
-    rendre('gestion', { basculeMesBiens: false });
+  it('le bailleur n’a pas « Mes biens » dans le panneau', async () => {
+    await deplier('gestion', { basculeMesBiens: false });
     expect(within(panneau()!).queryByRole('switch', { name: 'Mes biens' })).toBeNull();
     expect(within(panneau()!).getByRole('switch', { name: 'Archivés' })).toBeInTheDocument();
   });
 
   it('les interrupteurs écrivent la même URL que les cases de la feuille', async () => {
     const user = userEvent.setup();
-    rendre('gestion');
+    await deplier('gestion');
     await user.click(within(panneau()!).getByRole('switch', { name: 'Mes biens' }));
     expect(derniereUrl()).toBe('?only_mine=1');
     await user.click(within(panneau()!).getByRole('switch', { name: 'Archivés' }));

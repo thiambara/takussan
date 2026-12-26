@@ -251,7 +251,6 @@ function ProchaineVisite({ v }: { readonly v: PropertyVisit }) {
     .filter(Boolean)
     .join(' · ');
   const agent = v.agent ? nomAffichable(v.agent, '') : '';
-  const slug = v.property?.slug ?? null;
 
   async function annuler(motif: string) {
     await annulation.mutateAsync({ reason: motif });
@@ -300,7 +299,7 @@ function ProchaineVisite({ v }: { readonly v: PropertyVisit }) {
         <div className="mt-3 flex flex-col gap-2 md:flex-row md:flex-wrap">
           {/* « Itinéraire », le seul geste plein, à la hauteur des deux autres (44 px, maquette a-7). */}
           <GesteItineraire v={v} className="border-0 bg-foreground text-background md:px-5" />
-          {slug && v.abilities?.propose ? (
+          {v.property && v.abilities?.propose ? (
             <Button type="button" variant="outline" size="lg" onClick={() => setProposer(true)} className="px-3.5">
               {t('proposer')}
             </Button>
@@ -323,7 +322,7 @@ function ProchaineVisite({ v }: { readonly v: PropertyVisit }) {
         onCancel={annuler}
         onReschedule={async () => undefined}
       />
-      {proposer && slug ? <ProposerUnCreneau visitId={v.id} slug={slug} onClose={() => setProposer(false)} onPropose={() => router.refresh()} /> : null}
+      {proposer ? <ProposerUnCreneau visitId={v.id} onClose={() => setProposer(false)} onPropose={() => router.refresh()} /> : null}
     </article>
   );
 }

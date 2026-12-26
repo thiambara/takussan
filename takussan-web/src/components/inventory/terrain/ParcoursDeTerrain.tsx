@@ -24,7 +24,7 @@ import type { Inventory, InventoryRoom } from '@/types/inventory';
 
 import { ContexteDuBail, ligneDuBail } from './ContexteDuBail';
 import { EcranDUnePiece } from './EcranDUnePiece';
-import { curseurALApparition, indexDeReprise, montant, nomDuLocataire, piecesPourLeServeur, qualifies, totalDesRetenues } from './parcours';
+import { curseurALApparition, estLeMeme, indexDeReprise, montant, nomDuLocataire, nouvelIdentifiant, photosDeLaPiece as photosJointes, piecesPourLeServeur, qualifies, totalDesRetenues } from './parcours';
 import { useFileDePhotos } from './useFileDePhotos';
 
 /**
@@ -161,7 +161,7 @@ function Parcours({
   };
 
   const changer = (r: InventoryRoom) => setRooms((avant) => avant.map((x, i) => (i === courant ? r : x)));
-  const ajouterUnePiece = (nom: string) => setRooms((avant) => (avant.some((r) => r.name === nom) ? avant : [...avant, { name: nom, condition: 'good', notes: null, completed: false, elements: [] }]));
+  const ajouterUnePiece = (nom: string) => setRooms((avant) => (avant.some((r) => r.name === nom) ? avant : [...avant, { id: nouvelIdentifiant(), name: nom, condition: 'good', notes: null, completed: false, elements: [] }]));
   const retirerLaPiece =
     rooms.length > 1
       ? () => {
@@ -201,8 +201,8 @@ function Parcours({
       onChange={changer}
       onRetirerLaPiece={retirerLaPiece}
       onAjouterUnePiece={ajouterUnePiece}
-      attente={photos.file.filter((p) => p.piece === room.name)}
-      onPhotos={(fichiers, element) => void photos.ajouter(fichiers, room.name, element)}
+      attente={photos.file.filter((p) => estLeMeme(p.piece, { id: room.id, nom: room.name }))}
+      onPhotos={(fichiers, element) => void photos.ajouter(fichiers, { id: room.id, nom: room.name }, element && { id: element.id, nom: element.label })}
       onReessayer={() => void photos.reessayer()}
       bureau={bureau}
       entree={entree}
@@ -280,7 +280,7 @@ function Parcours({
               <ol>
                 {rooms.map((r, i) => {
                   const enCours = i === courant;
-                  const photosDeLaPiece = inventory.room_photos?.find((g) => g.room_name === r.name)?.photos.length ?? 0;
+                  const photosDeLaPiece = photosJointes(inventory, r).length;
                   return (
                     <li key={`${r.name}-${i}`} className="border-b border-border last:border-b-0">
                       <button

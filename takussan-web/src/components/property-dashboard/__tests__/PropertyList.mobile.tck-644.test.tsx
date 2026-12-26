@@ -5,18 +5,16 @@
  *    à Liberté 4 » se lisait coupé sur une ligne) ; la référence a sa propre ligne, entière (elle
  *    finissait en « TK-2026-T8F7Q… » au bout de « type · ville · référence »).
  *  - La barre d'actions groupées se posait SOUS le bouton flottant « Messagerie » (les deux en
- *    `fixed` au même coin, z-40) : la croix « Tout désélectionner » tombait dessous. Elle prend
- *    désormais un créneau du FloatingDock, au-dessus du lanceur.
+ *    `fixed` au même coin, z-40) : la croix « Tout désélectionner » tombait dessous. Depuis TCK-3851 elle
+ *    prend la place de la barre d'outils, en flux : plus rien ne flotte (`ListeAssemblee.tck-3851.test.tsx`).
  *
  * TCK-2638 (lot B) — les cartes sont celles du mode Annonces (`CarteAnnonce`), au téléphone comme au
  * bureau : le titre porte le quartier (« titre · quartier »), et la liste se nomme « Annonces ».
  */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { FloatingDockProvider, useFloatingDockSlot } from '@/components/floating-dock';
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
 import { withIntl } from '@/test/intl';
 import type { PaginatedResponse } from '@/types/api';
@@ -96,8 +94,9 @@ describe('<PropertyList> — cartes sous lg (TCK-644)', () => {
     render(withIntl(<PropertyList page={page} />));
     const carte = within(cartes()).getByRole('listitem');
     const titre = within(carte).getByRole('link', { name: LIEN_DU_TITRE });
-    expect(titre.className.split(/\s+/)).toContain('line-clamp-2');
-    for (const n of ancetresJusquA(titre, carte)) {
+    const texte = within(titre).getByText(LIEN_DU_TITRE);
+    expect(texte.className.split(/\s+/)).toContain('line-clamp-2');
+    for (const n of ancetresJusquA(texte, carte)) {
       expect(n.className.split(/\s+/), n.outerHTML.slice(0, 120)).not.toContain('truncate');
     }
   });
@@ -129,30 +128,5 @@ describe('<PropertyList> — cartes sous lg (TCK-644)', () => {
     expect(cible?.className.split(/\s+/)).toContain('size-11');
     await user.click(caseACocher);
     expect(screen.getByRole('region', { name: 'Actions groupées' })).toBeInTheDocument();
-  });
-});
-
-function LanceurMessagerie() {
-  useFloatingDockSlot({ id: 'chat-widget-mobile-fab', corner: 'bottom-right', priority: 0, height: 48 });
-  return null;
-}
-
-function avecDock(ui: ReactNode) {
-  return (
-    <FloatingDockProvider>
-      <LanceurMessagerie />
-      {ui}
-    </FloatingDockProvider>
-  );
-}
-
-describe('<PropertyList> — barre d’actions groupées et bouton flottant (TCK-644)', () => {
-  it('la barre se pose AU-DESSUS du lanceur de messagerie, pas dessous', async () => {
-    const user = userEvent.setup();
-    render(withIntl(avecDock(<PropertyList page={page} />)));
-    await user.click(within(cartes()).getByRole('checkbox', { name: `Sélectionner ${TITRE}` }));
-    const barre = screen.getByRole('region', { name: 'Actions groupées' });
-    expect(barre.style.bottom).toBe('calc(var(--floating-dock-base, 16px) + 3rem + 3mm)');
-    expect(barre.className.split(/\s+/)).not.toContain('bottom-3');
   });
 });

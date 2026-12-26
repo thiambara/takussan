@@ -6,6 +6,7 @@ use App\Models\Enums\InventoryCondition;
 use App\Models\Enums\InventoryElementState;
 use App\Models\Enums\InventoryType;
 use App\Models\Inventory;
+use App\Services\Inventory\IdentiteDesPieces;
 use Illuminate\Validation\Rule;
 
 /**
@@ -28,12 +29,15 @@ class InventoryUpdateRequest extends BaseFormRequest
         return [
             'general_condition' => ['filled', Rule::enum(InventoryCondition::class)],
             'rooms' => ['filled', 'array', 'min:1', 'max:'.InventoryStoreRequest::MAX_ROOMS],
+            // TCK-3812 — l'identifiant de la pièce, gardé d'une écriture à l'autre ; absent, le serveur le pose.
+            'rooms.*.id' => ['nullable', 'string', IdentiteDesPieces::FORME, 'distinct'],
             'rooms.*.name' => ['required_with:rooms', 'string', 'max:255'],
             'rooms.*.condition' => ['required_with:rooms', Rule::enum(InventoryCondition::class)],
             // TCK-2647 — la pièce cochée « terminée » par l'agent, à la pièce par écran ; rendue telle quelle.
             'rooms.*.completed' => ['nullable', 'boolean'],
             'rooms.*.notes' => ['nullable', 'string', 'max:'.InventoryStoreRequest::MAX_NOTES],
             'rooms.*.elements' => ['nullable', 'array', 'max:'.InventoryStoreRequest::MAX_ELEMENTS_PER_ROOM],
+            'rooms.*.elements.*.id' => ['nullable', 'string', IdentiteDesPieces::FORME, 'distinct'],
             'rooms.*.elements.*.label' => ['required_with:rooms.*.elements', 'string', 'max:255'],
             // TCK-2647 — un élément peut attendre son état (`null`) tant que l'état des lieux est un
             // brouillon : la création n'en fait que des brouillons, la mise à jour n'en touche pas

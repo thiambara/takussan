@@ -17,7 +17,7 @@ import {
  *  - unsupported MIME shows a per-file error without interrupting the
  *    valid siblings (validation is done in the dropzone for pending
  *    files, and in MediaManager for direct uploads)
- *  - reordering via the native API calls `onReorder(orderedIds)` and
+ *  - reordering via the native API calls `onReorder({ mediaId, position })` and
  *    the first id after a move becomes the cover.
  */
 
@@ -280,7 +280,7 @@ describe('<MediaManager>', () => {
     expect(onUpload).toHaveBeenCalledTimes(2);
   });
 
-  it('reorders tiles via native drag-drop and calls onReorder with the new id list', async () => {
+  it('reorders tiles via native drag-drop and sends the move, not the grid (TCK-3822)', async () => {
     vi.useRealTimers(); // drag/drop test doesn't need fake timers
     const onReorder = vi.fn().mockResolvedValue(undefined);
     render(withIntl(<MediaManager
@@ -307,7 +307,7 @@ describe('<MediaManager>', () => {
     });
 
     await waitFor(() => expect(onReorder).toHaveBeenCalledTimes(1));
-    expect(onReorder).toHaveBeenCalledWith([3, 1, 2]);
+    expect(onReorder).toHaveBeenCalledWith({ mediaId: 3, position: 1 });
 
     // Grid reflects new order with id=3 now the cover.
     const after = screen.getAllByTestId('media-tile');

@@ -2120,7 +2120,6 @@
     "properties": {
       "metaTitle": "My properties",
       "title": "My properties",
-      "subtitle": "Manage your property portfolio: publication, status, visibility.",
       "publish": "Publish a property",
       "titleAgency": "Properties"
     },
@@ -14012,6 +14011,7 @@
       "typesTous": "All"
     },
     "detail": {
+      "bienParti": "This property is no longer available. You can no longer suggest another time slot, but you can still cancel your visit.",
       "error": "This visit could not be loaded.",
       "back": "← All visits",
       "slot": "Slot",
@@ -19896,6 +19896,12 @@
         "draftUnavailable": "No model could write the draft. Try again in a moment.",
         "changed": "This text changed after you opened it: reload it, review it again, then publish."
       },
+      "conflict": {
+        "save": "This text has been changed in the meantime: your changes are not saved.",
+        "draft": "This text was changed while the draft was being written: the AI draft was not saved.",
+        "saved": "Saved version",
+        "mine": "Save mine"
+      },
       "placeholders": {
         "author": "Takussan editorial team",
         "intro": "One or two sentences introducing the place.",
@@ -20384,6 +20390,7 @@
         "super_admin_alert_acknowledged": "Alert marked as seen",
         "super_admin_alert_rule_created": "Alert rule created",
         "super_admin_alert_rule_deleted": "Alert rule deleted",
+        "threshold_alert_updated": "Threshold alert updated",
         "super_admin_alert_rule_updated": "Alert rule updated",
         "super_admin_announcement_created": "Announcement created",
         "super_admin_announcement_resumed": "Announcement resumed",
@@ -26414,6 +26421,9 @@
     "lastName": "Last name (optional)",
     "password": "Password",
     "passwordHint": "At least 8 characters, with a letter and a digit.",
+    "adresse": "Email address",
+    "adresseAide": "You will use it to sign in. We will write to you to verify it.",
+    "adresseRequise": "Enter your email address.",
     "create": "Create my account and accept",
     "confirmName": "Your account has no name yet. Confirm or correct the one the inviting space entered for you.",
     "haveAccount": "I already have an account",
@@ -26637,7 +26647,8 @@
     },
     "placeholders": {
       "prenom": "e.g. Awa",
-      "nom": "e.g. Diop"
+      "nom": "e.g. Diop",
+      "courriel": "name@example.com"
     }
   },
   "radarClaim": {
@@ -27852,6 +27863,8 @@
     },
     "aFaire": {
       "toutVoir": "See all",
+      "toutVoirDe": "See all: {file}",
+      "autres": "{n, plural, one {See # more} other {See # more}}",
       "ilYa": {
         "min": "{n} min ago",
         "h": "{n} h ago",
@@ -27902,14 +27915,14 @@
         "carte": "{n, plural, one {# request to assign} other {# requests to assign}}",
         "plusAncienne": "Oldest: {quand}",
         "attribuer": "Assign",
-        "autres": "{n, plural, one {See the other unassigned request} other {See the # other unassigned requests}}",
+        "autres": "{n, plural, one {See # more unassigned request} other {See # more unassigned requests}}",
         "sansNom": "Unnamed request",
         "sansMessage": "No message"
       },
       "visites": {
         "carte": "{n, plural, one {# visit to confirm} other {# visits to confirm}}",
         "laPlusProche": "Next one: {quand}",
-        "autres": "{n, plural, one {See the other visit to confirm} other {See the # other visits to confirm}}",
+        "autres": "{n, plural, one {See # more visit to confirm} other {See # more visits to confirm}}",
         "titre": "{jour} · {quand} — {bien}",
         "detailAvecAgent": "{visiteur} · agent: {agent}",
         "voir": "View",
@@ -27938,11 +27951,11 @@
       },
       "impayes": {
         "carte": "Unpaid · {n, plural, one {# instalment} other {# instalments}}",
-        "total": "{n, plural, one {# instalment} other {# instalments}} · {montant}",
+        "echeances": "{n, plural, one {# instalment} other {# instalments}}",
         "relancer": "Remind",
         "relancerTout": "Remind all",
         "relancerUn": "Remind",
-        "autres": "{n, plural, one {See the other unpaid instalment} other {See the # other unpaid instalments}}",
+        "autres": "{n, plural, one {See # more unpaid instalment} other {See # more unpaid instalments}}",
         "jours": "{n, plural, one {# day} other {# days}}",
         "tranches": {
           "1_30": "{n} under 30 days",
@@ -28145,8 +28158,7 @@
         "aConfirmer": "Awaiting confirmation",
         "voir": "View the visit",
         "deplacer": "Reschedule",
-        "itineraire": "Directions",
-        "deplacerImpossible": "Could not load the time slots for this visit. Try again from the visit."
+        "itineraire": "Directions"
       },
       "recherches": {
         "titre": "Your searches",
@@ -28763,6 +28775,7 @@
       "contractAll": "Sale & rent",
       "visibilityLabel": "Visibility",
       "visibilityAll": "All",
+      "visibilityAllCompact": "Visibility: all",
       "agentLabel": "Assigned agent",
       "agentAll": "All agents",
       "createdFrom": "Created after",
@@ -28794,16 +28807,8 @@
       },
       "panneau": {
         "aria": "List filters",
-        "titre": "Filters",
-        "replier": "Collapse the filters",
-        "reinitialiser": "Reset",
-        "occupation": "Occupancy",
-        "typeEtLieu": "Type and location",
-        "lieu": "Location",
-        "agentEtPortee": "Agent and scope",
-        "afficher": "Show",
-        "plus": "More criteria",
-        "bailleurEtAgent": "Landlord and agent"
+        "boutonAria": "Filters — {count, plural, =0 {no active filter} =1 {# active filter} other {# active filters}}",
+        "reinitialiser": "Reset"
       },
       "total": "{count, plural, one {# property} other {# properties}}",
       "ownerLabel": "Landlord",
@@ -28962,6 +28967,8 @@
       },
       "tuiles": {
         "aria": "Portfolio occupancy — filter the list",
+        "tous": "All",
+        "auPortefeuille": "in the portfolio",
         "occupes": "Occupied",
         "surTotal": "/ {total}",
         "partALouer": "{part} of properties for rent",
@@ -28978,7 +28985,6 @@
       "ligne": {
         "locataire": "{nom} · lease until {date}",
         "locataireSansFin": "{nom}",
-        "jusquAu": "until {date}",
         "occupe": "Occupied",
         "sansLocataire": "No tenant",
         "sansLocataireDe": "No tenant · {bailleur}",
@@ -29018,8 +29024,10 @@
       "publierPour": "Publish the listing — {title}",
       "colonnes": {
         "bien": "Property",
+        "reference": "Ref.",
         "bailleur": "Landlord",
-        "locataire": "Tenant and lease end",
+        "locataire": "Tenant",
+        "finDeBail": "Lease end",
         "loyer": "Rent / month",
         "ceMois": "This month",
         "agent": "Agent",
@@ -29195,7 +29203,6 @@
         "horsLigne": "Offline"
       },
       "caption": "Listings",
-      "sousTitre": "{total, plural, one {# property in the portfolio} other {# properties in the portfolio}} · {online, plural, =0 {none online} other {# online}}",
       "quota": {
         "texte": "{used, plural, one {# active listing} other {# active listings}} of {limit}",
         "aria": "Your agency’s listing quota",

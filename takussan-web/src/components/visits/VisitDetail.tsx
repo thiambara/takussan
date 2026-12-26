@@ -309,20 +309,26 @@ export function VisitDetail({ id }: { id: number }) {
         onReschedule={submitReschedule}
       />
 
-      {proposer && visit.property?.slug ? (
-        <ProposerUnCreneau visitId={visit.id} slug={visit.property.slug} onClose={() => setProposer(false)} onPropose={() => router.refresh()} />
-      ) : null}
+      {proposer ? <ProposerUnCreneau visitId={visit.id} onClose={() => setProposer(false)} onPropose={() => router.refresh()} /> : null}
     </>
   );
 
   // Au bureau, l'en-tête de la fiche couvre toute la largeur, au-dessus de la grille du compte rendu.
   const enTete = telephone ? null : <EnTeteDeLaFiche {...fiche} />;
   const avisDeSuspension = <AvisDAgenceSuspendue suspension={visit.agency_suspension} className="max-md:mx-4 max-md:mt-4" />;
+  // TCK-3855 (P327.06) — bien vendu ou archivé : pourquoi « Proposer un autre créneau » n'est plus là.
+  const avisDuBienParti =
+    isVisitor && visit.property_no_longer_available === true && (status === 'scheduled' || status === 'confirmed') ? (
+      <p role="status" className="rounded-xl border border-border bg-muted px-4 py-3 text-sm text-pretty text-foreground max-md:mx-4 max-md:mt-4">
+        {t('bienParti')}
+      </p>
+    ) : null;
   if (lisible) {
     return (
       <>
         {enTete}
         {avisDeSuspension}
+        {avisDuBienParti}
         <SuiteDeLaVisite visite={visit} principal={principal} reste={reste} masquee={suiteMasquee} />
       </>
     );
@@ -331,6 +337,7 @@ export function VisitDetail({ id }: { id: number }) {
     <div className="space-y-6">
       {enTete}
       {avisDeSuspension}
+      {avisDuBienParti}
       {principal}
       {reste}
     </div>
