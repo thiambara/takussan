@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, ChevronRight, Info, KeyRound, LogOut, MoreHorizontal, Send, Unlock, X } from 'lucide-react';
@@ -36,6 +36,7 @@ import type { AdminUserSession, AdminUserSessionsResponse } from '@/types/super-
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { appelBff } from '@/lib/bff';
 import { cheminApi } from '@/lib/chemin-api';
+import { useTitreDeLOnglet } from '@/hooks/useTitreDeLOnglet';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useDemarrerImpersonation } from '@/hooks/useImpersonation';
@@ -147,17 +148,11 @@ function FicheDeLaPersonne({
 }) {
   const t = useTranslations('superAdmin.personnes.fiche');
   const nom = nomDeLaPersonne(fiche);
-  const titre = t('metaTitle', { nom });
-  // Le `<title>` des métadonnées (statique, « Utilisateur · Console Takussan ») et celui-ci coexistent dans `<head>` ;
-  // le navigateur lit le premier, dans un ordre qui varie au rendu (relevé à 1024 et 1280) : le nom s'impose ici.
-  useEffect(() => {
-    document.title = titre;
-  }, [titre]);
+  useTitreDeLOnglet(t('metaTitle', { nom }));
   const telephone = useMatchesMedia('(width < 48rem)');
   if (telephone) {
     return (
       <div className="space-y-4" data-testid="fiche-de-la-personne">
-        <title>{titre}</title>
         <FicheDuTelephone fiche={fiche} activiteSelf={activiteSelf} activiteTeam={activiteTeam} activiteEnCours={activiteEnCours} />
         <UserSessionsTable fiche={fiche} sessions={sessions} loading={sessionsEnCours} />
         <UserProfilesSection user={fiche} />
@@ -166,7 +161,6 @@ function FicheDeLaPersonne({
   }
   return (
     <div className="space-y-5" data-testid="fiche-de-la-personne">
-      <title>{titre}</title>
       <EnTeteDEtat fiche={fiche} />
       {/* À 1280 et plus : deux colonnes (dépannage et activité · sessions et rattachements) ; une seule en dessous. */}
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21.25rem]">

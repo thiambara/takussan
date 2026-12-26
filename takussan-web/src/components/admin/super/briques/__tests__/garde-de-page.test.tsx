@@ -39,7 +39,7 @@ vi.mock('@/app/actions/console', async (original) => ({
 const { default: PageDesReversements } = await import('@/app/(super-admin)/super-admin/payouts/page');
 const { default: PageDesTags } = await import('@/app/(super-admin)/super-admin/tags/page');
 const { default: PageKyc } = await import('@/app/(super-admin)/super-admin/kyc/page');
-const { default: PageDesUtilisateurs } = await import('@/app/(super-admin)/super-admin/users/page');
+const { ListeDesUtilisateurs } = await import('@/components/admin/super/utilisateurs/ListeDesUtilisateurs');
 
 /** Ce que l'API rend (`PlatformAbility::minimumLevel()`) pour les gestes que ces écrans lisent. */
 const MINIMAUX: PlatformAbilities['minimum_levels'] = {
@@ -124,7 +124,7 @@ describe('AC1, AC2 — la face navigateur : la coque ne monte pas la page', () =
 
     rendre(
       <GardeDePageDeConsole>
-        <PageDesUtilisateurs />
+        <ListeDesUtilisateurs />
       </GardeDePageDeConsole>,
       { compte: COMPTE, gestes: VIEWER },
     );
