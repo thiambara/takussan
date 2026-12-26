@@ -20,7 +20,7 @@
  */
 
 import { useState, type ReactNode } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { Check, Lock, Plus, SlidersHorizontal, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -40,6 +40,7 @@ import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { usePerimer } from '@/hooks/useEcriture';
+import { useListeAmorcee } from '@/hooks/useListeAmorcee';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
@@ -60,6 +61,8 @@ export interface OwnersListProps {
   readonly canInvite: boolean;
   /** La page lue par le serveur ; son `meta.summary` porte le résumé et les comptes des vues (4a). */
   readonly initialData: PageDuCarnet;
+  /** L'heure de cette lecture : la liste garde la plus récente des deux (ADR-0150 § 4). */
+  readonly lueA?: number;
   /** L'état lu dans l'URL par la page ; par défaut, la première page de « Tous ». */
   readonly etat?: EtatDuCarnet;
   /**
@@ -80,6 +83,7 @@ export function OwnersList({
   agencyId,
   canInvite,
   initialData,
+  lueA,
   etat = ETAT_PAR_DEFAUT,
   lienVersLaFiche = false,
   lectureArgent = false,
@@ -100,7 +104,7 @@ export function OwnersList({
   const [filtresOuverts, setFiltresOuverts] = useState(false);
   const tri = triEffectif(etat, lectureArgent);
 
-  const ownersQuery = useQuery({
+  const ownersQuery = useListeAmorcee({
     // TCK-2815 — la densité est dans la clé : sans elle, le cache de 20 lignes répondrait à 50.
     // TCK-2910 — et le tri : sans lui, le cache d'un ordre répondrait à l'autre.
     queryKey: [...bailleursKeys.all(), agencyId, etat.vue, etat.recherche, etat.page, etat.parPage, tri, lectureArgent],
@@ -109,6 +113,7 @@ export function OwnersList({
       return fetchOwners(token, parametresDuCarnet(agencyId, etat, lectureArgent));
     },
     initialData,
+    lueA,
     enabled: !!token,
   });
 

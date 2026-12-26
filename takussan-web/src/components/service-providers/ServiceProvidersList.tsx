@@ -47,18 +47,21 @@ import {
   type ServiceProvidersPage,
 } from '@/lib/queries/service-providers';
 import { InviteServiceProviderSheet } from './InviteServiceProviderSheet';
+import { useListeAmorcee } from '@/hooks/useListeAmorcee';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
 type Props = {
   readonly agencyId: number;
   readonly canInvite: boolean;
   readonly initialData: ServiceProvidersPage;
+  /** L'heure de cette lecture : la liste garde la plus récente des deux (ADR-0150 § 4). */
+  readonly lueA?: number;
 };
 
 /** Le carnet se lit d'un bloc (la démo en compte six) : les comptes et les métiers des filtres en viennent. */
 export const PAR_PAGE = 100;
 
-export function ServiceProvidersList({ agencyId, canInvite, initialData }: Props) {
+export function ServiceProvidersList({ agencyId, canInvite, initialData, lueA }: Props) {
   const tErr = useTranslations('errors');
   const t = useTranslations('serviceProviders');
   const tInvite = useTranslations('serviceProviders.invite');
@@ -83,13 +86,14 @@ export function ServiceProvidersList({ agencyId, canInvite, initialData }: Props
   // Le carnet entier (les comptes du sous-titre, les métiers et les zones des filtres) ; puis, sous un
   // filtre, la lecture filtrée PAR LE SERVEUR (`filter[specialty]`, `filter[status]`, `filter[search]`,
   // `filter[zone]`), jamais sur la liste reçue.
-  const providersQuery = useQuery({
+  const providersQuery = useListeAmorcee({
     queryKey: ['service-providers', agencyId],
     queryFn: () => {
       if (!token) throw new ApiError(401, { message: tErr('missingToken') });
       return fetchServiceProviders(token, { agencyId, perPage: PAR_PAGE });
     },
     initialData,
+    lueA,
     enabled: !!token,
   });
   const filtre = metier !== null || statut !== null || recherche !== '' || zone !== null;
