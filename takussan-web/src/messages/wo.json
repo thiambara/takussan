@@ -22358,7 +22358,8 @@
           "continuer": "Continuer",
           "nouvelAppareil": "Scannez ce code avec le nouvel appareil.",
           "confirmer": "Confirmer le nouvel appareil",
-          "fait": "Appareil remplacé : l'ancien ne génère plus de codes valides."
+          "fait": "Appareil remplacé : l'ancien ne génère plus de codes valides.",
+          "nouveauSecret": "Générer un nouveau secret"
         }
       },
       "title": "Kaaraange",

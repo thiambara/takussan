@@ -123,6 +123,16 @@ describe('TCK-3994 — l’entrée se fait dans le tunnel', () => {
     ouvrir();
     await waitFor(() => expect(message()).toHaveValue(MESSAGE));
   });
+
+  // TCK-3998 (P340.08, 4)
+  it('trop de demandes : le tunnel dit le délai, comme la connexion', async () => {
+    api.refuser('POST', '/api/auth/phone/request-code', 429, { code: 'too_many_requests', message: 'Too Many Attempts.', retry_after: 700 });
+    ouvrir();
+    fireEvent.change(await screen.findByLabelText('Votre numéro'), { target: { value: '771234567' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(geste('Recevoir le code'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('12 min');
+  });
 });
 
 describe('TCK-3994 — le message à l’hôte survit au détour par la connexion', () => {

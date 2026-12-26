@@ -22949,7 +22949,8 @@
           "continuer": "Continue",
           "nouvelAppareil": "Scan this code with the new device.",
           "confirmer": "Confirm the new device",
-          "fait": "Device replaced: the old one no longer generates valid codes."
+          "fait": "Device replaced: the old one no longer generates valid codes.",
+          "nouveauSecret": "Generate a new secret"
         }
       },
       "title": "Security",
