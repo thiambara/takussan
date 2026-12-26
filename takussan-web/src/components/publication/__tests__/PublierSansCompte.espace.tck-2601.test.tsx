@@ -169,7 +169,8 @@ describe('TCK-2601 — l’espace où publier l’annonce sans compte', () => {
     await expect(anonyme.preparerLEspace(VALEURS, 5)).resolves.toBe('ailleurs');
     expect(versements).toHaveLength(1);
     const relu = await ouvrirBrouillonLocal({ moteur }).ouvrir();
-    expect(relu.verse?.cle).toBe('property-create-wizard:publication');
+    // TCK-3990 — au nom du compte qui l'a versée.
+    expect(relu.verse).toMatchObject({ cle: 'property-create-wizard:publication', compte: 1 });
 
     // La même page, gardée par le routeur : « Publier » de nouveau.
     await waitFor(() => expect(doublures.anonyme).not.toBe(anonyme));

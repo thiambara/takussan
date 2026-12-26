@@ -31,7 +31,7 @@ export interface BrouillonLocalDeLAssistant<TData> extends UseWizardDraftResult<
   readonly aDuContenu: boolean;
   /** TCK-2601 (r1) — l'annonce est déjà versée au brouillon serveur (relu, ou marqué depuis). */
   readonly verse: MarqueDeVersement | null;
-  readonly marquerVerse: (cle: string) => Promise<void>;
+  readonly marquerVerse: (cle: string, compte?: number) => Promise<void>;
 }
 
 const DELAI_MS = 400;
@@ -41,8 +41,12 @@ const RIEN_A_RELIRE = () => {};
 
 export function useBrouillonLocal<TData extends Record<string, unknown>>(
   fabriquer: () => BrouillonLocal = () => ouvrirBrouillonLocal(),
+  /** Le compte connecté à l'ouverture ; `null` : un visiteur (TCK-3990). */
+  compte: number | null = null,
 ): BrouillonLocalDeLAssistant<TData> {
   const [brouillon] = useState(fabriquer);
+  // Jugé à l'ouverture : la session qui s'ouvre ensuite SUR la page est celle de l'auteur de l'annonce en cours.
+  const [compteALOuverture] = useState(compte);
   const [isLoading, setIsLoading] = useState(true);
   const [draft, setDraft] = useState<UseWizardDraftResult<TData>['draft']>(null);
   const [photos, setPhotos] = useState<readonly PhotoGardee[]>([]);
@@ -57,7 +61,17 @@ export function useBrouillonLocal<TData extends Record<string, unknown>>(
 
   useEffect(() => {
     let vivant = true;
-    void brouillon.ouvrir().then((ouvert) => {
+    /**
+     * TCK-3990 (P344.05) — une annonce versée par un compte n'est ni reprise ni écrasée par un visiteur ou par un autre
+     * compte : elle passe de côté, et l'assistant s'ouvre vide. Une marque sans compte suit celui qui est connecté.
+     */
+    const ouvrir = async () => {
+      const ouvert = await brouillon.ouvrir();
+      if (!ouvert.verse || (compteALOuverture !== null && (ouvert.verse.compte ?? compteALOuverture) === compteALOuverture)) return ouvert;
+      await brouillon.mettreDeCote();
+      return brouillon.ouvrir();
+    };
+    void ouvrir().then((ouvert) => {
       if (!vivant) return;
       setDraft(
         ouvert.valeurs
@@ -75,7 +89,7 @@ export function useBrouillonLocal<TData extends Record<string, unknown>>(
     return () => {
       vivant = false;
     };
-  }, [brouillon]);
+  }, [brouillon, compteALOuverture]);
 
   // ⚠ Les quatre fonctions rendues gardent leur IDENTITÉ d'un rendu à l'autre (`useCallback`, comme
   // `useWizardDraft`) : l'assistant met `save` dans les dépendances de l'effet qui écrit l'étape, et une
@@ -116,9 +130,9 @@ export function useBrouillonLocal<TData extends Record<string, unknown>>(
   }, [brouillon]);
 
   const marquerVerse = useCallback(
-    async (cle: string) => {
-      await brouillon.marquerVerse(cle);
-      setVerse({ le: Date.now(), cle });
+    async (cle: string, compteVersant?: number) => {
+      await brouillon.marquerVerse(cle, compteVersant);
+      setVerse({ le: Date.now(), cle, compte: compteVersant });
     },
     [brouillon],
   );

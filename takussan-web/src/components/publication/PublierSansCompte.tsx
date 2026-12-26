@@ -4,7 +4,7 @@ import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, Smartphone } from 'lucide-react';
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { autoOnboardAction } from '@/app/actions/auto-onboard';
@@ -101,13 +101,18 @@ export function PublierSansCompte({
   // pas, descendait la question de 40 px. Un seul bouton à la fois (jamais deux « Effacer »).
   const large = useMatchesMedia('(width >= 80rem)');
   const router = useRouter();
-  const brouillon = useBrouillonLocal<Partial<PropertyFormValues>>(brouillonLocal);
+  const { user, refreshUser } = useAuth();
+  const brouillon = useBrouillonLocal<Partial<PropertyFormValues>>(brouillonLocal, user?.id ?? null);
+  // TCK-3990 — lu au versement : la session a pu s'ouvrir après le rendu dont la feuille de compte tient la fermeture.
+  const compte = useRef(user?.id);
+  useEffect(() => {
+    compte.current = user?.id;
+  }, [user?.id]);
   const villeDuBrouillon = brouillon.draft?.data?.city?.trim() || null;
   const equipements = useEquipementsApprouves();
   const entreeParTelephone = useConnexionParTelephone();
   const queryClient = useQueryClient();
   const basculer = useSwitchActiveProfile();
-  const { refreshUser } = useAuth();
   const [pas, setPas] = useState(1);
   const [total, setTotal] = useState(6);
   const [efface, setEfface] = useState(false);
@@ -187,7 +192,7 @@ export function PublierSansCompte({
     if (!brouillon.verse) {
       const verse = await verserAuBrouillonServeur(etape, valeursDeLAnnonce(valeurs));
       if (!verse.ok) return { erreur: t(`espace.${verse.raison}`) };
-      await brouillon.marquerVerse(CLE_BROUILLON_DE_PUBLICATION);
+      await brouillon.marquerVerse(CLE_BROUILLON_DE_PUBLICATION, compte.current);
     }
     if (espaces.length > 1) {
       setChoix(espaces);

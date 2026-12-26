@@ -517,21 +517,37 @@ export function AssistantDePublication({
   const [photosLocalesAbsentes, setPhotosAilleurs] = useState(false);
   /** TCK-3974 — les photos de la reprise sont connues : lues dans ce navigateur, ou jamais gardées. */
   const [photosReprises, setPhotosReprises] = useState(!depuisPublication);
+  /**
+   * TCK-3990 (P344.05) — seulement celles de l'annonce que CE compte a versée, et si son brouillon du serveur existe encore :
+   * publiée ou effacée d'un autre appareil, elle n'a plus rien à donner, et ses photos partiraient avec le bien suivant.
+   */
+  const compte = user?.id ?? null;
+  const brouillonAbsent = brouillon.draft === null;
   useEffect(() => {
-    if (!depuisPublication) return;
+    if (!depuisPublication || etatBrouillon === 'attente') return;
     let annule = false;
-    void ouvrirBrouillonLocal()
-      .ouvrir()
-      .then((local) => {
-        if (annule) return;
-        if (local.photos.length > 0) setPhotos((deja) => (deja.length > 0 ? deja : local.photos.map((p) => p.fichier)));
-        else if (local.valeurs === null) setPhotosAilleurs(true);
-        setPhotosReprises(true);
-      });
+    const lire = async () => {
+      const local = ouvrirBrouillonLocal();
+      const versee = compte === null ? null : await local.annonceVersee(compte);
+      if (annule) return;
+      if (etatBrouillon === 'restaure') {
+        if (versee === null) setPhotosAilleurs(true);
+        else if (versee.photos.length > 0) setPhotos((deja) => (deja.length > 0 ? deja : versee.photos.map((p) => p.fichier)));
+      } else if (compte !== null && brouillonAbsent && versee?.marque.compte === compte) {
+        await local.effacerVersee(compte);
+      }
+      if (!annule) setPhotosReprises(true);
+    };
+    void lire();
     return () => {
       annule = true;
     };
-  }, [depuisPublication]);
+    // `brouillonAbsent` ne compte qu'à la fin de la lecture : la première frappe crée le brouillon.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [depuisPublication, etatBrouillon, compte]);
+  const effacerLAnnonceVersee = async () => {
+    if (depuisPublication && compte !== null) await ouvrirBrouillonLocal().effacerVersee(compte);
+  };
   const tContacts = useTranslations('property.contacts');
   const tPublication = useTranslations('property.form.publishContact');
 
@@ -543,7 +559,7 @@ export function AssistantDePublication({
   const terminer = async (destination: string, dejaDit = false) => {
     await effacerBrouillon();
     // TCK-2601 (AC3) — l'annonce venue de `/publish` : sa clé serveur (ci-dessus) ET son brouillon local.
-    if (depuisPublication) await ouvrirBrouillonLocal().effacer();
+    await effacerLAnnonceVersee();
     // TCK-2615 — l'arrivée qui suit la publication n'ouvre aucune fenêtre de bienvenue.
     marquerArriveeDeParcours('publication');
     finDEnvoi(destination, { rafraichir: true, dejaDit });
@@ -986,7 +1002,7 @@ export function AssistantDePublication({
       sauverBrouillon(index, avecLeTitulaire(form.getValues() as Partial<PropertyFormValues>, titulaireGarde));
       return false;
     }
-    if (depuisPublication) await ouvrirBrouillonLocal().effacer();
+    await effacerLAnnonceVersee();
     onEfface?.();
     return true;
   };
