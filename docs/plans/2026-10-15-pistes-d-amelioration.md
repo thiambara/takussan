@@ -6299,7 +6299,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le client qu'on vient de créer reste introuvable pendant cinq minutes quand on planifie sa visite
 - Réf : P323.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3891
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/visits/planification/PiecesDeLaPlanification.tsx:190-193,349-352`, `takussan-web/src/lib/queries/leases.ts:130-140,206-210`, `takussan-web/src/components/customer-form/creation/CreationDuClient.tsx:110-112`, `takussan-web/src/components/customer-form/CustomerForm.tsx:285-291`, `takussan-web/src/components/property-form/PropertyWizard.tsx:473-629`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1069-1077,1141-1148`
 - Constat :
@@ -6312,6 +6312,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; vrai choix du client et vraie création, montés tour à tour sur le même cache, API et action simulées.
 - Piste : périmer les familles `customers`, `properties` et les choix du bail au succès de toute création ou modification d'un client ou d'un bien (voir P323.06). Test : recherche vide, client créé, même recherche → il est proposé.
 - Mesure (2026-12-25, 162f779f6, mesureur) : relu les fichiers cités ; test Vitest temporaire (retiré ; vrais composants, vrai `createQueryClient`, API et actions doublées), « Astou » cherchée par `ChoixDuClient`, fiche créée par `CreationDuClient`, même recherche → 2 lectures avant, 2 après, « Astou Mbengue » n'est pas proposée. Contre-épreuve : `['customers']` périmée → elle l'est. Côté bien et côté bail, lu et non joué : hors `boost/api.ts`, aucun code trouvé par `grep` ne périme `['properties']`, ni `['leases', 'property-options']` ou `customer-options` après une création ; `CreateLeaseForm` mène bien à la création d'un bien et d'un client. Le constat tient. Classement : A1, la recherche doit rendre les clients de l'API (TCK-2586), et P298.04 a déjà corrigé la même cause par la même voie ; correctif : au succès d'une création ou modification de client, périmer `['customers']` et `['leases', 'customer-options']` ; pour un bien (création, modification, statut), `['properties']` et `['leases', 'property-options']`. Sans texte neuf ; n'attend pas le choix de P323.06.
+- Mesure (2026-12-26, 4e9dc6b50, implementeur) : vrais choix et vraies créations montés tour à tour sur le même cache frais cinq minutes : client créé, même recherche → absent ; bien archivé → encore proposé, pour une visite comme pour un bail (5 cas rouges) → familles « client » et « bien » de la table des clés, périmées par ces écritures : proposé, ou plus proposé ; création refusée, rien ne se relit ; ablation : 5 rouges.
 
 ### Le logo de l'agence déposé, l'accueil réclame encore de l'ajouter
 - Réf : P323.05
