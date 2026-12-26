@@ -9252,7 +9252,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Un effacement refusé dans la console ne dit ni qui peut lever l'obligation, ni par quel geste, même quand la console a ce geste
 - Réf : P345.05
-- Statut : retenu · à valider — V7 : textes, codes et lien neufs dans la console
+- Statut : validé — dans la console, chaque obligation d'un effacement refusé dit l'agence en cause, le rôle du compte (locataire, bailleur, administrateur) et qui peut agir par quel geste, rendus en codes par l'API et traduits par le front ; un lien mène à la fiche de l'agence, et « Nommer un administrateur » y est proposé quand l'agence est active et n'en a plus de joignable ; le message général cite aussi les reversements ; la personne qui demande elle-même son effacement garde ses libellés actuels ; aucune obligation n'est ajoutée ni retirée, et l'opérateur n'ouvre rien de plus qu'aujourd'hui ; tests : seul administrateur bloqué et reversement dû → le dialogue mène à la fiche de l'agence et nomme le geste ; bail → agence et rôle affichés, aucun lien vers le bail ; textes en `fr` et `en`, texte français en `wo`
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/admin/super/ConfirmActionDialog.tsx:148-156`, `takussan-api/lang/fr/account.php:28-41`, `takussan-api/lang/fr/errors.php:17`, `takussan-web/src/components/admin/super/agency-detail.tsx:696`
 - Constat :
@@ -9264,6 +9264,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; requêtes HTTP de test ; l'écran n'a pas été ouvert.
 - Piste : rendre avec chaque obligation l'agence, le rôle du compte et le geste attendu en codes, que la console traduit ; lien vers la fiche de l'agence, et « Nommer un administrateur » proposé quand elle n'en a plus de joignable. Compléter le message général. Test : seul administrateur bloqué et reversement dû → le dialogue mène à la fiche de l'agence.
 - Mesure (2026-12-26, d25d3f40e, mesureur) : relu `ConfirmActionDialog` (liste de `label` nus, aucun lien), `lang/fr/account.php`, `lang/fr/errors.php` (« baux, échéances, factures ou réservations », sans les reversements) et `agency-detail.tsx`. Test temporaire (retiré ; routes réelles, avis simulés, charge 8 à 12 sur 8 cœurs) → seul administrateur bloqué dont l'agence doit un loyer à un bailleur : effacement 422, « Reversement dû par … à Awa Ndoye. », rien d'autre ; reversement préparé par le super-admin ou par le bailleur 403 ; lecture du bail par le super-admin 403 ; nomination d'un administrateur 200. L'écran n'a pas été ouvert. Le constat tient. Classement : V7, comportement visible et textes neufs, sans spec qui les décrive. Recommandation : la piste telle qu'écrite ; l'ajout des reversements au message général en est la part minimale.
+- Mesure (2026-12-26, 97106d68d, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation des agents reprise ; le geste existe déjà et le refus ne le disait pas ; ce qui retient un effacement ne change pas, ces règles-là attendent le porteur (P345.01 à P345.04, P345.06) ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : textes, codes et lien neufs dans la console ».
 
 ### La plateforme efface le seul administrateur d'une agence qui doit de l'argent à un bailleur, sans le dire, dès qu'il y reste un agent
 - Réf : P345.06
@@ -9284,7 +9285,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Petite amélioration : le registre des droits compte une réservation ou un reversement comme « paiement en attente »
 - Réf : P345.07
-- Statut : retenu · à valider — V7 : lignes et textes neufs au registre des droits
+- Statut : validé — le registre des droits rend un compte par famille (baux, sommes dues par la personne, sommes qui lui sont dues ou que son agence doit à un tiers, réservations) et n'affiche une ligne que pour une famille non vide ; aucun montant, nom ni référence ne s'ajoute ; ce qui retient un effacement ne change pas ; tests : une réservation seule → une ligne « réservation », aucun « paiement en attente » ; un reversement dû à un tiers → sa propre ligne ; aucune obligation → aucune ligne ; textes en `fr` et `en`, texte français en `wo`
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:667-675`, `takussan-web/src/components/admin/super/droits/PanneauDeDemande.tsx:500-506`
 - Constat :
@@ -9294,3 +9295,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; appel de service en test.
 - Piste : rendre un compte par famille (baux, sommes dues par la personne, sommes qui lui sont dues ou dues à un tiers, réservations) et une ligne par famille non vide. Test : une réservation seule → aucun « paiement en attente ».
 - Mesure (2026-12-26, d25d3f40e, mesureur) : relu `obligationCounts` (`except(['lease'])`), `PrivacyRequestResource`, `PanneauDeDemande` et les clés `effacement.*` de `fr.json`. Test temporaire (retiré ; routes réelles, avis simulés, charge 8 à 12 sur 8 cœurs) → une seule réservation ouverte, aucun paiement : `{"open_leases":0,"pending_payments":1}` ; un reversement dû par l'agence à un tiers : même compte. Le panneau écrit alors « 1 paiement en attente » (lu, écran non ouvert). Le constat tient. Classement : V7, la piste ajoute des lignes et des textes qu'aucune spec ne décrit. Recommandation : un compte par famille, et une ligne par famille non vide.
+- Mesure (2026-12-26, 97106d68d, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation des agents reprise ; « 1 paiement en attente » était faux pour une réservation ou un reversement ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : lignes et textes neufs au registre des droits ».
