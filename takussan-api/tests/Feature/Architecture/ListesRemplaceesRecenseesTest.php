@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route as RouteFacade;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
+use Tests\Feature\Api\InventoryPieceParPieceTest;
 use Tests\Feature\Api\PropertyMediaTest;
 use Tests\Feature\Api\PropertyTagsTest;
 use Tests\TestCase;
@@ -34,12 +35,15 @@ class ListesRemplaceesRecenseesTest extends TestCase
             'listes' => ['order'],
             'test' => [PropertyMediaTest::class, 'test_deplacer_une_photo_garde_la_couverture_choisie_entre_temps'],
         ],
+        'PUT|PATCH api/inventories/{inventory}' => [
+            'listes' => ['removed_room_ids', 'rooms', 'touched_rooms'],
+            'test' => [InventoryPieceParPieceTest::class, 'test_deux_pieces_touchees_depuis_la_meme_lecture_restent_toutes_les_deux'],
+        ],
     ];
 
     /** @var array<string, array{listes: list<string>, raison: string}> la liste est bien remplacée, et voici pourquoi c'est admis */
     private const EXCEPTIONS = [
         // Une décision du porteur est attendue.
-        'PUT|PATCH api/inventories/{inventory}' => ['listes' => ['rooms'], 'raison' => 'P330.01, à valider : les pièces touchées seules, ou un refus sur une version périmée'],
         'PUT api/properties/{property}/contacts' => ['listes' => ['contacts'], 'raison' => 'P330.03, à valider : données personnelles servies au public'],
         'PUT api/agencies/{agency}/roles/{role}/capabilities' => ['listes' => ['capabilities'], 'raison' => 'P330.07, à valider : droits d\'accès'],
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Check, CircleDashed, Plus } from 'lucide-react';
@@ -24,7 +24,9 @@ import type { Inventory, InventoryRoom } from '@/types/inventory';
 
 import { ContexteDuBail, ligneDuBail } from './ContexteDuBail';
 import { EcranDUnePiece } from './EcranDUnePiece';
-import { curseurALApparition, estLeMeme, indexDeReprise, montant, nomDuLocataire, nouvelIdentifiant, photosDeLaPiece as photosJointes, piecesPourLeServeur, qualifies, totalDesRetenues } from './parcours';
+import { curseurALApparition, estLeMeme, indexDeReprise, montant, nomDuLocataire, nouvelIdentifiant, photosDeLaPiece as photosJointes, qualifies, totalDesRetenues } from './parcours';
+import { PieceChangeeAilleurs } from './PieceChangeeAilleurs';
+import { avecPieces, changeeAilleurs, cleDe, demarrerLeSuivi, difference, envoiFini, envoiParti, indexCourant, reprendre, suivreLaRelecture, type Suivi } from './suivi';
 import { useFileDePhotos } from './useFileDePhotos';
 
 /**
@@ -33,8 +35,9 @@ import { useFileDePhotos } from './useFileDePhotos';
  *
  *  · REPRISE : il s'ouvre sur la première pièce non terminée (`rooms.*.completed`), ou sur
  *    `?piece=N` quand on revient sur une pièce ;
- *  · « Pièce suivante » ENREGISTRE (`PATCH`, toutes les pièces) AVANT de changer d'écran : un échec
- *    garde la saisie à l'écran, dit « Réessayer », et n'avance pas ;
+ *  · « Pièce suivante » ENREGISTRE (`PATCH`, les seules pièces touchées ou retirées, TCK-3864) AVANT de
+ *    changer d'écran : un échec garde la saisie à l'écran, dit « Réessayer », et n'avance pas ;
+ *  · les pièces qu'on n'a pas touchées suivent la relecture : un collègue remplit le même brouillon (`suivi.ts`) ;
  *  · l'en-tête dit toujours le bien, le locataire et le bail (P1) — au téléphone, l'en-tête de la pièce
  *    (flèche « Pièce précédente », « 1 / 6 », la barre de progression), au bureau la liste des pièces ;
  *  · à la dernière pièce, « Terminer les pièces » mène au récapitulatif et aux signatures (TCK-2648).
@@ -70,18 +73,25 @@ function Parcours({
   const patch = useUpdateInventory(inventory.id);
   const messageErreur = useMessageErreurApi();
 
-  const [rooms, setRooms] = useState<readonly InventoryRoom[]>(inventory.rooms);
-  // Les pièces telles que le serveur les a : une photo ne s'envoie que pour une pièce (et un élément)
-  // qu'il connaît déjà (`UploadRoomPhotosInventoryRequest`, `Rule::in`).
-  const enregistrees = useRef(JSON.stringify(piecesPourLeServeur(inventory.rooms, inventory.type)));
-  // La même valeur, lue au RENDU : la référence sert la file de photos, qui la compare hors du rendu.
-  const [enregistreesVues, setEnregistreesVues] = useState(() => JSON.stringify(piecesPourLeServeur(inventory.rooms, inventory.type)));
-  const [photosRestees, setPhotosRestees] = useState(0);
-  const [courant, setCourant] = useState(() => {
+  const [suivi, setSuivi] = useState(() => {
     // Un entier dans [1, n] (q4 de la contre-vérification de 065941306 : `?piece=2.5` rendait un écran vide).
     const demande = pieceDemandee && Number.isInteger(pieceDemandee) && pieceDemandee >= 1 && pieceDemandee <= inventory.rooms.length ? pieceDemandee - 1 : null;
-    return demande ?? Math.min(indexDeReprise(inventory.rooms), Math.max(inventory.rooms.length - 1, 0));
+    return demarrerLeSuivi(inventory.rooms, inventory.type, demande ?? Math.min(indexDeReprise(inventory.rooms), Math.max(inventory.rooms.length - 1, 0)));
   });
+  // Pendant le rendu (comme `useSaisieRelue`) : l'écran n'affiche jamais l'ancienne lecture.
+  if (suivi.recues !== inventory.rooms) setSuivi(suivreLaRelecture(suivi, inventory.rooms));
+  // La dernière version, pour la file de photos et l'enregistrement, qui courent hors du rendu.
+  const dernier = useRef(suivi);
+  useLayoutEffect(() => {
+    dernier.current = suivi;
+  }, [suivi]);
+  const poser = (suivant: Suivi) => {
+    dernier.current = suivant;
+    setSuivi(suivant);
+  };
+  const rooms = suivi.pieces;
+  const courant = indexCourant(suivi);
+  const [photosRestees, setPhotosRestees] = useState(0);
   const [enregistreA, setEnregistreA] = useState<Date | null>(null);
   const [echec, setEchec] = useState(false);
   const [ajout, setAjout] = useState<string | null>(null);
@@ -96,33 +106,36 @@ function Parcours({
   const caution = montant(bail?.deposit_amount);
   const retenues = totalDesRetenues(rooms);
 
-  const enregistrer = async (pieces: readonly InventoryRoom[]): Promise<boolean> => {
+  /** Envoie ce qui n'est pas enregistré, s'il y a quelque chose. */
+  const enregistrer = async (): Promise<boolean> => {
     setEchec(false);
-    const corps = piecesPourLeServeur(pieces, inventory.type);
+    const corps = difference(dernier.current);
+    if (corps === null) return true;
+    poser(envoiParti(dernier.current, corps));
     try {
-      await patch.mutateAsync({ rooms: corps });
-      enregistrees.current = JSON.stringify(corps);
-      setEnregistreesVues(enregistrees.current);
+      await patch.mutateAsync(corps);
+      poser(envoiFini(dernier.current, corps));
       setEnregistreA(new Date());
       return true;
     } catch {
       setEchec(true);
       return false;
+    } finally {
+      // Sans attendre : ce qu'un collègue a rempli arrive à l'écran, et une relecture partie avant l'envoi s'annule.
+      void queryClient.invalidateQueries({ queryKey: inventoryKeys.detail(inventory.id) });
     }
   };
 
-  // Avant chaque passage de la file : la pièce ou l'élément ajoutés depuis le dernier `PATCH`
-  // s'enregistrent d'abord, sans quoi l'API refuserait la photo (422).
-  const photos = useFileDePhotos(inventory.id, () =>
-    JSON.stringify(piecesPourLeServeur(rooms, inventory.type)) === enregistrees.current ? Promise.resolve(true) : enregistrer(rooms),
-  );
+  // Avant chaque passage de la file : l'API n'accepte une photo que pour une pièce (et un élément) qu'elle connaît
+  // (`UploadRoomPhotosInventoryRequest`) ; ceux ajoutés depuis le dernier `PATCH` s'enregistrent d'abord.
+  const photos = useFileDePhotos(inventory.id, enregistrer);
 
   // La file vit en mémoire : un rechargement, la fermeture de l'onglet ou un retour hors du site la
   // perdraient sans le dire. Le navigateur demande confirmation tant qu'une photo n'est pas partie (q2 de
   // la contre-vérification de 065941306). La navigation DANS l'application n'est pas gardée ici :
   // « Terminer » et « Enregistrer et quitter » vident la file avant de partir.
   // TCK-3811 (P331.10) — de même pour une saisie qui diffère du dernier enregistrement réussi.
-  const saisieEnAttente = JSON.stringify(piecesPourLeServeur(rooms, inventory.type)) !== enregistreesVues;
+  const saisieEnAttente = difference(suivi) !== null;
   useAvertissementDepart(photos.file.length > 0 || saisieEnAttente);
 
   /**
@@ -136,15 +149,14 @@ function Parcours({
   };
 
   const allerA = (i: number) => {
-    setCourant(i);
+    poser({ ...dernier.current, courante: cleDe(rooms[i]) });
     setEchec(false);
     remonterEnHaut();
   };
 
   const pieceSuivante = async () => {
-    const faites = rooms.map((r, i) => (i === courant ? { ...r, completed: true } : r));
-    setRooms(faites);
-    if (!(await enregistrer(faites))) return;
+    poser(avecPieces(suivi, rooms.map((r, i) => (i === courant ? { ...r, completed: true } : r))));
+    if (!(await enregistrer())) return;
     if (derniere) {
       // Toutes les pièces parcourues : le récapitulatif et les signatures sur place (TCK-2648, et
       // `?piece=` tombe) — une fois les photos parties.
@@ -153,22 +165,22 @@ function Parcours({
       router.replace(`/app/inventories/${inventory.id}?etape=signatures`);
       return;
     }
-    allerA(courant + 1);
+    const apres = dernier.current;
+    const rang = apres.pieces.findIndex((r) => cleDe(r) === cleDe(room)) + 1;
+    poser({ ...apres, courante: cleDe(apres.pieces[Math.min(rang, apres.pieces.length - 1)]) });
+    remonterEnHaut();
   };
 
   const quitter = async () => {
-    if ((await enregistrer(rooms)) && (await photosEnvoyees())) router.push('/app/inventories');
+    if ((await enregistrer()) && (await photosEnvoyees())) router.push('/app/inventories');
   };
 
-  const changer = (r: InventoryRoom) => setRooms((avant) => avant.map((x, i) => (i === courant ? r : x)));
-  const ajouterUnePiece = (nom: string) => setRooms((avant) => (avant.some((r) => r.name === nom) ? avant : [...avant, { id: nouvelIdentifiant(), name: nom, condition: 'good', notes: null, completed: false, elements: [] }]));
-  const retirerLaPiece =
-    rooms.length > 1
-      ? () => {
-          setRooms((avant) => avant.filter((_, i) => i !== courant));
-          setCourant((c) => Math.min(c, rooms.length - 2));
-        }
-      : undefined;
+  const changer = (r: InventoryRoom) => poser(avecPieces(dernier.current, dernier.current.pieces.map((x) => (cleDe(x) === cleDe(room) ? r : x))));
+  const ajouterUnePiece = (nom: string) => {
+    if (rooms.some((r) => r.name === nom)) return;
+    poser(avecPieces(suivi, [...rooms, { id: nouvelIdentifiant(), name: nom, condition: 'good', notes: null, completed: false, elements: [] }]));
+  };
+  const retirerLaPiece = rooms.length > 1 ? () => poser(avecPieces(suivi, rooms.filter((_, i) => i !== courant))) : undefined;
 
   if (!room) return null;
 
@@ -191,9 +203,11 @@ function Parcours({
     </>
   );
 
+  const ailleurs = changeeAilleurs(suivi, room);
   const ecran = (
     <EcranDUnePiece
-      key={courant}
+      key={cleDe(room)}
+      avertissement={ailleurs ? <PieceChangeeAilleurs {...ailleurs} onReprendre={() => poser(reprendre(suivi, room))} /> : null}
       inventory={inventory}
       room={room}
       index={courant}

@@ -9974,6 +9974,14 @@
         "faite": "done",
         "detail": "{elements, plural, one {# item} other {# items}}{photos, plural, =0 {} one { · # photo} other { · # photos}}"
       },
+      "relecture": {
+        "champ": "{champ}: {valeur}",
+        "nonQualifie": "not rated",
+        "retenue": "deduction {montant}",
+        "elementRetire": "removed",
+        "effacee": "cleared",
+        "pieceRetiree": "the room was removed"
+      },
       "sortie": {
         "entree": "Move-in: <b>{etat}</b>",
         "degrade": "Worse",
