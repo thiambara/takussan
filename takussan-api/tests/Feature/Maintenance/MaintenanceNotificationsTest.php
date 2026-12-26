@@ -189,17 +189,6 @@ class MaintenanceNotificationsTest extends TestCase
         $this->assertCount(1, $this->titlesFor($provider));
     }
 
-    /** TCK-1349 — un bien sans agence garde ses avis tels quels (aucun prestataire n'y est « assignable »). */
-    public function test_un_bien_sans_agence_garde_les_avis_de_l_assigne(): void
-    {
-        ['mr' => $mr, 'provider' => $provider, 'property' => $property] = $this->maintenanceScenario(MaintenanceStatus::InProgress);
-        $property->forceFill(['agency_id' => null])->save();
-
-        event(new MaintenanceStatusChanged($mr->fresh(), MaintenanceStatus::Assigned, MaintenanceStatus::QuoteRequested, null, MaintenanceStatusChanged::CAUSE_QUOTE_REQUESTED));
-
-        $this->assertCount(1, $this->titlesFor($provider));
-    }
-
     private function titlesFor(User $user): array
     {
         return AppNotification::query()->where('user_id', $user->id)->orderBy('id')->pluck('title')->all();

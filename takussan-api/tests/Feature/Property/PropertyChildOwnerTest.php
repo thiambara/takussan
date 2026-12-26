@@ -5,6 +5,7 @@ namespace Tests\Feature\Property;
 use App\Models\Agency;
 use App\Models\AppNotification;
 use App\Models\Enums\Capability;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -131,20 +132,18 @@ class PropertyChildOwnerTest extends ApiTestCase
     }
 
     /**
-     * Un parent hors de l'agence du lot est refusé par la règle de validation, pas par l'autorisation :
-     * l'admin peut modifier son propre bien sans agence, il ne lui rattache pas un lot de son agence
-     * (ADR-0144 : le super-admin, qui atteignait la règle par `Gate::before` avec un parent d'une autre
-     * agence, n'y passe plus hors de la console ; dans `/app`, ce parent-là rend 403).
+     * Un parent hors de l'agence du lot est refusé dès l'autorisation, même quand l'admin est bailleur de ce bien dans
+     * l'autre agence : `/app` juge le parent dans l'espace ouvert (ADR-0144). Avant TCK-4035, seul un bien sans agence
+     * passait l'autorisation et s'arrêtait à la règle « même agence », qui reste derrière.
      */
     public function test_un_parent_d_une_autre_agence_est_refuse(): void
     {
-        $horsAgence = Property::factory()->create(['agency_id' => null, 'user_id' => $this->admin->id]);
+        $ailleurs = Agency::factory()->create();
+        OwnerProfile::factory()->create(['user_id' => $this->admin->id, 'agency_id' => $ailleurs->id]);
+        $horsAgence = Property::factory()->create(['user_id' => $this->admin->id, 'agency_id' => $ailleurs->id]);
         $this->actingAsApi($this->admin);
-        $this->assertTrue($this->admin->fresh()->can('update', $horsAgence), 'précondition : l\'autorisation passe');
-
         $this->postJson('/api/properties', $this->lot(['parent_id' => $horsAgence->id]))
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('parent_id');
+            ->assertForbidden();
         $this->assertSame(0, Property::query()->where('title', 'Appartement A1')->count());
     }
 

@@ -139,7 +139,7 @@ class QuittanceDuBailleurAuSensDeViewTest extends TestCase
         [$createurEnPoste, $bailDuCreateur, $echeanceDuCreateur] = $this->agentCreateur(parti: false);
 
         $particulier = User::factory()->create();
-        $bienSansAgence = Property::factory()->create(['user_id' => $particulier->id, 'agency_id' => null]);
+        $bienSansAgence = Property::factory()->create(['user_id' => $particulier->id]);
         $locataireHorsAgence = Customer::factory()->create(['user_id' => User::factory()->create()->id, 'agency_id' => null]);
         [$bailSansAgence, $echeanceSansAgence] = $this->bailPaye($bienSansAgence, $particulier, null, $locataireHorsAgence);
 

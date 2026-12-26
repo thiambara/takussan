@@ -49,10 +49,10 @@ class ClientCiteTest extends ApiTestCase
         return $bailleur;
     }
 
-    private function bienA(User $bailleur, ?Agency $agence): Property
+    private function bienA(User $bailleur, Agency $agence): Property
     {
         return Property::factory()->create([
-            'user_id' => $bailleur->id, 'agency_id' => $agence?->id, 'contract_type' => ContractType::Rent,
+            'user_id' => $bailleur->id, 'agency_id' => $agence->id, 'contract_type' => ContractType::Rent,
             'rent_period' => RentPeriod::Monthly, 'price' => 250_000,
         ]);
     }
@@ -84,18 +84,11 @@ class ClientCiteTest extends ApiTestCase
         ];
     }
 
-    /** @return array<string, array{bool}> */
-    public static function avecEtSansAgence(): array
-    {
-        return ['bien d\'agence' => [true], 'bien sans agence' => [false]];
-    }
-
     /** TCK-3695 (P309.01) — le candidat accepté devient locataire par le bailleur : aperçu, puis bail. */
-    #[DataProvider('avecEtSansAgence')]
-    public function test_le_bailleur_cree_le_bail_du_candidat_qu_il_a_accepte(bool $avecAgence): void
+    public function test_le_bailleur_cree_le_bail_du_candidat_qu_il_a_accepte(): void
     {
-        $agence = $avecAgence ? Agency::factory()->create() : null;
-        $bailleur = $agence !== null ? $this->bailleurDe($agence) : User::factory()->create();
+        $agence = Agency::factory()->create();
+        $bailleur = $this->bailleurDe($agence);
         $bien = $this->bienA($bailleur, $agence);
         $candidature = $this->candidature($bien, BookingStatus::Pending);
         Sanctum::actingAs($bailleur);
@@ -256,17 +249,16 @@ class ClientCiteTest extends ApiTestCase
     }
 
     /** TCK-3699 (P309.02) — la liste du bailleur : ses réservations et ses baux, dans l'agence du bien, et rien du CRM. */
-    #[DataProvider('avecEtSansAgence')]
-    public function test_le_bailleur_choisit_parmi_les_clients_de_ses_reservations_et_de_ses_baux(bool $avecAgence): void
+    public function test_le_bailleur_choisit_parmi_les_clients_de_ses_reservations_et_de_ses_baux(): void
     {
-        $agence = $avecAgence ? Agency::factory()->create() : null;
-        $bailleur = $agence !== null ? $this->bailleurDe($agence) : User::factory()->create();
+        $agence = Agency::factory()->create();
+        $bailleur = $this->bailleurDe($agence);
         [$bien, $autreBien] = [$this->bienA($bailleur, $agence), $this->bienA($bailleur, $agence)];
-        $autreBailleur = $agence !== null ? $this->bailleurDe($agence) : User::factory()->create();
+        $autreBailleur = $this->bailleurDe($agence);
         $candidat = Customer::query()->findOrFail($this->candidature($autreBien)->customer_id);
         $locataire = $this->locataireDe($bailleur, $autreBien, ['first_name' => 'Ndeye', 'last_name' => 'Sarr', 'phone' => '+221771234567']);
         $etrangers = [
-            'client du CRM' => Customer::factory()->create(['agency_id' => $agence?->id])->id,
+            'client du CRM' => Customer::factory()->create(['agency_id' => $agence->id])->id,
             'candidat d\'un autre bailleur' => $this->candidature($this->bienA($autreBailleur, $agence))->customer_id,
             'locataire d\'un autre bailleur' => $this->locataireDe($autreBailleur, $this->bienA($autreBailleur, $agence))->id,
         ];

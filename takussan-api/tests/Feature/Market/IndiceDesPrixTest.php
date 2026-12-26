@@ -207,7 +207,7 @@ class IndiceDesPrixTest extends TestCase
 
         // Un particulier, deux annonces : deux annonceurs.
         $particulier = User::factory()->create();
-        $this->biens([240_000, 250_000], ['agency_id' => null, 'user_id' => $particulier->id]);
+        $this->biens([240_000, 250_000], ['user_id' => $particulier->id]);
         $case = $this->deuxChambresAMermoz();
         $this->assertSame([12, false], [$case['sample_size'], $case['is_published']]);
 

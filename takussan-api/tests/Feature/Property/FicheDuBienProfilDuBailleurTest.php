@@ -84,12 +84,4 @@ class FicheDuBienProfilDuBailleurTest extends ApiTestCase
 
         $this->assertNull($this->profilLu($this->agencyAdmin($this->agency)));
     }
-
-    /** Un bien sans agence, lu par son titulaire (son seul lecteur dans `/app`) : aucun profil nommé. */
-    public function test_un_bien_sans_agence_n_a_pas_de_profil_de_bailleur(): void
-    {
-        $this->bien->forceFill(['agency_id' => null])->save();
-
-        $this->assertNull($this->profilLu($this->bailleur));
-    }
 }

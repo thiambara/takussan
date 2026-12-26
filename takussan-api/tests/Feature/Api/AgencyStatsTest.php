@@ -26,7 +26,7 @@ class AgencyStatsTest extends ApiTestCase
 
         // Seed some data attached to this agency.
         Property::factory()->count(3)->create(['agency_id' => $agency->id]);
-        Property::factory()->count(2)->create(['agency_id' => null]); // noise — different agency
+        Property::factory()->count(2)->create(); // noise — different agency
         // TCK-595 — l'équipe est le personnel ACTIF : deux agents comptent, deux bailleurs non.
         User::factory()->count(2)->withAgentProfile($agency)->create();
         User::factory()->count(2)->create(['agency_id' => $agency->id]);

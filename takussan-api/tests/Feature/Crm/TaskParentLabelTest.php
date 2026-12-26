@@ -82,15 +82,18 @@ class TaskParentLabelTest extends ApiTestCase
         $this->assertIsString($parent['cover_url']);
     }
 
-    /** Aucune lecture élargie : le bien privé d'un bailleur hors agence ne se lit pas par la tâche. */
-    public function test_un_bien_que_l_agent_n_ouvre_pas_reste_anonyme(): void
+    /** Aucune lecture élargie : le bien privé d'un autre bailleur de l'agence ne se lit pas par la tâche. */
+    public function test_un_bien_que_l_auteur_de_la_tache_n_ouvre_pas_reste_anonyme(): void
     {
-        $prive = $this->bienDe(null, public: false);
+        $this->agent = $this->bailleur($this->x);
+        $prive = $this->bienDe($this->x, public: false);
         $prive->update(['title' => 'Villa du bailleur']);
         Address::factory()->create(['addressable_type' => Property::class, 'addressable_id' => $prive->id, 'neighborhood' => 'Ngor']);
-        $this->assertFalse($this->agent->can('view', $prive), 'prémisse : l\'agent n\'ouvre pas ce bien');
+        $this->assertFalse($this->agent->can('view', $prive), 'prémisse : ce bailleur n\'ouvre pas ce bien');
 
-        $parent = $this->parentLu($this->tache($prive));
+        $tache = $this->tache($prive);
+        $tache->update(['created_by_id' => $this->agent->id]);
+        $parent = $this->parentLu($tache);
 
         $this->assertSame(['type' => 'property', 'id' => $prive->id, 'label' => null, 'phone' => null, 'subtitle' => null, 'cover_url' => null], $parent);
     }

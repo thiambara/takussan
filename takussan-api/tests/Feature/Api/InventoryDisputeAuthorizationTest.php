@@ -155,8 +155,8 @@ class InventoryDisputeAuthorizationTest extends TestCase
         $this->assertSame(InventoryStatus::PendingSignature, $inventory->refresh()->status);
     }
 
-    /** P273.03 — le bailleur garde le geste : bloqué dans l'agence (ADR-0031 § 2 ne nomme pas la contestation), ou sans agence. */
-    public function test_le_bailleur_bloque_et_le_bailleur_sans_agence_contestent(): void
+    /** P273.03 — le bailleur garde le geste : bloqué dans l'agence (ADR-0031 § 2 ne nomme pas la contestation), ou hôte de son espace individuel. */
+    public function test_le_bailleur_bloque_et_l_hote_individuel_contestent(): void
     {
         $this->owner->ownerProfiles()->update(['status' => OwnerProfileStatus::Blocked->value]);
         $inventory = $this->inventory();
@@ -164,11 +164,12 @@ class InventoryDisputeAuthorizationTest extends TestCase
         $this->getJson("/api/inventories/{$inventory->id}")->assertOk()->assertJsonPath('data.abilities.dispute', true);
         $this->dispute($inventory)->assertOk();
 
-        $particulier = User::factory()->create();
-        $this->property->forceFill(['user_id' => $particulier->id, 'agency_id' => null])->save();
-        $this->lease->forceFill(['landlord_id' => $particulier->id, 'agency_id' => null])->save();
+        $hote = User::factory()->hoteIndividuel()->create();
+        $espace = Agency::query()->where('primary_admin_id', $hote->id)->sole()->id;
+        $this->property->forceFill(['user_id' => $hote->id, 'agency_id' => $espace])->save();
+        $this->lease->forceFill(['landlord_id' => $hote->id, 'agency_id' => $espace])->save();
         $inventory = $this->inventory();
-        Sanctum::actingAs($particulier);
+        Sanctum::actingAs($hote);
         $this->dispute($inventory)->assertOk();
     }
 }

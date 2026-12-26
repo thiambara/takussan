@@ -214,7 +214,7 @@ class AgentCreateurDocumentsDuBienTest extends TestCase
         $this->assertTousLesGestesDePartage($this->landlord, ...$this->partageParLAdmin($this->property));
 
         $particulier = User::factory()->create();
-        $bien = Property::factory()->create(['user_id' => $particulier->id, 'agency_id' => null]);
+        $bien = Property::factory()->create(['user_id' => $particulier->id]);
         $this->assertTousLesGestesDePartage($particulier, ...$this->partageParLAdmin($bien));
 
         $sujet = User::factory()->create();

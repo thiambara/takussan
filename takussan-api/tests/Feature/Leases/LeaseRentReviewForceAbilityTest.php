@@ -135,7 +135,6 @@ class LeaseRentReviewForceAbilityTest extends TestCase
     {
         [$landlord, $lease] = $this->scaffold(null);
         $lease->forceFill(['agency_id' => null])->save();
-        $lease->property->forceFill(['agency_id' => null])->save();
 
         $autreAgence = Agency::factory()->create();
         $roles = app(AgencyRoleService::class);
@@ -199,7 +198,9 @@ class LeaseRentReviewForceAbilityTest extends TestCase
     private function scaffold(?float $plafondFige): array
     {
         $landlord = User::factory()->create();
-        $property = Property::factory()->create(['user_id' => $landlord->id]);
+        $agence = Agency::factory()->create();
+        OwnerProfile::factory()->create(['user_id' => $landlord->id, 'agency_id' => $agence->id]);
+        $property = Property::factory()->create(['user_id' => $landlord->id, 'agency_id' => $agence->id]);
         $tenant = Customer::factory()->create(['user_id' => User::factory()->create()->id]);
 
         $lease = Lease::factory()->active()->create([

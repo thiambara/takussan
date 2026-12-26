@@ -561,7 +561,7 @@ class InventorySignatureTest extends TestCase
     private function scaffoldLease(?Agency $agency = null): array
     {
         $owner = $agency !== null ? User::factory()->withOwnerProfile($agency)->create() : User::factory()->create();
-        $property = Property::factory()->create(['user_id' => $owner->id, 'agency_id' => $agency?->id]);
+        $property = Property::factory()->create(['user_id' => $owner->id, ...($agency !== null ? ['agency_id' => $agency->id] : [])]);
         $tenantUser = User::factory()->create();
         $tenant = Customer::factory()->create(['user_id' => $tenantUser->id]);
         $lease = Lease::factory()->create([

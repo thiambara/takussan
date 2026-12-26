@@ -9,7 +9,6 @@ use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\LeaseType;
 use App\Models\Lease;
 use App\Models\Property;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\ApiTestCase;
 use Tests\Concerns\BuildsMoneyOut;
@@ -62,18 +61,6 @@ class DeviseDuBailTest extends ApiTestCase
             $this->postJson('/api/leases', $this->corps($agency))->assertCreated()->assertJsonPath('data.currency', $devise);
             $this->postJson('/api/leases', $this->corps($agency, ['currency' => $devise]))->assertCreated();
         }
-    }
-
-    public function test_sans_agence_le_bail_prend_la_devise_du_bien(): void
-    {
-        $host = User::factory()->create();
-        $corps = $this->corps($this->moneyAgency());
-        Property::query()->whereKey($corps['property_id'])->update(['agency_id' => null, 'user_id' => $host->id]);
-        $corps['tenant_id'] = Customer::factory()->create(['agency_id' => null, 'added_by_id' => $host->id])->id;
-        $this->actingAs($host, 'sanctum');
-
-        $this->postJson('/api/leases', ['currency' => 'EUR'] + $corps)->assertStatus(422)->assertJsonPath('code', 'lease.currency_mismatch');
-        $this->postJson('/api/leases', $corps)->assertCreated()->assertJsonPath('data.currency', 'XOF');
     }
 
     public function test_les_defauts_proposent_la_devise_de_l_agence_sans_relire_un_prix_dans_une_autre(): void

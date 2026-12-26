@@ -15,6 +15,7 @@ use App\Models\SearchQueryStat;
 use App\Models\User;
 use App\Services\Public\AgentPublic;
 use App\Support\Search\CleDeQuartier;
+use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\InteractsWithMeilisearch;
 use Tests\TestCase;
@@ -186,14 +187,14 @@ class RecherchePubliqueParProfilTest extends TestCase
     /** Une recherche dans les biens d'une fiche n'est pas une recherche du catalogue : le journal n'en garde rien. */
     /**
      * Revue de TCK-2517 — un agent rattaché à une agence hors ligne n'a pas de fiche (TCK-600) : `agent=` ne fait pas
-     * sortir ses biens PERSONNELS (sans agence), que la suspension, elle, laisse dans l'index.
+     * sortir ses biens PERSONNELS (ceux de son espace d'hôte), que la suspension, elle, laisse dans l'index.
      */
     public function test_un_agent_d_une_agence_hors_ligne_ne_sort_aucun_bien_personnel(): void
     {
         $horsLigne = Agency::factory()->create(['slug' => 'agence-off']);
         $agent = User::factory()->create(['username' => 'agent-off', 'public_slug' => 'moussa-fall']);
         AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $horsLigne->id]);
-        $personnel = Property::factory()->published()->create(['agency_id' => null, 'user_id' => $agent->id, 'contract_type' => ContractType::Rent, 'rent_period' => RentPeriod::Monthly]);
+        $personnel = Property::factory()->published()->create(['agency_id' => UserFactory::ouvrirSonEspace($agent)->id, 'user_id' => $agent->id, 'contract_type' => ContractType::Rent, 'rent_period' => RentPeriod::Monthly]);
         $this->indexProperties();
 
         $this->assertSame(1, $this->getJson($this->url.'?agent=moussa-fall')->json('meta.total'), 'témoin : agence en ligne');

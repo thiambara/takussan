@@ -40,7 +40,7 @@ class PublicRoleTest extends TestCase
 
         $bien = Property::factory()->published()->create([
             'user_id' => $user->id,
-            'agency_id' => $agence?->id,
+            ...($agence !== null ? ['agency_id' => $agence->id] : []),
         ]);
         Address::factory()->create([
             'addressable_type' => Property::class,

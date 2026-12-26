@@ -48,12 +48,12 @@ class FicheProprietaireAgenceDeGestionTest extends TestCase
         return $user;
     }
 
-    private function biens(User $user, ?Agency $agence, int $nombre = 1): void
+    private function biens(User $user, Agency $agence, int $nombre = 1): void
     {
         for ($i = 0; $i < $nombre; $i++) {
             $bien = Property::factory()->published()->create([
                 'user_id' => $user->id,
-                'agency_id' => $agence?->id,
+                'agency_id' => $agence->id,
             ]);
             Address::factory()->create([
                 'addressable_type' => Property::class,
@@ -90,17 +90,6 @@ class FicheProprietaireAgenceDeGestionTest extends TestCase
         $this->getJson('/api/public/agents/sokhna-owner')->assertJsonPath('data.agency', null);
     }
 
-    public function test_ac2_sans_agence_la_cle_est_nulle_sur_les_deux_surfaces(): void
-    {
-        $this->biens($this->proprietaire('sokhna-seule'), null, 2);
-
-        [$fiche, $annuaire] = $this->agenceDesDeuxSurfaces('sokhna-seule');
-
-        $this->assertNull($fiche);
-        $this->assertNull($annuaire);
-        $this->getJson('/api/public/agents/sokhna-seule')->assertJsonPath('data.managing_agency', null);
-    }
-
     public function test_ac2_un_espace_individuel_n_est_pas_une_agence_de_gestion(): void
     {
         // L'espace solo que « Publier » crée (`kind: individual`) n'a pas de page `/agencies/…` :
@@ -123,8 +112,8 @@ class FicheProprietaireAgenceDeGestionTest extends TestCase
         $majorite = $this->proprietaire('sokhna-majorite');
         $this->biens($majorite, $premiere, 1);
         $this->biens($majorite, $seconde, 2);
-        // Des biens sans agence ne comptent pas : ils ne désignent aucune agence à qui écrire.
-        $this->biens($majorite, null, 4);
+        // Ceux d'un espace individuel ne comptent pas : ils ne désignent aucune agence à qui écrire.
+        $this->biens($majorite, Agency::factory()->individual()->create(), 4);
 
         [$fiche, $annuaire] = $this->agenceDesDeuxSurfaces('sokhna-majorite');
         $this->assertSame('seconde', $fiche['slug']);

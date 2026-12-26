@@ -249,7 +249,7 @@ class BookingRefundTaskTest extends TestCase
         $this->assertSame($admin->id, $service->assigneeFor($this->bookingOfClient())->id);
 
         $host = User::factory()->create();
-        $this->property = Property::factory()->published()->create(['user_id' => $host->id, 'agency_id' => null]);
+        $this->property = Property::factory()->published()->create(['user_id' => $host->id]);
         $this->assertSame($host->id, $service->assigneeFor($this->bookingOfClient(['agency_id' => null]))->id);
     }
 

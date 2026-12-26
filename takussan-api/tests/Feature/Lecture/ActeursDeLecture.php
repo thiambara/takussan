@@ -46,6 +46,9 @@ trait ActeursDeLecture
 
     private Agency $b;
 
+    /** Une troisième agence, où seul le bailleur de A a aussi un profil. */
+    private Agency $c;
+
     /** @var array<string, User> */
     private array $acteurs = [];
 
@@ -66,6 +69,7 @@ trait ActeursDeLecture
     {
         $this->a = Agency::factory()->create();
         $this->b = Agency::factory()->create();
+        $this->c = Agency::factory()->create();
 
         $super = User::factory()->withTwoFactor()->create();
         $this->materializeRoleProfile($super, 'super_admin');
@@ -79,6 +83,7 @@ trait ActeursDeLecture
 
         $bailleur = User::factory()->create();
         OwnerProfile::factory()->create(['user_id' => $bailleur->id, 'agency_id' => $this->a->id]);
+        OwnerProfile::factory()->create(['user_id' => $bailleur->id, 'agency_id' => $this->c->id]);
 
         $locataire = User::factory()->create();
         $client = User::factory()->create();
@@ -105,7 +110,7 @@ trait ActeursDeLecture
     }
 
     /**
-     * Les biens du décor : dans A (au bailleur, puis saisi par un agent), dans B, hors agence, et
+     * Les biens du décor : dans A (au bailleur, puis saisi par un agent), dans B, dans C, et
      * dans A supprimé en douceur — la ligne qu'ADR-0138 § 4 juge sur l'agence du bien.
      *
      * @return array<string, Property>
@@ -124,7 +129,7 @@ trait ActeursDeLecture
             'A' => Property::factory()->create(['agency_id' => $this->a->id, 'user_id' => $bailleur->id]),
             'A, saisi par un agent' => Property::factory()->create(['agency_id' => $this->a->id, 'user_id' => $this->acteur(self::AGENT)->id]),
             'B' => Property::factory()->create(['agency_id' => $this->b->id, 'user_id' => $this->acteur(self::ETRANGER)->id]),
-            'hors agence' => Property::factory()->create(['agency_id' => null, 'user_id' => $bailleur->id]),
+            'C' => Property::factory()->create(['agency_id' => $this->c->id, 'user_id' => $bailleur->id]),
             'A, en corbeille' => $corbeille,
         ];
     }

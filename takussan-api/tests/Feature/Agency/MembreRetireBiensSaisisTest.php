@@ -59,17 +59,4 @@ class MembreRetireBiensSaisisTest extends ApiTestCase
         $ids = collect($this->getJson('/api/properties')->assertOk()->json('data'))->pluck('id');
         $this->assertContains($bien->id, $ids);
     }
-
-    /** Le cas que la règle garde : l'auteur d'un bien sans agence, sans aucun profil. */
-    public function test_l_auteur_d_un_bien_sans_agence_garde_son_bien(): void
-    {
-        $auteur = User::factory()->create();
-        $bien = Property::factory()->create(['user_id' => $auteur->id, 'agency_id' => null]);
-
-        Sanctum::actingAs($auteur);
-        $this->getJson("/api/properties/{$bien->id}")->assertOk();
-        $this->assertTrue($auteur->can('update', $bien));
-        $ids = collect($this->getJson('/api/properties')->assertOk()->json('data'))->pluck('id');
-        $this->assertContains($bien->id, $ids);
-    }
 }

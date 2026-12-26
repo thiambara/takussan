@@ -96,7 +96,7 @@ class DocumentVaultPrimedVerdictParityTest extends TestCase
             'tenant_id' => $this->otherLease->tenant_id, 'conducted_by' => $this->landlord->id,
         ]);
         $private = User::factory()->create();
-        $privateProperty = Property::factory()->create(['agency_id' => null, 'user_id' => $private->id]);
+        $privateProperty = Property::factory()->create(['user_id' => $private->id]);
         $privateLease = $this->leaseFor($this->tenant, $privateProperty, LeaseStatus::Active);
 
         $landlordProfile = OwnerProfile::query()->where('user_id', $this->landlord->id)->sole();
