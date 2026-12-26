@@ -194,6 +194,7 @@ class ModerationDossierPresenter
             'type' => $this->enum($property->type),
             'transaction' => $this->enum($property->contract_type),
             'price' => $property->price !== null ? (float) $property->price : null,
+            'currency' => $this->enum($property->currency),
             'rent_period' => $this->enum($property->rent_period),
             'surface' => $property->area !== null ? (float) $property->area : null,
             'address_line' => $address?->street ?: $address?->label,

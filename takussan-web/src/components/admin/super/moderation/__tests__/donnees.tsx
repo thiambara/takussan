@@ -30,6 +30,7 @@ export function bien(id: number, titre: string, extra: Partial<BienDuDossier> = 
     type: 'villa',
     transaction: 'sale',
     price: 185_000_000,
+    currency: 'XOF',
     rent_period: null,
     surface: 320,
     address_line: 'Route des Almadies',

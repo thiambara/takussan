@@ -65,6 +65,7 @@ class ModerationDossierTest extends ApiTestCase
         $original = Property::factory()->published()->create([
             'agency_id' => Agency::factory()->create()->id,
             'price' => 150000,
+            'currency' => 'EUR',
         ]);
         $suspicion = DuplicateSuspicion::create([
             'property_id' => $copy->id, 'matched_property_id' => $original->id, 'signal' => 'photo', 'distance' => 2,
@@ -115,10 +116,13 @@ class ModerationDossierTest extends ApiTestCase
             $this->assertSame('photo', $duplicate['signal']);
             $this->assertNotNull($duplicate['matched']['title']);
             $this->assertSame(150000.0, (float) $duplicate['matched']['price']);
+            // P328.07 (TCK-3856) — un prix ne part jamais sans sa devise.
+            $this->assertSame('EUR', $duplicate['matched']['currency']);
             $this->assertIsArray($duplicate['matched']['photos']);
             $this->assertNotNull($duplicate['matched_agency']['name']);
         }
         $this->assertSame($copy->title, $dossier['property']['title']);
+        $this->assertSame('XOF', $dossier['property']['currency']);
         $this->assertSame($copy->reference_number, $dossier['property']['reference']);
         // Les photos se VOIENT : six au plus, chacune avec sa vignette (filigranée, jamais l'original).
         $this->assertCount(6, $dossier['property']['photos']);

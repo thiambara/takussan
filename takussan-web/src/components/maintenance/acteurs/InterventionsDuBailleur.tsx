@@ -181,7 +181,7 @@ function LigneEnCours({ ligne }: { readonly ligne: InterventionEnFile }) {
       </span>
       {montant !== null || ligne.quote_decision_at || sansAccord ? (
         <span className="flex-none text-right leading-tight">
-          {montant !== null ? <span className="block text-corps font-semibold tabular-nums">{f.montant(montant, ligne.quote_currency ?? undefined)}</span> : null}
+          {montant !== null ? <span className="block text-corps font-semibold tabular-nums">{f.montant(montant, (ligne.actual_cost ?? null) !== null ? ligne.property?.agency?.currency : ligne.quote_currency)}</span> : null}
           {ligne.quote_decision_at ? (
             <span className="mt-0.5 block text-xs text-muted-foreground">{t('approuve', { date: f.jourMois(ligne.quote_decision_at) })}</span>
           ) : null}

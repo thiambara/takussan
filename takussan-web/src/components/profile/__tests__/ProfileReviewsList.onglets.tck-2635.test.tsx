@@ -14,7 +14,7 @@ import type { UserRole } from '@/types/user';
  * avis reçu ; l'onglet suit `?onglet=` ; au téléphone, les filtres passent dans une feuille.
  */
 const nav = vi.hoisted(() => ({ query: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(nav.query) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }), useSearchParams: () => new URLSearchParams(nav.query) }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ token: 'jeton', user: { id: 1 } }) }));
 vi.mock('@/app/actions/property', () => ({ submitPropertyReport: vi.fn(), submitReviewReport: vi.fn() }));
 

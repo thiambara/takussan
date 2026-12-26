@@ -573,6 +573,8 @@ export function useMarkLeasePaymentPaid(leaseId: number) {
         ['leases', 'detail', leaseId],
         ['leases', 'payments', leaseId],
         ['leases', 'list'],
+        // P322.05 — l'accueil, la fiche du bien et « Impayés » lisent les échéances par l'historique.
+        ['payments', 'history'],
         agencyReportingKeys.finance,
       ],
     },
@@ -606,6 +608,7 @@ export function useMarkLateFeePaid(leaseId: number) {
       invalidate: [
         ['leases', 'payments', leaseId],
         ['leases', 'detail', leaseId],
+        ['payments', 'history'],
         agencyReportingKeys.finance,
       ],
     },
@@ -663,6 +666,7 @@ export function useGenerateSchedule(leaseId: number) {
       invalidate: [
         ['leases', 'detail', leaseId],
         ['leases', 'payments', leaseId],
+        ['payments', 'history'],
       ],
     },
   );
@@ -678,6 +682,7 @@ export function useIssueMissingRents(leaseId: number) {
         ['leases', 'list'],
         ['leases', 'detail', leaseId],
         ['leases', 'payments', leaseId],
+        ['payments', 'history'],
       ],
     },
   );

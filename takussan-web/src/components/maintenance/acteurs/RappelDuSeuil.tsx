@@ -17,6 +17,8 @@ import { cn } from '@/lib/utils';
  * « recommandation » est le devis en place : aucune autre donnée. Sans devis concurrent, la phrase
  * s'arrête au seuil du mandat.
  *
+ * Le seuil est dans la devise de l'agence, celle où il a été fixé, et non celle du devis (P328.07).
+ *
  * Rien ne se rend quand la fiche ne sert ni le plafond (il n'est servi qu'au détail, et au seul
  * donneur d'ordre, et peut ne pas être fixé) ni devis concurrent. Le dépassement n'est jamais
  * recalculé ici : c'est l'API qui met le devis en `awaiting_owner`.
@@ -33,7 +35,7 @@ export function RappelDuSeuil({ fiche, className }: { readonly fiche: FicheDuBai
     concurrents.map((c) => f.montant(c.amount, c.currency)),
   );
   const phrases = [
-    plafond !== null ? t('plafond', { seuil: f.montant(plafond, fiche?.quote_currency ?? undefined) }) : null,
+    plafond !== null ? t('plafond', { seuil: f.montant(plafond, fiche?.property?.agency?.currency) }) : null,
     concurrents.length > 0
       ? agence
         ? t('concurrents', { agence, n: concurrents.length, montants })

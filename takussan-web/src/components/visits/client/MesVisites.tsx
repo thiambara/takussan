@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { CalendarClock, Check, ChevronRight, MapPin, Phone } from 'lucide-react';
@@ -239,6 +240,7 @@ function ProchaineVisite({ v }: { readonly v: PropertyVisit }) {
   const jour = useJour();
   const duree = useDureeEnClair();
   const toast = useToast();
+  const router = useRouter();
   const annulation = useCancelVisit(v.id);
   const [dialogue, setDialogue] = useState<'cancel' | null>(null);
   const [proposer, setProposer] = useState(false);
@@ -254,6 +256,8 @@ function ProchaineVisite({ v }: { readonly v: PropertyVisit }) {
     await annulation.mutateAsync({ reason: motif });
     toast.add({ title: tDetail('toasts.cancelled.title'), description: tDetail('toasts.cancelled.description'), type: 'success' });
     setDialogue(null);
+    // P322.03 — l'accueil, gardé par Next, dirait encore « Confirmée » au retour.
+    router.refresh();
   }
 
   return (
@@ -318,7 +322,7 @@ function ProchaineVisite({ v }: { readonly v: PropertyVisit }) {
         onCancel={annuler}
         onReschedule={async () => undefined}
       />
-      {proposer ? <ProposerUnCreneau visitId={v.id} onClose={() => setProposer(false)} /> : null}
+      {proposer ? <ProposerUnCreneau visitId={v.id} onClose={() => setProposer(false)} onPropose={() => router.refresh()} /> : null}
     </article>
   );
 }

@@ -317,6 +317,8 @@ export interface OwnerProfileDetail {
     readonly payment_method: string | null;
   } | null;
   readonly next_payout: unknown;
+  /** P328.07 — la devise de l'agence, celle du plafond ; `figures` peut manquer. */
+  readonly currency?: string | null;
   readonly works_approval_threshold: number | null;
   /** TCK-2909 / TCK-2910 — les termes du mandat (dates en jours calendaires `Y-m-d`). */
   readonly mandate?: OwnerMandate;

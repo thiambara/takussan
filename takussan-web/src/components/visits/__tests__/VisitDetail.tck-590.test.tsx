@@ -28,7 +28,7 @@ const apiRequest = vi.fn();
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: etat.user }) }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => '/app/visits/1',
   useSearchParams: () => new URLSearchParams(),
 }));

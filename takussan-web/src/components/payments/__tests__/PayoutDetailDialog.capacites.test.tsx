@@ -55,6 +55,7 @@ const DESTINATIONS = vi.hoisted(() => ({
   },
 }));
 const REPONSE = vi.hoisted(() => ({ isLoading: false, isError: false, error: null, data: { data: {} } }));
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/lib/queries/payments', () => ({
   usePayout: () => {
     REPONSE.data.data = PAYOUT.current;

@@ -13,8 +13,9 @@ import { withIntl } from '@/test/intl';
 import type { Booking } from '@/types/booking';
 import { MesReservations } from '../MesReservations';
 
+const relire = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: relire }),
   useSearchParams: () => new URLSearchParams(''),
   usePathname: () => '/app/bookings',
 }));
@@ -79,6 +80,7 @@ const carte = (titre: string) => screen.getAllByRole('listitem').find((li) => te
 describe('MesReservations — gestes du client (TCK-2879)', () => {
   beforeEach(() => {
     etat.annuler.mockReset();
+    relire.mockClear();
     etat.repondre.mockReset();
     etat.comptes = { stay: { ...zero, confirmed: 2 }, application: { ...zero, pending: 1 }, offer: { ...zero } };
     etat.reservations = [duplex, villa, deuxPieces];
@@ -189,6 +191,8 @@ describe('MesReservations — gestes du client (TCK-2879)', () => {
     fireEvent.change(motif, { target: { value: 'Changement de dates' } });
     fireEvent.click(screen.getByRole('button', { name: fr.bookings.detail.decision.cancel.submit }));
     await waitFor(() => expect(etat.annuler).toHaveBeenCalledWith({ reason: 'Changement de dates' }));
+    // P322.04 — l'accueil gardé par Next est périmé.
+    await waitFor(() => expect(relire).toHaveBeenCalledTimes(1));
   });
 
   it('AC4 — le sous-titre du bureau : « 3 en cours, dont un acompte à payer avant jeudi »', () => {

@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { withIntl } from '@/test/intl';
 import { LeaseDetail } from '../LeaseDetail';
 
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/lib/queries/leases', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/queries/leases')>()),
   useLeasePayments: () => ({ data: undefined }),

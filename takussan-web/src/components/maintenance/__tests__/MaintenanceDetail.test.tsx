@@ -18,6 +18,7 @@ const maintenanceQuery = {
   error: null,
 };
 
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/lib/queries/maintenance', async () => {
   const actual = await vi.importActual<typeof import('@/lib/queries/maintenance')>(
     '@/lib/queries/maintenance',
@@ -140,6 +141,12 @@ describe('<MaintenanceDetail>', () => {
     transitionMutation.mutate.mockClear();
     transitionMutation.mutateAsync.mockClear();
     updateMutation.mutateAsync.mockClear();
+  });
+
+  it('P328.07 (TCK-3856) — le coût réel se dit dans la devise de l’agence', () => {
+    maintenanceQuery.data = { data: makeRequest({ actual_cost: 120, property: { id: 44, title: 'Villa Ngor', slug: null, agency: { id: 1, name: 'Dakar Immo', currency: 'EUR' } } }) };
+    render(wrap(<MaintenanceDetail id={7} />));
+    expect(screen.getByText(/^120,00\s€$/)).toBeInTheDocument();
   });
 
   it('renders property and people with readable labels instead of raw ids', () => {

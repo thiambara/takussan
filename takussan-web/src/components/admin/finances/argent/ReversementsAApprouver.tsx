@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Check, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -109,6 +110,7 @@ export function RefuserUnReversement({ p, onFermer }: { readonly p: Payout; read
   const t = useTranslations('admin.finances.argent.aFaire');
   const f = useFormatteurs();
   const messageErreur = useMessageErreurApi();
+  const router = useRouter();
   const annuler = usePayoutCancel(p.id);
   const [motif, setMotif] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
@@ -122,6 +124,8 @@ export function RefuserUnReversement({ p, onFermer }: { readonly p: Payout; read
     try {
       await annuler.mutateAsync({ reason: motif.trim() });
       onFermer();
+      // P322.07 — la fiche du bailleur, gardée par Next, rendrait l'ancien solde au retour.
+      router.refresh();
     } catch (e) {
       setErreur(messageErreur(e, t('refus.echec')));
     }

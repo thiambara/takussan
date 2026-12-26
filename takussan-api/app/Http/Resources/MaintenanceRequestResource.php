@@ -412,8 +412,9 @@ class MaintenanceRequestResource extends BaseResource
                 'region' => $address?->region,
                 'country' => $address?->country,
             ],
+            // P328.07 — `currency` : celle du coût réel et du plafond de travaux, que rien n'enregistre à côté d'eux.
             'agency' => $property->relationLoaded('agency') && $property->agency !== null
-                ? ['id' => $property->agency->id, 'name' => $property->agency->name]
+                ? ['id' => $property->agency->id, 'name' => $property->agency->name, 'currency' => $this->enumValue($property->agency->currency)]
                 : null,
         ];
     }
