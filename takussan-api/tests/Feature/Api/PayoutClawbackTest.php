@@ -537,6 +537,25 @@ class PayoutClawbackTest extends TestCase
         $this->assertSame('46000.00', (clone $clawbacks)->where('user_id', $landlord->id)->sole()->params['amount']['amount']);
     }
 
+    /** P346.06 (TCK-4016) — l'export porte la reprise : sans elle, brut moins commission moins frais n'y donne pas le net. */
+    public function test_the_payouts_export_carries_the_clawback_and_its_columns_add_up_to_the_net(): void
+    {
+        [$agency, $landlord, $lease] = $this->owedClawback();
+        $this->payout($agency, $landlord, [$this->leasePayment($lease, 200_000, LeasePaymentType::Rent, '2026-10-21 10:00:00')->id], 45_000);
+        Sanctum::actingAs($this->agencyAdmin($agency));
+
+        $lines = array_map(fn (string $line): array => str_getcsv($line), array_filter(explode("\n", $this->get('/api/export/payouts?format=csv')->assertOk()->streamedContent())));
+        $header = array_map(fn (string $c): string => trim($c, "\u{FEFF}\r"), array_shift($lines));
+        $this->assertSame(array_search('fees_amount', $header, true) + 1, array_search('clawback_amount', $header, true));
+
+        $rows = collect($lines)->map(fn (array $line): array => array_combine($header, $line));
+        // Septembre, le remboursement constaté, et le reversement d'octobre qui impute la reprise.
+        $this->assertEquals([0, 0, 135_000], $rows->map(fn (array $r): float => (float) $r['clawback_amount'])->sort()->values()->all());
+        foreach ($rows as $r) {
+            $this->assertEquals($r['net_amount'], $r['gross_amount'] - $r['commission_amount'] - $r['fees_amount'] - $r['clawback_amount']);
+        }
+    }
+
     /** @return array{0: Agency, 1: User, 2: Lease, 3: int} une reprise de 135 000, sans pièce neuve à reverser */
     private function owedClawback(): array
     {

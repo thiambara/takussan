@@ -251,6 +251,16 @@ describe('LeaseSchedule — montants lus tels que l’API les rend (TCK-593 Part
     expect(texte(screen.getByTestId('penalite').textContent)).toMatch(/^Pénalité 7 500 F · réglée le 12 oct\./);
   });
 
+  // P346.06 (TCK-4016) — la part de pénalité rendue est remise, jamais réglée.
+  it.each([
+    [7500, /^Pénalité 7 500 F · remise$/],
+    [3000, /^Pénalité 4 500 F · réglée le 12 oct\.?.* · 3 000 F remise$/],
+  ])('une pénalité rendue de %d se dit remise', (rendu, attendu) => {
+    avecEcheances([enRetard({ status: 'paid', late_fee_outstanding: 0, late_fee_paid_at: '2026-10-12T09:00:00+00:00', late_fee_refund_amount: rendu, is_overdue: false, amount_due: 0 })]);
+    rendre();
+    expect(texte(screen.getByTestId('penalite').textContent)).toMatch(attendu);
+  });
+
   it('le type ne réintroduit pas `late_fee` : la clé n’existe pas dans la ressource', () => {
     const source = readFileSync(resolve(__dirname, '../../../types/lease.ts'), 'utf8');
     expect(source).not.toMatch(/^\s*late_fee\??\s*:/m);

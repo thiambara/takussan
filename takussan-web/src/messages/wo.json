@@ -5373,7 +5373,9 @@
           "action": "Doublon remboursé",
           "fait": "Remboursement du doublon enregistré.",
           "echec": "Le remboursement du doublon n’a pas pu être enregistré."
-        }
+        },
+        "penaliteRemise": "<l>Pénalité </l>{montant}<l> ·</l> remise",
+        "penaliteRemiseEnPartie": "<l>Pénalité </l>{montant}<l> ·</l> réglée<l> le {date}</l> · {remise} remise"
       },
       "types": {
         "residential_rent": "Habitation",

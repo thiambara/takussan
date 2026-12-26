@@ -6663,7 +6663,9 @@
           "action": "Duplicate refunded",
           "fait": "Duplicate refund recorded.",
           "echec": "The duplicate refund couldn’t be recorded."
-        }
+        },
+        "penaliteRemise": "<l>Late fee </l>{montant}<l> ·</l> waived",
+        "penaliteRemiseEnPartie": "<l>Late fee </l>{montant}<l> ·</l> paid<l> on {date}</l> · {remise} waived"
       },
       "types": {
         "residential_rent": "Residential",
