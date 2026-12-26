@@ -23,7 +23,7 @@ const profil = (type: ProfileType, agence: string | null): Profile => ({
   type,
   numeric_id: 2,
   agency_id: agence ? 7 : null,
-  agency: agence ? { id: 7, name: agence, slug: 'a', kind: 'standard' } : null,
+  agency: agence ? { id: 7, name: agence, slug: 'a', kind: 'standard' } : undefined,
   status: 'active',
   created_at: null,
 });

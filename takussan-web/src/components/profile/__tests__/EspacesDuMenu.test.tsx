@@ -162,7 +162,7 @@ describe('TCK-3883 — un espace sans agence', () => {
   const PRESTATAIRE_ET_AGENT: MyProfilesResponse = {
     data: [
       { id: 'agent:3', type: 'agent', numeric_id: 3, agency_id: 1, agency: { id: 1, name: 'Dakar Immo', slug: 'dakar-immo', kind: 'standard', city: 'Dakar' }, status: 'active', created_at: null },
-      { id: 'service_provider:2', type: 'service_provider', numeric_id: 2, agency_id: null, agency: null, status: 'active', created_at: null },
+      { id: 'service_provider:2', type: 'service_provider', numeric_id: 2, agency_id: null, status: 'active', created_at: null },
     ],
     meta: { active_profile_id: 'agent:3', count: 2 },
   };

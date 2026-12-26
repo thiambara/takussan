@@ -15,7 +15,7 @@ import { ProfileServiceProviderSection } from '../ProfileServiceProviderSection'
 const api = doublerLApi();
 const PANNE = 'Une erreur est survenue';
 const PROFILS = {
-  data: [{ id: 'service_provider:2', type: 'service_provider', numeric_id: 2, agency_id: null, agency: null, status: 'active', created_at: null }],
+  data: [{ id: 'service_provider:2', type: 'service_provider', numeric_id: 2, agency_id: null, status: 'active', created_at: null }],
   meta: { active_profile_id: 'service_provider:2', count: 1 },
 };
 const REGLAGES = { data: { id: 2, trades: ['plumbing'], intervention_zones: ['Dakar'], hourly_rate: null, visit_fee: null, available_slots: [] } };

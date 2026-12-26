@@ -69,7 +69,6 @@ describe('TCK-3883 — l’identité d’un espace', () => {
   });
 
   it('sans agence : le rôle est le nom, et aucune sous-ligne ne le répète', () => {
-    expect(identiteDEspace({ agency: null }, 'Prestataire')).toEqual({ nom: 'Prestataire', sousLigne: null });
     expect(identiteDEspace({}, 'Prestataire')).toEqual({ nom: 'Prestataire', sousLigne: null });
   });
 });

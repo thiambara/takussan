@@ -66,7 +66,7 @@ describe('TCK-2621 — Choisir un espace', () => {
   });
 
   it('TCK-3883 — un espace sans agence dit son rôle une seule fois', () => {
-    monter('Khady', [ESPACES[0]!, { id: 'service_provider:2', type: 'service_provider', numeric_id: 2, agency_id: null, agency: null, status: 'active', created_at: null }]);
+    monter('Khady', [ESPACES[0]!, { id: 'service_provider:2', type: 'service_provider', numeric_id: 2, agency_id: null, status: 'active', created_at: null }]);
     expect(screen.getByTestId('choix-d-espace-service_provider:2').textContent?.match(/Prestataire/g)).toHaveLength(1);
     expect(screen.getByRole('radio', { name: /Prestataire/ })).toBeInTheDocument();
   });
