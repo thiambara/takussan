@@ -4,13 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
 import { AgencyRoleEditor } from '../AgencyRoleEditor';
-import { useSyncRoleCapabilities, useUpdateAgencyRole } from '@/lib/queries/agency-roles';
+import { useChangeRoleCapabilities, useUpdateAgencyRole } from '@/lib/queries/agency-roles';
 import { useCapabilityCatalogue } from '@/lib/queries/capabilities';
 import type { AgencyRole, CapabilityCatalogue } from '@/types/agency-role';
 
 vi.mock('@/lib/queries/agency-roles', () => ({
   useUpdateAgencyRole: vi.fn(),
-  useSyncRoleCapabilities: vi.fn(),
+  useChangeRoleCapabilities: vi.fn(),
 }));
 vi.mock('@/lib/queries/capabilities', () => ({
   useCapabilityCatalogue: vi.fn(),
@@ -38,21 +38,21 @@ const CUSTOM_ROLE: AgencyRole = {
 };
 
 let updateMutate: ReturnType<typeof vi.fn>;
-let syncMutate: ReturnType<typeof vi.fn>;
+let changeMutate: ReturnType<typeof vi.fn>;
 
 function mockMutations() {
   updateMutate = vi.fn().mockResolvedValue({ data: CUSTOM_ROLE });
-  syncMutate = vi.fn().mockResolvedValue({ data: CUSTOM_ROLE });
+  changeMutate = vi.fn().mockResolvedValue({ data: CUSTOM_ROLE });
   vi.mocked(useUpdateAgencyRole).mockReturnValue({
     mutateAsync: updateMutate,
     isPending: false,
     error: null,
   } as unknown as ReturnType<typeof useUpdateAgencyRole>);
-  vi.mocked(useSyncRoleCapabilities).mockReturnValue({
-    mutateAsync: syncMutate,
+  vi.mocked(useChangeRoleCapabilities).mockReturnValue({
+    mutateAsync: changeMutate,
     isPending: false,
     error: null,
-  } as unknown as ReturnType<typeof useSyncRoleCapabilities>);
+  } as unknown as ReturnType<typeof useChangeRoleCapabilities>);
   vi.mocked(useCapabilityCatalogue).mockReturnValue({
     data: { data: CATALOGUE },
     isLoading: false,
@@ -88,10 +88,10 @@ describe('<AgencyRoleEditor>', () => {
         description: 'Les agents confirmés',
       }),
     );
-    // Le sync purge le cache du rôle et réécrit le pivot pour tous les
+    // L'écriture purge le cache du rôle et réécrit le pivot pour tous les
     // profils attachés : le déclencher sur une faute de frappe ferait payer
     // à des tiers un geste qui ne les concerne pas.
-    expect(syncMutate).not.toHaveBeenCalled();
+    expect(changeMutate).not.toHaveBeenCalled();
   });
 
   it("n'appelle QUE PUT capabilities quand seules les capacités changent", async () => {
@@ -102,9 +102,7 @@ describe('<AgencyRoleEditor>', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() =>
-      expect(syncMutate).toHaveBeenCalledWith({
-        capabilities: ['properties.create', 'properties.publish'],
-      }),
+      expect(changeMutate).toHaveBeenCalledWith({ add_capabilities: ['properties.publish'], remove_capabilities: [] }),
     );
     expect(updateMutate).not.toHaveBeenCalled();
   });
@@ -119,7 +117,7 @@ describe('<AgencyRoleEditor>', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(updateMutate).toHaveBeenCalledTimes(1));
-    expect(syncMutate).toHaveBeenCalledTimes(1);
+    expect(changeMutate).toHaveBeenCalledTimes(1);
   });
 
   it("n'active « Enregistrer » que sur une modification réelle", async () => {
@@ -147,7 +145,7 @@ describe('<AgencyRoleEditor>', () => {
     await user.click(box('properties.publish'));
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
-    await waitFor(() => expect(syncMutate).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(changeMutate).toHaveBeenCalledTimes(1));
   });
 
   it("n'invite pas à cloner un rôle système que l'éditeur ne clone pas", () => {
@@ -263,19 +261,41 @@ describe('<AgencyRoleEditor>', () => {
       await user.click(enregistrer());
       await waitFor(() => expect(updateMutate).toHaveBeenCalledWith({ name: 'Agent confirmé', description: 'Relue' }));
       expect(await screen.findByRole('button', { name: 'Enregistrer' })).toBeInTheDocument();
-      expect(syncMutate).not.toHaveBeenCalled();
+      expect(changeMutate).not.toHaveBeenCalled();
     });
 
-    it('TCK-3579 — des capacités touchées et changées ailleurs : la ligne les nomme, le geste les reprend', async () => {
+    it('P330.07 — une capacité retirée ailleurs quitte l’écran et ne repart pas avec l’ajout d’une autre', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(editeur(AVEC));
+      await user.click(box('properties.publish'));
+      rerender(editeur({ ...AVEC, capabilities: ['properties.create'] } as AgencyRole));
+      expect(box('team.invite')).not.toBeChecked();
+      expect(box('properties.publish')).toBeChecked();
+      expect(screen.queryByText(/La valeur enregistrée a changé/)).toBeNull();
+      await user.click(enregistrer());
+      await waitFor(() => expect(changeMutate).toHaveBeenCalledWith({ add_capabilities: ['properties.publish'], remove_capabilities: [] }));
+    });
+
+    it('P330.07 — elle revient quand la personne la coche elle-même, et une capacité ajoutée ailleurs reste', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(editeur(AVEC));
+      await user.click(box('properties.create'));
+      rerender(editeur({ ...AVEC, capabilities: ['properties.create', 'properties.publish'] } as AgencyRole));
+      expect(box('properties.create')).not.toBeChecked();
+      expect(box('properties.publish')).toBeChecked();
+      await user.click(box('team.invite'));
+      await user.click(enregistrer());
+      await waitFor(() => expect(changeMutate).toHaveBeenCalledWith({ add_capabilities: ['team.invite'], remove_capabilities: ['properties.create'] }));
+    });
+
+    it('P330.07 — un geste enregistré ne se garde pas : retirée ensuite par un autre, la capacité ne revient pas', async () => {
       const user = userEvent.setup();
       const { rerender } = render(editeur(CUSTOM_ROLE));
       await user.click(box('properties.publish'));
-      rerender(editeur({ ...CUSTOM_ROLE, capabilities: ['team.invite'] } as AgencyRole));
-      const libelle = document.querySelector('label[data-capability="team.invite"]')!.textContent!.trim();
-      expect(screen.getByText(`La valeur enregistrée a changé entre-temps : ${libelle}`)).toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: 'Reprendre cette valeur' }));
-      expect(box('team.invite')).toBeChecked();
-      expect(box('properties.create')).not.toBeChecked();
+      rerender(editeur({ ...CUSTOM_ROLE, capabilities: ['properties.create', 'properties.publish'] } as AgencyRole));
+      expect(enregistrer()).toBeDisabled();
+      rerender(editeur(CUSTOM_ROLE));
+      expect(box('properties.publish')).not.toBeChecked();
       expect(enregistrer()).toBeDisabled();
     });
 
@@ -287,7 +307,7 @@ describe('<AgencyRoleEditor>', () => {
       expect(box('properties.publish')).toBeChecked();
       expect(nom()).toHaveValue('Agent relu');
       await user.click(enregistrer());
-      await waitFor(() => expect(syncMutate).toHaveBeenCalledWith({ capabilities: ['properties.create', 'properties.publish'] }));
+      await waitFor(() => expect(changeMutate).toHaveBeenCalledWith({ add_capabilities: ['properties.publish'], remove_capabilities: [] }));
       expect(updateMutate).not.toHaveBeenCalled();
     });
   });

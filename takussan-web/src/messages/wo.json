@@ -8713,6 +8713,14 @@
         "faite": "terminée",
         "detail": "{elements, plural, one {# élément} other {# éléments}}{photos, plural, =0 {} one { · # photo} other { · # photos}}"
       },
+      "relecture": {
+        "champ": "{champ} : {valeur}",
+        "nonQualifie": "non qualifié",
+        "retenue": "retenue {montant}",
+        "elementRetire": "retiré",
+        "effacee": "effacée",
+        "pieceRetiree": "la pièce a été retirée"
+      },
       "sortie": {
         "entree": "Entrée : <b>{etat}</b>",
         "degrade": "Dégradé",
@@ -22381,36 +22389,9 @@
       "title": "Samay profil",
       "error": "Mëneesula yebbi say profil.",
       "empty": "Amul benn profilu liggéey bu boole ak sa kont.",
-      "description": "Benn karta ci profil bu nekk ak xibaaru KYC bu ko yell.",
+      "intro": "Une carte par profil.",
       "activeProfile": "· Profil buy dox",
-      "kyc": {
-        "owner": {
-          "rib": {
-            "label": "RIB",
-            "help": "Iban / BIC ngir jot loyer yi."
-          },
-          "taxId": {
-            "label": "Nomboro impôt (tax_id)",
-            "help": "Ngir li ñuy jël ci source bi."
-          }
-        },
-        "agent": {
-          "license": {
-            "label": "Nomboro lisaas",
-            "help": "Kartu liggéeykatu ajaas — license_number."
-          }
-        },
-        "serviceProvider": {
-          "certifications": {
-            "label": "Sertifikaasioŋ yi",
-            "help": "Limu sertifikaasioŋu liggéey (PDF + bind bu yaatu)."
-          },
-          "insurance": {
-            "label": "Firndeelu asiraas",
-            "help": "Asiraasu liggéey (responsabilité civile)."
-          }
-        }
-      },
+      "vosPieces": "Vos pièces",
       "statuts": {
         "active": "Actif",
         "archived": "Archivé",
@@ -22740,6 +22721,11 @@
           "titre": "Envoyez vos pièces d’identité pour recevoir vos reversements.",
           "detailCompte": "{envoyees} sur {requises} envoyées.",
           "detail": "Pièce d’identité et justificatifs demandés par votre agence.",
+          "action": "Envoyer"
+        },
+        "pieces-du-prestataire": {
+          "titre": "Envoyez votre pièce d’identité.",
+          "detailCompte": "{envoyees} sur {requises, plural, one {# envoyée} other {# envoyées}}.",
           "action": "Envoyer"
         },
         "rib": {
@@ -26822,8 +26808,7 @@
       "bonjourSansNom": "Bonjour",
       "espaces": {
         "titre": "Changer d’espace",
-        "actif": "Espace actuel",
-        "personnel": "Personnel"
+        "actif": "Espace actuel"
       },
       "ouvrirEspace": "Ouvrir mon espace complet"
     },

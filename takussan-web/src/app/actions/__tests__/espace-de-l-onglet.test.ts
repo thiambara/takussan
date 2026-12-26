@@ -89,6 +89,7 @@ const ECRITURES: Record<string, (espace: EspaceDeLOnglet) => Promise<unknown>> =
   updateKpiConfigAction: (e) => chiffres.updateKpiConfigAction(3, {}, e),
   deleteKpiConfigAction: (e) => chiffres.deleteKpiConfigAction(3, e),
   replacePropertyContactsAction: (e) => contacts.replacePropertyContactsAction(9, [], e),
+  changePropertyContactsAction: (e) => contacts.changePropertyContactsAction(9, { touches: [], retires: [1] }, e),
   publishPropertyAction: (e) => publication.publishPropertyAction(9, { acceptTerms: true }, e),
   changePropertyStatusAction: (e) => publication.changePropertyStatusAction(9, 'available', { acceptTerms: true }, e),
   spAccepterInterventionAction: (e) => prestataire.spAccepterInterventionAction(8, null, e),

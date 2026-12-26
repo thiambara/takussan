@@ -30,7 +30,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { useCompteursDuMenu } from '@/components/layout/useCompteursDuMenu';
 import type { EntreeRendue } from '@/components/layout/useMenuDeLEspace';
 import { useMyProfiles, useSwitchActiveProfile } from '@/hooks/useProfiles';
-import { espacesAProposer } from '@/lib/espaces';
+import { espacesAProposer, identiteDEspace } from '@/lib/espaces';
 import { useFavorites } from '@/lib/favoritesStore';
 import { initialesDe, prenomDe } from '@/lib/identite';
 import { formaterTelephone } from '@/lib/phone';
@@ -367,6 +367,8 @@ function ChangerDEspace() {
       <ul>
         {espaces.map((p) => {
           const actif = p.id === actifId;
+          const role = profileTypeLabel(p.type, tTypes);
+          const { nom, sousLigne } = identiteDEspace(p, role);
           return (
             <li key={p.id}>
               <button
@@ -384,9 +386,9 @@ function ChangerDEspace() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[0.9375rem] font-semibold text-foreground">
-                    {p.agency?.name ?? t('personnel')}
+                    {nom}
                   </span>
-                  <span className="block truncate text-sm text-muted-foreground">{profileTypeLabel(p.type, tTypes)}</span>
+                  {sousLigne ? <span className="block truncate text-sm text-muted-foreground">{role}</span> : null}
                 </span>
                 {actif ? (
                   <>

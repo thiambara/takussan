@@ -9989,6 +9989,14 @@
         "faite": "terminée",
         "detail": "{elements, plural, one {# élément} other {# éléments}}{photos, plural, =0 {} one { · # photo} other { · # photos}}"
       },
+      "relecture": {
+        "champ": "{champ} : {valeur}",
+        "nonQualifie": "non qualifié",
+        "retenue": "retenue {montant}",
+        "elementRetire": "retiré",
+        "effacee": "effacée",
+        "pieceRetiree": "la pièce a été retirée"
+      },
       "sortie": {
         "entree": "Entrée : <b>{etat}</b>",
         "degrade": "Dégradé",
@@ -22974,36 +22982,9 @@
       "title": "Mes profils",
       "error": "Impossible de charger vos profils.",
       "empty": "Aucun profil métier rattaché à votre compte.",
-      "description": "Une carte par profil avec ses informations KYC propres.",
+      "intro": "Une carte par profil.",
       "activeProfile": "· Profil actif",
-      "kyc": {
-        "owner": {
-          "rib": {
-            "label": "RIB",
-            "help": "Iban / BIC pour le versement des loyers."
-          },
-          "taxId": {
-            "label": "Identifiant fiscal",
-            "help": "Pour les retenues à la source."
-          }
-        },
-        "agent": {
-          "license": {
-            "label": "Carte professionnelle",
-            "help": "Le numéro de votre carte professionnelle d’agent."
-          }
-        },
-        "serviceProvider": {
-          "certifications": {
-            "label": "Certifications",
-            "help": "Liste des certifications métiers (PDF + champ libre)."
-          },
-          "insurance": {
-            "label": "Attestation d’assurance",
-            "help": "Responsabilité civile professionnelle."
-          }
-        }
-      },
+      "vosPieces": "Vos pièces",
       "statuts": {
         "active": "Actif",
         "archived": "Archivé",
@@ -23333,6 +23314,11 @@
           "titre": "Envoyez vos pièces d’identité pour recevoir vos reversements.",
           "detailCompte": "{envoyees} sur {requises} envoyées.",
           "detail": "Pièce d’identité et justificatifs demandés par votre agence.",
+          "action": "Envoyer"
+        },
+        "pieces-du-prestataire": {
+          "titre": "Envoyez votre pièce d’identité.",
+          "detailCompte": "{envoyees} sur {requises, plural, one {# envoyée} other {# envoyées}}.",
           "action": "Envoyer"
         },
         "rib": {
@@ -26822,8 +26808,7 @@
       "bonjourSansNom": "Bonjour",
       "espaces": {
         "titre": "Changer d’espace",
-        "actif": "Espace actuel",
-        "personnel": "Personnel"
+        "actif": "Espace actuel"
       },
       "ouvrirEspace": "Ouvrir mon espace complet"
     },

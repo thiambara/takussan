@@ -9989,6 +9989,14 @@
         "faite": "done",
         "detail": "{elements, plural, one {# item} other {# items}}{photos, plural, =0 {} one { · # photo} other { · # photos}}"
       },
+      "relecture": {
+        "champ": "{champ}: {valeur}",
+        "nonQualifie": "not rated",
+        "retenue": "deduction {montant}",
+        "elementRetire": "removed",
+        "effacee": "cleared",
+        "pieceRetiree": "the room was removed"
+      },
       "sortie": {
         "entree": "Move-in: <b>{etat}</b>",
         "degrade": "Worse",
@@ -22974,36 +22982,9 @@
       "title": "My profiles",
       "error": "Your profiles could not be loaded.",
       "empty": "No professional profile is attached to your account.",
-      "description": "One card per profile, with its own KYC information.",
+      "intro": "One card per profile.",
       "activeProfile": "· Active profile",
-      "kyc": {
-        "owner": {
-          "rib": {
-            "label": "Bank details",
-            "help": "IBAN / BIC for rent payouts."
-          },
-          "taxId": {
-            "label": "Tax identifier",
-            "help": "For withholding at source."
-          }
-        },
-        "agent": {
-          "license": {
-            "label": "Professional card",
-            "help": "The number of your agent’s professional card."
-          }
-        },
-        "serviceProvider": {
-          "certifications": {
-            "label": "Certifications",
-            "help": "List of trade certifications (PDF + free text)."
-          },
-          "insurance": {
-            "label": "Insurance certificate",
-            "help": "Professional liability insurance."
-          }
-        }
-      },
+      "vosPieces": "Your documents",
       "statuts": {
         "active": "Active",
         "archived": "Archived",
@@ -23333,6 +23314,11 @@
           "titre": "Send your identity documents to receive your payouts.",
           "detailCompte": "{envoyees} of {requises} sent.",
           "detail": "Identity document and proofs your agency asks for.",
+          "action": "Send"
+        },
+        "pieces-du-prestataire": {
+          "titre": "Send your identity document.",
+          "detailCompte": "{envoyees} of {requises} sent.",
           "action": "Send"
         },
         "rib": {
@@ -26822,8 +26808,7 @@
       "bonjourSansNom": "Hello",
       "espaces": {
         "titre": "Switch space",
-        "actif": "Current space",
-        "personnel": "Personal"
+        "actif": "Current space"
       },
       "ouvrirEspace": "Open my full space"
     },

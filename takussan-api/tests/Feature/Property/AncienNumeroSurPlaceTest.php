@@ -196,6 +196,41 @@ class AncienNumeroSurPlaceTest extends TestCase
         $this->assertSame(FormerAccountPhone::Suspended, PropertyContact::query()->where('position', 0)->sole()->former_account_phone);
     }
 
+    /** P330.03 — l'écran ouvert avant le changement de numéro n'envoie que ce qu'on y a touché : l'ancien reste tu. */
+    public function test_un_ecran_ouvert_avant_le_changement_ne_remet_pas_l_ancien_numero_en_ligne(): void
+    {
+        $bien = $this->bien(radar: true, libelle: 'Bureau');
+        Sanctum::actingAs($this->titulaire);
+        $url = "/api/properties/{$bien->id}/contacts";
+        $id = $this->getJson($url)->assertOk()->json('data.0.id');
+
+        $this->quitterLeNumero();
+        Sanctum::actingAs($this->titulaire->fresh());
+        $this->putJson($url, ['touched_contacts' => [['id' => $id, 'label' => 'Accueil'], ['phone' => '+221770000998']]])->assertOk();
+        $this->assertSame(['+221770000998'], $this->servis($bien), 'suspendu, et retouché : toujours tu');
+
+        $this->verifierLeNouveau();
+        $this->putJson($url, ['touched_contacts' => [['id' => $id, 'label' => 'Agence']]])->assertOk()
+            ->assertJsonPath('data.0.label', 'Agence')->assertJsonPath('data.0.phone', self::NOUVEAU);
+        $this->assertSame([self::NOUVEAU, '+221770000998'], $this->servis($bien));
+    }
+
+    /** La marque suit le numéro, retiré puis ressaisi dans le même envoi ; un autre numéro la lève. */
+    public function test_la_marque_suit_le_numero_dans_une_difference(): void
+    {
+        $bien = $this->bien(radar: true);
+        $this->quitterLeNumero();
+        Sanctum::actingAs($this->titulaire->fresh());
+        $url = "/api/properties/{$bien->id}/contacts";
+        $id = $bien->contacts()->sole()->id;
+
+        $id = $this->putJson($url, ['removed_contact_ids' => [$id], 'touched_contacts' => [['phone' => self::ANCIEN]]])->assertOk()->json('data.0.id');
+        $this->assertSame([], $this->servis($bien));
+
+        $this->putJson($url, ['touched_contacts' => [['id' => $id, 'phone' => '+221770000998']]])->assertOk();
+        $this->assertSame(['+221770000998'], $this->servis($bien));
+    }
+
     /** L'avertissement de « Mes biens » : combien d'annonces en ligne servent quand même mon numéro non vérifié. */
     public function test_le_resume_compte_les_annonces_ou_mon_numero_non_verifie_est_servi_sur_place(): void
     {

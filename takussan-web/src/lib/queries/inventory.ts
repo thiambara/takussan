@@ -245,16 +245,20 @@ export function useDeleteInventoryRoomPhoto(id: number) {
   );
 }
 
+/** TCK-3864 (P330.01, ADR-0153 § 1) — les pièces touchées ou ajoutées, et celles retirées : l'API garde les autres. */
+export interface InventoryPiecesPatch {
+  readonly touched_rooms?: readonly InventoryRoom[];
+  readonly removed_room_ids?: readonly string[];
+}
+
 /**
- * TCK-2647 — `PATCH /api/inventories/{id}` : un brouillon seulement, et `rooms` remplace TOUTES les
- * pièces. Le parcours de terrain l'appelle à chaque « Pièce suivante » (et à « Enregistrer et quitter »)
- * avec toutes les pièces : un échec garde la saisie à l'écran, rien n'avance.
+ * TCK-2647 — `PATCH /api/inventories/{id}` : un brouillon seulement. Le parcours de terrain l'appelle à
+ * chaque « Pièce suivante » (et à « Enregistrer et quitter ») : un échec garde la saisie à l'écran, rien
+ * n'avance.
  *
- * Pas d'invalidation du détail : le parcours tient la saisie, une relecture à chaque pièce la
- * remplacerait par la réponse pendant que l'agent qualifie la suivante. La réponse est rendue.
+ * Pas d'invalidation du détail ici : c'est le parcours qui relit, sans attendre (`ParcoursDeTerrain`).
  */
-export interface InventoryPatchInput {
-  readonly rooms?: readonly InventoryRoom[];
+export interface InventoryPatchInput extends InventoryPiecesPatch {
   readonly general_condition?: InventoryCondition;
   readonly conducted_at?: string | null;
   readonly notes?: string | null;

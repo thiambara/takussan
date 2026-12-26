@@ -296,13 +296,13 @@ const TABLE = [
     accessible: (ctx) => client(ctx) || isOwner(ctx.roles),
   },
   {
-    // TCK-597 (A15) — « Mes avis » chez le client, la boîte des avis reçus ailleurs.
+    // TCK-597 (A15) — « Mes avis » chez le client, la boîte des avis reçus ailleurs, prestataire compris (TCK-3883).
     id: 'avis',
     href: '/app/profile/reviews',
     cle: (ctx) => (client(ctx) ? 'myReviews' : 'receivedReviews'),
     icone: MessageSquareQuote,
     iconeSelon: (ctx) => (client(ctx) ? BookmarkCheck : MessageSquareQuote),
-    accessible: (ctx) => client(ctx) || isOwner(ctx.roles) || personnel(ctx.roles),
+    accessible: (ctx) => client(ctx) || isOwner(ctx.roles) || personnel(ctx.roles) || isServiceProvider(ctx.roles),
   },
   // TCK-595 (ADR-0049 §3) — le grand livre des commissions.
   // TCK-2742 — `Receipt`, l'icône de toutes les maquettes (248 lignes, 25 pages).

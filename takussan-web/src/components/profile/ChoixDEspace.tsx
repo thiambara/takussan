@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useActiviteDesEspaces } from '@/hooks/useActiviteDesEspaces';
 import { useSwitchActiveProfile } from '@/hooks/useProfiles';
-import { COOKIE_CHOIX_CLIENT, sigleDAgence, sousLigneDEspace } from '@/lib/espaces';
+import { COOKIE_CHOIX_CLIENT, identiteDEspace, sigleDAgence } from '@/lib/espaces';
 import { cn } from '@/lib/utils';
 import type { Profile } from '@/types/profile';
 import { LigneDActivite } from './LigneDActivite';
@@ -54,7 +54,7 @@ export function ChoixDEspace({ espaces, prenom, userId }: ChoixDEspaceProps) {
   const [retenir, setRetenir] = useState(true);
   const [clientEnCours, setClientEnCours] = useState(false);
   const espaceChoisi = espaces.find((e) => e.id === choisi) ?? espaces[0];
-  const nomDe = (p: Profile) => p.agency?.name ?? profileTypeLabel(p.type, tTypes);
+  const identiteDe = (p: Profile) => identiteDEspace(p, profileTypeLabel(p.type, tTypes));
   const occupe = bascule.isPending || bascule.isSuccess || clientEnCours;
 
   const continuer = () => {
@@ -90,7 +90,7 @@ export function ChoixDEspace({ espaces, prenom, userId }: ChoixDEspaceProps) {
           <legend className="sr-only">{t('legende')}</legend>
           {espaces.map((espace) => {
             const actif = espace.id === espaceChoisi?.id;
-            const nom = nomDe(espace);
+            const { nom, sousLigne } = identiteDe(espace);
             return (
               <label
                 key={espace.id}
@@ -113,9 +113,7 @@ export function ChoixDEspace({ espaces, prenom, userId }: ChoixDEspaceProps) {
                 <SigleDEspace nom={nom} actif={actif} className="size-11 rounded-xl text-base md:text-sm" />
                 <span className="min-w-0 flex-1 md:mt-3 md:w-full">
                   <span className="block truncate font-display text-titre-court font-semibold">{nom}</span>
-                  <span className="block text-sm text-muted-foreground">
-                    {sousLigneDEspace(profileTypeLabel(espace.type, tTypes), espace.agency?.city)}
-                  </span>
+                  {sousLigne ? <span className="block text-sm text-muted-foreground">{sousLigne}</span> : null}
                   <LigneDActivite
                     espace={espace}
                     activites={activites}
@@ -141,7 +139,7 @@ export function ChoixDEspace({ espaces, prenom, userId }: ChoixDEspaceProps) {
             disabled={occupe || !espaceChoisi}
             className="w-full font-semibold md:h-controle md:w-auto md:text-sm"
           >
-            {espaceChoisi ? t('continuerDans', { agence: nomDe(espaceChoisi) }) : null}
+            {espaceChoisi ? t('continuerDans', { agence: identiteDe(espaceChoisi).nom }) : null}
           </Button>
           <button
             type="button"

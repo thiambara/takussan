@@ -290,6 +290,23 @@ describe('TCK-2493 — l’écran « Moi » (connecté)', () => {
     expect(boutons).toHaveLength(2);
     expect(boutons.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.espace)).toEqual(['agent:4']);
   });
+
+  it('TCK-3883 — un espace sans agence se nomme par son rôle, une seule fois, jamais « Personnel »', async () => {
+    etat.user = compte(['customer', 'agent', 'service_provider']);
+    etat.profilActif = 'agent:4';
+    etat.profils = {
+      data: [
+        { id: 'agent:4', type: 'agent', agency_id: 9, agency: { id: 9, name: 'Dakar Immo', kind: 'standard' } },
+        { id: 'service_provider:2', type: 'service_provider', agency_id: null, agency: null },
+      ],
+      meta: { active_profile_id: 'agent:4' },
+    };
+    monter(<EcranDuCompte />);
+    const section = await screen.findByRole('region', { name: 'Changer d’espace' });
+    const [agence, prestataire] = within(section).getAllByRole('button');
+    expect(agence).toHaveTextContent('Dakar ImmoAgent');
+    expect(prestataire!.textContent).toBe('Prestataire');
+  });
 });
 
 describe('TCK-2494 — le menu « Mon espace »', () => {

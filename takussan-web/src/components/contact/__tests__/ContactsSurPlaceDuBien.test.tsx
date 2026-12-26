@@ -1,10 +1,11 @@
 /**
  * TCK-633 (lot C, vérification adverse) — les contacts sur place d'une annonce EXISTANTE : lus
- * (`GET …/contacts`), corrigés, retirés puis enregistrés d'un bloc (`PUT …/contacts`). Ils ne se
- * posaient qu'à la création.
+ * (`GET …/contacts`), corrigés, retirés puis enregistrés. Ils ne se posaient qu'à la création.
+ *
+ * P330.03 — l'envoi ne porte que les contacts touchés, ajoutés ou retirés.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api';
@@ -21,13 +22,13 @@ vi.mock('../contacts-du-bien', async (original) => ({
   ...(await original<typeof import('../contacts-du-bien')>()),
   lireContactsDuBien: (...a: unknown[]) => lireContactsDuBien(...a),
 }));
-const replacePropertyContactsAction = vi.fn();
+const changePropertyContactsAction = vi.fn();
 vi.mock('@/app/actions/property-contacts', () => ({
-  replacePropertyContactsAction: (...a: unknown[]) => replacePropertyContactsAction(...a),
+  changePropertyContactsAction: (...a: unknown[]) => changePropertyContactsAction(...a),
 }));
 
-const gardien = { label: 'Gardien', phone: '+221770000803', has_whatsapp: true };
-const voisine = { label: 'Voisine', phone: '+221770000804', has_whatsapp: false };
+const gardien = { id: 1, label: 'Gardien', phone: '+221770000803', has_whatsapp: true };
+const voisine = { id: 2, label: 'Voisine', phone: '+221770000804', has_whatsapp: false };
 
 function rendu() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -42,7 +43,7 @@ function rendu() {
 describe('<ContactsSurPlaceDuBien> — TCK-633', () => {
   beforeEach(() => {
     lireContactsDuBien.mockReset();
-    replacePropertyContactsAction.mockReset();
+    changePropertyContactsAction.mockReset();
   });
 
   it('lit les contacts déjà posés sur l’annonce', async () => {
@@ -56,18 +57,15 @@ describe('<ContactsSurPlaceDuBien> — TCK-633', () => {
     expect(screen.getByRole('button', { name: 'Enregistrer les contacts' })).toBeDisabled();
   });
 
-  it('corrige un contact puis enregistre la liste entière', async () => {
+  it('corrige un contact puis n’enregistre que ce qui a changé', async () => {
     lireContactsDuBien.mockResolvedValue([gardien, voisine]);
-    replacePropertyContactsAction.mockResolvedValue({ ok: true, data: [] });
+    changePropertyContactsAction.mockResolvedValue({ ok: true, data: [] });
     rendu();
 
     fireEvent.change(await screen.findByDisplayValue('Gardien'), { target: { value: 'Gardien de nuit' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les contacts' }));
 
-    await waitFor(() => expect(replacePropertyContactsAction).toHaveBeenCalledWith(7, [
-      { ...gardien, label: 'Gardien de nuit' },
-      voisine,
-    ], null));
+    await waitFor(() => expect(changePropertyContactsAction).toHaveBeenCalledWith(7, { touches: [{ id: 1, label: 'Gardien de nuit' }], retires: [] }, null));
     expect(await screen.findByText('Contacts sur place enregistrés.')).toBeInTheDocument();
   });
 
@@ -75,9 +73,9 @@ describe('<ContactsSurPlaceDuBien> — TCK-633', () => {
   // vide), pas le brouillon envoyé : il le gardait jusqu'à la relecture.
   it('après l’enregistrement, l’éditeur montre la liste que l’API a écrite', async () => {
     lireContactsDuBien.mockResolvedValue([gardien]);
-    replacePropertyContactsAction.mockResolvedValue({
+    changePropertyContactsAction.mockResolvedValue({
       ok: true,
-      data: [{ label: 'Concierge', phone: '+221770000803', has_whatsapp: true }],
+      data: [{ id: 1, label: 'Concierge', phone: '+221770000803', has_whatsapp: true }],
     });
     rendu();
 
@@ -93,7 +91,7 @@ describe('<ContactsSurPlaceDuBien> — TCK-633', () => {
   // contacts sur place compris : enregistrés, ils périment sa lecture.
   it('après l’enregistrement, « Agent principal » se relit', async () => {
     lireContactsDuBien.mockResolvedValue([gardien]);
-    replacePropertyContactsAction.mockResolvedValue({ ok: true, data: [] });
+    changePropertyContactsAction.mockResolvedValue({ ok: true, data: [] });
     const client = rendu();
     const cle = PROPERTY_COLLABORATORS_QUERY_KEY.list(7);
     client.setQueryData(cle, {});
@@ -108,7 +106,7 @@ describe('<ContactsSurPlaceDuBien> — TCK-633', () => {
 
   it('retire un contact, et le retrait s’enregistre', async () => {
     lireContactsDuBien.mockResolvedValue([gardien, voisine]);
-    replacePropertyContactsAction.mockResolvedValue({ ok: true, data: [] });
+    changePropertyContactsAction.mockResolvedValue({ ok: true, data: [] });
     rendu();
 
     await screen.findByDisplayValue('Gardien');
@@ -116,12 +114,12 @@ describe('<ContactsSurPlaceDuBien> — TCK-633', () => {
     expect(screen.queryByDisplayValue('Gardien')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les contacts' }));
 
-    await waitFor(() => expect(replacePropertyContactsAction).toHaveBeenCalledWith(7, [voisine], null));
+    await waitFor(() => expect(changePropertyContactsAction).toHaveBeenCalledWith(7, { touches: [], retires: [1] }, null));
   });
 
   it('ajoute un contact à une annonce qui n’en a aucun', async () => {
     lireContactsDuBien.mockResolvedValue([]);
-    replacePropertyContactsAction.mockResolvedValue({ ok: true, data: [] });
+    changePropertyContactsAction.mockResolvedValue({ ok: true, data: [] });
     rendu();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ajouter un contact' }));
@@ -129,14 +127,14 @@ describe('<ContactsSurPlaceDuBien> — TCK-633', () => {
     fireEvent.change(screen.getByLabelText('Numéro'), { target: { value: '770000803' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les contacts' }));
 
-    await waitFor(() => expect(replacePropertyContactsAction).toHaveBeenCalledWith(7, [
-      { label: 'Gardien', phone: '+221770000803', has_whatsapp: false },
-    ], null));
+    await waitFor(() => expect(changePropertyContactsAction).toHaveBeenCalledWith(7, {
+      touches: [{ label: 'Gardien', phone: '+221770000803', has_whatsapp: false }], retires: [],
+    }, null));
   });
 
   it('dit le refus du serveur et garde la saisie', async () => {
     lireContactsDuBien.mockResolvedValue([gardien]);
-    replacePropertyContactsAction.mockResolvedValue({ ok: false, message: 'Ce numéro n’est pas joignable.' });
+    changePropertyContactsAction.mockResolvedValue({ ok: false, message: 'Ce numéro n’est pas joignable.' });
     rendu();
 
     fireEvent.change(await screen.findByDisplayValue('Gardien'), { target: { value: 'Concierge' } });
@@ -169,5 +167,121 @@ describe('<ContactsSurPlaceDuBien> — TCK-633', () => {
     await waitFor(() => expect(screen.queryByTestId('contacts-du-bien-chargement')).not.toBeInTheDocument());
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByTestId('contacts-du-bien')).not.toBeInTheDocument();
+  });
+
+  // P330.03 — la liste se relit pendant la saisie : un collègue l'a changée.
+  describe('relue pendant la saisie', () => {
+    const NOUVEAU = '+221770000899';
+    const LIGNE = /La valeur enregistrée a changé entre-temps/;
+    const numero = (i: number) => (document.getElementById(`contact-sur-place-phone-${i}`) as HTMLInputElement).value;
+    const enregistrer = () => fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les contacts' }));
+
+    async function ouvrir(avant: object[]) {
+      lireContactsDuBien.mockResolvedValue(avant);
+      changePropertyContactsAction.mockResolvedValue({ ok: true, data: [] });
+      const client = rendu();
+      await screen.findByTestId('contacts-du-bien');
+      return async (apres: object[]) => {
+        lireContactsDuBien.mockResolvedValue(apres);
+        await act(async () => {
+          await client.refetchQueries();
+          // React Query prévient ses lecteurs au tour suivant.
+          await new Promise((fini) => setTimeout(fini, 0));
+        });
+      };
+    }
+
+    it('sans saisie, la liste suit et rien n’est à enregistrer', async () => {
+      const relire = await ouvrir([gardien]);
+      await relire([{ ...gardien, phone: NOUVEAU }, voisine]);
+
+      expect(numero(0)).toBe('770000899');
+      expect(screen.getByDisplayValue('Voisine')).toBeInTheDocument();
+      expect(screen.queryByText(LIGNE)).toBeNull();
+      expect(screen.getByRole('button', { name: 'Enregistrer les contacts' })).toBeDisabled();
+    });
+
+    it('un contact touché dont le numéro a changé le dit, et l’ancien numéro ne part pas', async () => {
+      const relire = await ouvrir([gardien]);
+      fireEvent.change(screen.getByDisplayValue('Gardien'), { target: { value: 'Concierge' } });
+      await relire([{ ...gardien, phone: NOUVEAU }, voisine]);
+
+      expect(screen.getByText(LIGNE)).toHaveTextContent(NOUVEAU);
+      expect(screen.getByDisplayValue('Concierge')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('Voisine')).toBeInTheDocument();
+      enregistrer();
+      await waitFor(() => expect(changePropertyContactsAction).toHaveBeenCalledWith(7, { touches: [{ id: 1, label: 'Concierge' }], retires: [] }, null));
+    });
+
+    it('« Reprendre cette valeur » pose le nouveau numéro et garde le libellé tapé', async () => {
+      const relire = await ouvrir([gardien]);
+      fireEvent.change(screen.getByDisplayValue('Gardien'), { target: { value: 'Concierge' } });
+      await relire([{ ...gardien, phone: NOUVEAU }]);
+      fireEvent.click(screen.getByRole('button', { name: 'Reprendre cette valeur' }));
+
+      expect(numero(0)).toBe('770000899');
+      expect(document.getElementById('contact-sur-place-phone-0')).toHaveFocus();
+      expect(screen.getByDisplayValue('Concierge')).toBeInTheDocument();
+      expect(screen.queryByText(LIGNE)).toBeNull();
+    });
+
+    it('un numéro tapé des deux côtés : la saisie reste, le dit, et part', async () => {
+      const relire = await ouvrir([gardien]);
+      fireEvent.change(screen.getByLabelText('Numéro'), { target: { value: '770000855' } });
+      await relire([{ ...gardien, phone: NOUVEAU }]);
+
+      expect(numero(0)).toBe('770000855');
+      expect(screen.getByText(LIGNE)).toHaveTextContent(NOUVEAU);
+      enregistrer();
+      await waitFor(() => expect(changePropertyContactsAction).toHaveBeenCalledWith(7, { touches: [{ id: 1, phone: '+221770000855' }], retires: [] }, null));
+    });
+
+    it('un contact retiré ailleurs quitte l’écran, sauf si son numéro vient d’être tapé', async () => {
+      const relire = await ouvrir([gardien, voisine]);
+      fireEvent.change(screen.getByDisplayValue('Voisine'), { target: { value: 'Voisine du 2e' } });
+      fireEvent.change(document.getElementById('contact-sur-place-phone-0')!, { target: { value: '770000855' } });
+      await relire([]);
+
+      expect(screen.queryByDisplayValue('Voisine du 2e')).toBeNull();
+      expect(screen.getByText(LIGNE)).toHaveTextContent('vide');
+      enregistrer();
+      await waitFor(() => expect(changePropertyContactsAction).toHaveBeenCalledWith(7, { touches: [{ ...gardien, phone: '+221770000855' }], retires: [] }, null));
+    });
+
+    it('un contact neuf garde sa saisie quand un autre paraît avant lui', async () => {
+      const relire = await ouvrir([]);
+      fireEvent.click(screen.getByRole('button', { name: 'Ajouter un contact' }));
+      const champ = screen.getByLabelText('Qui ?');
+      champ.focus();
+      fireEvent.change(champ, { target: { value: 'Voisin' } });
+      await relire([gardien]);
+
+      expect(screen.getByDisplayValue('Gardien')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('Voisin')).toHaveFocus();
+    });
+
+    it('une retouche défaite ne retient plus rien : la suivante part de la valeur du jour', async () => {
+      const relire = await ouvrir([gardien]);
+      fireEvent.change(screen.getByDisplayValue('Gardien'), { target: { value: 'G' } });
+      fireEvent.change(screen.getByDisplayValue('G'), { target: { value: 'Gardien' } });
+      await relire([{ ...gardien, phone: NOUVEAU }]);
+      expect(numero(0)).toBe('770000899');
+      fireEvent.change(screen.getByDisplayValue('Gardien'), { target: { value: 'Concierge' } });
+      expect(screen.queryByText(LIGNE)).toBeNull();
+      enregistrer();
+      await waitFor(() => expect(changePropertyContactsAction).toHaveBeenCalledWith(7, { touches: [{ id: 1, label: 'Concierge' }], retires: [] }, null));
+    });
+
+    it('un refus relit la liste : le contact ajouté par un autre se voit', async () => {
+      await ouvrir([gardien]);
+      changePropertyContactsAction.mockResolvedValue({ ok: false, message: 'Trois au plus.' });
+      lireContactsDuBien.mockResolvedValue([gardien, voisine]);
+      fireEvent.change(screen.getByDisplayValue('Gardien'), { target: { value: 'Concierge' } });
+      enregistrer();
+
+      expect(await screen.findByDisplayValue('Voisine')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent('Trois au plus.');
+      expect(screen.getByDisplayValue('Concierge')).toBeInTheDocument();
+    });
   });
 });

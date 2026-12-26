@@ -54,6 +54,8 @@ export interface EcranDUnePieceProps {
   readonly devise?: string | null;
   /** Bureau : ce qui se pose à droite du titre de la pièce (les retenues proposées d'une sortie). */
   readonly aDroite?: ReactNode;
+  /** TCK-3864 — la pièce a aussi changé ailleurs : la ligne qui le dit, en tête de l'écran. */
+  readonly avertissement?: ReactNode;
 }
 
 /**
@@ -69,10 +71,13 @@ export interface EcranDUnePieceProps {
 export function EcranDUnePiece(props: EcranDUnePieceProps) {
   const { inventory, room, onChange, bureau } = props;
   const t = useTranslations('inventory.terrain.piece');
-  const [elementOuvert, setElementOuvert] = useState<number | null>(null);
+  // Par identité : la pièce peut se relire, et ses éléments changer de rang, sous la feuille ouverte.
+  const [cleOuverte, setCleOuverte] = useState<string | null>(null);
   const [nouveau, setNouveau] = useState<string | null>(null);
   const sortie = inventory.type === 'move_out';
   const elements = room.elements ?? [];
+  const cleDElement = (e: InventoryElement, i: number) => e.id ?? String(i);
+  const elementOuvert = cleOuverte === null ? -1 : elements.findIndex((e, i) => cleDElement(e, i) === cleOuverte);
   const dateCourte = useDateCourte();
 
   const changerElement = (i: number, patch: Partial<InventoryElement>) =>
@@ -124,14 +129,14 @@ export function EcranDUnePiece(props: EcranDUnePieceProps) {
 
   const feuilles = (
     <>
-      {elementOuvert !== null && elements[elementOuvert] ? (
+      {elements[elementOuvert] ? (
         <FeuilleDeLElement
           element={elements[elementOuvert]}
-          onFermer={() => setElementOuvert(null)}
+          onFermer={() => setCleOuverte(null)}
           onChange={(patch) => changerElement(elementOuvert, patch)}
           onRetirer={() => {
             onChange({ ...room, elements: elements.filter((_, j) => j !== elementOuvert) });
-            setElementOuvert(null);
+            setCleOuverte(null);
           }}
         />
       ) : null}
@@ -163,6 +168,7 @@ export function EcranDUnePiece(props: EcranDUnePieceProps) {
     return (
       <div className="space-y-5" data-slot="une-piece" data-piece={room.name}>
         <EnTeteDeLaPieceAuBureau {...props} />
+        {props.avertissement}
         {/* Sortie au bureau (maquette a-3) : le tableau d'abord, les photos sont celles des éléments ;
             le dépôt de photos de la pièce reste, sous le tableau. */}
         {sortie ? null : <PhotosAuBureau {...props} />}
@@ -180,7 +186,7 @@ export function EcranDUnePiece(props: EcranDUnePieceProps) {
             </thead>
             <tbody className="divide-y divide-border">
               {elements.map((e, i) => (
-                <RangeeDElement key={`${e.label}-${i}`} {...props} element={e} i={i} onElement={(patch) => changerElement(i, patch)} onOuvrir={() => setElementOuvert(i)} />
+                <RangeeDElement key={`${e.label}-${i}`} {...props} element={e} i={i} onElement={(patch) => changerElement(i, patch)} onOuvrir={() => setCleOuverte(cleDElement(e, i))} />
               ))}
             </tbody>
           </table>
@@ -196,6 +202,7 @@ export function EcranDUnePiece(props: EcranDUnePieceProps) {
 
   return (
     <div data-slot="une-piece" data-piece={room.name}>
+      {props.avertissement ? <div className="px-4 pt-3">{props.avertissement}</div> : null}
       <PhotosAuTelephone {...props} />
       <TitreDeBloc action={<FeuilleDeLaPiece {...props} />}>
         {sortie ? t('elementsSortie', { date: dateCourte(props.entree?.conducted_at) }) : t('elements')}
@@ -203,7 +210,7 @@ export function EcranDUnePiece(props: EcranDUnePieceProps) {
       <ul className="divide-y divide-border border-y border-border bg-card">
         {elements.map((e, i) => (
           <li key={`${e.label}-${i}`}>
-            <LigneDElement {...props} element={e} i={i} onElement={(patch) => changerElement(i, patch)} onOuvrir={() => setElementOuvert(i)} />
+            <LigneDElement {...props} element={e} i={i} onElement={(patch) => changerElement(i, patch)} onOuvrir={() => setCleOuverte(cleDElement(e, i))} />
           </li>
         ))}
         <li>{ajout}</li>

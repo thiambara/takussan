@@ -110,8 +110,7 @@ describe('<CapabilityMatrix>', () => {
     );
 
     await user.click(box('team.invite'));
-    // `PUT .../capabilities` est un REMPLACEMENT : envoyer le seul ajout
-    // effacerait tout le reste.
+    // L'éditeur en déduit ce qui a été coché et décoché (P330.07).
     expect(onChange).toHaveBeenCalledWith(['properties.create', 'team.invite']);
   });
 

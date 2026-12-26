@@ -1,7 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useMyProfiles } from '@/hooks/useProfiles';
+import { HREF_DES_PIECES } from '@/lib/profil/sommaire';
 import type { Profile, ProfileType } from '@/types/profile';
 import { ProfileBadge, profileTypeLabel } from './ProfileBadge';
 
@@ -19,44 +21,21 @@ const DISPLAY_TYPES: ReadonlySet<ProfileType> = new Set([
   'service_provider',
 ]);
 
-/**
- * `Record<ProfileType, …>` complet — l'ajout d'`agency_admin` à `PROFILE_TYPES`
- * a fait échouer `tsc --noEmit` ICI (TS2741, mesuré le 2026-08-20), et c'est le
- * signal que TCK-329 AC5 demande : un type de profil ajouté côté back ne peut
- * plus traverser le front en silence.
- */
-const KYC_FIELDS: Record<ProfileType, { labelKey: string; helpKey: string }[]> = {
-  // Un `agency_admin` n'a aucun champ KYC propre : il est administrateur d'une
-  // agence, pas un profil métier avec des pièces à fournir. La liste vide est
-  // le contenu JUSTE, pas un trou — et `DISPLAY_TYPES` l'écarte de toute façon
-  // de cette section.
-  agency_admin: [],
-  owner: [
-    { labelKey: 'kyc.owner.rib.label', helpKey: 'kyc.owner.rib.help' },
-    { labelKey: 'kyc.owner.taxId.label', helpKey: 'kyc.owner.taxId.help' },
-  ],
-  agent: [
-    { labelKey: 'kyc.agent.license.label', helpKey: 'kyc.agent.license.help' },
-  ],
-  service_provider: [
-    { labelKey: 'kyc.serviceProvider.certifications.label', helpKey: 'kyc.serviceProvider.certifications.help' },
-    { labelKey: 'kyc.serviceProvider.insurance.label', helpKey: 'kyc.serviceProvider.insurance.help' },
-  ],
-};
-
 function profileTitle(profile: Profile, tTypes: (cle: string) => string): string {
   if (profile.agency?.name) return profile.agency.name;
   return profileTypeLabel(profile.type, tTypes);
 }
 
-/**
- * "Mes profils" — one card per profile, with the KYC fields specific to its
- * type. Read-only first iteration: KYC editing endpoints land in a follow-up
- * ticket (creation / suspension by agency_admin — see TCK-143 hors-périmètre).
- */
 /** Les statuts des profils (`*ProfileStatus` de l'API), tels que `profile.myProfiles.statuts` les dit. */
 const STATUTS_CONNUS: ReadonlySet<string> = new Set(['active', 'archived', 'blocked', 'draft', 'inactive', 'suspended']);
 
+/**
+ * « Mes profils » — une carte par profil : l'agence, le rôle, le statut, la ville.
+ *
+ * TCK-3879 (P335.06) — la carte ne décrit plus les pièces à fournir : elle demandait des certifications
+ * qu'aucun écran ne reçoit et taisait la pièce d'identité attendue. Elle mène à « Vos pièces », la seule
+ * liste tirée de l'API ; cet écran lit les pièces du profil ACTIF, donc le lien n'est que sur sa carte.
+ */
 export function MyProfilesSection() {
   const t = useTranslations('profile.myProfiles');
   const tTypes = useTranslations('profile.types');
@@ -89,14 +68,14 @@ export function MyProfilesSection() {
   // Backend `/api/me/profiles` ships `agency_admin` profiles alongside the
   // four métier profiles (used by ActiveProfileResolver for team scoping),
   // but they share an agency with the user's owner/agent row and would
-  // surface as a second "ghost" card with no KYC fields. Keep only métier
+  // surface as a second "ghost" card. Keep only métier
   // profiles here.
   //
   // ⚠ Ce commentaire disait « Mirror the ProfileSwitcher's filter ». Ce n'est
   // PLUS vrai depuis TCK-329 : le sélecteur (`EspacesDuMenu` depuis TCK-2491) groupe `agency_admin`
   // (AC3), parce qu'il sert à CHANGER de profil actif et qu'un `agency_admin`
   // en est un de plein droit. Le filtre de cette section-ci ne concerne que
-  // l'affichage des cartes KYC — les deux listes ont divergé volontairement.
+  // l'affichage des cartes — les deux listes ont divergé volontairement.
   const profiles = data.data.filter((p) => DISPLAY_TYPES.has(p.type));
 
   if (profiles.length === 0) {
@@ -117,12 +96,11 @@ export function MyProfilesSection() {
       <header>
         <h2 className="text-lg font-bold text-foreground">{t('title')}</h2>
         <p className="text-sm text-muted-foreground">
-          {t('description')}
+          {t('intro')}
         </p>
       </header>
       <ul className="space-y-3">
         {profiles.map((profile) => {
-          const fields = KYC_FIELDS[profile.type] ?? [];
           const isActive = data.meta.active_profile_id === profile.id;
           return (
             <li
@@ -148,14 +126,11 @@ export function MyProfilesSection() {
                   </div>
                 </div>
               </div>
-              <dl className="grid gap-2 sm:grid-cols-2">
-                {fields.map((field) => (
-                  <div key={field.labelKey} className="space-y-0.5">
-                    <dt className="text-xs font-semibold text-muted-foreground">{t(field.labelKey)}</dt>
-                    <dd className="text-sm text-muted-foreground">{t(field.helpKey)}</dd>
-                  </div>
-                ))}
-              </dl>
+              {isActive ? (
+                <Link href={HREF_DES_PIECES} className="inline-block text-sm font-medium text-primary hover:underline">
+                  {t('vosPieces')}
+                </Link>
+              ) : null}
             </li>
           );
         })}
