@@ -18,8 +18,10 @@ class AvisAuxPartiesDuBail
 {
     public function __construct(private readonly NotificationService $notifications) {}
 
-    /** @param  array<string, mixed>  $params  sans le bien ni le locataire, ajoutés ici */
-    public function envoyer(LeasePayment $echeance, NotificationCode $auLocataire, NotificationCode $auBailleur, array $params): void
+    /**
+     * @param  array<string, mixed>  $params  sans le bien ni le locataire, ajoutés ici ; `$auBailleur` nul quand un autre avis le lui dit
+     */
+    public function envoyer(LeasePayment $echeance, NotificationCode $auLocataire, ?NotificationCode $auBailleur, array $params): void
     {
         $lease = $echeance->loadMissing(['lease.property', 'lease.tenant.user', 'lease.landlord'])->lease;
         if ($lease === null) {
@@ -29,7 +31,7 @@ class AvisAuxPartiesDuBail
 
         $this->auLocataire($lease, $auLocataire, $params);
 
-        if ($lease->landlord) {
+        if ($lease->landlord && $auBailleur !== null) {
             $tenant = $lease->tenant;
             $this->notifications->send($lease->landlord, $auBailleur, $params + [
                 'tenant' => trim(($tenant?->first_name ?? '').' '.($tenant?->last_name ?? '')),

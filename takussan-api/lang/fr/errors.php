@@ -722,6 +722,9 @@ return [
         'threshold_request_expired' => 'La demande de relâchement du seuil a expiré : elle doit être refaite.',
         'threshold_request_changed' => 'La demande de relâchement a changé depuis votre lecture : relisez-la avant de confirmer.',
         'awaiting_approval' => 'Ce reversement attend son approbation.',
+        // TCK-4012
+        'clawback_held' => 'Un reversement pas encore versé porte une part de cette reprise : attendez son versement, ou annulez-le.',
+        'clawback_not_due' => 'Cette reprise n\'est plus due.',
         'cannot_cancel' => 'Ce reversement ne peut pas être annulé dans son état actuel.',
         'cannot_fail' => 'Ce reversement ne peut pas être marqué en échec dans son état actuel.',
         'cannot_process' => 'Ce reversement ne peut pas être marqué effectué dans son état actuel.',

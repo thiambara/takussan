@@ -37,6 +37,7 @@ const CALCUL = {
     service_provider_bills: [{ id: 501, reference_number: 'SPB-1', maintenance_request_id: 9, property_id: 1, amount: 15000 }],
   },
   totals: { gross: 220000, commission: 22000, fees: 15000, clawback: 0, net: 183000, platform_fee: 0 },
+  clawback_outstanding: 0,
   requires_approval: true,
   approval_threshold: 100000,
   approval_window_days: 27,
@@ -91,6 +92,18 @@ beforeEach(() => {
 });
 
 describe('CreatePayoutDialog — le calcul se lit, il ne se saisit pas (TCK-594)', () => {
+  // P346.04 (TCK-4012) — la dette que le calcul n'absorbe pas, même sans aucune pièce ; imputée en entier, rien de plus.
+  it('dit ce que le bailleur doit encore quand le calcul ne le retient pas', async () => {
+    const vide = { lease_payments: [], booking_payments: [], service_provider_bills: [] };
+    await monterLeCalcul({ ...CALCUL, lines: vide, totals: { ...CALCUL.totals, gross: 0, commission: 0, fees: 0, net: 0 }, clawback_outstanding: 135000 });
+    expect(sansEspaces(screen.getByRole('status').textContent ?? '')).toContain('Cebailleurdoitencore135000');
+  });
+
+  it('ne dit pas de dette quand le calcul la retient en entier', async () => {
+    await monterLeCalcul({ ...CALCUL, totals: { ...CALCUL.totals, clawback: 45000, net: 138000 }, clawback_outstanding: 45000 });
+    expect(screen.queryByText(/Ce bailleur doit encore/)).not.toBeInTheDocument();
+  });
+
   // TCK-2641 — ouvert depuis la fiche d'un bailleur : ce bailleur et ce mois, déjà choisis.
   it('ouvert depuis la fiche, prépare le calcul du bailleur et du mois donnés', async () => {
     await monterLeCalcul();

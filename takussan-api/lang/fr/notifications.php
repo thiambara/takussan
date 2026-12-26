@@ -1374,6 +1374,17 @@ return [
                 'body' => 'Le reversement :reference de :amount n\'a pas abouti. Motif : :reason.',
                 'sms' => 'Takussan : reversement :reference en échec.',
             ],
+            // TCK-4014 (ADR-0039, point 2.8) — la reprise d'une pièce déjà reversée, puis remboursée.
+            'clawback_recorded' => [
+                'title' => 'Reprise à prévoir : :landlord',
+                'body' => 'Une somme déjà reversée à :landlord pour :property a été remboursée au payeur. :amount se retiendront sur son prochain reversement.',
+                'sms' => 'Takussan : :amount à reprendre à :landlord (:property).',
+            ],
+            'clawback_recorded_landlord' => [
+                'title' => 'Votre prochain reversement baissera',
+                'body' => 'Une somme déjà reversée pour :property a été remboursée au payeur. Votre prochain reversement sera diminué de :amount.',
+                'sms' => 'Takussan : votre prochain reversement sera diminué de :amount (:property).',
+            ],
         ],
         'payout_method' => [
             'added' => [

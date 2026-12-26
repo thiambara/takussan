@@ -65,7 +65,8 @@ final class PayoutPreparationService
 
         // P281.01 (TCK-3473 ; ADR-0039, amendement du 2026-12-24) — la reprise due s'impute ici comme à la création :
         // `net` est celui qui sera enregistré, et c'est sur lui que se juge l'approbation.
-        $afterClawback = $this->clawbacks->applyTo($this->clawbacks->outstanding((int) $agency->id, (int) $landlord->id), (float) $computation['totals']['net'], $own);
+        $outstanding = $this->clawbacks->outstanding((int) $agency->id, (int) $landlord->id);
+        $afterClawback = $this->clawbacks->applyTo($outstanding, (float) $computation['totals']['net'], $own);
         $computation['totals']['clawback'] = $afterClawback['clawback'];
         $computation['totals']['net'] = $afterClawback['net'];
 
@@ -76,6 +77,8 @@ final class PayoutPreparationService
             'landlord_id' => $landlord->id,
             'period_start' => $start->toDateString(),
             'period_end' => $end->toDateString(),
+            // TCK-4012 (point 2.9) — tout ce que le bailleur doit encore, imputé ici ou non.
+            'clawback_outstanding' => round((float) $outstanding->sum('remaining'), 2),
             // VERIF-594 M-1 — la même règle que la création : le cumul non approuvé compte.
             'requires_approval' => $this->approvalRule->requiresApproval($agency, (float) $computation['totals']['net'], $own, PayeeRole::Landlord, (int) $landlord->id),
             'approval_threshold' => $threshold !== null ? (float) $threshold : null,

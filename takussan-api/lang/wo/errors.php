@@ -722,6 +722,9 @@ return [
         'threshold_request_expired' => 'Laaj bi ngir yolomal seuil bi jeex na : war nañu ko defaat.',
         'threshold_request_changed' => 'Laaj bi soppiku na ginaaw bi nga ko jàngee : jàngaatal ko bala nga koy dëggal.',
         'awaiting_approval' => 'Bii reversement mi ngi xaar ñu nangu ko.',
+        // TCK-4012
+        'clawback_held' => 'Un reversement pas encore versé porte une part de cette reprise : attendez son versement, ou annulez-le.',
+        'clawback_not_due' => 'Cette reprise n\'est plus due.',
         'cannot_cancel' => 'Reversement bii mënuñu ko neenal ni mu nekke léegi.',
         'cannot_fail' => 'Reversement bii mënuñu ko màndargaal ni lu daanu ni mu nekke léegi.',
         'cannot_process' => 'Reversement bii mënuñu ko màndargaal ni lu ñu def ni mu nekke léegi.',

@@ -44,6 +44,10 @@ return [
         'rectification_line' => 'Ligne',
         'gross' => 'Encaissé',
         'clawback' => 'Reprise',
+        // TCK-4010 (P346.03) — les colonnes d'une reprise au relevé PDF.
+        'clawback_refund' => 'Remboursement',
+        'clawback_commission' => 'Commission rendue',
+        'clawback_net' => 'Net repris',
     ],
 
     'legal' => [

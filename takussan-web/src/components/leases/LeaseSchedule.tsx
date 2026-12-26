@@ -338,6 +338,8 @@ export function LeaseSchedule({
             const annulee = st === 'cancelled';
             const montant = (valeur: number) => f.montantCourt(valeur, p.currency);
             const penalite = !annulee && typeof p.late_fee_amount === 'number' && p.late_fee_amount > 0 ? p.late_fee_amount : null;
+            // TCK-4016 (ADR-0039) — la part de pénalité rendue est remise : ni réglée, ni due.
+            const remise = p.late_fee_paid_at ? Math.min(penalite ?? 0, p.late_fee_refund_amount ?? 0) : 0;
             const penaliteHorsLigne = p.late_fee_outstanding > 0 && !p.late_fee_payable_online;
             const type = p.payment_type === 'rent' ? tFiche('loyer') : p.payment_type === 'charges' ? tFiche('charges') : tFiche('autre');
             const mois = f.date(p.period_start, { month: 'long', year: 'numeric' });
@@ -394,7 +396,14 @@ export function LeaseSchedule({
                   {penalite !== null ? (
                     <p className="text-ui text-muted-foreground lg:text-right lg:text-sm lg:text-encre-douce" data-testid="penalite">
                       {p.late_fee_paid_at
-                        ? tFiche.rich('penaliteReglee', { montant: montant(penalite), date: f.jourMois(p.late_fee_paid_at), l: auTelephone })
+                        ? remise >= penalite
+                          ? tFiche.rich('penaliteRemise', { montant: montant(penalite), l: auTelephone })
+                          : tFiche.rich(remise > 0 ? 'penaliteRemiseEnPartie' : 'penaliteReglee', {
+                              montant: montant(penalite - remise),
+                              remise: montant(remise),
+                              date: f.jourMois(p.late_fee_paid_at),
+                              l: auTelephone,
+                            })
                         : penaliteHorsLigne
                           ? tFiche.rich('penaliteAgence', { montant: montant(penalite), l: auTelephone })
                           : tFiche.rich('penaliteDue', { montant: montant(penalite), l: auTelephone })}

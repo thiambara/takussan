@@ -58,6 +58,7 @@ use App\Http\Controllers\Api\LeaseSignatureController;
 use App\Http\Controllers\Api\Me\PayoutMethodController as MePayoutMethodController;
 use App\Http\Controllers\Api\OwnerDepartureController;
 use App\Http\Controllers\Api\OwnerProfileController;
+use App\Http\Controllers\Api\PayoutClawbackController;
 use App\Http\Controllers\Api\PayoutController;
 use App\Http\Controllers\Api\PayoutMethodController;
 use App\Http\Controllers\Api\Permissions\RoleDelegationController;
@@ -174,6 +175,7 @@ final class ProtectedActions
         PayoutController::class.'@markProcessed',
         PayoutController::class.'@markFailed',
         PayoutController::class.'@cancel',
+        PayoutClawbackController::class.'@settle', // TCK-4012 (ADR-0039, point 2.9) — sans step-up
         // TCK-595 (ADR-0049 §3) — les deux gestes du grand livre, par qui détient `payouts.approve`.
         CommissionEntryController::class.'@markPaid',
         CommissionEntryController::class.'@cancel',

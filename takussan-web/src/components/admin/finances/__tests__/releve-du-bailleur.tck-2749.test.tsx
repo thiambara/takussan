@@ -46,6 +46,7 @@ vi.mock('@/components/payments/InvoicesTable', () => ({ InvoicesTable: () => nul
 vi.mock('@/components/payments/PayoutsTable', () => ({
   PayoutsTable: ({ status }: { status?: string }) => <div data-testid="reversements-de-l-agence" data-statut={status ?? ''} />,
 }));
+vi.mock('@/components/payments/ReprisesEnCours', () => ({ ReprisesEnCours: () => null }));
 vi.mock('@/components/payments/OwnerStatementPanel', () => ({
   OwnerStatementPanel: (props: { landlordId?: number }) => (
     <div data-testid="releve-du-bailleur" data-bailleur={props.landlordId === undefined ? 'lecteur' : String(props.landlordId)} />

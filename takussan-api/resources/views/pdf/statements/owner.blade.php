@@ -63,6 +63,27 @@
                 </tr>
             @endforeach
         </tbody>
+        @if (($statement['lines']['clawbacks'] ?? []) !== [])
+            {{-- TCK-4010 (P346.03) — les reprises de la période, dans les colonnes du tableau : sans elles, le total ne suit pas des biens. --}}
+            <tbody>
+                <tr>
+                    <th>{{ __('money_out.statement.clawback') }}</th>
+                    <th class="right">{{ __('money_out.statement.clawback_refund') }}</th>
+                    <th class="right">{{ __('money_out.statement.clawback_commission') }}</th>
+                    <th></th>
+                    <th class="right">{{ __('money_out.statement.clawback_net') }}</th>
+                </tr>
+                @foreach ($statement['lines']['clawbacks'] as $line)
+                    <tr>
+                        <td>{{ $frDate($line['refunded_at']) }}</td>
+                        <td class="right amount">@currency(-$line['refund_amount'], $line['currency'] ?? $currency)</td>
+                        <td class="right amount">@currency(-$line['commission'], $line['currency'] ?? $currency)</td>
+                        <td></td>
+                        <td class="right amount">@currency($line['amount'], $line['currency'] ?? $currency)</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        @endif
         <tfoot>
             <tr>
                 <td>{{ __('money_out.statement.total') }}</td>

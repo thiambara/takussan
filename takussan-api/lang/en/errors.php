@@ -722,6 +722,9 @@ return [
         'threshold_request_expired' => 'The request to relax the threshold has expired: it must be made again.',
         'threshold_request_changed' => 'The relax request changed since you read it: read it again before confirming.',
         'awaiting_approval' => 'This payout is awaiting approval.',
+        // TCK-4012
+        'clawback_held' => 'A payout not yet paid carries part of this clawback: wait until it is paid, or cancel it.',
+        'clawback_not_due' => 'This clawback is no longer due.',
         'cannot_cancel' => 'This payout cannot be cancelled in its current state.',
         'cannot_fail' => 'This payout cannot be marked failed in its current state.',
         'cannot_process' => 'This payout cannot be marked processed in its current state.',

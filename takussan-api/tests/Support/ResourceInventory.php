@@ -29,6 +29,7 @@ use App\Http\Resources\Messaging\GroupContextPropertyResource;
 use App\Http\Resources\Messaging\MessagingContactResource;
 use App\Http\Resources\OwnerProfileDetailResource;
 use App\Http\Resources\OwnerProfileResource;
+use App\Http\Resources\PayoutClawbackResource;
 use App\Http\Resources\PropertyMapGeoJsonResource;
 use App\Http\Resources\PropertyModerationDetailResource;
 use App\Http\Resources\PropertySitemapResource;
@@ -234,6 +235,9 @@ final class ResourceInventory
 
         // TCK-2786
         MaintenanceJournalEntryResource::class => 'TCK-2786 — une ligne `App\\Models\\Activity` du log `maintenance`, telle que la lit le contrôleur (`MaintenanceJournal::entriesOf()`, auteur chargé) : la convention `<Modele>Resource` ne la trouve pas, et une `Activity` nue n\'aurait ni événement, ni auteur, ni `from`/`to`. Écrite par `MaintenanceJournal::record()`.',
+
+        // TCK-4012
+        PayoutClawbackResource::class => 'TCK-4012 — enveloppe une ligne de `DB::table(\'payout_clawbacks\')` composée par `App\\Services\\Payout\\ReprisesEnCours::liste()` : aucun modèle, donc aucun cast, et `refunded_at` arrive en chaîne SQL brute. Lue par ce même appel.',
     ];
 
     /**
