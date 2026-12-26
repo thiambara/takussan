@@ -22,6 +22,7 @@ import { useAuth } from '@/context/AuthContext';
 import { marquerArriveeDeParcours } from '@/lib/arrivee-de-parcours';
 import { lireInvitation, type ApercuDInvitation } from '@/lib/invitation-apercu';
 import { ROUTES_LEGALES } from '@/lib/legal-routes';
+import { numeroDejaVerifie } from '@/lib/numero-deja-verifie';
 import { lienDInvitationSuivi } from '@/lib/orientation';
 import { numeroComposable } from '@/lib/phone';
 import { useVillesDuReferentiel } from '@/lib/queries/referentiel-public';
@@ -479,6 +480,11 @@ function NumeroAVerifier({ id, numero, onNumero, onVerifie }: { readonly id: str
     setEnvoi(true);
     const res = await phoneSendOtpAction(numero);
     setEnvoi(false);
+    // P340.04 (TCK-3942) — déjà vérifié (réponse perdue, autre onglet) : pour cet écran, c'est fait.
+    if (!res.ok && numeroDejaVerifie(res)) {
+      onVerifie();
+      return;
+    }
     if (!res.ok) {
       setErreur(res.message);
       return;
@@ -493,7 +499,7 @@ function NumeroAVerifier({ id, numero, onNumero, onVerifie }: { readonly id: str
     setVerification(true);
     const res = await phoneVerifyOtpAction(valeur);
     setVerification(false);
-    if (!res.ok) {
+    if (!res.ok && !numeroDejaVerifie(res)) {
       setErreur(res.message);
       return;
     }

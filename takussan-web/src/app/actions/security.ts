@@ -20,6 +20,7 @@ import {
 } from '@/lib/security';
 import type { EnvoiCodeSms } from '@/lib/security';
 import { journaliserErreurInattendue } from '@/lib/journal-erreur-action';
+import { numeroDejaVerifie } from '@/lib/numero-deja-verifie';
 
 /**
  * TCK-069 — thin server-action wrappers that read the Sanctum token from
@@ -152,6 +153,7 @@ export async function phoneSendOtpAction(
     return { ok: true, data };
   } catch (err) {
     const echec = await failure(err, 'sendOtpFailed');
+    if (numeroDejaVerifie(echec)) rafraichirLeProfil();
     // TCK-2613 — un 429 garde son délai : l'écran l'écrit sous le champ (« Réessayez dans 2 min »).
     if (err instanceof ApiError && err.status === 429 && err.retryAfter !== undefined) {
       return { ...echec, attente: err.retryAfter };
@@ -182,7 +184,10 @@ export async function phoneVerifyOtpAction(
     rafraichirLeProfil();
     return { ok: true, data: null };
   } catch (err) {
-    return failure(err, 'invalidOrExpiredCode');
+    const echec = await failure(err, 'invalidOrExpiredCode');
+    // P340.04 (TCK-3942) — la première réponse s'est perdue : le cadre du profil n'a pas éteint son « À régler ».
+    if (numeroDejaVerifie(echec)) rafraichirLeProfil();
+    return echec;
   }
 }
 

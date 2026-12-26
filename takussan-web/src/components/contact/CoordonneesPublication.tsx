@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { useAuth } from '@/context/AuthContext';
 import { ROUTES_LEGALES } from '@/lib/legal-routes';
+import { numeroDejaVerifie } from '@/lib/numero-deja-verifie';
 import { formaterTelephone, isE164 } from '@/lib/phone';
 import type { User } from '@/types/user';
 
@@ -198,27 +199,35 @@ export function CoordonneesPublication({
         setCodeEnvoye(true);
         setApercu(r.data.codeApercu);
         setRetour({ ok: true, message: t('codeSent') });
+      } else if (numeroDejaVerifie(r)) {
+        // P340.04 (TCK-3942) — déjà vérifié (réponse perdue, autre onglet) : aucun code n'est dû. La case cochée est
+        // une réponse ; laissée vide avant tout code, elle n'en est pas une et n'efface pas celle du compte.
+        await noterVerifie(whatsapp);
       } else {
         setRetour({ ok: false, message: r.message });
       }
     });
   };
 
+  const noterVerifie = async (enregistrerWhatsApp: boolean) => {
+    const w = enregistrerWhatsApp ? await updateContactPreferencesAction({ phone_whatsapp: whatsapp }) : null;
+    if (w?.ok) setUser(w.user);
+    await refreshUser();
+    // P237.02 (TCK-2361) — le numéro est vérifié, mais la réponse WhatsApp n'est pas enregistrée :
+    // le dire, comme `repondreWhatsApp`, au lieu de la perdre sous un seul « Numéro vérifié ».
+    setRetour({ ok: true, message: t('phoneVerified'), ...(w && !w.ok ? { refus: w.message } : {}) });
+  };
+
   const verifierCode = () => {
     setRetour(null);
     demarrer(async () => {
       const r = await phoneVerifyOtpAction(code);
-      if (!r.ok) {
+      if (!r.ok && !numeroDejaVerifie(r)) {
         setRetour({ ok: false, message: r.message });
         return;
       }
       // La case décochée est une réponse (« non ») : l'enregistrer, sinon la question reviendrait.
-      const w = await updateContactPreferencesAction({ phone_whatsapp: whatsapp });
-      if (w.ok) setUser(w.user);
-      await refreshUser();
-      // P237.02 (TCK-2361) — le numéro est vérifié, mais la réponse WhatsApp n'est pas enregistrée :
-      // le dire, comme `repondreWhatsApp`, au lieu de la perdre sous un seul « Numéro vérifié ».
-      setRetour({ ok: true, message: t('phoneVerified'), ...(w.ok ? {} : { refus: w.message }) });
+      await noterVerifie(true);
     });
   };
 

@@ -17,6 +17,7 @@ import {
   phoneSendOtpAction,
   phoneVerifyOtpAction,
 } from '@/app/actions/security';
+import { numeroDejaVerifie } from '@/lib/numero-deja-verifie';
 import { isE164, normalizePhoneInput } from '@/lib/phone';
 import { useAuth } from '@/context/AuthContext';
 import { CaseWhatsApp } from '@/components/profile/security/CaseWhatsApp';
@@ -54,7 +55,7 @@ const ADRESSE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function ProfileContactSection({ user }: ProfileContactSectionProps) {
   const t = useTranslations('profile.contact');
   const tCommon = useTranslations('common.actions');
-  const { setUser, user: contextUser } = useAuth();
+  const { setUser, refreshUser, user: contextUser } = useAuth();
   const idFormulaire = useId();
   const [bio, setBio] = useState(user.bio ?? '');
   const [phone, setPhone] = useState(user.phone ?? '');
@@ -184,11 +185,23 @@ export function ProfileContactSection({ user }: ProfileContactSectionProps) {
     });
   }
 
+  /**
+   * P340.04 (TCK-3942) — déjà vérifié (réponse perdue, autre onglet) : le compte relu le dit, et le bloc du code
+   * disparaît avec le refus. Illisible, il ne prouve rien : le refus reste affiché.
+   */
+  async function relireDejaVerifie(message: string) {
+    await refreshUser();
+    setOtpSent(false);
+    setOtpCode('');
+    setOtpFeedback({ ok: false, message });
+  }
+
   function handleSendOtp() {
     setOtpFeedback(null);
     startOtpTransition(async () => {
       const result = await phoneSendOtpAction();
       if (!result.ok) {
+        if (numeroDejaVerifie(result)) return relireDejaVerifie(result.message);
         setOtpFeedback({ ok: false, message: result.message });
         return;
       }
@@ -207,6 +220,7 @@ export function ProfileContactSection({ user }: ProfileContactSectionProps) {
     startOtpTransition(async () => {
       const result = await phoneVerifyOtpAction(otpCode);
       if (!result.ok) {
+        if (numeroDejaVerifie(result)) return relireDejaVerifie(result.message);
         setOtpFeedback({ ok: false, message: result.message });
         return;
       }
