@@ -223,7 +223,7 @@ class ActivityLogExporter
             'agentProfiles',
             'ownerProfiles',
             'serviceProviderProfile',
-            'tenantLeases' => fn ($q) => $q->whereIn('leases.status', User::ACTIVE_TENANT_LEASE_STATUSES),
+            'tenantLeases' => fn ($q) => $q->locationsEnCours(),
         ]])];
     }
 }

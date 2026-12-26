@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\Admin\PlatformSettingService;
 use App\Services\Invoice\InvoiceNumberAllocator;
 use App\Services\Model\InvoiceService;
+use App\Services\Model\LeaseService;
 use App\Services\Model\ReferenceNumberGenerator;
 use App\Support\ScopedSetting;
 use Carbon\Carbon;
@@ -83,8 +84,8 @@ class EarlyTerminationService
             }
 
             // Caller hits a normal end-of-contract: the lease expires by itself,
-            // no penalty applies.
-            if ($lease->end_date && $effective->gte(Carbon::parse($lease->end_date))) {
+            // no penalty applies. TCK-3772 (ADR-0151 § 2) — une vente n'a pas de fin : une ancienne date ne la retient pas.
+            if ($lease->type !== LeaseType::Sale && $lease->end_date && $effective->gte(Carbon::parse($lease->end_date))) {
                 throw ValidationException::withMessages([
                     'effective_date' => [__('messages.lease_early_termination_after_end_date')],
                 ])->status(422);
@@ -127,7 +128,8 @@ class EarlyTerminationService
     public function cancel(Lease $lease, User $actor): Lease
     {
         return DB::transaction(function () use ($lease, $actor) {
-            $lease = Lease::query()->lockForUpdate()->findOrFail($lease->id);
+            // ADR-0148 (TCK-3774) — le bien avant le bail : le retour se juge comme une activation, sous le même verrou.
+            $lease = LeaseService::verrouillerLeBienPuisLeBail($lease);
 
             if (! GestesDuBail::preavisEnCours($lease)) {
                 throw ValidationException::withMessages([
@@ -140,6 +142,8 @@ class EarlyTerminationService
                     'effective_date' => [__('messages.lease_early_termination_window_closed')],
                 ])->status(422);
             }
+
+            BauxEnCours::refuserLeRetour($lease);
 
             // Lock the penalty invoice (when present) before checking its
             // status: without the lock, a payment processor could flip

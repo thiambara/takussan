@@ -115,7 +115,8 @@ export const createLeaseSchema = z
         });
       }
     }
-    if (data.start_date && data.end_date) {
+    // Une vente n'a pas de fin : une date gardée d'une saisie de location ne la bloque pas, et ne part pas (ADR-0151 § 2).
+    if (data.type !== 'sale' && data.start_date && data.end_date) {
       const s = new Date(data.start_date);
       const e = new Date(data.end_date);
       if (!Number.isNaN(s.getTime()) && !Number.isNaN(e.getTime()) && e <= s) {

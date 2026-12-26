@@ -5929,7 +5929,23 @@
       "cancelled_toast_title": "Termination cancelled",
       "cancelled_toast_body": "The lease has been reactivated.",
       "cancel_failed_title": "Failed to cancel",
-      "cta_tenant": "Give notice"
+      "cta_tenant": "Give notice",
+      "sale": {
+        "dialog_title": "Cancel the sale",
+        "dialog_subtitle": "Choose the effective date and the reason. The property can be sold again as soon as you ask.",
+        "field_effective_date": "Effective date",
+        "field_reason_placeholder": "E.g. financing refused, mutual agreement…",
+        "notice_hint": "Minimum delay: {days} days. Earliest date: {min}.",
+        "notice_too_short": "Delay too short — choose a later date.",
+        "submit": "Cancel the sale",
+        "banner_eyebrow": "Sale being cancelled",
+        "banner_cancel_request": "Keep the sale",
+        "confirm_cancel": "Yes, keep the sale",
+        "cancelled_toast_title": "Sale kept",
+        "cancelled_toast_body": "The sale is active again.",
+        "cancel_failed_title": "The sale could not be kept",
+        "cancel": "Close"
+      }
     },
     "error_generic": "Action failed.",
     "list": {
@@ -6477,6 +6493,10 @@
         "abandonEmpeche": "This draft carries a recorded due, such as a deposit: it cannot be abandoned. Cancel or refund it first.",
         "abandonEmpecheEtatDesLieux": "A committed inventory — sent for signature, signed or disputed — has been drawn up on this draft: it cannot be abandoned, as the inventory cannot disappear with it.",
         "encaisserMontant": "Record {montant}",
+        "annulerLaVente": "Cancel the sale",
+        "annulerLAchat": "To cancel this purchase, write to the agency.",
+        "ecrire": "Write",
+        "messageA": "Message to {nom}",
         "loyersManquants": "Issue missing rents"
       },
       "dossier": {

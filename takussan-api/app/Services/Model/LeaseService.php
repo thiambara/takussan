@@ -287,7 +287,8 @@ class LeaseService
         if ($memeDevise && ! array_key_exists('deposit_amount', $data) && $reservation->security_deposit_amount !== null) {
             $data['deposit_amount'] = (string) $reservation->security_deposit_amount;
         }
-        if (! array_key_exists('end_date', $data) && $reservation->term_months !== null && ! empty($data['start_date'])) {
+        $vente = ($data['type'] ?? null) === LeaseType::Sale->value; // ADR-0151 § 2 : une vente n'a pas de fin.
+        if (! $vente && ! array_key_exists('end_date', $data) && $reservation->term_months !== null && ! empty($data['start_date'])) {
             $data['end_date'] = Carbon::parse((string) $data['start_date'])
                 ->addMonthsNoOverflow((int) $reservation->term_months)
                 ->subDay()
@@ -659,6 +660,12 @@ class LeaseService
             if ($existing && ! $failIfExists) {
                 return 0;
             }
+            // TCK-3770 (P326.01, ADR-0151 § 1) — une vente en vigueur n'émet que l'échéance de son acompte, jamais un loyer.
+            if ($lease->type === LeaseType::Sale && $lease->status === LeaseStatus::Active) {
+                abort_code_if($failIfExists && ! GestesDuBail::echeancierGenerable($lease), 422, 'lease.schedule_exists');
+
+                return $this->writeDepositInstalment($lease, Carbon::parse($lease->start_date));
+            }
             abort_code_unless(GestesDuBail::echeancierGenerable($lease), 422, 'lease.not_active_schedule');
             abort_code_if($existing, 422, 'lease.schedule_exists');
 
@@ -728,16 +735,7 @@ class LeaseService
      */
     private function writeDepositInstalment(Lease $lease, Carbon $start): int
     {
-        $deposit = (float) ($lease->deposit_amount ?? 0);
-        if ($deposit <= 0 || $lease->renewed_from_lease_id !== null || $lease->deposit_settled) {
-            return 0;
-        }
-
-        $exists = $lease->payments()
-            ->where('payment_type', LeasePaymentType::Deposit->value)
-            ->where('status', '!=', PaymentStatus::Cancelled->value)
-            ->exists();
-        if ($exists) {
+        if (! GestesDuBail::cautionAEmettre($lease)) {
             return 0;
         }
 
@@ -746,7 +744,7 @@ class LeaseService
             'reference_number' => ReferenceNumberGenerator::leasePayment(),
             'payer_id' => $lease->tenant_id,
             'payment_type' => LeasePaymentType::Deposit->value,
-            'amount' => $deposit,
+            'amount' => (float) $lease->deposit_amount,
             'currency' => $lease->currency?->value ?? 'XOF',
             'status' => PaymentStatus::Pending,
             'due_date' => $start->toDateString(),

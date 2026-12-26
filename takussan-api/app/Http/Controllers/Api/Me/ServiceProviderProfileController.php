@@ -217,7 +217,7 @@ class ServiceProviderProfileController extends Controller
             : false;
         $locataire = $locataire || (clone $baux)
             ->where('property_id', $mr->property_id)
-            ->whereIn('status', User::ACTIVE_TENANT_LEASE_STATUSES)
+            ->locationsEnCours()
             ->exists();
         if ($locataire) {
             return self::AUTEUR_LOCATAIRE;

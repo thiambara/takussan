@@ -101,7 +101,7 @@ class MaintenanceRequestPolicy extends BasePolicy
         return Property::query()->where('user_id', $user->id)->exists()
             // TCK-1436 — la même liste que `store()` (TCK-1001) : un bail en préavis compte.
             || Lease::query()
-                ->whereIn('status', User::ACTIVE_TENANT_LEASE_STATUSES)
+                ->locationsEnCours()
                 ->whereHas('tenant', fn ($q) => $q->where('user_id', $user->id))
                 ->exists();
     }
@@ -376,7 +376,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      * P248.01 (TCK-2374) — ADR-0031, amendement du 2026-10-25 : la branche du demandeur pour
      * AGIR (confirmer, contester, verser photos et messages). Celle de `isRequester`, sauf si le
      * demandeur a été locataire du bien et n'y tient plus de bail en cours, par la liste de `store`
-     * (`User::ACTIVE_TENANT_LEASE_STATUSES` : un préavis compte, un renouvellement aussi). Le
+     * (`Lease::scopeLocationsEnCours()` : un préavis compte, un renouvellement aussi). Le
      * demandeur qui n'a jamais été locataire du bien (personnel, bailleur) n'est pas visé.
      */
     private function requesterMayAct(User $user, MaintenanceRequest $request): bool
@@ -397,7 +397,7 @@ class MaintenanceRequestPolicy extends BasePolicy
 
         return $aEteLocataire && ! Lease::query()
             ->where('property_id', $propertyId)
-            ->whereIn('status', User::ACTIVE_TENANT_LEASE_STATUSES)
+            ->locationsEnCours()
             ->whereHas('tenant', fn ($q) => $q->where('user_id', $user->id))
             ->exists();
     }

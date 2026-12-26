@@ -149,4 +149,13 @@ describe('<EarlyTerminationDialog>', () => {
     });
     expect(mutateAsync.mock.calls[0][0].effective_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
+
+  it('sur une vente : « Annuler la vente », sans bail, ni résiliation, ni indemnité (TCK-3780)', () => {
+    render(withProviders(<EarlyTerminationDialog open onOpenChange={() => {}} lease={makeLease({ type: 'sale' })} />));
+
+    const dialogue = screen.getByRole('dialog', { name: frMessages.lease.early_termination.sale.dialog_title });
+    expect(dialogue).toHaveTextContent('Délai minimum : 30 jours');
+    expect(dialogue.textContent ?? '').not.toMatch(/\bbail\b|résiliation|préavis|pénalité/i);
+    expect(screen.queryByTestId('penalty-estimate')).toBeNull();
+  });
 });

@@ -63,6 +63,8 @@ export function EarlyTerminationDialog({
   onSubmitted,
 }: EarlyTerminationDialogProps) {
   const t = useTranslations('lease.early_termination');
+  // TCK-3780 (P326.06, ADR-0151) — une vente s'« annule » : ni bail, ni indemnité, ni fin contractuelle.
+  const vente = lease.type === 'sale';
   const fmt = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const noticeDays = lease.notice_period_days ?? DEFAULT_NOTICE_DAYS;
@@ -77,7 +79,7 @@ export function EarlyTerminationDialog({
   // Live estimation — same shape as the backend formula, capped against
   // remaining months. Backend remains authoritative.
   const estimate = useMemo(() => {
-    if (!lease.end_date || !effectiveDate) return null;
+    if (vente || !lease.end_date || !effectiveDate) return null;
     const monthly = lease.monthly_rent ?? 0;
     if (monthly <= 0) return { months: 0, amount: 0 };
 
@@ -87,7 +89,7 @@ export function EarlyTerminationDialog({
     const remainingMonths = Math.ceil(days / 30);
     const billable = Math.min(penaltyMonths, remainingMonths);
     return { months: billable, amount: monthly * billable };
-  }, [effectiveDate, lease.end_date, lease.monthly_rent, penaltyMonths]);
+  }, [vente, effectiveDate, lease.end_date, lease.monthly_rent, penaltyMonths]);
 
   const noticeViolated = effectiveDate && effectiveDate < minDate;
 
@@ -122,8 +124,8 @@ export function EarlyTerminationDialog({
     >
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{t('dialog_title')}</DialogTitle>
-          <DialogDescription>{t('dialog_subtitle')}</DialogDescription>
+          <DialogTitle>{t(vente ? 'sale.dialog_title' : 'dialog_title')}</DialogTitle>
+          <DialogDescription>{t(vente ? 'sale.dialog_subtitle' : 'dialog_subtitle')}</DialogDescription>
         </DialogHeader>
 
         {error && <ErrorState className="mb-3" message={error} />}
@@ -131,7 +133,7 @@ export function EarlyTerminationDialog({
         <div className="space-y-4">
           <div>
             <label className="text-xs font-medium text-muted-foreground" htmlFor="et-effective">
-              {t('field_effective_date')}
+              {t(vente ? 'sale.field_effective_date' : 'field_effective_date')}
             </label>
             <DatePicker
               id="et-effective"
@@ -140,10 +142,10 @@ export function EarlyTerminationDialog({
               onValueChange={setEffectiveDate}
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              {t('notice_hint', { days: noticeDays, min: minDate })}
+              {t(vente ? 'sale.notice_hint' : 'notice_hint', { days: noticeDays, min: minDate })}
             </p>
             {noticeViolated && (
-              <p className="mt-1 text-xs text-destructive">{t('notice_too_short')}</p>
+              <p className="mt-1 text-xs text-destructive">{t(vente ? 'sale.notice_too_short' : 'notice_too_short')}</p>
             )}
           </div>
 
@@ -155,7 +157,7 @@ export function EarlyTerminationDialog({
               profil="texte-long"
               id="et-reason"
               rows={3}
-              placeholder={t('field_reason_placeholder')}
+              placeholder={t(vente ? 'sale.field_reason_placeholder' : 'field_reason_placeholder')}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
@@ -182,7 +184,7 @@ export function EarlyTerminationDialog({
 
         <div className="mt-5 flex justify-between gap-2">
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-            {t('cancel')}
+            {t(vente ? 'sale.cancel' : 'cancel')}
           </Button>
           <Button
             type="button"
@@ -192,7 +194,7 @@ export function EarlyTerminationDialog({
             }}
             disabled={request.isPending || Boolean(noticeViolated) || !effectiveDate}
           >
-            {request.isPending ? t('submitting') : t('submit')}
+            {request.isPending ? t('submitting') : t(vente ? 'sale.submit' : 'submit')}
           </Button>
         </div>
       </DialogContent>

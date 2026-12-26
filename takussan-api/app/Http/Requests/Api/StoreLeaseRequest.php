@@ -72,7 +72,8 @@ class StoreLeaseRequest extends BaseFormRequest
             'guarantor_id' => ['nullable', 'integer'],
             'type' => ['required', Rule::enum(LeaseType::class)],
             'start_date' => ['required', 'date', new JourIso],
-            'end_date' => ['nullable', 'date', new JourIso, 'after:start_date'],
+            // TCK-3772 (P326.02, ADR-0151 § 2) — une vente n'a pas de fin.
+            'end_date' => ['bail', Rule::prohibitedIf(fn (): bool => $this->input('type') === LeaseType::Sale->value), 'nullable', 'date', new JourIso, 'after:start_date'],
             'monthly_rent' => ['nullable', 'numeric', 'min:0'],
             // TCK-2679 — les charges mensuelles, terme imprimé au contrat et appelé par l'échéancier.
             'monthly_charges' => ['nullable', 'numeric', 'min:0'],
@@ -104,6 +105,12 @@ class StoreLeaseRequest extends BaseFormRequest
             // l'écartait et le bail naissait sans ses conditions particulières. Borne du schéma du front.
             'special_conditions' => ['nullable', 'string', 'max:'.self::SPECIAL_CONDITIONS_MAX],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['end_date.prohibited' => __('errors.lease.sale_without_end_date')];
     }
 
     /** TCK-2906 — le bien que `authorize()` a jugé (lu par l'aperçu du contrat). */

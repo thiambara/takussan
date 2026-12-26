@@ -310,8 +310,8 @@ class LeaseSignatureService
     private function renderContract(Lease $lease, Lease $printed): string
     {
         return $this->pdf->render('pdf.leases.contract', [
-            'title' => 'Contrat de bail '.($lease->reference_number ?? $lease->id),
-            'document_label' => 'Bail',
+            'title' => $printed->nomDuContrat()['titre'].' '.($lease->reference_number ?? $lease->id),
+            'document_label' => $printed->nomDuContrat()['etiquette'],
             'lease' => $printed,
             'tenant' => $lease->tenant,
             'landlord' => $lease->landlord,

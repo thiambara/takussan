@@ -251,7 +251,7 @@ class DashboardOwnerService
 
         return $scope->leases(Lease::query())
             // P162.02 (TCK-1714) — le bail en préavis reste en cours, son loyer est dû.
-            ->whereIn('status', Lease::ONGOING_STATUSES)
+            ->locationsEnCours()
             ->toBase()
             ->selectRaw('currency, COUNT(*) AS active, COALESCE(SUM(monthly_rent), 0) AS expected_monthly, '
                 .'0 AS expected_count, 0 AS received_count, 0 AS received_amount, 0 AS overdue_count, 0 AS overdue_amount, '

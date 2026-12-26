@@ -161,8 +161,9 @@ class PlatformMetricsSnapshotter
             // de ce ticket : les lignes antérieures comptent `status = published` seul.
             'properties_published' => Property::query()->public()->count(),
             'properties_pending_review' => Property::query()->where('status', PropertyStatus::PendingReview)->count(),
-            // P162.02 (TCK-1714) — préavis compris : la série change à compter de ce ticket.
-            'leases_active' => Lease::query()->whereIn('status', Lease::ONGOING_STATUSES)->count(),
+            // P162.02 (TCK-1714) — préavis compris ; TCK-3788 (P326.10) — les locations seules,
+            // une vente n'est pas un bail actif. La série change à compter de chacun des deux, sans rattrapage.
+            'leases_active' => Lease::query()->locationsEnCours()->count(),
         ];
     }
 

@@ -94,4 +94,13 @@ describe('<EarlyTerminationBanner>', () => {
       screen.queryByRole('button', { name: /Annuler la résiliation/i }),
     ).not.toBeInTheDocument();
   });
+
+  it('sur une vente : elle s’annule, et se maintient (TCK-3780)', () => {
+    render(withProviders(<EarlyTerminationBanner lease={makeLease({ type: 'sale', early_termination_penalty_amount: null, early_termination_invoice_id: null })} />));
+
+    const bandeau = screen.getByTestId('early-termination-banner');
+    expect(bandeau).toHaveTextContent(frMessages.lease.early_termination.sale.banner_eyebrow);
+    expect(screen.getByRole('button', { name: frMessages.lease.early_termination.sale.banner_cancel_request })).toBeInTheDocument();
+    expect(bandeau.textContent ?? '').not.toMatch(/résiliation|\bbail\b/i);
+  });
 });

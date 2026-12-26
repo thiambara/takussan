@@ -103,7 +103,7 @@ final class DroitsSousSuspension
         $duProfil = request()->activeProfile()?->agency_id;
         $agences = Property::query()
             ->whereHas('leases', fn ($bail) => $bail
-                ->whereIn('status', User::ACTIVE_TENANT_LEASE_STATUSES)
+                ->locationsEnCours()
                 ->whereHas('tenant', fn ($locataire) => $locataire->where('user_id', $lecteur->id)))
             ->pluck('agency_id')->push($duProfil)->filter()->map(fn ($id): int => (int) $id)->unique();
         $refuse = $agences->isNotEmpty() && $agences->diff($suspendues)->isEmpty();

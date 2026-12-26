@@ -5886,7 +5886,23 @@
       "cancelled_toast_title": "Résiliation annulée",
       "cancelled_toast_body": "Le bail revient à l'état actif.",
       "cancel_failed_title": "L'annulation a échoué",
-      "cta_tenant": "Donner mon préavis"
+      "cta_tenant": "Donner mon préavis",
+      "sale": {
+        "dialog_title": "Annuler la vente",
+        "dialog_subtitle": "Choisissez la date d'effet et le motif. Le bien peut être revendu dès la demande.",
+        "field_effective_date": "Date d'effet",
+        "field_reason_placeholder": "Ex. financement refusé, accord des parties…",
+        "notice_hint": "Délai minimum : {days} jours. Date la plus proche : {min}.",
+        "notice_too_short": "Délai insuffisant — choisissez une date plus tardive.",
+        "submit": "Annuler la vente",
+        "banner_eyebrow": "Vente en cours d'annulation",
+        "banner_cancel_request": "Maintenir la vente",
+        "confirm_cancel": "Oui, maintenir la vente",
+        "cancelled_toast_title": "Vente maintenue",
+        "cancelled_toast_body": "La vente revient à l'état actif.",
+        "cancel_failed_title": "La vente n'a pas pu être maintenue",
+        "cancel": "Fermer"
+      }
     },
     "error_generic": "Action impossible.",
     "list": {
@@ -6434,6 +6450,10 @@
         "abandonEmpeche": "Ce brouillon porte une échéance saisie, comme une caution : il ne s'abandonne pas. Annulez ou remboursez-la d'abord.",
         "abandonEmpecheEtatDesLieux": "Un état des lieux engagé — envoyé en signature, signé ou contesté — est établi sur ce brouillon : il ne s'abandonne pas, l'état des lieux ne disparaît pas avec lui.",
         "encaisserMontant": "Encaisser {montant}",
+        "annulerLaVente": "Annuler la vente",
+        "annulerLAchat": "Pour annuler cet achat, écrivez à l’agence.",
+        "ecrire": "Écrire",
+        "messageA": "Message à {nom}",
         "loyersManquants": "Émettre des loyers manquants"
       },
       "dossier": {
