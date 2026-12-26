@@ -9096,7 +9096,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Des frais d'agence restés au brouillon bloquent « Publier » sans aucun message dans un espace particulier
 - Réf : P344.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3964 — reste : un refus de l'API sur un champ d'une autre étape y ramène, ou se dit en tête
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/wizard/EncadreCoutDEntree.tsx:91-97`, `takussan-web/src/components/property-form/PropertyWizard.tsx:105,515`, `takussan-web/src/hooks/useApiForm.ts` (`mapValidationErrorsToForm`), `takussan-api/app/Http/Requests/Api/StorePropertyRequest.php`
 - Constat :
@@ -9108,6 +9108,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, test d'écran. Le passage réel d'une agence à l'autre n'a pas été joué.
 - Piste : retirer les frais à la reprise, ou dans `toCreatePayload`, et non à l'affichage d'une étape. Plus largement, un refus de l'API sur un champ d'une autre étape doit y ramener ou se dire en tête. Tests : reprise à l'étape 6 sans frais admis → corps sans frais ; 422 sur un champ non affiché → message visible.
 - Mesure (2026-12-26, 66e97ac20, mesureur) : relu `useRetirerLesFraisDAgence` (appelé par l'étape du prix, démontée à l'étape 6) et `mapValidationErrorsToForm` ; test Vitest temporaire (retiré ; vrai assistant, action doublée, charge 5 à 9 sur 8 cœurs), brouillon à l'étape 6 avec un mois de frais, `fraisDAgence` faux → le corps porte `agency_fee_months: 1` ; refus 422 sur ce champ : aucune alerte, ni le message du champ ni le message général à l'écran, qui reste à l'étape 6. Test HTTP temporaire (retiré, base de test), agence `individual` → 422 sur `agency_fee_months`. Le constat tient ; le passage réel d'une agence à l'autre n'a pas été joué. Classement : A1, la règle est écrite (TCK-633, docblock de `useRetirerLesFraisDAgence` : une valeur déjà là, brouillon compris, est retirée) et gardée par `AgencyFeeIndividualTest` ; aucun montant ne change, l'API refuse déjà celui-ci. Correctif attendu : dans un espace sans frais d'agence, retirer `agency_fee_months` quelle que soit l'étape où le brouillon rouvre (dans l'assistant, non dans la seule étape du prix), si bien que le corps ne le porte jamais. La partie plus large de la `Piste`, un refus sur un champ d'une autre étape qui y ramène ou se dit en tête, touche tous les champs et demande un choix d'écran : elle reste à écrire en reste.
+- Mesure (2026-12-26, 24ff4949f, implementeur) : test Vitest (vrai assistant, actions doublées), brouillon à l'étape 6 avec un mois de frais, espace sans frais d'agence : avant correctif, le corps porte `agency_fee_months: 1`. → Le retrait de TCK-633 se fait dans l'assistant, à toute étape : le corps ne le porte plus et garde la caution ; dans une agence, les frais partent encore. Ablation : sans l'appel, rouge. Le passage réel d'une agence à l'autre n'a pas été joué.
 
 ### Après une publication faite sur un autre appareil, `/publish` rouvre un assistant vide avec les photos de l'ancienne annonce
 - Réf : P344.05
