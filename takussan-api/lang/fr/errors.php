@@ -420,6 +420,7 @@ return [
         // TCK-3553 (ADR-0098) — le retour en brouillon, et les photos lues avant chaque signature.
         'cannot_return_to_draft' => 'Cet état des lieux ne peut plus revenir en brouillon : les deux parties l\'ont signé, ou il n\'attend pas de signature.',
         'photo_missing' => 'Une photo est introuvable (pièce : :rooms). L\'agence doit la remplacer avant toute signature.',
+        'photo_missing_unnamed' => 'Une photo de cet état des lieux est introuvable. L\'agence doit la remplacer avant toute signature.',
         'photos_unavailable' => 'Les photos de cet état des lieux ne peuvent pas être lues pour le moment. Réessayez dans quelques minutes.',
     ],
     // TCK-2646 (ADR-0098) — la signature du locataire sur le téléphone de l'agent, par code SMS.

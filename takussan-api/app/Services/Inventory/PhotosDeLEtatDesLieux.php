@@ -2,6 +2,7 @@
 
 namespace App\Services\Inventory;
 
+use App\Exceptions\ApiError;
 use App\Models\Inventory;
 use App\Services\Media\PrivateMediaAccess;
 use Illuminate\Support\Facades\Storage;
@@ -10,7 +11,7 @@ use Throwable;
 
 /**
  * TCK-3553 (P289.02, ADR-0098, amendement du 2026-12-24 § 1) — les photos de pièces, lues TOUTES, à la soumission et
- * avant chaque signature. Une photo perdue ne se découvrait qu'à la seconde signature : 500 à chaque essai, le code
+ * avant chaque signature, et depuis P339.04 avant l'envoi de son code. Une photo perdue ne se découvrait qu'à la seconde signature : 500 à chaque essai, le code
  * SMS déjà consommé, et l'état des lieux signé d'un seul côté pour toujours.
  *
  *  - une photo absente (ou vide) : 422 `inventory.photo_missing`, qui nomme les pièces (`params.rooms`) ;
@@ -47,6 +48,21 @@ final class PhotosDeLEtatDesLieux
         abort_code_if($manquantes !== [], 422, 'inventory.photo_missing', ['rooms' => array_values(array_unique($manquantes))]);
 
         return $empreintes;
+    }
+
+    /**
+     * P339.04 (TCK-4011) — les mêmes refus que {@see self::empreintes()}, sans nommer la pièce : avant sa preuve, le porteur
+     * d'un lien n'apprend pas ce que l'état des lieux contient.
+     */
+    public function exigerSansNommerLaPiece(Inventory $inventory): void
+    {
+        try {
+            $this->empreintes($inventory);
+        } catch (ApiError $e) {
+            throw $e->errorCode === 'inventory.photo_missing'
+                ? (new ApiError($e->getStatusCode(), $e->errorCode))->avecLeTexte('inventory.photo_missing_unnamed')
+                : $e;
+        }
     }
 
     /** Les octets de la photo, `null` si elle n'est plus sur le disque (ou vide), 503 si le disque ne répond pas. */

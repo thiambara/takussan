@@ -24,7 +24,7 @@ use Tests\Support\ScenesDeSalles;
  * TCK-3553 (P289.02, ADR-0098, amendement du 2026-12-24 § 1) — les photos se lisent TOUTES à la soumission et avant
  * chaque signature, avant de consommer le code SMS. Photo absente : 422 `inventory.photo_missing`, qui nomme la
  * pièce. Disque en panne : 503 `inventory.photos_unavailable`, et le même code sert au nouvel essai. Jamais 500,
- * jamais l'empreinte d'un fichier vide.
+ * jamais l'empreinte d'un fichier vide. Depuis P339.04 (TCK-4011), elles se lisent aussi avant l'envoi du code.
  */
 class InventoryPhotoPerdueTest extends ApiTestCase
 {
@@ -169,6 +169,46 @@ class InventoryPhotoPerdueTest extends ApiTestCase
 
         Storage::disk($photo->disk)->put($photo->getPathRelativeToRoot(), $octets);
         $this->signer($this->scene['agent'], 'tenant', $code)->assertOk();
+    }
+
+    /** P339.04 (TCK-4011 ; ADR-0098, amendement du 2026-12-26) — le code ne part pas pour une signature impossible ; la photo remise, il part. */
+    public function test_sur_place_une_photo_absente_ou_une_panne_refuse_l_envoi_du_code(): void
+    {
+        $photo = $this->photo('Kitchen');
+        $octets = Storage::disk($photo->disk)->get($photo->getPathRelativeToRoot());
+        $chemin = "/api/inventories/{$this->etat->id}/sign/onsite-code";
+        Sanctum::actingAs($this->scene['agent']);
+
+        RemoteDiskFake::pendantUnePanne(fn () => $this->postJson($chemin)->assertStatus(503)->assertJsonPath('code', 'inventory.photos_unavailable'));
+        $this->perdre($photo);
+        $this->postJson($chemin)->assertStatus(422)
+            ->assertJsonPath('code', 'inventory.photo_missing')
+            ->assertJsonPath('params.rooms', ['Kitchen']);
+        Notification::assertNothingSent();
+
+        Storage::disk($photo->disk)->put($photo->getPathRelativeToRoot(), $octets);
+        $this->postJson($chemin)->assertStatus(202);
+    }
+
+    /** P339.04 — par lien, qui le tient n'a rien prouvé : la pièce n'est nommée ni dans les paramètres, ni dans la phrase. */
+    public function test_par_lien_une_photo_absente_ou_une_panne_refuse_l_envoi_du_code_sans_nommer_la_piece(): void
+    {
+        $photo = $this->photo('Kitchen');
+        $octets = Storage::disk($photo->disk)->get($photo->getPathRelativeToRoot());
+        [$jeton, $lien] = $this->lien($this->scene['tenant'], 'inventory.sign', $this->etat, '+221770007788');
+        $chemin = "/api/a/{$jeton}/code";
+
+        RemoteDiskFake::pendantUnePanne(fn () => $this->postJson($chemin)->assertStatus(503)->assertJsonPath('code', 'inventory.photos_unavailable'));
+        $this->perdre($photo);
+        $refus = $this->postJson($chemin)->assertStatus(422)
+            ->assertJsonPath('code', 'inventory.photo_missing')
+            ->assertJsonPath('message', __('errors.inventory.photo_missing_unnamed'));
+        $this->assertStringNotContainsString('Kitchen', (string) $refus->getContent());
+        Notification::assertNothingSent();
+        $this->assertNull($lien->fresh()->used_at);
+
+        Storage::disk($photo->disk)->put($photo->getPathRelativeToRoot(), $octets);
+        $this->postJson($chemin)->assertOk();
     }
 
     /** Un lien d'action essayait le code AVANT la signature : la panne le consommait aussi. */

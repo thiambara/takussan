@@ -420,6 +420,7 @@ return [
         // TCK-3553 (ADR-0098) — le retour en brouillon, et les photos lues avant chaque signature.
         'cannot_return_to_draft' => 'This inventory can no longer go back to draft: both parties have signed it, or it is not awaiting signatures.',
         'photo_missing' => 'A photo is missing (room: :rooms). The agency must replace it before anyone signs.',
+        'photo_missing_unnamed' => 'A photo of this inventory is missing. The agency must replace it before anyone signs.',
         'photos_unavailable' => 'The photos of this inventory cannot be read right now. Please try again in a few minutes.',
     ],
     // TCK-2646 (ADR-0098) — the tenant signs on the agent's phone, with an SMS code.
