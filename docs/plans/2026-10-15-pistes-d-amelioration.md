@@ -11109,7 +11109,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Le bailleur annule le congé donné par son locataire, et le locataire annule la rupture demandée par le bailleur
 - Réf : P334.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : qui, du demandeur, de l'autre partie ou de l'agence, peut annuler une rupture demandée
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Lease/EarlyTerminationService.php:127-193`, `takussan-api/app/Policies/LeasePolicy.php:230-259`, `takussan-api/app/Services/Lease/GestesDuBail.php:152-163`, `takussan-web/src/components/leases/EarlyTerminationBanner.tsx:17-24`, `takussan-api/lang/fr/notifications.php:231-246`
 - Constat :
@@ -11123,10 +11123,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - P326.03 (TCK-3774) a jugé ce retour contre un second contrat, pas contre l'accord du demandeur.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : réserver l'annulation à la partie qui a demandé, et trancher ce que peut le personnel de l'agence ; `cancel_early_termination` suit ; bandeau et avis nomment l'auteur ; le journal garde ce qu'il efface. Tests : congé du locataire annulé par le bailleur → 403, et l'inverse ; chacun annule le sien → 200.
+- Mesure (2026-12-26, 5be629885, mesureur) : relu `EarlyTerminationService::cancel()`, `LeasePolicy::cancelEarlyTermination()`, `GestesDuBail::peutAnnulerLePreavis()`, `NotifyOnEarlyTermination` et `LeaseDetail.tsx:512` ; test PHP temporaire (retiré ; base de test, avis simulés, charge 7 à 9 sur 8 cœurs), routes réelles, bail sans agence → congé du locataire annulé par le bailleur, puis rupture du bailleur annulée par le locataire : `cancel_early_termination` vrai, `DELETE` 200, bail `active`, demandeur et date vidés, facture d'indemnité `cancelled` ; les deux parties reçoivent l'avis d'annulation, dont le texte ne nomme pas l'auteur (lu) ; le journal ne garde que `cancelled_invoice_id` (son auteur reste le causeur de l'entrée, lu). Le constat tient. Le bandeau reçoit bien `canCancel` de la capacité de l'API : le corriger là suffit pour le bouton. Le geste du personnel de l'agence n'a pas été rejoué. TCK-3774 n'a jugé que le bien repris. Classement : V2, le commentaire de la policy accorde ce geste à toute personne qui peut ouvrir la demande, et des appelants l'ont aujourd'hui ; V1 aussi, l'annulation éteint une indemnité. Recommandation : chaque partie n'annule que sa propre demande, l'agence annule celle qu'elle ou le bailleur a ouverte, et le journal garde ce qu'il efface.
 
 ### Une pause posée par l'agence sur un prestataire tombe quand il accepte une invitation envoyée avant elle
 - Réf : P334.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : une invitation encore ouverte lève-t-elle la pause, et laquelle
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Invitation/InvitationService.php:1394-1445`, `takussan-api/app/Services/Profiles/ServiceProviderCollaborationService.php:19-21,68-88`, `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:96-103`
 - Constat :
@@ -11137,10 +11138,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le cas demande une invitation encore ouverte au moment de la pause. Aucun écran du front n'appelle la route de pause (`grep` de `/collaboration` dans `takussan-web/src` → rien).
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : refuser l'acceptation, avec un code, sur une pause qui porte `paused_by`, ou révoquer les invitations en attente quand l'agence met en pause ; une réouverture légitime retire les deux clés. Test : invitation, pause, acceptation → pause intacte.
+- Mesure (2026-12-26, 5be629885, mesureur) : relu `InvitationService::ensureServiceProviderCollaboration()` et `resend()`, `ServiceProviderCollaborationService`, `ServiceProviderOnboardingService::complete()` et TCK-592 ; test PHP temporaire (retiré ; base de test, avis simulés, charge 7 à 9 sur 8 cœurs), routes réelles → fin, invitation 201, reprise 200, pause 200, acceptation de l'invitation d'avant la pause : 200, collaboration `active`, `paused_by` et `paused_at` toujours là. Le constat tient, et TCK-592 écrit la règle : une pause posée par l'agence « ne se lève jamais par le prestataire lui-même ». Fait que l'entrée ne dit pas : une invitation envoyée APRÈS la pause passe aussi (201, puis acceptation 200) et garde les deux clés, alors que là c'est l'agence qui rappelle. Classement : V7, refuser toute acceptation sur une pause fermerait ce rappel, et l'écrit ne dit pas ce que vaut une invitation renvoyée après la pause (`resend()` change le jeton, pas `created_at`) ; la piste laisse deux issues. Recommandation : la pause révoque, dans sa transaction, les invitations en attente de ce prestataire pour cette agence ; une invitation postérieure rouvre la collaboration et retire les deux clés.
 
 ### L'agence rouvre seule une collaboration que le prestataire a quittée, et aucun des deux n'est prévenu du geste de l'autre
 - Réf : P334.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : la reprise d'une collaboration que le prestataire a quittée, et les avis entre les deux
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Profiles/ServiceProviderCollaborationService.php:44-115`, `takussan-api/routes/api/agencies.php:133`, `takussan-api/routes/api/me.php:209`
 - Constat :
@@ -11152,10 +11154,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - À vérifier : que l'agence puisse aussitôt lui assigner une intervention.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : garder l'auteur de la fin sur la ligne ; une fin posée par le prestataire ne se rouvre que par une invitation acceptée ; prévenir l'autre partie d'une fin et d'une reprise. Test : fin par le prestataire puis `active` par l'agence → refus à code.
+- Mesure (2026-12-26, 5be629885, mesureur) : relu `ServiceProviderCollaborationService::end()` et `resume()`, les deux routes et TCK-592 ; test PHP temporaire (retiré ; base de test, avis simulés, charge 7 à 9 sur 8 cœurs), routes réelles → fin par le prestataire 200, `metadata` vide, aucun avis ; reprise par l'agence 200, `active`, `ended_at` vide, aucun avis. Le point « à vérifier » est confirmé : aussitôt après, `PATCH /api/maintenance-requests/{id}` avec ce prestataire en `assigned_to` → 200, intervention assignée. Aucun écran n'appelle ces routes (`grep` dans `takussan-web/src`). Le constat tient. Classement : V7, TCK-592 écrit la reprise par l'agence « depuis `paused` ou `ended` », sans distinguer qui a mis fin : exiger l'accord du prestataire change cette règle, et les avis demandent des textes neufs. Recommandation : garder l'auteur de la fin dans `metadata`, comme `paused_by` ; une fin posée par le prestataire ne se rouvre que par une invitation acceptée ; un avis à l'autre partie à la fin et à la reprise.
 
 ### Un effacement décidé par la plateforme est annoncé à la personne comme sa propre demande, et son annulation ne prévient aucun opérateur
 - Réf : P334.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que la personne et l'opérateur lisent d'un effacement décidé par la plateforme
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:112-212`, `takussan-api/app/Http/Controllers/Api/Admin/UserLifecycleController.php:104-128`, `takussan-api/app/Notifications/AccountDeletionRequestedNotification.php`, `takussan-api/lang/fr/notifications.php:120-129`, `takussan-api/app/Observers/Privacy/PrivacyRegistryObserver.php:47-86`
 - Constat :
@@ -11166,10 +11169,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Que la personne puisse contester est voulu : TCK-600 et le texte de la console le disent (lu). Le défaut est l'attribution et le silence, pas l'annulation.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : garder l'origine sur la demande ; courriel, bandeau et registre propres à une décision de la plateforme ; prévenir l'opérateur d'une contestation. Tests : effacement par un opérateur → texte et canal distincts ; annulation → avis à l'opérateur.
+- Mesure (2026-12-26, 5be629885, mesureur) : relu `AccountDeletionService`, `UserLifecycleController::erase()`, la notification, `PrivacyRegistryObserver` et TCK-600 ; test PHP temporaire (retiré ; base de test, avis simulés, charge 7 à 9 sur 8 cœurs), routes réelles → effacement par un opérateur 202 ; le courriel parle de la demande de la personne et conseille, si elle n'en est pas l'auteur, de l'annuler et de changer son mot de passe ; registre `erasure`, `in_app`, `in_progress` ; `GET /api/auth/me/deletion-request` rend le motif « Compte frauduleux » sans l'origine ; annulation par la personne 204 : plus de demande, aucun avis envoyé, registre `withdrawn`, journal réduit à `scheduled_for`. Le constat tient. Pouvoir annuler est voulu : la console écrit « sauf contestation ». L'annulation a été jouée après une nouvelle demande de la personne (P334.05), sur la même ligne et par le même code. Classement : V7, courriel, bandeau et avis à l'opérateur sont des textes neufs ; V4 aussi, l'origine n'a pas de colonne sur `account_deletion_requests`, et V3, le registre des droits change de sens. Recommandation : une origine sur la demande, un courriel et un bandeau propres à la décision de la plateforme, pas d'entrée « demandée dans l'application » au registre, et un avis à l'opérateur qui a décidé quand la personne conteste.
 
 ### Redemander l'effacement de son compte repousse celui que la plateforme avait fixé et en efface le motif
 - Réf : P334.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : quelle échéance et quel motif restent quand la personne redemande un effacement déjà planifié
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:112-168`
 - Constat :
@@ -11180,10 +11184,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Voisin de P334.04 : là, la demande est annulée ; ici, elle est remplacée.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : une demande en cours ne se réécrit pas : rendre celle qui existe, ou garder l'échéance la plus proche et le motif de l'opérateur. Test : seconde demande → échéance et motif inchangés.
+- Mesure (2026-12-26, 5be629885, mesureur) : relu `AccountDeletionService::requestDeletion()`, `RequestAccountDeletionRequest`, la route et `docs/models-spec.md` § 56 ; test PHP temporaire (retiré ; base de test, avis simulés, charge 7 à 9 sur 8 cœurs), routes réelles → effacement par un opérateur, échéance au 25 janvier 2027 ; vingt jours plus tard, la personne, mot de passe à l'appui → 202, même ligne, échéance au 14 février 2027, motif vide. Le constat tient. Le journal de l'opérateur garde son motif (lu). La portée est bornée : la personne peut de toute façon annuler cet effacement, ce que TCK-600 veut ; le défaut est le recul silencieux et la perte du motif. La spec dit « au plus une demande en cours » et ne dit pas ce que fait une seconde. Classement : V3, l'échéance d'effacement de données personnelles et le motif gardé en dépendent, et la piste laisse deux issues. Recommandation : une demande en cours ne se réécrit pas, la route rend celle qui existe, échéance et motif inchangés ; à trancher avec P334.04.
 
 ### La création automatique d'un espace de publication réactive un profil de bailleur dont le départ a été enregistré, et rend une erreur 500 s'il a été retiré
 - Réf : P334.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : que fait l'espace d'un compte dont le profil de bailleur est parti, « Publier » et réclamation du Radar compris
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Onboarding/HostIndividualOnboardingService.php:133-187,249-277`, `takussan-api/routes/api/onboarding.php:29`, `takussan-api/app/Services/Owners/OwnerDepartureService.php:47-75`
 - Constat :
@@ -11194,3 +11199,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Portée étroite : « Publier » n'appelle la route que si la personne n'a aucun espace de publication (lu, `publish/page.tsx:72`). Un administrateur principal y arrive donc surtout par la route.
   - Établi comment : lecture, puis test temporaire (départ par le service, reste par HTTP).
 - Piste : quand l'espace existe déjà, le rendre sans toucher aux profils, ou passer par `ProfileMaterializer` avec un refus à code pour un profil parti. Tests : profil `inactive` → statut inchangé ; profil supprimé → jamais 500.
+- Mesure (2026-12-26, 5be629885, mesureur) : relu `HostIndividualOnboardingService::autoOnboard()` et ses deux créateurs de profil, `OwnerDepartureService`, l'ADR-0108 et les appelants d'`autoOnboard()` ; test PHP temporaire (retiré ; base de test, avis simulés, charge 7 à 9 sur 8 cœurs), départ par le service, profils retiré et `blocked` posés par le test, route réelle → profil parti : 200, `created: false`, `active`, sans évènement de retour au journal ; profil supprimé en douceur : 500, et la cause à vérifier est confirmée, `UniqueConstraintViolationException` sur `owner_profiles_user_id_agency_id_unique` ; profil `blocked` : 200 et `active` aussi. Le constat tient, et l'ADR-0108 § 9 l'interdit : « aucun geste ne rend `active` un profil `inactive` ». Fait que l'entrée ne dit pas : `autoOnboard()` sert aussi `RadarClaims::claim()` et `AdvertiserProvisioner::provision()`, donc le cas ne passe pas que par la route (lu, non rejoué). Classement : V7, la règle est écrite mais pas sa suite : laisser le profil parti suffit pour « Publier », alors que la réclamation du Radar range ensuite des biens au nom de ce compte dans cet espace, donc chez un bailleur parti, ce que l'ADR-0108 § 1 évite ; refuser, prévenir ou laisser passer est un choix. Recommandation : l'espace existant se rend sans toucher à un profil de bailleur présent, quel que soit son statut, supprimé compris ; le Radar refuse par un code avant toute écriture quand ce profil n'est pas actif.
