@@ -6316,7 +6316,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le logo de l'agence déposé, l'accueil réclame encore de l'ajouter
 - Réf : P323.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3893
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/accueil/BandeauMiseEnService.tsx:45`, `takussan-web/src/components/dashboard/admin/MiseEnService.tsx:38-43`, `takussan-web/src/lib/queries/mise-en-service.ts:18`, `takussan-web/src/components/admin-agency/fiche/SectionIdentite.tsx:162-174`, `takussan-web/src/components/admin-agency/fiche/FicheDeLAgence.tsx:225-247`, `takussan-api/app/Services/Agency/AgencySetupStatus.php:67-92`
 - Constat :
@@ -6328,6 +6328,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; bandeau réel démonté puis remonté, API simulée.
 - Piste : périmer la clé au succès des gestes qui font une étape, ou l'amorcer au serveur sur l'accueil comme dans « Rapports ». Test : étape faite, accueil rouvert → l'étape suivante est nommée.
 - Mesure (2026-12-25, 162f779f6, mesureur) : relu les fichiers cités ; test Vitest temporaire (retiré ; vrais composants, vrai `createQueryClient`, API et actions doublées), bandeau affiché, étape « logo » faite côté API, bandeau remonté → toujours « 0/2 · Ajoutez le logo de l'agence », 1 lecture ; contre-épreuve : lecture périmée → « 1/2 · Renseignez le taux de commission ». Le dépôt du logo est lu, non joué : `SectionIdentite` n'appelle que `router.refresh()`, et `FicheDeLAgence` ne périme que le calcul des reversements et les réglages de facture. À savoir : une étape peut être faite par un autre que l'administrateur (dossier KYC vérifié, invitation acceptée ; lu, `AgencySetupStatus::isDone`), ce qu'une péremption geste par geste ne verrait pas. Le constat tient. Classement : A1, TCK-2622 veut un bandeau qui « nomme l'étape suivante » d'après l'API ; correctif : relire l'état à chaque montage du bandeau de l'accueil (`staleTime: 0`, comme les valeurs par défaut d'un bail), ce qui couvre toutes les étapes.
+- Mesure (2026-12-26, 4e9dc6b50, implementeur) : bandeau affiché, étape « logo » faite côté API, bandeau remonté sur le même cache frais cinq minutes : toujours « 0/2 · Ajoutez le logo de l'agence » (test rouge) → `staleTime: 0` : « 1/2 », la commission est nommée ; sans la ligne, rouge.
 
 ### Une action serveur ne dit pas quelles lectures du navigateur elle périme : chaque écran doit y penser
 - Réf : P323.06
