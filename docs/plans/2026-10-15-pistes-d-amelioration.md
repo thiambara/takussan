@@ -10380,7 +10380,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le premier chiffre montré à un bailleur invité est un loyer sans devise
 - Réf : P328.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3802
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Me/InviteSummaryController.php:92-106`, `takussan-web/src/lib/resume-d-invite.ts:19`, `takussan-web/src/components/onboarding/invite/CeQuiVousAttend.tsx:84-92`
 - Constat :
@@ -10389,6 +10389,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture seule.
 - Piste : lire et rendre `currency`, la passer au format, un test avec un loyer en euros.
 - Mesure (2026-12-25, a811a43d5, mesureur) : relu `lastRent()`, `ResumeDInvite` et `CeQuiVousAttend.tsx` ; test temporaire par HTTP (retiré ; pièces posées par fabrique, base de test, charge 3 à 6 sur 8 cœurs), dernier loyer du bailleur de 1 000 € → `last_rent` rend `amount` 1000 et `paid_at`, sans devise ; rendu temporaire sous Vitest avec la réponse mesurée (retiré) → « Votre dernier loyer 1 000 F reçus le 12 sept. ». Le point « à vérifier » est donc établi, et le constat tient. Classement : A1, un seul loyer déjà lu, dont la devise est sur la ligne : TCK-084 écrit que tous les montants, loyer compris, s'affichent avec la devise, « jamais de montant sans devise à côté », et `montantCourt` prend cette devise en second argument ; ni calcul, ni texte neuf. Correctif : lire et rendre `currency` dans `last_rent`, la déclarer dans `ResumeDInvite`, la passer à `montantCourt`, et tester un loyer en euros des deux côtés.
+- Mesure (2026-12-26, acf30c4e4, implementeur) : loyer de 1 000 € : `last_rent` sans `currency` (2 rouges), et le panneau écrit « 1 000 F » même quand la devise est servie (1 rouge). → devise lue sur le loyer, rendue et passée au format ; `InviteNumberStepSummaryTest`, 7 verts, et les deux fichiers de `CeQuiVousAttend`, 13 verts.
 
 ### D'autres écrans écrivent un montant en francs parce que sa devise ne leur est pas servie
 - Réf : P328.07
