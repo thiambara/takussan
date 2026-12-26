@@ -9675,7 +9675,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Un loyer marqué payé par erreur le reste : ni l'échéance, ni la date, ni le moyen ne se corrigent
 - Réf : P349.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : annuler un encaissement réécrit un paiement, son relevé et ses avis
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/LeasePaymentService.php:60-125`, `takussan-api/app/Models/Concerns/HasPaymentAttributes.php:92-95`, `takussan-api/routes/api/leases.php:69-79`, `takussan-web/src/components/leases/LeasePaymentDialog.tsx`
 - Constat :
@@ -9686,10 +9686,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le seul détour vu est d'ajouter une ligne « régularisation » du même montant (mesuré, 201). Payée à son tour, elle entrerait elle aussi dans l'encaissé, à côté de la fausse (lu, à vérifier).
   - Établi comment : lecture ; `route:list` ; requêtes HTTP de test.
 - Piste : un geste « Annuler cet encaissement », motivé et journalisé, qui remet l'échéance due et prévient ceux qui avaient reçu l'avis ; à trancher : qui le peut, jusqu'à quand, et ce qu'il fait d'une ligne déjà reversée ou rapprochée. Précédent : « Remettre à payer » d'une commission (P314.08, TCK-3710). Test : payé, annulé, payé à la bonne date → une seule somme au relevé.
+- Mesure (2026-12-26, 476faf5d3, mesureur) : relu `LeasePaymentService::markPaid`, `HasPaymentAttributes` (de `paid`, seul `refunded` est ouvert) ; `route:list` sur `lease-payments` → ni annulation, ni remboursement, ni correction ; test PHPUnit temporaire (requêtes HTTP, base de test, horloge au 10 décembre 2026 ; retiré ; charge 5,5 sur 8 cœurs) : loyer de 200 000 F payé en espèces au 4 décembre → second `mark-paid` avec autre date et autre moyen : 422 `lease_payment.cannot_mark_paid` ; `PATCH` et `DELETE` : 404 ; avis `lease_payment.recorded` au locataire et `lease_payment.received_landlord` au bailleur ; quittance annoncée disponible ; relevé de décembre à 200 000 F brut, 180 000 F à verser. Le détour par une ligne de régularisation n'a pas été rejoué. Le constat tient. Classement : V1, le geste réécrit un paiement et ce qui en découle, et qui le peut, jusqu'à quand, reste à choisir. Recommandation : une annulation motivée et journalisée, réservée à l'administrateur de l'agence, refusée tant que la ligne est rapprochée ou dans un reversement, avec un avis rectificatif aux deux destinataires du premier ; le cas déjà reversé suit P349.03.
 
 ### Un loyer ou un acompte peut être daté d'un jour à venir, et sort des comptes du mois
 - Réf : P349.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : la date écrite sur un paiement, borne déjà réservée au porteur (P132.01)
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/Api/MarkPaidLeasePaymentRequest.php:69`, `takussan-api/app/Http/Requests/Api/StoreBookingPaymentRequest.php:85`, `takussan-api/app/Http/Requests/Api/MarkLateFeePaidRequest.php:60`, `takussan-web/src/components/leases/LeasePaymentDialog.tsx`, `takussan-web/src/components/messages/cartes/FeuillesDesGestes.tsx:95-180`, `takussan-web/src/lib/schemas/lease.ts:195-206`
 - Constat :
@@ -9700,10 +9701,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'erreur est définitive (P349.01).
   - Établi comment : lecture ; requêtes HTTP de test ; test Vitest temporaire.
 - Piste : `before_or_equal:now` sur les deux requêtes, `max` au jour même sur les deux calendriers ; à trancher : une borne basse. Test : date de demain → 422 sur les trois gestes, jour grisé à l'écran.
+- Mesure (2026-12-26, 476faf5d3, mesureur) : relu les trois requêtes (`before_or_equal:now` sur la seule pénalité) et `CommissionPaymentRules` (borne au jour même) ; test PHPUnit temporaire (requêtes HTTP, base de test, horloge au 10 décembre 2026 ; retiré ; charge 5,5 sur 8 cœurs) : `mark-paid` au 4 décembre 2027, au 2 janvier 1970 et au lendemain → 200 et `paid` les trois fois ; le loyer daté de 2027 sort du relevé de décembre 2026 et entre dans celui de décembre 2027 ; acompte daté du 4 décembre 2027 → `paid` ; pénalité à la même date → 422 ; test Vitest temporaire (retiré) du dialogue du bail, un 20 mai → le 29 mai n'est pas grisé ; la carte du fil n'a pas de `max` (lu). La synthèse du mois n'a pas été rejouée. Le constat tient. Précédent : P132.01 demandait déjà cette borne sur le loyer ; le délégué l'a réservée (V1) et elle est restée au `reste` de TCK-1342 ; TCK-3760 note qu'une date future reste acceptée. Classement : V1, la requête refuserait une date de paiement acceptée aujourd'hui, et ce point attend déjà le porteur. Recommandation : `before_or_equal:now` sur le loyer et l'acompte, `max` au jour même sur les deux calendriers, sans borne basse.
 
 ### Le reversement au bailleur prend toute la période : une ligne encaissée par erreur ne s'en retire pas
 - Réf : P349.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : ce qui entre dans un reversement, et la reprise au bailleur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/payments/CreatePayoutDialog.tsx:223-240`, `takussan-api/app/Services/Payout/PayoutCalculator.php:70-90`, `takussan-api/app/Services/Payout/PayoutClawbacks.php:50`, `takussan-api/app/Services/Model/PayoutService.php:348-370`
 - Constat :
@@ -9713,10 +9715,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Une fois le reversement payé, il ne s'annule plus (mesuré, 422 `payout.cannot_cancel`). Une reprise au bailleur ne naît que d'un remboursement (lu), qu'un loyer encaissé à la main ne peut pas avoir.
   - Établi comment : lecture ; requêtes HTTP de test, le reversement passé à payé directement en base de test.
 - Piste : dépend de P349.01 : l'annulation d'un encaissement déjà reversé crée la reprise. À défaut, laisser décocher une ligne, avec un motif. Test : loyer reversé puis annulé → reprise au reversement suivant.
+- Mesure (2026-12-26, 476faf5d3, mesureur) : relu `CreatePayoutDialog::submit` (toutes les lignes de `prep.lines` partent, aucune case), `PayoutCalculator::leasePayments`, `PayoutClawbacks::recordRefund` (appelé avec une somme remboursée) ; test PHPUnit temporaire (requêtes HTTP, base de test, horloge au 10 décembre 2026 ; retiré ; charge 5,5 sur 8 cœurs) : deux loyers de 200 000 F payés, `POST /api/payouts` avec un seul → créé, net 180 000 F ; le relevé garde 360 000 F nets à verser ; reversement passé à `completed` en base de test, puis `cancel` → 422 `payout.cannot_cancel`. Le constat tient. Classement : V1, la piste change le montant reversé ou crée une reprise. Recommandation : trancher P349.01 d'abord, et faire naître la reprise de l'annulation ; ne laisser décocher une ligne, avec un motif, que si P349.01 est refusée.
 
 ### « Marquer la pénalité réglée » part au premier clic, sans date ni moyen, et ne se reprend pas
 - Réf : P349.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : date et moyen d'un règlement de pénalité, et son annulation
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/leases/LeaseSchedule.tsx:266-301,448-452`, `takussan-api/app/Services/Lease/LateFeeSettlement.php:28-95`, `takussan-api/app/Http/Requests/Api/MarkLateFeePaidRequest.php:60-61`
 - Constat :
@@ -9727,10 +9730,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Dans le même menu : relancer, copier le lien de paiement (lu).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : une feuille comme celle du loyer (montant, moyen, date), et la même annulation que P349.01. Test : clic → rien n'est envoyé avant la validation ; date et moyen partent.
+- Mesure (2026-12-26, 476faf5d3, mesureur) : relu `LeaseSchedule.tsx` (l'entrée du menu appelle `constaterPenaliteReglee` au clic, avec le seul `paymentId`), `LateFeeSettlement`, `MarkLateFeePaidRequest` (date et moyen acceptés) ; `route:list` → aucune route d'annulation ; test PHPUnit temporaire (requêtes HTTP, base de test, horloge au 10 décembre 2026 ; retiré ; charge 5,5 sur 8 cœurs) : appel sans corps → `late_fee_paid_at` à l'instant du clic, aucun moyen gardé ; second appel daté du 8 décembre → 409 `lease_payment.late_fee_not_due` ; aucune notification créée ; relevé du bailleur : 10 000 F brut, 9 000 F nets. Le constat tient. Classement : V1, la feuille change la date écrite sur un règlement et l'annulation en défait un. Recommandation : la feuille du loyer (montant, moyen, date), sans attendre l'annulation, qui suit la décision de P349.01.
 
 ### « Marquer payée » sur une facture part au premier clic, et plus rien ne la reprend, pas même un avoir
 - Réf : P349.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : rouvrir une facture payée
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/payments/InvoiceDetailDialog.tsx:270-289`, `takussan-api/app/Services/Invoice/GestesDeLaFacture.php:56-83`, `takussan-api/app/Services/Model/InvoiceService.php:169-191`, `takussan-api/app/Services/Lease/GestesDuBail.php:152-166`
 - Constat :
@@ -9740,10 +9744,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - mesuré, facture d'indemnité de résiliation marquée payée par erreur → le préavis ne s'annule plus : 422, « The penalty has already been paid ». Le geste était ouvert juste avant.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : une confirmation avec date et moyen, puis un geste « Remettre à payer », motivé et journalisé, qui garde le numéro. Test : payée par erreur, remise à payer → relances et annulation du préavis rouvertes.
+- Mesure (2026-12-26, 476faf5d3, mesureur) : relu `InvoiceDetailDialog.tsx` (envoi au clic, sans corps), `GestesDeLaFacture`, `InvoiceService::markPaid` ; test PHPUnit temporaire (requêtes HTTP, base de test, horloge au 10 décembre 2026 ; retiré ; charge 5,5 sur 8 cœurs) : brouillon marqué payé → `paid`, numéro `FA-2026-00001` attribué ; puis `mark-paid`, `cancel`, `send`, `credit-note` → quatre refus (`invoice.cannot_mark_paid`, `cannot_cancel`, `not_draft_send`, `cannot_credit`) et les six gestes à faux ; facture rattachée au préavis d'un bail : `cancel_early_termination` vrai avant, 422 « The penalty has already been paid » après. Le constat tient. Classement : V1, « Remettre à payer » réécrit le statut d'une facture numérotée. Recommandation : une confirmation avec date et moyen, puis « Remettre à payer », motivé, journalisé, numéro gardé, fermé à une facture réglée en ligne ; l'API n'accepte aujourd'hui ni date ni moyen sur ce geste.
 
 ### Un acompte saisi par erreur ne se corrige que par un remboursement qui n'a pas eu lieu, annoncé au client et au bailleur
 - Réf : P349.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : annuler un acompte saisi, sans sortie d'argent
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/BookingPaymentService.php:168-240`, `takussan-api/app/Services/Payout/ObservedRefundPayout.php:35-120`, `takussan-api/app/Listeners/Payments/NotifyPartiesOfBookingRefund.php`, `takussan-api/app/Services/Membership/SystemRoleCapabilities.php:60-85`, `takussan-web/src/components/bookings/BookingRefundPanel.tsx`
 - Constat :
@@ -9753,10 +9758,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Un mauvais type ou un mauvais moyen demande le même faux remboursement, puis une nouvelle saisie (lu).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : distinguer « argent rendu » et « saisi par erreur » : le second annule la ligne, sans sortie d'argent ni avis de remboursement. À trancher : l'auteur peut-il corriger sa propre saisie, et pendant combien de temps. Test : erreur annulée → aucun reversement constaté, aucun avis de remboursement.
+- Mesure (2026-12-26, 476faf5d3, mesureur) : relu `BookingPaymentService::refund`, `ObservedRefundPayout`, `NotifyPartiesOfBookingRefund` (le motif n'est pas dans ses paramètres), `ReconciliationMatcher::fetchPayoutCandidates` (un reversement `completed` est candidat au débit d'un relevé) ; test PHPUnit temporaire (requêtes HTTP, base de test, horloge au 10 décembre 2026 ; retiré ; charge 5,5 sur 8 cœurs) : l'agent saisit 100 000 F → créé, puis corrige → 403 ; l'administrateur rembourse 90 000 F au motif « erreur de saisie » → 200, avis `booking_payment.refunded` au client et `booking_payment.refunded_landlord` au bailleur, sans motif, et un reversement `completed` de 90 000 F. Le constat tient. Classement : V1, la correction retire une somme encaissée. Recommandation : un geste « Saisi par erreur », distinct du remboursement, motivé et journalisé, ouvert à l'auteur le jour même et à l'administrateur ensuite, sans reversement constaté ni avis de remboursement.
 
 ### Au moment d'encaisser, la liste ne dit pas si l'échéance est un loyer, une caution ou des charges
 - Réf : P349.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : libellés de la liste des échéances à encaisser
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/leases/LeasePaymentDialog.tsx:60-70`, `takussan-api/app/Services/Model/LeaseService.php:735-757`, `takussan-api/app/Services/Lease/DepositRefundService.php:58-85`
 - Constat :
@@ -9766,10 +9772,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - mesuré, en fin de bail, une caution notée encaissée se restitue en entier : 400 000 F à rendre, jamais confrontés à un argent reçu.
   - Établi comment : test Vitest temporaire ; lecture ; requêtes HTTP de test.
 - Piste : le type en tête de chaque choix (« Caution · 250 000 F », « Loyer de mai »), avec les libellés que l'échéancier a déjà, et le locataire sous le titre. Test : caution et loyer du même montant → deux libellés distincts.
+- Mesure (2026-12-26, 476faf5d3, mesureur) : relu `LeasePaymentDialog.tsx` (libellé fait de la période et du montant, `payment_type` non lu, ni locataire ni bien), `LeaseService::writeDepositInstalment` (la caution commence et finit au même jour) ; test Vitest temporaire (retiré) → « 1 mai 2026 → 1 mai 2026 · 250 000 F CFA », « 1 mai 2026 → 31 mai 2026 · 250 000 F CFA », « 1 mai 2026 → 31 mai 2026 · 25 000 F CFA », et un dialogue sans nom ni bien ; test PHPUnit temporaire (requêtes HTTP, base de test, horloge au 10 décembre 2026 ; retiré ; charge 5,5 sur 8 cœurs) : caution de 400 000 F marquée payée → avis `lease_payment.deposit_received_landlord` au bailleur, relevé à 0 F, 400 000 F à rendre. Le constat tient, sauf un point : l'échéancier n'a pas de libellé pour la caution, il ne nomme que « Loyer », « Charges » et « Autre » et écarte la caution de sa liste (lu). Classement : V7, affichage et texte neufs, sans toucher à ce que le dialogue enregistre. Recommandation : le type en tête de chaque choix (« Caution », « Loyer », « Charges », sinon « Autre »), suivi de la période et du montant d'aujourd'hui, une seule date pour la caution, et le locataire sous le titre.
 
 ### Petites améliorations sur la saisie à la main d'un encaissement
 - Réf : P349.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : la date d'un acompte et l'encaisseur écrit sur un paiement
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/bookings/BookingPaymentDialog.tsx:45-160`, `takussan-web/src/lib/schemas/booking.ts:70-92`, `takussan-api/app/Services/Model/LeasePaymentService.php:105-117`, `takussan-api/app/Http/Resources/LeasePaymentResource.php:40`
 - Constat :
@@ -9778,3 +9785,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - **Qui a encaissé** : `collector_id` reste vide après `mark-paid` (mesuré : le journal de la ligne ne montre que statut, date et moyen changés). L'API le sert pourtant.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : une date visible dans la feuille de l'acompte, par les règles de `date-d-encaissement.ts` ; un avertissement sur une référence déjà utilisée dans l'agence ; `collector_id` écrit au règlement manuel. Test : un cas pour chacun.
+- Mesure (2026-12-26, 476faf5d3, mesureur) : relu `BookingPaymentDialog.tsx` et `bookingPaymentSchema` (ni champ ni valeur de date), `StoreBookingPaymentRequest` (`paid_at` accepté), `LeasePaymentService::markPaid` (n'écrit pas `collector_id`, que `create` du même service et l'acompte écrivent), `LeasePaymentResource` (le sert) ; test PHPUnit temporaire (requêtes HTTP, base de test, horloge au 10 décembre 2026 ; retiré ; charge 5,5 sur 8 cœurs) : « VIR-1 » sur deux échéances → 200 deux fois, sans avertissement ; `collector_id` nul après `mark-paid`. Les trois points tiennent. Classement : V1, la feuille daterait un paiement et `mark-paid` écrirait une colonne de plus sur lui. Recommandation : les trois points tels que la piste les décrit ; l'avertissement de référence signale sans bloquer, dans la seule agence.
