@@ -421,7 +421,7 @@ voie d'écriture (angle 13, puis 47).
 | 342 | Personne qui tient deux profils dans la même agence (agent ou administrateur, et bailleur) face à ce qui n'en suppose qu'un (`memberProfileTypesAt`, `X-Profile-Id` et le sélecteur d'espace, `AgentPortfolio::held_properties`, suspension qui bloque les deux d'un coup, `takussan-web/src/components/admin/equipe`, `takussan-web/src/lib/profil`), hors du changement de rôle de P310.01 et P310.02 : biens à soi mêlés à ceux de l'agence, droit ou refus du mauvais profil, contrôle à deux personnes tenu par une seule — né de P310.01 | fait |
 | 343 | Formulaires d'édition qui renvoient tout l'objet, face aux règles qui jugent chaque valeur selon l'auteur ou l'état du jour, même quand elle n'a pas changé (`Rule::exists(…)->where`, `Rule::in`, listes bornées aux objets actifs, sous `takussan-api/app/Http/Requests`, et les corps composés par `takussan-web/src/components`), hors du quartier de P312.02 et P312.03 et des champs omis de l'angle 185 : objet qu'un collègue ne peut plus enregistrer, refus sur un champ que personne n'a touché — né de P312.02 | fait |
 | 344 | Brouillons gardés longtemps qui portent des identifiants devenus invalides (`wizard_drafts`, 90 jours ; brouillon du navigateur de `takussan-web/src/lib/publication/brouillon-local.ts`, 30 jours : équipements, bailleur, client, type), hors du quartier de P312.03 et des étapes expirées de l'angle 340 : reprise qui affiche un choix disparu, refus au dernier geste sans champ désigné — né de P312.03 | fait |
-| 345 | Effacement ou fermeture décidés par la plateforme (`UserLifecycleController::erase`, `AccountDeletionService::collectOpenObligations`) sur un compte qui ne peut plus agir : obligations de bail, de loyer, de facture ou de reversement que seul ce compte ou un tiers absent peut lever, hors de la succession d'administrateur de P313.02 : effacement refusé sans fin, console qui ne dit pas quel geste le débloque — né de P313.02 | à faire |
+| 345 | Effacement ou fermeture décidés par la plateforme (`UserLifecycleController::erase`, `AccountDeletionService::collectOpenObligations`) sur un compte qui ne peut plus agir : obligations de bail, de loyer, de facture ou de reversement que seul ce compte ou un tiers absent peut lever, hors de la succession d'administrateur de P313.02 : effacement refusé sans fin, console qui ne dit pas quel geste le débloque — né de P313.02 | fait |
 | 346 | Amendements d'ADR écrits avant leur ticket et plus précis que lui (`docs/adr`, amendements d'octobre à décembre 2026, face aux « Hypothèses » des tickets de `docs/backlog/tickets/done` et au code livré), hors de l'effacement d'un administrateur de P313.04 à P313.06 : cas chiffré ou nommé par l'ADR que ni le code ni le test ne tiennent — né de P313.04 | à faire |
 | 347 | Valeurs qu'un geste envoie d'office sans lire celle que l'objet porte déjà (`?? false`, `?? 0`, case ou liste montée vide, corps composés par `takussan-web/src/components` et `takussan-web/src/lib/queries`, face aux colonnes et défauts de `takussan-api/database/migrations` et aux observateurs), hors de « Refacturer » de P314.03, des corps plus courts de l'angle 332 et des replis affichés de l'angle 333 : choix d'avant défait sans que la personne l'ait touché, défaut de l'écran contraire à celui de l'API — né de P314.03 | à faire |
 | 348 | Phrases de l'écran qui disent un geste ou un motif « journalisé », « tracé » ou « enregistré » (`takussan-web/src/messages/fr.json`) face aux appels `activity()` et aux modèles `Auditable` de `takussan-api/app`, et à ce que le journal rend à qui le lit, hors du masquage d'un avis de P314.09 et des canaux d'avis de l'angle 297 : trace promise jamais écrite, écrite sans auteur ni motif, ou illisible pour l'agence — né de P314.09 | à faire |
@@ -465,6 +465,7 @@ voie d'écriture (angle 13, puis 47).
 | 386 | Membre du personnel qui est aussi locataire, candidat ou acheteur d'un bien de sa propre agence (`leases.tenant_id`, `customers.user_id`, `bookings.customer_id` face aux gestes du personnel : loyer noté payé, pénalité remise, caution restituée, candidature acceptée, état des lieux signé, sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors des menus de l'angle 376 et des sorties d'argent déjà tenues par `SegregationOfDuties` : geste qui décide de son propre dossier, signature des deux côtés, avis envoyé à soi seul — né de l'angle 342 | à faire |
 | 387 | Listes d'identifiants rangées dans une colonne JSON, donc sans clé étrangère (`threshold_alerts.recipient_ids`, `alert_rules.recipients_json`, `announcements.segment`, `agent_profiles.neighborhood_ids`, réglages d'agence, sous `takussan-api/app/Models`), quand la personne ou l'objet cité est suspendu, retiré ou supprimé : ce que chaque lecteur sous `takussan-api/app/Services` fait d'une liste devenue vide (tous, personne, erreur) et si un écran le dit, hors des destinataires de seuil de P343.03 et P343.04 et de la vitrine de P343.06 — né de P343.03 | à faire |
 | 388 | Choix d'un formulaire tenus dans un `useState` à côté de `useForm` (fichier joint, bailleur, contact, case, sous `takussan-web/src/components`), que ne voient ni les champs modifiés, ni l'avertissement de départ (`useAvertissementDepart`), ni la remise à zéro, hors du brouillon de publication de P344.01 et P344.06, des gestes voisins de l'angle 331 et de l'état partagé entre objets de l'angle 368 : choix perdu sans avertissement en quittant, ou gardé pour l'objet suivant — né de P344.01 | à faire |
+| 389 | Candidature ou offre `confirmed` qui n'aboutit à aucun bail (`CompleteEndedBookingsJob` ne vise que les séjours, `takussan-api/app/Services/Booking`, `takussan-api/app/Services/Model/LeaseService.php`, `takussan-web/src/components/bookings`), hors du retrait du bien de l'angle 327 et de l'effacement de P345.01 : dossier ouvert pour toujours, candidat ou acheteur retenu sans suite, compteurs et portefeuille de l'agent qui la gardent — né de P345.01 | à faire |
 
 
 ---
@@ -9168,3 +9169,113 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : « Effacer ce brouillon » dans les deux écrans connectés, la date avec l'heure dès que le jour n'est plus le même, et la phrase de reprise pour le bail. Test : brouillon d'il y a 60 jours → date affichée ; effacé → formulaire vierge.
 - Mesure (2026-12-26, 66e97ac20, mesureur) : relu `PropertyWizard`, `CreateLeaseForm`, `BrouillonDuBail` et `routes/console.php` (purge à 90 jours, chaque nuit) → `clear` n'est appelé qu'après une réussite ; « Effacer ce brouillon » n'existe que sans compte. Test Vitest temporaire (retiré ; vrai formulaire du bail, brouillon simulé du 2026-10-20, charge 5 à 9 sur 8 cœurs) → « brouillon enregistré à 10:42 », sans date, aucun message de reprise, aucun bouton d'effacement. `SELECT` sur la base de développement → `property-create-wizard` du 2026-11-21 et `lease-new` du 2026-11-22. Le constat tient. Classement : V7, un geste neuf et deux textes neufs, sans spec qui les décrive. Recommandation : les trois ensemble ; reprendre le libellé « Effacer ce brouillon » et la phrase de reprise de l'assistant, demander confirmation avant d'effacer, et dater l'enregistrement dès qu'il n'est plus du jour.
 - Mesure (2026-12-26, 24ff4949f, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation des agents reprise ; l'effacement existe déjà sans compte ; la confirmation évite de perdre une saisie par erreur ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : bouton, date et phrase neufs dans deux écrans ».
+
+## Angle 345 — Effacement décidé par la plateforme sur un compte qui ne peut plus agir
+
+*Exploré le 2026-12-26 sur `pre-dev` 903206f3f, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `AccountDeletionService`, `ErasedAgencyAdmin`, `UserLifecycleController`, `AgencyModerationController` (`reopen`, `administrator`), `NominationDAdministrateur`, `LeasePolicy`, `LeasePaymentPolicy`, `BookingPolicy`, `InvoicePolicy`, `PayoutPolicy`, `BeneficiaireDuReversement`, `PiecesNonReversees`, `EarlyTerminationService::confirm`, les tâches de fin de bail et de séjour, `BookingService::create`, l'ADR-0048 (amendement du 2026-12-25) et les écrans `UserLifecycleActions`, `ConfirmActionDialog`, `PanneauDeDemande`. Mesures : un fichier de test temporaire (retiré ; dix cas par les routes réelles, avis simulés, charge 5 à 9 sur 8 cœurs) et des `SELECT` sur la base de développement. Les baux, loyers et réservations des tests viennent de fabriques. Écartés : la succession (P313.02), les ventes conclues (P326.07), l'annonce de l'effacement (P334.04). Limites : le paiement en ligne et les factures n'ont pas été joués ; les écrans ont été lus, pas ouverts.*
+
+### Un agent qui a saisi une réservation pour un client ne peut pas être effacé, ni effacer son compte, sans annuler la réservation de ce client
+- Réf : P345.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:764-779`, `takussan-api/app/Services/Model/BookingService.php:201`, `takussan-api/app/Jobs/Booking/CompleteEndedBookingsJob.php:18-34`
+- Constat :
+  - L'obligation « réservation en cours » lit `created_by_id`, l'auteur de la saisie, et non le client de la réservation (lu). Le personnel qui saisit pour un client est cet auteur (lu, `BookingService::create`).
+  - mesuré, agent bloqué qui a saisi la réservation confirmée d'un client :
+    - `POST /api/admin/users/{agent}/erase` → 422, « Réservation en cours BK-CLIENT. » ;
+    - même refus une fois l'agent retiré de l'agence ;
+    - même refus deux ans après, quand la réservation est une candidature : aucune tâche ne la termine (lu, seul un séjour passe `completed`).
+  - mesuré, agent actif qui demande lui-même l'effacement : 422 avec la même obligation. Il annule la réservation du client (200), et l'obligation disparaît.
+  - mesuré, l'inverse : le client de cette réservation n'a aucune obligation. Celui qui réserve lui-même en a une (lu, il est alors l'auteur).
+  - `SELECT` sur la base de développement : 21 réservations confirmées et ouvertes saisies par le personnel (12 offres, 9 candidatures), par 13 comptes.
+  - Établi comment : lecture ; requêtes HTTP de test ; `SELECT`.
+- Piste : juger l'obligation sur le client de la réservation (`customer.user_id`), non sur l'auteur. Le client d'une réservation saisie par l'agence serait alors retenu comme celui qui réserve seul. Tests : agent auteur → aucune obligation ; client d'une réservation saisie par l'agence → obligation ; client qui a réservé seul → inchangé.
+
+### Un hôte particulier bloqué ne peut pas être effacé tant qu'un bail court : ni lui ni la plateforme ne peuvent y mettre fin
+- Réf : P345.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:690-704`, `takussan-api/app/Policies/LeasePolicy.php` (`requestEarlyTermination`, `confirmEarlyTermination`), `takussan-api/app/Services/Admin/NominationDAdministrateur.php:64-69`
+- Constat :
+  - mesuré, espace `individual`, hôte administrateur et bailleur (les deux profils que pose l'inscription, lu), bail en cours sans date de fin, hôte bloqué par la console :
+    - effacement → 422, « Bail actif LS-… à terminer. » ;
+    - fin du bail demandée par le super-admin → 403 ;
+    - nomination d'un administrateur par la console → 403 `agency.individual_no_team` ;
+    - trois ans après, l'effacement est toujours refusé.
+  - Seul le locataire débloque la situation : son préavis (201), puis la tâche de fin de bail, et l'effacement passe (mesuré, 202). Rien ne le lui demande (lu).
+  - Avec une date de fin, le bail expire seul (lu, `ExpireEndedLeasesJob`) : l'effacement attend le terme. La base de développement n'a aucun bail en cours sans date de fin (`SELECT`).
+  - L'ADR-0048 (amendement du 2026-12-25, point 1) a levé la succession parce qu'un compte bloqué ne peut nommer personne (lu). Le bail pose la même question, et l'ADR n'en dit rien (lu).
+  - Établi comment : lecture ; requêtes HTTP et tâches jouées en test.
+- Piste : à trancher par le porteur. Soit la plateforme efface malgré un bail que le seul compte bloqué pouvait clore, comme pour la succession, et l'agence fermée suit les effets déjà écrits au point 4 ; soit la console obtient un geste motivé et journalisé qui met fin au bail et prévient le locataire. Test : la séquence ci-dessus ; témoin, une agence qui garde un administrateur reste retenue.
+
+### Le locataire d'une agence fermée et vide ne peut plus être effacé, même à sa demande : son loyer impayé n'a plus personne pour le solder
+- Réf : P345.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:708-744`, `takussan-api/app/Http/Controllers/Api/Admin/AgencyModerationController.php:479-494`, `takussan-api/app/Policies/LeasePaymentPolicy.php`
+- Constat :
+  - mesuré, agence `standard` sans dossier de vérification, fermée par l'effacement de son seul administrateur, qui avait saisi le bien ; le locataire a un bail en cours et un loyer en retard :
+    - bloqué puis effacé par la console → 422, bail et loyer ;
+    - super-admin : fin du bail 403, loyer noté payé 403, agence rouverte 422 `agency.reopen_kyc_not_verified` ;
+    - locataire réactivé : mêmes obligations sur sa propre demande, et il ne peut pas noter le loyer payé (403) ;
+    - bail expiré, deux ans après : effacement toujours refusé, pour le loyer seul.
+  - La console peut rouvrir une agence vérifiée, puis lui donner un administrateur (lu, TCK-3738). Une agence sans dossier accepté doit d'abord en obtenir un, sans personne pour le déposer (déduit, à vérifier).
+  - Le paiement en ligne reste une issue pour un locataire actif si l'espace l'accepte (non joué).
+  - Sur la base de développement, trois agences `standard` sur trois sont non vérifiées (`SELECT`).
+  - Établi comment : lecture ; requêtes HTTP et tâches jouées en test ; `SELECT`.
+- Piste : à trancher par le porteur (argent, droit à l'effacement). Ne plus opposer ce qui est dû à une agence `inactive` sans personnel (`PresenceDansLAgence::fermeeSansPersonnel`) ni à un bailleur absent, en gardant les lignes comptables. Tests : la séquence ci-dessus → 202 ; témoins, agence active, agence fermée qui garde du personnel ou un bailleur actif → retenu.
+
+### Un locataire bloqué qui doit un loyer n'est effaçable que si l'agence note payé un loyer qu'elle n'a pas reçu
+- Réf : P345.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:728-744`, `takussan-api/routes/api/leases.php:69-79`
+- Constat :
+  - mesuré, agence active, bail résilié, un loyer en retard, locataire bloqué par la console : effacement → 422, « Paiement en attente LPY-… ». L'agence note le loyer payé en espèces (200), et l'effacement passe (202).
+  - Aucune route n'abandonne une échéance de loyer (mesuré, `route:list` : `mark-paid`, pénalité, doublon, lien, relances). Une facture, elle, s'annule sous `invoices.write_off` (lu, `InvoicePolicy::cancel`).
+  - Le compte bloqué ne peut plus payer depuis l'application (lu, ses jetons sont refusés). La dette d'un fraudeur retient donc son effacement sans limite, ou pousse à une fausse écriture qui entre dans le reversement du bailleur (lu, `PayoutCalculator` prend toute ligne payée ; non joué).
+  - Voisin de l'angle 349, qui porte sur l'encaissement saisi par erreur.
+  - Établi comment : lecture ; `route:list` ; requêtes HTTP de test.
+- Piste : à trancher par le porteur : un geste « abandonner cette échéance » pour l'agence, motivé et journalisé, sans encaissement ; ou un effacement par la plateforme qui laisse la dette sur la fiche client détachée. Test : échéance abandonnée → aucune obligation, rien dans le reversement.
+
+### Un effacement refusé dans la console ne dit ni qui peut lever l'obligation, ni par quel geste, même quand la console a ce geste
+- Réf : P345.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/admin/super/ConfirmActionDialog.tsx:148-156`, `takussan-api/lang/fr/account.php:28-41`, `takussan-api/lang/fr/errors.php:17`, `takussan-web/src/components/admin/super/agency-detail.tsx:696`
+- Constat :
+  - Le dialogue liste des libellés nus : « Bail actif LS-… à terminer. », « Reversement dû par X à Y. » (lu, corps mesuré). Ils ne disent ni l'agence du bail, ni si la personne y est bailleur ou locataire, ni qui doit agir. Aucun lien.
+  - L'opérateur ne peut pas ouvrir le bail nommé : `GET /api/leases/{id}` → 403 (mesuré).
+  - mesuré, seul administrateur bloqué dont l'agence doit un loyer à un bailleur : effacement → 422. Le bailleur et le super-admin ne peuvent pas préparer le reversement (403). « Nommer un administrateur », sur la fiche de l'agence, est accepté (200, invitation). C'est l'issue, et le refus ne la mentionne pas.
+  - Le message général annonce « baux, échéances, factures ou réservations » et oublie les reversements, que la liste montre juste dessous (lu).
+  - Les mêmes libellés servent à la personne et à l'opérateur (lu). « À terminer » s'adresse à la première, qui est ici bloquée.
+  - Établi comment : lecture ; requêtes HTTP de test ; l'écran n'a pas été ouvert.
+- Piste : rendre avec chaque obligation l'agence, le rôle du compte et le geste attendu en codes, que la console traduit ; lien vers la fiche de l'agence, et « Nommer un administrateur » proposé quand elle n'en a plus de joignable. Compléter le message général. Test : seul administrateur bloqué et reversement dû → le dialogue mène à la fiche de l'agence.
+
+### La plateforme efface le seul administrateur d'une agence qui doit de l'argent à un bailleur, sans le dire, dès qu'il y reste un agent
+- Réf : P345.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:833-871`, `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:67-85`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-12-25, points 1 et 3)
+- Constat :
+  - L'argent dû à un tiers n'est cherché que dans les agences de `closing()`, qui écarte la succession : « elle retient la demande, donc rien ne ferme tant qu'elle est due » (lu). Depuis TCK-3725, la succession ne retient plus la plateforme, et l'agence ferme (lu).
+  - mesuré, même loyer dû au même bailleur :
+    - administrateur seul → 422, le bailleur est nommé ;
+    - administrateur et un agent → 202, puis agence `inactive` à l'exécution, sans que la dette ait été dite.
+  - Un agent au rôle d'origine prépare encore le reversement après la fermeture (mesuré, 201). Un agent dont le rôle n'a pas `payouts.create` ne le pourrait pas (déduit, à vérifier).
+  - mesuré : cette agence, sans dossier de vérification, ne se rouvre pas (422 `agency.reopen_kyc_not_verified`), et l'agent ne peut pas en être nommé administrateur (422 `agency.not_active`).
+  - Le point 3 de l'amendement dit que l'argent dû à un tiers retient la demande, sans réserver le cas d'un agent resté (lu).
+  - Établi comment : lecture ; requêtes HTTP et exécution jouées en test.
+- Piste : quand la plateforme efface, compter aussi les agences dont l'issue est la succession ; ou exiger d'abord la nomination d'un administrateur, possible tant que l'agence est `active`. Tests : les deux cas ci-dessus rendent la même obligation ; témoin, un autre administrateur joignable → aucune.
+
+### Petite amélioration : le registre des droits compte une réservation ou un reversement comme « paiement en attente »
+- Réf : P345.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:667-675`, `takussan-web/src/components/admin/super/droits/PanneauDeDemande.tsx:500-506`
+- Constat :
+  - `obligationCounts()` range dans `pending_payments` tout ce qui n'est pas un bail (lu).
+  - mesuré : une seule réservation ouverte, aucun paiement → `{"open_leases":0,"pending_payments":1}` ; un reversement que l'agence doit à un tiers donne le même compte.
+  - Le panneau écrit alors « 1 paiement en attente » (lu). L'opérateur cherche un paiement qui n'existe pas, ou croit que la personne doit de l'argent.
+  - Établi comment : lecture ; appel de service en test.
+- Piste : rendre un compte par famille (baux, sommes dues par la personne, sommes qui lui sont dues ou dues à un tiers, réservations) et une ligne par famille non vide. Test : une réservation seule → aucun « paiement en attente ».
