@@ -3,7 +3,8 @@ import { direLesMontants } from '@/lib/format/par-devise';
 /**
  * TCK-3246 (P268.09) — un montant de la plateforme, puis le même flux dans chaque autre devise : « 1 240 000 F +
  * 300,00 € ». Le revenu d'une autre devise n'est que ses commissions : les abonnements sont dans celle de la plateforme.
- * Lu par les Rapports (`collected`, `commissions`) et par « Ce mois » de l'accueil de la console (`value`, P328.02).
+ * Lu par les Rapports (`collected`, `commissions`) et par l'accueil de la console : « Ce mois » (`value`, P328.02) et les
+ * files « À traiter » (`amount`, P328.04).
  */
 export function avecLesAutresDevises<K extends string>(
   valeur: string | number,

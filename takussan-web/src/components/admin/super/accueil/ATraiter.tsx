@@ -22,6 +22,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { useAutorisation } from '@/components/admin/super/briques/Geste';
+import { avecLesAutresDevises } from '@/components/reporting/autres-devises';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFormatteurs, type Formatteurs } from '@/lib/format/useFormatteurs';
@@ -84,7 +85,7 @@ function contenu(file: FileDeLAccueil, t: T, f: Formatteurs, lecture: boolean): 
   const count = file.count ?? 0;
   const d = file.detail ?? {};
   const nombre = (cle: string) => Number(d[cle] ?? 0);
-  const montant = file.amount !== null ? f.montantCourt(Number(file.amount)) : '';
+  const montant = file.amount !== null ? avecLesAutresDevises(file.amount, file.other_currencies, 'amount', f.montantCourt) : '';
   switch (file.key) {
     case 'payments_failed':
       return t('files.payments_failed.contenu', { count, montant });

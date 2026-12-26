@@ -48,8 +48,10 @@ export interface FileDeLAccueil {
   readonly count: number | null;
   readonly oldest_at: string | null;
   readonly due_at: string | null;
-  /** Montant décimal en chaîne (principe 3). */
+  /** Montant décimal en chaîne (principe 3), en francs. */
   readonly amount: string | null;
+  /** P328.04 — le même montant dans chaque autre devise que le franc, absent sans elles. */
+  readonly other_currencies?: readonly { readonly currency: string; readonly amount: string }[];
   readonly urgency: UrgenceDeFile;
   readonly detail: Readonly<Record<string, number | string | null>> | null;
   /** La mesure de cette file a échoué : « Compte momentanément indisponible ». */

@@ -141,6 +141,7 @@ const SANS_DEVISE_PROPRE: Readonly<Record<string, string>> = {
   'types/super-admin.ts RevenueRow': PLATEFORME,
   'types/super-admin.ts MonthReportSide': PLATEFORME,
   'lib/queries/accueil-console-cles.ts ChiffreDuMois': PLATEFORME,
+  'lib/queries/accueil-console-cles.ts FileDeLAccueil': PLATEFORME,
   'types/super-admin.ts AdminAgencyMoney.payments_30d': '`AdminAgencyMoney.currency`',
   'types/super-admin.ts AdminAgencyMoney.payouts': '`AdminAgencyMoney.currency`',
   'types/invoice.ts OwnerStatement.late_fees_outstanding': '`OwnerStatement.currency`',

@@ -253,21 +253,13 @@ class PaymentSupervisionService
     /**
      * TCK-3038 — la file « Paiements en échec » de l'accueil de la console : le nombre, le plus ancien et le montant
      * des paiements en échec de la fenêtre, par LA définition de la liste ({@see self::list()}, `status=failed`).
+     * Un montant par devise, jamais additionnés (P328.04, TCK-3854).
      *
-     * @return array{count: int, oldest_at: ?string, amount: ?string}
+     * @return array{count: int, amount: array<string, string>, oldest_at: ?string}
      */
     public function failedQueue(CarbonInterface $from, CarbonInterface $to): array
     {
-        $union = $this->failedLeasePayments($from, $to)->unionAll($this->failedBookingPayments($from, $to));
-        $row = DB::query()->fromSub($union, 'p')
-            ->selectRaw('COUNT(*) AS n, MIN(p.event_at) AS oldest_at, SUM(p.amount) AS amount')
-            ->first();
-
-        return [
-            'count' => (int) ($row->n ?? 0),
-            'oldest_at' => $row->oldest_at ?? null,
-            'amount' => $row->amount !== null ? (string) $row->amount : null,
-        ];
+        return $this->metric($this->failedLeasePayments($from, $to)->unionAll($this->failedBookingPayments($from, $to)));
     }
 
     /**

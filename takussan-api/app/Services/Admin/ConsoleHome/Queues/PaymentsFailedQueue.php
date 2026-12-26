@@ -29,10 +29,10 @@ final class PaymentsFailedQueue implements ConsoleQueue
         $file = $this->supervision->failedQueue($now->copy()->subDays(self::WINDOW_DAYS), $now);
 
         return new QueueMeasure(
+            ...QueueMeasure::amounts($file['amount']),
             count: $file['count'],
             urgency: QueueMeasure::HIGH,
             oldestAt: QueueMeasure::instant($file['oldest_at']),
-            amount: QueueMeasure::amount($file['amount']),
         );
     }
 }
