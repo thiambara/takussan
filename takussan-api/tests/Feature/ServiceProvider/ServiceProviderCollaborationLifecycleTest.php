@@ -105,6 +105,26 @@ class ServiceProviderCollaborationLifecycleTest extends TestCase
         $this->assertSame(MaintenanceStatus::Completed, $done->status);
     }
 
+    /** TCK-4048 (P354.08) — l'intervention rendue n'est plus commencée : le démarrage du suivant pose SA date. */
+    public function test_le_demarrage_du_partant_ne_reste_pas_au_suivant(): void
+    {
+        [$agency, $admin] = $this->agencyWithAdmin();
+        ['mr' => $mr, 'provider' => $partant] = $this->scenarioIn($agency, MaintenanceStatus::InProgress);
+        $mr->forceFill(['started_at' => now()->subDays(8)])->save();
+        $this->freezeSecond();
+
+        Sanctum::actingAs($admin);
+        $this->patchJson("/api/agencies/{$agency->id}/service-providers/{$partant->serviceProviderProfile->id}/collaboration", ['status' => 'ended'])->assertOk();
+        $this->assertSame(MaintenanceStatus::Open, $mr->refresh()->status);
+        $this->assertNull($mr->started_at);
+
+        $suivant = $this->providerFor($agency);
+        $this->patchJson("/api/maintenance-requests/{$mr->id}", ['assigned_to' => $suivant->id])->assertOk();
+        Sanctum::actingAs($suivant);
+        $this->putJson("/api/maintenance-requests/{$mr->id}/status", ['status' => 'in_progress'])->assertOk();
+        $this->assertEquals(now(), $mr->refresh()->started_at);
+    }
+
     /** La pause et la reprise sont des gestes de l'agence, pas du prestataire. */
     public function test_provider_cannot_pause_or_resume(): void
     {

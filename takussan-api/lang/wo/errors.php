@@ -625,6 +625,8 @@ return [
         'quote_amount_too_large' => 'Limu devis bi yépp ëpp na li ñu mëna bind.',
         'quote_expired' => 'Devis bii amatul solo : bisu jeexitalam wees na.',
         'reassign_after_completion' => 'Liggéey bi jeex na : liggéey bi kenn du ko jotaat.',
+        // TCK-4044
+        'schedule_changed_since_read' => 'La date du passage a changé. Relisez-la avant d\'accepter.',
         'status_transition_invalid' => 'Soppi statut intervention bii nangouñu ko.',
         'terminal_request' => 'Laaj bu ñu tëj walla bu ñu neenal, kenn mënatu koo soppi.',
         // TCK-2786

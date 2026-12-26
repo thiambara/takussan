@@ -130,7 +130,10 @@ export function useTexteMessageSysteme(): (meta: MessageMetadata | null | undefi
     if (!code?.startsWith(PREFIXE_INTERVENTION)) return null;
     const cause = code.slice(PREFIXE_INTERVENTION.length);
     if (PROVIDER_CAUSES.has(cause)) {
-      return tMaintenance(cause, { provider: texte(meta.data?.provider_name) ?? '—' });
+      const phrase = tMaintenance(cause, { provider: texte(meta.data?.provider_name) ?? '—' });
+      // TCK-4048 — au refus et au retrait, le passage à venir qui tombe ; absent d'un message d'avant.
+      const tombe = texte(meta.data?.previous_scheduled_at);
+      return tombe ? `${phrase} ${tMaintenance('passageTombe', { date: f.dateTime(tombe) })}` : phrase;
     }
     const status = texte(meta.data?.status);
     if (status && STATUS_KEYS.has(status)) {

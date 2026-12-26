@@ -118,6 +118,8 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::MaintenanceStepAcknowledgedScheduled,
         NotificationCode::MaintenanceStepAssignedScheduled,
         NotificationCode::MaintenanceStepInProgressScheduled,
+        // TCK-4046 — au prestataire, l'intervention confiée avec son passage.
+        NotificationCode::MaintenanceAssignedScheduled,
         NotificationCode::MaintenanceScheduleChanged,
         // TCK-3749 — le passage tombé avec le prestataire.
         NotificationCode::MaintenanceScheduleDropped,
@@ -372,6 +374,11 @@ class FormeDesDatesDeNotificationTest extends TestCase
         $request->forceFill(['assigned_to' => $this->agent->id])->save();
         app(MaintenanceRequestService::class)->assign($request, null, $this->agent);
         $this->assertFormes(NotificationCode::MaintenanceScheduleDropped);
+
+        // TCK-4046 — confié avec un passage à venir.
+        $request->forceFill(['scheduled_at' => now()->addDays(2)])->save();
+        app(MaintenanceRequestService::class)->assign($request, $this->agent, null);
+        $this->assertFormes(NotificationCode::MaintenanceAssignedScheduled);
     }
 
     public function test_le_conflit_de_calendrier(): void

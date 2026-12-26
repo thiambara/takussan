@@ -2,6 +2,7 @@
 
 namespace App\Services\Messaging;
 
+use App\Events\Maintenance\MaintenanceStatusChanged;
 use LogicException;
 
 /**
@@ -31,6 +32,9 @@ final class CodesDuFil
      * fil connaît déjà (`provider_name`, le prestataire assigné ; `actor_name`, qui a fait le geste).
      */
     private const DONNEES_INTERVENTION = ['status', 'from', 'provider_name', 'actor_name'];
+
+    /** TCK-4048 — le prestataire part : le passage à venir qui tombe avec lui (un instant), que le fil avait annoncé. */
+    private const DONNEES_DU_DEPART = [...self::DONNEES_INTERVENTION, MaintenanceStatusChanged::PREVIOUS_SCHEDULED_AT];
 
     /** TCK-2967 — ce qu'un loyer attend du locataire (payer) : clos par le paiement et par son reçu. */
     private const LOYER_ATTENDU = ['lease_payment.due_soon', 'lease_payment.overdue', 'lease_payment.reminded'];
@@ -73,9 +77,9 @@ final class CodesDuFil
         'maintenance.assigned' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION],
         // TCK-2967 (décision du porteur) — un prestataire retiré, ou qui refuse, n'a plus de créneau à poser, et son
         // devis n'attend plus personne : la réaffectation écrit ses propres événements.
-        'maintenance.unassigned' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'eteint' => self::GESTES_D_INTERVENTION],
+        'maintenance.unassigned' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_DU_DEPART, 'eteint' => self::GESTES_D_INTERVENTION],
         'maintenance.accepted' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION],
-        'maintenance.declined' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'eteint' => self::GESTES_D_INTERVENTION],
+        'maintenance.declined' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_DU_DEPART, 'eteint' => self::GESTES_D_INTERVENTION],
         'maintenance.quote_requested' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION],
         'maintenance.quote_submitted' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'attend' => true],
         'maintenance.quote_approved' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => self::DONNEES_INTERVENTION, 'eteint' => self::DEVIS_EN_ATTENTE],

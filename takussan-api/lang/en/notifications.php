@@ -1002,6 +1002,12 @@ return [
             ],
         ],
         'maintenance' => [
+            // TCK-4046 (P354.05) — `assigned`, quand un passage à venir est déjà fixé.
+            'assigned_scheduled' => [
+                'title' => 'New job: :request',
+                'body' => 'A job is assigned to you at :property. Visit planned on :scheduled_at. Accept or decline it from its page.',
+                'sms' => 'Takussan: New job: :request',
+            ],
             // TCK-3749 (P321.05) — au demandeur, quand le passage tombe avec le prestataire ; ni motif, ni nom.
             'schedule_dropped' => [
                 'title' => 'Visit called off: ":request"',

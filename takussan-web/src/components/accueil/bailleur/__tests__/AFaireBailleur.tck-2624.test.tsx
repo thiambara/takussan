@@ -28,6 +28,7 @@ const etat = vi.hoisted(() => ({
   peutConfirmer: false,
   /** Les notifications émises (titre). */
   toasts: [] as string[],
+  aConfirmer: [] as object[],
 }));
 
 const COMPTE = { utilisateur: { id: 21, roles: ['owner'] }, jeton: 'jeton' } as const;
@@ -68,6 +69,7 @@ const EN_COURS = {
   title: 'Fuite sous évier',
   status: 'scheduled',
   scheduled_at: '2026-11-10T09:30:00Z',
+  accepted_at: '2026-11-06T08:00:00Z',
   assigned_to: 9,
   quote_amount: null,
   property: { id: 4, title: 'F2, Grand Yoff', slug: 'f2' },
@@ -106,7 +108,7 @@ const api = doublerLApi()
   .sur('GET', '/api/maintenance-requests', ({ requete }) =>
     requete.get('filter[status]') === 'awaiting_owner'
       ? page([DEVIS], etat.devis)
-      : page([EN_COURS, { ...EN_COURS, id: 73, title: 'Peinture du salon', scheduled_at: null }, { ...EN_COURS, id: 74, title: 'Peinture écaillée', scheduled_at: '2026-11-07T14:25:00Z' }, { ...EN_COURS, id: 75, title: 'Serrure', scheduled_at: '2026-11-09T09:00:00Z' }], etat.enCours),
+      : page([EN_COURS, { ...EN_COURS, id: 73, title: 'Peinture du salon', scheduled_at: null }, { ...EN_COURS, id: 74, title: 'Peinture écaillée', scheduled_at: '2026-11-07T14:25:00Z' }, { ...EN_COURS, id: 75, title: 'Serrure', scheduled_at: '2026-11-09T09:00:00Z' }, ...etat.aConfirmer], etat.enCours),
   )
   .sur('GET', '/api/maintenance-requests/71', () => ({
     data: { ...DEVIS, quote_lines: [{ label: 'Chauffe-eau 100 L', total: 70_000 }, { label: 'Main-d’œuvre', total: 15_000 }], owner_approval_threshold: etat.plafond, abilities: { can_decide_quote: etat.peutDecider } },
@@ -135,7 +137,7 @@ const MAINTENANT = new Date('2026-11-10T10:12:00Z');
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(MAINTENANT);
-  Object.assign(etat, { visites: 2, devis: 1, loyers: 4, enCours: 1, peutDecider: true, plafond: null, peutConfirmer: false, toasts: [] });
+  Object.assign(etat, { visites: 2, devis: 1, loyers: 4, enCours: 1, peutDecider: true, plafond: null, peutConfirmer: false, toasts: [], aConfirmer: [] });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -425,6 +427,21 @@ describe('« En cours sur vos biens »', () => {
     monter(<EnCoursSurVosBiens landlordId={21} />);
     await waitFor(() => expect(lectures('/api/maintenance-requests').length).toBeGreaterThan(1));
     expect(document.querySelector('[data-slot="en-cours-sur-vos-biens"]')).toBeNull();
+  });
+
+  /** TCK-4046 (P354.05) — le prestataire n'a pas accepté : le passage reste à confirmer. */
+  it.each([
+    ['2026-11-10T09:30:00Z', 'assigned', 'Passage prévu aujourd’hui à 09:30, à confirmer par Astou Sy'],
+    ['2026-11-11T09:30:00Z', 'assigned', 'Passage prévu demain à 09:30, à confirmer par Astou Sy'],
+    ['2026-11-20T09:30:00Z', 'assigned', 'Passage prévu le 20 nov. à 09:30, à confirmer par Astou Sy'],
+    ['2026-11-09T09:30:00Z', 'assigned', 'Passage prévu hier à 09:30, à confirmer par Astou Sy'],
+    ['2026-11-11T09:30:00Z', 'in_progress', 'Astou Sy intervient demain à 09:30'],
+  ])('non acceptée, passage du %s, statut %s', async (scheduled_at, status, attendu) => {
+    etat.aConfirmer = [{ ...EN_COURS, id: 76, title: 'Porte', accepted_at: null, scheduled_at, status }];
+    monter(<EnCoursSurVosBiens landlordId={21} />);
+    const porte = (await screen.findByText('Porte · F2, Grand Yoff')).closest('li')!;
+    expect(porte.textContent).toContain(attendu);
+    expect(lectures('/api/maintenance-requests')[0]!.get('fields[maintenance_requests]')?.split(',')).toContain('accepted_at');
   });
 });
 

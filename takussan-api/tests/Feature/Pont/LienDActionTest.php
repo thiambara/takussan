@@ -5,6 +5,7 @@ namespace Tests\Feature\Pont;
 use App\Models\ActionLink;
 use App\Models\Activity;
 use App\Models\Agency;
+use App\Models\AppNotification;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\VisitStatus;
 use App\Models\MessageRelay;
@@ -258,6 +259,78 @@ class LienDActionTest extends ApiTestCase
         $this->postJson("/api/a/{$jeton}", ['scheduled_at' => $lu])->assertOk();
         $this->assertNotNull($mr->fresh()->accepted_at);
         $this->assertTrue($creneau->equalTo($mr->fresh()->scheduled_at));
+    }
+
+    /**
+     * TCK-4044 (P354.02) — l'agence déplace, retire ou pose le passage entre la lecture et l'acceptation : 409, rien n'est
+     * écrit, le lien n'est pas consommé, puis l'acceptation passe avec la date relue.
+     */
+    #[DataProvider('passagesChangesDepuisLaLecture')]
+    public function test_un_passage_change_depuis_la_lecture_refuse_l_acceptation(?int $luDans, ?int $changeDans): void
+    {
+        $this->freezeSecond();
+        ['mr' => $mr, 'provider' => $prestataire, 'agency' => $agence, 'tenant' => $locataire] = $this->maintenanceScenario(MaintenanceStatus::Assigned, ['scheduled_at' => self::dansJours($luDans)]);
+        [$jeton, $lien] = $this->lien($prestataire, 'maintenance_request.accept', $mr);
+        $lu = $this->getJson("/api/a/{$jeton}")->assertOk()->json('data.object.scheduled_at');
+
+        Sanctum::actingAs($this->agentOf($agence));
+        $this->patchJson("/api/maintenance-requests/{$mr->id}", ['scheduled_at' => self::dansJours($changeDans)?->toIso8601String()])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $avis = fn (): int => AppNotification::query()->where('user_id', $locataire->id)->where('code', 'maintenance.schedule_changed')->count();
+        $avant = $avis();
+        $this->assertSame($changeDans === null ? 0 : 1, $avant);
+
+        $this->postJson("/api/a/{$jeton}", ['expected_scheduled_at' => $lu])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'maintenance.schedule_changed_since_read');
+        $this->assertNull($mr->refresh()->accepted_at);
+        $this->assertEquals(self::dansJours($changeDans), $mr->scheduled_at);
+        $this->assertNull($lien->fresh()->used_at);
+
+        $relu = $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.state', 'open')->json('data.object.scheduled_at');
+        $this->postJson("/api/a/{$jeton}", ['expected_scheduled_at' => $relu])->assertOk();
+        $this->assertNotNull($mr->refresh()->accepted_at);
+        $this->assertEquals(self::dansJours($changeDans), $mr->scheduled_at);
+        $this->assertSame($avant, $avis());
+    }
+
+    /** @return array<string, array{0: ?int, 1: ?int}> le jour lu, puis celui de l'agence */
+    public static function passagesChangesDepuisLaLecture(): array
+    {
+        return ['déplacé' => [2, 5], 'retiré' => [2, null], 'posé' => [null, 5]];
+    }
+
+    /** TCK-4044 — la date lue est toujours la bonne, même passée ou absente, et quelle que soit son écriture : elle reste, sans avis. */
+    #[DataProvider('passagesInchanges')]
+    public function test_un_passage_inchange_s_accepte_sans_avis(?int $dans, ?string $fuseau): void
+    {
+        $this->freezeSecond();
+        ['mr' => $mr, 'provider' => $prestataire] = $this->maintenanceScenario(MaintenanceStatus::Assigned, ['scheduled_at' => self::dansJours($dans)]);
+        [$jeton] = $this->lien($prestataire, 'maintenance_request.accept', $mr);
+        $lu = $this->getJson("/api/a/{$jeton}")->assertOk()->json('data.object.scheduled_at');
+        $envoye = $fuseau === null ? $lu : Carbon::parse($lu)->setTimezone($fuseau)->toIso8601String();
+
+        $this->postJson("/api/a/{$jeton}", ['expected_scheduled_at' => $envoye])->assertOk();
+
+        $this->assertNotNull($mr->refresh()->accepted_at);
+        $this->assertEquals(self::dansJours($dans), $mr->scheduled_at);
+        $this->assertSame(0, AppNotification::query()->where('code', 'maintenance.schedule_changed')->count());
+    }
+
+    /** @return array<string, array{0: ?int, 1: ?string}> */
+    public static function passagesInchanges(): array
+    {
+        return [
+            'à venir' => [2, null],
+            'à venir, écrit dans un autre fuseau' => [2, '+05:00'],
+            'passé' => [-1, null],
+            'absent' => [null, null],
+        ];
+    }
+
+    private static function dansJours(?int $jours): ?Carbon
+    {
+        return $jours === null ? null : Carbon::now()->addDays($jours)->setTime(9, 0);
     }
 
     public function test_un_prestataire_qui_n_est_plus_assigne_est_refuse_sans_consommer(): void

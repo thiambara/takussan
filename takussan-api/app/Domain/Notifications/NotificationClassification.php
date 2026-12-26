@@ -192,6 +192,7 @@ final class NotificationClassification
         'maintenance_quote.reopened' => [self::D, false],
         // Au prestataire : accepter ou refuser.
         'maintenance.assigned' => [self::D, true],
+        'maintenance.assigned_scheduled' => [self::D, true],
         'maintenance.unassigned' => [self::D, false],
         'maintenance.accepted' => [self::D, false],
         // À l'agence : un autre prestataire à trouver.

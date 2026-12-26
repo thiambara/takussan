@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Carbon;
 
 /**
  * TCK-592 — une intervention a changé de statut ou d'assignation.
@@ -73,4 +74,12 @@ class MaintenanceStatusChanged implements ShouldDispatchAfterCommit
         public string $cause = self::CAUSE_TRANSITION,
         public array $context = [],
     ) {}
+
+    /** Le passage encore À VENIR qui tombe avec le prestataire (un instant ISO 8601), ou `null` : celui qu'on annonce. */
+    public function passageAVenirTombe(): ?string
+    {
+        $previous = $this->context[self::PREVIOUS_SCHEDULED_AT] ?? null;
+
+        return is_string($previous) && Carbon::parse($previous)->isFuture() ? $previous : null;
+    }
 }

@@ -24,6 +24,7 @@ export const CHAMPS_DES_DEMANDES_DU_LOCATAIRE = [
   'priority',
   'status',
   'scheduled_at',
+  'accepted_at',
   'completed_at',
   'queue_entered_at',
   'created_at',

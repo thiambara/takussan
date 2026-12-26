@@ -259,13 +259,22 @@ class MaintenanceRequestService
         return $previous === null ? [] : [MaintenanceStatusChanged::PREVIOUS_SCHEDULED_AT => $previous->toIso8601String()];
     }
 
-    public function accept(MaintenanceRequest $mr, User $provider, ?CarbonInterface $scheduledAt = null): MaintenanceRequest
-    {
+    /**
+     * TCK-4044 (P354.02) — `$readScheduledAt` : le passage que le prestataire a lu avant d'accepter, `null` s'il n'y en
+     * avait aucun, `false` si l'appelant ne le dit pas. Différent de celui de l'intervention, l'accord ne porterait pas
+     * sur la date qu'il engage : 409, rien n'est écrit.
+     */
+    public function accept(
+        MaintenanceRequest $mr,
+        User $provider,
+        ?CarbonInterface $scheduledAt = null,
+        CarbonInterface|false|null $readScheduledAt = false,
+    ): MaintenanceRequest {
         // P182.07 (TCK-1822) — la ligne est relue sous verrou, et les gardes se jugent sur elle :
         // jugées sur le modèle reçu, deux acceptations simultanées passaient toutes deux et
         // émettaient deux événements. L'événement part après la transaction.
         $scheduleChanged = false;
-        $mr = DB::transaction(function () use ($mr, $provider, $scheduledAt, &$scheduleChanged): MaintenanceRequest {
+        $mr = DB::transaction(function () use ($mr, $provider, $scheduledAt, $readScheduledAt, &$scheduleChanged): MaintenanceRequest {
             $fresh = MaintenanceRequest::query()
                 ->whereKey($mr->id)
                 ->lockForUpdate()
@@ -281,6 +290,11 @@ class MaintenanceRequestService
             // ressource, d'où 409 ; `closed` et `cancelled` gardent le 422 commun des terminaux.
             abort_code_if($fresh->status === MaintenanceStatus::Completed, 409, 'maintenance.accept_after_completion');
             abort_code_if($fresh->accepted_at !== null, 422, 'maintenance.already_accepted');
+            abort_code_if(
+                $readScheduledAt !== false && $readScheduledAt?->getTimestamp() !== $fresh->scheduled_at?->getTimestamp(),
+                409,
+                'maintenance.schedule_changed_since_read',
+            );
 
             $fresh->accepted_at = now();
             // TCK-2680 — le créneau proposé est posé dans la MÊME écriture que l'acceptation : les
@@ -378,6 +392,8 @@ class MaintenanceRequestService
                 $mr->assigned_to = null;
                 $mr->accepted_at = null;
                 $mr->status = MaintenanceStatus::Open;
+                // TCK-4048 — rien n'est plus commencé : la date du partant resterait celle du suivant, que `transition()` n'écrase pas.
+                $mr->started_at = null;
                 $dropped = self::dropSchedule($mr);
                 $mr->save();
 

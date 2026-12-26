@@ -29,7 +29,7 @@ class GesteParLienRequest extends BaseFormRequest
     /** @return list<string> */
     protected function instantsRecus(): array
     {
-        return ['scheduled_at'];
+        return ['scheduled_at', 'expected_scheduled_at'];
     }
 
     /**
@@ -59,9 +59,13 @@ class GesteParLienRequest extends BaseFormRequest
     public function rules(): array
     {
         return match ($this->lien?->gesture) {
-            // Les règles de `ConfirmPropertyVisitRequest` et `AcceptMaintenanceRequestRequest`.
-            'property_visit.confirm', 'maintenance_request.accept' => [
-                'scheduled_at' => ['sometimes', 'nullable', 'date', new InstantIso, 'after:now', new DansLHorizonDuPassage],
+            // Celle de `ConfirmPropertyVisitRequest`.
+            'property_visit.confirm' => ['scheduled_at' => $this->regleDuCreneau()],
+            // Celle d'`AcceptMaintenanceRequestRequest`, et la date LUE par le prestataire (TCK-4044) : une comparaison,
+            // jamais une écriture, d'où ni `after:now` ni horizon. Nulle : aucun passage n'était fixé.
+            'maintenance_request.accept' => [
+                'scheduled_at' => $this->regleDuCreneau(),
+                'expected_scheduled_at' => ['sometimes', 'nullable', 'date', new InstantIso],
             ],
             // Celles d'`InventorySignRequest` : la signature EXIGÉE ; le code est exigé par le geste
             // (`GestesParLien`), qui dit `action_link.code_required`.
@@ -71,5 +75,11 @@ class GesteParLienRequest extends BaseFormRequest
             ],
             default => [],
         };
+    }
+
+    /** @return list<mixed> */
+    private function regleDuCreneau(): array
+    {
+        return ['sometimes', 'nullable', 'date', new InstantIso, 'after:now', new DansLHorizonDuPassage];
     }
 }

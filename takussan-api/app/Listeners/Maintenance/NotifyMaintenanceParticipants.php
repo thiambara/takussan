@@ -14,7 +14,6 @@ use App\Services\Maintenance\ProviderEligibility;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\NotificationRenderer;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Support\Carbon;
 
 /**
  * TCK-592 (C7, P4, P13, O14) — chacun apprend ce qui le regarde, dans SA langue.
@@ -107,7 +106,7 @@ class NotifyMaintenanceParticipants implements ShouldQueue
 
         return match ($event->cause) {
             MaintenanceStatusChanged::CAUSE_ASSIGNED => [
-                [$provider, 'assigned', []],
+                $this->confie($mr, $provider),
                 [$previous(), 'unassigned', []],
                 $step('assigned'),
             ],
@@ -147,6 +146,19 @@ class NotifyMaintenanceParticipants implements ShouldQueue
     }
 
     /**
+     * TCK-4046 (P354.05) — au prestataire : l'avis porte le passage qu'il reprend, s'il est encore À VENIR.
+     *
+     * @param  list<?User>  $provider
+     * @return array{0: list<?User>, 1: string, 2: array<string, mixed>}
+     */
+    private function confie(MaintenanceRequest $mr, array $provider): array
+    {
+        return $mr->scheduled_at?->isFuture()
+            ? [$provider, 'assigned_scheduled', ['scheduled_at' => $mr->scheduled_at->toIso8601String()]]
+            : [$provider, 'assigned', []];
+    }
+
+    /**
      * TCK-3749 (P321.05) — au demandeur, à qui un passage À VENIR avait été annoncé et que personne ne tiendra plus. Ni le
      * motif ni le nom : ils regardent les donneurs d'ordre.
      *
@@ -155,11 +167,9 @@ class NotifyMaintenanceParticipants implements ShouldQueue
      */
     private function passageTombe(MaintenanceStatusChanged $event, array $requester): array
     {
-        $previous = $event->context[MaintenanceStatusChanged::PREVIOUS_SCHEDULED_AT] ?? null;
+        $previous = $event->passageAVenirTombe();
 
-        return is_string($previous) && Carbon::parse($previous)->isFuture()
-            ? [[$requester, 'schedule_dropped', ['scheduled_at' => $previous]]]
-            : [];
+        return $previous !== null ? [[$requester, 'schedule_dropped', ['scheduled_at' => $previous]]] : [];
     }
 
     /**
@@ -216,6 +226,7 @@ class NotifyMaintenanceParticipants implements ShouldQueue
 
         $code = match ($key) {
             'assigned' => NotificationCode::MaintenanceAssigned,
+            'assigned_scheduled' => NotificationCode::MaintenanceAssignedScheduled,
             'unassigned' => NotificationCode::MaintenanceUnassigned,
             'accepted' => NotificationCode::MaintenanceAccepted,
             'declined' => NotificationCode::MaintenanceDeclined,

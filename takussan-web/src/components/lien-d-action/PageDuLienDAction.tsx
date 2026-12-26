@@ -75,6 +75,9 @@ const ICONE_DU_LIEN_MORT: Readonly<Record<CauseDuLienMort, ReactNode>> = {
   notFound: <SearchX />,
 };
 
+/** TCK-4044 — l'agence a changé le passage depuis la lecture : l'accord porterait sur une autre date. */
+const PASSAGE_CHANGE = 'maintenance.schedule_changed_since_read';
+
 /**
  * Les refus du lien que la page nomme elle-même (le front possède le texte affiché) : le code de
  * `{code, message}` (TCK-2982) → `lienPublic.action.codes.*`. Tout autre refus garde le repli de
@@ -88,6 +91,7 @@ const CODES_NOMMES: Readonly<Record<string, string>> = {
   'action_link.nothing_to_sign': 'rienASigner',
   'action_link.no_phone': 'sansNumero',
   'action_link.sms_not_sent': 'smsNonParti',
+  [PASSAGE_CHANGE]: 'passageChange',
 };
 
 function cleDuRefus(err: unknown): string | null {
@@ -96,6 +100,22 @@ function cleDuRefus(err: unknown): string | null {
 
 function estUnGeste(g: unknown): g is GesteDuLien {
   return typeof g === 'string' && (GESTES_DU_LIEN as readonly string[]).includes(g);
+}
+
+/** L'écran que dit une lecture réussie du lien. */
+function etatLu(lien: LienDAction): Etat {
+  if (!estUnGeste(lien.gesture)) return { kind: 'erreur' };
+  if (lien.state === 'not_expected') return { kind: 'plusAttendu', objet: lien.object ?? {} };
+  if (lien.state === 'time_passed') return { kind: 'heurePassee', objet: lien.object ?? {} };
+  return lien.state === 'done' ? { kind: 'fait', geste: lien.gesture, objet: lien.object ?? {}, voie: null } : { kind: 'geste', lien };
+}
+
+/** L'écran que dit une lecture refusée. */
+function etatDuRefus(err: unknown): Etat {
+  const cause = lienMortDe(err);
+  if (cause) return { kind: 'mort', cause };
+  if (agenceSuspendueDe(err)) return { kind: 'suspendue' };
+  return err instanceof ApiError && err.status === 429 ? { kind: 'tropDeTentatives' } : { kind: 'erreur', refus: err };
 }
 
 export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
@@ -107,20 +127,11 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
 
   useEffect(() => {
     let annule = false;
-    lireLienDAction(jeton)
-      .then((lien) => {
-        if (annule) return;
-        if (!estUnGeste(lien.gesture)) return setEtat({ kind: 'erreur' });
-        if (lien.state === 'not_expected') return setEtat({ kind: 'plusAttendu', objet: lien.object ?? {} });
-        if (lien.state === 'time_passed') return setEtat({ kind: 'heurePassee', objet: lien.object ?? {} });
-        setEtat(lien.state === 'done' ? { kind: 'fait', geste: lien.gesture, objet: lien.object ?? {}, voie: null } : { kind: 'geste', lien });
-      })
-      .catch((err: unknown) => {
-        if (annule) return;
-        const cause = lienMortDe(err);
-        if (cause) return setEtat({ kind: 'mort', cause });
-        if (agenceSuspendueDe(err)) return setEtat({ kind: 'suspendue' });
-        setEtat(err instanceof ApiError && err.status === 429 ? { kind: 'tropDeTentatives' } : { kind: 'erreur', refus: err });
+    void lireLienDAction(jeton)
+      .then(etatLu)
+      .catch(etatDuRefus)
+      .then((lu) => {
+        if (!annule) setEtat(lu);
       });
     return () => {
       annule = true;
@@ -251,6 +262,7 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
         onFait={(objet, voie) => setEtat({ kind: 'fait', geste: etat.lien.gesture, objet, voie })}
         onMort={(cause) => setEtat({ kind: 'mort', cause })}
         onSuspendue={() => setEtat({ kind: 'suspendue' })}
+        onRelire={async () => setEtat(await lireLienDAction(jeton).then(etatLu, etatDuRefus))}
         onHeurePassee={() => setEtat({ kind: 'heurePassee', objet: etat.lien.object ?? {} })}
       />
     </>
@@ -319,6 +331,7 @@ function Geste({
   onFait,
   onMort,
   onSuspendue,
+  onRelire,
   onHeurePassee,
 }: {
   readonly jeton: string;
@@ -326,6 +339,8 @@ function Geste({
   readonly onFait: (objet: ObjetDuLien, voie: VoieDeConnexion | null) => void;
   readonly onMort: (cause: CauseDuLienMort) => void;
   readonly onSuspendue: () => void;
+  /** Relit le lien : l'écran montre alors ce que l'objet dit maintenant. */
+  readonly onRelire: () => Promise<void>;
   readonly onHeurePassee: () => void;
 }) {
   const t = useTranslations('lienPublic.action');
@@ -353,6 +368,7 @@ function Geste({
       // La page restée ouverte pendant que l'heure passait.
       if (codeMetierDe(err) === 'visit.time_passed') return onHeurePassee();
       if (surRefus?.(err)) return;
+      if (codeMetierDe(err) === PASSAGE_CHANGE) await onRelire();
       // Un refus (politique, machine d'état, validation) ne consomme pas le lien : le geste reste possible.
       const cle = cleDuRefus(err);
       setErreur(cle ? t(`codes.${cle}`) : messageErreur(err, t('refus')));
@@ -399,14 +415,8 @@ function Geste({
             className="h-12 w-full text-base"
             disabled={envoi}
             aria-busy={envoi || undefined}
-            // TCK-3113 — le créneau lu part avec l'acceptation ; passé, l'API le refuserait (`after:now`) : on accepte sans lui.
-            onClick={() =>
-              void agir(
-                lien.gesture === 'maintenance_request.accept' && objet.scheduled_at && Date.parse(objet.scheduled_at) > Date.now()
-                  ? { scheduled_at: objet.scheduled_at }
-                  : {},
-              )
-            }
+            // TCK-4044 — la date LUE part avec l'acceptation, nulle ou passée comprise : l'API refuse si elle a changé, et ne l'écrit jamais.
+            onClick={() => void agir(lien.gesture === 'maintenance_request.accept' ? { expected_scheduled_at: objet.scheduled_at ?? null } : {})}
           >
             {envoi ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
             {t(`gestes.${cle}.bouton`)}
