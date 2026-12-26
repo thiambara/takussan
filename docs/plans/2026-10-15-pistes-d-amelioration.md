@@ -6247,7 +6247,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le bien archivé ou dépublié : sa fiche demande encore s'il est disponible, et compte des clients à qui le proposer
 - Réf : P323.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3885
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-dashboard/useGestesRapides.tsx:114,135`, `takussan-web/src/components/property-dashboard/PasserLeBienDialog.tsx:83`, `takussan-web/src/components/property-dashboard/QuestionDeDisponibilite.tsx:36-50`, `takussan-web/src/components/crm/PropertyMatchingCustomers.tsx:34-39`, `takussan-api/app/Services/Radar/Observatory/RadarAvailabilityCheck.php:140-152`, `takussan-api/app/Services/Crm/ProspectMatcher.php:40-47,168`
 - Constat :
@@ -6261,6 +6261,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; composants réels montés ensemble, API simulée. « Loué » et « Vendu » sont lus, non joués.
 - Piste : périmer la question et les clients rapprochés au succès de chaque geste de statut ou de visibilité, en un seul endroit que `useGestesRapides`, `PasserLeBienDialog` et la réponse à la question partagent. Test : bien archivé → ni question ni compte de clients.
 - Mesure (2026-12-25, 162f779f6, mesureur) : relu les fichiers cités ; test Vitest temporaire (retiré ; vrais composants, vrai `createQueryClient`, API et actions doublées), bien « Archivé » par le menu, puis « Loué » et « Vendu » par `PasserLeBienDialog`, que l'explorateur n'avait pas joués → `refresh` 1 fois, question et clients rapprochés lus 1 fois chacun, avant le geste : les deux blocs restent, alors que l'API doublée ne les rend plus. « Dépublié » → la question reste ; les clients aussi, à raison. Contre-épreuve : lectures périmées → les deux blocs disparaissent (les clients restent après « Dépublier »). La réponse à la question, qui ne périme pas les clients, est lue et non jouée. Le constat tient. Classement : A1, l'API écrit la règle (`openSince` : hors vitrine, « la question se tait » ; `UNOFFERABLE_STATUSES` pour les clients) ; correctif : périmer `disponibiliteDuBienKeys.question(id)` et `matchingCustomers(id)` au succès de chaque geste de statut ou de visibilité, sans texte ni règle neuve.
+- Mesure (2026-12-26, 4e9dc6b50, implementeur) : menu du bien, question et clients rapprochés réels montés ensemble : « Archiver », « Loué », « Vendu », « Dépublier » et la réponse « Il est loué » laissaient les blocs d'avant (5 cas rouges sur 6) → la table des clés et le hook de l'ADR-0150 naissent avec la famille « bien », employés par les gestes du menu, `PasserLeBienDialog`, la publication, le lot et la question : les blocs se taisent, les clients restent après « Dépublier », un refus ne relit rien ; ablation de la table : 5 rouges.
 
 ### Le titulaire changé : la fiche dit encore qu'aucun numéro ne s'affiche sur l'annonce, ou tait que le nouveau n'en a pas
 - Réf : P323.02
