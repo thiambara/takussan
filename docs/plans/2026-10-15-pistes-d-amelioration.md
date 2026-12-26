@@ -8555,7 +8555,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Devenir hôte : changer le numéro après l'envoi du code mène à un refus dont on ne sort pas
 - Réf : P340.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3940
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/onboarding/HostIndividualWizard.tsx:422`, `:459-483`, `:507-519`, `:531`, `:538`, `takussan-api/app/Http/Requests/Onboarding/HostIndividualOnboardRequest.php:56-62`
 - Constat :
@@ -8567,6 +8567,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, test Vitest temporaire pour l'écran, test PHP temporaire pour l'API ; les deux moitiés n'ont pas été jouées ensemble.
 - Piste : changer le numéro retire le champ du code et exige un nouvel envoi ; un refus sur `phone_otp.phone` rouvre l'étape avec `verified` à faux. Test : code du premier numéro après changement → jamais « vérifié » pour le second.
 - Mesure (2026-12-26, d7b3bf8f7, mesureur) : relu `PhoneOtpField` et `HostIndividualOnboardRequest` ; test Vitest temporaire (retiré ; vrai assistant, actions doublées) → code envoyé au 77 000 00 00, champ changé en 78 222 22 22 : le champ du code reste ; code accepté → badge « Vérifié », un seul envoi parti, création demandée avec le 78 222 22 22 ; après le refus, retour à l'étape : numéro et envoi désactivés. Test PHP temporaire (retiré ; base de test, SMS simulés, limites de débit coupées) → compte au 77 000 00 00 vérifié ; création avec l'autre numéro : 422 sur `phone_otp.phone`, « renvoyez le code à ce numéro ». Le constat tient. La seconde moitié de la `Piste` ne suffit pas : envoyer alors le code au second numéro rend 403 `phone.change_requires_proof`, le premier étant vérifié ; rouvrir l'étape avec `verified` à faux mènerait donc à un autre refus. Classement : A1, le commentaire du champ écrit l'attendu (changer le numéro oblige à renvoyer le code et à revérifier) et `reprendreLeNumero` dit que le numéro vérifié du compte l'emporte ; le correctif retire le champ du code et le code saisi dès que le numéro change, et, sur un refus de `phone_otp.phone`, relit le compte et reprend son numéro et son état ; l'API ne change pas.
+- Mesure (2026-12-26, 4071e785c, implementeur) : test Vitest du vrai assistant, rouge avant : le champ du code restait après le changement de numéro, et un refus sur `phone_otp.phone` laissait le numéro refusé → champ du code lié au numéro qui l'a reçu, code vidé au changement, numéro et état du compte repris après le refus : 4 cas neufs verts, 26 au total ; ablation : les 4 rouges.
 
 ### Un numéro déjà vérifié est traité comme un échec sur les écrans du profil et de la publication
 - Réf : P340.04
