@@ -44,24 +44,22 @@ export function CarteDeVisite({ v, geste, onRefus }: { readonly v: PropertyVisit
   const bien = titreEtQuartier(v.property?.title, v.property?.address?.neighborhood, tVisits('fallbackTitle', { id: String(v.id) }));
   const agent = v.agent ? nomAffichable(v.agent) : null;
 
-  const onConfirmer = (_: PropertyVisit, h: HeureProposee) =>
-    confirmer.mutate(
-      { id: v.id, ...(h.start ? { scheduled_at: h.start } : {}) },
-      {
-        onSuccess: (r) => {
-          toast.add({ title: tAdmin('confirmee', { quand: `${jour ?? ''} ${h.label}`.trim() }), type: 'success' });
-          if (r.sms_sent === false) toast.add({ title: tPlanning('smsWithheld.title'), description: tPlanning('smsWithheld.description'), type: 'warning' });
-        },
-        onError: (e) => {
-          if (estUnRefus(e)) {
-            onRefus();
-            toast.add({ title: tAdmin('refusee'), type: 'error' });
-            return;
-          }
-          toast.add({ title: (e instanceof ApiError && e.displayMessage) || tTemps('erreurGeste'), type: 'error' });
-        },
-      },
-    );
+  // P336.01 (TCK-3914) — par la promesse, pas par les rappels de `mutate` : la relecture retire la carte, et
+  // les rappels d'un composant démonté ne jouent pas (même mécanisme que P243.01).
+  const onConfirmer = async (_: PropertyVisit, h: HeureProposee) => {
+    try {
+      const r = await confirmer.mutateAsync({ id: v.id, ...(h.start ? { scheduled_at: h.start } : {}) });
+      toast.add({ title: tAdmin('confirmee', { quand: `${jour ?? ''} ${h.label}`.trim() }), type: 'success' });
+      if (r.sms_sent === false) toast.add({ title: tPlanning('smsWithheld.title'), description: tPlanning('smsWithheld.description'), type: 'warning' });
+    } catch (e) {
+      if (estUnRefus(e)) {
+        onRefus();
+        toast.add({ title: tAdmin('refusee'), type: 'error' });
+        return;
+      }
+      toast.add({ title: (e instanceof ApiError && e.displayMessage) || tTemps('erreurGeste'), type: 'error' });
+    }
+  };
 
   const lien = (libelle: string, href: string) => (
     <Link href={href} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
@@ -75,7 +73,7 @@ export function CarteDeVisite({ v, geste, onRefus }: { readonly v: PropertyVisit
   } else if (geste && !heureDeVisitePassee(v)) {
     // TCK-3763 — l'heure fixée passée, il ne reste qu'« Autre créneau ».
     primaire = (
-      <Button size="lg" className="font-semibold" disabled={confirmer.isPending || !v.scheduled_at} onClick={() => onConfirmer(v, { start: null, label: f.heure(v.scheduled_at) })}>
+      <Button size="lg" className="font-semibold" disabled={confirmer.isPending || !v.scheduled_at} onClick={() => void onConfirmer(v, { start: null, label: f.heure(v.scheduled_at) })}>
         {tAdmin('confirmer')}
       </Button>
     );
