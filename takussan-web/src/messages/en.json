@@ -14048,6 +14048,7 @@
         "montantAideEnCours": "The amount of the current counter-offer: the new one replaces it.",
         "validite": "Valid for",
         "jours": "{n, plural, one {# day} other {# days}}",
+        "garder": "Keep {date}",
         "jusquAu": "Until {date}, inclusive.",
         "message": "Message (optional)",
         "messagePlaceholder": "What justifies this price, what remains negotiable…",

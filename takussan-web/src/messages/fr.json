@@ -14048,6 +14048,7 @@
         "montantAideEnCours": "Le montant de la contre-offre en cours : la nouvelle la remplace.",
         "validite": "Valable",
         "jours": "{n, plural, one {# jour} other {# jours}}",
+        "garder": "Garder le {date}",
         "jusquAu": "Jusqu’au {date} inclus.",
         "message": "Message (facultatif)",
         "messagePlaceholder": "Ce qui justifie ce prix, ce qui reste négociable…",
