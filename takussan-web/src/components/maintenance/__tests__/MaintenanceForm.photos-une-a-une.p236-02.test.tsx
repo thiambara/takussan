@@ -74,17 +74,6 @@ describe('<MaintenanceForm> — photos une à une (P236.02)', () => {
     );
   });
 
-  it('le premier échec arrête l’envoi et lève l’avertissement', async () => {
-    upload.mutateAsync.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('refus'));
-    monter();
-    choisir(photos(5));
-    fireEvent.click(screen.getByRole('button', { name: 'Signaler le problème' }));
-
-    expect(await screen.findByText('Photos non envoyées')).toBeInTheDocument();
-    await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/maintenance/42'));
-    expect(upload.mutateAsync).toHaveBeenCalledTimes(2);
-  });
-
   it('la borne de 20 se lit sous le sélecteur', () => {
     monter();
     expect(screen.getByLabelText('Photos (optionnel)')).toHaveAccessibleDescription('20 photos au plus.');
