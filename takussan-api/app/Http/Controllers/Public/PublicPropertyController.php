@@ -54,6 +54,7 @@ use App\Services\Messaging\PropertyConversationResolver;
 use App\Services\Model\CustomerService;
 use App\Services\Places\SlugPublicDeLieu;
 use App\Services\Privacy\ConsentLedger;
+use App\Services\Property\BailleurDuBien;
 use App\Services\Property\EtatPublicDuBien;
 use App\Services\Property\HomepageDiscoveryService;
 use App\Services\Property\PrimaryPropertyContact;
@@ -1195,6 +1196,7 @@ class PublicPropertyController extends Controller
 
         $recipient = $resolver->recipientFor($property);
         $canMessage = $recipient !== null && $recipient->id !== $user->id;
+        $isOwner = BailleurDuBien::est($user, $property->user_id, $property->agency_id);
 
         return $this->json([
             'data' => [
@@ -1202,6 +1204,11 @@ class PublicPropertyController extends Controller
                     ? $resolver->findExisting($property, $user)?->id
                     : null,
                 'can_message' => $canMessage,
+                // TCK-3951 — ce que ce compte est pour ce bien, AVANT qu'il ne remplisse une demande que
+                // `BookingService::create()` lui refuserait : son bailleur (l'hôte individuel l'est d'abord,
+                // le créateur seul ne l'est pas, TCK-1718), ou le personnel, qui saisit pour un client.
+                'is_owner' => $isOwner,
+                'can_record_booking' => ! $isOwner && $user->can('recordForCustomer', [Booking::class, $property]),
                 'property' => [
                     'id' => $property->id,
                     'slug' => $property->slug,

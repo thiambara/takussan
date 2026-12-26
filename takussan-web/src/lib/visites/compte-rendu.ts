@@ -72,7 +72,7 @@ export function compteRenduAFaire(visite: VisiteAvecCompteRendu, maintenant: num
 }
 
 /** La nature du bien, pour la suite : la candidature et l'offre engagent ; le séjour n'a pas de suite d'engagement. */
-export type NatureDeLaSuite = NatureSaisie | 'stay';
+export type NatureDeLaSuite = NatureSaisie;
 
 export interface SuitesDeLaVisite {
   /** Dans l'ordre affiché : la conseillée d'abord, puis l'ordre utile. */

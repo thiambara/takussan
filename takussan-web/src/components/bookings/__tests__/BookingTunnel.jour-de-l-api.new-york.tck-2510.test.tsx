@@ -17,6 +17,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 vi.mock('@/lib/queries/bookings', () => ({ useCreateBooking: () => ({ mutateAsync: vi.fn(), isPending: false }) }));
 // Une référence STABLE, comme l'état du vrai hook : un tableau neuf à chaque rendu relancerait la vérification.
 const nuits = vi.hoisted(() => ({ plages: [], etat: 'pret' as const }));
+vi.mock('@/lib/queries/conversations', () => ({ usePropertyConversation: () => ({ data: undefined, isFetched: true, failureCount: 0 }) }));
 vi.mock('../useNuitsPrises', () => ({ useNuitsPrises: () => nuits }));
 vi.mock('@/lib/connexion-telephone', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/connexion-telephone')>()),

@@ -1,15 +1,17 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { ListeDeNumeros } from '@/components/contact/ListeDeNumeros';
+import type { PlaceSurLeBien } from '@/lib/property/placeSurLeBien';
 import type { PropertyAgencyLite, PropertyDetail, PropertyOwnerLite } from '@/types/property';
 import { PropertyAgentCard } from './PropertyAgentCard';
 import { PropertyEntryCost } from './PropertyEntryCost';
 import { actionsDuContrat, canalPrincipal } from './actions-de-la-fiche';
 import {
-  PropertyActionButton,
   PropertyApplyAfterVisit,
   PropertyCallButton,
+  PropertyContractAction,
   PropertyMessageButton,
+  SaisirPourUnClient,
 } from './PropertyContactActions';
 import { useAppelDuBien } from './useAppelDuBien';
 
@@ -22,6 +24,8 @@ interface PropertyMobileContactProps {
   readonly onMessage: () => void;
   readonly onRequestVisit: () => void;
   readonly onRequestBooking: () => void;
+  /** TCK-3951 — ce que l'API dit du compte connecté ; `null` tant qu'on ne sait pas. */
+  readonly place?: PlaceSurLeBien | null;
 }
 
 /**
@@ -40,6 +44,7 @@ export function PropertyMobileContact({
   onMessage,
   onRequestVisit,
   onRequestBooking,
+  place = null,
 }: PropertyMobileContactProps) {
   const t = useTranslations('propertyDetail');
   const canal = canalPrincipal(contact, canMessage);
@@ -61,10 +66,14 @@ export function PropertyMobileContact({
       )}
       {appel.numeros ? <ListeDeNumeros numeros={appel.numeros} /> : null}
 
-      {secondaire === 'apply' ? (
+      {place === 'proprietaire' ? null : secondaire === 'apply' && place === 'personnel' ? (
+        <SaisirPourUnClient propertyId={property.id} variant="outline" className="w-full" />
+      ) : secondaire === 'apply' ? (
         <PropertyApplyAfterVisit onRequestBooking={onRequestBooking} className="-my-1.5" />
       ) : (
-        <PropertyActionButton
+        <PropertyContractAction
+          place={place}
+          propertyId={property.id}
           action="visit"
           variant="outline"
           onRequestVisit={onRequestVisit}
@@ -75,7 +84,9 @@ export function PropertyMobileContact({
 
       {/* Le signal de confiance de la carte de réservation (bureau), repris sous `lg` : la carte n'y
           est plus rendue, et la phrase accompagne le dossier, l'offre ou la réservation. */}
-      <p className="bg-background text-center text-xs text-muted-foreground text-pretty">{t('noChargeNotice')}</p>
+      {place === 'proprietaire' ? null : (
+        <p className="bg-background text-center text-xs text-muted-foreground text-pretty">{t('noChargeNotice')}</p>
+      )}
     </div>
   );
 }
