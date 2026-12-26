@@ -26421,6 +26421,9 @@
     "lastName": "Sant (du war)",
     "password": "Baatu jàll",
     "passwordHint": "8 araf lu néew, ak benn araf ak benn limu.",
+    "adresse": "Adresse e-mail",
+    "adresseAide": "Elle servira à vous connecter. Nous vous écrirons pour la vérifier.",
+    "adresseRequise": "Indiquez votre adresse e-mail.",
     "create": "Sos sama kont te nangu",
     "confirmName": "Votre compte n’a pas encore de nom. Confirmez ou corrigez celui que l’espace a saisi pour vous.",
     "haveAccount": "Am naa kont ba pare",
@@ -26644,7 +26647,8 @@
     },
     "placeholders": {
       "prenom": "Ex. : Awa",
-      "nom": "Ex. : Diop"
+      "nom": "Ex. : Diop",
+      "courriel": "nom@exemple.sn"
     }
   },
   "radarClaim": {

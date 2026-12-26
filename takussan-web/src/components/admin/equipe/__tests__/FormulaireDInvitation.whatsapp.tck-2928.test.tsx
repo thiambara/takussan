@@ -112,6 +112,25 @@ describe('FormulaireDInvitation — par WhatsApp', () => {
     expect(onglet.location.href).toBe('');
   });
 
+  it('P329.01 (TCK-3857) — indicatif non servi : le motif se lit sous le téléphone, et l’e-mail prend le relais dans le même formulaire', async () => {
+    const motif = 'Les codes par SMS ne sont pas envoyés vers cet indicatif : ce lien ne pourrait pas être ouvert. Invitez cette personne par e-mail.';
+    vi.mocked(inviteAgencyAgent).mockRejectedValueOnce(
+      new ApiError(422, { code: 'invitation.share_country_not_allowed', message: motif, errors: { phone: [motif] } }),
+    );
+    const user = userEvent.setup();
+    render(withIntl(<Banc />));
+    await remplir(user, '+33 6 12 34 56 78');
+    await user.click(screen.getByRole('button', { name: 'Par WhatsApp' }));
+
+    expect(await screen.findByText(motif)).toHaveAttribute('id', 'inviter-phone-erreur');
+    expect(screen.getByLabelText('Téléphone (facultatif)')).toHaveAttribute('aria-invalid', 'true');
+
+    await user.type(screen.getByLabelText('Adresse e-mail'), 'awa@exemple.fr');
+    await user.click(screen.getByRole('button', { name: 'Envoyer l’invitation' }));
+    await waitFor(() => expect(inviteAgencyAgent).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(inviteAgencyAgent).mock.calls[1][1]).toMatchObject({ email: 'awa@exemple.fr', phone: '+33 6 12 34 56 78' });
+  });
+
   it('« Envoyer l’invitation » reste l’envoi par e-mail, sans `delivery`', async () => {
     const user = userEvent.setup();
     render(withIntl(<Banc />));

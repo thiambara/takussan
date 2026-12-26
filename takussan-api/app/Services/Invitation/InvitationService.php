@@ -3,6 +3,7 @@
 namespace App\Services\Invitation;
 
 use App\Domain\Notifications\NotificationCode;
+use App\Exceptions\ApiError;
 use App\Listeners\Notifications\RienPourUnCompteNonJoignable;
 use App\Mail\InvitationMailable;
 use App\Models\Agency;
@@ -211,6 +212,13 @@ class InvitationService
                 throw new \InvalidArgumentException('Une invitation partagée exige un numéro, sans e-mail.');
             }
             $metadata['delivery'] = Invitation::DELIVERY_SHARE;
+            $this->refuserUnLienQueLeCodeNOuvrePas($phone);
+        }
+
+        // TCK-3859 (P329.02, ADR-0033, amendement du 2026-12-26) — le compte né de cette invitation n'aurait aucune
+        // voie d'entrée : les codes ne partent pas vers ce numéro, et il n'aurait pas d'adresse.
+        if (! $partagee && $email === null && ! PhoneVerificationService::countryAllowed((string) $phone)) {
+            throw self::refusSurLeChamp('email', new ApiError(422, 'invitation.email_required_for_country'));
         }
 
         // TCK-455 — refus À L'ÉMISSION d'une invitation qui ne rattache à
@@ -329,6 +337,7 @@ class InvitationService
             ])->status(422);
         }
         $reprise = $this->jugerLaReprise($invitation, $actor);
+        $this->refuserUnLienQueLeCodeNOuvrePas((string) $invitation->phone);
 
         return DB::transaction(function () use ($invitation, $actor, $reprise): Invitation {
             /** @var Invitation $fraiche */
@@ -365,6 +374,26 @@ class InvitationService
 
             return $fraiche;
         });
+    }
+
+    /**
+     * TCK-3857 (P329.01 ; ADR-0123, amendement du 2026-12-26) — une invitation partagée ne s'accepte que par le code SMS, ou
+     * par le compte qui a déjà vérifié ce numéro. Vers un indicatif non servi et sans ce compte, son lien ne s'ouvrirait
+     * jamais : refusé avant toute écriture, sur `phone`. Le refus suit `sms.otp_allowed_country_codes`.
+     */
+    private function refuserUnLienQueLeCodeNOuvrePas(string $phone): void
+    {
+        if (PhoneVerificationService::countryAllowed($phone) || $this->recipientAccount(null, $phone) !== null) {
+            return;
+        }
+
+        throw self::refusSurLeChamp('phone', new ApiError(422, 'invitation.share_country_not_allowed'));
+    }
+
+    /** Un refus à code rendu aussi sur son champ, comme une erreur de validation : le formulaire le montre à sa place. */
+    private static function refusSurLeChamp(string $champ, ApiError $refus): ApiError
+    {
+        return $refus->with(['errors' => [$champ => [$refus->localizedMessage()]]]);
     }
 
     /**
@@ -998,11 +1027,13 @@ class InvitationService
         // prouve pas le numéro, que la branche ci-dessous poserait vérifié. Le code SMS seul le prouve.
         abort_code_if($invitation->estPartagee(), 403, 'invitation.code_required');
 
-        return DB::transaction(function () use ($invitation, $payload): Invitation {
+        $adresseSaisie = $this->adresseExigeeDuNouveauCompte($invitation, $payload);
+
+        return DB::transaction(function () use ($invitation, $payload, $adresseSaisie): Invitation {
             $user = User::query()->create([
                 'first_name' => $payload['first_name'] ?? '',
                 'last_name' => $payload['last_name'] ?? '',
-                'email' => $invitation->email,
+                'email' => $invitation->email ?? $adresseSaisie,
                 'phone' => $invitation->email === null ? $invitation->phone : null,
                 'password' => isset($payload['password'])
                     ? bcrypt((string) $payload['password'])
@@ -1023,6 +1054,11 @@ class InvitationService
                 app(PhoneVerificationService::class)->markVerified($user, (string) $invitation->phone);
             }
 
+            // TCK-3859 — l'adresse saisie n'est prouvée par rien : elle se vérifie comme à l'inscription.
+            if ($adresseSaisie !== null) {
+                DB::afterCommit(fn () => $user->sendEmailVerificationNotification());
+            }
+
             // TCK-272 — n'estampiller que la branche où l'invité a CHOISI
             // son mot de passe. Sur la branche `Str::random(40)`, le champ
             // reste NULL : ces comptes ne pouvaient pas supprimer leur
@@ -1034,6 +1070,31 @@ class InvitationService
 
             return $this->finalizeAccept($invitation, $user);
         });
+    }
+
+    /**
+     * TCK-3859 (P329.02, ADR-0033, amendement du 2026-12-26) — aucun compte ne naît sans voie d'entrée : invité par un
+     * numéro que les codes ne servent pas, le compte exige une adresse. Rend celle à poser, ou `null` quand l'invitation
+     * suffit (l'adresse envoyée est alors ignorée). Refuse AVANT toute écriture : l'invitation reste ouverte.
+     *
+     * @param  array<string,mixed>  $payload
+     */
+    private function adresseExigeeDuNouveauCompte(Invitation $invitation, array $payload): ?string
+    {
+        if ($invitation->email !== null || PhoneVerificationService::countryAllowed((string) $invitation->phone)) {
+            return null;
+        }
+
+        $adresse = CaseInsensitive::fold(trim((string) ($payload['email'] ?? '')));
+        if ($adresse === '') {
+            throw self::refusSurLeChamp('email', new ApiError(422, 'invitation.email_required'));
+        }
+        // `withTrashed` : l'index unique voit aussi les comptes supprimés.
+        if (User::withTrashed()->whereRaw(CaseInsensitive::sql('email').' = ?', [$adresse])->exists()) {
+            throw self::refusSurLeChamp('email', new ApiError(422, 'invitation.email_taken'));
+        }
+
+        return $adresse;
     }
 
     /**

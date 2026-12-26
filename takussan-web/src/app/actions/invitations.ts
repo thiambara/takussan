@@ -34,11 +34,12 @@ export type AccepterInvitationResultat =
  *
  * L'endpoint est public : le jeton de l'invitation fait la preuve. Connecté, le compte courant est
  * rattaché ; déconnecté, un compte est créé avec ce qu'on envoie (prénom, nom, mot de passe), sauf
- * si le contact en porte déjà un — 401 `requires_login`, que l'on rend comme tel.
+ * si le contact en porte déjà un — 401 `requires_login`, que l'on rend comme tel. TCK-3859 — `email` ne part que si
+ * l'API l'a réclamée (422 `invitation.email_required`, un numéro que les codes ne servent pas).
  */
 export async function accepterInvitationAction(
   jeton: string,
-  champs: { first_name?: string; last_name?: string; password?: string } = {},
+  champs: { first_name?: string; last_name?: string; password?: string; email?: string } = {},
 ): Promise<AccepterInvitationResultat> {
   const session = await getToken();
   try {
