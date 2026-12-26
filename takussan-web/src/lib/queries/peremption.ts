@@ -2,6 +2,7 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
 import { disponibiliteDuBienKeys } from '@/lib/queries/disponibilite-du-bien';
+import { PROPERTY_COLLABORATORS_QUERY_KEY } from '@/lib/queries/property-collaborators';
 
 /**
  * ADR-0150 — ce qu'une écriture périme des lectures du NAVIGATEUR, par famille d'objet : le seul endroit à tenir. Une
@@ -12,7 +13,9 @@ import { disponibiliteDuBienKeys } from '@/lib/queries/disponibilite-du-bien';
  */
 export const CLES_PERIMEES = {
   bien: (id?: number): QueryKey[] =>
-    id === undefined ? [] : [disponibiliteDuBienKeys.question(id), AGENT_CRM_QUERY_KEY.matchingCustomers(id)],
+    id === undefined
+      ? []
+      : [disponibiliteDuBienKeys.question(id), AGENT_CRM_QUERY_KEY.matchingCustomers(id), PROPERTY_COLLABORATORS_QUERY_KEY.list(id)],
 } as const satisfies Record<string, (id?: number) => QueryKey[]>;
 
 export type FamilleEcrite = keyof typeof CLES_PERIMEES;
