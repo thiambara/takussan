@@ -415,7 +415,7 @@ voie d'écriture (angle 13, puis 47).
 | 336 | Gestes dont le succès n'est dit qu'après la relecture de toutes les listes qu'ils touchent (`useApiMutation` de `takussan-web/src/hooks/useApiQuery.ts`, qui attend `invalidateQueries` avant `onSuccess`, et les `await …invalidateQueries` de `takussan-web/src/components`), hors du focus de P306.02 et des relectures en panne de l'angle 284 : sur un réseau lent ou coupé juste après l'écriture, dialogue qui reste en attente alors que l'API a déjà écrit, personne qui recommence ou s'en va — né de P306.02 | fait |
 | 337 | Passage d'une page à l'autre de `/app` et de `/super-admin` sans rechargement (liens de la colonne et des onglets de section, `router.push` après une création, sous `takussan-web/src/components/layout` et `takussan-web/src/app`), hors du focus après un geste sur la même page de l'angle 306 : place du focus dans la page neuve, titre annoncé à un lecteur d'écran, titre de l'onglet du navigateur — né de P306.01 | fait |
 | 338 | Police du navigateur agrandie (20 et 24 px par défaut) sur les surfaces que l'angle 307 n'a pas ouvertes : console `/super-admin` (rail de 56 px, colonne de 224, seuil de 767 pixels lu par quatorze composants), tunnel de réservation, onboarding, publication d'un bien, pages ouvertes par un lien, et `/app` avec des données (tableaux, agenda, graphiques), sous `takussan-web/src/components` : geste rogné, table et cartes montées ensemble ou aucune des deux, colonne illisible — né de P307.01 et P307.03 | fait |
-| 339 | Refus que l'API connaît déjà avant de demander à la personne une étape coûteuse (code SMS envoyé, fichier téléversé, dossier rempli, paiement ouvert, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers/Api`), hors de la signature du bail de P308.02 et des consignes d'erreur de l'angle 329 : étape faite pour rien, SMS dépensé, motif appris seulement au dernier geste — né de P308.02 | à faire |
+| 339 | Refus que l'API connaît déjà avant de demander à la personne une étape coûteuse (code SMS envoyé, fichier téléversé, dossier rempli, paiement ouvert, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers/Api`), hors de la signature du bail de P308.02 et des consignes d'erreur de l'angle 329 : étape faite pour rien, SMS dépensé, motif appris seulement au dernier geste — né de P308.02 | fait |
 | 340 | Étapes d'un parcours en plusieurs temps dont la preuve ou la réponse de l'étape d'avant n'est plus valable (code expiré, défi périmé, lien fermé, brouillon effacé, sous `takussan-web/src/components/auth`, `takussan-web/src/components/onboarding`, `takussan-web/src/components/bookings` et `takussan-web/src/app/invitations`), hors du second facteur de l'entrée par téléphone de P308.01 : écran sans retour ni renvoi, seule issue le rechargement, saisie perdue — né de P308.01 | à faire |
 | 341 | Tests de `takussan-api/tests/Feature` qui posent par fabrique un état qu'aucune route ne donne à l'acteur (client ajouté par le bailleur, auteur ou agence qu'aucun écrivain ne pose), hors du locataire du bailleur de P309.01 : parcours vert en test et refusé à toute personne réelle, geste offert dont l'étape d'avant est fermée à ce rôle — né de P309.01 et P309.02 | à faire |
 | 342 | Personne qui tient deux profils dans la même agence (agent ou administrateur, et bailleur) face à ce qui n'en suppose qu'un (`memberProfileTypesAt`, `X-Profile-Id` et le sélecteur d'espace, `AgentPortfolio::held_properties`, suspension qui bloque les deux d'un coup, `takussan-web/src/components/admin/equipe`, `takussan-web/src/lib/profil`), hors du changement de rôle de P310.01 et P310.02 : biens à soi mêlés à ceux de l'agence, droit ou refus du mauvais profil, contrôle à deux personnes tenu par une seule — né de P310.01 | à faire |
@@ -458,6 +458,7 @@ voie d'écriture (angle 13, puis 47).
 | 379 | Passage d'une page à l'autre sans rechargement hors de `/app` et de `/super-admin` (site public sous `takussan-web/src/app/[locale]/(public)`, `/auth`, `/onboarding`, `/publish` : liens de la barre, filtres et pagination de la liste des biens, changement de langue, étapes d'un parcours), hors de P337.01 à P337.06 : page neuve annoncée sous le nom de l'ancienne ou pas du tout, titre d'onglet en retard ou vide, focus rendu à la page — né de P337.02 | à faire |
 | 380 | Tables à largeurs fixes de la console (`table-fixed`, une seule colonne sans largeur) posées à côté d'un panneau de largeur fixe, de 768 à 1279 px à police normale (`takussan-web/src/components/admin/super`, `takussan-web/src/components/admin/finances`), hors du portefeuille de crédits de P338.03 : colonne sans largeur réduite à rien, en-têtes superposés, donnée qu'aucun défilement ne rend — né de P338.03 | à faire |
 | 381 | Étapes de l'assistant de publication, pages ouvertes par un lien (`takussan-web/src/components/lien-public`, `takussan-web/src/components/radar-claim`) et graphiques des rapports avec des données, à 20 et 24 px de police, que le banc de l'angle 338 n'a pas pu ouvrir (`takussan-web/src/components/property-form/wizard`, `takussan-web/src/components/charts`) : colonne ou feuille en pixels trop étroite pour son texte, geste sous la barre du bas, seuils `max-[389px]` face aux classes en `rem` — né des limites de l'angle 338 | à faire |
+| 382 | Bornes et refus écrits, traduits et testés que rien n'appelle hors des tests (`assert*` de `takussan-api/app/Services`, codes de `takussan-api/lang/fr/errors.php`), à commencer par le quota d'agents de l'offre (`QuotaResolver::assertCanAddAgent`, `quota.agents_exceeded`) : limite affichée au client et jamais appliquée, refus promis par un commentaire — né de l'angle 339 | à faire |
 
 
 ---
@@ -8384,3 +8385,102 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : `6.5rem` et `10.25rem` à l'accueil ; une largeur minimale à la table des agences. Garde : aucune largeur en `px` dans `admin/super/accueil`.
 - Mesure (2026-12-26, b9bc22ef0, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : HTML des vrais composants dans leur coque, rendu par Vitest sous fenêtre simulée, API doublée, feuille de style compilée du dépôt, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, texte en Arial et non dans la police du site, charge 5 à 6 sur 8 cœurs) → accueil, 1366 et 1600 px à 24 px de police : boutons de 104 px, « Examiner » en prend 82, aucun ne déborde ; « Échéance légale dépassée » sur deux lignes à 20 et 24 px, une seule à 16 ; « Approuver » n'était pas dans les données jouées. Agences, 1366 à 24 : « Membres » demande 126 px pour une colonne de 97 et couvre « Revenu », « Activité » 118 pour 109, « Examiner le KYC » est coupé au bord, la table défile de 21 px (capture). Vu en plus : à 16 px et 1024 px de large, police d'usine, les mêmes en-têtes se superposent, et la pastille « Vérifié jusqu'au 12 mars 2027 » couvre la colonne « Plan » (capture). Le constat tient, plus large que la police agrandie. Classement : V7, la largeur en dessous de laquelle la table défile est un choix de mise en page ; les deux largeurs de l'accueil en `rem` relèveraient seules de A1 (ADR-0107 § 4). Recommandation : `6.5rem` et `10.25rem` à l'accueil ; à la table des agences, une largeur minimale de 64 rem, soit sa largeur d'aujourd'hui à 1366 px et 16 px de police (1026 px), où aucun en-tête n'en couvre un autre, et la pastille KYC tronquée dans sa colonne ; le défilement reste dans la table.
 - Mesure (2026-12-26, f7acf98be, delegue) : relu l'entrée, la `Mesure` du mesureur, `ATraiter.tsx`, les colonnes et la pastille KYC de `ListeDesAgences.tsx`, TCK-3083 et ADR-0106 § 4 ; largeurs de texte prises par Chrome sans fenêtre, en Arial et non dans la police du site ; aucune page jouée → deux points de la recommandation du mesureur ne tiennent pas. 1) 64 rem font défiler la table à 1280 px, où elle a environ 940 px (déduit : 1026 à 1366, moins 86), alors que TCK-3083 (AC-F6) veut les neuf colonnes sans défilement à cette largeur. 2) « Vérifié jusqu'au 12 mars 2027 » demande 159 px de texte, plus le point et les marges, pour 140 px utiles dans la colonne KYC à 1366 et 126 à 1280 (calculé) : tronquée dans sa colonne, la pastille perdrait la fin de sa date sur les portables courants. Recommandation : à l'accueil, `6.5rem` et `10.25rem`, même rendu à 16 px (ADR-0107 § 4) ; à la table des agences, une largeur minimale de 58 rem (928 px), qui ne fait rien défiler à 1280 et laisse la table défiler dans son conteneur en dessous, comme ADR-0106 § 4 le veut ; pour la pastille, « Vérifié » seul dans la liste, la date entière en infobulle et sur la fiche, puisque l'état « Expire dans N j » la rappelle déjà quand elle approche. Ce qui manque pour trancher : le porteur doit dire s'il accepte que la liste ne montre plus la date de fin d'un KYC vérifié, ou s'il préfère élargir la colonne aux dépens d'une autre ; et les en-têtes « Membres » et « Revenu » sont à relever au navigateur à 1280 px, où ils n'ont pas été mesurés.
+
+## Angle 339 — Refus que l'API connaît déjà avant l'étape coûteuse
+
+*Exploré le 2026-12-26 sur `pre-dev` dede6f66f, par l'explorateur. Tout a été relu par l'explorateur lui-même, sans sous-agent : envois de code (effacement du compte, invitation, état des lieux sur place et par lien, bail, revendication d'annonce, numéros du compte), réservation et offre, visite, renouvellement du bail, paiements, quotas d'annonces, imports de relevés. Les mesures viennent d'un test PHP temporaire (retiré), par HTTP sur la base de test, SMS simulés, limites de débit coupées pour les parcours par code et les visites, charge 5 à 6 sur 8 cœurs. Les écrans sont lus, pas ouverts dans un navigateur. La fréquence réelle de ces cas n'est pas mesurée.*
+
+*Ce que le relevé a écarté : l'invitation dont l'e-mail appartient à un autre compte et le numéro déjà vérifié ailleurs ne se disent qu'après le code, exprès, pour ne révéler aucun compte ; la borne des alertes sans compte se tait pour la même raison ; le relevé bancaire déjà importé se cherche dès l'aperçu ; les refus d'un paiement en ligne sont jugés avant d'appeler le prestataire ; le quota d'annonces est annoncé avant le formulaire.*
+
+### Supprimer son compte sans mot de passe : le code part et se saisit avant d'apprendre qu'un bail en cours l'empêche
+- Réf : P339.01
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Auth/AccountDeletionController.php:105-124`, `takussan-api/app/Http/Requests/Auth/RequestAccountDeletionRequest.php:177-185`, `takussan-web/src/components/profile/security/AccountDeletionDialog.tsx:93,149-150,291-296`
+- Constat :
+  - `sendStepUpCode()` ne refuse que deux cas : le compte qui a un mot de passe, et celui qui n'a aucun canal. Il ne lit pas les obligations (lu).
+  - mesuré, locataire d'un bail en cours, sans mot de passe ni e-mail, numéro vérifié : `POST /api/auth/me/deletion-request/step-up` → 202 et un SMS parti ; la demande avec ce code → 422 `obligations`, « Active lease … must be ended ».
+  - Le dialogue ne remplit sa liste d'obligations qu'avec ce dernier refus. L'écran demande donc le motif, l'envoi du code, sa saisie et, s'il est activé, le second facteur, avant de dire ce qui bloque (lu).
+  - Les agences qui fermeront avec le compte, elles, sont annoncées dès l'ouverture, par `GET …/closing-agencies` (lu).
+  - P308.04 n'a corrigé que le code de secours brûlé par ce refus. Son mesureur a noté qu'une réserve existe : montrer les obligations avant la preuve les montrerait à qui tient seulement la session.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : dire avant l'envoi du code qu'une obligation empêche la suppression, au moins par un refus sans détail à `step-up`, la liste restant après la preuve si l'on garde la réserve de P308.04. Garde : bail en cours → `step-up` refuse et aucun SMS ni e-mail ne part ; bail terminé → 202.
+
+### Une invitation dont le profil est suspendu, ou la fiche déjà liée à un autre compte, envoie son code puis refuse au dernier geste
+- Réf : P339.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Invitation/InvitationService.php:972-1016,1215-1224,1359-1370`, `takussan-api/app/Services/Invitation/AgentInvitationService.php:192-224`, `takussan-api/app/Http/Requests/Invitation/SendInvitationCodeRequest.php`
+- Constat :
+  - `lookupActiveInvitation()`, que lisent l'aperçu et l'envoi du code, juge le statut, le terme, l'agence et la cible disparue. Il ne juge ni le statut du profil visé, ni la fiche client déjà liée : ces deux refus vivent dans `finalizeAccept()` (lu).
+  - mesuré, invitation d'agent par SMS, puis brouillon suspendu par l'admin d'agence (`PATCH /api/profiles/{id}/suspend` → 200) : l'invitation reste `sent` ; aperçu 200, `…/code` 202 et un SMS parti, `…/verify` avec le bon code et le nom → 409 `invitation.profile_unavailable`. Aucun compte créé, invitation toujours `sent`.
+  - mesuré, même suite pour un bailleur au profil `blocked` (statut posé par le test).
+  - mesuré, même suite pour une fiche client liée à un autre compte (état posé par le test) → 409 `invitation.tenant_already_linked`. `CustomerService::linkUser()` peut lier la fiche sans révoquer l'invitation (lu).
+  - Ces deux états ne dépendent que de la cible, pas du numéro saisi. Les dire à l'aperçu ne révèle donc rien de plus sur la personne qui ouvre le lien (déduit, à vérifier).
+  - P329.06 a corrigé la phrase affichée après ces refus. Le SMS et la saisie restent dépensés, et le lien rouvert offre encore le formulaire.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : juger ces deux cas dans `lookupActiveInvitation()`, sans retirer le contrôle sous verrou de `finalizeAccept()`, et se demander si suspendre un brouillon ou lier la fiche doit révoquer l'invitation ouverte. Garde : pour chaque cas, aperçu et `…/code` refusés avec le même code, aucun SMS parti.
+
+### Le propriétaire et l'agent du bien traversent tout le tunnel de réservation avant d'apprendre qu'ils ne peuvent pas réserver
+- Réf : P339.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/bookings/BookingTunnel.tsx:95,181-257`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyReservationDialog.tsx:66-122`, `takussan-api/app/Services/Model/BookingService.php:106,125`, `takussan-api/app/Http/Controllers/Public/PublicPropertyController.php:1034-1038`
+- Constat :
+  - mesuré, bien à la nuit publié : `POST /api/bookings` par son propriétaire → 403 `booking.own_property` ; par un agent de l'agence du bien, sans client → 422 `booking.customer_required`, « Une réservation saisie par l'agence doit désigner un client. » La lecture des nuits rend 200 aux deux, sans rien annoncer.
+  - Le tunnel et la boîte de réservation ne lisent que la présence d'un compte. Aucun ne compare le compte au propriétaire ni à l'agence du bien, et `own_property` n'est cité nulle part sous `takussan-web/src` (lu).
+  - Le tunnel n'a pas de champ pour désigner un client : l'agent reçoit une consigne qu'il ne peut pas suivre là (lu).
+  - Sans session, la personne reçoit en plus un code SMS : la demande part juste après la connexion et tombe sur le même refus (lu, non joué).
+  - La boîte d'offre et de candidature a le même refus (`test_the_owner_cannot_request_their_own_property`, joué, vert).
+  - Le contact, lui, sait se retirer : `peutContacterLeBien()` masque « Envoyer un message » à son propre destinataire (lu).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : dès que le compte est connu, dire « C'est votre bien » au propriétaire, et mener le personnel de l'agence à la saisie d'une réservation pour un client. Le fait viendrait de l'API, comme `can_message`. Test : pour ces deux comptes, ni la fiche ni le tunnel n'offrent l'envoi ; un autre compte réserve comme avant.
+
+### Une photo perdue de l'état des lieux envoie quand même un code SMS à chaque essai, pour une signature impossible
+- Réf : P339.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Inventory/InventorySignatureService.php:104,317-370`, `takussan-api/app/Http/Controllers/Api/ActionLinkController.php:139-190`, `takussan-api/app/Services/Inventory/PhotosDeLEtatDesLieux.php:19`
+- Constat :
+  - mesuré, état des lieux à signer dont une photo manque au stockage : `POST /api/inventories/{id}/sign/onsite-code` → 202, code parti ; la signature avec ce code → 422 `inventory.photo_missing`, « The agency must replace it before anyone signs », pièce nommée.
+  - `sign()` lit les photos avant de consommer le code, comme le veut l'ADR-0098 (amendement du 2026-12-24, § 1). Aucun des deux envois de code ne les lit (lu).
+  - La voie par lien a le même ordre (lu, non joué) : le bailleur ou le locataire, à distance, reçoit le code, trace sa signature, puis apprend que l'agence doit remplacer une photo.
+  - L'état est rare : la soumission a déjà lu toutes les photos. Il faut une perte entre la soumission et la signature.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : vérifier la présence des photos avant d'émettre le code, sur les deux voies, sans calculer les empreintes si le coût compte. Garde : photo absente → 422 `inventory.photo_missing` à l'envoi du code et aucun SMS ; photos présentes → 202.
+
+### Renouveler un bail : l'échéance déjà payée qui bloque la date choisie n'apparaît qu'au bout des trois écrans
+- Réf : P339.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Lease/LeaseRenewalService.php:168,344-360`, `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:52-55,110-112,189,400`
+- Constat :
+  - Un début de renouvellement antérieur à une échéance déjà réglée, ou en cours de règlement, est refusé : 409 `lease.renewal_overlaps_paid_schedule`, avec la liste `payments` (joué : `test_a_settled_due_in_the_overlap_refuses_the_renewal`, vert).
+  - La date se choisit au premier des trois écrans ; le refus n'arrive qu'à l'envoi (lu).
+  - Pour un bail sans date de fin, l'écran propose aujourd'hui par défaut. Un locataire qui a payé d'avance le mois suivant suffit donc à faire refuser la date proposée (déduit, à vérifier).
+  - L'écran n'affiche que la phrase générale. Il ne lit pas `payments` : on n'apprend ni quelle échéance bloque, ni à partir de quel jour commencer (lu).
+  - Établi comment : lecture, et test existant joué seul.
+- Piste : dire sous la date, au premier écran, la première date possible d'après les échéances réglées, ou rendre au moins les échéances en cause avec le refus et ramener à l'écran de la date. Test : bail sans fin, mois suivant payé → la date proposée est acceptée par l'API.
+
+### Demander une quatrième visite d'un bien : la limite de trois ne se dit qu'après le jour, l'heure et les coordonnées
+- Réf : P339.06
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Visit/VisitSchedulingService.php:35,312-362`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyVisitDialog.tsx`
+- Constat :
+  - mesuré, compte connecté, même bien : trois demandes → 201, la quatrième → 422 `visit.active_limit_reached`, « Annulez-en une avant d'en demander une autre ». `GET …/visit-slots` rend toujours des créneaux libres à ce compte.
+  - Le dialogue ne lit ni les visites en cours du compte ni cette limite. Le refus s'affiche en bandeau au second écran, sans lien vers les visites à annuler (lu).
+  - Sans compte, la limite ne joue pas (lu).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : à l'ouverture, pour un compte connecté qui a déjà trois visites en cours sur ce bien, les montrer avec le lien pour en annuler une, au lieu du formulaire. Test : trois visites en cours → pas de formulaire ; deux → formulaire.
+
+### Petites améliorations sur l'envoi des codes
+- Réf : P339.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/lang/fr/account.php:27`, `takussan-api/app/Http/Controllers/Api/Auth/AccountDeletionController.php:120-123`, `takussan-api/app/Http/Controllers/Api/ActionLinkController.php:139-190`, `takussan-api/app/Services/Lease/LeaseSignatureService.php:441-448`
+- Constat :
+  - Le code d'effacement parti par SMS est annoncé par l'API comme envoyé « à votre adresse e-mail », à un compte qui n'en a pas (mesuré dans le test de P339.01, réponse en anglais ; phrase française lue). L'écran ne montre pas cette phrase : il dit « Code envoyé », sans nommer le canal (lu).
+  - L'envoi du code par lien ne lit pas la borne horaire des SMS, que le bail et l'état des lieux sur place disent avec leur délai depuis TCK-3638 (P308.05). Un envoi arrêté par cette borne rendrait 503 `action_link.sms_not_sent`, sans dire quand réessayer (lu ; que la borne joue pour un numéro porté par le lien reste à vérifier).
+  - Établi comment : lecture, et réponse relevée dans le test temporaire de P339.01.
+- Piste : rendre le canal réel et la destination masquée avec le code d'effacement, comme pour les autres codes ; faire passer le lien par `refuserAuDelaDeLaBorneSms`. Test : compte sans e-mail → la réponse ne parle pas d'e-mail ; borne atteinte par lien → 429 avec délai.
