@@ -424,7 +424,7 @@ voie d'écriture (angle 13, puis 47).
 | 345 | Effacement ou fermeture décidés par la plateforme (`UserLifecycleController::erase`, `AccountDeletionService::collectOpenObligations`) sur un compte qui ne peut plus agir : obligations de bail, de loyer, de facture ou de reversement que seul ce compte ou un tiers absent peut lever, hors de la succession d'administrateur de P313.02 : effacement refusé sans fin, console qui ne dit pas quel geste le débloque — né de P313.02 | fait |
 | 346 | Amendements d'ADR écrits avant leur ticket et plus précis que lui (`docs/adr`, amendements d'octobre à décembre 2026, face aux « Hypothèses » des tickets de `docs/backlog/tickets/done` et au code livré), hors de l'effacement d'un administrateur de P313.04 à P313.06 : cas chiffré ou nommé par l'ADR que ni le code ni le test ne tiennent — né de P313.04 | fait |
 | 347 | Valeurs qu'un geste envoie d'office sans lire celle que l'objet porte déjà (`?? false`, `?? 0`, case ou liste montée vide, corps composés par `takussan-web/src/components` et `takussan-web/src/lib/queries`, face aux colonnes et défauts de `takussan-api/database/migrations` et aux observateurs), hors de « Refacturer » de P314.03, des corps plus courts de l'angle 332 et des replis affichés de l'angle 333 : choix d'avant défait sans que la personne l'ait touché, défaut de l'écran contraire à celui de l'API — né de P314.03 | fait |
-| 348 | Phrases de l'écran qui disent un geste ou un motif « journalisé », « tracé » ou « enregistré » (`takussan-web/src/messages/fr.json`) face aux appels `activity()` et aux modèles `Auditable` de `takussan-api/app`, et à ce que le journal rend à qui le lit, hors du masquage d'un avis de P314.09 et des canaux d'avis de l'angle 297 : trace promise jamais écrite, écrite sans auteur ni motif, ou illisible pour l'agence — né de P314.09 | à faire |
+| 348 | Phrases de l'écran qui disent un geste ou un motif « journalisé », « tracé » ou « enregistré » (`takussan-web/src/messages/fr.json`) face aux appels `activity()` et aux modèles `Auditable` de `takussan-api/app`, et à ce que le journal rend à qui le lit, hors du masquage d'un avis de P314.09 et des canaux d'avis de l'angle 297 : trace promise jamais écrite, écrite sans auteur ni motif, ou illisible pour l'agence — né de P314.09 | fait |
 | 349 | Encaissement saisi par erreur, à la main (mauvaise échéance, mauvais bail, mauvaise date, mauvais moyen, mauvais montant : `mark-paid` d'une échéance, d'une pénalité et d'une facture, acompte de réservation, `takussan-api/app/Services/Model`, `takussan-api/app/Services/Lease/LateFeeSettlement.php`, et les écrans qui les portent), hors de la date des paiements en ligne de P315.05 et des décisions de l'angle 314 : seule issue un remboursement qui n'a pas eu lieu, quittance et avis déjà partis, somme déjà reversée au bailleur — né de P315.05 | à faire |
 | 350 | Gestes faits de plusieurs requêtes envoyées l'une après l'autre par le navigateur (bail créé puis signature demandée, bien puis équipements, contacts et photos, demande d'intervention puis photos, état des lieux puis photos, sous `takussan-web/src/components`), quand la page se ferme, se recharge ou perd le réseau entre deux, hors de la redirection tardive de P316.03 et des brouillons de l'angle 344 : objet resté à moitié fait sans que personne le sache, reprise qui crée un doublon, étape manquante qu'aucun écran ne propose de finir — né de P316.03 | à faire |
 | 351 | Gestes que le bailleur fait à la place de l'agence sur son bien géré (loyer encaissé par lui, `LeasePaymentPolicy`, `BasePolicy::landlordWrites`, réservation confirmée, prestataire assigné, sous `takussan-api/app/Policies` et `takussan-api/app/Services`), face aux comptes qui supposent que l'agence tient l'argent (`PayoutCalculator`, `PiecesNonReversees`, commission, relevé de gérance), hors de l'agence fermée de P318.02 : loyer reçu par le bailleur puis dit dû par l'agence, commission ou reversement sur une somme qu'elle n'a pas eue, agence non prévenue du geste — né de P318.02 | à faire |
@@ -469,6 +469,8 @@ voie d'écriture (angle 13, puis 47).
 | 390 | « Restes » écrits au statut d'une entrée close et que ni un ticket ni une entrée ouverte ne reprend (`node scripts/check-pistes.mjs --restes`), pour l'argent et les droits seulement (reversements, encaissements, cautions, profils et capacités, sous `takussan-api/app/Services` et `takussan-api/app/Policies`), hors de la reprise au bailleur de P346.01 à P346.06 : règle livrée à moitié qui rend un résultat faux et pas seulement incomplet — né de P346.01 | à faire |
 | 391 | Conditions qu'un écran pose seul et que l'API n'applique pas (bouton éteint, option grisée ou bloc masqué sous `takussan-web/src/components` : adresse ou téléphone vérifié, pièce jointe, délai, étape précédente), face aux règles de `takussan-api/app/Http/Requests`, aux politiques et aux autres écrans qui font le même geste, hors de l'alerte de recherche de P347.01 et des gardes jamais appelées de l'angle 382 : règle décidée que l'autre chemin contourne, ou refus affiché pour ce que l'API accepte — né de P347.01 | à faire |
 | 392 | Pièces signées ou figées dont deux champs saisis séparément se contredisent sans que rien ne le relève (synthèse contre détail, total contre lignes, dates contre durée, dans les vues de `takussan-api/resources/views/pdf` et les contrôles faits avant l'envoi en signature), hors de l'état des lieux de P347.04, des replis de l'angle 333 et des sommes de deux calculs de l'angle 373 : document opposable qui dit deux choses — né de P347.04 | à faire |
+| 393 | Calculs et règles qui relisent le journal d'activité comme une donnée (`ProlongationDeLEcheancier::loyerEnVigueurLe`, `LoyersManquants`, `OwnerDepartureService::departedAt`, `TempsDeSuspension`, `PipelineStatsService`, `CustomerTimeline`, `AgencyResponseTime`, sous `takussan-api/app/Services`), face à la purge de 12 mois de `PruneActivityLog` et à l'effacement des diffs d'un compte supprimé : ancien loyer, date de départ ou mesure perdus une fois la ligne purgée — né de P348.06 | à faire |
+| 394 | Champs de décision que l'API enregistre et sert mais qu'aucun écran ne lit (motif, auteur, commentaire, date, rendus par `takussan-api/app/Http/Resources`, face à `takussan-web/src/types` et `takussan-web/src/components`), hors du motif d'annulation d'une réservation de P348.02 et du journal de P348.03 : raison d'un refus ou d'une annulation saisie, gardée, et introuvable pour qui doit agir — né de P348.02 | à faire |
 
 
 ---
@@ -9564,3 +9566,90 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : reprendre la durée du bail renouvelé ; dire au coffre que la pièce n'aura plus d'échéance ; repartir des lignes du devis refusé ; laisser le moyen de paiement à choisir.
 - Mesure (2026-12-26, 01d3d805d, mesureur) : relu les six fichiers cités ; test Vitest temporaire du renouvellement (retiré, charge 6 à 8 sur 8 cœurs), bail du 2024-01-01 au 2026-12-31 → proposition du 2027-01-01 au 2028-01-01, un an pour un bail de trois. Lu seulement, pour le reste : au coffre, `remplace` part à `true`, l'échéance part vide, et l'interrupteur ne dit que « L'ancienne reste dans les versions. », ce qui répond au point « à vérifier » : l'écran ne dit pas que l'échéance de la pièce tombe ; la fiche du document, elle, la préremplit ; `QuoteSubmitForm` part d'une ligne vide ; `payment_method` vaut `cash` à l'encaissement d'un loyer et d'un acompte. Le constat tient. Classement : V7, chaque point change une valeur proposée ou demande un texte neuf, sans règle écrite qui tranche. Recommandation : reprendre la durée du bail renouvelé ; dire au coffre, sous l'interrupteur, que la pièce n'aura plus d'échéance si le champ reste vide ; repartir des lignes du devis refusé ; laisser « espèces » au loyer et à l'acompte.
 - Mesure (2026-12-26, c4b8f7767, delegue) : relu l'entrée et la `Mesure` du mesureur, `AjoutAuCoffre.tsx`, `pieceARemplacer()`, `DocumentVersionService::replaceServedFile()`, TCK-2300, TCK-2898, `LeaseRenewalDialog.tsx`, TCK-2102, `QuoteSubmitForm.tsx`, `MaintenanceQuoteWorkflow::submitQuote()` ; cherché `porteur (` sur ces quatre formulaires, archive comprise ; aucun test lancé → le constat tient à la lecture, aucune décision contraire trouvée. Délégation : V7, seul le point du coffre est validé : le porteur a décidé qu'une nouvelle version vide l'échéance (TCK-2300, P231.03), la phrase ne fait que dire cette règle avant l'envoi, sans rien changer à ce qui part, et un commit la défait. Laissé au porteur, avec ce que je recommande : reprendre la durée du bail renouvelé quand il a une date de fin (un an sinon), non validé car la fin proposée fixe la durée de l'engagement du locataire et que TCK-2102 a gardé un an ; repartir des lignes du devis refusé, validité et pièces jointes à ressaisir, non validé car ce sont des prix repris d'office ; garder « espèces » à l'encaissement, non validé car ce choix s'écrit sur un paiement.
+
+## Angle 348 — Ce que l'écran dit « journalisé » ou « enregistré », et ce que le journal rend
+
+*Exploré le 2026-12-26 sur `pre-dev` bf927b95b, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : les phrases de `fr.json` qui promettent un journal ou un enregistrement, les écrivains de la console (blocage, dépannage, consultation, opérateurs, crédits, Vedette, abonnement, modération, Radar, rôles IA), les commissions, `AuditAgencyResolver`, les deux lectures du journal et les deux écrans qui le montrent. Mesuré par des tests PHPUnit (base de test) et Vitest temporaires, retirés ; charge 10 à 14 sur 8 cœurs. Aucun écran n'a été ouvert dans un navigateur. La base de développement ne porte que des lignes de seed : la fréquence des cas n'est pas connue. Tenues, à la lecture : les autres gestes de la console cités ici écrivent bien leur auteur et leur motif. La trace des consultations de données personnelles n'a été relue que dans son service, pas chez chaque appelant.*
+
+### La précision qu'un opérateur croit garder au journal est envoyée à l'agence et au bailleur
+- Réf : P348.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/messages/fr.json:21770`, `takussan-web/src/components/admin/super/biens/RetraitDuSiteDialog.tsx`, `takussan-web/src/components/admin/super/moderation/DossierDeModeration.tsx:582`, `takussan-api/app/Services/Property/PropertyModerationService.php:382-422`, `takussan-api/app/Http/Resources/PropertyResource.php:380`, `takussan-web/src/components/property-form/PropertyModerationBanner.tsx:68-72`
+- Constat :
+  - Sous le champ « Précision », le retrait d'un bien dit : « Gardée au journal ; l'agence en reçoit le motif, pas la précision. » La feuille du motif de la modération affiche la même phrase (lu).
+  - Mesuré : `POST /api/admin/properties/{id}/withdraw`, `reason_code: fraud`, `reason: "NOTE-INTERNE soupcon sur Awa"` → 200. L'administrateur de l'agence lit ensuite cette note à trois endroits : dans le texte de l'avis (« Reason: Fraud or scam (NOTE-INTERNE soupcon sur Awa) »), dans `rejection_reason` de `GET /api/properties/{id}`, et dans `properties.reason` de `GET /api/audit-log`.
+  - Même mesure avec `remove` : l'avis et le journal portent la note ; la fiche rend 404.
+  - `notifyOutcome` envoie `reason` au titulaire du bien et à tous les administrateurs actifs de l'agence, et `hold` l'écrit dans `rejection_reason`, que le bandeau du bien affiche (lu). Depuis P297.04, l'agence s'ajoute au titulaire.
+  - `hide` et `remove` décidés sur un signalement, et `hide` sur un doublon, passent par les mêmes fonctions (lu, non joué).
+  - Établi comment : lecture des deux côtés, test PHPUnit temporaire.
+- Piste : trancher ce que l'agence doit lire. Soit la phrase dit que la précision lui est transmise, soit la précision ne quitte plus la console : ni avis, ni `rejection_reason`, ni journal d'agence. Test : retrait avec précision → la chaîne est absente de l'avis, de la fiche et du journal lus par l'agence, ou l'écran l'annonce.
+
+### Le motif d'annulation d'une réservation est dit « enregistré dans l'historique », et aucun écran ne le montre
+- Réf : P348.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/messages/fr.json:13292`, `takussan-web/src/components/bookings/BookingDetail.tsx:719,1118-1147`, `takussan-api/app/Services/Model/BookingService.php:450-500`, `takussan-api/app/Http/Resources/BookingResource.php:141`, `takussan-api/lang/fr/notifications.php:625-629`
+- Constat :
+  - La feuille exige un motif pour annuler, puis confirme : « Le motif est enregistré dans l'historique. » (lu).
+  - Mesuré au rendu de la fiche, au bureau et au téléphone, réservation annulée avec `cancellation_reason: "MOTIF-TAPE"` et `cancellation_by: "agent"` → l'historique dit « Annulée », la date, et rien d'autre ; le motif n'est nulle part dans la page.
+  - L'API garde le motif et le sert. Cherché : `cancellation_reason` n'est lu par aucun composant de réservation ; les visites et les interventions, elles, affichent le leur.
+  - L'avis d'annulation aux autres parties dit seulement « La réservation … a été annulée » (lu). Quand le client annule un séjour confirmé, l'agence ne sait donc pas pourquoi.
+  - Un refus se relit aussi mal sur la fiche : son motif est rangé dans le même champ. Le client avec un compte le reçoit, lui, dans l'avis (lu).
+  - Établi comment : lecture, recherche dans `src/`, test Vitest temporaire.
+- Piste : dire dans l'historique de la fiche qui a annulé et pourquoi, pour les parties qui lisent déjà le champ ; décider si l'avis le porte aussi. Test : réservation annulée avec motif → le motif est dans l'historique.
+
+### L'écran promet un « motif visible dans le journal d'audit », et le journal de l'agence n'affiche aucun motif
+- Réf : P348.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/messages/fr.json:10202,10210,26475,26491`, `takussan-web/src/components/admin/ModerationDetail.tsx:440-450`, `takussan-web/src/components/commissions/gestes.tsx:447,474`, `takussan-web/src/components/admin/AuditTrail.tsx:505-541`, `takussan-api/app/Http/Controllers/Api/AuditLogController.php:182-206`
+- Constat :
+  - La modération d'un avis demande un « Motif visible dans le journal d'audit ». L'annulation d'une commission dit le sien « obligatoire, noté au journal d'audit ». La remise à payer dit que la date, le moyen et la référence du paiement « restent au journal » (lu).
+  - Le journal de l'agence a quatre colonnes : date, utilisateur, action, objet. Une ligne ne s'ouvre pas (lu).
+  - Mesuré : lignes `review.removed` et `commission.reopened` portant un motif et une référence de paiement → ni l'un ni l'autre dans la page, aucun bouton sur les lignes.
+  - Pour l'annulation d'une commission, l'API ne les rend pas non plus : le motif est dans `attribute_changes`, que la liste ne sert pas (lu). Seul l'export CSV ou XLSX le porte.
+  - P56.03 a été refusée (« aucun écran ne lit le détail d'un événement ; à rouvrir avec un écran qui le montre »). Le fait neuf : des écrans de l'agence y renvoient désormais la personne, et la console, elle, a un panneau de détail.
+  - Établi comment : lecture, test Vitest temporaire.
+- Piste : un détail de ligne dans le journal de l'agence (motif, avant et après, expurgés), comme dans la console ; à défaut, dire « dans l'export du journal ». Test : ligne avec motif → le motif se lit à l'écran.
+
+### Les gestes sur un document, une tâche, un état des lieux ou la liste d'entrée du locataire n'arrivent jamais au journal de l'agence
+- Réf : P348.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Audit/AuditAgencyResolver.php:35-79`, `takussan-api/app/Models/Task.php:215-223`, `takussan-api/app/Services/Document/DocumentVersionService.php:98-110,156-165,269-278`, `takussan-api/app/Services/Documents/DocumentVisibility.php:114-119`, `takussan-api/app/Models/Document.php:435-444`, `takussan-api/app/Services/Model/InventoryService.php:219-224`, `takussan-api/app/Jobs/Inventory/SendSignedInventoryPdf.php:67-72`, `takussan-api/app/Services/Tenant/TenantOnboardingService.php:68-170`
+- Constat :
+  - L'agence d'une ligne vient de son sujet : `HasAuditAgency`, sinon une colonne `agency_id`. `Task`, `Document`, `Inventory` et `TenantOnboardingChecklist` n'ont ni l'un ni l'autre, et ces écrivains ne passent pas `agency_id` : la ligne reste sans agence, visible de la seule console (lu).
+  - Mesuré, par HTTP en administrateur d'agence : tâche créée puis supprimée, version de document téléversée (qui annule aussi sa vérification), état des lieux remis en brouillon → lignes écrites avec leur auteur, `agency_id` nul. `GET /api/audit-log` n'en rend aucune. Témoin : la fiche client modifiée au même moment y est.
+  - L'historique d'une tâche (`GET /api/audit-log/task/{id}`) rend 200 et 0 ligne après sa création et sa suppression (mesuré).
+  - L'écran a pourtant les libellés de ces lignes : « Nouvelle version d'un document », « Vérification d'un document à refaire », « Étape de la liste d'entrée cochée », objets « Tâche » et « Document » (lu, `fr.json`).
+  - Le retour en brouillon d'un état des lieux efface une signature : c'est la trace qui manque le plus à l'agence. La liste d'entrée du locataire est lue, non jouée.
+  - Établi comment : lecture du résolveur et des écrivains, test PHPUnit temporaire avec témoin.
+- Piste : `HasAuditAgency` sur ces quatre modèles, agence du parent, parent supprimé compris (ADR-0044 § 3 le prévoit pour les modèles enfants) ; décider du rattrapage des lignes déjà écrites. Garde : tout modèle sujet d'une activité résout une agence ou figure dans une liste d'exceptions motivée.
+
+### Les motifs internes de la console se lisent dans le journal et l'export de l'agence visée
+- Réf : P348.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/messages/fr.json:14944,15955,21792`, `takussan-web/src/components/admin/super/agency-detail.tsx:691`, `takussan-api/app/Services/Admin/NominationDAdministrateur.php:80-88`, `takussan-api/app/Http/Controllers/Api/Admin/AdminCreditWalletController.php:196-201`, `takussan-api/app/Services/Property/PropertyBulkArchiveService.php:102-110`, `takussan-api/app/Services/Audit/ActivityLogExporter.php`, `takussan-api/app/Http/Controllers/Api/AuditLogController.php:194-198`
+- Constat :
+  - La console distingue deux motifs : « Motif (transmis aux admins de l'agence) » et « Motif (gardé au journal) » pour rouvrir une agence ou lui nommer un administrateur. L'opérateur comprend que le second reste interne (lu ; l'interprétation est à vérifier).
+  - Mesuré : crédits ajustés avec « motif interne credits », bien archivé en lot avec « motif interne archivage » → l'administrateur de l'agence lit les deux motifs dans `GET /api/audit-log`, avec le nom et l'adresse e-mail de l'opérateur. Celui des crédits est aussi dans l'export CSV, avec son nom.
+  - L'écran du journal ne montre pas le motif (P348.03), mais il affiche le nom et l'adresse de l'auteur (lu). Corriger P348.03 rendrait ces motifs visibles à l'écran.
+  - La réouverture et la nomination ont l'agence pour sujet : même chemin (lu, non joué). ADR-0044 § 3 veut que l'agence voie tous les gestes faits sur elle ; il ne dit rien du motif ni de l'adresse de l'opérateur.
+  - Établi comment : lecture, test PHPUnit temporaire.
+- Piste : trancher ce qu'une agence lit d'un geste de la plateforme (l'événement, le motif, le nom, l'adresse), puis faire dire à chaque champ qui le lira. Test : geste de la console → l'agence lit la ligne, sans l'adresse de l'opérateur ni un motif annoncé interne.
+
+### Petites améliorations sur ce que disent les journaux
+- Réf : P348.06
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/messages/fr.json:15312,20296`, `takussan-api/app/Http/Controllers/Api/Admin/ConversationReportController.php:77-90`, `takussan-api/app/Console/Commands/PruneActivityLog.php`, `takussan-api/routes/console.php:295`, `takussan-api/app/Services/Account/AccountDeletionService.php:523-529`, `takussan-web/src/components/admin/super/journal/JournalDAudit.tsx:326-360`, `takussan-web/src/components/admin/AuditTrail.tsx:147-159`, `takussan-api/app/Services/Owners/OwnerDepartureService.php:85-106`
+- Constat :
+  - **Conversation signalée** : le champ dit « Précision (gardée au journal) », mais le code l'exclut exprès du journal. Elle est gardée sur le signalement et relue dans le dossier traité (lu) : rien n'est perdu, le mot est faux.
+  - **Panneau de la console** : « Une entrée du journal ne se modifie ni ne se supprime. » Une purge supprime chaque nuit les lignes de plus de 12 mois, 5 ans ou 10 ans selon leur famille, et l'effacement d'un compte vide le détail des siennes (lu).
+  - **Motif dans la console** : le panneau montre l'avant et l'après, mais le motif n'y est que dans le JSON du « Détail technique » (lu).
+  - **Départ d'un bailleur** : dans le journal de l'agence, `owner_departed` se lit « Autre action » (mesuré au rendu), alors que la console a « Bailleur parti ». Même chose pour un administrateur nommé par la plateforme.
+  - **Radar** : `radar_consent_reply_settled` n'a de libellé dans aucun des deux journaux (cherché dans `fr.json`).
+  - Établi comment : lecture ; test Vitest temporaire pour les libellés de l'agence.
+- Piste : corriger les deux phrases ; sortir le motif du JSON dans le panneau ; ajouter les libellés manquants, et une garde qui compare les événements qu'une agence peut lire aux clés de son journal.
