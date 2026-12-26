@@ -6109,7 +6109,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le loyer encaissé sur le bail : revenue en arrière, la fiche du bien le dit toujours en retard et offre de l'encaisser encore
 - Réf : P322.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3862
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-dashboard/fiche/CarteOccupation.tsx:78-118`, `takussan-web/src/components/property-dashboard/fiche/useLocationDuBien.ts:113-150`, `takussan-web/src/lib/queries/leases.ts:549-565`, `takussan-web/src/components/leases/LeaseDetail.tsx:644-651`
 - Constat :
@@ -6120,10 +6120,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; parcours joué dans Chrome, API simulée.
 - Piste : relire la page après l'encaissement fait sur le bail, ou la règle commune de P322.08 ; à faire avec P322.05, sans quoi le tableau « Loyers » de la même fiche reste en retard. Test : encaissement depuis la fiche du bail → `refresh` appelé.
 - Mesure (2026-12-25, 093f584fa, mesureur) : relu les lignes citées, `LeaseDetail` et `LeasePaymentDialog` : aucun `router.refresh()` sous `components/leases`, et la fiche du bail ne donne pas `onEncaisse`. Test Vitest temporaire (retiré ; vrai hook, API simulée, charge 4 à 5 sur 8 cœurs), encaissement réussi → `refresh` 0 fois. Mémoire de retour de Next 16.4.6 exécutée hors navigateur (`bfcache.js` chargé seul) : une entrée d'une heure est rendue au retour, `null` par un lien ou après `invalidateBfCache`. Le parcours entier n'a pas été rejoué dans un navigateur ; le refus du second encaissement par l'API n'est pas re-mesuré. Le constat tient. Classement : A1, `OngletLocation.tsx` écrit déjà la règle pour le même dialogue (« L'état du mois est celui du serveur : la fiche se relit ») ; correctif : `router.refresh()` au succès de l'encaissement fait sur la fiche du bail, sans texte ni montant touché. À livrer avec P322.05.
+- Mesure (2026-12-26, c95eef6cb, implementeur) : encaissement réussi sur la fiche du bail (vrai dialogue, API simulée) : `refresh` 0 fois → 1 fois ; refusé en 422 : 0 fois. Ablation : appel retiré → rouge. Livré avec P322.05. Le parcours n'a pas été rejoué dans un navigateur.
 
 ### La visite confirmée sur sa page : la fiche du client garde l'ancienne heure et demande encore de la fixer
 - Réf : P322.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3862
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx:88-120,221-275`, `takussan-web/src/lib/queries/visits.ts:176-196`, `takussan-web/src/components/visits/VisitDetail.tsx:154-163`
 - Constat :
@@ -6134,10 +6135,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; parcours joué dans Chrome, API simulée.
 - Piste : périmer les pages gardées après chaque geste de `VisitDetail`, ou la règle commune de P322.08. Test : visite confirmée depuis sa page → `refresh` appelé. Suite de P298.02, qui n'a traité que la planification faite sur la fiche.
 - Mesure (2026-12-25, 093f584fa, mesureur) : relu `ConfirmerLaVisite`, qui relit la page à la confirmation sur la fiche et envoie une demande par tranche sur `/app/visits/{id}`, et `VisitDetail`, qui n'appelle jamais `refresh`. Tests Vitest temporaires (retirés ; vrais hooks, API simulée) : confirmer, terminer, absent, annuler, replanifier réussis → `refresh` 0 fois chacun. Mémoire de retour de Next 16.4.6 exécutée hors navigateur (`bfcache.js` chargé seul) : une entrée d'une heure est rendue au retour, `null` par un lien ou après `invalidateBfCache`. Le parcours entier n'a pas été rejoué dans un navigateur. Le constat tient. Classement : A1, la spec définit la prochaine action du client (`docs/features.md:325`) et le même geste, fait sur la fiche, relit déjà la page ; même classement que P298.02 ; correctif : `router.refresh()` au succès de chaque geste de `VisitDetail`.
+- Mesure (2026-12-26, c95eef6cb, implementeur) : sept gestes de `VisitDetail` (confirmer, terminer, absent, prendre en charge, attribuer, replanifier, annuler) : `refresh` 0 fois → 1 fois chacun ; refusés : 0 fois. Ablation : appels retirés → rouge partout. Le parcours n'a pas été rejoué dans un navigateur.
 
 ### Le client annule sa visite : de retour à l'accueil, elle est toujours « Confirmée »
 - Réf : P322.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3862
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/(dashboard)/app/(accueil)/page.tsx:129-138,219,295,336-357`, `takussan-web/src/components/accueil/client/VosVisites.tsx:75-150`, `takussan-web/src/components/accueil/locataire/MaSituation.tsx:28-75`, `takussan-web/src/lib/queries/visits.ts:236-249`
 - Constat :
@@ -6148,10 +6150,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; parcours joué dans Chrome, API simulée.
 - Piste : la même que P322.02 : un seul geste d'annulation sert le personnel et le client. Test : visite annulée par le client → l'accueil gardé est périmé.
 - Mesure (2026-12-25, 093f584fa, mesureur) : relu l'accueil (`visits_upcoming` et « Ce qui m'attend » lus au serveur), `VosVisites` (« Déplacer » relit la page), `VisitDetail` et `MesVisites`, où le client annule aussi : ni l'un ni l'autre n'appelle `refresh`. Test Vitest temporaire (retiré ; vrais hooks, API simulée) : visite annulée, puis créneau proposé → `refresh` 0 fois. Mémoire de retour de Next 16.4.6 exécutée hors navigateur (`bfcache.js` chargé seul) : une entrée d'une heure est rendue au retour, `null` par un lien ou après `invalidateBfCache`. Précision : depuis `VisitDetail`, l'annulation pousse d'abord `/app/visits` (l. 215) ; l'ancien accueil revient donc après plusieurs retours, et la relecture ne doit pas se perdre dans ce départ. Le parcours entier n'a pas été rejoué dans un navigateur. Le constat tient. Classement : A1, « Déplacer » relit déjà la page pour que « Ce qui m'attend » suive ; correctif : la même relecture au succès de l'annulation et du créneau proposé, sur la fiche et dans « Mes visites ».
+- Mesure (2026-12-26, c95eef6cb, implementeur) : client : annulation et créneau proposé, sur la fiche et dans « Mes visites » : `refresh` 0 fois → 1 fois. Depuis la fiche, la relecture vient après le départ vers `/app/visits`, ordre gardé par un test : Next abandonne une relecture en cours quand une navigation la suit (lu, `app-router-instance.js`). Ablation : appels retirés → rouge. Le parcours n'a pas été rejoué dans un navigateur.
 
 ### L'hôte répond à une réservation : l'accueil lui annonce toujours une réservation à traiter
 - Réf : P322.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3862
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/(dashboard)/app/(accueil)/page.tsx:112-122,208`, `takussan-web/src/components/accueil/bailleur/AFaireBailleur.tsx:279-300,389-405`, `takussan-web/src/lib/queries/bookings.ts:193-240`
 - Constat :
@@ -6162,10 +6165,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; parcours joué dans Chrome, API simulée, écriture directe.
 - Piste : la règle commune de P322.08, ou lire ces deux files au navigateur, comme les visites, les devis et les loyers du même bloc. Test : réservation confirmée → l'accueil gardé est périmé.
 - Mesure (2026-12-25, 093f584fa, mesureur) : relu `lireLesFilesDeLHote` (compte lu au serveur, passé en propriété) et les trois mutations de réservation, montées par `BookingDetail` et `MesReservations` : aucun `router.refresh()` sous `components/bookings`. Test Vitest temporaire (retiré ; vrais hooks, API simulée) : confirmer, refuser, annuler → `refresh` 0 fois chacun. Mémoire de retour de Next 16.4.6 exécutée hors navigateur (`bfcache.js` chargé seul) : une entrée d'une heure est rendue au retour, `null` par un lien ou après `invalidateBfCache`. Le parcours entier n'a pas été rejoué dans un navigateur ; « Avis sans réponse » et les compteurs voisins sont lus, non joués. Le constat tient. Classement : A1, l'accueil est « ce qui attend une action » (`docs/features.md:964`) et une réservation traitée n'attend plus ; correctif : `router.refresh()` au succès des trois gestes et de la réponse à un avis, plutôt que de déplacer les deux files au navigateur.
+- Mesure (2026-12-26, c95eef6cb, implementeur) : accepter, refuser, annuler une réservation sur sa fiche, l'annuler depuis « Mes réservations », répondre à un avis : `refresh` 0 fois → 1 fois ; refusés (fiche et avis) : 0 fois. Ablation : appels retirés → rouge. Le parcours n'a pas été rejoué dans un navigateur.
 
 ### Un loyer encaissé depuis la fiche du bail reste « en retard » jusqu'à cinq minutes sur l'accueil, la fiche du bien et l'historique, même par le menu
 - Réf : P322.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3860
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/queries/leases.ts:549-565,583-600`, `takussan-web/src/lib/queries/payments.ts:92-95,144-159`, `takussan-web/src/lib/queries/accueil-bailleur.ts:39`, `takussan-web/src/lib/queries/accueil.ts:131`
 - Constat :
@@ -6178,10 +6182,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; parcours joué dans Chrome, API simulée.
 - Piste : ajouter `['payments', 'history']` aux clés de ces mutations, une fois, et retirer les relectures à la main d'`Impayes.tsx`. Garde : étendre `agency-reporting.relecture.test.tsx`, qui recense déjà ces gestes, à l'historique.
 - Mesure (2026-12-25, 093f584fa, mesureur) : relu les clés des mutations du bail et `query-client.ts` (fraîcheur de cinq minutes). Test Vitest temporaire (retiré ; vrais hooks, API simulée), historique des impayés monté puis geste → relu 0 fois après l'encaissement, la pénalité et la génération de l'échéancier ; témoin : l'encaissement depuis la carte du fil le relit 1 fois. L'accueil et la fiche du bien lisent bien cet historique par `usePaymentsHistory` (lu) ; leurs écrans ne sont pas rejoués. Le constat tient, pénalité et échéancier compris. Classement : A1, `clesDeLObjet.echeance` (`useGesteDeLaCarte.ts`) écrit déjà cette clé pour le même geste, et P258.04 a fait de même pour la famille `finance` ; correctif : `['payments', 'history']` dans les clés de ces mutations, garde étendue dans `agency-reporting.relecture.test.tsx`. Aucun montant calculé ni écrit.
+- Mesure (2026-12-26, c95eef6cb, implementeur) : garde étendue à l'historique : 0 relecture après l'encaissement, la pénalité, l'échéancier et l'émission des loyers manquants (ce dernier hors de l'entrée, même clé tue) ; témoin, la carte du fil, 1 → `['payments', 'history']` dans les clés des quatre écritures, 1 relecture chacune ; les deux relectures à la main d'`Impayes.tsx` retirées, ses tests verts.
 
 ### « Encaisser » sur une échéance du bail ouvre un dialogue qui a oublié laquelle
 - Réf : P322.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3858
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/LeaseDetail.tsx:644-651`, `takussan-web/src/components/leases/LeasePaymentDialog.tsx:27-28,70-75`, `takussan-web/src/hooks/useApiForm.ts:241-254`, `takussan-web/src/components/leases/LeaseSchedule.tsx:417-418`
 - Constat :
@@ -6194,10 +6199,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; parcours joué dans Chrome, API simulée.
 - Piste : ne monter le dialogue que pour l'échéance ouverte (`key` sur l'échéance, ou montage conditionnel comme dans `Impayes.tsx`). Test : vrai dialogue, « Encaisser » sur une ligne → cette échéance est choisie ; puis une autre ligne → l'autre.
 - Mesure (2026-12-25, 093f584fa, mesureur) : test Vitest temporaire (retiré ; vraie fiche du bail et vrai dialogue, hooks doublés, échéancier réduit à deux boutons), échéance en retard visée par le geste principal, puis par une ligne → champ « Échéance » à « — » dans les deux cas, et « Sélectionnez une échéance. » à l'envoi. Contre-épreuve (retirée) : `key` posée sur l'échéance dans `LeaseDetail` → l'échéance visée est choisie dans les deux cas. Le constat tient. Classement : A1, le contrat de `paiementInitial` est écrit (« l'échéance présélectionnée ») et TCK-2645 veut « Encaisser » par ligne ; correctif : monter le dialogue par échéance ouverte. L'encaissement lui-même ne change pas, V1 n'est pas touché.
+- Mesure (2026-12-26, c95eef6cb, implementeur) : test Vitest avec la vraie fiche, le vrai dialogue et la vraie écriture (API simulée) : champ « Échéance » à « — » pour une ligne comme pour le geste principal → un dialogue neuf par ouverture, l'échéance visée est choisie, puis l'autre ligne après fermeture. Trouvé en corrigeant : monté déjà ouvert, échéances en mémoire, le dialogue perdait la date proposée ; elle est posée dès le départ, ce qui vaut aussi pour « Impayés ». Ablation : `key` retirée → 4 rouges ; date de départ retirée → 2 rouges.
 
 ### Bien vacant, interventions, solde du bailleur, documents et pièces : cinq autres blocs lus au serveur que la page suivante périme sans le dire
 - Réf : P322.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3862
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/property-dashboard/fiche/OngletLocation.tsx:170-226`, `takussan-web/src/components/property-dashboard/fiche/CarteInterventionsEnCours.tsx:17-36`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:487-530,951`, `takussan-web/src/components/customer-dashboard/CustomerDocumentsPanel.tsx:34-103`, `takussan-web/src/components/profile/sommaire/AReglerDuProfil.tsx`, `takussan-web/src/lib/profil/faits-du-sommaire.ts:36-45`
 - Constat :
@@ -6210,6 +6216,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture seule.
 - Piste : la règle commune de P322.08 les couvre tous ; à défaut, une relecture par geste. Tests : un par paire de pages, sur l'appel à `refresh`.
 - Mesure (2026-12-25, 093f584fa, mesureur) : relu les cinq blocs, tous nourris par une page serveur, et leurs gestes : ni `components/leases`, `maintenance/fiche`, `payments`, `documents/fiche` ni `pieces` n'appellent `router.refresh()` (`grep` ; seul `AvisDeMaintenance` sous `maintenance`). Test Vitest temporaire (retiré ; vrais hooks, API simulée) : activer un bail, changer le statut d'une intervention, la terminer, verser et annuler un reversement, supprimer un document → `refresh` 0 fois chacun. Mémoire de retour de Next 16.4.6 exécutée hors navigateur (`bfcache.js` chargé seul) : une entrée d'une heure est rendue au retour, `null` par un lien ou après `invalidateBfCache`. L'envoi des pièces est lu, non joué ; aucun des cinq retours n'est rejoué dans un navigateur. Précisions : sur la fiche du bailleur, la liste des reversements se relit d'elle-même, seuls le solde et les chiffres du mois viennent du serveur ; la suppression d'un document pousse d'abord `/app/documents`. Le constat tient. Classement : A1, ces fiches relisent déjà la page après leurs propres gestes (`CustomerDocumentsPanel`, `OngletLocation`) ; correctif : la même relecture au succès de chaque geste cité, sans texte ni montant touché.
+- Mesure (2026-12-26, c95eef6cb, implementeur) : bail activé, intervention changée de statut (deux fiches) ou terminée, reversement versé ou annulé (fiche et file), document supprimé, pièces envoyées : `refresh` 0 fois → 1 fois ; refusés ou sans envoi : 0 fois. Pour le document, la relecture suit le départ. Ablation : appels retirés → rouge partout. Le parcours n'a pas été rejoué dans un navigateur.
 
 ### Rien n'oblige un geste à périmer les pages gardées : chaque écran doit y penser, et les fiches ouvertes par un lien n'y pensent jamais
 - Réf : P322.08
