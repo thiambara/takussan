@@ -8,6 +8,7 @@ import { useApiMutation } from '@/hooks/useApiQuery';
 import { ApiError, apiRequest, buildQueryString } from '@/lib/api';
 import { cheminApi, requete } from '@/lib/chemin-api';
 import { AGENT_CRM_QUERY_KEY, fetchAgencyAgents } from '@/lib/queries/agent-crm';
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { filtreDeLaListe, filtreDuCompte, triDeLaListe, type EtatDesTaches } from '@/lib/taches/taches';
 import type { AgencyStaffMember, AgentTask, TaskDue } from '@/types/agent-crm';
 import type { PaginatedResponse } from '@/types/api';
@@ -123,7 +124,8 @@ export function useNonLecteursDeLaFiche(customerId: number | null): ReadonlySet<
   return useMemo(() => (data ? new Set(data.filter((m) => m.readsCustomer === false).map((m) => m.id)) : PERSONNE), [data]);
 }
 
-const INVALIDER = { invalidate: [['agent-crm', 'tasks'], ['calendar']] };
+/** Le geste ne connaît que la tâche, pas son client ({@link relecturesDUneTache}). */
+const INVALIDER = { invalidate: relecturesDUneTache() };
 
 export interface ModificationDeTache {
   readonly id: number;
@@ -169,6 +171,6 @@ export function useCreerTache() {
         ...(v.assigned_to_id !== null ? { assigned_to_id: v.assigned_to_id } : {}),
       }),
     },
-    INVALIDER,
+    { invalidate: ({ variables: { taskable } }) => relecturesDUneTache(taskable.type === 'customer' ? taskable.id : null) },
   );
 }
