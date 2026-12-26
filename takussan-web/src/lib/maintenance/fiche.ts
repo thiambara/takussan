@@ -120,9 +120,19 @@ export function creneauxProposes(maintenant: Date): readonly CreneauPropose[] {
   return creneaux;
 }
 
-/** Le corps de l'assignation : le COMPTE du prestataire (`user_id`, pas l'id de son profil) et le créneau. */
-export function corpsDAssignation(userId: number, debut: string | null): Pick<MaintenanceRequest, 'assigned_to' | 'scheduled_at'> {
-  return { assigned_to: userId, scheduled_at: debut };
+/**
+ * Le corps de l'assignation : le COMPTE du prestataire (`user_id`, pas l'id de son profil) et le créneau.
+ * TCK-3995 — sans créneau choisi, un passage à venir déjà fixé reste : la clé ne part pas (TCK-3749, « une
+ * réassignation directe garde la date »). Un passage dépassé s'efface, sans quoi sa date passée serait annoncée.
+ */
+export function corpsDAssignation(
+  userId: number,
+  debut: string | null,
+  passageFixe: string | null | undefined,
+  maintenant: Date,
+): Pick<MaintenanceRequest, 'assigned_to'> & Partial<Pick<MaintenanceRequest, 'scheduled_at'>> {
+  const passageAVenir = passageFixe != null && new Date(passageFixe).getTime() > maintenant.getTime();
+  return debut === null && passageAVenir ? { assigned_to: userId } : { assigned_to: userId, scheduled_at: debut };
 }
 
 /* ───────────────────────────── la frise ───────────────────────────── */

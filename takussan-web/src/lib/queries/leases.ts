@@ -638,6 +638,25 @@ export function useMarkDuplicateRefunded(leaseId: number) {
   );
 }
 
+/** P345.04 — l'agence abandonne une échéance de loyer jamais encaissée, motif obligatoire. Sous second facteur. */
+export function useWriteOffLeasePayment(leaseId: number) {
+  return useApiMutation<ApiResponse<LeasePayment>, { paymentId: number; reason: string }>(
+    {
+      path: ({ paymentId }) => cheminApi`/api/lease-payments/${paymentId}/write-off`,
+      method: 'POST',
+      body: ({ reason }) => ({ reason }),
+    },
+    {
+      invalidate: [
+        ['leases', 'payments', leaseId],
+        ['leases', 'detail', leaseId],
+        ['payments', 'history'],
+        agencyReportingKeys.finance,
+      ],
+    },
+  );
+}
+
 export type IssuePaymentLinkPayload = { paymentId: number; regenerate?: boolean };
 
 /**

@@ -128,6 +128,39 @@ describe('<SearchPreferencesForm>', () => {
     expect(body.notification_frequency).toBe('off');
   });
 
+  // TCK-3993 (P347.01) — l'adresse vérifiée n'est exigée que pour ACTIVER les alertes (TCK-136).
+  describe('la fréquence ne part que si on y a touché', () => {
+    async function corpsApres(emailVerified: boolean, geste: (user: ReturnType<typeof userEvent.setup>) => Promise<void>) {
+      const user = userEvent.setup();
+      const fetchSpy = mockFetch({ payload: { data: SAMPLE } });
+      renderForm({ initial: SAMPLE, emailVerified });
+      await geste(user);
+      await user.click(screen.getByTestId('pref-save'));
+      await waitFor(() => expect(screen.getByTestId('pref-feedback')).toHaveTextContent(/préférences enregistrées/i));
+      return JSON.parse(((fetchSpy.mock.calls[0][1] as RequestInit).body as string) ?? '{}');
+    }
+
+    it.each([
+      ['non vérifiée', false],
+      ['vérifiée', true],
+    ])('adresse %s, seul le budget changé : la clé est absente, l’alerte reste active', async (_cas, emailVerified) => {
+      const body = await corpsApres(emailVerified, async (user) => {
+        await user.clear(screen.getByTestId('pref-budget'));
+        await user.type(screen.getByTestId('pref-budget'), '250000');
+      });
+      expect(body.criteria.price_max).toBe(250_000);
+      expect(body).not.toHaveProperty('notification_frequency');
+    });
+
+    it('la fréquence changée part', async () => {
+      const body = await corpsApres(true, async (user) => {
+        await user.click(screen.getByTestId('pref-alerts-frequency'));
+        await user.click(await screen.findByRole('option', { name: /semaine|hebdo/i }));
+      });
+      expect(body.notification_frequency).toBe('weekly');
+    });
+  });
+
   // TCK-1839 (P185.01) — le profil édite une alerte que la recherche a pu enregistrer avec toutes
   // ses clés : il ne remplace que `contract_type`, `type`, `cities` et `price_max`, et garde les autres.
   describe('édition d\'une alerte enregistrée depuis la recherche', () => {

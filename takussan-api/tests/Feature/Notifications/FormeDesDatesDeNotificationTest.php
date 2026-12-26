@@ -28,12 +28,15 @@ use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\DossierPiece;
 use App\Models\Enums\KycDossierStatus;
+use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\ParticipantRole;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Enums\TaskStatus;
+use App\Models\Enums\UserStatus;
 use App\Models\Enums\VisitStatus;
 use App\Models\Enums\VisitWindow;
 use App\Models\KycDossier;
@@ -54,6 +57,8 @@ use App\Services\Booking\BookingDossierService;
 use App\Services\Booking\PropertyCalendarSyncService;
 use App\Services\Documents\DocumentExpiryReminder;
 use App\Services\Kyc\KycExpiryService;
+use App\Services\Lease\AbandonDEcheance;
+use App\Services\Lease\FinDeBailParLaConsole;
 use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\RentReviewService;
 use App\Services\Messaging\AvisDEngagement;
@@ -140,6 +145,11 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::BookingCounterOfferReceived,
         // TCK-3535 — l'échéancier émis après l'activation, au locataire.
         NotificationCode::LeasePaymentScheduleIssued,
+        // P345.02 — le bail que la console termine, au locataire.
+        NotificationCode::LeaseEndedByPlatform,
+        // P345.04 — l'échéance abandonnée, au locataire et au bailleur.
+        NotificationCode::LeasePaymentWrittenOff,
+        NotificationCode::LeasePaymentWrittenOffLandlord,
         // TCK-3755 — l'engagement reporté, au bénéficiaire.
         NotificationCode::CommitmentRescheduled,
         // TCK-3853 — la pièce demandée au client, et sa date limite.
@@ -490,6 +500,43 @@ class FormeDesDatesDeNotificationTest extends TestCase
         app(LeaseService::class)->generateSchedule($lease);
 
         $this->assertFormes(NotificationCode::LeasePaymentScheduleIssued);
+    }
+
+    /** P345.02 — la fin de bail décidée par la console : `effective_date` est un jour. */
+    public function test_la_fin_de_bail_par_la_console_au_locataire(): void
+    {
+        $hote = User::factory()->hoteIndividuel()->create();
+        $bail = Lease::factory()->active()->create([
+            'landlord_id' => $hote->id,
+            'agency_id' => $hote->agencyAdminProfiles()->value('agency_id'),
+            'tenant_id' => Customer::factory()->create(['user_id' => User::factory()->create()->id])->id,
+            'type' => LeaseType::ResidentialRent,
+            'end_date' => null,
+        ]);
+        $hote->forceFill(['status' => UserStatus::Blocked])->save();
+
+        app(FinDeBailParLaConsole::class)->finir($bail, $this->agent, 'Hôte bloqué.');
+
+        $this->assertFormes(NotificationCode::LeaseEndedByPlatform);
+    }
+
+    /** P345.04 — l'échéance abandonnée : `due_date` est un jour. */
+    public function test_l_echeance_abandonnee_au_locataire_et_au_bailleur(): void
+    {
+        $echeance = LeasePayment::factory()->create([
+            'lease_id' => Lease::factory()->active()->create([
+                'landlord_id' => User::factory()->create()->id,
+                'tenant_id' => Customer::factory()->create(['user_id' => User::factory()->create()->id])->id,
+            ])->id,
+            'payment_type' => LeasePaymentType::Rent,
+            'status' => PaymentStatus::Late,
+            'paid_at' => null,
+        ]);
+
+        app(AbandonDEcheance::class)->abandonner($echeance, $this->agent, 'Dette irrécouvrable.');
+
+        $this->assertFormes(NotificationCode::LeasePaymentWrittenOff);
+        $this->assertFormes(NotificationCode::LeasePaymentWrittenOffLandlord);
     }
 
     /** TCK-3755 — l'engagement reporté : `due_at` est un instant. */

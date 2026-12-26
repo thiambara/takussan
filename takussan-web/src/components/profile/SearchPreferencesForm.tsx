@@ -160,6 +160,9 @@ export function SearchPreferencesForm({
   const memesTypes =
     values.types.size === baseline.types.size && [...values.types].every((type) => baseline.types.has(type));
   const memesVilles = parseCities(values.cities).join('\u0000') === parseCities(baseline.cities).join('\u0000');
+  const alertesModifiees =
+    values.alertsEnabled !== baseline.alertsEnabled ||
+    (values.alertsEnabled && values.frequency !== baseline.frequency);
   const modifications =
     Number(values.contrat !== baseline.contrat) +
     Number(!memesTypes) +
@@ -201,7 +204,8 @@ export function SearchPreferencesForm({
         await updateMutation.mutateAsync({
           id: initial.id,
           criteria,
-          notification_frequency: effectiveFreq,
+          // TCK-3993 — la clé absente garde la fréquence : l'adresse vérifiée n'est exigée que pour ACTIVER (TCK-136).
+          ...(alertesModifiees ? { notification_frequency: effectiveFreq } : {}),
         });
       } else {
         await createMutation.mutateAsync({

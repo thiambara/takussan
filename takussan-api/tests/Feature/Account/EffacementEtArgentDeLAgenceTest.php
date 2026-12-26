@@ -13,6 +13,7 @@ use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PayoutStatus;
+use App\Models\Enums\UserStatus;
 use App\Models\LeasePayment;
 use App\Models\Payout;
 use App\Models\Profiles\OwnerProfile;
@@ -191,6 +192,35 @@ class EffacementEtArgentDeLAgenceTest extends ApiTestCase
         $collegue->agencyAdminProfiles()->delete();
         $agence->forceFill(['status' => AgencyStatus::Suspended])->save();
         $this->assertSame([], $this->obligations($admin));
+    }
+
+    /**
+     * P345.06 (TCK-3983 ; ADR-0048, amendement du 2026-12-26, point 4) — effacé par la plateforme, l'administrateur que seul
+     * un agent entoure ferme aussi son agence : le bailleur créancier retient l'effacement, comme quand il est seul.
+     */
+    public function test_la_plateforme_est_retenue_par_l_argent_du_a_un_tiers_meme_s_il_reste_un_agent(): void
+    {
+        [$agence, $admin] = $this->agenceDUnSeul();
+        $bailleur = $this->bailleur($agence);
+        $this->loyerEncaisse($agence, $bailleur);
+        $parLaPlateforme = fn (): array => app(AccountDeletionService::class)->collectOpenObligations($admin->fresh(), parLaPlateforme: true);
+
+        $seul = $parLaPlateforme();
+        $this->assertSame([['third_party_payout_due', $bailleur->id]], array_map(fn (array $o) => [$o['type'], $o['id']], $seul));
+
+        $this->personnel($agence);
+        $this->assertSame($seul, $parLaPlateforme());
+
+        // L'issue : un administrateur joignable. Bloqué, il ne prépare aucun reversement.
+        $nomme = $this->personnel($agence, 'agency_admin');
+        $this->assertSame([], $parLaPlateforme());
+        $nomme->forceFill(['status' => UserStatus::Blocked])->save();
+        $this->assertSame($seul, $parLaPlateforme());
+
+        // Versé, il ne reste que la succession, qui ne retient pas la plateforme.
+        LeasePayment::query()->update(['status' => PaymentStatus::Refunded]);
+        $this->assertSame([], $parLaPlateforme());
+        $this->assertSame(['agency_admin_succession'], array_column($this->obligations($admin), 'type'));
     }
 
     /** Un espace individuel ne reverse à aucun tiers (`payout.individual_third_party`) : l'obligation ne pourrait pas se lever. */

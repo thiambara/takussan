@@ -96,9 +96,10 @@ class LeasePaymentResource extends BaseResource
      * TCK-2958 — payer : le compte du locataire du bail (la carte le lui offre), que
      * `POST /api/payments/{paymentType}/{paymentId}/initiate` juge par `LeasePaymentPolicy::update`,
      * tant qu'un reste est dû ; relancer : `LeasePaymentPolicy::remind` ; encaisser : la porte de
-     * `POST lease-payments/{payment}/mark-paid`, `LeasePolicy::recordPayment` sur le bail.
+     * `POST lease-payments/{payment}/mark-paid`, `LeasePolicy::recordPayment` sur le bail ;
+     * abandonner (P345.04) : `LeasePolicy::writeOffPayment`.
      *
-     * @return array{pay: bool, remind: bool, record_payment: bool}
+     * @return array{pay: bool, remind: bool, record_payment: bool, write_off: bool}
      */
     private function gestes(User $lecteur, float $du): array
     {
@@ -113,6 +114,7 @@ class LeasePaymentResource extends BaseResource
             // TCK-3011 (D2) — la règle de `markPaid`, pas le reste dû : une échéance en échec s'annonçait
             // encaissable et l'écriture la refusait (422).
             'record_payment' => GestesDuBail::echeanceEncaissable($payment) && $lease !== null && $lecteur->can('recordPayment', $lease),
+            'write_off' => GestesDuBail::echeanceAbandonnable($payment) && $lease !== null && $lecteur->can('writeOffPayment', $lease),
         ];
     }
 }

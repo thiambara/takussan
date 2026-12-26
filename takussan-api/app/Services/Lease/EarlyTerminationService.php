@@ -60,10 +60,11 @@ class EarlyTerminationService
 
     /**
      * @param  array{effective_date:string, reason?:string|null, requested_by_role?:string|null}  $data
+     * @param  bool  $sansIndemnite  P345.02 — la console met fin au bail : le locataire n'a rien demandé, il ne doit rien.
      */
-    public function request(Lease $lease, User $actor, array $data): Lease
+    public function request(Lease $lease, User $actor, array $data, bool $sansIndemnite = false): Lease
     {
-        return DB::transaction(function () use ($lease, $actor, $data) {
+        return DB::transaction(function () use ($lease, $actor, $data, $sansIndemnite) {
             // Lock the row to serialize concurrent requests; without this,
             // two clients can both pass the `Terminating` guard and end up
             // creating two penalty invoices.
@@ -91,7 +92,7 @@ class EarlyTerminationService
                 ])->status(422);
             }
 
-            $penalty = $this->computePenalty($lease, $effective);
+            $penalty = $sansIndemnite ? 0.0 : $this->computePenalty($lease, $effective);
             $invoice = $penalty > 0 ? $this->createPenaltyInvoice($lease, $actor, $penalty, $effective, $notice) : null;
 
             $lease->forceFill([

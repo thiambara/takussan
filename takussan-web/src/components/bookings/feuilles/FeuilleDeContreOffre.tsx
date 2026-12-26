@@ -12,15 +12,15 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useContreProposer } from '@/lib/queries/booking-counter-offer';
 // TCK-2877 — le schéma vit sous `lib/schemas/` : la garde des traducteurs (traducteurs-de-messages)
 // rougissait sur l'appel de `msgValidation` ici, hors des schémas.
-import { contreOffreSchema as schema, VALIDITES_DE_CONTRE_OFFRE, type ContreOffreFormValues } from '@/lib/schemas/booking';
+import { contreOffreSchema as schema, GARDER_L_ECHEANCE, VALIDITES_DE_CONTRE_OFFRE, type ContreOffreFormValues } from '@/lib/schemas/booking';
 import { jourADakar } from '@/lib/visites/par-le-temps';
 import type { BookingCounterOffer } from '@/types/booking';
 import { FeuilleOuPanneau, PastillesDeChoix, useEnPanneau } from './pieces-des-feuilles';
 
 /** Les validités proposées, en jours (l'API admet d'aujourd'hui à J+30 ; J+3 par défaut). */
 export const VALIDITES = VALIDITES_DE_CONTRE_OFFRE;
-type Validite = (typeof VALIDITES)[number];
 type Valeurs = ContreOffreFormValues;
+type Validite = Valeurs['validite'];
 
 interface FeuilleDeContreOffreProps {
   readonly bookingId: number;
@@ -28,7 +28,7 @@ interface FeuilleDeContreOffreProps {
   readonly onOpenChange: (open: boolean) => void;
   /** Le prix affiché du bien : le montant prérempli d'une première contre-offre. */
   readonly prixAffiche: number | null;
-  /** La contre-offre ouverte qu'on modifie : son montant et son message sont repris. */
+  /** La contre-offre ouverte qu'on modifie : son montant, son message et son échéance sont repris. */
   readonly enCours: BookingCounterOffer | null;
   readonly devise: string;
   readonly maintenant: Date;
@@ -41,6 +41,9 @@ interface FeuilleDeContreOffreProps {
  * maquette : montant (prérempli du prix affiché, ou de la contre-offre qu'on modifie), message
  * facultatif, validité en pastilles (3 jours par défaut) ; le bouton dit le montant qu'il propose.
  *
+ * TCK-3997 — à la modification, « Garder le {date} » est la première pastille, choisie d'avance ; une échéance
+ * absente ou passée n'en a pas, et les 3 jours par défaut restent.
+ *
  * La validité part au serveur comme un JOUR de Dakar (`valid_until`), jamais un instant.
  * L'erreur de l'API se dit dans la feuille, qui reste ouverte (ADR-0019).
  */
@@ -51,6 +54,8 @@ export function FeuilleDeContreOffre({ bookingId, open, onOpenChange, prixAffich
   const formId = useId();
   const contreProposer = useContreProposer(bookingId);
   const aujourdHui = jourADakar(maintenant);
+  const echeance = enCours?.valid_until && enCours.valid_until >= aujourdHui ? enCours.valid_until : null;
+  const jourDeFin = (v: Validite) => (v === GARDER_L_ECHEANCE ? (echeance ?? decalerJour(aujourdHui, 3)) : decalerJour(aujourdHui, Number(v)));
   const prerempli = enCours?.amount ?? prixAffiche ?? undefined;
 
   const { form, handleSubmit, isSubmitting, globalError } = useApiForm<Valeurs, unknown>({
@@ -58,13 +63,13 @@ export function FeuilleDeContreOffre({ bookingId, open, onOpenChange, prixAffich
     defaultValues: {
       amount: prerempli !== undefined && prerempli > 0 ? Math.round(prerempli) : undefined,
       message: enCours?.message ?? '',
-      validite: '3',
+      validite: echeance ? GARDER_L_ECHEANCE : '3',
     },
     onSubmit: async ({ amount, message, validite }) => {
       await contreProposer.mutateAsync({
         amount,
         ...(message ? { message } : {}),
-        valid_until: decalerJour(aujourdHui, Number(validite)),
+        valid_until: jourDeFin(validite),
       });
       return undefined;
     },
@@ -76,7 +81,7 @@ export function FeuilleDeContreOffre({ bookingId, open, onOpenChange, prixAffich
 
   const montant = useWatch({ control: form.control, name: 'amount' });
   const validite = useWatch({ control: form.control, name: 'validite' });
-  const jusquAu = f.date(`${decalerJour(aujourdHui, Number(validite))}T12:00:00Z`, {
+  const jusquAu = f.date(`${jourDeFin(validite)}T12:00:00Z`, {
     dateStyle: undefined,
     weekday: 'short',
     day: 'numeric',
@@ -114,7 +119,10 @@ export function FeuilleDeContreOffre({ bookingId, open, onOpenChange, prixAffich
           render={({ field }) => (
             <PastillesDeChoix<Validite>
               libelle={t('validite')}
-              options={VALIDITES.map((v) => ({ valeur: v, libelle: t('jours', { n: Number(v) }) }))}
+              options={[
+                ...(echeance ? [{ valeur: GARDER_L_ECHEANCE, libelle: t('garder', { date: f.date(`${echeance}T12:00:00Z`, { dateStyle: undefined, day: 'numeric', month: 'long' }) }) } as const] : []),
+                ...VALIDITES.map((v) => ({ valeur: v, libelle: t('jours', { n: Number(v) }) })),
+              ]}
               valeur={field.value}
               onChange={field.onChange}
               aide={t('jusquAu', { date: jusquAu })}

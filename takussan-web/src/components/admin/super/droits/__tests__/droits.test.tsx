@@ -49,11 +49,16 @@ function demande(id: number, attributs: Partial<PrivacyRequest>): PrivacyRequest
   };
 }
 
+/** Les lignes du panneau, sans celle des pièces comptables, toujours dite. */
+const lignesDObligations = (panneau: HTMLElement) =>
+  within(within(panneau).getByTestId('obligations')).getAllByRole('listitem').map((li) => li.textContent).filter((l) => !l?.startsWith('Les pièces comptables'));
+const AUCUNE_OBLIGATION = { open_leases: 0, payments_due: 0, payouts_due: 0, open_bookings: 0 };
+
 const COUMBA = demande(1, { requester_name: 'Coumba Diouf', type: 'rectification', channel: 'postal', days_left: -2, due_at: '2026-11-21T10:00:00+00:00', is_overdue: true });
 const AMINATA = demande(2, {
   requester_name: 'Aminata Ba', type: 'erasure', channel: 'in_app', days_left: 4, due_at: '2026-11-27T10:00:00+00:00', received_at: '2026-10-28T10:00:00+00:00',
   user_id: 21, user: { id: 21, name: 'Aminata Ba', who: [{ kind: 'tenant', agency: { id: 4, name: 'Saint-Louis Habitat' } }] },
-  erasure: { scheduled_for: '2026-12-06T10:00:00+00:00', cancellable_until: '2026-12-06T10:00:00+00:00', obligations: { open_leases: 0, pending_payments: 0 } },
+  erasure: { scheduled_for: '2026-12-06T10:00:00+00:00', cancellable_until: '2026-12-06T10:00:00+00:00', obligations: AUCUNE_OBLIGATION },
 });
 const MAMADOU = demande(3, {
   requester_name: 'Mamadou Kane', requester_contact: 'mamadou@exemple.sn', days_left: 12, due_at: '2026-12-15T10:00:00+00:00',
@@ -225,10 +230,24 @@ describe('Demandes de droits — le panneau par type', () => {
     const reponse = within(panneau).getByTestId('reponse-effacement');
     expect(reponse).toHaveTextContent('Effacement planifié le 6 déc.');
     expect(within(panneau).getByTestId('effacement-depasse')).toHaveTextContent('Le 6 déc. dépasse l\'échéance du 27 nov.');
-    expect(within(panneau).getByTestId('obligations')).toHaveTextContent('Aucun bail ouvert');
-    expect(within(panneau).getByTestId('obligations')).toHaveTextContent('Aucun paiement en attente');
+    // P345.07 — sans obligation, aucune ligne : seul reste ce que devient la comptabilité.
+    expect(lignesDObligations(panneau)).toEqual([]);
     expect(screen.getByTestId('panneau-issue')).toHaveTextContent('Passera « Répondue » d\'elle-même à l\'effacement.');
     expect(within(panneau).queryByRole('button', { name: 'Marquer répondue' })).toBeNull();
+  });
+
+  it.each([
+    [{ open_bookings: 1 }, ['1 réservation ouverte']],
+    [{ payouts_due: 1 }, ['1 reversement à faire, à la personne ou à un tiers']],
+    [{ open_leases: 2, payments_due: 3 }, ['2 baux ouverts', '3 sommes dues par la personne']],
+  ])('Effacement : une ligne par famille d’obligations non vide (P345.07) %#', async (obligations, attendues) => {
+    api.sur('GET', '/api/admin/privacy-requests', {
+      data: [{ ...AMINATA, erasure: { ...AMINATA.erasure!, obligations: { ...AUCUNE_OBLIGATION, ...obligations } } }],
+      meta: { total: 1, per_page: 25, current_page: 1, last_page: 1, counts: { open: 1, urgent_7: 1, overdue: 0 }, deadline_days: 30 },
+    });
+    monter();
+    const { panneau } = await ouvrirLePanneau('Aminata Ba', 'Effacement');
+    expect(lignesDObligations(panneau)).toEqual(attendues);
   });
 
   it('Effacement planifié AVANT l\'échéance : pas d\'alerte (AC4)', async () => {

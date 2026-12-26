@@ -2164,6 +2164,7 @@
     },
     "inventoryDetail": {
       "metaTitle": "Inventory",
+      "metaTitleNomme": "{nom} · Inventory",
       "notFound": "Inventory not found",
       "invalidId": "The identifier provided is not valid.",
       "backToList": "Back to the list",
@@ -2178,7 +2179,8 @@
       "title": "Request #{id}",
       "subtitle": "Intervention tracking",
       "back": "Back",
-      "metaTitle": "Maintenance request"
+      "metaTitle": "Maintenance request",
+      "metaTitleNomme": "{nom} · Maintenance request"
     },
     "pages": {
       "bookings": {
@@ -2285,6 +2287,7 @@
       },
       "customerDetail": {
         "metaTitle": "Customer record",
+        "metaTitleNomme": "{nom} · Customer",
         "eyebrow": "Customer · #{id}"
       },
       "profileReviews": {
@@ -2296,6 +2299,7 @@
       },
       "bookingDetail": {
         "metaTitle": "Booking",
+        "metaTitleNomme": "Booking {nom}",
         "notFound": "Booking not found."
       },
       "alerts": {
@@ -2323,6 +2327,7 @@
       },
       "propertyDetail": {
         "metaTitle": "Property record",
+        "metaTitleNomme": "{nom} · Property",
         "eyebrow": "Property · {reference}",
         "forbidden_title": "Property access denied",
         "forbidden_message": "Your active profile cannot open this property record.",
@@ -2344,7 +2349,8 @@
         "metaTitle": "Prospects"
       },
       "documentDetail": {
-        "metaTitle": "Document file"
+        "metaTitle": "Document file",
+        "metaTitleNomme": "{nom} · Document"
       },
       "inventoryNew": {
         "metaTitle": "New inventory"
@@ -2359,7 +2365,8 @@
         "metaTitle": "Payment return"
       },
       "visitDetail": {
-        "metaTitle": "Visit file"
+        "metaTitle": "Visit file",
+        "metaTitleNomme": "{nom} · Visit"
       },
       "notifications": {
         "metaTitle": "Notifications",
@@ -2368,6 +2375,7 @@
       },
       "ownerDetail": {
         "metaTitle": "Landlord profile",
+        "metaTitleNomme": "{nom} · Landlord",
         "forbidden_title": "Landlord access denied",
         "forbidden_message": "Your active profile cannot open this landlord profile.",
         "back_cta": "Back to landlords"
@@ -5959,7 +5967,8 @@
       "banner_requested_by": {
         "tenant": "Requested by the tenant",
         "landlord": "Requested by the landlord",
-        "agency": "Requested by the agency"
+        "agency": "Requested by the agency",
+        "platform": "Decided by Takussan"
       },
       "banner_penalty_label": "Penalty",
       "banner_invoice_label": "Penalty invoice",
@@ -5981,7 +5990,8 @@
         "banner_requested_by": {
           "tenant": "Requested by the buyer",
           "landlord": "Requested by the seller",
-          "agency": "Requested by the agency"
+          "agency": "Requested by the agency",
+          "platform": "Decided by Takussan"
         },
         "banner_cancel_request": "Keep the sale",
         "confirm_cancel": "Yes, keep the sale",
@@ -6642,6 +6652,17 @@
           "action": "Duplicate refunded",
           "fait": "Duplicate refund recorded.",
           "echec": "The duplicate refund couldn’t be recorded."
+        },
+        "abandon": {
+          "action": "Write off this payment",
+          "titre": "Write off this payment",
+          "effet": "{periode}, {montant}: the tenant will no longer owe this payment or its late fee. Nothing is collected and nothing goes to the landlord. Both will be told. This can’t be undone.",
+          "motif": "Reason (kept in the log)",
+          "motifExemple": "E.g. tenant left with no address, debt can’t be recovered.",
+          "annuler": "Cancel",
+          "confirmer": "Write off",
+          "fait": "Payment written off.",
+          "echec": "The payment couldn’t be written off."
         }
       },
       "types": {
@@ -10085,6 +10106,11 @@
           "photos": "{n, plural, one {photo} other {photos}}"
         },
         "etatGeneral": "Overall condition of the home",
+        "aVerifier": {
+          "titre": "Check these conditions before signing",
+          "piece": "{piece}: condition “{etat}”, {n, plural, one {# damaged or missing item} other {# damaged or missing items}}",
+          "general": "Overall condition “{etat}”, {n, plural, one {# damaged or missing item} other {# damaged or missing items}} in the home"
+        },
         "reserves": "{n, plural, =0 {No reservations} one {# reservation} other {# reservations}}",
         "toutRelire": "Review everything",
         "photoDe": "Photo: {piece}, {element}",
@@ -11040,6 +11066,8 @@
         "audit_export_downloaded": "Audit log export downloaded",
         "agency_spotlight_purchased": "Agency spotlight purchased",
         "agency_spotlight_offer_yielded": "Offered spotlight yielded to a purchase",
+        "super_admin_lease_ended": "Lease ended by the platform",
+        "lease_payment_written_off": "Payment written off",
         "duplicate_refunded": "Duplicate payment refunded",
         "leases": "Draft leases handed over to another agent",
         "property_withdrawn": "Property withdrawn from the site",
@@ -13057,7 +13085,8 @@
         },
         "remplace": {
           "titre": "{categorie, select, id_card {Replaces the expiring card} passport {Replaces the expiring passport} other {Replaces the expiring document}}",
-          "texte": "The old one stays in the versions."
+          "texte": "The old one stays in the versions.",
+          "sansDate": "Without a new date, the document will no longer have an expiry date."
         }
       },
       "archive": {
@@ -14056,6 +14085,7 @@
         "montantAideEnCours": "The amount of the current counter-offer: the new one replaces it.",
         "validite": "Valid for",
         "jours": "{n, plural, one {# day} other {# days}}",
+        "garder": "Keep {date}",
         "jusquAu": "Until {date}, inclusive.",
         "message": "Message (optional)",
         "messagePlaceholder": "What justifies this price, what remains negotiable…",
@@ -15851,7 +15881,31 @@
     "confirmDialog": {
       "typePrompt": "To confirm, type",
       "pending": "In progress…",
-      "reasonPlaceholder": "Describe what prompts this action…"
+      "reasonPlaceholder": "Describe what prompts this action…",
+      "obligations": {
+        "role": {
+          "tenant": "Tenant at <lien>{agence}</lien>.",
+          "landlord": "Landlord at <lien>{agence}</lien>.",
+          "agency_admin": "Administrator of <lien>{agence}</lien>.",
+          "customer": "Customer of <lien>{agence}</lien>."
+        },
+        "geste": {
+          "end_lease": "The agency or the landlord ends the lease, or the tenant gives notice.",
+          "end_lease_by_console": "No one else can end this lease. The platform can: it would stop on {date}, at the end of the notice period.",
+          "await_lease_end": "The lease ends on {date}. Erasure will be possible after that.",
+          "settle_payment": "The agency or the landlord records the payment, or the agency writes it off if it is rent.",
+          "settle_invoice": "The agency records the payment or cancels the invoice.",
+          "close_booking": "The agency sees the booking through, or cancels it.",
+          "make_payout": "The agency prepares and pays the payout."
+        },
+        "finDeBail": {
+          "action": "End the lease",
+          "titre": "End the lease",
+          "effet": "The lease stops on {date}, at the end of its notice period. The tenant is told that date and pays no penalty. The deposit and the amounts due don't change.",
+          "motif": "Reason (logged, never shown to the tenant)"
+        },
+        "sansAdministrateur": "The agency has no reachable administrator left: <lien>name an administrator</lien> from its page."
+      }
     },
     "recapitulatifDuGeste": {
       "surtitre": "What will happen",
@@ -19744,10 +19798,10 @@
           "sansPlanification": "No scheduled erasure is linked to this request: it is started from the profile.",
           "depasse": "{planifie} is past the {echeance} deadline",
           "depasseConseil": "Tell them before {echeance} that the erasure is scheduled: answering within the deadline is enough, the erasure follows. Attach the proof of that answer here.",
-          "aucunBail": "No open lease",
-          "baux": "{n, plural, =1 {1 open lease} other {# open leases}}",
-          "aucunPaiement": "No pending payment",
-          "paiements": "{n, plural, =1 {1 pending payment} other {# pending payments}}",
+          "open_leases": "{n, plural, =1 {1 open lease} other {# open leases}}",
+          "payments_due": "{n, plural, =1 {1 amount owed by the person} other {# amounts owed by the person}}",
+          "payouts_due": "{n, plural, =1 {1 payout to make, to the person or a third party} other {# payouts to make, to the person or a third party}}",
+          "open_bookings": "{n, plural, =1 {1 open booking} other {# open bookings}}",
           "pieces": "Accounting records kept under legal obligation will be anonymised, not erased."
         },
         "fiche": {
@@ -25109,6 +25163,14 @@
           "title": "Your payment schedule is available",
           "body": "The payment schedule for your lease of {property} has been issued. First payment: {amount}, due on {due_date}."
         },
+        "written_off": {
+          "title": "Payment written off: {property}",
+          "body": "The agency has written off the payment due on {due_date} ({amount}) for {property}. You no longer have to pay it."
+        },
+        "written_off_landlord": {
+          "title": "Payment written off: {property}",
+          "body": "The agency has written off the payment due on {due_date} ({amount}) owed by {tenant} for {property}. Nothing was collected: it will not be part of any payout."
+        },
         "deposit_received_landlord": {
           "title": "Deposit received: {property}",
           "body": "{tenant} paid the {amount} deposit for {property}. It is held until the end of the lease: it is not rent and is not paid out to you."
@@ -25612,6 +25674,10 @@
         "schedule_gap": {
           "title": "{count, plural, one {One month without rent: lease {reference}} other {# months without rent: lease {reference}}}",
           "body": "{count, plural, one {No rent was issued in {from} for lease {reference} ({property}). It is not created automatically: issue it from the lease page if it is due.} other {No rent was issued for # months of lease {reference} ({property}), between {from} and {to}. They are not created automatically: issue those that are due from the lease page.}}"
+        },
+        "ended_by_platform": {
+          "title": "Your lease ends on {effective_date}",
+          "body": "The landlord can no longer manage your lease {reference} for {property}. Takussan is ending it: it stops on {effective_date}, at the end of the notice period. You have no penalty to pay. Rent is still due until that date."
         },
         "rent_reviewed_landlord": {
           "title": "Rent reviewed: {reference}",

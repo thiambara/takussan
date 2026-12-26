@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { Camera, FileDown } from 'lucide-react';
 import { Radio as RadioPrimitive } from '@base-ui/react/radio';
 import { RadioGroup as RadioGroupPrimitive } from '@base-ui/react/radio-group';
@@ -20,13 +21,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/context/AuthContext';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
-import { useContexteDuBail, useSubmitInventory, useUpdateInventory, type ContexteDuBail as Contexte } from '@/lib/queries/inventory';
+import { inventoryKeys, useContexteDuBail, useSubmitInventory, useUpdateInventory, type ContexteDuBail as Contexte } from '@/lib/queries/inventory';
 import { cn } from '@/lib/utils';
-import type { Inventory, InventoryCondition, InventoryElementState, InventoryRoomPhoto } from '@/types/inventory';
+import type { Inventory, InventoryCondition, InventoryElementState, InventoryRoom, InventoryRoomPhoto } from '@/types/inventory';
 
 import { ContexteDuBail, LigneDuType, ligneDuBail } from './ContexteDuBail';
 import { CLE_D_ETAT } from './Pastilles';
-import { ETAT_ENDOMMAGE, ETAT_MANQUANT, ETAT_USE, nomDuLocataire, photoDeLElement, photosDeLaPiece } from './parcours';
+import { ETAT_ENDOMMAGE, ETAT_MANQUANT, ETAT_USE, estAbime, nomDuLocataire, photoDeLElement, photosDeLaPiece } from './parcours';
 import { MentionFigee, SignatureDeLAgence, SignatureDuBailleurAttendue, SignatureDuLocataire, elide } from './SignaturesSurPlace';
 
 /**
@@ -73,6 +74,10 @@ export function reservesDe(inventory: Inventory): Reserve[] {
   });
 }
 
+/** TCK-4001 — les états que démentit un élément abîmé ou manquant. */
+const estFlatteur = (c: InventoryCondition) => c === 'excellent' || c === 'good';
+const nombreDAbimes = (room: InventoryRoom) => (room.elements ?? []).filter((e) => estAbime(e.state)).length;
+
 export function RecapEtSignatures({ inventory }: { readonly inventory: Inventory }) {
   const contexte = useContexteDuBail(inventory.lease_id, { avecLocataire: false });
   return <Recap inventory={inventory} bail={contexte.data?.data ?? null} />;
@@ -89,6 +94,7 @@ function Recap({ inventory, bail }: { readonly inventory: Inventory; readonly ba
   const messageErreur = useMessageErreurApi();
   const soumettre = useSubmitInventory(inventory.id);
   const [codeEnvoye, setCodeEnvoye] = useState(false);
+  const [etatGeneral, setEtatGeneral] = useState<InventoryCondition>(inventory.general_condition);
 
   // TCK-3011 (ADR-0139) — `abilities.edit` : la policy ET le brouillon, jugés par l'API.
   const modifiable = inventory.abilities?.edit === true;
@@ -166,7 +172,8 @@ function Recap({ inventory, bail }: { readonly inventory: Inventory; readonly ba
   const recapitulatif = (
     <>
       <Chiffres pieces={inventory.rooms.length} elements={nbElements} photos={nbPhotos} />
-      <EtatGeneral inventory={inventory} modifiable={modifiable} />
+      <EtatGeneral inventory={inventory} modifiable={modifiable} valeur={etatGeneral} onValeur={setEtatGeneral} />
+      {modifiable ? <EtatsAVerifier inventory={inventory} etatGeneral={etatGeneral} /> : null}
       <TitreDeBloc
         className="pt-1"
         action={
@@ -328,23 +335,82 @@ function Chiffres({ pieces, elements, photos }: { readonly pieces: number; reado
   );
 }
 
+const idDuChoixGeneral = (id: number) => `choix-etat-general-${id}`;
+
+/**
+ * TCK-4001 (P347.04) — « Bon » est posé d'office au départ du parcours (TCK-2647) : avant la signature, l'écran
+ * nomme les pièces et l'état général dits « Excellent » ou « Bon » malgré un élément abîmé ou manquant (« Usé » n'en
+ * est pas). Il n'écrit rien et ne bloque rien : une pièce s'ouvre dans le parcours, où son état se change.
+ */
+function EtatsAVerifier({ inventory, etatGeneral }: { readonly inventory: Inventory; readonly etatGeneral: InventoryCondition }) {
+  const t = useTranslations('inventory.terrain.recap.aVerifier');
+  const tConditions = useTranslations('inventory.conditions');
+  const pieces = inventory.rooms.map((room, i) => ({ room, rang: i + 1, n: nombreDAbimes(room) }));
+  const aRevoir = pieces.filter(({ room, n }) => n > 0 && estFlatteur(room.condition));
+  const total = pieces.reduce((somme, { n }) => somme + n, 0);
+  const generalARevoir = total > 0 && estFlatteur(etatGeneral);
+  if (aRevoir.length === 0 && !generalARevoir) return null;
+
+  const titre = `etats-a-verifier-${inventory.id}`;
+  const ligne = 'flex min-h-11 w-full items-center rounded-sm text-left underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring';
+  return (
+    <section data-slot="etats-a-verifier" aria-labelledby={titre} className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3">
+      <h2 id={titre} className="text-sm font-semibold text-foreground">
+        {t('titre')}
+      </h2>
+      <ul className="mt-1 text-sm text-foreground">
+        {aRevoir.map(({ room, rang, n }) => (
+          <li key={rang}>
+            <Link href={`/app/inventories/${inventory.id}?piece=${rang}`} className={ligne}>
+              {t('piece', { piece: room.name, etat: tConditions(room.condition), n })}
+            </Link>
+          </li>
+        ))}
+        {generalARevoir ? (
+          <li>
+            <button
+              type="button"
+              className={ligne}
+              onClick={() => document.getElementById(idDuChoixGeneral(inventory.id))?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus()}
+            >
+              {t('general', { etat: tConditions(etatGeneral), n: total })}
+            </button>
+          </li>
+        ) : null}
+      </ul>
+    </section>
+  );
+}
+
 /** L'état général du logement : quatre pastilles, modifiables tant que le brouillon n'est pas figé. */
-function EtatGeneral({ inventory, modifiable }: { readonly inventory: Inventory; readonly modifiable: boolean }) {
+function EtatGeneral({
+  inventory,
+  modifiable,
+  valeur,
+  onValeur,
+}: {
+  readonly inventory: Inventory;
+  readonly modifiable: boolean;
+  readonly valeur: InventoryCondition;
+  readonly onValeur: (v: InventoryCondition) => void;
+}) {
   const t = useTranslations('inventory.terrain.recap');
   const tConditions = useTranslations('inventory.conditions');
   const messageErreur = useMessageErreurApi();
   const patch = useUpdateInventory(inventory.id);
-  const [valeur, setValeur] = useState<InventoryCondition>(inventory.general_condition);
+  const queryClient = useQueryClient();
   const [erreur, setErreur] = useState<string | null>(null);
 
   const choisir = async (v: InventoryCondition) => {
     const avant = valeur;
-    setValeur(v);
+    onValeur(v);
     setErreur(null);
     try {
       await patch.mutateAsync({ general_condition: v });
+      // TCK-4001 — au retour d'une pièce, l'écran remonte sur la fiche lue : elle doit porter ce choix.
+      void queryClient.invalidateQueries({ queryKey: inventoryKeys.detail(inventory.id) });
     } catch (e) {
-      setValeur(avant);
+      onValeur(avant);
       setErreur(messageErreur(e));
     }
   };
@@ -355,6 +421,7 @@ function EtatGeneral({ inventory, modifiable }: { readonly inventory: Inventory;
         {t('etatGeneral')}
       </p>
       <RadioGroupPrimitive
+        id={idDuChoixGeneral(inventory.id)}
         aria-labelledby={`etat-general-${inventory.id}`}
         value={valeur}
         disabled={!modifiable || patch.isPending}
