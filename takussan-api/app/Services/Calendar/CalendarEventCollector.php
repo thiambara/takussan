@@ -415,6 +415,9 @@ class CalendarEventCollector
      * La fin et le renouvellement des locations vivantes (jamais d'une vente, TCK-3788), en journée entière. Le titre est celui du bien :
      * ni le nom du locataire ni son téléphone (données d'un tiers).
      *
+     * TCK-3949 — le renouvellement est le bail qui en renouvelle un autre, à son premier jour :
+     * `leases.renewal_date` n'est écrite par aucune route.
+     *
      * @return Collection<int, array<string, mixed>>
      */
     private function leaseEvents(Carbon $start, Carbon $end, \Closure $restrict): Collection
@@ -424,13 +427,15 @@ class CalendarEventCollector
             ->whereIn('status', [LeaseStatus::Active, LeaseStatus::PendingSignature, LeaseStatus::Terminating])
             ->where(function (Builder $q) use ($start, $end) {
                 $q->whereBetween('end_date', [$start->toDateString(), $end->toDateString()])
-                    ->orWhereBetween('renewal_date', [$start->toDateString(), $end->toDateString()]);
+                    ->orWhere(fn (Builder $r) => $r->whereNotNull('renewed_from_lease_id')
+                        ->whereBetween('start_date', [$start->toDateString(), $end->toDateString()]));
             });
         $restrict($query);
 
         $events = collect();
         foreach ($query->with('property:id,title,slug')->get() as $lease) {
-            foreach (['end' => $lease->end_date, 'renewal' => $lease->renewal_date] as $kind => $date) {
+            $renouvellement = $lease->renewed_from_lease_id !== null ? $lease->start_date : null;
+            foreach (['end' => $lease->end_date, 'renewal' => $renouvellement] as $kind => $date) {
                 if ($date === null) {
                     continue;
                 }
