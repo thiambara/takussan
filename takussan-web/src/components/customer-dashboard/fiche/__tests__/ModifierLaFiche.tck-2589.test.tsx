@@ -162,22 +162,22 @@ describe('TCK-2589 (lot D2) — « Modifier » de la fiche client', () => {
     expect(within(panneau()).getByText('Ce numéro est déjà utilisé.')).toBeVisible();
   });
 
-  it('10a — modifiée, la fermer demande d’abord : « Continuer la saisie » garde tout, « Abandonner » ferme', async () => {
+  it('10a — modifiée, la fermer demande d’abord : « Rester » garde tout, « Abandonner » ferme', async () => {
     const user = userEvent.setup();
     rendre(<Tenue />);
     await user.type(within(panneau()).getByLabelText(/^Prénom/), 'x');
 
     await user.click(within(panneau()).getByRole('button', { name: 'Annuler' }));
-    const garde = await screen.findByRole('dialog', { name: 'Abandonner les modifications ?' });
+    const garde = await screen.findByRole('dialog', { name: 'Quitter sans enregistrer ?' });
     expect(fermetures).not.toHaveBeenCalled();
-    await user.click(within(garde).getByRole('button', { name: 'Continuer la saisie' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Abandonner les modifications ?' })).toBeNull());
+    await user.click(within(garde).getByRole('button', { name: 'Rester' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Quitter sans enregistrer ?' })).toBeNull());
     expect(within(panneau()).getByLabelText(/^Prénom/)).toHaveValue('Mariamax');
 
     await user.keyboard('{Escape}');
-    const encore = await screen.findByRole('dialog', { name: 'Abandonner les modifications ?' });
+    const encore = await screen.findByRole('dialog', { name: 'Quitter sans enregistrer ?' });
     expect(fermetures).not.toHaveBeenCalled();
-    await user.click(within(encore).getByRole('button', { name: 'Abandonner' }));
+    await user.click(within(encore).getByRole('button', { name: 'Abandonner les modifications' }));
     await waitFor(() => expect(fermetures).toHaveBeenCalledTimes(1));
     expect(actions.update).not.toHaveBeenCalled();
 
@@ -191,7 +191,7 @@ describe('TCK-2589 (lot D2) — « Modifier » de la fiche client', () => {
     rendre(<Tenue />);
     await user.click(within(panneau()).getByRole('button', { name: 'Annuler' }));
     await waitFor(() => expect(fermetures).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole('dialog', { name: 'Abandonner les modifications ?' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Quitter sans enregistrer ?' })).toBeNull();
   });
 
   it('la pièce : « Afficher » à l’admin seul', async () => {

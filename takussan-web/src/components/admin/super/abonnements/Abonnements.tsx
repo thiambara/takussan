@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
 
-import { DialogueDeSortie } from '@/components/admin-agency/fiche/garde-de-sortie';
+import { DialogueDeSortie } from '@/components/forms/DialogueDeSortie';
 import { Geste, PageDeConsole } from '@/components/admin/super/briques';
 import { ONGLETS_DE_PAGE } from '@/components/console/PageHeader';
 import { Button } from '@/components/ui/button';

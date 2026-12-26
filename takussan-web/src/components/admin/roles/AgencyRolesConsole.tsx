@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus, ShieldCheck } from 'lucide-react';
 
-import { DialogueDeSortie } from '@/components/admin-agency/fiche/garde-de-sortie';
+import { DialogueDeSortie } from '@/components/forms/DialogueDeSortie';
 import { EchecDeLecture, EmptyState, ErrorState } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
