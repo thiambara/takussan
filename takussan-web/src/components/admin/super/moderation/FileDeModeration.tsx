@@ -66,6 +66,10 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
   const uneALaFois = searchParams?.get('une') === '1';
 
   const [code, setCode] = useState<ModerationReasonCode | ''>('');
+  // TCK-3811 (P331.10) — la précision, par dossier : elle ne voyage pas, mais se retrouve au retour. Décidé, il l'oublie.
+  const [precisions, setPrecisions] = useState<Readonly<Record<string, string>>>({});
+  const oublierLesPrecisions = (cles: readonly string[]) =>
+    setPrecisions((avant) => Object.fromEntries(Object.entries(avant).filter(([cle]) => !cles.includes(cle))));
   const [cochees, setCochees] = useState<ReadonlySet<string>>(new Set());
   const [bilan, setBilan] = useState<BilanDuLot | null>(null);
   const [rendue, setRendue] = useState<DecisionRendue | null>(null);
@@ -152,7 +156,8 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
     return () => window.removeEventListener('keydown', ecouter);
   });
 
-  const apresDecision = (decision: DecisionRendue) => {
+  const apresDecision = (cle: string, decision: DecisionRendue) => {
+    oublierLesPrecisions([cle]);
     setRendue(decision);
     // Le suivant de la file s'ouvre (bureau, « une à la fois ») ; au téléphone hors de ce mode, retour à la liste.
     const suivant = dossiers[indexAffiche + 1] ?? null;
@@ -247,11 +252,13 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
       dossier={affiche}
       code={code}
       onCode={setCode}
+      precision={precisions[affiche.key] ?? ''}
+      onPrecision={(precision) => setPrecisions((avant) => ({ ...avant, [affiche.key]: precision }))}
       position={position}
       onPrecedent={indexAffiche > 0 ? () => deplacer(-1) : undefined}
       onSuivant={indexAffiche < dossiers.length - 1 ? () => deplacer(1) : undefined}
       onFermer={fermer}
-      onDecide={apresDecision}
+      onDecide={(decision) => apresDecision(affiche.key, decision)}
       clavier={peutDecider}
       lien={lien}
       titreDuTelephone={uneALaFois ? t('une.titre') : undefined}
@@ -306,6 +313,7 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
           onToutDeselectionner={() => setCochees(new Set())}
           onBilan={(b) => {
             setBilan(b);
+            oublierLesPrecisions(b.issues.filter((i) => i.ok).map((i) => i.cle));
             setCochees(new Set());
           }}
         />
