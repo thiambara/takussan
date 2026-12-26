@@ -162,7 +162,8 @@ function repondre(url: string, init: RequestInit = {}) {
     }
     if (methode === 'PUT') {
       const { step, data } = corps as { step: number; data: unknown };
-      brouillonServeur = { id: 1, key: CLE, step, data, updated_at: '2026-11-15T10:42:00Z' };
+      // Enregistré AUJOURD'HUI : d'un autre jour, l'en-tête en dirait la date (TCK-3976).
+      brouillonServeur = { id: 1, key: CLE, step, data, updated_at: `${new Date().toISOString().slice(0, 10)}T10:42:00Z` };
       return new Response(JSON.stringify({ data: brouillonServeur }), { status: 200 });
     }
     brouillonServeur = null;

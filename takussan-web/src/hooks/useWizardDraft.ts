@@ -142,6 +142,8 @@ export function useWizardDraft<TData = Record<string, unknown>>(
   const aRejouerRef = useRef<{ step: number; data: TData } | null>(null);
   /** Les écritures en vol : une plus récente que l'échec le remplacera, on ne rejoue pas par-dessus. */
   const enVolRef = useRef(0);
+  /** Leur fin : `clear()` l'attend, un PUT arrivé après le DELETE recréerait le brouillon (TCK-3976). */
+  const ecrituresRef = useRef(new Set<Promise<unknown>>());
   /** TCK-3381 — le brouillon a été lu (404 compris) : sans cela, rien ne s'écrit. */
   const luRef = useRef(skipInitialFetch);
   const echecDeLectureRef = useRef<Error | null>(null);
@@ -202,7 +204,7 @@ export function useWizardDraft<TData = Record<string, unknown>>(
     setTentative((n) => n + 1);
   }, []);
 
-  const performSave = useCallback(
+  const envoyer = useCallback(
     async (payload: { step: number; data: TData }): Promise<ResultatEcritureBrouillon> => {
       setIsSaving(true);
       setError(null);
@@ -231,6 +233,15 @@ export function useWizardDraft<TData = Record<string, unknown>>(
       }
     },
     [key],
+  );
+
+  const performSave = useCallback(
+    (payload: { step: number; data: TData }): Promise<ResultatEcritureBrouillon> => {
+      const ecriture = envoyer(payload);
+      ecrituresRef.current.add(ecriture);
+      return ecriture.finally(() => ecrituresRef.current.delete(ecriture));
+    },
+    [envoyer],
   );
 
   const flush = useCallback(async (): Promise<ResultatEcritureBrouillon> => {
@@ -280,6 +291,8 @@ export function useWizardDraft<TData = Record<string, unknown>>(
       timerRef.current = null;
     }
     pendingRef.current = null;
+    // Une par une, jamais levées : `envoyer` rend son sort.
+    await Promise.all(ecrituresRef.current);
     // Le brouillon est en train de disparaître : un échec d'écriture antérieur
     // n'a plus rien à signaler. Le laisser ferait rendre `ok: false` au
     // `flush()` d'un parcours suivant, sur une donnée qui n'existe plus.

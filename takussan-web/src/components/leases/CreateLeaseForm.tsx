@@ -4,13 +4,14 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Controller, useFormState, useWatch, type Control, type FieldPath } from 'react-hook-form';
+import { Controller, useFormState, useWatch, type Control, type FieldPath, type UseFormReturn } from 'react-hook-form';
 import { FileSignature, Info } from 'lucide-react';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { useWizardDraft } from '@/hooks/useWizardDraft';
 import { EchecDuBrouillon } from '@/components/wizard/EchecDuBrouillon';
+import { BrouillonEfface, BrouillonRepris, EffacerCeBrouillon } from '@/components/wizard/BrouillonRepris';
 import { serialiserEtatBrouillon } from '@/hooks/useAutosaveBrouillon';
 import { Button } from '@/components/ui/button';
 import { BarreDAction } from '@/components/ui/barre-d-action';
@@ -415,12 +416,32 @@ function symboleCourt(devise: string): string {
   return CURRENCY_METADATA[devise as keyof typeof CURRENCY_METADATA]?.symbol ?? devise;
 }
 
+/** Les seuls champs SAISIS : ce que le brouillon garde (TCK-566). */
+function valeursSaisies(form: UseFormReturn<CreateLeaseFormValues>, modifies: object): Partial<CreateLeaseFormValues> {
+  return Object.fromEntries(Object.keys(modifies).map((nom) => [nom, form.getValues(nom as FieldPath<CreateLeaseFormValues>)]));
+}
+
 type Envoi = { readonly id: number; readonly echec: string | null };
 
 /** Ce que rend au plus `GET /api/leases/tenant-options` (`LeaseTenantOptionsController::MAX`) : pleine, elle ne prouve aucune absence. */
 const LOCATAIRES_DU_BAILLEUR_MAX = 50;
 
-function FormulaireDuBail({
+interface FormulaireDuBailProps extends Commun {
+  readonly reservation: Booking | null;
+  readonly bienPrechoisi?: number;
+  /** TCK-3604 — le bien « Loué » que `?property=` nomme, ajouté aux biens proposés. */
+  readonly bienEnPlus?: PropertyListItem;
+  /** TCK-3604 — le bien que `?property=` nomme et que le formulaire ne retient pas. */
+  readonly bienNonRetenu?: { readonly raison: RaisonDuBienNonRetenu; readonly titre: string };
+}
+
+/** TCK-3976 (P344.08) — un brouillon effacé remonte le formulaire : il repart de l'adresse seule. */
+function FormulaireDuBail(props: FormulaireDuBailProps) {
+  const [effacements, setEffacements] = useState(0);
+  return <SaisieDuBail key={effacements} {...props} vientDEffacer={effacements > 0} onEfface={() => setEffacements((n) => n + 1)} />;
+}
+
+function SaisieDuBail({
   reservation,
   bienPrechoisi,
   bienEnPlus,
@@ -430,14 +451,9 @@ function FormulaireDuBail({
   retour,
   cleDuBrouillon,
   idsDuBail,
-}: {
-  readonly reservation: Booking | null;
-  readonly bienPrechoisi?: number;
-  /** TCK-3604 — le bien « Loué » que `?property=` nomme, ajouté aux biens proposés. */
-  readonly bienEnPlus?: PropertyListItem;
-  /** TCK-3604 — le bien que `?property=` nomme et que le formulaire ne retient pas. */
-  readonly bienNonRetenu?: { readonly raison: RaisonDuBienNonRetenu; readonly titre: string };
-} & Commun) {
+  vientDEffacer,
+  onEfface,
+}: FormulaireDuBailProps & { readonly vientDEffacer: boolean; readonly onEfface: () => void }) {
   const t = useTranslations('lease.form');
   const tLease = useTranslations('lease');
   const tRacine = useTranslations();
@@ -468,6 +484,8 @@ function FormulaireDuBail({
   // l'en-tête du téléphone, « brouillon enregistré à 10:42 » au bureau). Clos dès que le bail existe.
   const brouillon = useWizardDraft<BrouillonDuBail>(cleDuBrouillon);
   const brouillonClos = useRef(false);
+  const [repriseAnnoncee, setRepriseAnnoncee] = useState(false);
+  const [effacementAnnonce, setEffacementAnnonce] = useState(vientDEffacer);
   const poserLeBrouillon = usePoserLeBrouillon();
   // TCK-3626 — l'API ne rend le taux qu'à qui fixe la commission du bail (`LeaseService::maySetCommissionTerms`).
   const [fixeLaCommission, setFixeLaCommission] = useState(false);
@@ -754,6 +772,7 @@ function FormulaireDuBail({
       const etapeReprise = Math.min(ETAPE_VERIFIER, Math.max(0, brouillon.draft?.step ?? 0));
       setAReprendre({ etape: etapeReprise, valeurs: repris });
       setEtape(etapeReprise);
+      setRepriseAnnoncee(true);
     }
   }
   /**
@@ -812,14 +831,25 @@ function FormulaireDuBail({
   const enregistrer = brouillon.save;
   useEffect(() => {
     if (!brouillonRelu || brouillonClos.current || !isDirty) return;
-    const valeurs = Object.fromEntries(
-      Object.keys(dirtyFields).map((nom) => [nom, form.getValues(nom as FieldPath<CreateLeaseFormValues>)]),
-    ) as Partial<CreateLeaseFormValues>;
+    const valeurs = valeursSaisies(form, dirtyFields);
     const etat = serialiserEtatBrouillon(etape, { valeurs });
     if (etat === dernierEnregistre.current) return;
     dernierEnregistre.current = etat;
     enregistrer(etape, { valeurs });
   }, [brouillonRelu, isDirty, dirtyFields, toutesLesValeurs, etape, form, enregistrer]);
+
+  /** TCK-3976 — refusé, le brouillon reste, et la saisie que `clear` a retirée de l'attente repart. */
+  const effacerCeBrouillon = async () => {
+    brouillonClos.current = true;
+    if (await brouillon.clear()) {
+      onEfface();
+      return true;
+    }
+    brouillonClos.current = false;
+    if (isDirty) enregistrer(etape, { valeurs: valeursSaisies(form, dirtyFields) });
+    return false;
+  };
+  const gesteDEffacer = brouillon.draft && bailCree === null ? <EffacerCeBrouillon desactive={isSubmitting} onEffacer={effacerCeBrouillon} /> : null;
 
   // TCK-2912 (AC7) — l'aperçu du contrat reçoit le bail que la création enverrait, et rien tant que ce
   // que l'API exige n'est pas saisi (bien, locataire, début, loyer ou prix) : elle refuserait l'aperçu
@@ -963,15 +993,22 @@ function FormulaireDuBail({
       suffixe: (morceau) => <span className="font-normal text-muted-foreground">{morceau}</span>,
     });
   const etapeMin = 0;
+  /** Au premier pas, ni la reprise ni l'effacement ne s'annoncent plus. */
+  const taireLeBrouillon = () => {
+    setRepriseAnnoncee(false);
+    setEffacementAnnonce(false);
+  };
 
   const continuer = async () => {
     const valide = await form.trigger([...CHAMPS_DES_ETAPES[etape]]);
     if (!valide) return;
+    taireLeBrouillon();
     // Une réservation porte le bien ET le locataire : l'étape « Locataire » n'a rien à montrer.
     setEtape((e) => (reservation && e === 0 ? 2 : Math.min(ETAPE_VERIFIER, e + 1)));
     window.scrollTo?.({ top: 0 });
   };
   const revenir = () => {
+    taireLeBrouillon();
     setEtape((e) => (reservation && e === 2 ? 0 : Math.max(etapeMin, e - 1)));
     window.scrollTo?.({ top: 0 });
   };
@@ -1101,6 +1138,8 @@ function FormulaireDuBail({
           <ReperesDEtapes etapes={nomsDesEtapes} courante={etape} libelle={t('etapes.libelle')} className="md:hidden" />
 
           {echecDuBrouillon}
+          {repriseAnnoncee ? <BrouillonRepris enregistreLe={enregistreLe} classeDuMoment="md:hidden" geste={gesteDEffacer} /> : null}
+          {effacementAnnonce ? <BrouillonEfface /> : null}
 
           {/* TCK-3966 — au-dessus des étapes : au téléphone, une seule se montre. */}
           {bienSansNom && !propertiesQuery.isLoading ? <BienDuBrouillon propertyId={selectedPropertyId} surLecture={jugerLeBienRepris} /> : null}
@@ -1600,6 +1639,7 @@ function FormulaireDuBail({
               <div className="px-1">{avisDEnvoi}</div>
             </div>
           ) : null}
+          {repriseAnnoncee ? null : gesteDEffacer}
         </div>
 
         {/* ── Bureau : la colonne du total et des deux envois (collante dès `xl`) ──────────── */}

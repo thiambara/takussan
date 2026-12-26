@@ -24,7 +24,8 @@
       "owners",
       "profile",
       "property",
-      "publishRedirect"
+      "publishRedirect",
+      "wizardDrafts"
     ],
     "onboarding": [
       "admin",
@@ -115,7 +116,8 @@
       "documents",
       "lease",
       "payments",
-      "reviews"
+      "reviews",
+      "wizardDrafts"
     ],
     "(dashboard)/app/owners": [
       "admin",
@@ -328,7 +330,8 @@
       "propertyPortfolio",
       "search",
       "visitPlanning",
-      "visits"
+      "visits",
+      "wizardDrafts"
     ],
     "[locale]/(public)/agencies": [
       "agency",

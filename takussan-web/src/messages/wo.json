@@ -5003,8 +5003,7 @@
         "jours": "{jours, plural, one {# jour} other {# jours}}"
       },
       "brouillon": {
-        "libelle": "Brouillon",
-        "enregistreA": "brouillon enregistré à {heure}"
+        "libelle": "Brouillon"
       },
       "apercu": {
         "titre": "Aperçu du contrat",
@@ -6902,6 +6901,18 @@
       "completionFailedToastBody": "Sa liggéey dencuñu ko. Seetal sa kotëk, te bësaat ci « Mottali » — dara sànkuwul.",
       "draftNotClearedToastTitle": "Brouillon non effacé",
       "draftNotClearedToastBody": "Votre démarche est bien enregistrée, mais son brouillon n'a pas pu être effacé (connexion perdue ou session expirée). Il peut encore vous être proposé à la reprise : vous pouvez l'ignorer."
+    },
+    "brouillon": {
+      "repris": "Dellusi nanu sa brouillon fu nga ko bàyyee woon.",
+      "effacer": "Effacer ce brouillon",
+      "effacerTitre": "Effacer ce brouillon ?",
+      "effacerTexte": "Votre saisie sera perdue, et le formulaire repartira vierge.",
+      "effacerTexteAvecPhotos": "Votre saisie et vos photos seront perdues, et le formulaire repartira vierge.",
+      "effacerConfirmer": "Effacer",
+      "effacerEchec": "Le brouillon n’a pas pu être effacé. Réessayez dans un instant.",
+      "efface": "Brouillon effacé.",
+      "enregistreA": "brouillon enregistré à {heure}",
+      "enregistreLe": "brouillon enregistré le {date} à {heure}"
     },
     "banner": {
       "ariaLabel": "Dellusi liggéey bi nga taxoon",
@@ -11652,6 +11663,7 @@
     "contacts": {
       "title": "Ñi nekk ci bérëb bi",
       "hint": "Ba ñetti nimero (wattukat, dëkkandoo…). Du feeñ lu dul ci « Woo ».",
+      "notKept": "Ces contacts ne sont pas gardés si vous quittez la page.",
       "labelLabel": "Kan ?",
       "phoneLabel": "Nimero",
       "whatsapp": "WhatsApp",
@@ -11863,7 +11875,11 @@
       "missingId": "Kër gi sos na, waaye jotunu ko benn nimero. Wutal ko ci limu kër yi.",
       "close": "Tëj",
       "loadingDraft": "Ñu ngi dellusi sa brouillon…",
-      "draftResumed": "Dellusi nanu sa brouillon fu nga ko bàyyee woon.",
+      "draftMissing": {
+        "tout": "Les photos et les contacts sur place ne sont pas gardés avec le brouillon : si vous en aviez ajouté, ajoutez-les à nouveau.",
+        "photos": "Les photos ne sont pas gardées avec le brouillon : si vous en aviez ajouté, ajoutez-les à nouveau.",
+        "contacts": "Les contacts sur place ne sont pas gardés avec le brouillon : si vous en aviez ajouté, ajoutez-les à nouveau."
+      },
       "draftSaveFailed": "Brouillon bi mënul a denc. Dara du ñàkk su nga desee ci xët bii.",
       "draftSaveRetry": "Jéemaat",
       "draftAutosaveFailed": "Denc bu boppam dafa taxaw: li nga soppi mujj mësul a wóor.",
@@ -24485,8 +24501,7 @@
       "finition": {
         "fort": "C’est tout pour l’annonce.",
         "texte": "Votre numéro et votre prénom vous sont demandés juste après, pour que les intéressés puissent vous joindre —",
-        "lien": "déjà un compte ?",
-        "contacts": "Ces contacts ne sont pas gardés si vous quittez la page."
+        "lien": "déjà un compte ?"
       },
       "espace": {
         "indisponible": "Votre annonce ne peut pas être publiée d’ici pour ce compte. Elle reste gardée dans ce navigateur.",
