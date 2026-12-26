@@ -11,6 +11,7 @@ use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Policies\PropertyVisitPolicy;
 use App\Rules\PersonnelDeLAgence;
+use App\Services\Crm\RelanceDeLaVisite;
 use App\Services\Media\PublicPhotoUrl;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Property\EtatPublicDuBien;
@@ -244,6 +245,13 @@ class PropertyVisitResource extends BaseResource
                     'last_name' => $this->reportedBy->last_name,
                 ] : ($this->reported_by_id !== null ? ['id' => $this->reported_by_id] : null),
             ]),
+            // TCK-4040 (P350.03) — la relance encore ouverte née de cette visite, au lecteur du compte rendu ; `due_at` nul
+            // quand il ne lit pas la tâche. Au détail seul : jamais une requête par ligne.
+            'follow_up_task' => $this->when($rapportLisible && $this->isDetailRequest($request), function () use ($request): ?array {
+                $relance = RelanceDeLaVisite::pour($request->user(), $this->resource);
+
+                return $relance === null ? null : ['due_at' => $this->iso($relance['due_at'])];
+            }),
             'created_at' => $this->iso($this->created_at),
             // P152.04 — sur LA visite de la route seulement (une batterie de règles par ligne d'une
             // liste coûterait) : {@see PropertyVisitPolicy::gere()}.

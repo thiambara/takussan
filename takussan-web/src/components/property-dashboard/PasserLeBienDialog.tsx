@@ -66,7 +66,7 @@ function Contenu({ propertyId, title, statut = 'rented', fermer, onFait }: Conte
   const messageErreur = useMessageErreurApi();
   const ecrire = useEcriture('bien');
   const [pending, startTransition] = useTransition();
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [raisons, setRaisons] = useState<readonly string[]>([]);
   const enVol = useGesteEnVol(propertyId) || pending;
   const lecture = useDemandesOuvertesDuBien(propertyId);
   const demandes = useDemandesOuvertes([
@@ -76,12 +76,14 @@ function Contenu({ propertyId, title, statut = 'rented', fermer, onFait }: Conte
 
   const passer = async () => {
     if (!(await demandes.cloreLesCochees())) {
-      setErreur(t('demandes.echec'));
+      setRaisons([t('demandes.echec')]);
       return;
     }
     const resultat = await ecrire(() => updatePropertyStatusAction(propertyId, statut, espaceDeLOnglet()), { ids: [propertyId] });
     if (!resultat.ok) {
-      setErreur(resultat.message ?? t('echec'));
+      // P350.08 (TCK-4042) — les cochées, closes juste avant ou à un essai précédent, le restent.
+      const closes = demandes.choisies.length > 0 || demandes.dejaCloses;
+      setRaisons([resultat.message ?? t('echec'), ...(closes ? [t('demandes.closesSansLeStatut')] : [])]);
       return;
     }
     toast.add({ title: t(`${statut}.fait`), type: 'success' });
@@ -90,12 +92,12 @@ function Contenu({ propertyId, title, statut = 'rented', fermer, onFait }: Conte
   };
 
   const confirmer = () => {
-    setErreur(null);
+    setRaisons([]);
     startTransition(async () => {
       try {
         await pendantLeGeste(propertyId, passer);
       } catch (e) {
-        setErreur(messageErreur(e, t('echec')));
+        setRaisons([messageErreur(e, t('echec'))]);
       }
     });
   };
@@ -117,7 +119,7 @@ function Contenu({ propertyId, title, statut = 'rented', fermer, onFait }: Conte
           </div>
         </section>
       ) : null}
-      <RefusDansLaSurface raisons={erreur === null ? [] : [erreur]} />
+      <RefusDansLaSurface raisons={raisons} />
       <DialogFooter>
         <Button variant="ghost" onClick={fermer} disabled={enVol}>
           {statut === 'rented' || statut === 'sold' ? t('plusTard') : t('annuler')}

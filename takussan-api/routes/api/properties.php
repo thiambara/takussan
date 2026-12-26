@@ -22,7 +22,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('properties', [PropertyController::class, 'index'])->name('properties.index');
     // TCK-2637 — littérale, AVANT `properties/{property}` : les comptes des tuiles de la liste.
     Route::get('properties/portfolio-summary', [PropertyPortfolioController::class, 'summary'])->name('properties.portfolio-summary');
-    Route::post('properties', [PropertyController::class, 'store'])->name('properties.store');
+    Route::post('properties', [PropertyController::class, 'store'])->middleware('idempotent')->name('properties.store');
     // TCK-074 — bulk actions (must be declared before the `{property}` route).
     Route::post('properties/bulk-archive', [PropertyController::class, 'bulkArchive'])->name('properties.bulk-archive');
     // TCK-591 — dépublier en lot (jamais publier : la modération est unitaire).

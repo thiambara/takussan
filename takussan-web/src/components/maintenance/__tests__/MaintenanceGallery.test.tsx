@@ -83,6 +83,7 @@ it('tout écran qui envoie des photos par lot relit après son lot', () => {
     .filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__'))
     .map((f) => ({ f, source: readFileSync(join(racine, f), 'utf8') }))
     .filter(({ source }) => /= use(UploadInventoryRoom|UploadMaintenance)Photos\(/.test(source));
-  expect(appelants.length).toBeGreaterThanOrEqual(6);
+  // Cinq depuis TCK-4034 : les deux formulaires de demande envoient par `usePhotosDeLaDemande`.
+  expect(appelants.length).toBeGreaterThanOrEqual(5);
   expect(appelants.filter(({ source }) => !source.includes('.relire()')).map(({ f }) => f)).toEqual([]);
 });
