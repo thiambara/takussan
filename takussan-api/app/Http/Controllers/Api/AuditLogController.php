@@ -9,8 +9,8 @@ use App\Http\Requests\Api\IndexAuditLogRequest;
 use App\Models\Activity;
 use App\Models\User;
 use App\Services\Audit\AuditScope;
+use App\Services\Audit\LectureDeLAgence;
 use App\Support\AgencyKindGuard;
-use App\Support\Audit\PropertyRedactor;
 use App\Support\CaseInsensitive;
 use App\Support\Http\ParametreUnique;
 use Illuminate\Database\Eloquent\Builder;
@@ -56,6 +56,8 @@ class AuditLogController extends Controller
         $order = $request->input('order', 'desc') === 'asc' ? 'asc' : 'desc';
         $paginator = $query->orderBy('created_at', $order)
             ->paginate($this->tailleDePage($request, 50));
+        // TCK-4018 (ADR-0044) — ni motif interne ni adresse d'un opérateur de la plateforme.
+        $lecture = new LectureDeLAgence($paginator->getCollection());
 
         return $this->json([
             'data' => $paginator->getCollection()->map(fn (Activity $log) => [
@@ -72,9 +74,10 @@ class AuditLogController extends Controller
                     'id' => $log->causer->getKey(),
                     'name' => $this->nomDeLAuteur($log),
                 ] : null,
+                'by_platform' => $lecture->estUnGesteDeLaPlateforme($log),
                 'subject_type' => $log->subject_type,
                 'subject_id' => $log->subject_id,
-                'properties' => PropertyRedactor::redact($log->properties, $log->subject_type),
+                'properties' => $lecture->properties($log),
                 'created_at' => $this->instant($log->created_at),
             ])->all(),
             'meta' => $this->paginationMeta($paginator),
@@ -182,7 +185,9 @@ class AuditLogController extends Controller
         $paginator = $query->orderBy('created_at', $order)
             ->paginate((int) ($filters['per_page'] ?? 50));
 
-        $data = $paginator->getCollection()->map(function (Activity $log): array {
+        // TCK-4018 (ADR-0044) — ni motif interne ni adresse d'un opérateur de la plateforme.
+        $lecture = new LectureDeLAgence($paginator->getCollection());
+        $data = $paginator->getCollection()->map(function (Activity $log) use ($lecture): array {
             return [
                 'id' => $log->id,
                 'log_name' => $log->log_name,
@@ -193,11 +198,12 @@ class AuditLogController extends Controller
                 'causer' => $log->causer ? [
                     'id' => $log->causer->getKey(),
                     'name' => $this->nomDeLAuteur($log),
-                    'email' => $log->causer->email ?? null,
+                    'email' => $lecture->adresse($log),
                 ] : null,
+                'by_platform' => $lecture->estUnGesteDeLaPlateforme($log),
                 'subject_type' => $log->subject_type,
                 'subject_id' => $log->subject_id,
-                'properties' => PropertyRedactor::redact($log->properties, $log->subject_type),
+                'properties' => $lecture->properties($log),
                 'created_at' => $this->instant($log->created_at),
             ];
         })->all();

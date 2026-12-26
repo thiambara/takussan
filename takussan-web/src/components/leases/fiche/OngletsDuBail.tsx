@@ -123,6 +123,8 @@ interface EvenementDuBail {
   readonly created_at: string | null;
   /** TCK-2763 — l'auteur de l'événement ; `null` pour un acte système ou un auteur supprimé. */
   readonly causer?: { readonly id: number; readonly name: string | null } | null;
+  /** TCK-4018 — un geste de la plateforme : l'opérateur sans nom s'y dit « Takussan ». */
+  readonly by_platform?: boolean;
 }
 
 /** Les événements que l'API journalise sur un bail (modèle et services `Lease*`), relevés le 2026-11-12. */
@@ -183,7 +185,7 @@ export function OngletHistoriqueDuBail({ lease }: { readonly lease: LeaseWithRel
                 : null;
             // TCK-2763 — qui : le nom de l'auteur, « Automatique » pour un acte sans auteur (`causer: null`).
             // Un auteur sans nom (compte sans prénom ni nom) ne se dit pas : ce n'est pas un acte système.
-            const auteur = e.causer === null ? t('automatique') : (e.causer?.name ?? null);
+            const auteur = e.causer === null ? t('automatique') : (e.causer?.name ?? (e.by_platform ? tRacine('admin.audit.platform') : null));
             return (
               <li key={e.id} className="flex min-h-12 items-center gap-3 px-4 py-2.5">
                 <History className="size-icone flex-none text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />

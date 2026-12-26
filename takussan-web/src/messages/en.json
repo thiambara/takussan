@@ -11106,7 +11106,8 @@
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
-      "otherSubject": "Other item"
+      "otherSubject": "Other item",
+      "platform": "Takussan"
     },
     "businessEnums": {
       "property_type": {

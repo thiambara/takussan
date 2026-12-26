@@ -551,6 +551,10 @@ function useAuditColumns(): readonly DataTableColumn<ActivityLogEntry>[] {
  */
 function AuditCauserCell({ log }: { readonly log: ActivityLogEntry }) {
   const t = useTranslations('admin.audit');
+  // TCK-4018 — un opérateur de la plateforme sans nom, ou au compte supprimé : « Takussan ».
+  if (log.by_platform && log.causer_id && !log.causer?.name && !log.causer?.email) {
+    return <span className="font-medium text-foreground">{t('platform')}</span>;
+  }
   if (!log.causer) {
     return (
       <span className="font-medium text-muted-foreground">
