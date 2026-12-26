@@ -100,8 +100,8 @@ const api = doublerLApi();
 /** Le texte, espaces insécables du format des nombres ramenés à des espaces. */
 const texte = (el: Element) => (el.textContent ?? '').replace(/[  ]/g, ' ');
 
-function monterLeJournal() {
-  api.sur('GET', '/api/admin/audit', PAGE);
+function monterLeJournal(data: readonly ActiviteNommee[] = JEU) {
+  api.sur('GET', '/api/admin/audit', { ...PAGE, data });
   api.sur('GET', '/api/admin/super-admins', { data: { super_admins: [{ id: 5, level: 'super_admin', first_name: 'Mariama', last_name: 'Diallo', email: 'm@takussan.sn' }], pending_invitations: [] } });
   return rendre(<JournalDAudit />, { compte: COMPTE, gestes: SUPER });
 }
@@ -127,6 +127,24 @@ describe('AC4 — les phrases de la maquette, mot pour mot', () => {
     expect(screen.getByRole('region', { name: /^Aujourd’hui, / })).toBeInTheDocument();
     // Plus d'`include=causer` : l'API nomme par lot.
     expect(derniereLecture().has('include')).toBe(false);
+  });
+
+  // TCK-4028 (P348.06) — le motif se lit en clair ; la phrase de bas de panneau dit ce que fait la purge.
+  it.each([
+    ['écrit en mots', { reason: 'Bloquée par erreur' }, 'Bloquée par erreur'],
+    ['choisi et précisé', { reason: 'Insulte.', reason_code: 'offensive' }, 'Propos injurieux — Insulte.'],
+    ['d’un refus de bien', { rejection_reason: 'Photos floues.', rejection_reason_code: 'other' }, 'Photos floues.'],
+    ['absent', { amount: 5 }, null],
+    ['une cause technique, sans libellé', { reason: 'property_deleted' }, null, 'maintenance.cancelled_property_deleted'],
+  ])('le panneau : un motif %s', async (_cas, properties, attendu, event = 'super_admin_account_unlocked') => {
+    monterLeJournal([{ ...DEBLOCAGE, event, properties }]);
+    await userEvent.click(within(await screen.findByTestId('entree-1')).getByRole('button'));
+    const panneau = await screen.findByTestId('panneau-entree');
+    const motif = within(panneau).queryByText('Motif', { selector: 'dt' });
+    if (attendu === null) expect(motif).toBeNull();
+    else expect(motif?.nextElementSibling).toHaveTextContent(attendu);
+    expect(panneau.querySelector('details pre')).toHaveTextContent(Object.keys(properties)[0]);
+    expect(panneau).toHaveTextContent('Une entrée du journal ne se modifie pas à la main ; elle s’efface au terme de sa durée de conservation.');
   });
 
   it('le panneau : la phrase entière, l’avant → après, « Fait en consultant le compte de … » avec l’opérateur', async () => {

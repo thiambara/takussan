@@ -38,7 +38,9 @@ class NotifyOnBookingCancelled
             if ($user->id === $event->authorId) {
                 continue;
             }
-            $this->notifications->send($user, $code, BookingNotificationParams::for($booking, $code), BookingNotificationParams::target($booking));
+            // TCK-4026 — le motif partagé, au client seul ; l'avis aux autres parties ne change pas.
+            $motif = $booking->motifDAnnulationPartage() && $user->id === $booking->customer?->user_id ? ['reason' => $booking->cancellation_reason] : [];
+            $this->notifications->send($user, $code, BookingNotificationParams::for($booking, $code) + $motif, BookingNotificationParams::target($booking));
         }
 
         // TCK-3619 — le client sans compte n'est pas une partie prenante à notifier : le téléphone de sa fiche.

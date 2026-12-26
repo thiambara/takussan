@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\LeaseController;
 use App\Http\Controllers\Api\LeaseDefaultsController;
 use App\Http\Controllers\Api\LeaseDepositRefundController;
 use App\Http\Controllers\Api\LeaseEarlyTerminationController;
+use App\Http\Controllers\Api\LeasePaymentAnnulmentController;
 use App\Http\Controllers\Api\LeasePaymentController;
 use App\Http\Controllers\Api\LeasePaymentDuplicateRefundController;
 use App\Http\Controllers\Api\LeasePaymentWriteOffController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Api\LeaseRentController;
 use App\Http\Controllers\Api\LeaseSignatureController;
 use App\Http\Controllers\Api\LeaseSummaryController;
 use App\Http\Controllers\Api\LeaseTenantOptionsController;
+use App\Http\Controllers\Api\PaymentReferenceController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -70,6 +72,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Nested payments
     Route::get('leases/{lease}/payments', [LeasePaymentController::class, 'index'])->name('leases.payments.index');
     Route::post('leases/{lease}/payments', [LeasePaymentController::class, 'store'])->name('leases.payments.store');
+    // P349.08 — la référence saisie a-t-elle déjà servi dans l'agence ? Un signe avant l'envoi, jamais un refus.
+    Route::get('leases/{lease}/payment-reference', [PaymentReferenceController::class, 'lease'])->name('leases.payment-reference');
     Route::post('lease-payments/{payment}/mark-paid', [LeasePaymentController::class, 'markPaid'])
         ->name('lease-payments.mark-paid');
     // TCK-593 — la pénalité de retard réglée à l'agence (le loyer garde son statut).
@@ -81,6 +85,12 @@ Route::middleware('auth:sanctum')->group(function () {
     // P345.04 — l'agence abandonne une échéance de loyer jamais encaissée (sous 2FA, `ProtectedActions`).
     Route::post('lease-payments/{payment}/write-off', [LeasePaymentWriteOffController::class, 'store'])
         ->name('lease-payments.write-off');
+    // P349.01 (ADR-0158) — annuler un encaissement saisi à la main par erreur.
+    Route::post('lease-payments/{payment}/annul', [LeasePaymentAnnulmentController::class, 'store'])
+        ->name('lease-payments.annul');
+    // P349.04 — de même pour le règlement d'une pénalité, seul.
+    Route::post('lease-payments/{payment}/late-fee/annul', [LeasePaymentAnnulmentController::class, 'lateFee'])
+        ->name('lease-payments.late-fee.annul');
 
     // Nested guarantors (many-to-many, max 3 per lease)
     Route::get('leases/{lease}/guarantors', [LeaseController::class, 'listGuarantors'])->name('leases.guarantors.index');

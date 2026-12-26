@@ -58,6 +58,7 @@ use App\Services\Booking\PropertyCalendarSyncService;
 use App\Services\Documents\DocumentExpiryReminder;
 use App\Services\Kyc\KycExpiryService;
 use App\Services\Lease\AbandonDEcheance;
+use App\Services\Lease\AnnulationDEncaissement;
 use App\Services\Lease\FinDeBailParLaConsole;
 use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\RentReviewService;
@@ -150,6 +151,9 @@ class FormeDesDatesDeNotificationTest extends TestCase
         // P345.04 — l'échéance abandonnée, au locataire et au bailleur.
         NotificationCode::LeasePaymentWrittenOff,
         NotificationCode::LeasePaymentWrittenOffLandlord,
+        // P349.01 — l'encaissement annulé, au locataire et au bailleur.
+        NotificationCode::LeasePaymentAnnulled,
+        NotificationCode::LeasePaymentAnnulledLandlord,
         // TCK-3755 — l'engagement reporté, au bénéficiaire.
         NotificationCode::CommitmentRescheduled,
         // TCK-3853 — la pièce demandée au client, et sa date limite.
@@ -537,6 +541,26 @@ class FormeDesDatesDeNotificationTest extends TestCase
 
         $this->assertFormes(NotificationCode::LeasePaymentWrittenOff);
         $this->assertFormes(NotificationCode::LeasePaymentWrittenOffLandlord);
+    }
+
+    /** P349.01 — l'encaissement saisi par erreur, annulé : `paid_at` et `due_date` sont des jours. */
+    public function test_l_encaissement_annule_au_locataire_et_au_bailleur(): void
+    {
+        $echeance = LeasePayment::factory()->create([
+            'lease_id' => Lease::factory()->active()->create([
+                'landlord_id' => User::factory()->create()->id,
+                'tenant_id' => Customer::factory()->create(['user_id' => User::factory()->create()->id])->id,
+            ])->id,
+            'payment_type' => LeasePaymentType::Rent,
+            'status' => PaymentStatus::Paid,
+            'paid_at' => now()->subDay(),
+            'marked_paid_at' => now()->subDay(),
+        ]);
+
+        app(AnnulationDEncaissement::class)->annuler($echeance, $this->agent, 'Mauvaise ligne.');
+
+        $this->assertFormes(NotificationCode::LeasePaymentAnnulled);
+        $this->assertFormes(NotificationCode::LeasePaymentAnnulledLandlord);
     }
 
     /** TCK-3755 — l'engagement reporté : `due_at` est un instant. */

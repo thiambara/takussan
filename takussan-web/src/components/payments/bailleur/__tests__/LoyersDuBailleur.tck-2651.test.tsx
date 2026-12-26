@@ -114,6 +114,7 @@ vi.mock('@/lib/queries/payments', () => ({
     requete(id === null ? undefined : { data: { id, reference_number: null, customer_id: 42, kind: 'invoice', status: 'sent', issue_date: '2026-11-01', due_date: '2026-11-15', total_amount: 25000, currency: 'XOF', items: [], credit_notes: [{ id: 91, reference_number: null, total_amount: 5000, currency: 'XOF' }] } }),
   useInvoiceSend: mutation,
   useInvoiceMarkPaid: mutation,
+  useInvoiceReopen: mutation,
   useInvoiceCancel: mutation,
   usePayoutApprove: mutation,
   usePayoutCancel: mutation,

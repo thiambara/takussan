@@ -179,6 +179,10 @@ export function FeuilleDeDecision({ action, nature, prenom, pending, avertisseme
               <p className="mt-1 text-xs text-muted-foreground">
                 {enPastilles ? tF(injoignable ? 'refuser.aideSansAvis' : sansCompte ? 'refuser.aideSms' : 'refuser.aide') : texte.length === 0 ? t('decision.reasonRequired') : null}
               </p>
+              {/* TCK-4026 — dit AVANT l'envoi : le motif d'une annulation se partage avec le client. */}
+              {action === 'cancel' && joint ? (
+                <p className="mt-1 text-xs text-muted-foreground">{tF(sansCompte ? 'annuler.luAvecUnCompte' : 'annuler.luParLeClient')}</p>
+              ) : null}
             </div>
           ) : null}
           {erreur ? (

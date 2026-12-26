@@ -65,6 +65,12 @@ class MarkLateFeePaidRequest extends BaseFormRequest
         ];
     }
 
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['paid_at.before_or_equal' => __('validation.rules.encaissement_futur')];
+    }
+
     /** TCK-2743 — {@see ConvertitLesInstantsRecus}. */
     protected function instantsRecus(): array
     {

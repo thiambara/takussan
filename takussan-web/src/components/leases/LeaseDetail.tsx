@@ -676,6 +676,9 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
           open={encaisser.ouvert}
           onOpenChange={(o) => (o ? undefined : setEncaisser((e) => ({ ...e, ouvert: false })))}
           paiementInitial={encaisser.paiement ?? undefined}
+          typeDuBail={lease.type}
+          personne={nomLocataire}
+          bien={lease.property?.title}
           // P322.01 — la fiche du bien, rendue au serveur, est gardée par Next : au retour, elle dirait encore « En retard ».
           onEncaisse={() => router.refresh()}
         />

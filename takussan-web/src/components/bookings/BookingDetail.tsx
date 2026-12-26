@@ -4,6 +4,7 @@
 import { AvisDAgenceSuspendue } from '@/components/agency/AvisDAgenceSuspendue';
 import { nomAffichable } from '@/lib/identite';
 import { useState, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
@@ -26,6 +27,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
+import { useDejaOuvert } from '@/hooks/useDejaOuvert';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { usePersonnelActif } from '@/hooks/usePersonnelActif';
@@ -38,10 +40,10 @@ import { BlocDeLaSalle } from '@/components/messages/salle/BlocDeLaSalle';
 import type { Locale } from '@/i18n/config';
 import type { Booking, BookingPayment } from '@/types/booking';
 import { BOOKING_PAYMENT_STATUS_TONE } from './booking-status';
-import { BookingPaymentDialog } from './BookingPaymentDialog';
 import { BookingRefundDialog, BookingRefundPanel } from './BookingRefundPanel';
 // TCK-3007 (ADR-0139) — les gestes de la fiche, lus dans `abilities` par une fonction pure.
 import { gestesDeLaReservation, paiementsRemboursables } from './detail/gestes';
+import { SaisiParErreur } from './detail/SaisiParErreur';
 import { REFUS_DITS_AU_CLIENT, contreOffreSansBien, demandeSansBien } from '@/lib/reservations/appel-du-client';
 // TCK-2877 — les nuits du bien autour du séjour, au bureau.
 import { NuitsDuBien } from './detail/nuits-du-bien';
@@ -80,6 +82,9 @@ import { BandeauAcceptee, BandeauDOrigine, EtapeDuClient, FilDeLaCandidature, us
 import { GarantsDeLaCandidature } from './detail/garants';
 import { PanneauDuBailRepris } from './feuilles/PanneauDuBailRepris';
 import { heuresAvantLaReponse } from '@/lib/reservations/candidature';
+
+// TCK-1461 — la feuille porte un calendrier : elle n'est chargée qu'à sa première ouverture.
+const BookingPaymentDialog = dynamic(() => import('./BookingPaymentDialog').then((m) => m.BookingPaymentDialog));
 
 /** Le téléphone : la coque de `/app` change de forme sous `md` (48 rem). */
 const REQUETE_TELEPHONE = '(width < 48rem)';
@@ -158,6 +163,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const telephone = useMatchesMedia(REQUETE_TELEPHONE);
   const syntheseDe = useSyntheseDeLaCandidature();
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const paiementMonte = useDejaOuvert(paymentOpen);
   const [action, setAction] = useState<'confirm' | 'reject' | 'cancel' | null>(null);
   // TCK-2876 — la feuille « Contre-proposer », montée seulement ouverte (elle porte sa mutation).
   const [contreOffreOuverte, setContreOffreOuverte] = useState(false);
@@ -550,7 +556,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
     <HistoriqueDeLaFiche
       booking={booking}
       // TCK-2876 — la contre-offre (son envoi, sa réponse) entre à sa date ; au seul personnel (TCK-2879 pour le client).
-      evenements={[...evenementsDeLHistorique(booking, nature, nom, tFiche, t), ...(isCustomer ? [] : evenementsDeLaContreOffre(booking.counter_offer, montant))]}
+      evenements={[...evenementsDeLHistorique(booking, nature, nom, isCustomer, tFiche, t), ...(isCustomer ? [] : evenementsDeLaContreOffre(booking.counter_offer, montant))]}
       personnel={personnel} formater={(at) => instantEnClair(f, at)} />
   );
 
@@ -686,14 +692,16 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
 
   const dialogues = (
     <>
-      <BookingPaymentDialog
-        bookingId={bookingId}
-        open={paymentOpen}
-        onOpenChange={setPaymentOpen}
-        restant={resteAEncaisser}
-        typeParDefaut={acompte ? 'advance' : 'deposit'}
-        devise={devise}
-      />
+      {paiementMonte ? (
+        <BookingPaymentDialog
+          bookingId={bookingId}
+          open={paymentOpen}
+          onOpenChange={setPaymentOpen}
+          restant={resteAEncaisser}
+          typeParDefaut={acompte ? 'advance' : 'deposit'}
+          devise={devise}
+        />
+      ) : null}
       <FeuilleDeDecision
         action={action}
         nature={nature}
@@ -1107,6 +1115,7 @@ function GesteDuPaiement({ p, providers }: { readonly p: BookingPayment; readonl
           {t('detail.receipt')}
         </BoutonTelechargement>
       )}
+      {p.abilities?.annul === true ? <SaisiParErreur paiement={p} /> : null}
     </>
   );
 }
@@ -1119,6 +1128,7 @@ function evenementsDeLHistorique(
   booking: Booking,
   nature: Nature,
   nom: string,
+  isCustomer: boolean,
   tFiche: ReturnType<typeof useTranslations<'bookings.fiche'>>,
   t: ReturnType<typeof useTranslations<'bookings.detail'>>,
 ): EvenementDeLHistorique[] {
@@ -1137,7 +1147,15 @@ function evenementsDeLHistorique(
   const acompteLe = acompte?.paid_at;
   if (acompteLe) evenements.push({ cle: 'acompte', at: acompteLe, quoi: t('timeline.depositPaid') });
   const cancelledAt = booking.cancelled_at;
-  if (cancelledAt) evenements.push({ cle: 'annulee', at: cancelledAt, quoi: t('timeline.cancelled') });
+  if (cancelledAt) {
+    // TCK-4026 — un refus pose la même date, sans être une annulation. Le motif servi se cite ; l'API tait au client
+    // celui d'un autre qui ne lui a pas été annoncé.
+    const quoi = booking.status === 'rejected'
+      ? t('timeline.rejected')
+      : tFiche('historique.annuleePar', { qui: isCustomer && booking.cancellation_by === 'customer' ? 'vous' : booking.cancellation_by ?? 'other' });
+    const motif = booking.cancellation_reason?.trim();
+    evenements.push({ cle: 'annulee', at: cancelledAt, quoi: motif ? tFiche('historique.citation', { quoi, texte: motif }) : quoi });
+  }
   // P302.03 (TCK-3556) — le jour de l'expiration, jamais l'échéance (`expires_at`) : le délai de l'agence
   // passe d'ordinaire avant elle, et l'événement se lisait à une date à venir.
   const expiredAt = booking.expired_at;

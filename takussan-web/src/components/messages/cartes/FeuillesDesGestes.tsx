@@ -173,6 +173,7 @@ export function EncaisserALaMain({
             setDate(v);
             setDateManquante(false);
           }}
+          max={aujourdhui}
           required
           aria-invalid={dateManquante || undefined}
           aria-describedby={dateManquante ? `${idDate}-erreur` : undefined}

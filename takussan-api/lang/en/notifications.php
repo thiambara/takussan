@@ -525,6 +525,17 @@ return [
                 'body' => 'The agency has written off the payment due on :due_date (:amount) owed by :tenant for :property. Nothing was collected: it will not be part of any payout.',
                 'sms' => 'Takussan: payment due on :due_date (:amount) from :tenant written off (:property).',
             ],
+            // P349.01 — l'avis rectificatif d'un encaissement saisi par erreur.
+            'annulled' => [
+                'title' => 'Payment cancelled: :property',
+                'body' => 'The :amount payment recorded on :paid_at for :property was entered by mistake: it has been cancelled. The payment due on :due_date is owed again.',
+                'sms' => 'Takussan: :amount payment cancelled, entered by mistake (:property). It is still owed.',
+            ],
+            'annulled_landlord' => [
+                'title' => 'Payment cancelled: :property',
+                'body' => 'The :amount payment from :tenant recorded on :paid_at for :property was entered by mistake: it has been cancelled and no longer counts in your income.',
+                'sms' => 'Takussan: :amount payment from :tenant cancelled, entered by mistake (:property).',
+            ],
         ],
         // TCK-593 — un double encaissement à rembourser, signalé aux admins de l'agence.
         'payment' => [
@@ -631,6 +642,8 @@ return [
             'cancelled' => [
                 'title' => 'Booking cancelled',
                 'body' => 'Booking :reference for :property was cancelled.',
+                // TCK-4026 — au client, le motif que l'agence ou le bailleur a écrit.
+                'body_link' => 'Booking :reference for :property was cancelled. Reason: :reason',
                 'sms' => 'Takussan: booking :reference cancelled (:property).',
             ],
             // TCK-2579 — au client : une candidature ou une offre saisie par l'agence en son nom.
@@ -1451,11 +1464,13 @@ return [
             'property_hidden' => [
                 'title' => 'Listing taken down: :property',
                 'body' => 'Your listing “:property” was taken down by the platform following a report. Reason: :reason_code. Only the platform can put it back online.',
+                'body_unnamed' => 'Your listing “:property” was taken down by the platform. Only the platform can put it back online.',
                 'sms' => 'Takussan: listing “:property” taken down by the platform.',
             ],
             'property_removed' => [
                 'title' => 'Listing removed: :property',
                 'body' => 'Your listing “:property” was removed by the platform following a report. Reason: :reason_code.',
+                'body_unnamed' => 'Your listing “:property” was removed by the platform.',
                 'sms' => 'Takussan: listing “:property” removed by the platform.',
             ],
             'report_upheld' => [

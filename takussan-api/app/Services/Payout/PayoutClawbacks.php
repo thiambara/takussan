@@ -51,7 +51,7 @@ final class PayoutClawbacks
      *
      * @return bool une reprise est née
      */
-    public function recordRefund(LeasePayment|BookingPayment $payment, float $refundedPart, CarbonInterface $at): bool
+    public function recordRefund(LeasePayment|BookingPayment $payment, float $refundedPart, CarbonInterface $at, bool $rembourse = true): bool
     {
         if ($refundedPart <= 0) {
             return false;
@@ -95,7 +95,7 @@ final class PayoutClawbacks
             return false;
         }
 
-        $this->write($payout, $payment, self::PART_PAYMENT, $base, (float) $line->commission_rate, $currency, $at);
+        $this->write($payout, $payment, self::PART_PAYMENT, $base, (float) $line->commission_rate, $currency, $at, $rembourse);
 
         return true;
     }
@@ -109,7 +109,7 @@ final class PayoutClawbacks
      *
      * @return bool une reprise est née
      */
-    public function recordLateFeeRefund(LeasePayment $payment, float $refundedPart, CarbonInterface $at): bool
+    public function recordLateFeeRefund(LeasePayment $payment, float $refundedPart, CarbonInterface $at, bool $rembourse = true): bool
     {
         if ($refundedPart <= 0 || $payment->late_fee_payout_id === null
             || $payment->late_fee_payout_amount === null || $payment->late_fee_payout_commission_rate === null) {
@@ -134,13 +134,13 @@ final class PayoutClawbacks
             return false;
         }
 
-        $this->write($payout, $payment, self::PART_LATE_FEE, $base, (float) $payment->late_fee_payout_commission_rate, $currency, $at);
+        $this->write($payout, $payment, self::PART_LATE_FEE, $base, (float) $payment->late_fee_payout_commission_rate, $currency, $at, $rembourse);
 
         return true;
     }
 
     /** La reprise, au net de commission, et son avis à l'agence et au bailleur (point 2.8, TCK-4014). */
-    private function write(Payout $payout, LeasePayment|BookingPayment $payment, string $part, float $base, float $rate, Currency $currency, CarbonInterface $at): void
+    private function write(Payout $payout, LeasePayment|BookingPayment $payment, string $part, float $base, float $rate, Currency $currency, CarbonInterface $at, bool $rembourse): void
     {
         $commission = Currency::roundAmount($base * $rate / 100, $currency);
         $now = now();
@@ -162,7 +162,10 @@ final class PayoutClawbacks
             'updated_at' => $now,
         ]);
 
-        event(new PayoutClawbackRecorded((int) $id));
+        // P349 (ADR-0158, point 1) — une saisie annulée n'a rien rendu à personne : l'avis, qui dit « remboursée au payeur », se tait.
+        if ($rembourse) {
+            event(new PayoutClawbackRecorded((int) $id));
+        }
     }
 
     /**

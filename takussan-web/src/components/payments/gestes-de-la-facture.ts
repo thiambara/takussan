@@ -18,6 +18,8 @@ export interface GestesDeLaFacture {
   readonly constaterLeDoublonRendu: boolean;
   /** TCK-3748 (P320.04) — émettre l'avoir d'une facture payée puis entièrement remboursée. */
   readonly emettreUnAvoir: boolean;
+  /** P349.05 (ADR-0158, point 6) — défaire un règlement noté à la main par erreur. */
+  readonly remettreAPayer: boolean;
 }
 
 export const AUCUN_GESTE_DE_FACTURE: GestesDeLaFacture = {
@@ -27,6 +29,7 @@ export const AUCUN_GESTE_DE_FACTURE: GestesDeLaFacture = {
   payerEnLigne: false,
   constaterLeDoublonRendu: false,
   emettreUnAvoir: false,
+  remettreAPayer: false,
 };
 
 export function gestesDeLaFacture(facture: Pick<Invoice, 'abilities'> | null | undefined): GestesDeLaFacture {
@@ -39,5 +42,6 @@ export function gestesDeLaFacture(facture: Pick<Invoice, 'abilities'> | null | u
     payerEnLigne: a.pay === true,
     constaterLeDoublonRendu: a.refund_duplicate === true,
     emettreUnAvoir: a.credit === true,
+    remettreAPayer: a.reopen === true,
   };
 }

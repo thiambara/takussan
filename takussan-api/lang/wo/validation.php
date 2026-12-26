@@ -188,6 +188,8 @@ return [
         'instant' => 'Le champ :attribute doit être une date (AAAA-MM-JJ) ou une date-heure ISO 8601 (AAAA-MM-JJTHH:MM, secondes et décalage facultatifs), entre 1970 et 2100.',
         // TCK-2768 — la forme d'une date reçue qui désigne un jour (App\Rules\JourIso).
         'jour' => 'Le champ :attribute doit être une date au format AAAA-MM-JJ, entre :min et :max.',
+        // TCK-4015 (ADR-0158, point 7) — la date d'un règlement saisi à la main.
+        'encaissement_futur' => 'La date de l’encaissement ne peut pas être dans le futur.',
     ],
     'max_guarantors_reached' => 'Benn luwé du mën a am lu ëpp 3 ñu koy wóolu.',
     'bounds_format' => 'Barabu :attribute bi war na am ñeent nimero ñu taxaw ci virgule : sw_lat,sw_lng,ne_lat,ne_lng.',

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Http\Filters\TypedExactFilter;
 use App\Models\Bases\AbstractModel;
+use App\Models\Contracts\HasAuditAgency;
 use App\Models\Enums\InventoryCondition;
 use App\Models\Enums\InventoryStatus;
 use App\Models\Enums\InventoryType;
@@ -17,7 +18,7 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
-class Inventory extends AbstractModel implements HasMedia
+class Inventory extends AbstractModel implements HasAuditAgency, HasMedia
 {
     use HasFactory, InteractsWithMedia, SoftDeletes;
 
@@ -145,6 +146,14 @@ class Inventory extends AbstractModel implements HasMedia
             ->quality(70)
             ->performOnCollections('room_photos')
             ->queued();
+    }
+
+    /** TCK-4024 (ADR-0044) — l'agence d'une activité sur cet état des lieux : celle du bail, sinon du bien, supprimés compris. */
+    public function auditAgencyId(): ?int
+    {
+        $agence = $this->lease()->withTrashed()->value('agency_id') ?? $this->property()->withTrashed()->value('agency_id');
+
+        return $agence !== null ? (int) $agence : null;
     }
 
     public function lease(): BelongsTo

@@ -539,6 +539,8 @@ class ImpersonationReadSweepTest extends TestCase
             'api/owner-statements' => $periode,
             'api/owner-statements/csv' => $periode,
             'api/owner-statements/pdf' => $periode,
+            'api/bookings/{booking}/payment-reference' => ['transaction_id' => 'GARDE-1'],
+            'api/leases/{lease}/payment-reference' => ['transaction_id' => 'GARDE-1'],
             'api/calendar' => ['start_date' => now()->startOfMonth()->toDateString(), 'end_date' => now()->endOfMonth()->toDateString()],
             'api/customers/duplicates' => ['email' => 'garde@example.test'],
             'api/documents/generated' => ['target' => 'lease:'.$bail->id],

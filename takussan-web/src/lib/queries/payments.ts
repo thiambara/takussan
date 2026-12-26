@@ -256,13 +256,25 @@ export function useInvoiceSend(invoiceId: number) {
 }
 
 export function useInvoiceMarkPaid(invoiceId: number) {
-  return useApiMutation<ApiResponse<Invoice>, void>(
+  return useApiMutation<ApiResponse<Invoice>, { payment_method: string; paid_at?: string }>(
     {
       path: cheminApi`/api/invoices/${invoiceId}/mark-paid`,
       method: 'POST',
-      body: () => undefined,
+      body: (reglement) => reglement,
     },
     { relireSurErreur: true, invalidate: [['invoices'], agencyReportingKeys.finance] },
+  );
+}
+
+/** P349.05 — « Remettre à payer » : le règlement noté par erreur se défait, motif obligatoire. L'indemnité d'un préavis rouvre son bail. */
+export function useInvoiceReopen(invoiceId: number) {
+  return useApiMutation<ApiResponse<Invoice>, { reason: string }>(
+    {
+      path: cheminApi`/api/invoices/${invoiceId}/reopen`,
+      method: 'POST',
+      body: (corps) => corps,
+    },
+    { relireSurErreur: true, invalidate: [['invoices'], ['leases'], agencyReportingKeys.finance] },
   );
 }
 

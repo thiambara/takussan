@@ -406,6 +406,8 @@ export function Impayes({
               if (!ouvert) setAEncaisser(null);
             }}
             paiementInitial={aEncaisser.id}
+            personne={aEncaisser.payer?.name}
+            bien={aEncaisser.property?.title}
             onEncaisse={(paymentId) => selection.retirer([paymentId])}
           />
         ) : null}
@@ -892,6 +894,8 @@ function PanneauDuDossier({
           open={encaisser}
           onOpenChange={setEncaisser}
           paiementInitial={row.id}
+          personne={row.payer?.name}
+          bien={row.property?.title}
           onEncaisse={(paymentId) => {
             onEncaisse?.(paymentId);
             if (paymentId === row.id) onChanger({ row: { ...row, status: 'paid' }, relancer: false });

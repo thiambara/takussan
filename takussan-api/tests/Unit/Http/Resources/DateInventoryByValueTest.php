@@ -336,6 +336,8 @@ class DateInventoryByValueTest extends TestCase
             .'un identifiant ENTIER (le profil de bailleur que la fiche ouvrirait) ou nul, jamais une date.',
         'App\Http\Resources\PropertyResource::pending_owner' => '`when()` sur `pending_owner_profile_id` et la lecture du '
             .'personnel (TCK-1000) : un identifiant ENTIER et un nom, jamais une date.',
+        'App\Http\Resources\PropertyResource::platform_hold' => '`when()` sur le détail lu par un appelant connu (TCK-4020) : '
+            .'nul, ou un objet qui ne porte que `reason_code`, un code de la liste des motifs, jamais une date.',
         'App\Http\Resources\PropertyResource::primary_contact_source' => '`when()` refusé sur `public.*` (TCK-603, '
             .'ADR-0059 §6) — or la route du second appelant répond « oui » à tout `routeIs()`, `public.*` compris. '
             .'Un vocabulaire fermé (`designated`, `invitation_order`, `owner`, `null`), jamais une date.',

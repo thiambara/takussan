@@ -285,6 +285,19 @@ describe('Loyer — une carte, plusieurs lectures', () => {
     expect(apiRequest.mock.calls[0]![1]).toMatchObject({ method: 'POST', body: { payment_method: 'bank_transfer' } });
   });
 
+  it('« Encaisser à la main » : un jour à venir ne se choisit pas (P349.02, TCK-4015)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T10:00:00Z') });
+    try {
+      monter(evenement('lease_payment', 'lease_payment.overdue', { ...ECHEANCE, abilities: { pay: false, remind: true, record_payment: true } }));
+      fireEvent.click(screen.getByRole('button', { name: 'Encaisser à la main' }));
+      fireEvent.click(await screen.findByLabelText('Date de l’encaissement'));
+      expect(await screen.findByRole('button', { name: /\b21 décembre 2026|\b21 déc/ })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /\b20 décembre 2026|\b20 déc/ })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('« Encaisser à la main » : le jour même pour une échéance du mois, une date à saisir pour une ancienne (P324.05, TCK-3760)', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T10:00:00Z') });
     try {

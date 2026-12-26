@@ -81,6 +81,8 @@ final class NotificationClassification
         'lease_payment.schedule_issued' => [self::P, false],
         'lease_payment.written_off' => [self::P, false],
         'lease_payment.written_off_landlord' => [self::P, false],
+        'lease_payment.annulled' => [self::P, false],
+        'lease_payment.annulled_landlord' => [self::P, false],
         // « Remboursez le payeur ou affectez la somme » : un geste de l'agence.
         'payment.duplicate' => [self::P, true],
         'payment.duplicate_late_fee' => [self::P, true],

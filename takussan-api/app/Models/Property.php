@@ -1641,6 +1641,27 @@ class Property extends AbstractModel implements HasMedia
         return $this->platform_hold_at !== null;
     }
 
+    /**
+     * TCK-4020 (P348.01 ; ADR-0044, amendement du 2026-12-26) — `rejection_reason` tel que le bailleur et l'agence le
+     * lisent. Sous le verrou de la plateforme, la colonne porte la précision de l'opérateur, qui reste à la console :
+     * elle se tait. Un refus écrit APRÈS le verrou (`PropertyModerationService::reject()`) l'est pour l'auteur : il se lit.
+     */
+    public function motifDeRefusPourLAgence(): ?string
+    {
+        $motif = $this->getAttributes()['rejection_reason'] ?? null;
+        if ($motif === null) {
+            return null;
+        }
+        // Une lecture à champs choisis ne charge pas le verrou : le doute se lève en base, il ne sert pas la précision.
+        $bien = array_key_exists('platform_hold_at', $this->getAttributes()) && array_key_exists('rejected_at', $this->getAttributes())
+            ? $this
+            : self::withTrashed()->withoutGlobalScopes()->select(['id', 'platform_hold_at', 'rejected_at'])->whereKey($this->getKey())->first();
+        $retenu = $bien === null
+            || ($bien->platform_hold_at !== null && $bien->rejected_at?->isAfter($bien->platform_hold_at) !== true);
+
+        return $retenu ? null : (string) $motif;
+    }
+
     public function platformHoldBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'platform_hold_by_id');

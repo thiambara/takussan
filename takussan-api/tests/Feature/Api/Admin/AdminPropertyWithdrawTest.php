@@ -172,7 +172,7 @@ class AdminPropertyWithdrawTest extends ApiTestCase
         foreach ([$bailleur, $this->adminA] as $destinataire) {
             Notification::assertSentToTimes($destinataire, CodedNotification::class, 1);
             Notification::assertSentTo($destinataire, CodedNotification::class,
-                fn (CodedNotification $n) => $n->code === $code && $n->params['reason_code'] === 'fraud' && $n->params['reason'] === 'Avance demandée.');
+                fn (CodedNotification $n) => $n->code === $code && $n->params['reason_code'] === 'fraud' && ! array_key_exists('reason', $n->params));
         }
         Notification::assertNotSentTo([$this->owner, $parti], CodedNotification::class);
     }

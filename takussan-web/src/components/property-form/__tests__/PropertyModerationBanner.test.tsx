@@ -68,3 +68,18 @@ describe('bien refusé — « Renvoyer pour validation »', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Erreur lors de la resoumission. Veuillez réessayer.');
   });
 });
+
+/** TCK-4020 (P348.01) — un bien retiré par la plateforme ne dit que le motif de la liste. */
+describe('bien retiré par la plateforme', () => {
+  it.each([
+    ['avec un motif de la liste', { platform_hold: { reason_code: 'fraud' }, rejection_reason: null }, 'Annonce retirée du site par la plateforme', 'Motif : Fraude ou arnaque'],
+    ['sans motif', { platform_hold: { reason_code: null }, rejection_reason: null }, 'Annonce retirée du site par la plateforme', null],
+    ['refusé après le verrou', { platform_hold: { reason_code: 'fraud' }, rejection_reason: 'Photos floues.' }, 'Publication refusée', 'Photos floues.'],
+    ['refusé', { platform_hold: null }, 'Publication refusée', 'Photos floues.'],
+  ])('%s', (_cas, extra, titre, motif) => {
+    rendre(ecran(bien(extra)));
+
+    const lignes = [...screen.getByText(titre).parentElement!.querySelectorAll('p')].map((p) => p.textContent);
+    expect(lignes).toEqual(motif === null ? [titre] : [titre, motif]);
+  });
+});
