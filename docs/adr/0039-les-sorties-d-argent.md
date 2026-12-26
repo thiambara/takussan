@@ -6,6 +6,7 @@
 - **Amendé aussi le 2026-12-24** : le taux figé à l'encaissement, le net relu, le seuil rejugé au paiement, et qui a approuvé (§ 4) (cf. l'amendement daté de ce jour)
 - **Amendé aussi le 2026-12-25** : le délai de grâce d'un bail signé après son début, l'échéancier d'un bail sans fin, et le relevé rattrapé d'un mois (cf. l'amendement daté de ce jour)
 - **Amendé aussi le 2026-12-25** : la date d'un paiement en ligne et d'un remboursement (cf. le dernier amendement)
+- **Amendé le 2026-12-26** : l'état d'une destination dit au titulaire agence par agence, et une échéance de loyer abandonnée (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-594](../backlog/tickets/done/TCK-594-sorties-d-argent-calculees-et-validees.md), [TCK-2270](../backlog/tickets/done/TCK-2270-facture-d-intervention-contestee-ou-annulee.md) (amendement du 2026-10-25), [TCK-2375](../backlog/tickets/done/TCK-2375-echeance-de-caution-et-restitution-bornee.md) (amendement du 2026-10-25 sur la caution)
 - **Précise** : le principe non négociable n° 3 (« le montant est décimal en base, entier ×100 à la
@@ -1365,3 +1366,14 @@ règle du § 4 ne change pas : deux personnes, et les mêmes approbateurs.
 2. **Une pièce tombe donc dans le mois où elle a été payée**, même confirmée après minuit.
 3. **Le taux de commission reste celui du traitement**, faute d'historique des taux : c'est une limite acceptée.
 4. **L'heure du fournisseur reste dans la trace.** Aucun geste ne corrige encore une date.
+
+## Amendement du 2026-12-26 — l'état d'une destination dit à son titulaire, et l'échéance abandonnée
+
+*Décisions du porteur du 2026-12-26 (« ok pour tout »), pistes P335.02 et P345.04.*
+
+1. **Le titulaire d'une destination lit son état pour chaque agence qui le paie** (§ 6) : « vérifiée » ou « en attente », sans l'auteur de la
+   vérification. Une agence ne lit toujours que son propre état. La règle de paiement ne change pas.
+2. **L'agence peut abandonner une échéance de loyer jamais encaissée.** Capacité `invoices.write_off`, second facteur, motif et journal.
+   L'échéance est annulée sans encaissement : elle n'est plus due, ne porte plus de pénalité et n'entre dans aucun reversement. Le bailleur
+   et le locataire en sont avertis. Noter payé un loyer jamais reçu n'est donc plus la seule issue.
+3. **L'échéance payée en partie** ne s'abandonne pas encore.

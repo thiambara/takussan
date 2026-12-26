@@ -7,6 +7,7 @@
 - **Amendé aussi le 2026-12-24** : les lectures gardées par une capacité de geste passent aussi (§ 4) (cf. l'amendement daté de ce jour)
 - **Amendé aussi le 2026-12-25** : ce qu'une suspension ne fait plus subir au locataire, au client et au bailleur, et les liens qu'elle ferme (cf. l'amendement daté de ce jour)
 - **Amendé aussi le 2026-12-25** : l'agence qui ferme avec un compte, et comment la rouvrir (cf. le dernier amendement)
+- **Amendé le 2026-12-26** : ce qui retient un effacement, et la fin de bail par la console (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-600](../backlog/tickets/done/TCK-600-console-plateforme-gouvernance-et-exploitation.md)
 
@@ -428,3 +429,16 @@ Ceci remplace, au point 3 de l'amendement du 2026-12-23, « le paiement du locat
    `super_admin`, avec motif et journal. Le titre d'administrateur principal ne se transmet toujours pas.
 7. **La console rouvre un dossier de vérification** : motif, journal, `is_verified` à `false` et `verified_at` vidé. Le statut de
    l'agence et ses biens en ligne ne changent pas ; seule une nouvelle décision vérifie.
+
+## Amendement du 2026-12-26 — ce qui retient l'effacement d'un compte
+
+*Décisions du porteur du 2026-12-26 (« ok pour tout »), pistes P345.01, P345.02, P345.03 et P345.06.*
+
+1. **Une réservation ouverte retient son client**, pas la personne du personnel qui l'a saisie.
+2. **La console met fin au bail d'un hôte `individual` bloqué** quand personne d'autre ne peut agir du côté du bailleur. Geste du
+   `super_admin`, avec second facteur, motif et journal. Le bail finit au terme du préavis prévu, sans pénalité pour le locataire, qui est
+   prévenu. La caution et les sommes dues ne changent pas. L'effacement attend cette fin.
+3. **Une agence `inactive` sans personnel actif, dont le bailleur du bail n'est plus actif, ne retient plus le locataire** : ni bail, ni
+   échéance, ni facture. Les lignes comptables restent, détachées de l'identité.
+4. **L'argent dû à un tiers retient aussi l'effacement par la plateforme quand l'agence garde du personnel** (précise les points 1 et 3 de
+   l'amendement du 2026-12-25). L'opérateur nomme d'abord un administrateur. Sans dette, la succession ne retient toujours pas la plateforme.

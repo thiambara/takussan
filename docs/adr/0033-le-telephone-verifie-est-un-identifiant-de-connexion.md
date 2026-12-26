@@ -6,6 +6,7 @@
 - **Amendé aussi le 2026-12-25** : un code n'est consommé qu'une fois son geste réussi (§ 5) (cf. l'amendement daté de ce jour)
 - **Amendé aussi le 2026-12-25** : à qui et où le second facteur s'impose (cf. le dernier amendement)
 - **Amendé le 2026-12-26** : un numéro que les codes ne servent pas s'invite avec une adresse e-mail (cf. le dernier amendement)
+- **Amendé le 2026-12-26** : ce qui se dit avant l'envoi d'un code d'effacement (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-589](../backlog/tickets/done/TCK-589-entree-telephone-2fa-sessions-onboarding.md)
 - **Amendé** : §6 par [TCK-622](../backlog/tickets/done/TCK-622-borne-sms-compte-les-envois.md) (2026-10-10) — la
@@ -441,3 +442,14 @@ Un invité dont l'indicatif n'est pas servi pouvait créer un compte par mot de 
 2. L'API refuse, à l'acceptation, qu'un compte naisse avec ce numéro et sans adresse. L'invitation reste ouverte, et la page demande une
    adresse, qui se vérifie comme toute adresse saisie.
 3. Les comptes déjà nés ainsi sont comptés, pas modifiés.
+
+## Amendement du 2026-12-26 — une obligation se dit avant l'envoi du code d'effacement
+
+*Décisions du porteur du 2026-12-26 (« ok pour tout »), pistes P339.01 et P339.07.*
+
+Exception au § 3 de l'amendement du 2026-12-25, pour le seul compte qui se prouve par code.
+
+1. Quand une obligation retient l'effacement, la demande de code est refusée avant tout envoi. La réponse ne donne que les natures en
+   cause : bail, paiement, réservation, reversement. Ni référence, ni nom, ni montant.
+2. La liste complète reste derrière la preuve, et le contrôle s'y rejoue.
+3. Le code d'effacement dit son canal réel et sa destination masquée.

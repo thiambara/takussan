@@ -3,6 +3,7 @@
 - **Statut** : Accepté le 2026-11-10 par le porteur (décision n° 7 (a) : *sur le téléphone de l'agent, avec un code SMS*) — modalités : décisions de la session, à revoir
 - **Amendé aussi le 2026-12-24** : un état des lieux à moitié signé se remet en brouillon, et les photos se lisent avant le code (cf. le dernier amendement)
 - **Amendé encore le 2026-12-24** : l'agence est prévenue à la dernière signature (cf. le dernier amendement)
+- **Amendé le 2026-12-26** : les photos se lisent avant l'envoi du code (cf. le dernier amendement)
 - **Date** : 2026-11-10
 - **Tickets** : TCK-2646 (API), TCK-2648 (écran des signatures)
 - **Prolonge** : [ADR-0042](0042-preuve-de-consentement-a-la-signature-du-bail.md) (signature du bail par code à usage unique), **sans en changer la règle pour le bail**
@@ -134,3 +135,11 @@ Piste P297.05, validée par la session sur la délégation du porteur du 2026-12
 2. Cet avis n'entre pas dans `pdf_sent_to` : ce champ reste la trace de l'envoi du PDF signé aux
    deux parties, dont la liste ne change pas.
 3. Après une première signature, l'écran dit seulement que la signature est enregistrée.
+
+## Amendement du 2026-12-26 — les photos se lisent avant l'envoi du code
+
+*Décision du porteur du 2026-12-26 (« ok pour tout »), piste P339.04.*
+
+Complète le point 1 de l'amendement du 2026-12-24 sur les photos. Elles se lisent aussi **avant d'émettre le code**, sur place comme par lien :
+une photo absente refuse l'envoi, une panne invite à réessayer. Par lien, la pièce n'est pas nommée avant la preuve. La signature relit
+toujours les photos.
