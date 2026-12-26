@@ -24,7 +24,6 @@ const EN_PIXELS: readonly string[] = [
   'components/admin/super/mise-en-avant/Mesure.tsx',
   'components/admin/super/mise-en-avant/OffresEtPrix.tsx',
   'components/admin/super/mise-en-avant/pieces.tsx',
-  'components/admin/super/payments.tsx',
   'components/admin/super/reversements/Reversements.tsx',
   'components/billing/AdminAgencySubscriptionPanel.tsx',
   'components/bookings/BookingTunnel.tsx',

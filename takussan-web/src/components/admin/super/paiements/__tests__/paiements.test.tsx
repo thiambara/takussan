@@ -9,13 +9,14 @@
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { GardeDePageDeConsole } from '@/components/admin/super/briques';
 import { PaymentsConsole } from '@/components/admin/super/payments';
 import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
 import { aSuivreDuResume, CLE_RESUME_DES_PAIEMENTS } from '@/lib/queries/super-admin-coque';
 import { doublerLApi } from '@/test/api-simulee';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
 import type { PaymentMetric, PaymentSummaryResponse, PaymentSupervisionRow, WebhookLog } from '@/types/super-admin';
@@ -134,22 +135,7 @@ function monter(url = '', gestes: PlatformAbilities = SUPER) {
   return rendre(<PaymentsConsole />, { compte: COMPTE, gestes, url });
 }
 
-/** Au téléphone : `(max-width: 767px)` répond vrai. */
-function auTelephone() {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: query.includes('767px'),
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      }) as unknown as MediaQueryList,
-  );
-}
+const auTelephone = () => onTestFinished(simulerLaFenetre(390));
 
 const lectures = () => api.appels().filter((a) => a.methode === 'GET' && a.chemin === '/api/admin/payments');
 
@@ -327,6 +313,33 @@ describe('Paiements — les notifications des fournisseurs', () => {
     expect(api.appels('/api/admin/webhook-logs')).toHaveLength(0);
     expect(screen.getByText('9 à suivre')).toBeInTheDocument();
     expect(screen.getByTestId('paiements-telephone')).toHaveTextContent('Loyer · en retard de 28 j · Orange Money');
+  });
+});
+
+describe('P338.02 (TCK-3928) — la file se lit à toute police : ses lignes sont en cartes sous `md`, en table dès `md`', () => {
+  // La table est `hidden md:block` : sous 48 rem, seules les cartes se voient.
+  it.each([
+    [700, 16],
+    [800, 20],
+    [1000, 24],
+    [1151, 24],
+  ])('%i px, police %i : les cartes, la fenêtre et l’heure du téléphone', async (largeur, police) => {
+    onTestFinished(simulerLaFenetre(largeur, { police }));
+    monter();
+    const cartes = await screen.findByTestId('paiements-telephone');
+    expect(within(cartes).getAllByRole('listitem')).toHaveLength(9);
+    expect(await screen.findByText(/^30 derniers jours · à jour à/)).toBeInTheDocument();
+  });
+
+  it.each([
+    [768, 16],
+    [1152, 24],
+  ])('%i px, police %i : la table seule', async (largeur, police) => {
+    onTestFinished(simulerLaFenetre(largeur, { police }));
+    monter();
+    await screen.findByTestId('paiements-table');
+    expect(screen.queryByTestId('paiements-telephone')).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Période' })).toBeInTheDocument();
   });
 });
 
