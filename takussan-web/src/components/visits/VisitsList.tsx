@@ -8,6 +8,7 @@ import { useVisits } from '@/lib/queries/visits';
 import { useAuth } from '@/context/AuthContext';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { isAdmin, isAgent } from '@/lib/roles';
+import { dureeAppliquee } from '@/lib/visites/duree';
 import { formatDateTime } from '@/lib/format';
 import { EmptyState } from '@/components/feedback';
 import { QueryBoundary } from '@/components/shared/QueryBoundary';
@@ -268,10 +269,7 @@ function VisitRow({ visit, locale }: { visit: PropertyVisit; locale: Locale }) {
             )}
           </div>
           <p className="mt-1 text-xs tabular-nums text-muted-foreground">
-            {formatDateTime(visit.scheduled_at, locale)}
-            {typeof visit.duration_minutes === 'number' && visit.duration_minutes > 0 && (
-              <> · {visit.duration_minutes} {t('minutesUnit')}</>
-            )}
+            {formatDateTime(visit.scheduled_at, locale)} · {dureeAppliquee(visit)} {t('minutesUnit')}
           </p>
         </div>
         <ChevronRight

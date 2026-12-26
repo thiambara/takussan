@@ -94,6 +94,12 @@ describe('AC1 — « dans 45 min » au bureau', () => {
     expect(rebours()[0]).toHaveTextContent('dans 44 min');
   });
 
+  it('une visite sans durée dit celle qui s’applique, 30 min (TCK-3869)', () => {
+    const sansDuree = { ...DIX_HEURES, duration_minutes: null };
+    render(withIntl(<Chronologie moments={chronologieDuJour([sansDuree], [])} maintenant={null} gestes={gestes} onPlanifier={() => {}} />));
+    expect(screen.getByText('30 min')).toBeInTheDocument();
+  });
+
   it('la visite de 10:00 passée, le compte bascule sur la suivante, en heures', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-10T10:30:00Z'));

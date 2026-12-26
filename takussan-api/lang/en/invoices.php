@@ -16,6 +16,7 @@ return [
             'void' => 'Cancelled',
         ],
         'credit_note_issued' => 'Issued',
+        'no_due_date' => 'No due date',
         'paid_on' => 'Paid on :date',
         'paid_on_by' => 'Paid on :date by :method',
         'online_methods' => [

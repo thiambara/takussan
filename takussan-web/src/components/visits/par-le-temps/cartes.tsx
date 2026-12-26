@@ -16,6 +16,7 @@ import { decalerJour } from '@/lib/jour-de-l-api';
 import type { Verdict } from '@/lib/visites/compte-rendu';
 import { cn } from '@/lib/utils';
 import type { PropertyVisit, VisitType } from '@/types/visit';
+import { dureeAppliquee } from '@/lib/visites/duree';
 import { heureDeVisitePassee, lienAutreHeure } from '@/lib/visites/heure-passee';
 
 import {
@@ -100,7 +101,7 @@ export function CarteProchaine({ v, maintenant }: { readonly v: PropertyVisit; r
         <div className="flex items-baseline gap-3">
           <p className="font-display text-affiche-40 leading-none font-semibold tracking-titre tabular-nums text-foreground">{f.heure(v.scheduled_at)}</p>
           <p className="text-sm text-muted-foreground">
-            {duree(v.duration_minutes ?? 30)} · {tVisits(`type.${v.type ?? 'in_person'}`).toLocaleLowerCase()}
+            {duree(dureeAppliquee(v))} · {tVisits(`type.${v.type ?? 'in_person'}`).toLocaleLowerCase()}
           </p>
         </div>
         <p className="mt-3 text-titre-court leading-snug font-semibold text-foreground">
@@ -140,7 +141,7 @@ export function CarteDuJour({ v }: { readonly v: PropertyVisit }) {
       <div className="relative flex gap-3">
         <div className="w-15 flex-none">
           <p className="font-display text-affiche-22 leading-none font-semibold tracking-titre tabular-nums text-foreground">{f.heure(v.scheduled_at)}</p>
-          <p className="mt-1.5 text-ui text-muted-foreground">{duree(v.duration_minutes ?? 30)}</p>
+          <p className="mt-1.5 text-ui text-muted-foreground">{duree(dureeAppliquee(v))}</p>
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-base leading-snug font-semibold text-foreground">
@@ -291,7 +292,7 @@ export function CarteDemande({ v, gestes }: { readonly v: PropertyVisit; readonl
             ) : (
               <>
                 <span className="font-semibold tabular-nums text-foreground">{f.heure(v.scheduled_at)}</span>
-                <span className="text-muted-foreground">{duree(v.duration_minutes ?? 30)}</span>
+                <span className="text-muted-foreground">{duree(dureeAppliquee(v))}</span>
               </>
             )}
             {v.type && v.type !== 'in_person' ? <TypeDeVisite type={v.type} className="ml-auto" /> : null}

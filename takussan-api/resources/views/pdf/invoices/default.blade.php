@@ -69,7 +69,7 @@
                 @if ($invoice->due_date)
                     {{ $invoice->due_date->translatedFormat('d/m/Y') }}
                 @else
-                    —
+                    {{ __('invoices.pdf.no_due_date') }}
                 @endif
             </td>
         </tr>

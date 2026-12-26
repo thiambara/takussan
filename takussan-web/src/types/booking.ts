@@ -186,6 +186,8 @@ export type Booking = {
   security_deposit_amount?: number | null;
   advance_months_at_booking?: number | null;
   agency_fee_months_at_booking?: number | null;
+  /** TCK-3861 — les charges du bien à la création, comptées dans `entry_amount`. */
+  monthly_charges_at_booking?: number | null;
   /** TCK-2870 — les conditions d'une offre ; `financing` : les cas d'`OfferFinancing` (TCK-2876). */
   financing?: OfferFinancing | null;
   signature_within_days?: number | null;

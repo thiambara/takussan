@@ -14,6 +14,7 @@ use App\Models\Enums\PropertyType;
 use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
+use App\Policies\AgencyPolicy;
 use App\Services\Admin\PlatformSettingService;
 use App\Services\Model\LeaseService;
 use App\Services\Property\CoutDEntree;
@@ -177,9 +178,12 @@ final class LeaseDefaults
         // Décision 3 — une information pour le personnel, jamais un terme prérempli du bail. Jugée sur l'agence DU BIEN,
         // comme la création (`LeaseService::prepare()`), qui refuse une commission sur un bien sans agence.
         if (LeaseService::maySetCommissionTerms($user, $property->agency_id)) {
-            $taux = Agency::query()->whereKey($property->agency_id)->value('commission_rate');
+            $agence = Agency::query()->find($property->agency_id);
+            $taux = $agence?->commission_rate;
             $defaults['agency_commission_rate'] = $taux === null ? null
                 : ['value' => $this->number((float) $taux), 'source' => self::SOURCE_AGENCY];
+            // TCK-3867 — sans taux, 0 % s'applique : l'écran le dit, et n'ouvre le réglage qu'à qui l'écrit.
+            $defaults['can_edit_commission_rate'] = AgencyPolicy::regleLaCommission($user, $agence);
         }
 
         return $defaults;

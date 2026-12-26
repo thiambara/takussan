@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Providers\AppServiceProvider;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Profiles\ActiveProfileResolver;
+use App\Support\Security\DroitsSousSuspension;
 
 /**
  * TCK-290 — « Qui administre cette agence ». UNE définition, ici.
@@ -76,6 +77,16 @@ class AgencyPolicy
 
         return $this->update($user, $agency)
             && $user->canActAt(Capability::AgencyUpdate, $agency);
+    }
+
+    /**
+     * TCK-3867 — ce que l'écran lit avant de proposer de régler la commission de l'agence : {@see self::configure()},
+     * fermée sous une suspension comme l'écriture elle-même.
+     */
+    public static function regleLaCommission(?User $user, ?Agency $agency): bool
+    {
+        return $user !== null && $agency !== null
+            && app(DroitsSousSuspension::class)->renduDansLAgence($agency->id, $user->can('configure', $agency));
     }
 
     /**

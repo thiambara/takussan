@@ -164,7 +164,7 @@ export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = fal
               <div>
                 <dt className="text-xs uppercase tracking-wide text-muted-foreground">{t('dueDate')}</dt>
                 <dd className="mt-0.5 text-foreground">
-                  {invoice.due_date ? formatDate(invoice.due_date, locale) : '—'}
+                  {invoice.due_date ? formatDate(invoice.due_date, locale) : t('noDueDate')}
                 </dd>
               </div>
               <div>

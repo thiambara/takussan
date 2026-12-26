@@ -384,9 +384,7 @@ export function AgencyDetailHeader({ agency, menu }: { agency: AdminAgencyDetail
   const commission = plan?.fee_pct_effective ? fmt.pourcentage(Number(plan.fee_pct_effective) / 100, { maximumFractionDigits: 2 }) : null;
   const lignePlan = plan
     ? plan.status === 'trialing'
-      ? plan.trial_ends_at
-        ? t('essaiJusquAu', { date: fmt.jourMois(plan.trial_ends_at) })
-        : t('essai')
+      ? [plan.trial_ends_at ? t('essaiJusquAu', { date: fmt.jourMois(plan.trial_ends_at) }) : t('essai'), commission].filter(Boolean).join(' · ')
       : [plan.label ?? plan.code, commission, plan.current_period_end ? t('renouvellement', { date: fmt.jourMois(plan.current_period_end) }) : null]
           .filter(Boolean)
           .join(' · ')
@@ -468,7 +466,7 @@ function IdentiteDuTelephone({ agency }: { readonly agency: AdminAgencyDetail })
   const plan = agency.plan;
   const commission = plan?.fee_pct_effective ? fmt.pourcentage(Number(plan.fee_pct_effective) / 100, { maximumFractionDigits: 2 }) : null;
   const lePlan = plan ? (plan.status === 'trialing' ? t('essai') : plan.label ?? plan.code) : t('sansPlan');
-  const ligne = [agency.address?.city, lePlan, plan && plan.status !== 'trialing' ? commission : null].filter(Boolean).join(' · ');
+  const ligne = [agency.address?.city, lePlan, commission].filter(Boolean).join(' · ');
   const admin = agency.primary_admin;
   const ficheAdmin = admin ? `/super-admin/users/${admin.id}` : null;
 

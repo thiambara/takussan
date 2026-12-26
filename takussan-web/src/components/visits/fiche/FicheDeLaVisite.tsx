@@ -34,6 +34,7 @@ import { AGENT_CRM_QUERY_KEY, fetchMatchingProperties } from '@/lib/queries/agen
 import { cn } from '@/lib/utils';
 import { debutEffectif, finPrevue, type EtatDeLaFiche } from '@/lib/visites/etat-de-la-fiche';
 import { heureMuraleADakar } from '@/lib/visites/heure-de-dakar';
+import { dureeAppliquee } from '@/lib/visites/duree';
 import { ecartAuDebut, jourADakar } from '@/lib/visites/par-le-temps';
 import { jourEnClair, jourEnToutesLettres } from '@/lib/visites/planification';
 import type { ApiResponse, PaginatedResponse } from '@/types/api';
@@ -210,7 +211,7 @@ function useLecture(p: FicheDeLaVisiteProps) {
   const heure = v.scheduled_at ? f.heure(v.scheduled_at) : '';
   const debut = debutEffectif(v, commenceeA);
   const fin = Number.isFinite(debut) ? f.heure(finPrevue(v, commenceeA)) : '';
-  const minutes = v.duration_minutes && v.duration_minutes > 0 ? v.duration_minutes : 30;
+  const minutes = dureeAppliquee(v);
   const type = tVisits(VISIT_TYPE_LABEL_KEY[v.type ?? 'in_person']);
   const tranche = v.status === 'scheduled' ? (v.preferred_window ?? null) : null;
   const rang = v.visitor_display?.visits_on_property ? tPlt('rang', { n: v.visitor_display.visits_on_property }) : null;

@@ -13,6 +13,7 @@ import { PageHeader, StatusBadge } from '@/components/console';
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { isReachable, telHref, whatsappHref } from '@/components/crm/contact';
 import { EchecDeLecture, EchecDuRendu } from '@/components/feedback';
+import { CommissionNonReglee } from '@/components/commission/CommissionNonReglee';
 import { FormInput, FormSelect } from '@/components/forms';
 import { FormAmountInput } from '@/components/forms/FormAmountInput';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
@@ -697,7 +698,13 @@ function ReglagesDuMandat({
         )}
         <div className={ligne}>
           <span className="min-w-0 flex-1 text-muted-foreground">{t('commission')}</span>
-          <span className="tabular-nums">{taux !== null ? t('taux', { taux: f.nombre(taux, { maximumFractionDigits: 2 }) }) : '—'}</span>
+          {taux !== null ? (
+            <span className="tabular-nums">{t('taux', { taux: f.nombre(taux, { maximumFractionDigits: 2 }) })}</span>
+          ) : (
+            <span className="min-w-0 text-right">
+              <CommissionNonReglee reglable={owner.can_edit_commission_rate === true} />
+            </span>
+          )}
         </div>
         {autres.length > 0 ? (
           <p className="pb-1.5 text-xs leading-snug text-muted-foreground">
@@ -789,6 +796,11 @@ function EditionDuMandat({ owner, agencyId, onFermer }: { readonly owner: OwnerP
 function useLigneDuVersement(mandat: OwnerMandate | undefined): string | null {
   const t = useTranslations('owners.fiche.reglages');
   const moyen = useMoyenCourt()(mandat?.payout_method ?? null);
+  // TCK-3865 — sans jour au mandat, celui de l'agence s'applique : la ligne le dit, avec sa provenance.
+  const jourDeLAgence = mandat?.payout_rule?.source === 'agency' ? mandat.payout_rule.day : null;
+  if (jourDeLAgence !== null) {
+    return moyen ? t('versementMoyenEtJourDeLAgence', { moyen, jour: jourDeLAgence }) : t('versementJourDeLAgence', { jour: jourDeLAgence });
+  }
   const jour = mandat?.payout_day ?? null;
   if (moyen && jour !== null) return t('versementMoyenEtJour', { moyen, jour });
   if (moyen) return moyen;

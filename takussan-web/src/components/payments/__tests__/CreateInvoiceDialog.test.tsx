@@ -242,3 +242,11 @@ describe('CreateInvoiceDialog — la devise de l’agence pré-remplit le sélec
     expect(envoye()).toHaveProperty('currency', 'XOF');
   });
 });
+
+describe('CreateInvoiceDialog — l’échéance facultative (TCK-3871)', () => {
+  it('l’aide dit que sans échéance aucune relance ne part, et se lit avec le champ', () => {
+    render(withIntl(<CreateInvoiceDialog open onOpenChange={() => {}} />));
+    expect(screen.getByLabelText('Échéance')).toHaveAccessibleDescription('Sans échéance, aucune relance ne partira.');
+    expect(screen.getByLabelText(/^Date d.émission/)).not.toHaveAccessibleDescription();
+  });
+});

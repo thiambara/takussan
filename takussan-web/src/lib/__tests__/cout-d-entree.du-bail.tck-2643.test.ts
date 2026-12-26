@@ -24,6 +24,12 @@ describe('totalALEntreeDuBail (TCK-2643)', () => {
     expect(totalALEntreeDuBail({ loyer: 152_500, charges: null, caution: 75_500, moisDAvance: 1, moisDeFrais: null, devise: 'XOF' })?.total).toBe(228_000);
   });
 
+  it.each([null, undefined, 0])('avance %s : le premier mois compte, charges comprises (TCK-3861)', (moisDAvance) => {
+    expect(totalALEntreeDuBail({ loyer: 300_000, charges: 20_000, caution: 600_000, moisDAvance, moisDeFrais: null, devise: 'XOF' })).toMatchObject({
+      total: 920_000, loyer: 300_000, charges: 20_000, moisDAvance: 1,
+    });
+  });
+
   it('ne rend rien sans loyer (une vente)', () => {
     expect(totalALEntreeDuBail({ loyer: null, charges: 0, caution: 0, moisDAvance: 1, moisDeFrais: 0, devise: 'XOF' })).toBeNull();
   });

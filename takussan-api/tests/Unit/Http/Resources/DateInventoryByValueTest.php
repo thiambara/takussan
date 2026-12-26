@@ -277,6 +277,8 @@ class DateInventoryByValueTest extends TestCase
             .'(`tenant`, `landlord`), jamais une date.',
         'App\Http\Resources\LeaseResource::conclusion_refusal' => '`when()` sur le lecteur qui gère le bail (TCK-3783) : un '
             .'CODE de refus ou `null`, jamais une date. `BailSurUnBienFermeTest`.',
+        'App\Http\Resources\LeaseResource::early_termination_penalty_applies' => '`when()` sur le même lecteur, au détail '
+            .'seul (TCK-3863) : un BOOLÉEN (`penaltyApplies(): bool`), jamais une date. `LeaseContractTermsTest`.',
         'App\Http\Resources\LeaseResource::early_termination_penalty_months' => '`when()` sur le même lecteur posé par '
             .'`forViewer()` (P98.05, TCK-1166) : un nombre de mois ENTIER (`penaltyMonthsFor(): int`), jamais une date.',
         // TCK-2764 r1 (2881df543) — déclarée ici par back-4 (TCK-2648) : la garde rougissait sur HEAD sans elle.

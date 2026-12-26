@@ -93,7 +93,8 @@ const reservations: DescriptionDeRessource = {
     'list_price_at_booking', 'total_amount', 'deposit_amount', 'currency', 'start_date', 'end_date', 'confirmed_at',
     'cancelled_at', 'expires_at', 'expired_at', 'cancellation_by', 'cancellation_reason', 'notes', 'guests', 'term_months',
     'renewable', 'security_deposit_months', 'security_deposit_amount', 'advance_months_at_booking',
-    'agency_fee_months_at_booking', 'financing', 'signature_within_days', 'conditions', 'source', 'created_at',
+    'agency_fee_months_at_booking', 'monthly_charges_at_booking', 'financing', 'signature_within_days', 'conditions',
+    'source', 'created_at',
   ],
   inclusions: {},
   calculees: [
@@ -152,7 +153,7 @@ const baux: DescriptionDeRessource = {
   // `terms`, `special_conditions` (TCK-3552) : au détail seul, quoi que dise `fields[leases]`.
   // `signatures` : la fiche les charge quoi qu'on demande, la liste ne sait pas les inclure (`Lease::$requestLoadable`).
   calculees: [
-    'signatures', 'early_termination_penalty_months', 'can_sign_as', 'can_request_signature', 'can_activate_on_paper', 'conclusion_refusal', 'abilities',
+    'signatures', 'early_termination_penalty_months', 'early_termination_penalty_applies', 'can_sign_as', 'can_request_signature', 'can_activate_on_paper', 'conclusion_refusal', 'abilities',
     'origin_booking', 'has_inventory', 'rent_review_cap_pct', 'next_revision_date',
     'terms', 'special_conditions',
     // TCK-3617 — l'avis au tiers d'une agence suspendue : servi au lecteur, comme `abilities`.

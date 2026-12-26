@@ -358,6 +358,23 @@ class LeaseDefaultsTest extends ApiTestCase
         $this->assertSame(0, Lease::query()->count());
     }
 
+    /** TCK-3867 (P333.04) — sans taux, la clé reste (0 % s'applique) ; le réglage ne s'ouvre qu'à l'admin. */
+    public function test_un_taux_d_agence_non_regle_se_lit_nul_et_dit_qui_le_regle(): void
+    {
+        $this->agence->update(['commission_rate' => null]);
+
+        $this->defaults()->assertOk()
+            ->assertJsonPath('data.agency_commission_rate', null)
+            ->assertJsonPath('data.can_edit_commission_rate', false);
+        $this->defaults($this->agencyAdmin($this->agence))->assertOk()
+            ->assertJsonPath('data.agency_commission_rate', null)
+            ->assertJsonPath('data.can_edit_commission_rate', true);
+        $this->assertArrayNotHasKey('can_edit_commission_rate', $this->defaults($this->bailleur)->assertOk()->json('data'));
+
+        $this->agence->update(['commission_rate' => 0]);
+        $this->defaults()->assertOk()->assertJsonPath('data.agency_commission_rate', ['value' => 0, 'source' => 'agency']);
+    }
+
     public function test_le_taux_de_l_agence_est_dit_au_personnel_et_tu_au_bailleur(): void
     {
         $this->defaults()->assertOk()

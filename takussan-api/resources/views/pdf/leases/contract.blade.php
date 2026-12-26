@@ -186,7 +186,8 @@
         </tr>
         <tr>
             <th>Indemnité de résiliation anticipée</th>
-            <td>{{ $penaltyMonths }} mois de loyer au plus, dans la limite des mois restant à courir</td>
+            {{-- TCK-3863 — sans date de fin, le service n'en facture aucune. --}}
+            <td>{{ $earlyTermination->penaltyApplies($lease) ? $penaltyMonths.' mois de loyer au plus, dans la limite des mois restant à courir' : "Aucune : bail sans date de fin, seul le préavis s'applique" }}</td>
         </tr>
         <tr>
             <th>Révision du loyer</th>

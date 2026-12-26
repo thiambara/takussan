@@ -97,6 +97,8 @@ export type Lease = {
   early_termination_penalty_amount?: number | null;
   /** P98.05 — mois que la résiliation exécutera (figés sur le bail, sinon le réglage) ; détail seul. */
   early_termination_penalty_months?: number;
+  /** TCK-3863 — faux sans date de fin : aucune indemnité, seul le préavis ; détail seul. */
+  early_termination_penalty_applies?: boolean;
   early_termination_reason?: string | null;
   early_termination_invoice_id?: number | null;
   notice_period_days?: number | null;
@@ -433,6 +435,8 @@ export type LeaseDefaults = {
   readonly confirmed_stays?: readonly SejourConfirme[];
   /** À qui fixe la commission seul, et jamais un terme du bail ; il préremplit la commission d'une vente (TCK-3626). */
   readonly agency_commission_rate?: DefautDuBail | null;
+  /** TCK-3867 — l'appelant écrit ce taux : le lien vers le réglage, quand il manque. Servi avec lui. */
+  readonly can_edit_commission_rate?: boolean;
   /** TCK-2832 — l'appelant écrit les réglages de bail de l'agence du bien : l'encart montre « Modifier ». */
   readonly can_edit_agency_settings?: boolean;
 };

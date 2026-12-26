@@ -32,6 +32,7 @@ import {
   FormTextarea,
   FormGlobalError,
 } from '@/components/forms';
+import { CommissionNonReglee } from '@/components/commission/CommissionNonReglee';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import {
   useBienNommePourUnBail,
@@ -833,6 +834,11 @@ function FormulaireDuBail({
 
   // Le taux des reversements : une information sur les loyers, donc sur une location seulement (TCK-3626).
   const commission = isSale ? null : (defauts?.agency_commission_rate?.value ?? null);
+  // TCK-3867 — l'agence n'a pas de taux : 0 % s'applique, et le formulaire le dit à qui lit ce taux.
+  const commissionNonReglee =
+    !isSale && defauts?.agency_commission_rate === null ? (
+      <CommissionNonReglee reglable={defauts.can_edit_commission_rate === true} onClick={(e) => void versLesReglages(e)} />
+    ) : null;
   const reglagesDeLAgence = [defauts?.late_fee_percent, defauts?.late_fee_grace_days, defauts?.early_termination_penalty_months].some(
     (d) => d?.source === 'agency',
   );
@@ -1409,6 +1415,12 @@ function FormulaireDuBail({
                     </p>
                     <Aide>{t('commission.aide')}</Aide>
                   </div>
+                ) : commissionNonReglee ? (
+                  <div data-testid="commission-de-gestion">
+                    <p className="mb-1.5 text-sm font-medium">{t('commission.gestion')}</p>
+                    <p className="flex min-h-11 items-center rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">{commissionNonReglee}</p>
+                    <Aide>{brouillonEnEchec ? t('reglages.brouillonEchec') : t('commission.aide')}</Aide>
+                  </div>
                 ) : null}
                 {isSale ? null : (
                   <div className="lg:order-2">
@@ -1514,6 +1526,7 @@ function FormulaireDuBail({
                     : [
                         { cle: t('recap.penalite'), valeur: valeurDePenalite },
                         ...(commission !== null ? [{ cle: t('recap.gestion'), valeur: f.pourcentage(commission / 100, { maximumFractionDigits: 2 }) }] : []),
+                        ...(commissionNonReglee ? [{ cle: t('recap.gestion'), valeur: commissionNonReglee }] : []),
                         // TCK-2912 — maquette e3 (« Vérifier ») : « Préavis 3 mois ».
                         { cle: t('recap.preavis'), valeur: valeurDuPreavis },
                         { cle: t('recap.indemnite'), valeur: t('valeurs.mois', { count: typeof indemnite === 'number' ? indemnite : 0 }) },

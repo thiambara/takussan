@@ -369,6 +369,13 @@ describe('AC6 — le locataire : « Mon bail », le préavis dans « ⋯ »', ()
     expect(horsActions).toHaveLength(0);
   });
 
+  it('sans date de fin, le préavis est annoncé sans indemnité (TCK-3863)', () => {
+    etat.lease = bail(LOCATAIRE, { end_date: null, early_termination_penalty_applies: false });
+    monter();
+    ouvrirLesGestes();
+    expect(screen.getByTestId('conditions-du-preavis')).toHaveTextContent('Préavis de 90 jours · Aucune indemnité de départ');
+  });
+
   it('dans « ⋯ », le préavis est précédé de son délai et de son indemnité, et ouvre son dialogue', () => {
     monter();
     ouvrirLesGestes();

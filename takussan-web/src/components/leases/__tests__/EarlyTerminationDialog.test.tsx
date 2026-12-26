@@ -124,6 +124,29 @@ describe('<EarlyTerminationDialog>', () => {
     expect(estimate.textContent ?? '').toMatch(/1[\s,\u202f]?200[\s,\u202f]?000/);
   });
 
+  it('sans date de fin : dit qu’aucune indemnité ne s’applique, sans promettre d’estimation (TCK-3863)', () => {
+    render(
+      withProviders(
+        <EarlyTerminationDialog
+          open
+          onOpenChange={() => {}}
+          lease={makeLease({ end_date: null, early_termination_penalty_months: 2, early_termination_penalty_applies: false })}
+        />,
+      ),
+    );
+
+    expect(screen.getByTestId('no-penalty')).toHaveTextContent('Aucune indemnité : ce bail n’a pas de date de fin, seul le préavis s’applique.');
+    expect(screen.queryByTestId('penalty-estimate')).toBeNull();
+    expect(screen.queryByText(/pénalité estimée/i)).toBeNull();
+  });
+
+  it('avec une date de fin : l’estimation, et pas cette phrase (TCK-3863)', () => {
+    render(withProviders(<EarlyTerminationDialog open onOpenChange={() => {}} lease={makeLease({ early_termination_penalty_applies: true })} />));
+
+    expect(screen.getByTestId('penalty-estimate')).toBeInTheDocument();
+    expect(screen.queryByTestId('no-penalty')).toBeNull();
+  });
+
   it('disables submit when effective_date is below the notice minimum', () => {
     render(withProviders(<EarlyTerminationDialog open onOpenChange={() => {}} lease={makeLease()} />));
 

@@ -1,10 +1,8 @@
 import type { PropertyVisit } from '@/types/visit';
 
+import { dureeAppliquee } from '@/lib/visites/duree';
 import { instantADakar } from './heure-de-dakar';
 import { jourADakar } from './par-le-temps';
-
-/** La durée d'une visite qui n'en porte pas (la valeur par défaut de la planification). */
-export const DUREE_PAR_DEFAUT_MINUTES = 30;
 
 /**
  * TCK-2587 — les états de la fiche d'une visite (maquette `app-visites` a : « Détail — à confirmer »,
@@ -46,8 +44,7 @@ export function debutEffectif(v: Lue, commenceeA: Date | null): number {
 
 /** La fin prévue : le début effectif plus la durée. */
 export function finPrevue(v: Lue, commenceeA: Date | null): number {
-  const duree = v.duration_minutes && v.duration_minutes > 0 ? v.duration_minutes : DUREE_PAR_DEFAUT_MINUTES;
-  return debutEffectif(v, commenceeA) + duree * 60_000;
+  return debutEffectif(v, commenceeA) + dureeAppliquee(v) * 60_000;
 }
 
 export function etatDeLaFiche(v: Lue, maintenant: Date, commenceeA: Date | null): EtatDeLaFiche {

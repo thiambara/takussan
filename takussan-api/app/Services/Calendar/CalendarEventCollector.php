@@ -281,9 +281,9 @@ class CalendarEventCollector
             $terrain = self::terrain($v, $isAdmin, $staffAgencyIds);
             $rank = $v->customer_id !== null ? (int) $v->getAttribute('visit_rank') : null;
             $startAt = $v->scheduled_at;
-            $endAt = $startAt && $v->duration_minutes
-                ? $startAt->copy()->addMinutes((int) $v->duration_minutes)
-                : $startAt;
+            // TCK-3869 — la durée appliquée, celle que la réservation de l'agent compte ; la colonne reste vide.
+            $duration = (int) ($v->duration_minutes ?? VisitSchedulingService::DEFAULT_DURATION_MINUTES);
+            $endAt = $startAt?->copy()->addMinutes($duration);
             $title = $v->property?->title ?? __('messages.visit');
 
             // TCK-2502 — une visite demandée par tranche, heure pas encore fixée : un événement
@@ -307,7 +307,7 @@ class CalendarEventCollector
                     'status' => $v->status,
                     'all_day' => true,
                     'preferred_window' => $v->preferred_window->value,
-                    'duration_minutes' => $v->duration_minutes,
+                    'duration_minutes' => $duration,
                     'property_id' => $v->property_id,
                     'property_slug' => $v->property?->slug,
                     'resource_url' => "/app/visits/{$v->id}",
@@ -325,7 +325,7 @@ class CalendarEventCollector
                 'status' => $v->status,
                 'all_day' => false,
                 'preferred_window' => null,
-                'duration_minutes' => $v->duration_minutes,
+                'duration_minutes' => $duration,
                 'property_id' => $v->property_id,
                 'property_slug' => $v->property?->slug,
                 'resource_url' => "/app/visits/{$v->id}",

@@ -131,6 +131,38 @@ class LeaseContractTermsTest extends TestCase
         $this->assertSame([], $missing, 'termes exécutés absents du contrat imprimé');
     }
 
+    /** TCK-3863 (P333.02) — sans date de fin, ni le contrat ni la fiche n'annoncent une indemnité que le service ne facture pas. */
+    public function test_a_lease_without_an_end_date_says_there_is_no_penalty(): void
+    {
+        $lease = $this->lease(['end_date' => null, 'early_termination_penalty_months' => 2]);
+        Sanctum::actingAs($lease->landlord);
+
+        $html = $this->render($lease->fresh());
+        $this->assertStringContainsString('Aucune : bail sans date de fin, seul le préavis s\'applique', html_entity_decode($html, ENT_QUOTES));
+        $this->assertStringNotContainsString('mois de loyer au plus', $html);
+        $this->getJson("/api/leases/{$lease->id}")->assertOk()
+            ->assertJsonPath('data.early_termination_penalty_applies', false)
+            // Les mois prévus au bail restent dits : une date de fin ajoutée ensuite les rend applicables.
+            ->assertJsonPath('data.early_termination_penalty_months', 2);
+
+        $lease->update(['end_date' => '2027-06-30']);
+        $this->assertStringContainsString('2 mois de loyer au plus, dans la limite des mois restant à courir', $this->render($lease->fresh()));
+        $this->getJson("/api/leases/{$lease->id}")->assertOk()->assertJsonPath('data.early_termination_penalty_applies', true);
+    }
+
+    /** TCK-3863 — un contrat déjà envoyé à signature garde ses octets et son empreinte. */
+    public function test_a_frozen_contract_without_an_end_date_is_served_as_it_was(): void
+    {
+        $octets = '%PDF-1.4 indemnité : 2 mois de loyer au plus';
+        $lease = $this->lease(['end_date' => null, 'early_termination_penalty_months' => 2]);
+        $lease->addMediaFromString($octets)->usingFileName('bail.pdf')->toMediaCollection('signed_contract');
+        $lease->forceFill(['contract_sha256' => hash('sha256', $octets)])->saveQuietly();
+        Sanctum::actingAs($lease->landlord);
+
+        $this->assertSame($octets, $this->get("/api/leases/{$lease->id}/contract/pdf")->assertOk()->getContent());
+        $this->assertSame(hash('sha256', $octets), $lease->fresh()->contract_sha256);
+    }
+
     public function test_the_contract_prints_the_late_fee_and_the_special_conditions(): void
     {
         $html = $this->render($this->lease([

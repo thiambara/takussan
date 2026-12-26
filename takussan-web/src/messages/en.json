@@ -1726,6 +1726,7 @@
         "placeLater": "Location to come",
         "priceLater": "Price to come",
         "entryAdvance": "{count, plural, one {# month in advance} other {# months in advance}}",
+        "entryFirstMonth": "first month",
         "entryDeposit": "{count, plural, one {# month of deposit} other {# months of deposit}}",
         "entryFee": "{count, plural, one {# month of agency fees} other {# months of agency fees}}",
         "entryCharges": "{amount} of charges per month",
@@ -2835,6 +2836,10 @@
         "reprendre": "Resume the lease"
       },
       "exemple": "e.g. {valeur}"
+    },
+    "commissionNonReglee": {
+      "texte": "0%, agency rate not set",
+      "regler": "Set the rate"
     }
   },
   "compare": {
@@ -4591,6 +4596,7 @@
         "rienARegler": "Nothing to pay",
         "enRetard": "{n, plural, one {# payment overdue} other {# payments overdue}}",
         "finDePeriode": "End of term",
+        "sansTerme": "No end date",
         "sortie": "Move-out",
         "revision": "Rent review {date}"
       },
@@ -4629,6 +4635,7 @@
         "leJourDuMois": "day {jour} of each month",
         "periode": "Term",
         "periodeValeur": "{debut} → {fin}",
+        "sansTerme": "no end date",
         "revisionPossible": "Rent review from",
         "preavis": "Notice period",
         "preavisJours": "{n, plural, one {# day} other {# days}}",
@@ -5219,6 +5226,7 @@
       "linkedId": "ID (lease or booking)",
       "issueDate": "Issue date",
       "dueDate": "Due date",
+      "dueDateHelp": "Without a due date, no reminder will be sent.",
       "linked": {
         "none": "None",
         "lease": "Lease",
@@ -5246,6 +5254,7 @@
       "issuedOn": "Issued on {date}",
       "customer": "Customer",
       "dueDate": "Due date",
+      "noDueDate": "No due date",
       "subtotal": "Subtotal",
       "total": "Total",
       "tax": "VAT",
@@ -5903,6 +5912,7 @@
       "cta": "Terminate lease",
       "dialog_title": "Early termination",
       "dialog_subtitle": "Pick the effective date and reason. The estimated penalty will update live.",
+      "dialog_subtitle_no_penalty": "Pick the effective date and reason.",
       "field_effective_date": "Effective end date",
       "field_reason": "Reason",
       "field_reason_placeholder": "e.g. relocation, sale, default…",
@@ -5911,6 +5921,7 @@
       "estimate_title": "Estimated penalty",
       "estimate_breakdown": "{months} months × rent = {amount} {currency}",
       "estimate_zero": "No penalty — the date is past the contractual end.",
+      "no_penalty_open_ended": "No early exit fee: this lease has no end date, only the notice period applies.",
       "submit": "Confirm termination",
       "submitting": "Submitting…",
       "cancel": "Cancel",
@@ -6408,6 +6419,7 @@
         "preavisMois": "{n, plural, one {# month’s notice} other {# months’ notice}}",
         "preavisJours": "{n, plural, one {# day’s notice} other {# days’ notice}}",
         "indemnite": "early exit fee: {mois} months",
+        "sansIndemnite": "no early exit fee",
         "revisionLe": "rent review possible on {date}",
         "revisionDepuis": "rent review open since {date}"
       },
@@ -6487,6 +6499,7 @@
         "preavis": "Give my notice",
         "preavisJours": "{jours}-day notice",
         "indemniteMois": "Fee of {mois} months' rent",
+        "sansIndemnite": "No early exit fee",
         "resilier": "Terminate the lease",
         "abandonner": "Abandon the draft",
         "abandonEmpeche": "This draft carries a recorded due, such as a deposit: it cannot be abandoned. Cancel or refund it first.",
@@ -8490,7 +8503,9 @@
         "echec": "The mandate settings were not saved",
         "versement": "Payout",
         "versementMoyenEtJour": "{moyen}, before the {jour, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of the month",
+        "versementMoyenEtJourDeLAgence": "{moyen}, on day {jour}, agency setting",
         "versementJour": "Before the {jour, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of the month",
+        "versementJourDeLAgence": "On day {jour}, agency setting",
         "mandat": "Mandate",
         "datesDuMandat": "{debut} → {fin}",
         "depuisLe": "Since {date}",
@@ -29342,6 +29357,7 @@
       "agencyFee": "Agency fee",
       "monthlyCharges": "Monthly charges",
       "months": "{count, plural, one {# month} other {# months}}",
+      "firstMonth": "first month",
       "total": "Total to move in"
     },
     "trust": {

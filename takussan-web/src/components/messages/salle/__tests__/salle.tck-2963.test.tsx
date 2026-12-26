@@ -207,3 +207,17 @@ describe('P269.10 (TCK-3283) — les documents du bail, une lecture en échec', 
     expect(within(documents).queryByText(/Tout voir/)).toBeNull();
   });
 });
+
+describe('TCK-3871 — un bail sans date de fin dit « sans terme »', () => {
+  it.each([[null, 'Fin de périodeSans terme', '1 déc. → sans terme'], ['2027-11-30', 'Fin de période30 nov. 2027', '→ 30 nov. 2027']])(
+    'fin %s : le bandeau et le dossier',
+    async (end_date, bandeau, dossier) => {
+      reponseDuBail = bail({ end_date });
+      const { unmount } = monter(<BandeauDeLaSalle conversation={salleDuBail()} onDossier={() => undefined} />);
+      expect(await screen.findByTestId('chiffre-periode')).toHaveTextContent(bandeau);
+      unmount();
+      monter(<DossierDuFil conversation={salleDuBail()} forme="feuille" />);
+      expect((await screen.findByText('Période')).parentElement).toHaveTextContent(dossier);
+    },
+  );
+});

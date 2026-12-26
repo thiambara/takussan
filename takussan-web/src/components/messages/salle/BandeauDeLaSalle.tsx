@@ -164,7 +164,7 @@ function BandeauDuBail({ id, onDossier }: { readonly id: number; readonly onDoss
       <Chiffre
         testId="chiffre-periode"
         libelle={sortie ? t('bail.sortie') : t('bail.finDePeriode')}
-        valeur={sortie ? f.jourMois(sortie) : bail.end_date ? f.jourMois(bail.end_date) : '—'}
+        valeur={sortie ? f.jourMois(sortie) : bail.end_date ? f.jourMois(bail.end_date) : t('bail.sansTerme')}
         ton={sortie ? 'info' : undefined}
         detail={bail.next_revision_date ? t('bail.revision', { date: f.jourMois(bail.next_revision_date) }) : undefined}
       />

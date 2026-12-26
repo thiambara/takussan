@@ -1560,6 +1560,10 @@
         "reprendre": "Reprendre le bail"
       },
       "exemple": "Ex. : {valeur}"
+    },
+    "commissionNonReglee": {
+      "texte": "0 %, taux de l’agence non réglé",
+      "regler": "Régler le taux"
     }
   },
   "compare": {
@@ -3316,6 +3320,7 @@
         "rienARegler": "Rien à régler",
         "enRetard": "{n, plural, one {# échéance en retard} other {# échéances en retard}}",
         "finDePeriode": "Fin de période",
+        "sansTerme": "Sans terme",
         "sortie": "Sortie",
         "revision": "Révision {date}"
       },
@@ -3354,6 +3359,7 @@
         "leJourDuMois": "le {jour} de chaque mois",
         "periode": "Période",
         "periodeValeur": "{debut} → {fin}",
+        "sansTerme": "sans terme",
         "revisionPossible": "Révision possible",
         "preavis": "Préavis",
         "preavisJours": "{n, plural, one {# jour} other {# jours}}",
@@ -3944,6 +3950,7 @@
       "linkedId": "ID (luwé walla réservasioŋ)",
       "issueDate": "Bisu génne",
       "dueDate": "Bisu fey",
+      "dueDateHelp": "Sans échéance, aucune relance ne partira.",
       "linked": {
         "none": "Amul",
         "lease": "Luwé",
@@ -3971,6 +3978,7 @@
       "issuedOn": "Génne ci {date}",
       "customer": "Kiliyaan",
       "dueDate": "Bisu fey",
+      "noDueDate": "Sans échéance",
       "subtotal": "Sous-total",
       "total": "Lëmboo lépp",
       "tax": "TVA",
@@ -4628,6 +4636,7 @@
       "cta": "Tas luwé bi",
       "dialog_title": "Tas bu jëkk",
       "dialog_subtitle": "Tànnal bisu njëlbeen ak motivation. Pénalité bi di na feeñu ci li ngay sopp.",
+      "dialog_subtitle_no_penalty": "Choisissez la date effective et le motif.",
       "field_effective_date": "Bisu njëlbeen",
       "field_reason": "Motivation",
       "field_reason_placeholder": "Misaal: tukki, jaay, défaut…",
@@ -4636,6 +4645,7 @@
       "estimate_title": "Pénalité bi gënal",
       "estimate_breakdown": "{months} weer × loyer = {amount} {currency}",
       "estimate_zero": "Pénalité ammul — bis bi weesu na bisu mujj contrat bi.",
+      "no_penalty_open_ended": "Aucune indemnité : ce bail n’a pas de date de fin, seul le préavis s’applique.",
       "submit": "Dëggal tas bi",
       "submitting": "Yónnee…",
       "cancel": "Bañ",
@@ -5133,6 +5143,7 @@
         "preavisMois": "préavis {n} mois",
         "preavisJours": "préavis {n, plural, one {# jour} other {# jours}}",
         "indemnite": "indemnité de départ : {mois} mois",
+        "sansIndemnite": "aucune indemnité de départ",
         "revisionLe": "révision possible le {date}",
         "revisionDepuis": "révision possible depuis le {date}"
       },
@@ -5212,6 +5223,7 @@
         "preavis": "Donner mon préavis",
         "preavisJours": "Préavis de {jours} jours",
         "indemniteMois": "Indemnité de {mois} mois de loyer",
+        "sansIndemnite": "Aucune indemnité de départ",
         "resilier": "Résilier le bail",
         "abandonner": "Abandonner le brouillon",
         "abandonEmpeche": "Ce brouillon porte une échéance saisie, comme une caution : il ne s'abandonne pas. Annulez ou remboursez-la d'abord.",
@@ -7215,7 +7227,9 @@
         "echec": "Les réglages du mandat n’ont pas été enregistrés",
         "versement": "Versement",
         "versementMoyenEtJour": "{moyen}, avant le {jour} du mois",
+        "versementMoyenEtJourDeLAgence": "{moyen}, le {jour}, réglage de l’agence",
         "versementJour": "Avant le {jour} du mois",
+        "versementJourDeLAgence": "Le {jour}, réglage de l’agence",
         "mandat": "Mandat",
         "datesDuMandat": "{debut} → {fin}",
         "depuisLe": "Depuis le {date}",
@@ -11886,6 +11900,7 @@
         "placeLater": "Fi mu nekk, ci kanam",
         "priceLater": "Njëg gi, ci kanam",
         "entryAdvance": "{count} weer avance",
+        "entryFirstMonth": "premier mois",
         "entryDeposit": "{count} weer kosiyoŋ",
         "entryFee": "{count} weer frais d’agence",
         "entryCharges": "{amount} sars ci weer wu nekk",
@@ -29342,6 +29357,7 @@
       "agencyFee": "Peyu ajaas bi",
       "monthlyCharges": "Sarsu weer wu nekk",
       "months": "{count, plural, other {# weer}}",
+      "firstMonth": "premier mois",
       "total": "Lépp ngir dugg"
     },
     "trust": {

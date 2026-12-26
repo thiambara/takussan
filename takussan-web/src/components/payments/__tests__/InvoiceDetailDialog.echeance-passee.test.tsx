@@ -90,4 +90,9 @@ describe('InvoiceDetailDialog — brouillon à échéance passée (P299.08)', ()
     await ouvrir({ status: 'overdue', abilities: { ...BROUILLON.abilities, send: false } });
     expect(demande()).toBeNull();
   });
+
+  it.each([[null, 'Sans échéance'], ['2027-01-10', '10 janv. 2027']])('échéance %s : la fiche écrit « %s » (TCK-3871)', async (due_date, texte) => {
+    await ouvrir({ due_date });
+    expect(screen.getByText('Échéance').nextElementSibling).toHaveTextContent(texte);
+  });
 });

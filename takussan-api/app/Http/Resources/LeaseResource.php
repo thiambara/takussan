@@ -151,6 +151,9 @@ class LeaseResource extends BaseResource
             // à défaut de valeur figée, il lit le réglage de l'agence, une requête par bail.
             'early_termination_penalty_months' => $this->when($this->viewer !== null,
                 fn (): int => app(EarlyTerminationService::class)->penaltyMonthsFor($this->resource)),
+            // TCK-3863 — faux sans date de fin : l'écran dit « aucune indemnité » au lieu de ces mois.
+            'early_termination_penalty_applies' => $this->when($this->viewer !== null,
+                fn (): bool => app(EarlyTerminationService::class)->penaltyApplies($this->resource)),
             'property' => $this->whenLoaded('property', fn () => PropertyResource::make($this->property)),
             'tenant' => $this->when($this->locataire !== null && $this->locataire['inclus'], fn () => $this->tenant === null
                 ? null

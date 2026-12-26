@@ -203,7 +203,10 @@ export function CarteDuree({ lease, className }: { readonly lease: LeaseWithRela
   const f = useFormatteurs();
   const preavisDe = usePreavis();
   const date = (d: string) => f.date(d, { day: 'numeric', month: 'short', year: 'numeric' });
-  const indemnite = lease.early_termination_penalty_months ?? 0;
+  const mois = lease.early_termination_penalty_months ?? 0;
+  // TCK-3863 — un bail sans date de fin n'a pas d'indemnité : la carte le dit au lieu d'annoncer des mois.
+  const sansIndemnite = lease.type !== 'sale' && lease.early_termination_penalty_applies === false;
+  const indemnite = sansIndemnite ? t('sansIndemnite') : mois > 0 ? t('indemnite', { mois }) : null;
   const total = lease.end_date ? Math.max(1, moisEntre(lease.start_date, lease.end_date) + 1) : null;
   const aujourdhui = aujourdhuiADakar();
   const ecoules = Math.max(0, moisEntre(lease.start_date, aujourdhui) + 1);
@@ -212,7 +215,7 @@ export function CarteDuree({ lease, className }: { readonly lease: LeaseWithRela
   // 1 juil. 2027 ». La date est celle de l'API (TCK-2906 : nulle sans révision possible) ; passée, la
   // révision est ouverte depuis ce jour.
   const preavis = preavisDe(lease.notice_period_days);
-  const titre = [t('titre'), preavis, indemnite > 0 ? t('indemnite', { mois: indemnite }) : null].filter(Boolean).join(' · ');
+  const titre = [t('titre'), preavis, indemnite].filter(Boolean).join(' · ');
   const revisionLe = lease.next_revision_date ? lease.next_revision_date.slice(0, 10) : null;
   const revision = revisionLe
     ? revisionLe > aujourdhui

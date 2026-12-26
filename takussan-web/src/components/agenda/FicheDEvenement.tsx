@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { buttonVariants } from '@/components/ui/button';
 import { GesteItineraire, GestesDuVisiteur } from '@/components/visits/par-le-temps/pieces';
 import { estSansHeure, heureDeMinutes, jourDeLEvenement, minutesADakar, nuitsDuSejour } from '@/lib/agenda/agenda';
+import { dureeAppliquee } from '@/lib/visites/duree';
 import { cn } from '@/lib/utils';
 import type { CalendarEvent } from '@/types/calendar';
 import type { PropertyVisit } from '@/types/visit';
@@ -49,7 +50,6 @@ function useQuand() {
 export function FicheDEvenement({ evenement: e, visite }: { readonly evenement: CalendarEvent; readonly visite: PropertyVisit | undefined }) {
   const t = useTranslations('agenda.fiche');
   const quand = useQuand();
-  const duree = typeof e.duration_minutes === 'number' && e.duration_minutes > 0 ? e.duration_minutes : null;
   const nom = e.visitor_name?.trim() || null;
   return (
     <div data-testid="calendar-event-detail" className="pt-1">
@@ -62,7 +62,7 @@ export function FicheDEvenement({ evenement: e, visite }: { readonly evenement: 
         <LigneCle cle={t('quand')}>
           <span className="tabular-nums">{quand(e)}</span>
         </LigneCle>
-        {duree && e.type === 'visit' ? <LigneCle cle={t('duree')}>{t('minutes', { n: duree })}</LigneCle> : null}
+        {e.type === 'visit' ? <LigneCle cle={t('duree')}>{t('minutes', { n: dureeAppliquee(e) })}</LigneCle> : null}
         {e.type === 'visit' && e.address_line ? <LigneCle cle={t('adresse')}>{e.address_line}</LigneCle> : null}
         {nom ? (
           <LigneCle cle={t('visiteur')}>

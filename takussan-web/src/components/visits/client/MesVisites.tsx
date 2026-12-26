@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils';
 import type { PropertyVisit } from '@/types/visit';
 
 import { ProposerUnCreneau, VisitActionDialog } from '../dialogues-de-la-visite';
+import { dureeAppliquee } from '@/lib/visites/duree';
 import { debutDeLaMinute } from '../onglet-des-visites';
 import { bienEtQuartier, CARTE, GesteItineraire, useDureeEnClair } from '../par-le-temps/pieces';
 import { VISIT_STATUS_LABEL_KEY, VISIT_STATUS_TONE } from '../visit-status';
@@ -247,7 +248,7 @@ function ProchaineVisite({ v }: { readonly v: PropertyVisit }) {
 
   const titre = v.property?.title?.trim() || tVisits('fallbackTitle', { id: String(v.id) });
   const adresse = v.property?.address?.line?.trim() || null;
-  const lieu = [adresse, t('dureeEtType', { duree: duree(v.duration_minutes ?? 30), type: tVisits(`type.${v.type ?? 'in_person'}`).toLocaleLowerCase(f.locale) })]
+  const lieu = [adresse, t('dureeEtType', { duree: duree(dureeAppliquee(v)), type: tVisits(`type.${v.type ?? 'in_person'}`).toLocaleLowerCase(f.locale) })]
     .filter(Boolean)
     .join(' · ');
   const agent = v.agent ? nomAffichable(v.agent, '') : '';

@@ -190,6 +190,8 @@ class BookingResource extends BaseResource
             'security_deposit_amount' => $this->when($this->lue('security_deposit_amount'), fn (): ?float => $this->security_deposit_amount !== null ? (float) $this->security_deposit_amount : null),
             'advance_months_at_booking' => $this->when($this->lue('advance_months_at_booking'), fn (): ?int => $this->advance_months_at_booking),
             'agency_fee_months_at_booking' => $this->when($this->lue('agency_fee_months_at_booking'), fn (): ?float => $this->agency_fee_months_at_booking !== null ? (float) $this->agency_fee_months_at_booking : null),
+            // TCK-3861 — les charges du bien à la création, comptées dans `entry_amount` ; nulles pour une candidature d'avant.
+            'monthly_charges_at_booking' => $this->when($this->lue('monthly_charges_at_booking'), fn (): ?float => $this->monthly_charges_at_booking !== null ? (float) $this->monthly_charges_at_booking : null),
             'financing' => $this->when($this->lue('financing'), fn (): ?string => $this->financing?->value),
             'signature_within_days' => $this->when($this->lue('signature_within_days'), fn (): ?int => $this->signature_within_days),
             'conditions' => $this->when($this->lue('conditions'), fn (): ?string => $this->conditions),

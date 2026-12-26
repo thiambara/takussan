@@ -232,7 +232,7 @@ function DossierDuBail({ id, conversation }: { readonly id: number; readonly con
       <DocumentsDuBail id={id} />
       <Section titre={t('datesCles')}>
         {bail.payment_day ? <Ligne cle={t('echeance')} valeur={t('leJourDuMois', { jour: bail.payment_day })} /> : null}
-        <Ligne cle={t('periode')} valeur={t('periodeValeur', { debut: f.jourMois(bail.start_date), fin: f.jourMois(bail.end_date) })} />
+        <Ligne cle={t('periode')} valeur={t('periodeValeur', { debut: f.jourMois(bail.start_date), fin: bail.end_date ? f.jourMois(bail.end_date) : t('sansTerme') })} />
         {bail.next_revision_date ? <Ligne cle={t('revisionPossible')} valeur={f.jourMois(bail.next_revision_date)} /> : null}
         {bail.notice_period_days ? <Ligne cle={t('preavis')} valeur={t('preavisJours', { n: bail.notice_period_days })} /> : null}
       </Section>

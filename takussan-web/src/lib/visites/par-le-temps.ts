@@ -1,5 +1,6 @@
 import { valeurBornee } from '@/hooks/useVueDansLUrl';
 import { decalerJour } from '@/lib/jour-de-l-api';
+import { dureeAppliquee } from '@/lib/visites/duree';
 import { heureMuraleADakar, instantADakar } from '@/lib/visites/heure-de-dakar';
 import { bornesDeLOnglet, debutDeLaMinute, ONGLETS_DES_VISITES } from '@/components/visits/onglet-des-visites';
 import type { PropertyVisit, VisitWindow } from '@/types/visit';
@@ -100,10 +101,10 @@ export function triDeLaVue(vue: Exclude<VueDesVisites, 'status'>): string {
 
 const MINUTE = 60_000;
 
-/** La fin prévue d'une visite (début + durée, 30 min à défaut). */
+/** La fin prévue d'une visite (début + durée appliquée). */
 export function finDeLaVisite(v: Pick<PropertyVisit, 'scheduled_at' | 'duration_minutes'>): number | null {
   if (!v.scheduled_at) return null;
-  return Date.parse(v.scheduled_at) + (v.duration_minutes && v.duration_minutes > 0 ? v.duration_minutes : 30) * MINUTE;
+  return Date.parse(v.scheduled_at) + dureeAppliquee(v) * MINUTE;
 }
 
 /** Une visite du jour qui compte dans le déroulé : ni annulée, ni demandée sans heure fixée. */

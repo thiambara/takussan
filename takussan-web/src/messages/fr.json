@@ -1683,6 +1683,7 @@
         "placeLater": "Lieu à venir",
         "priceLater": "Prix à venir",
         "entryAdvance": "{count} mois d’avance",
+        "entryFirstMonth": "premier mois",
         "entryDeposit": "{count} mois de caution",
         "entryFee": "{count} mois de frais d’agence",
         "entryCharges": "{amount} de charges par mois",
@@ -2792,6 +2793,10 @@
         "reprendre": "Reprendre le bail"
       },
       "exemple": "Ex. : {valeur}"
+    },
+    "commissionNonReglee": {
+      "texte": "0 %, taux de l’agence non réglé",
+      "regler": "Régler le taux"
     }
   },
   "compare": {
@@ -4548,6 +4553,7 @@
         "rienARegler": "Rien à régler",
         "enRetard": "{n, plural, one {# échéance en retard} other {# échéances en retard}}",
         "finDePeriode": "Fin de période",
+        "sansTerme": "Sans terme",
         "sortie": "Sortie",
         "revision": "Révision {date}"
       },
@@ -4586,6 +4592,7 @@
         "leJourDuMois": "le {jour} de chaque mois",
         "periode": "Période",
         "periodeValeur": "{debut} → {fin}",
+        "sansTerme": "sans terme",
         "revisionPossible": "Révision possible",
         "preavis": "Préavis",
         "preavisJours": "{n, plural, one {# jour} other {# jours}}",
@@ -5176,6 +5183,7 @@
       "linkedId": "ID (bail ou réservation)",
       "issueDate": "Date d'émission",
       "dueDate": "Échéance",
+      "dueDateHelp": "Sans échéance, aucune relance ne partira.",
       "linked": {
         "none": "Aucun",
         "lease": "Bail",
@@ -5203,6 +5211,7 @@
       "issuedOn": "Émise le {date}",
       "customer": "Client",
       "dueDate": "Échéance",
+      "noDueDate": "Sans échéance",
       "subtotal": "Sous-total",
       "total": "Total",
       "tax": "TVA",
@@ -5860,6 +5869,7 @@
       "cta": "Résilier le bail",
       "dialog_title": "Résiliation anticipée",
       "dialog_subtitle": "Choisissez la date effective et le motif. La pénalité estimée s'affichera en temps réel.",
+      "dialog_subtitle_no_penalty": "Choisissez la date effective et le motif.",
       "field_effective_date": "Date effective de fin",
       "field_reason": "Motif",
       "field_reason_placeholder": "Ex. déménagement, vente du bien, défaut…",
@@ -5868,6 +5878,7 @@
       "estimate_title": "Pénalité estimée",
       "estimate_breakdown": "{months} mois × loyer = {amount} {currency}",
       "estimate_zero": "Aucune pénalité — la date dépasse la fin contractuelle.",
+      "no_penalty_open_ended": "Aucune indemnité : ce bail n’a pas de date de fin, seul le préavis s’applique.",
       "submit": "Confirmer la résiliation",
       "submitting": "Envoi en cours…",
       "cancel": "Annuler",
@@ -6365,6 +6376,7 @@
         "preavisMois": "préavis {n} mois",
         "preavisJours": "préavis {n, plural, one {# jour} other {# jours}}",
         "indemnite": "indemnité de départ : {mois} mois",
+        "sansIndemnite": "aucune indemnité de départ",
         "revisionLe": "révision possible le {date}",
         "revisionDepuis": "révision possible depuis le {date}"
       },
@@ -6444,6 +6456,7 @@
         "preavis": "Donner mon préavis",
         "preavisJours": "Préavis de {jours} jours",
         "indemniteMois": "Indemnité de {mois} mois de loyer",
+        "sansIndemnite": "Aucune indemnité de départ",
         "resilier": "Résilier le bail",
         "abandonner": "Abandonner le brouillon",
         "abandonEmpeche": "Ce brouillon porte une échéance saisie, comme une caution : il ne s'abandonne pas. Annulez ou remboursez-la d'abord.",
@@ -8490,7 +8503,9 @@
         "echec": "Les réglages du mandat n’ont pas été enregistrés",
         "versement": "Versement",
         "versementMoyenEtJour": "{moyen}, avant le {jour} du mois",
+        "versementMoyenEtJourDeLAgence": "{moyen}, le {jour}, réglage de l’agence",
         "versementJour": "Avant le {jour} du mois",
+        "versementJourDeLAgence": "Le {jour}, réglage de l’agence",
         "mandat": "Mandat",
         "datesDuMandat": "{debut} → {fin}",
         "depuisLe": "Depuis le {date}",
@@ -29342,6 +29357,7 @@
       "agencyFee": "Frais d'agence",
       "monthlyCharges": "Charges mensuelles",
       "months": "{count, plural, one {# mois} other {# mois}}",
+      "firstMonth": "premier mois",
       "total": "Total à l'entrée"
     },
     "trust": {
