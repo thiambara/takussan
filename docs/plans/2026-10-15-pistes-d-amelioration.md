@@ -8298,7 +8298,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Police agrandie, fenêtre moyenne : un dossier KYC ouvert ne dit plus de quelle agence il s'agit et n'a plus de retour
 - Réf : P338.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/kyc-queue.tsx:332,647-668,670,676,694`
 - Constat :
@@ -8311,10 +8311,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le fichier est dans la dette nommée de `seuils-en-rem.test.ts` (TCK-3414), sans que cet effet y soit écrit.
   - Établi comment : lecture ; banc et capture.
 - Piste : lire `REQUETE_SOUS_MD` de `src/lib/seuils-d-ecran.ts` par `useMatchesMedia`, et sortir le fichier de la dette. Garde : `src/test/fenetre-simulee.ts` à 1000 px et 24 px, le nom et le retour sont déclarés à la coque.
+- Mesure (2026-12-26, b9bc22ef0, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : HTML des vrais composants dans leur coque, rendu par Vitest sous fenêtre simulée, API doublée, feuille de style compilée du dépôt, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, texte en Arial et non dans la police du site, charge 5 à 6 sur 8 cœurs) → dossier 41 de « Thiès Properties », 800 px à 20 px de police et 1000 à 24 : nom de l'agence absent de l'écran, « Retour » et « Ouvrir la fiche » sans taille, onglets de la file cachés, barre titrée « KYC », « Rejeter… » et « Vérifier… » visibles (capture). Témoins à 16 px : nom et retour visibles à 700, 800 et 1000 px. Le nom dans la confirmation est repris du constat, non rejoué. Le constat tient en entier. Classement : A1, le commentaire de `kyc-queue.tsx` écrit déjà les deux formes (téléphone : barre de la coque ; tablette : barre du dossier) et `useMatchesMedia` demande le seuil en `rem` ; correctif : `REQUETE_SOUS_MD` dans ce fichier, qui sort de la dette de `seuils-en-rem.test.ts`, sans changement à 16 px, et le test à la fenêtre simulée.
 
 ### Police agrandie, fenêtre moyenne : la file des paiements en échec ou en retard n'affiche aucune ligne
 - Réf : P338.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/paiements/FileASuivre.tsx:463-488`, `takussan-web/src/components/admin/super/payments.tsx:52,64,73`
 - Constat :
@@ -8324,10 +8325,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le choix de la fenêtre (7 ou 30 jours) a une taille nulle dans la même zone (mesuré), et l'heure de mise à jour y est cachée sans son double du téléphone (lu).
   - Établi comment : lecture ; banc et capture.
 - Piste : le même seuil en `rem` dans `payments.tsx`, d'où descend `telephone`. Garde : fenêtre simulée de 1000 px et 24 px, une ligne servie est rendue sous une forme visible.
+- Mesure (2026-12-26, b9bc22ef0, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : HTML des vrais composants dans leur coque, rendu par Vitest sous fenêtre simulée, API doublée, feuille de style compilée du dépôt, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, texte en Arial et non dans la police du site, charge 5 à 6 sur 8 cœurs) → trois loyers en retard servis, 800 px à 20 px de police et 1000 à 24 : table de 0 × 0, cartes absentes, aucune ligne à l'écran, choix de la fenêtre et heure de mise à jour sans taille. Témoins à 16 px : cartes à 700, table à 800 et 1000 ; à 24 px, la table revient à 1366. Le constat tient en entier. Classement : A1, les deux formes de la file sont écrites (table dès `md`, cartes au téléphone) et `useMatchesMedia` demande le seuil en `rem` ; aucun montant n'est calculé ni écrit ; correctif : `REQUETE_SOUS_MD` dans `payments.tsx`, qui sort de la dette, sans changement à 16 px, et le test à la fenêtre simulée.
 
 ### Portefeuille de crédits d'une agence, à 1024 px et moins : la colonne « Motif » est réduite à rien, même à police normale
 - Réf : P338.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : disposition du portefeuille entre 768 et 1279 px, aucune règle écrite
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/credits/Portefeuille.tsx:43,131,213-230,322-338`, `takussan-web/src/components/admin/super/credits/AjusterLeSolde.tsx:80`, `takussan-web/src/components/admin/super/credits/pieces.tsx:16`
 - Constat :
@@ -8338,10 +8340,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le ticket de la page ne promettait, à 768 et 1024, que l'absence de défilement de la page (lu, TCK-3049, AC-F6).
   - Établi comment : lecture ; relevé des largeurs de colonnes par le navigateur ; captures.
 - Piste : sous `xl`, poser le panneau sous les tables, comme les reversements le font déjà (`Reversements.tsx`, `xl:flex`), et une largeur minimale à la table pour « Motif » et « Détail » ; seuil du téléphone en `rem`. Garde : relevé au navigateur à 1024 et 768 ; un test statique ne voit pas une colonne nulle.
+- Mesure (2026-12-26, b9bc22ef0, mesureur) : relu les lignes citées, exactes, et TCK-3049 ; banc temporaire (retiré : HTML des vrais composants dans leur coque, rendu par Vitest sous fenêtre simulée, API doublée, feuille de style compilée du dépôt, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, texte en Arial et non dans la police du site, charge 5 à 6 sur 8 cœurs) → à 16 px, « Motif » fait 0 px à 800, 911 et 1024 px, 46 à 1000, 95 à 1280 ; « Détail » 0, 21 et 0 px, puis 110 et 159 ; à 1024, la table demande 504 px pour 343, les en-têtes « Motif » et « Restant » se superposent (capture). « Motif » fait encore 0 px à 1366 px à 20 px de police, et à 1000, 1366 et 1600 à 24. À 1000 px à 24, la ligne du solde fait 78 px de large pour 413 de haut. Le constat tient, sauf « à 1024 px et moins » : entre 955 px environ et 1023 (déduit des largeurs), la colonne existe, étroite, parce que la colonne du menu n'est pas encore là. Classement : V7, déplacer le panneau et choisir une largeur minimale est de la mise en page visible ; TCK-3049 n'écrit les deux colonnes qu'à 1280. Recommandation : panneau « Ajuster le solde » sous les tables en dessous de `xl`, comme `Reversements.tsx`, deux colonnes gardées dès `xl` ; une largeur minimale de table qui laisse au moins 8 rem à « Motif » et à « Détail » ; seuil du téléphone en `rem` avec P338.04.
 
 ### Dix-huit fichiers lisent encore leur seuil d'écran en pixels : gestes et outils cachés sans remplaçant quand la police est agrandie
 - Réf : P338.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/hooks/__tests__/seuils-en-rem.test.ts:16-37`, `takussan-web/src/components/billing/AdminAgencySubscriptionPanel.tsx:46-54,95`, `takussan-web/src/components/admin/super/agency-detail.tsx:153,581,619-662`, `takussan-web/src/components/reporting/ReportingShell.tsx:68,127,133`
 - Constat :
@@ -8352,10 +8355,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - **Réservation** : le calendrier à deux mois s'affiche dans la mise en page du téléphone de 1024 à 1535 px à 24 px ; utilisable (capture à 1366).
   - Établi comment : lecture ; banc et captures.
 - Piste : passer ces fichiers aux seuils de `seuils-d-ecran.ts`, puis retirer `useMatchesMaxWidth` et la liste de dette, pour que la garde ne tolère plus rien. À faire avec P338.01 et P338.02.
+- Mesure (2026-12-26, b9bc22ef0, mesureur) : relu la dette de `seuils-en-rem.test.ts` : vingt noms, dont KYC et paiements ; banc temporaire (retiré : HTML des vrais composants dans leur coque, rendu par Vitest sous fenêtre simulée, API doublée, feuille de style compilée du dépôt, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, texte en Arial et non dans la police du site, charge 5 à 6 sur 8 cœurs) → fiche d'agence, onglet Abonnement, 800 px à 20 px de police et 1000 à 24 : les trois gestes sont dans la page à 0 × 0 et le menu « ⋯ » du bureau est là, ce qui n'était que lu ; à 700 px à 16, ni gestes ni ce menu. Rapports, mêmes fenêtres : comparaison et « Exporter » sans taille, ligne du téléphone absente. Des dix-huit fichiers, comptés par `grep` : quatorze ont un seuil de 767 px, trois de 1024 px, et `signaux-web.ts` de 1023,98 px, pour classer l'appareil d'une mesure de vitesse ; hors de la fiche d'agence, des rapports et du portefeuille (P338.03), ils sont lus, non joués. Le constat tient en entier. Classement : A1, `useMatchesMedia` interdit tout nouvel appelant en pixels, la garde écrit qu'un fichier corrigé sort de la dette, et TCK-3084 veut les trois gestes non rendus sous `md` ; correctif : `REQUETE_SOUS_MD`, `REQUETE_SOUS_LG` ou `REQUETE_DES_LG` dans ces fichiers, puis retrait de `useMatchesMaxWidth` et de la liste vide, sans changement à 16 px ; la disposition du portefeuille de crédits reste à P338.03.
 
 ### Police à 24 px : dans « Générer une facture », un prix de sept chiffres se lit avec un chiffre de moins
 - Réf : P338.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/payments/CreateInvoiceDialog.tsx:263`
 - Constat :
@@ -8365,10 +8369,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le total du dialogue, plus bas, est calculé sur la vraie valeur (lu).
   - Établi comment : lecture ; valeurs posées dans le champ, largeurs lues par le navigateur ; capture.
 - Piste : ces trois largeurs en `rem` à valeur égale à 16 px (`6.875rem`, `8.125rem`, `2.5rem`), comme ADR-0107 § 4 l'écrit pour une taille fixe. Garde : étendre aux `grid-cols-[…px]` des formulaires le test qui refuse déjà `text-[Npx]`, avec les cas motivés.
+- Mesure (2026-12-26, b9bc22ef0, mesureur) : relu la ligne citée, exacte, et ADR-0107 § 4 ; banc temporaire (retiré : HTML des vrais composants dans leur coque, rendu par Vitest sous fenêtre simulée, API doublée, feuille de style compilée du dépôt, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, texte en Arial et non dans la police du site, charge 5 à 6 sur 8 cœurs), valeurs posées dans le champ, largeur du texte calculée dans la police rendue → 1366 px à 24 px de police : 56 px utiles hors marges, pour 82 demandés par « 4500000 » et 93 par « 45000000 » ; à 1600, 64 pour 74 et 84. À 16 px, huit chiffres tiennent partout. À 20 px, ils tiennent à 1366 (74 pour 70), mais pas à 800, où sept chiffres demandent 78 px pour 68. Le constat tient, et commence donc dès 20 px sur une fenêtre moyenne. Classement : A1, ADR-0107 § 4 veut une taille fixe en `rem` calculés pour qu'elle suive la police ; aucun calcul de montant n'est touché ; correctif : `6.875rem`, `8.125rem` et `2.5rem`, même rendu à 16 px, et la garde (A5) sur les colonnes en pixels des formulaires ; vérifier au navigateur que la description garde sa place dans le dialogue à 1000 et 1366 px à 24.
 
 ### Petites améliorations : largeurs en pixels de l'accueil de la console et du catalogue des agences
 - Réf : P338.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : largeur minimale de la table des agences à choisir
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/admin/super/accueil/ATraiter.tsx:180,192,201,256`, `takussan-web/src/components/admin/super/agences/ListeDesAgences.tsx:504`
 - Constat :
@@ -8376,3 +8381,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - **Agences, 1366 à 24 px** : les en-têtes « Membres » et « Revenu » se superposent, « Activité » demande 143 px pour 109, et « Examiner le KYC » finit au-delà du bord de la table (mesuré, capture). La table défile dans son conteneur (lu).
   - Établi comment : largeurs lues par le navigateur ; captures.
 - Piste : `6.5rem` et `10.25rem` à l'accueil ; une largeur minimale à la table des agences. Garde : aucune largeur en `px` dans `admin/super/accueil`.
+- Mesure (2026-12-26, b9bc22ef0, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : HTML des vrais composants dans leur coque, rendu par Vitest sous fenêtre simulée, API doublée, feuille de style compilée du dépôt, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, texte en Arial et non dans la police du site, charge 5 à 6 sur 8 cœurs) → accueil, 1366 et 1600 px à 24 px de police : boutons de 104 px, « Examiner » en prend 82, aucun ne déborde ; « Échéance légale dépassée » sur deux lignes à 20 et 24 px, une seule à 16 ; « Approuver » n'était pas dans les données jouées. Agences, 1366 à 24 : « Membres » demande 126 px pour une colonne de 97 et couvre « Revenu », « Activité » 118 pour 109, « Examiner le KYC » est coupé au bord, la table défile de 21 px (capture). Vu en plus : à 16 px et 1024 px de large, police d'usine, les mêmes en-têtes se superposent, et la pastille « Vérifié jusqu'au 12 mars 2027 » couvre la colonne « Plan » (capture). Le constat tient, plus large que la police agrandie. Classement : V7, la largeur en dessous de laquelle la table défile est un choix de mise en page ; les deux largeurs de l'accueil en `rem` relèveraient seules de A1 (ADR-0107 § 4). Recommandation : `6.5rem` et `10.25rem` à l'accueil ; à la table des agences, une largeur minimale de 64 rem, soit sa largeur d'aujourd'hui à 1366 px et 16 px de police (1026 px), où aucun en-tête n'en couvre un autre, et la pastille KYC tronquée dans sa colonne ; le défilement reste dans la table.
