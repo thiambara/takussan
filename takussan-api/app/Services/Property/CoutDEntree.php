@@ -8,6 +8,7 @@ use App\Models\Enums\ContractType;
 use App\Models\Enums\Currency;
 use App\Models\Enums\RentPeriod;
 use App\Models\Property;
+use App\Services\Maintenance\CurrencyUnit;
 use Illuminate\Validation\Rule;
 
 /**
@@ -20,10 +21,13 @@ use Illuminate\Validation\Rule;
  * classe par une fixture commune, `tests/fixtures/cout-d-entree.json` : un écart d'un franc rougit
  * une des deux suites. Un indépendant (`AgencyKind::Individual`) ne facture pas de frais d'agence.
  *
- *     total = (loyer + charges) × mois d'avance + loyer × mois de caution + loyer × mois de frais
+ *     total = (loyer + charges) × max(1, mois d'avance) + loyer × mois de caution + loyer × mois de frais
+ *
+ * TCK-3861 (ADR-0110, amendement du 2026-12-26) — une avance vide se lit « premier mois ». La formule est
+ * {@see self::total()}, que la candidature lit aussi (`BookingConditions::entryAmount`).
  *
  * Il ne s'applique qu'à une location MENSUELLE : à la semaine ou à la nuit, « un mois de caution »
- * n'a pas de sens, et sur une vente le mot n'en a aucun. Les colonnes vides comptent pour 0, mais
+ * n'a pas de sens, et sur une vente le mot n'en a aucun. Les autres colonnes vides comptent pour 0, mais
  * le bloc entier vaut `null` si les quatre sont vides — absent, et non « 0 F à l'entrée ».
  *
  * Le total est arrondi à l'unité de la devise, la moitié vers le haut — la règle de
@@ -63,18 +67,34 @@ final class CoutDEntree
             return null;
         }
 
-        $loyer = (float) $property->price;
-        $total = ($loyer + (float) $charges) * (int) $avance
-            + $loyer * (int) $caution
-            + $loyer * (float) $frais;
+        $loyer = (string) ($property->price ?? '0');
 
         return [
             'deposit_months' => $caution,
             'advance_months' => $avance,
             'agency_fee_months' => $frais !== null ? (float) $frais : null,
             'monthly_charges' => $charges !== null ? (float) $charges : null,
-            'total' => round($total, Currency::decimalPlacesOf($property->currency), PHP_ROUND_HALF_UP),
+            'total' => (float) self::total(
+                $loyer,
+                $charges !== null ? (string) $charges : null,
+                $avance,
+                bcmul($loyer, (string) (int) $caution, 4),
+                $frais !== null ? (string) $frais : null,
+                $property->currency,
+            ),
         ];
+    }
+
+    /**
+     * LA formule du total à l'entrée, en décimal, arrondie à l'unité de la devise. La caution se reçoit en
+     * MONTANT : l'annonce la tire de ses mois, la candidature de son instantané.
+     */
+    public static function total(string $loyer, ?string $charges, ?int $avance, string $caution, ?string $frais, Currency|string|null $devise): string
+    {
+        $mensualites = bcmul(bcadd($loyer, $charges ?? '0', 4), (string) max(1, (int) $avance), 4);
+        $total = bcadd(bcadd($mensualites, $caution, 4), bcmul($loyer, $frais ?? '0', 4), 4);
+
+        return CurrencyUnit::round($total, Currency::decimalPlacesOf($devise));
     }
 
     /**

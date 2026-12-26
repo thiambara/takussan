@@ -42,7 +42,7 @@ class Booking extends AbstractModel
         'kind', 'offer_expires_at', 'list_price_at_booking',
         // TCK-2870 (ADR-0110 § 1) — les conditions de la candidature et de l'offre.
         'term_months', 'renewable', 'security_deposit_months', 'security_deposit_amount',
-        'advance_months_at_booking', 'agency_fee_months_at_booking',
+        'advance_months_at_booking', 'agency_fee_months_at_booking', 'monthly_charges_at_booking',
         'financing', 'signature_within_days', 'conditions',
         // TCK-2893 (ADR-0110 § 4) — le revenu déclaré du candidat, chiffré (`self::SENSITIVE`).
         'declared_monthly_income',
@@ -89,6 +89,8 @@ class Booking extends AbstractModel
         'security_deposit_amount' => 'decimal:2',
         'advance_months_at_booking' => 'integer',
         'agency_fee_months_at_booking' => 'decimal:2',
+        // TCK-3861
+        'monthly_charges_at_booking' => 'decimal:2',
         'financing' => OfferFinancing::class,
         'signature_within_days' => 'integer',
         // TCK-2893
@@ -196,7 +198,7 @@ class Booking extends AbstractModel
         'kind', 'offer_expires_at', 'list_price_at_booking',
         // TCK-2870 (ADR-0110 § 1)
         'term_months', 'renewable', 'security_deposit_months', 'security_deposit_amount',
-        'advance_months_at_booking', 'agency_fee_months_at_booking',
+        'advance_months_at_booking', 'agency_fee_months_at_booking', 'monthly_charges_at_booking',
         'financing', 'signature_within_days', 'conditions',
         // TCK-2874 (ADR-0110 § 6)
         'source',

@@ -38,6 +38,7 @@ class BookingResourceFieldsTest extends TestCase
             'total_amount' => '300000', 'term_months' => 12, 'renewable' => true,
             'security_deposit_months' => 2, 'security_deposit_amount' => '600000',
             'advance_months_at_booking' => 1, 'agency_fee_months_at_booking' => '1.00',
+            'monthly_charges_at_booking' => '20000',
         ]);
         $this->offer = Booking::factory()->create([
             'property_id' => $bien->id, 'agency_id' => $agency->id, 'kind' => BookingKind::Offer,
@@ -54,7 +55,7 @@ class BookingResourceFieldsTest extends TestCase
 
     public function test_each_condition_is_a_permitted_field(): void
     {
-        $lignes = $this->lignes('id,agency_id,kind,term_months,renewable,security_deposit_months,security_deposit_amount,advance_months_at_booking,agency_fee_months_at_booking,financing,signature_within_days,conditions,total_amount');
+        $lignes = $this->lignes('id,agency_id,kind,term_months,renewable,security_deposit_months,security_deposit_amount,advance_months_at_booking,agency_fee_months_at_booking,monthly_charges_at_booking,financing,signature_within_days,conditions,total_amount');
 
         $a = $lignes[$this->application->id];
         $this->assertSame(12, $a['term_months']);
@@ -64,8 +65,9 @@ class BookingResourceFieldsTest extends TestCase
         $this->assertSame(1, $a['advance_months_at_booking']);
         $this->assertEquals(1, $a['agency_fee_months_at_booking']);
         $this->assertNull($a['financing']);
-        // 300 000 × 1 + 600 000 + 300 000 × 1
-        $this->assertEquals(1200000, $a['entry_amount']);
+        $this->assertEquals(20000, $a['monthly_charges_at_booking']);
+        // (300 000 + 20 000) × 1 + 600 000 + 300 000 × 1
+        $this->assertEquals(1220000, $a['entry_amount']);
 
         $o = $lignes[$this->offer->id];
         $this->assertSame('mixed', $o['financing']);

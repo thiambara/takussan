@@ -79,14 +79,14 @@ class PropertyEntryCostAndTourTest extends TestCase
         $this->assertEquals(10_000, $fiche->json('data.entry_cost.monthly_charges'));
     }
 
-    /** Le total est arrondi à l'UNITÉ en franc CFA : un demi-mois de frais sur un loyer impair. */
+    /** Le total est arrondi à l'UNITÉ en franc CFA : le premier mois et un demi-mois de frais sur un loyer impair. */
     public function test_le_total_n_a_pas_de_decimale_en_franc_cfa(): void
     {
         $bien = $this->bienPublicEnLocation(['price' => 150_001, 'agency_fee_months' => 0.5]);
 
         $total = $this->getJson("/api/public/properties/{$bien->slug}")->assertOk()->json('data.entry_cost.total');
 
-        $this->assertEquals(75_001, $total);
+        $this->assertEquals(225_002, $total);
         $this->assertSame((float) round((float) $total), (float) $total);
     }
 
