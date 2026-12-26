@@ -25,10 +25,7 @@ const SRC = path.resolve(__dirname, '../..');
 const LIT_L_ECHEC = ['isSuccess', 'isError', 'error', 'status'];
 
 /** Relues : la donnée n'entre dans aucune écriture. `chemin sous src › forme`. */
-const SANS_ECRITURE: Readonly<Record<string, string>> = {
-  'components/accueil/client/VosVisites.tsx › lu':
-    'ne lit que le `slug` du bien, qui ouvre la grille ; sans lui, l’échec se dit (« deplacerImpossible »)',
-};
+const SANS_ECRITURE: Readonly<Record<string, string>> = {};
 
 function fichiersSource(dossier: string): string[] {
   return fs.readdirSync(dossier, { withFileTypes: true }).flatMap((e) => {
@@ -155,8 +152,9 @@ describe('TCK-3389 — une lecture en échec ne nourrit pas une écriture', () =
 
     const reglages = fichiers.filter((f) => /\buseAgencyInvoiceDefaults\b/.test(f.source) && f.relatif !== 'hooks/useAgencyInvoiceDefaults.ts');
 
-    // Non-vacuité : 5 relectures employées, 4 appelants du brouillon et 1 des réglages le 2026-12-24.
-    expect(relectures.reduce((n, r) => n + r.lues, 0)).toBeGreaterThanOrEqual(5);
+    // Non-vacuité : 4 relectures employées (TCK-3855 a retiré celle de `VosVisites`), 4 appelants du brouillon et 1 des
+    // réglages le 2026-12-26.
+    expect(relectures.reduce((n, r) => n + r.lues, 0)).toBeGreaterThanOrEqual(4);
     expect(brouillons.length).toBeGreaterThanOrEqual(4);
     expect(reglages.length).toBeGreaterThanOrEqual(1);
 

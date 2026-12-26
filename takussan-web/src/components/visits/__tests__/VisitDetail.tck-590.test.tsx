@@ -24,7 +24,7 @@ const mutation = { mutateAsync: vi.fn().mockResolvedValue({}), isPending: false 
 const claim = { mutateAsync: vi.fn().mockResolvedValue({}), isPending: false };
 const propose = { mutateAsync: vi.fn().mockResolvedValue({}), isPending: false };
 const toastAdd = vi.fn();
-const apiFetch = vi.fn();
+const apiRequest = vi.fn();
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: etat.user }) }));
 vi.mock('next/navigation', () => ({
@@ -35,7 +35,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ add: toastAdd }) }));
 vi.mock('@/lib/api', async (orig) => ({
   ...(await orig<typeof import('@/lib/api')>()),
-  apiFetch: (...args: unknown[]) => apiFetch(...args),
+  apiRequest: (...args: unknown[]) => apiRequest(...args),
 }));
 vi.mock('@/lib/queries/visits', () => ({
   useVisit: () => ({ data: { data: avecLesGestesDeLApi(etat.visit) }, isLoading: false, isError: false }),
@@ -95,7 +95,8 @@ describe('<VisitDetail> — TCK-590', () => {
     etat.user = { id: 7, roles: ['agent'] };
     etat.visit = visite();
     claim.mutateAsync.mockResolvedValue({});
-    apiFetch.mockImplementation((path: string) => {
+    apiRequest.mockImplementation((path: string) => {
+      if (!path.startsWith('/api/property-visits/1/slots')) return new Promise(() => {});
       const jour = /date=(\d{4}-\d{2}-\d{2})/.exec(path)?.[1] ?? '';
       return Promise.resolve({
         data: {
@@ -161,11 +162,35 @@ describe('<VisitDetail> — TCK-590', () => {
     fireEvent.change(await screen.findByLabelText('Date'), { target: { value: '2026-11-12' } });
 
     expect(await screen.findByRole('button', { name: '10:30' })).toBeDisabled();
-    expect(apiFetch).toHaveBeenCalledWith('/public/properties/villa-almadies/visit-slots?date=2026-11-12');
+    expect(apiRequest).toHaveBeenCalledWith('/api/property-visits/1/slots?date=2026-11-12', expect.anything());
     await user.click(screen.getByRole('button', { name: '10:00' }));
     await user.click(screen.getByRole('button', { name: 'Proposer' }));
 
     await waitFor(() => expect(propose.mutateAsync).toHaveBeenCalledWith({ scheduled_at: '2026-11-12T10:00:00Z' }));
+  });
+
+  it.each([['confirmed'], ['scheduled']] as const)('TCK-3855 — bien vendu ou archivé (%s) : la fiche le dit, sans « Proposer », et « Annuler » reste', (status) => {
+    etat.user = { id: 30, roles: ['customer'] };
+    etat.visit = visite({ visitor_id: 30, agent_id: 7, status, property_no_longer_available: true, abilities: { manage: false, feedback_customer: true } });
+    rendreLeDetail();
+
+    expect(screen.getByText(/^Ce bien n’est plus disponible\./)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Proposer un autre créneau' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Annuler la visite' })).toBeInTheDocument();
+  });
+
+  it('TCK-3855 — rien à dire sur une visite close, au personnel, ni quand le bien est encore là', () => {
+    const demandeur = { manage: false, feedback_customer: true };
+    for (const v of [
+      visite({ visitor_id: 30, status: 'cancelled', property_no_longer_available: true, abilities: demandeur }),
+      visite({ visitor_id: 30, status: 'confirmed', property_no_longer_available: false, abilities: demandeur }),
+      visite({ visitor_id: 31, status: 'confirmed', property_no_longer_available: true, abilities: { manage: true } }),
+    ]) {
+      etat.visit = v;
+      const { unmount } = rendreLeDetail();
+      expect(screen.queryByText(/^Ce bien n’est plus disponible/)).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it('le personnel ne « propose » pas : il replanifie', async () => {

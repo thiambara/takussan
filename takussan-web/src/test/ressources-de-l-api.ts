@@ -64,6 +64,8 @@ const visites: DescriptionDeRessource = {
     'agency_suspension',
     // TCK-3781 — la page publique du bien s'ouvre-t-elle : à la fiche seule.
     'property_has_public_page',
+    // TCK-3855 — bien vendu ou archivé : à la fiche seule.
+    'property_no_longer_available',
   ],
   inclusions: { property: ['property'], visitor: ['visitor'], agent: ['agent'], customer: ['customer'] },
   calculees: [],

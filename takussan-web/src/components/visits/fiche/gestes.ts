@@ -9,7 +9,7 @@ import type { PropertyVisit } from '@/types/visit';
  * (pas d'affichage optimiste).
  *
  * L'heure et le statut ne servent qu'à PRÉSENTER (ADR-0139 § 3) : une demande encore à venir n'offre pas
- * « Terminer » avant son heure, et « Proposer un autre créneau » a besoin de la grille du bien (`slug`).
+ * « Terminer » avant son heure, et un bien supprimé (`property` nul) n'offre pas « Proposer un autre créneau ».
  * « Absent » est rendu même avant l'heure : la fiche le grise jusqu'à l'heure de la visite, et l'API rejuge
  * l'heure (`visit.cannot_mark_no_show`).
  */
@@ -36,7 +36,7 @@ const AUCUN: GestesPermis = {
 };
 
 type VisiteLue = Pick<PropertyVisit, 'abilities' | 'status' | 'scheduled_at'> & {
-  readonly property?: { readonly slug?: string | null } | null;
+  readonly property?: object | null;
 };
 
 export function gestesDeLaVisite(visite: VisiteLue, maintenant: Date): GestesPermis {
@@ -54,7 +54,7 @@ export function gestesDeLaVisite(visite: VisiteLue, maintenant: Date): GestesPer
     replanifier: a.reschedule === true,
     annuler: a.cancel === true,
     prendreEnCharge: a.claim === true,
-    proposer: a.propose === true && !!visite.property?.slug,
+    proposer: a.propose === true && !!visite.property,
     attribuer: a.assign === true,
   };
 }
