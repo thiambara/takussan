@@ -37,7 +37,7 @@ const etat = vi.hoisted(() => ({
   /** Suivi du lot A : l'agent parti ou suspendu, dont `/slots` refuse l'`agent_id` en 422. */
   agentParti: null as number | null,
 }));
-const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
 const confirmer = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
 const terminer = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
 const absent = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));

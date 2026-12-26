@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { CalendarCheck, Star } from 'lucide-react';
 
@@ -301,6 +302,7 @@ function GesteDeLaCarte({ b, appel }: { readonly b: Booking; readonly appel: App
 function AnnulationDeLaCarte({ b, onClose }: { readonly b: Booking; readonly onClose: () => void }) {
   const t = useTranslations('bookings.client');
   const toast = useToast();
+  const router = useRouter();
   const annuler = useCancelBooking(b.id);
   return (
     <FeuilleDeDecision
@@ -315,6 +317,8 @@ function AnnulationDeLaCarte({ b, onClose }: { readonly b: Booking; readonly onC
         await annuler.mutateAsync({ reason });
         toast.add({ title: t('toasts.annulee'), type: 'success' });
         onClose();
+        // P322.04 — l'accueil, gardé par Next, la montrerait encore au retour.
+        router.refresh();
       }}
     />
   );

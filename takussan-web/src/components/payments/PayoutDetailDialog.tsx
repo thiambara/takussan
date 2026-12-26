@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Download } from 'lucide-react';
 
@@ -53,6 +54,7 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
   const tKind = useTranslations('payments.payoutMethodKinds');
   const messageErreur = useMessageErreurApi();
   const { data, isLoading, isError, error } = usePayout(payoutId);
+  const router = useRouter();
   const approve = usePayoutApprove(payoutId ?? 0);
   const markProcessed = usePayoutMarkProcessed(payoutId ?? 0);
   const markFailed = usePayoutMarkFailed(payoutId ?? 0);
@@ -72,6 +74,8 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
     setActionError(null);
     try {
       await fn();
+      // P322.07 — la fiche du bailleur, gardée par Next, rendrait au retour l'ancien solde et les anciens chiffres du mois.
+      router.refresh();
     } catch (e) {
       setActionError(messageErreur(e, t('actionFailed')));
     }

@@ -126,6 +126,7 @@ export function VisitDetail({ id }: { id: number }) {
   async function handleClaim() {
     try {
       await claim.mutateAsync();
+      router.refresh();
       toast.add({ title: tPlanning('claimed'), type: 'success' });
     } catch (err) {
       if (estProfilPerdu(err)) return;
@@ -146,11 +147,16 @@ export function VisitDetail({ id }: { id: number }) {
     }
   }
 
-  /** Rend `true` si le geste a abouti ; l'erreur de l'API se dit sous les gestes (ADR-0019). */
+  /**
+   * Rend `true` si le geste a abouti ; l'erreur de l'API se dit sous les gestes (ADR-0019).
+   * P322.02, P322.03 — tout geste réussi de la visite relit la page : Next garde celle d'où l'on vient (la fiche du
+   * client, l'accueil) et la rendrait au retour dans son état d'avant.
+   */
   async function geste(fn: () => Promise<void>): Promise<boolean> {
     setErreurGeste(null);
     try {
       await fn();
+      router.refresh();
       return true;
     } catch (e) {
       setErreurGeste(messageErreur(e));
@@ -213,6 +219,8 @@ export function VisitDetail({ id }: { id: number }) {
     signalerSmsRetenu(reponse);
     setDialog(null);
     router.push('/app/visits');
+    // Après le départ : une navigation abandonne la relecture qui la précède.
+    router.refresh();
   }
 
   async function submitReschedule(nextSlot: string) {
@@ -227,6 +235,7 @@ export function VisitDetail({ id }: { id: number }) {
     });
     signalerSmsRetenu(reponse);
     setDialog(null);
+    router.refresh();
   }
 
   const gestes: GestesDeLaFiche = {
@@ -301,7 +310,7 @@ export function VisitDetail({ id }: { id: number }) {
       />
 
       {proposer && visit.property?.slug ? (
-        <ProposerUnCreneau visitId={visit.id} slug={visit.property.slug} onClose={() => setProposer(false)} />
+        <ProposerUnCreneau visitId={visit.id} slug={visit.property.slug} onClose={() => setProposer(false)} onPropose={() => router.refresh()} />
       ) : null}
     </>
   );

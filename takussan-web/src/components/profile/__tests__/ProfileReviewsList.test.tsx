@@ -8,7 +8,8 @@ import { ToastProvider } from '@/components/ui/toast';
 import type { UserRole } from '@/types/user';
 
 // TCK-1515 — la boîte des avis reçus lit `?reply=` et `?subject=` ; ici, aucune URL.
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
+const relire = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: relire }), useSearchParams: () => new URLSearchParams() }));
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ token: 'test-token', user: { id: 1 } }),
 }));
@@ -326,6 +327,7 @@ describe('<ProfileReviewsList> — boîte des avis reçus', () => {
 
   it('la réponse se rédige dans la page, sans boîte de dialogue du navigateur', async () => {
     const prompt = vi.spyOn(window, 'prompt');
+    relire.mockClear();
     const appels = mockFetch({ received: page([recu()]) });
     const user = userEvent.setup();
     renderList(['agency_admin', 'customer']);
@@ -346,6 +348,8 @@ describe('<ProfileReviewsList> — boîte des avis reçus', () => {
     expect(post.url).toContain('/api/reviews/90/reply');
     expect(post.body).toEqual({ reply_content: 'Merci pour votre retour' });
     expect(prompt).not.toHaveBeenCalled();
+    // P322.04 — l'accueil gardé par Next compterait encore cet avis « sans réponse ».
+    await waitFor(() => expect(relire).toHaveBeenCalledTimes(1));
   });
 
   describe('P306.05 — où va le focus quand la réponse se ferme', () => {
@@ -371,6 +375,7 @@ describe('<ProfileReviewsList> — boîte des avis reçus', () => {
     });
 
     it('refusée : la saisie reste ouverte, le focus dedans', async () => {
+      relire.mockClear();
       const { user, carte } = await ouvrirLaReponse({ reponseRefusee: true });
       await user.type(within(carte).getByLabelText('Votre réponse publique'), 'Merci');
       const publier = within(carte).getByRole('button', { name: 'Publier la réponse' });
@@ -379,6 +384,7 @@ describe('<ProfileReviewsList> — boîte des avis reçus', () => {
       await within(carte).findByRole('alert');
       expect(publier).toHaveFocus();
       expect(within(carte).getByLabelText('Votre réponse publique')).toHaveValue('Merci');
+      expect(relire).not.toHaveBeenCalled();
     });
   });
 });

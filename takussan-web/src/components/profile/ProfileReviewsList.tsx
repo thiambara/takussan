@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 import { MessageSquareQuote, SlidersHorizontal, Star, UserRound } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -714,6 +714,7 @@ function ReceivedReviewCard({ review }: { readonly review: Review }) {
   const t = useTranslations('profile.reviews');
   const toast = useToast();
   const messageErreur = useMessageErreurApi();
+  const router = useRouter();
   const replyReview = useReplyReview();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(review.reply_content ?? '');
@@ -738,6 +739,8 @@ function ReceivedReviewCard({ review }: { readonly review: Review }) {
       demanderLeFocus(() => ouvrir.current, depuis);
       setError(null);
       toast.add({ title: t('replyToastTitle'), description: t('replyToastDescription'), type: 'success' });
+      // P322.04 — l'accueil, gardé par Next, compterait encore cet avis « sans réponse » au retour.
+      router.refresh();
     } catch (err) {
       setError(messageErreur(err, t('replyError')));
     }

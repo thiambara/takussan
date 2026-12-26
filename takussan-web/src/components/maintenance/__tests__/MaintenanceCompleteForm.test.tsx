@@ -7,6 +7,7 @@ import { MaintenanceCompleteForm } from '../MaintenanceCompleteForm';
 const complete = { mutateAsync: vi.fn(), isPending: false };
 const upload = { mutateAsync: vi.fn(), isPending: false };
 
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/lib/queries/maintenance', () => ({
   useCompleteMaintenanceRequest: () => complete,
   useUploadMaintenancePhotos: () => upload,

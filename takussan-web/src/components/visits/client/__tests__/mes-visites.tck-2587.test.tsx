@@ -23,10 +23,11 @@ const etat = {
   passeesPage2: [] as PropertyVisit[],
 };
 const toastAdd = vi.hoisted(() => vi.fn());
+const relire = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(''),
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: relire }),
   usePathname: () => '/app/visits',
 }));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ add: toastAdd }) }));
@@ -121,6 +122,7 @@ beforeEach(() => {
   vi.setSystemTime(MAINTENANT);
   Object.assign(etat, { confirmees: [], demandees: [], terminees: [], closesAVenir: [], passees: [], passeesPage2: [] });
   toastAdd.mockClear();
+  relire.mockClear();
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -260,6 +262,21 @@ describe('la prochaine visite et les demandes', () => {
     await user.click(within(dialogue).getByRole('button', { name: /Annuler la visite|Confirmer l’annulation/ }));
     await waitFor(() => expect(ecritures('/property-visits/910/cancel')).toHaveLength(1));
     expect(ecritures('/property-visits/910/cancel')[0].corps).toEqual({ reason: 'empêchement' });
+    // P322.03 — l'accueil gardé par Next dirait encore « Confirmée ».
+    await waitFor(() => expect(relire).toHaveBeenCalledTimes(1));
+  });
+
+  it('P322.03 — un autre créneau proposé périme aussi l’accueil gardé', async () => {
+    api.sur('GET', '/api/public/properties/studio-vdn/visit-slots', { data: { slots: [{ start: '2026-11-13T10:00:00Z', label: '10:00', available: true }] } });
+    const user = userEvent.setup();
+    monter();
+    const carte = (await screen.findByText('Jeudi 12 nov. · 10:00')).closest('[data-slot="prochaine-visite-client"]') as HTMLElement;
+    await user.click(within(carte).getByRole('button', { name: 'Proposer un autre créneau' }));
+    fireEvent.change(await screen.findByLabelText('Date'), { target: { value: '2026-11-13' } });
+    await user.click(await screen.findByRole('button', { name: '10:00' }));
+    expect(relire).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Proposer' }));
+    await waitFor(() => expect(relire).toHaveBeenCalledTimes(1));
   });
 });
 

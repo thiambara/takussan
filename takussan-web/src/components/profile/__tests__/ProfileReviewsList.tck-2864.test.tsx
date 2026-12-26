@@ -13,7 +13,7 @@ import type { UserRole } from '@/types/user';
  * attente de validation » au-dessus des reçus, et la carte « Bail clôturé le … · Noter ».
  */
 const nav = vi.hoisted(() => ({ query: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(nav.query) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }), useSearchParams: () => new URLSearchParams(nav.query) }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ token: 'jeton', user: { id: 1 } }) }));
 vi.mock('@/app/actions/property', () => ({ submitPropertyReport: vi.fn(), submitReviewReport: vi.fn() }));
 

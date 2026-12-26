@@ -25,9 +25,10 @@ const reseau = vi.hoisted(() => ({
   carnet: [] as unknown[] | null, // `null` : sa lecture échoue.
 }));
 
+const relire = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(''),
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: relire }),
   usePathname: () => '/app/maintenance/8',
 }));
 vi.mock('@/context/AuthContext', async (importOriginal) => ({
@@ -238,6 +239,7 @@ describe('Fiche — à dispatcher (AC3)', () => {
   });
 
   it('annuler demande un motif avant d’écrire, et l’envoie (TCK-2918, AC5)', async () => {
+    relire.mockClear();
     const u = rendre();
     await waitFor(() => expect(fiche()).not.toBeNull());
     await u.click(screen.getAllByRole('button', { name: new RegExp(FI.autre.bouton) })[0]);
@@ -254,11 +256,14 @@ describe('Fiche — à dispatcher (AC3)', () => {
     await waitFor(() =>
       expect(ecritures()).toEqual([{ chemin: '/api/maintenance-requests/8/status', methode: 'PUT', corps: { status: 'cancelled', reason: 'Le bailleur fait intervenir son artisan' } }]),
     );
+    // P322.07 — la fiche du bien gardée par Next compterait encore l'intervention « en cours ».
+    await waitFor(() => expect(relire).toHaveBeenCalledTimes(1));
   });
 });
 
 describe('Fiche — « Autre action » au téléphone, dans « ⋯ »', () => {
   it('la page déclare ses entrées à l’en-tête ; « Prendre en compte » écrit la transition', async () => {
+    relire.mockClear();
     const u = rendre({ coque: true });
     await waitFor(() => expect(fiche()).not.toBeNull());
     await u.click(await screen.findByRole('button', { name: 'Plus d’actions' }));
@@ -266,6 +271,7 @@ describe('Fiche — « Autre action » au téléphone, dans « ⋯ »', () => {
     expect([...liste.querySelectorAll('[data-action]')].map((e) => e.getAttribute('data-action'))).toEqual(['devis', 'transition-acknowledged', 'transition-in_progress', 'priorite', 'annuler']);
     await u.click(within(liste).getByText(FI.autre.transitions.acknowledged.titre));
     await waitFor(() => expect(ecritures()).toEqual([{ chemin: '/api/maintenance-requests/8/status', methode: 'PUT', corps: { status: 'acknowledged' } }]));
+    await waitFor(() => expect(relire).toHaveBeenCalledTimes(1));
   });
 
   it('« Annuler la demande » ferme « ⋯ » et ouvre la confirmation, qui reste montée', async () => {

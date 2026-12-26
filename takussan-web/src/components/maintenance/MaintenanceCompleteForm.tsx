@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -47,6 +48,7 @@ export function MaintenanceCompleteForm({
 }) {
   const t = useTranslations('maintenance.complete');
   const tCommon = useTranslations('common');
+  const router = useRouter();
   const complete = useCompleteMaintenanceRequest(id);
   const upload = useUploadMaintenancePhotos();
   const [photos, setPhotos] = useState<File[]>([]);
@@ -75,6 +77,8 @@ export function MaintenanceCompleteForm({
     },
     onSuccess: () => {
       onClose();
+      // P322.07 — la fiche du bien, gardée par Next, dirait encore l'intervention « en cours » au retour.
+      router.refresh();
     },
   });
 

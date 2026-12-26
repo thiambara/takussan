@@ -18,6 +18,7 @@ const maintenanceQuery = {
   error: null,
 };
 
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/lib/queries/maintenance', async () => {
   const actual = await vi.importActual<typeof import('@/lib/queries/maintenance')>(
     '@/lib/queries/maintenance',

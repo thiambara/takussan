@@ -34,6 +34,9 @@ export function SuppressionDuDocument({
     try {
       await suppression.mutateAsync({ id: document.id });
       router.push('/app/documents');
+      // P322.07 — la fiche du client, gardée par Next, listerait encore ce document au retour. Après le départ : une
+      // navigation abandonne la relecture qui la précède.
+      router.refresh();
     } catch {
       setEchec(true);
     }
