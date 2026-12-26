@@ -8313,7 +8313,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Police agrandie, fenêtre moyenne : un dossier KYC ouvert ne dit plus de quelle agence il s'agit et n'a plus de retour
 - Réf : P338.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3926
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/kyc-queue.tsx:332,647-668,670,676,694`
 - Constat :
@@ -8327,6 +8327,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; banc et capture.
 - Piste : lire `REQUETE_SOUS_MD` de `src/lib/seuils-d-ecran.ts` par `useMatchesMedia`, et sortir le fichier de la dette. Garde : `src/test/fenetre-simulee.ts` à 1000 px et 24 px, le nom et le retour sont déclarés à la coque.
 - Mesure (2026-12-26, b9bc22ef0, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : HTML des vrais composants dans leur coque, rendu par Vitest sous fenêtre simulée, API doublée, feuille de style compilée du dépôt, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, texte en Arial et non dans la police du site, charge 5 à 6 sur 8 cœurs) → dossier 41 de « Thiès Properties », 800 px à 20 px de police et 1000 à 24 : nom de l'agence absent de l'écran, « Retour » et « Ouvrir la fiche » sans taille, onglets de la file cachés, barre titrée « KYC », « Rejeter… » et « Vérifier… » visibles (capture). Témoins à 16 px : nom et retour visibles à 700, 800 et 1000 px. Le nom dans la confirmation est repris du constat, non rejoué. Le constat tient en entier. Classement : A1, le commentaire de `kyc-queue.tsx` écrit déjà les deux formes (téléphone : barre de la coque ; tablette : barre du dossier) et `useMatchesMedia` demande le seuil en `rem` ; correctif : `REQUETE_SOUS_MD` dans ce fichier, qui sort de la dette de `seuils-en-rem.test.ts`, sans changement à 16 px, et le test à la fenêtre simulée.
+- Mesure (2026-12-26, 4071e785c, implementeur) : test écrit d'abord, dossier 41 ouvert dans la file sous fenêtre simulée : à 800 px (police 20), 1000 et 1151 px (police 24), la barre de la coque portait « KYC » et rien d'autre, 3 cas rouges ; témoin à 700 px et 16 px vert → seuil lu par `REQUETE_SOUS_MD`, le nom, le retour et « Ouvrir la fiche » y sont, et rien n'est déclaré à 768 px (police 16) ni 1152 (police 24) ; le fichier sort de la dette ; 52 tests verts sur les deux fichiers.
 
 ### Police agrandie, fenêtre moyenne : la file des paiements en échec ou en retard n'affiche aucune ligne
 - Réf : P338.02
