@@ -9020,7 +9020,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Un bien supprimé qui reste dans la vitrine empêche d'en ajouter ou d'en réordonner d'autres
 - Réf : P343.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3971
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/Api/AgencyUpdateRequest.php:96-102`, `takussan-web/src/components/admin-agency/fiche/SectionFichePublique.tsx:232-245`, `takussan-api/app/Services/Public/AgencyShowcase.php:140-148`
 - Constat :
@@ -9031,6 +9031,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, test HTTP ; l'écran n'a pas été rejoué sur ce cas.
 - Piste : écarter à l'enregistrement les biens supprimés déjà portés par la sélection, ou les retirer à la suppression du bien. Garder le refus pour un bien d'une autre agence. Test : la séquence ci-dessus → 200, le bien neuf seul.
 - Mesure (2026-12-26, 246bd96a4, mesureur) : relu la règle (`app/Http/Requests/AgencyUpdateRequest.php`, et non sous `Api/`), `AgencyShowcase` et la section ; test HTTP temporaire (retiré ; base de test, charge 5 à 7 sur 8 cœurs) → bien supprimé par `DELETE /api/properties/{id}` (204) : il reste dans la sélection ; l'envoyer avec un bien neuf, ou réordonner : 422 sur `showcase_property_ids.N` ; le retirer : 200 ; un bien dépublié : 200 ; le nom seul : 200. Test Vitest temporaire (retiré, vraie fiche, API doublée), un bien ajouté à côté de l'absent → les deux partent, et l'écran affiche sous la sélection la phrase anglaise de l'API avec « N'est plus en ligne ». Le constat tient. Classement : A1, `docs/features.md:571` écrit qu'un bien sélectionné qui n'est plus en ligne est signalé, que l'API l'accepte dans la sélection et que la lecture publique le saute ; seul un bien qui n'est pas de l'agence est refusé. Correctif attendu : admettre un bien supprimé de l'agence s'il est déjà dans la sélection enregistrée ; il y reste, signalé, jusqu'à ce que la personne le retire, comme un bien dépublié. Ce n'est pas l'option de la `Piste` (l'écarter sans le dire), que la spec ne prévoit pas ; un bien supprimé jamais sélectionné et celui d'une autre agence restent refusés.
+- Mesure (2026-12-26, 66e97ac20, implementeur) : bien choisi, supprimé par `DELETE /api/properties/{id}`, puis renvoyé avec un bien neuf : 422 avant (rouge) → 200, et 200 en réordonnant ; il reste dans la sélection jusqu'à ce qu'on le retire, puis 422. Un bien supprimé jamais choisi, ou d'une autre agence, reste refusé. `DirectoryVitrineWriteTest` et `DirectoryVitrineReadTest` : 15 verts.
 
 ### Petites améliorations : le garant et le bien sont jugés plus sévèrement par le formulaire que par l'API
 - Réf : P343.07
