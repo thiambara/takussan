@@ -55,6 +55,9 @@ enum NotificationCode: string
     // P345.04 (TCK-3989) — l'agence abandonne une échéance de loyer : le locataire, même sans compte, et le bailleur.
     case LeasePaymentWrittenOff = 'lease_payment.written_off';
     case LeasePaymentWrittenOffLandlord = 'lease_payment.written_off_landlord';
+    // P349.01 (TCK-4021) — un encaissement saisi par erreur, annulé : l'avis rectificatif au locataire et au bailleur.
+    case LeasePaymentAnnulled = 'lease_payment.annulled';
+    case LeasePaymentAnnulledLandlord = 'lease_payment.annulled_landlord';
 
     // ─── Encaissements en ligne (TCK-593) ───────────────────────────────────────────────
     case PaymentDuplicate = 'payment.duplicate';
@@ -500,6 +503,7 @@ enum NotificationCode: string
             self::PaymentDuplicateLateFee, self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord,
             self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord, self::LeasePaymentScheduleIssued,
             self::LeasePaymentWrittenOff, self::LeasePaymentWrittenOffLandlord,
+            self::LeasePaymentAnnulled, self::LeasePaymentAnnulledLandlord,
             self::BookingPaymentReceived,
             self::BookingPaymentReceivedStaff,
             self::InvoicePaidOnline,
@@ -662,6 +666,7 @@ enum NotificationCode: string
             // TCK-3535 — l'écran de paiements promet cet avis : aucun interrupteur ne le démentirait.
             self::LeasePaymentScheduleIssued => null,
             // P345.04 — ce qui est dû a changé : on ne s'en désabonne pas.
+            self::LeasePaymentAnnulled, self::LeasePaymentAnnulledLandlord,
             self::LeasePaymentWrittenOff, self::LeasePaymentWrittenOffLandlord => null,
             // TCK-3627 — dit une seule fois : un interrupteur coupé perdrait les loyers manquants.
             self::LeaseScheduleGap => null,
@@ -723,6 +728,8 @@ enum NotificationCode: string
             self::LeasePaymentScheduleIssued => ['amount' => self::PARAM_MONEY, 'due_date' => self::PARAM_DATE, 'property' => self::PARAM_TEXT],
             self::LeasePaymentWrittenOff => ['amount' => self::PARAM_MONEY, 'due_date' => self::PARAM_DATE, 'property' => self::PARAM_TEXT],
             self::LeasePaymentWrittenOffLandlord => ['amount' => self::PARAM_MONEY, 'due_date' => self::PARAM_DATE, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
+            self::LeasePaymentAnnulled => ['amount' => self::PARAM_MONEY, 'paid_at' => self::PARAM_DATE, 'due_date' => self::PARAM_DATE, 'property' => self::PARAM_TEXT],
+            self::LeasePaymentAnnulledLandlord => ['amount' => self::PARAM_MONEY, 'paid_at' => self::PARAM_DATE, 'due_date' => self::PARAM_DATE, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::LeasePaymentOverdue => ['amount' => self::PARAM_MONEY, 'days' => self::PARAM_COUNT, 'due_date' => self::PARAM_DATE, 'property' => self::PARAM_TEXT],
             self::LeasePaymentOverdueLandlord => ['amount' => self::PARAM_MONEY, 'days' => self::PARAM_COUNT, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::LeasePaymentOverdueDigest => ['count' => self::PARAM_COUNT, 'total' => self::PARAM_MONEY],
@@ -1055,6 +1062,7 @@ enum NotificationCode: string
             self::LeaseEndedByPlatform,
             // P345.04 — un geste humain de l'agence, joint comme le remboursement.
             self::LeasePaymentWrittenOff,
+            self::LeasePaymentAnnulled,
             // TCK-2793 — de même pour la pénalité payée seule.
             self::LeasePaymentLateFeeRefunded,
             self::VisitReminder,
@@ -1115,6 +1123,7 @@ enum NotificationCode: string
             self::LeaseEndedByPlatform,
             // P345.04 — et l'abandon de cette échéance.
             self::LeasePaymentWrittenOff,
+            self::LeasePaymentAnnulled,
             // TCK-2793 — et celui de sa pénalité payée seule.
             self::LeasePaymentLateFeeRefunded,
             self::InvitationReceived, self::InvitationReminder,

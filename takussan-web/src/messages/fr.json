@@ -5039,7 +5039,9 @@
   },
   "payments": {
     "saisie": {
-      "referenceDejaUtilisee": "Cette référence a déjà servi pour un autre paiement de l’agence. Vous pouvez quand même enregistrer."
+      "referenceDejaUtilisee": "Cette référence a déjà servi pour un autre paiement de l’agence. Vous pouvez quand même enregistrer.",
+      "motif": "Motif (gardé au journal)",
+      "motifExemple": "Ex. : saisi sur la mauvaise ligne, mauvaise date."
     },
     "gateway": {
       "bienSupprime": "Ce bien n’est plus disponible.",
@@ -6601,6 +6603,12 @@
           "action": "Doublon remboursé",
           "fait": "Remboursement du doublon enregistré.",
           "echec": "Le remboursement du doublon n’a pas pu être enregistré."
+        },
+        "annulation": {
+          "action": "Annuler cet encaissement",
+          "effet": "{periode}, {montant} : l’échéance redevient due, sans date ni moyen, et sa quittance ne se télécharge plus. Le locataire et le bailleur qui avaient reçu l’avis du paiement recevront un avis rectificatif. Aucun argent n’est rendu : si vous avez rendu une somme, ce n’est pas ce geste.",
+          "fait": "Encaissement annulé : l’échéance est de nouveau due.",
+          "echec": "L’encaissement n’a pas pu être annulé."
         },
         "abandon": {
           "action": "Abandonner l’échéance",
@@ -11060,6 +11068,7 @@
         "agency_spotlight_offer_yielded": "Mise en avant offerte cédée à un achat",
         "super_admin_lease_ended": "Bail terminé par la plateforme",
         "lease_payment_written_off": "Échéance de loyer abandonnée",
+        "lease_payment_annulled": "Encaissement annulé",
         "duplicate_refunded": "Doublon remboursé",
         "leases": "Baux brouillons transmis à un autre agent",
         "property_withdrawn": "Bien retiré du site",
@@ -25170,6 +25179,14 @@
         "written_off_landlord": {
           "title": "Échéance abandonnée : {property}",
           "body": "L’agence renonce à l’échéance du {due_date} ({amount}) que devait {tenant} pour {property}. Rien n’a été encaissé : elle n’entrera dans aucun reversement."
+        },
+        "annulled": {
+          "title": "Paiement annulé : {property}",
+          "body": "Le paiement de {amount} enregistré au {paid_at} pour {property} était une erreur de saisie : il est annulé. L’échéance du {due_date} est de nouveau à payer."
+        },
+        "annulled_landlord": {
+          "title": "Paiement annulé : {property}",
+          "body": "Le paiement de {amount} de {tenant} enregistré au {paid_at} pour {property} était une erreur de saisie : il est annulé et ne compte plus dans vos encaissements."
         },
         "deposit_received_landlord": {
           "title": "Caution reçue : {property}",

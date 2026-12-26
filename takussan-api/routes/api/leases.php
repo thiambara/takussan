@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\LeaseController;
 use App\Http\Controllers\Api\LeaseDefaultsController;
 use App\Http\Controllers\Api\LeaseDepositRefundController;
 use App\Http\Controllers\Api\LeaseEarlyTerminationController;
+use App\Http\Controllers\Api\LeasePaymentAnnulmentController;
 use App\Http\Controllers\Api\LeasePaymentController;
 use App\Http\Controllers\Api\LeasePaymentDuplicateRefundController;
 use App\Http\Controllers\Api\LeasePaymentWriteOffController;
@@ -84,6 +85,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // P345.04 — l'agence abandonne une échéance de loyer jamais encaissée (sous 2FA, `ProtectedActions`).
     Route::post('lease-payments/{payment}/write-off', [LeasePaymentWriteOffController::class, 'store'])
         ->name('lease-payments.write-off');
+    // P349.01 (ADR-0158) — annuler un encaissement saisi à la main par erreur.
+    Route::post('lease-payments/{payment}/annul', [LeasePaymentAnnulmentController::class, 'store'])
+        ->name('lease-payments.annul');
 
     // Nested guarantors (many-to-many, max 3 per lease)
     Route::get('leases/{lease}/guarantors', [LeaseController::class, 'listGuarantors'])->name('leases.guarantors.index');

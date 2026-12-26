@@ -638,6 +638,26 @@ export function useMarkDuplicateRefunded(leaseId: number) {
   );
 }
 
+/** P349.01 — l'agence annule un encaissement saisi à la main par erreur, motif obligatoire : l'échéance redevient due. */
+export function useAnnulLeasePayment(leaseId: number) {
+  return useApiMutation<ApiResponse<LeasePayment>, { paymentId: number; reason: string }>(
+    {
+      path: ({ paymentId }) => cheminApi`/api/lease-payments/${paymentId}/annul`,
+      method: 'POST',
+      body: ({ reason }) => ({ reason }),
+    },
+    {
+      invalidate: [
+        ['leases', 'payments', leaseId],
+        ['leases', 'detail', leaseId],
+        ['leases', 'list'],
+        ['payments', 'history'],
+        agencyReportingKeys.finance,
+      ],
+    },
+  );
+}
+
 /** P345.04 — l'agence abandonne une échéance de loyer jamais encaissée, motif obligatoire. Sous second facteur. */
 export function useWriteOffLeasePayment(leaseId: number) {
   return useApiMutation<ApiResponse<LeasePayment>, { paymentId: number; reason: string }>(

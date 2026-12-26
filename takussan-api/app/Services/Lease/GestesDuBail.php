@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Policies\LeasePolicy;
 use App\Services\Model\LeasePaymentService;
 use App\Services\Model\LeaseService;
+use App\Services\Payments\EncaissementSaisi;
 use App\Services\Property\LoueEncoreEnLigne;
 use Illuminate\Support\Carbon;
 
@@ -389,6 +390,14 @@ final class GestesDuBail
     public static function brouillon(Lease $bail): bool
     {
         return $bail->status === LeaseStatus::Draft;
+    }
+
+    /** P349.01 (ADR-0158, point 2) — seul un encaissement saisi à la main s'annule ; ni une restitution de caution. */
+    public static function encaissementAnnulable(LeasePayment $echeance): bool
+    {
+        return $echeance->status === PaymentStatus::Paid
+            && $echeance->payment_type !== LeasePaymentType::DepositRefund
+            && EncaissementSaisi::aLaMain($echeance);
     }
 
     /** `LeaseService::abandonDraft` — `lease.abandon_has_payments` : une échéance non annulée, de tout type. */

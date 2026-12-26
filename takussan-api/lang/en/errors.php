@@ -573,6 +573,12 @@ return [
         'cancelled' => 'This instalment was cancelled: it is no longer due and cannot be collected.',
         'cannot_mark_paid' => 'Only a pending, late or partially paid instalment can be marked paid.',
         'cannot_write_off' => 'Only rent or charges still owed, with nothing collected, can be written off.', // P345.04
+        // P349.01 — annuler un encaissement : chaque refus dit quoi défaire.
+        'annul_not_paid' => 'Only a payment recorded on a paid instalment can be cancelled.',
+        'annul_settled_online' => 'This instalment was paid online: its payment goes through the provider and cannot be cancelled here.',
+        'annul_reconciled' => 'This payment is reconciled with the bank: undo the reconciliation first.',
+        'annul_deposit_refunded' => 'This deposit has already been refunded, in full or in part: its payment can no longer be cancelled.',
+        'annul_in_payout' => 'This payment is in payout :reference, not yet paid out: cancel that payout first.',
         'deposit_refund_paid_by_payout' => 'A refunded deposit is settled by its payout, never by hand.',
         'late_fee_not_due' => 'No late fee remains due on this instalment.',
         'lease_not_active' => 'Only an active lease, or one under notice, can take a payment line.',

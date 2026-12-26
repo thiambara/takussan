@@ -525,6 +525,17 @@ return [
                 'body' => 'L\'agence renonce à l\'échéance du :due_date (:amount) que devait :tenant pour :property. Rien n\'a été encaissé : elle n\'entrera dans aucun reversement.',
                 'sms' => 'Takussan : échéance du :due_date (:amount) de :tenant abandonnée (:property).',
             ],
+            // P349.01 — l'avis rectificatif d'un encaissement saisi par erreur.
+            'annulled' => [
+                'title' => 'Paiement annulé : :property',
+                'body' => 'Le paiement de :amount enregistré au :paid_at pour :property était une erreur de saisie : il est annulé. L\'échéance du :due_date est de nouveau à payer.',
+                'sms' => 'Takussan : paiement de :amount annulé, saisi par erreur (:property). Il reste à payer.',
+            ],
+            'annulled_landlord' => [
+                'title' => 'Paiement annulé : :property',
+                'body' => 'Le paiement de :amount de :tenant enregistré au :paid_at pour :property était une erreur de saisie : il est annulé et ne compte plus dans vos encaissements.',
+                'sms' => 'Takussan : paiement de :amount (:tenant) annulé, saisi par erreur (:property).',
+            ],
         ],
         // TCK-593 — un double encaissement à rembourser, signalé aux admins de l'agence.
         'payment' => [

@@ -525,6 +525,17 @@ return [
                 'body' => 'The agency has written off the payment due on :due_date (:amount) owed by :tenant for :property. Nothing was collected: it will not be part of any payout.',
                 'sms' => 'Takussan: payment due on :due_date (:amount) from :tenant written off (:property).',
             ],
+            // P349.01 — l'avis rectificatif d'un encaissement saisi par erreur.
+            'annulled' => [
+                'title' => 'Payment cancelled: :property',
+                'body' => 'The :amount payment recorded on :paid_at for :property was entered by mistake: it has been cancelled. The payment due on :due_date is owed again.',
+                'sms' => 'Takussan: :amount payment cancelled, entered by mistake (:property). It is still owed.',
+            ],
+            'annulled_landlord' => [
+                'title' => 'Payment cancelled: :property',
+                'body' => 'The :amount payment from :tenant recorded on :paid_at for :property was entered by mistake: it has been cancelled and no longer counts in your income.',
+                'sms' => 'Takussan: :amount payment from :tenant cancelled, entered by mistake (:property).',
+            ],
         ],
         // TCK-593 — un double encaissement à rembourser, signalé aux admins de l'agence.
         'payment' => [

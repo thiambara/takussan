@@ -1,14 +1,16 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { AlertTriangle, Check } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { LeaseWithRelations } from '@/lib/queries/leases';
 import { cn } from '@/lib/utils';
 import type { LeasePayment } from '@/types/lease';
 
+import { AnnulerLEncaissement } from './AnnulerLEncaissement';
 import { Carte, Jauge } from './PiecesDuBail';
 import { RelancerLeLoyer, type RelanceDeLaFiche } from './RelanceDuLoyer';
 
@@ -254,6 +256,8 @@ export function CarteCaution({
   const loyer = lease.monthly_rent ?? 0;
   const enMois = loyer > 0 && caution > 0 && Number.isInteger(caution / loyer) ? caution / loyer : null;
   const ligne = paiements?.find((p) => p.payment_type === 'deposit' && p.status !== 'cancelled') ?? null;
+  const tType = useTranslations('lease');
+  const [annulation, setAnnulation] = useState(false);
 
   let etat: { readonly texte: string; readonly ton: 'succes' | 'neutre' } | null = null;
   if (lease.deposit_refunded_at) etat = { texte: t('restituee', { date: f.jourMois(lease.deposit_refunded_at) }), ton: 'neutre' };
@@ -273,6 +277,20 @@ export function CarteCaution({
           {etat.ton === 'succes' ? <Check className="size-3.5" strokeWidth={2.25} aria-hidden="true" /> : null}
           {etat.texte}
         </p>
+      ) : null}
+      {/* P349.01 — la caution n'est pas à l'échéancier : son encaissement s'annule d'ici. */}
+      {ligne?.abilities?.annul_payment === true ? (
+        <Button type="button" variant="link" size="sm" className="mt-1 h-auto px-0" onClick={() => setAnnulation(true)}>
+          {tType('fiche.echeancier.annulation.action')}
+        </Button>
+      ) : null}
+      {annulation && ligne ? (
+        <AnnulerLEncaissement
+          leaseId={lease.id}
+          echeance={ligne}
+          periode={lease.type === 'sale' ? tType('payment.saleDeposit') : t('titre')}
+          onFermer={() => setAnnulation(false)}
+        />
       ) : null}
     </Carte>
   );
