@@ -6286,7 +6286,8 @@
       },
       "installment": "Échéance",
       "noInstallment": "Aucune échéance en attente sur ce bail.",
-      "oldInstallment": "Cette échéance a plus d’un mois : indiquez le jour où l’argent a été reçu."
+      "oldInstallment": "Cette échéance a plus d’un mois : indiquez le jour où l’argent a été reçu.",
+      "saleDeposit": "Acompte"
     },
     "guarantor": {
       "title": "Garants",

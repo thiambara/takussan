@@ -32,6 +32,11 @@ interface LeasePaymentDialogProps {
   readonly paiementInitial?: number;
   /** TCK-2660 — appelé après l'encaissement, avec l'échéance réglée. */
   readonly onEncaisse?: (paymentId: number) => void;
+  /** P349.07 — le type du bail, quand l'écran qui ouvre le connaît : sur une vente, la caution se lit « Acompte » (ADR-0151). */
+  readonly typeDuBail?: string | null;
+  /** P349.07 — la personne et le bien, quand l'écran les a déjà ; sans le nom, rien ne s'affiche. */
+  readonly personne?: string | null;
+  readonly bien?: string | null;
 }
 
 /** Les valeurs d'enum du backend ; les libellés vivent sous `lease.payment.methods.*`. */
@@ -45,12 +50,13 @@ const PAYMENT_METHODS = ['cash', 'bank_transfer', 'mobile_money', 'check', 'card
  * côté de celle qui restait due. Seules les échéances en attente ou en retard se règlent ici, comme
  * le refuse l'API pour les autres (`lease_payment.cannot_mark_paid`).
  */
-export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitial, onEncaisse }: LeasePaymentDialogProps) {
+export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitial, onEncaisse, typeDuBail, personne, bien }: LeasePaymentDialogProps) {
   const locale = useLocale() as Locale;
   const t = useTranslations('lease.payment');
   const tMethods = useTranslations('lease.payment.methods');
   const tCommon = useTranslations('common');
   const tEcheancier = useTranslations('lease.schedule');
+  const tType = useTranslations('admin.finances.argent.periode');
   const echeances = useLeasePayments(leaseId);
   const paymentsData = echeances.data;
   const markPaid = useMarkLeasePaymentPaid(leaseId);
@@ -62,7 +68,12 @@ export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitia
     .filter((p) => p.abilities?.record_payment === true)
     .map((p) => ({
       value: String(p.id),
-      label: `${formatDate(p.period_start, locale)} → ${formatDate(p.period_end, locale)} · ${formatCurrency(p.amount, locale, { currency: p.currency })}`,
+      // P349.07 — le type d'abord : la caution et le premier loyer ont souvent le même montant et le même premier jour.
+      label: [
+        p.payment_type === 'deposit' && typeDuBail === 'sale' ? t('saleDeposit') : tType(tType.has(p.payment_type) ? p.payment_type : 'autre'),
+        p.payment_type === 'deposit' ? formatDate(p.period_start, locale) : `${formatDate(p.period_start, locale)} → ${formatDate(p.period_end, locale)}`,
+        formatCurrency(p.amount, locale, { currency: p.currency }),
+      ].join(' · '),
     }));
   const nothingToSettle = installmentOptions.length === 0;
 
@@ -110,6 +121,7 @@ export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitia
           <DialogDescription>
             {t('description')}
           </DialogDescription>
+          {personne ? <p className="text-sm font-medium">{[personne, bien].filter(Boolean).join(' · ')}</p> : null}
         </DialogHeader>
         <form
           onSubmit={(e) => {

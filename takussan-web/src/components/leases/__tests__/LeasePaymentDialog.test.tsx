@@ -241,3 +241,45 @@ describe('LeasePaymentDialog — la date de l’encaissement (P324.05, TCK-3760)
     expect(screen.getByRole('button', { name: /\b20 mai 2026/ })).toBeEnabled();
   });
 });
+
+/** P349.07 (TCK-4017) — la caution et le premier loyer se distinguent, et l'écran dit pour qui l'argent est saisi. */
+describe('LeasePaymentDialog — chaque échéance dit son type (P349.07)', () => {
+  const choix = async (props: { typeDuBail?: string } = {}) => {
+    PAIEMENTS.data = { data: [
+      echeance({ id: 21, status: 'pending', payment_type: 'deposit', period_start: '2026-05-01', period_end: '2026-05-01' }),
+      echeance({ id: 22, status: 'pending', period_start: '2026-05-01', period_end: '2026-05-31' }),
+      echeance({ id: 23, status: 'pending', payment_type: 'charges', amount: 25_000, period_start: '2026-05-01', period_end: '2026-05-31' }),
+    ] };
+    const user = userEvent.setup();
+    render(withIntl(<LeasePaymentDialog leaseId={7} open onOpenChange={() => {}} {...props} />));
+    await user.click(screen.getByRole('combobox', { name: /Échéance/ }));
+    const options = await screen.findAllByRole('option');
+    return { user, options, textes: options.map((o) => (o.textContent ?? '').replace(/\s/g, ' ')) };
+  };
+
+  it('la caution (une seule date), le loyer du même montant et les charges ont trois libellés distincts', async () => {
+    const { user, options, textes } = await choix();
+    expect(textes).toEqual([
+      'Caution · 1 mai 2026 · 250 000 F CFA',
+      'Loyer · 1 mai 2026 → 31 mai 2026 · 250 000 F CFA',
+      'Charges · 1 mai 2026 → 31 mai 2026 · 25 000 F CFA',
+    ]);
+
+    await user.click(options[1]!);
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(REGLER.mutateAsync).toHaveBeenCalledWith({ paymentId: 22, payment_method: 'cash' }));
+  });
+
+  it('sur une vente, la caution se lit « Acompte » (ADR-0151)', async () => {
+    const { textes } = await choix({ typeDuBail: 'sale' });
+    expect(textes[0]).toBe('Acompte · 1 mai 2026 · 250 000 F CFA');
+  });
+
+  it('nomme la personne et le bien quand l’écran les donne, rien quand le nom n’est pas servi', () => {
+    const { unmount } = render(withIntl(<LeasePaymentDialog leaseId={7} open onOpenChange={() => {}} personne="Fatou Wade" bien="Villa Ngor" />));
+    expect(screen.getByText('Fatou Wade · Villa Ngor')).toBeTruthy();
+    unmount();
+    render(withIntl(<LeasePaymentDialog leaseId={7} open onOpenChange={() => {}} bien="Villa Ngor" />));
+    expect(screen.queryByText(/Villa Ngor/)).toBeNull();
+  });
+});

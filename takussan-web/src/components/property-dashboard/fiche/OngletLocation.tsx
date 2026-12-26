@@ -160,6 +160,9 @@ export function useEncaissement(location: LocationDuBien) {
           open={ouvert}
           onOpenChange={setOuvert}
           paiementInitial={ligne?.id}
+          typeDuBail={location.occupation?.lease?.type}
+          personne={nomDuLocataire(location.occupation)}
+          bien={location.bail.data?.data.property?.title}
           // L'état du mois est celui du serveur (`occupancy`) : la fiche se relit.
           onEncaisse={() => router.refresh()}
         />

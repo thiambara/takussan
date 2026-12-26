@@ -6329,7 +6329,8 @@
       },
       "installment": "Instalment",
       "noInstallment": "No pending instalment on this lease.",
-      "oldInstallment": "This instalment is more than a month old: enter the day the money was received."
+      "oldInstallment": "This instalment is more than a month old: enter the day the money was received.",
+      "saleDeposit": "Down payment"
     },
     "guarantor": {
       "title": "Guarantors",
