@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -91,7 +92,7 @@ describe('ReglagesDeBail (TCK-2832, approche A)', () => {
 
   it('TCK-3809 — modifiée, un lien qui quitte la page demande ; « Rester » garde la valeur, « Abandonner » la remet et part', async () => {
     const parti = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
-    render(withIntl(<><a href="/app/leases" onClick={parti}>Baux</a><ReglagesDeBail /></>));
+    render(withIntl(<><Link href="/app/leases" onClick={parti}>Baux</Link><ReglagesDeBail /></>));
     await saisir('Délai de grâce', '7');
 
     await userEvent.click(screen.getByRole('link', { name: 'Baux' }));

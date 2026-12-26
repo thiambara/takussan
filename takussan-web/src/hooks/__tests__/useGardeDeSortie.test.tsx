@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import Link from 'next/link';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -20,7 +21,7 @@ function Banc() {
   return (
     <>
       <input aria-label="Champ" value={saisie} onChange={(e) => setSaisie(e.target.value)} />
-      <a href="/app/ailleurs" onClick={(e) => { e.preventDefault(); journal.push('lien'); }}>Ailleurs</a>
+      <Link href="/app/ailleurs" onClick={(e) => { e.preventDefault(); journal.push('lien'); }}>Ailleurs</Link>
       <a href="?section=photos" onClick={(e) => { e.preventDefault(); journal.push('section'); }}>Photos</a>
       <button type="button" onClick={() => demander(() => journal.push('geste'))}>Autre objet</button>
       <DialogueDeSortie {...sortie} nombre={2} />
