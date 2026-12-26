@@ -435,6 +435,8 @@ export type LeaseDefaults = {
   readonly confirmed_stays?: readonly SejourConfirme[];
   /** À qui fixe la commission seul, et jamais un terme du bail ; il préremplit la commission d'une vente (TCK-3626). */
   readonly agency_commission_rate?: DefautDuBail | null;
+  /** TCK-3867 — l'appelant écrit ce taux : le lien vers le réglage, quand il manque. Servi avec lui. */
+  readonly can_edit_commission_rate?: boolean;
   /** TCK-2832 — l'appelant écrit les réglages de bail de l'agence du bien : l'encart montre « Modifier ». */
   readonly can_edit_agency_settings?: boolean;
 };

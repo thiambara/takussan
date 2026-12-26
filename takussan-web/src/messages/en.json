@@ -2836,6 +2836,10 @@
         "reprendre": "Resume the lease"
       },
       "exemple": "e.g. {valeur}"
+    },
+    "commissionNonReglee": {
+      "texte": "0%, agency rate not set",
+      "regler": "Set the rate"
     }
   },
   "compare": {
@@ -8495,7 +8499,9 @@
         "echec": "The mandate settings were not saved",
         "versement": "Payout",
         "versementMoyenEtJour": "{moyen}, before the {jour, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of the month",
+        "versementMoyenEtJourDeLAgence": "{moyen}, on day {jour}, agency setting",
         "versementJour": "Before the {jour, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of the month",
+        "versementJourDeLAgence": "On day {jour}, agency setting",
         "mandat": "Mandate",
         "datesDuMandat": "{debut} → {fin}",
         "depuisLe": "Since {date}",

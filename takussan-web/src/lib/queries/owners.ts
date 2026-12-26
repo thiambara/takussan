@@ -267,6 +267,8 @@ export interface OwnerMandate {
   readonly ends_on: string | null;
   readonly payout_method: string | null;
   readonly payout_day: number | null;
+  /** TCK-3865 — le jour qui s'applique : celui du mandat, sinon celui de l'agence. `payout_day` reste la valeur propre au mandat. */
+  readonly payout_rule?: { readonly day: number | null; readonly source: 'mandate' | 'agency' | null };
   readonly referent: {
     readonly id: number;
     readonly first_name: string | null;
@@ -323,6 +325,8 @@ export interface OwnerProfileDetail {
   /** TCK-2909 / TCK-2910 — la dernière pièce « mandat de gestion » déposée sur le profil ; `null` sans elle. */
   readonly mandate_document?: OwnerMandateDocument | null;
   readonly agency_commission_rate: number | null;
+  /** TCK-3867 — l'appelant écrit le taux de l'agence : la fiche mène au réglage quand il manque. */
+  readonly can_edit_commission_rate?: boolean;
   readonly lease_commission_rates: readonly number[];
   /** TCK-2641 — les masques seulement (ADR-0044 § 1) ; la valeur passe par {@link fetchOwnerSensitive}. */
   readonly rib_masked: string | null;

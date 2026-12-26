@@ -145,6 +145,39 @@ describe('TCK-2910 — les réglages du mandat', () => {
     expect(document.querySelector('[data-slot="dates-du-mandat"]')).toHaveTextContent('Mandat12 mars 2025 → 11 mars 2028');
   });
 
+  it.each([
+    ['bank_transfer', 'VersementVirement, le 10, réglage de l’agence'],
+    [null, 'VersementLe 10, réglage de l’agence'],
+  ])('mandat sans jour, agence au 10 (moyen : %s) : la ligne dit le jour de l’agence, et l’édition garde le champ vide (TCK-3865)', async (moyen, texte) => {
+    const user = userEvent.setup();
+    monter({ owner: owner({ mandate: { starts_on: null, ends_on: null, payout_method: moyen, payout_day: null, payout_rule: { day: 10, source: 'agency' }, referent: null } }) });
+    expect(document.querySelector('[data-slot="versement-du-mandat"]')).toHaveTextContent(texte);
+    await user.click(screen.getByRole('button', { name: 'Modifier' }));
+    expect(screen.getByRole('spinbutton', { name: 'Versé avant le (jour du mois)' })).toHaveValue(null);
+  });
+
+  it('le jour du mandat se dit seul, sans provenance (TCK-3865)', () => {
+    monter({ owner: owner({ mandate: { starts_on: null, ends_on: null, payout_method: null, payout_day: 5, payout_rule: { day: 5, source: 'mandate' }, referent: null } }) });
+    expect(document.querySelector('[data-slot="versement-du-mandat"]')).toHaveTextContent('VersementAvant le 5 du mois');
+  });
+
+  it('commission de l’agence non réglée : « 0 %, taux de l’agence non réglé », le lien à qui peut la régler seul (TCK-3867)', () => {
+    const { unmount } = monter({ owner: owner({ agency_commission_rate: null, can_edit_commission_rate: true }) });
+    const ligne = document.querySelector('[data-slot="commission-non-reglee"]') as HTMLElement;
+    expect(ligne).toHaveTextContent('0 %, taux de l’agence non réglé');
+    expect(within(ligne).getByRole('link', { name: 'Régler le taux' })).toHaveAttribute('href', '/app/agency?section=facturation');
+    unmount();
+    monter({ owner: owner({ agency_commission_rate: null, can_edit_commission_rate: false }) });
+    expect(screen.getByText(/taux de l’agence non réglé/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Régler le taux' })).toBeNull();
+  });
+
+  it.each([[0, '0 % des loyers'], [8, '8 % des loyers']])('commission réglée à %s : « %s », sans la mention (TCK-3867)', (taux, texte) => {
+    monter({ owner: owner({ agency_commission_rate: taux, can_edit_commission_rate: true }) });
+    expect(screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent?.replace(/\s/g, ' ') === texte)).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="commission-non-reglee"]')).toBeNull();
+  });
+
   it('sans dates : « Dates du mandat à renseigner » à qui peut modifier, rien aux autres ; sans moyen ni jour, pas de ligne', () => {
     const sansTermes = owner({ mandate: { starts_on: null, ends_on: null, payout_method: null, payout_day: null, referent: null } });
     const { unmount } = monter({ owner: sansTermes });

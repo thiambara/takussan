@@ -2793,6 +2793,10 @@
         "reprendre": "Reprendre le bail"
       },
       "exemple": "Ex. : {valeur}"
+    },
+    "commissionNonReglee": {
+      "texte": "0 %, taux de l’agence non réglé",
+      "regler": "Régler le taux"
     }
   },
   "compare": {
@@ -8495,7 +8499,9 @@
         "echec": "Les réglages du mandat n’ont pas été enregistrés",
         "versement": "Versement",
         "versementMoyenEtJour": "{moyen}, avant le {jour} du mois",
+        "versementMoyenEtJourDeLAgence": "{moyen}, le {jour}, réglage de l’agence",
         "versementJour": "Avant le {jour} du mois",
+        "versementJourDeLAgence": "Le {jour}, réglage de l’agence",
         "mandat": "Mandat",
         "datesDuMandat": "{debut} → {fin}",
         "depuisLe": "Depuis le {date}",
