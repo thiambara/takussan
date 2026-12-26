@@ -16,6 +16,7 @@ import type { ApiResponse, PaginatedResponse, SpatieQueryParams } from '@/types/
 import type {
   Conversation,
   ConversationContext,
+  ConversationParticipant,
   Message,
   MessageVisibility,
   PropertyConversationResolution,
