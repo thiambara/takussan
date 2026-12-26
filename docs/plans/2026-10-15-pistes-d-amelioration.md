@@ -10109,7 +10109,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Un doublon encaissé par la plateforme est réclamé à l'agence, qui n'a jamais reçu l'argent
 - Réf : P352.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : à qui l'agence doit une somme que la plateforme détient
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:1848-1886`, `takussan-api/app/Services/Billing/PlatformPayoutService.php:671-795`, `takussan-api/app/Http/Controllers/Api/LeasePaymentDuplicateRefundController.php:29-56`, `takussan-api/app/Services/Payments/ConstatDuDoublonRembourse.php`, `takussan-api/lang/fr/notifications.php:536-540`
 - Constat :
@@ -10121,10 +10121,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'entrée du doublon garde l'identifiant de la transaction, pas l'intégration ; celle-ci se retrouve dans `gateway.transactions` (lu).
   - Établi comment : lecture ; requêtes HTTP et webhook de test, `planClose` appelé par le service.
 - Piste : lire l'encaisseur du doublon par l'intégration de sa transaction. Encaissé par la plateforme, l'avis va à la plateforme, l'agence lit que le remboursement passe par elle, et le constat manuel de l'agence est refusé comme pour l'acompte. Test : même doublon par l'intégration de la plateforme et par celle de l'agence → deux destinataires, deux réponses du geste.
+- Mesure (2026-12-26, 88afac590, mesureur) : relu `resolveIntegration`, `notifyDuplicatePayment`, `planForAgency`, les trois gestes de doublon, `LeasePolicy::refundDuplicate` et `BookingPaymentService::refund` ; test PHPUnit temporaire (webhook Wave signé, base de test, avis simulés ; retiré ; charge 4 à 8 sur 8 cœurs), même loyer noté payé en espèces puis réglé en ligne → par l'intégration de la plateforme comme par celle de l'agence : doublon de 150 000 inscrit, `settled_by` à `manual`, `planClose` vide, un seul avis de doublon, à l'administrateur de l'agence, rien au super-admin ; le geste « Doublon remboursé » de l'agence rend 200, et la clôture reste vide. Le code ne distingue donc pas qui détient l'argent : le constat tient. Lu et non joué : l'acompte et la facture, dont le geste commun (`ConstatDuDoublonRembourse`) ne regarde pas non plus l'encaisseur. Classement : V1, le correctif décide qui rembourse, et retire à l'agence un geste accepté aujourd'hui (V2). Recommandation : suivre la `Piste`, le geste refusé à l'agence restant ouvert à la console de la plateforme, que `refundDuplicate` admet déjà.
 
 ### La pénalité payée deux fois, une fois rendue par le fournisseur, est comptée comme remise : le bailleur la perd, et le doublon reste à rembourser
 - Réf : P352.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : imputation d'un remboursement entre doublon, pénalité et loyer
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:938-976`, `:1667-1712`, `:1806-1840`, `takussan-api/app/Services/Payout/PayoutCalculator.php:501-509`, `takussan-api/app/Services/Payments/DuplicatePayments.php`
 - Constat :
@@ -10137,10 +10138,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - P206.04 et P346.01 (closes) règlent le remboursement d'une pénalité payée une seule fois ; celle-ci l'a été deux fois.
   - Établi comment : lecture ; webhook de test, puis événement de remboursement et `PayoutCalculator::compute` appelés par le service.
 - Piste : quand la transaction remboursée porte un doublon de pénalité non rendu, imputer d'abord la somme à ce doublon (`refunded_at`), et seulement l'excédent à la pénalité puis au loyer. Tests : 7 500 rendus → doublon éteint, part du bailleur inchangée ; 157 500 rendus → doublon éteint, loyer remboursé, pénalité en espèces gardée ; témoin, pénalité payée une fois → inchangé.
+- Mesure (2026-12-26, 88afac590, mesureur) : relu `applyRefund`, `checkoutLateFee`, `isMarkedDuplicate`, `markDuplicateRefunded`, `PayoutCalculator` et l'ADR-0039 (amendement du 2026-10-24, point 7) ; test PHPUnit temporaire (webhook Wave signé, base de test, avis simulés ; retiré ; charge 4 à 8 sur 8 cœurs), pénalité de 7 500 réglée en espèces puis checkout de 157 500 payé → 7 500 rendus par le fournisseur : `late_fee_refund_amount` à 7 500, ligne de pénalité du bailleur de 7 500 à 0, brut de 157 500 à 150 000, doublon sans `refunded_at`, et « Doublon remboursé » encore accepté (200) ; locataire et bailleur avisés par `lease_payment.refunded` et `refunded_landlord`. 157 500 rendus : loyer `refunded`, pénalité à 0 aussi, alors que celle payée en espèces est gardée. Témoin, pénalité payée une seule fois : 7 500 remis, à raison. Le constat tient. Classement : V1, le correctif change l'écriture d'un remboursement et la part du bailleur, et le point 7 de l'ADR, qui impute d'abord à la pénalité, ne prévoit pas celle payée deux fois. Recommandation : suivre la `Piste`, et préciser le point 7 dans l'ADR.
 
 ### Le crédit d'un doublon est proposé, dans le relevé bancaire, comme le règlement du loyer payé autrement
 - Réf : P352.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un candidat neuf au rapprochement
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Accounting/ReconciliationMatcher.php:72-125`, `:239-281`, `takussan-api/app/Models/LeasePayment.php` (`scopeAwaitingBankCredit`), `takussan-api/app/Services/Accounting/ReconciliationManager.php:64-255`
 - Constat :
@@ -10151,10 +10153,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Borne : à 70, « Confirmer les N » ne le prend pas (seuil de 90, lu). Il faut un clic sur la ligne.
   - Établi comment : lecture ; webhook et routes de rapprochement joués en test, proposition lue par le service.
 - Piste : faire du doublon un candidat à part, à son montant et à sa date, comme la pénalité payée seule (`part`). Deux candidats à égalité ne donnent aucune proposition, ce qui est juste ici ; l'écran les nomme tous deux. Test : loyer par virement et doublon en ligne → chaque crédit se rapproche du sien.
+- Mesure (2026-12-26, 88afac590, mesureur) : relu `ReconciliationMatcher` (montant, fenêtre, paliers), `scopeAwaitingBankCredit` et `PaymentSearchService` ; test PHPUnit temporaire (webhook Wave signé, base de test, avis simulés ; retiré ; charge 4 à 8 sur 8 cœurs), loyer de 150 000 noté payé par virement puis réglé en ligne par l'intégration de l'agence → crédit en ligne proposé sur ce loyer à 70 ; confirmé par la route : 200, `bank_reconciled_at` posé ; le crédit du vrai virement n'a alors ni proposition ni résultat de recherche ; synthèse du mois : 1 rapproché à la main, 0 à rapprocher. Le constat tient. Une nuance à la borne : 70 vaut pour une ligne sans nom ni référence ; une ligne qui cite la référence du loyer vaut 95 (lu) et entrerait dans « Confirmer les N ». Classement : V7, le doublon devient un candidat visible et rapprochable à part, et l'état « rapproché » du doublon demande un emplacement neuf (V4 si c'est une colonne). Recommandation : suivre la `Piste`, borné aux doublons encaissés par l'agence.
 
 ### Le crédit d'un doublon sur une échéance annulée, et le débit de son remboursement, n'ont rien à quoi se rapprocher
 - Réf : P352.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : un reversement constaté pour un doublon rendu
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Accounting/ReconciliationMatcher.php:106-108`, `:156-176`, `takussan-api/app/Services/Accounting/PaymentSearchService.php:92-120`, `takussan-api/app/Services/Payout/ObservedRefundPayout.php`, `takussan-api/app/Http/Controllers/Api/LeasePaymentDuplicateRefundController.php`
 - Constat :
@@ -10165,10 +10168,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le geste écrit aujourd'hui qu'il « n'envoie aucune somme » et ne touche aucun montant : TCK-608 et TCK-3742 le décident ainsi (lu).
   - Établi comment : lecture ; webhook et routes jouées en test, proposition lue par le service.
 - Piste : le candidat de P352.03, à la date du doublon, couvre le crédit. Pour le débit, un `Payout` constaté par doublon rendu, au montant de l'entrée, quand l'agence est l'encaisseur : à trancher, puisque le geste ne fait aujourd'hui que constater. Test : doublon crédité puis rendu → relevé `reconciled` sans ligne ignorée.
+- Mesure (2026-12-26, 88afac590, mesureur) : relu `ReconciliationMatcher`, `PaymentSearchService`, `ObservedRefundPayout`, `LeasePaymentDuplicateRefundController` ; test PHPUnit temporaire (webhook Wave signé, base de test, avis simulés ; retiré ; charge 4 à 8 sur 8 cœurs), échéance annulée puis payée en ligne → crédit de 150 000 : aucune proposition, mais la recherche manuelle rend l'échéance `cancelled`, et la confirmer passe (200) : `bank_reconciled_at` posé, doublon inchangé ; « Doublon remboursé » (200) : 0 `Payout` ; débit de 150 000 : ni proposition ni résultat, et le relevé se clôt `partially_reconciled`. Le constat tient. Classement : V1, écrire un `Payout` constaté est une écriture d'argent, et TCK-608 comme TCK-3742 disent que le geste n'en écrit aucune. Recommandation : traiter le crédit avec P352.03 ; pour le débit, un constaté au montant de l'entrée, seulement si l'agence a encaissé (P352.01) et si le doublon est rendu par l'agence ou par son intégration.
 
 ### Le dernier administrateur efface son compte alors que l'agence doit encore un doublon à un locataire
 - Réf : P352.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : nouvelle retenue à l'effacement et nouvel avis à la plateforme
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:900-942`, `takussan-api/app/Services/Payout/PiecesNonReversees.php:59-76`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:1848-1886`, `docs/adr/0048-effet-d-une-suspension-d-agence.md:420`
 - Constat :
@@ -10178,10 +10182,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - P318.02 et P345.06 (closes) ont traité l'argent dû aux bailleurs. Le locataire débité n'y figure pas.
   - Établi comment : lecture ; `collectOpenObligations` et `anonymize` appelés par le service, webhook de test.
 - Piste : ajouter aux obligations de l'agence qui ferme les doublons non rendus de ses échéances, acomptes et factures, en nommant le payeur. Sans personnel joignable, adresser l'avis de doublon à la plateforme. Tests : doublon en attente → obligation ; rendu → aucune ; agence fermée → l'avis arrive à la plateforme.
+- Mesure (2026-12-26, 88afac590, mesureur) : relu `argentDuAuxTiers`, `PiecesNonReversees::creanciers`, `notifyDuplicatePayment`, `LeasePolicy::refundDuplicate` et l'ADR-0048 (amendement du 2026-12-25, point 3) ; test PHPUnit temporaire (webhook Wave signé, base de test, avis simulés ; retiré ; charge 4 à 8 sur 8 cœurs), administrateur seul personnel, `collectOpenObligations` et `anonymize` appelés par le service → doublon de 150 000 en attente : aucune obligation ; après l'effacement, agence `inactive`, doublon toujours sans `refunded_at`. Ordre inverse, agence déjà fermée : webhook 200, doublon inscrit, aucun avis à personne. Le constat tient, à une nuance près : le geste reste permis au bailleur du bail et à la console de la plateforme (lu), mais aucun n'est prévenu. Classement : V7, libellé neuf, demande d'effacement retenue dans un cas neuf, et destinataire neuf d'un avis ; le point 3 de l'ADR appuie la retenue (« l'argent dû à un tiers »), mais ne nomme ni le doublon ni l'avis à la plateforme. Recommandation : suivre la `Piste`, sans retenir pour un doublon que la plateforme a encaissé (P352.01).
 
 ### Un locataire efface son compte sans savoir qu'une somme lui est due
 - Réf : P352.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : texte neuf avant la confirmation d'effacement
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:714-868`, `:442`
 - Constat :
@@ -10191,10 +10196,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'effet de la confirmation à l'écran n'a pas été joué (à vérifier).
   - Établi comment : lecture ; `collectOpenObligations` et `anonymize` appelés par le service.
 - Piste : ne pas retenir, comme pour la caution, mais le dire avant la confirmation : « l'agence vous doit encore 150 000 F ». Test : doublon en attente → la somme est annoncée ; rendu → rien.
+- Mesure (2026-12-26, 88afac590, mesureur) : relu `relever()`, `obligationCounts` et `AccountDeletionDialog.tsx`, qui n'affiche que les obligations rendues par l'API ; test PHPUnit temporaire (webhook Wave signé, base de test, avis simulés ; retiré ; charge 4 à 8 sur 8 cœurs), bail résilié et doublon de 150 000 en attente, `collectOpenObligations` et `anonymize` appelés par le service → aucune obligation ; après l'effacement, la fiche client n'a plus de compte, garde téléphone et e-mail, et le doublon attend toujours ; aucun avis n'en a parlé au locataire. Le constat tient ; l'écran a été lu, non joué. Classement : V7, une annonce neuve à l'écran, et le choix de ne pas retenir. Recommandation : suivre la `Piste`, l'annonce sans retenue, comme la caution à rendre (TCK-595).
 
 ### Petites améliorations sur les doublons d'encaissement
 - Réf : P352.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : somme rendue et commission de la plateforme
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:1026-1029`, `:1824-1840`, `takussan-api/app/Services/Billing/PlatformPayoutService.php:1018-1030`
 - Constat :
@@ -10203,3 +10209,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - **Loyer sans tâche** : un doublon d'acompte sur une réservation close, ou de facture, ouvre une tâche ; celui d'un loyer n'en ouvre pas (lu, l'événement `DuplicatePaymentReceived` écarte l'échéance). Un avis manqué ne laisse que la ligne de l'échéancier du bail.
   - Établi comment : lecture ; webhook de test, événement de remboursement et `planClose` appelés par le service.
 - Piste : garder la somme rendue sur l'entrée du doublon et ne l'éteindre qu'au montant entier ; exclure de la commission la part à rendre ; ouvrir pour le loyer la même tâche que pour la facture. Un test par point.
+- Mesure (2026-12-26, 88afac590, mesureur) : relu `markDuplicateRefunded`, `lateFeeSettledWith`, `planForAgency`, `DuplicatePaymentReceived` et son écouteur ; test PHPUnit temporaire (webhook Wave signé, base de test, avis simulés ; retiré ; charge 4 à 8 sur 8 cœurs) → remboursement partiel : 50 000 rendus sur un doublon de 150 000, l'entrée reçoit `refunded_at` et garde 150 000, sans la somme rendue ; commission : pénalité payée deux fois, encaissée par la plateforme, taux posé à 2 % : brut 157 500, commission 3 150 dont 150 sur la pénalité, net 154 350 ; loyer : 0 tâche ouverte après un doublon, l'événement n'acceptant que l'acompte et la facture. Les trois points tiennent. Classement : V1, les deux premiers touchent une somme due et une commission ; le troisième, une tâche neuve, relève de V7. Recommandation : suivre la `Piste` ; le point de la commission dépend de P352.01, qui dit qui rend la part en trop.
