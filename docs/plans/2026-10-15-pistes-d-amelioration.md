@@ -417,7 +417,7 @@ voie d'écriture (angle 13, puis 47).
 | 338 | Police du navigateur agrandie (20 et 24 px par défaut) sur les surfaces que l'angle 307 n'a pas ouvertes : console `/super-admin` (rail de 56 px, colonne de 224, seuil de 767 pixels lu par quatorze composants), tunnel de réservation, onboarding, publication d'un bien, pages ouvertes par un lien, et `/app` avec des données (tableaux, agenda, graphiques), sous `takussan-web/src/components` : geste rogné, table et cartes montées ensemble ou aucune des deux, colonne illisible — né de P307.01 et P307.03 | fait |
 | 339 | Refus que l'API connaît déjà avant de demander à la personne une étape coûteuse (code SMS envoyé, fichier téléversé, dossier rempli, paiement ouvert, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers/Api`), hors de la signature du bail de P308.02 et des consignes d'erreur de l'angle 329 : étape faite pour rien, SMS dépensé, motif appris seulement au dernier geste — né de P308.02 | fait |
 | 340 | Étapes d'un parcours en plusieurs temps dont la preuve ou la réponse de l'étape d'avant n'est plus valable (code expiré, défi périmé, lien fermé, brouillon effacé, sous `takussan-web/src/components/auth`, `takussan-web/src/components/onboarding`, `takussan-web/src/components/bookings` et `takussan-web/src/app/invitations`), hors du second facteur de l'entrée par téléphone de P308.01 : écran sans retour ni renvoi, seule issue le rechargement, saisie perdue — né de P308.01 | fait |
-| 341 | Tests de `takussan-api/tests/Feature` qui posent par fabrique un état qu'aucune route ne donne à l'acteur (client ajouté par le bailleur, auteur ou agence qu'aucun écrivain ne pose), hors du locataire du bailleur de P309.01 : parcours vert en test et refusé à toute personne réelle, geste offert dont l'étape d'avant est fermée à ce rôle — né de P309.01 et P309.02 | à faire |
+| 341 | Tests de `takussan-api/tests/Feature` qui posent par fabrique un état qu'aucune route ne donne à l'acteur (client ajouté par le bailleur, auteur ou agence qu'aucun écrivain ne pose), hors du locataire du bailleur de P309.01 : parcours vert en test et refusé à toute personne réelle, geste offert dont l'étape d'avant est fermée à ce rôle — né de P309.01 et P309.02 | fait |
 | 342 | Personne qui tient deux profils dans la même agence (agent ou administrateur, et bailleur) face à ce qui n'en suppose qu'un (`memberProfileTypesAt`, `X-Profile-Id` et le sélecteur d'espace, `AgentPortfolio::held_properties`, suspension qui bloque les deux d'un coup, `takussan-web/src/components/admin/equipe`, `takussan-web/src/lib/profil`), hors du changement de rôle de P310.01 et P310.02 : biens à soi mêlés à ceux de l'agence, droit ou refus du mauvais profil, contrôle à deux personnes tenu par une seule — né de P310.01 | à faire |
 | 343 | Formulaires d'édition qui renvoient tout l'objet, face aux règles qui jugent chaque valeur selon l'auteur ou l'état du jour, même quand elle n'a pas changé (`Rule::exists(…)->where`, `Rule::in`, listes bornées aux objets actifs, sous `takussan-api/app/Http/Requests`, et les corps composés par `takussan-web/src/components`), hors du quartier de P312.02 et P312.03 et des champs omis de l'angle 185 : objet qu'un collègue ne peut plus enregistrer, refus sur un champ que personne n'a touché — né de P312.02 | à faire |
 | 344 | Brouillons gardés longtemps qui portent des identifiants devenus invalides (`wizard_drafts`, 90 jours ; brouillon du navigateur de `takussan-web/src/lib/publication/brouillon-local.ts`, 30 jours : équipements, bailleur, client, type), hors du quartier de P312.03 et des étapes expirées de l'angle 340 : reprise qui affiche un choix disparu, refus au dernier geste sans champ désigné — né de P312.03 | à faire |
@@ -460,6 +460,8 @@ voie d'écriture (angle 13, puis 47).
 | 381 | Étapes de l'assistant de publication, pages ouvertes par un lien (`takussan-web/src/components/lien-public`, `takussan-web/src/components/radar-claim`) et graphiques des rapports avec des données, à 20 et 24 px de police, que le banc de l'angle 338 n'a pas pu ouvrir (`takussan-web/src/components/property-form/wizard`, `takussan-web/src/components/charts`) : colonne ou feuille en pixels trop étroite pour son texte, geste sous la barre du bas, seuils `max-[389px]` face aux classes en `rem` — né des limites de l'angle 338 | à faire |
 | 382 | Bornes et refus écrits, traduits et testés que rien n'appelle hors des tests (`assert*` de `takussan-api/app/Services`, codes de `takussan-api/lang/fr/errors.php`), à commencer par le quota d'agents de l'offre (`QuotaResolver::assertCanAddAgent`, `quota.agents_exceeded`) : limite affichée au client et jamais appliquée, refus promis par un commentaire — né de l'angle 339 | à faire |
 | 383 | Saisie déjà faite quand un bouton envoie se connecter (appelants de `hrefConnexionPour` et de `useSeReconnecter` : `PropertyReservationDialog`, `SaveSearchDialog`, `PrevenirDeLaSelection`, `FavoriteButton`, sous `takussan-web/src/components` et `takussan-web/src/app/[locale]/(public)`), hors du tunnel de réservation de P340.06, des liens d'invitation et de la session coupée de P316.02 : message, critères, cases et choix absents au retour de la connexion, geste à refaire de zéro — né de P340.06 | à faire |
+| 384 | Colonnes et lignes que seuls les seeders remplissent, hors statuts de l'angle 115 (`takussan-api/database/seeders`, face aux écrivains de `takussan-api/app` : dates, rattachements, préférences, objets liés), hors de `accepted_at` de P341.01 : écran ou avis juste sur la base de démonstration et vide ou muet pour toute personne réelle — né de P341.01 | à faire |
+| 385 | Fiche client née de la conversion d'une demande par le bailleur (`ContactLeadService::convert`, `refuseDuplicate` qui ne juge que le personnel, `ClientsLisibles` branche de l'auteur), hors du choix du locataire de P341.03 : doublon créé sans avertissement dans le CRM de l'agence, fiche sans référent que personne ne suit, fiche que le bailleur perd ou garde à son départ — né de P341.02 et P341.03 | à faire |
 
 
 ---
@@ -8628,3 +8630,91 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture seule.
 - Piste : mémoriser la page de départ comme pour la vérification d'adresse ; reprendre les gestes de la connexion dans la feuille ; un bouton « Générer un nouveau secret » dans le refus. Test par écran.
 - Mesure (2026-12-26, d7b3bf8f7, mesureur) : relu les écrans cités ; test Vitest temporaire (retiré ; vrai tunnel, API doublée) → `phone_country_not_allowed` : « Ce numéro n'est pas valide. Vérifiez l'indicatif et les chiffres. » ; 429 : « Trop de demandes en peu de temps. Patientez un instant avant de réessayer. », sans délai, alors que la connexion dit les deux depuis TCK-3787 et TCK-3789 (lu). Les trois autres points tiennent à la lecture : « Mot de passe oublié » n'envoie que l'adresse et ne mémorise rien ; l'étape du second facteur de la feuille n'a ni renvoi ni changement de numéro, ce que TCK-3630 a laissé hors périmètre ; le secret de renouvellement vit dix minutes, et son refus laisse le formulaire ouvert avec « Annuler » seul. Classement : V7, page mémorisée, gestes et bouton neufs ; le point du tunnel seul relèverait de A1. Recommandation : le tunnel dit l'indicatif non servi et le délai comme la connexion (réglé d'office si P340.06 prend `useEntreeParTelephone`) ; la page de départ mémorisée un jour, comme pour la vérification d'adresse ; dans la feuille, le renvoi et « Changer de numéro » de la connexion ; sur `two_factor_renewal_missing` seulement, un bouton « Générer un nouveau secret ».
+
+## Angle 341 — États posés par les tests qu'aucune route ne donne
+
+*Exploré le 2026-12-26 sur `pre-dev` 4071e785c, par l'explorateur, sans sous-agent. Relevés de départ : un script de lecture (retiré, hors du dépôt) qui liste les cas d'enum et les colonnes `fillable` que `takussan-api/tests/Feature` pose et que `takussan-api/app` n'écrit pas ; un `grep` des colonnes d'auteur (`created_by_id`, `added_by_id`, `assigned_to_id`, `conducted_by`…) posées au nom d'un bailleur, d'un client ou d'un prestataire. Ces relevés ne voient ni une valeur passée par variable, ni une relation. « Mesuré » renvoie à un test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 6 à 9 sur 8 cœurs), à un test Vitest temporaire (retiré ; vraie boîte des demandes, requêtes et dialogue doublés), ou à la base de développement lue en `SELECT`. Écartés, déjà relevés : les cas d'enum sans écrivain (angles 115 et 196), les rôles `co_owner` et `viewer` (angle 86). Lus sans défaut relevé : tâche, état des lieux et document posés au nom du bailleur, que ses routes lui permettent de créer. Le client ajouté par le bailleur, posé par une vingtaine de tests, a bien une route : la conversion d'une demande (P341.03).*
+
+### L'agent responsable d'un bien n'est jamais averti des demandes de réservation, et le locataire ne peut pas le noter
+- Réf : P341.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Booking/BookingStakeholders.php:87-101`, `takussan-api/app/Services/Review/ReviewEligibility.php:113-127`, `takussan-api/app/Services/Property/ResponsibleAgentAssigner.php:75-80`, `takussan-api/app/Http/Controllers/Api/PropertyCollaboratorController.php:67-69`, `takussan-api/app/Services/Booking/BookingRefundTaskService.php:206`
+- Constat :
+  - Ces deux services ne retiennent un collaborateur que si `property_collaborators.accepted_at` est rempli. Rien dans `app/` ne l'écrit : désigner un agent ou ajouter un collaborateur ne pose que `invited_at` (lu ; `docs/models-spec.md:1459` le dit aussi).
+  - mesuré, bien d'un bailleur, agent désigné par `PUT /api/properties/{id}/assigned-agent` (200, `accepted_at` nul), candidature d'un client (201) : seul le bailleur reçoit `booking.created`. Ni l'agent ni l'administrateur ne reçoivent rien, ni à la demande ni à l'annulation.
+  - mesuré, témoin : la même suite avec `accepted_at` posé en base → l'agent reçoit `booking.created` et `booking.cancelled`, et la tâche de remboursement lui revient au lieu de l'administrateur.
+  - mesuré, bail actif sans négociateur (`agent_id` nul, bail posé par fabrique) : le locataire se voit proposer de noter le bien et l'agence, pas l'agent ; `POST /api/agents/{id}/reviews` → 403. Avec `accepted_at` : proposé, et 201.
+  - L'attendu est écrit : « Être prévenu de chaque demande de réservation ou offre d'achat sur un bien (bailleur et agent du bien) » (`docs/features.md:182`, TCK-596) ; l'ADR-0043 (`:330`) compte ces collaborateurs parmi les sujets d'un avis.
+  - Les tests posent `accepted_at` à la main (`BookingRecordedOnBehalfNotificationTest:136`, `BookingDecisionSansCompteTest:177`, `SujetsAgentDUnAvisTest:69`). Le seeder aussi : 243 lignes `agent` ou `manager` sur 243 en base de développement (mesuré). Le défaut ne s'y voit donc pas.
+  - Même équipe pour la contre-offre, l'expiration, l'import de calendrier et le règlement en ligne (lu, non joué ; ce dernier se replie sur les administrateurs). L'agent qui a lui-même saisi le bien, ou la réservation, est averti à ce titre (lu).
+  - P86.04 avait relevé que rien n'écrit cette colonne, et l'angle 86 avait laissé cet effet hors de son périmètre.
+  - Établi comment : lecture, `grep -rn accepted_at` sous `takussan-api/app`, test HTTP avec témoin.
+- Piste : ne plus lire `accepted_at` dans ces lecteurs, comme le grand livre (ADR-0049) et le contact principal l'ont déjà choisi ; le filtre « encore personnel de l'agence » reste. L'autre voie, un parcours d'acceptation, est un choix de produit. Le même filtre est dans `CalendarEventCollector.php:180` et `DocumentPdfController.php:272`. Test : l'agent désigné par la route, jamais par fabrique, reçoit la demande et peut être noté. Garde : retirer `accepted_at` des tests de collaborateurs et du seeder.
+
+### « Proposer une visite » est offert au bailleur sur les demandes qu'il reçoit, et l'API le refuse toujours
+- Réf : P341.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/leads/boite/pieces.tsx:159-170,188,223`, `takussan-web/src/components/leads/ContactLeadsInbox.tsx:568-610`, `takussan-api/app/Http/Requests/Api/StorePropertyVisitRequest.php:70-88,125-134`
+- Constat :
+  - Le bailleur d'un bien d'agence sans agent désigné est le destinataire de ses demandes de contact, et la page « Demandes » est dans son menu (lu).
+  - mesuré, écran au rôle de bailleur : « Visite » sur la ligne, « Proposer une visite » dans le panneau ; le toucher ouvre la planification préremplie de la demande.
+  - mesuré, API, demande déposée par la route publique et reçue par ce bailleur : `POST /api/property-visits` avec cette demande → 403 `http.forbidden`, avec ou sans création de fiche ; la lecture des créneaux → 403 aussi.
+  - Le refus est voulu : planifier pour un tiers est réservé au personnel (TCK-590, lu). Partout ailleurs, l'écran suit cette règle : `PlanifierUneVisite`, la fiche client, la fiche du bien, le calendrier et la messagerie ne montrent le geste qu'au personnel actif (lu).
+  - `VisitFromContactLeadTest` ne joue ce chemin que pour un agent, et le test d'écran du bailleur vérifie quatre absences sans celle-là (lu).
+  - Le texte montré après le refus n'a pas été joué (le dialogue était doublé) : à vérifier. L'hôte d'un espace individuel est administrateur de son agence, donc du personnel : il n'est pas touché (lu).
+  - Établi comment : lecture, test HTTP, test Vitest.
+- Piste : ne montrer ces boutons et le raccourci « V » qu'au personnel actif de l'agence de la demande (`usePersonnelActif`), ou sur un droit rendu par l'API avec chaque demande. Test : bailleur destinataire → aucun geste de visite, WhatsApp et Appeler restent ; agent → inchangé.
+
+### Le bailleur convertit une demande en client, puis ne trouve pas ce client en créant son bail
+- Réf : P341.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Lecture/ClientCite.php:57-88`, `takussan-api/app/Http/Controllers/Api/LeaseTenantOptionsController.php:18-24`, `takussan-api/app/Services/Model/LeaseService.php:168-172`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:604-605`
+- Constat :
+  - mesuré, bailleur d'agence : `POST /api/customers` → 403, mais `POST /api/contact-leads/{id}/convert` sur une demande qu'il a reçue → 201 ; la fiche est à son nom, et `GET /api/customers` la lui rend.
+  - mesuré ensuite : `GET /api/leases/tenant-options` sur ce bien → liste vide ; `POST /api/leases` avec ce client → 201. L'API accepte donc un locataire que le formulaire ne propose pas.
+  - Le formulaire ne lit que cette liste pour un bailleur (lu). Vide, elle répond « Aucun locataire à proposer : vous choisissez parmi les clients de vos réservations et de vos baux. » (lu, `ownerNoTenants`).
+  - P309.02 (TCK-3699) a borné la liste aux clients des réservations et des baux, en laissant à vérifier les fiches ajoutées par le bailleur. La conversion est une route réelle qui en crée.
+  - Établi comment : lecture, test HTTP ; le formulaire n'a pas été joué.
+- Piste : ajouter à la liste les fiches de l'agence du bien que le bailleur lit déjà, c'est-à-dire ce que `LeaseService` accepte. Test : tout client accepté par `POST /api/leases` pour ce bailleur et ce bien figure dans la liste, demande convertie comprise.
+
+### Le propriétaire peut demander une visite de son propre bien, et il en est averti comme d'une vraie demande
+- Réf : P341.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Visit/GestesDeLaVisite.php:209-262`, `takussan-api/app/Http/Controllers/Api/PropertyVisitController.php` (`store`), `takussan-api/app/Http/Controllers/Public/PublicPropertyController.php:928-965`
+- Constat :
+  - mesuré, bailleur connecté, son bien publié : `POST /api/property-visits` → 201 et `POST /api/public/properties/{slug}/visit-request` → 201, deux visites `scheduled` dont il est le visiteur.
+  - mesuré : l'avis `visit.requested` part à lui-même et à l'administrateur de l'agence, qui doit traiter une demande sans objet.
+  - La réservation refuse ce cas (403 `booking.own_property`) ; rien d'équivalent n'est écrit pour la visite (lu).
+  - Un bailleur qui croit planifier une visite pour un tiers tombe sur ce chemin : mesuré, `POST /api/property-visits` avec un client et un nom de visiteur, sans la demande → 201, au nom du bailleur ; le client et le nom envoyés sont ignorés sans le dire.
+  - Établi comment : lecture, test HTTP ; la fiche publique vue par le propriétaire n'a pas été ouverte.
+- Piste : refuser la demande de visite du propriétaire du bien, comme la réservation, et ne pas la proposer sur sa fiche, avec le message retenu pour P339.03. Test : propriétaire → refus sans avis ; un autre compte → 201.
+
+### Une cinquantaine de fichiers de test jouent un « bien sans agence », qu'aucune route ne crée
+- Réf : P341.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Policies/PropertyPolicy.php:107-120`, `takussan-api/app/Http/Controllers/Api/PropertyController.php:105`, `takussan-api/app/Services/Radar/RadarPublisher.php:616-618`, `takussan-api/tests/Feature/Lecture/ClientCiteTest.php:86-92`, `takussan-api/app/Policies/PropertyVisitPolicy.php` (`agitPourLeBien`)
+- Constat :
+  - Trois lieux créent un bien : la création, qui reprend l'agence de l'auteur et refuse un auteur sans agence ; la copie, qui garde l'agence ; le Radar, qui en pose une (lu). mesuré : compte sans agence, `POST /api/properties` → 403.
+  - Depuis l'espace individuel (TCK-255, TCK-633), un particulier publie dans son agence (lu). La clé étrangère ne remet `agency_id` à nul que si la ligne de l'agence est détruite, et aucun `forceDelete` d'agence n'a été trouvé sous `app/` (mesuré, `grep`).
+  - mesuré, base de développement : 0 bien sans agence sur 582, 0 bail sur 344, 0 réservation sur 302, 0 demande de contact sur 200. La préproduction n'a pas été lue : à vérifier.
+  - mesuré par script : 50 fichiers sous `takussan-api/tests/Feature` posent un tel bien ; « sans agence » ou « hors de toute agence » est écrit 107 fois dans 82 fichiers de `app/` (toutes lignes, pas seulement les biens).
+  - L'effet : des règles distinctes, des ADR et des tests entretiennent un cas que personne n'atteint. À l'inverse, l'hôte réel, bailleur ET administrateur de son agence individuelle, n'est pas celui que ces tests jouent.
+  - Établi comment : lecture des écrivains, `grep`, script, `SELECT`.
+- Piste : compter les biens sans agence en préproduction. S'il n'y en a aucun, le porteur décide : garder ce cas comme héritage et l'écrire, ou rendre `properties.agency_id` obligatoire et retirer ces branches. Sans attendre : une fabrique « hôte individuel », avec ses deux profils, pour les tests qui parlent d'un particulier.
+
+### Le calendrier annonce les renouvellements de bail, mais aucune date de renouvellement ne s'enregistre
+- Réf : P341.06
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Calendar/CalendarEventCollector.php:427,433`, `takussan-api/app/Http/Resources/LeaseResource.php:104`, `takussan-api/tests/Feature/Calendar/CalendarNewTypesTest.php:80`
+- Constat :
+  - L'agenda lit `leases.renewal_date` pour un évènement « Renouvellement », et son aide dit « Fins et renouvellements de baux » (lu, `fr.json:3738-3744`). `docs/features.md:209` promet cette échéance.
+  - Aucun `FormRequest`, service ni tâche n'écrit cette colonne (mesuré, `grep -rn renewal_date` sous `takussan-api/app` : le modèle, la ressource et l'agenda seuls). Base de développement : 0 bail sur 344 en porte une (mesuré).
+  - Seul le test la pose par fabrique, et il est le seul à voir l'évènement.
+  - Établi comment : lecture, `grep`, `SELECT`.
+- Piste : tirer l'évènement d'un fait qui existe (le bail de renouvellement déjà créé, ou la fin d'un bail à reconduire), ou retirer l'évènement, la colonne et le mot. Test : l'évènement naît d'un geste fait par une route.
