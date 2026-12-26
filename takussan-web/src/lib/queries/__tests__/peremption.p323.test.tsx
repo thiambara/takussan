@@ -41,39 +41,40 @@ const ID = 7;
 const ETAT = lirePipeline({}, { personnel: true, admin: false, agence: false });
 const VIDE = { data: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0 } };
 
-/** Un écran, ou une lecture seule, par clé de la table. */
-const LECTEURS: Readonly<Record<FamilleEcrite, ComponentType>> = {
-  bien: () => {
-    useLeasePropertyOptions();
-    useBienNommePourUnBail(ID);
-    return (
-      <>
-        <ChoixDuBien bien={null} onChoisir={vi.fn()} />
-        <QuestionDeDisponibilite propertyId={ID} />
-        <PropertyMatchingCustomers propertyId={ID} />
-        <PropertyCollaboratorsPanel propertyId={ID} />
-      </>
-    );
-  },
-  client: () => {
-    useRelancesACompter();
-    useStatsDuPipeline(ETAT);
-    useLeaseCustomerOptions('');
-    useLeaseCustomer(ID);
-    return (
-      <>
-        <CustomerMatches customerId={ID} firstName="Awa" phone={null} />
-        <FilDuClient customer={{ id: ID, first_name: 'Awa', last_name: 'Fall' } as never} notes={[]} demandeDeSaisie={null} />
-      </>
-    );
-  },
-  bailleur: () => <OwnersList agencyId={1} canInvite={false} initialData={VIDE as never} lienVersLaFiche lectureArgent={false} />,
-  agence: () => {
-    usePayoutPreparation({ landlord_id: 3, period_start: '2026-12-01', period_end: '2026-12-31' });
-    useAgencyInvoiceDefaults(ID);
-    return <BandeauMiseEnService agencyId={ID} kind="standard" />;
-  },
-};
+/* Un écran, ou une lecture seule, par clé de la table. */
+function LecteursDuBien() {
+  useLeasePropertyOptions();
+  useBienNommePourUnBail(ID);
+  return (
+    <>
+      <ChoixDuBien bien={null} onChoisir={vi.fn()} />
+      <QuestionDeDisponibilite propertyId={ID} />
+      <PropertyMatchingCustomers propertyId={ID} />
+      <PropertyCollaboratorsPanel propertyId={ID} />
+    </>
+  );
+}
+function LecteursDuClient() {
+  useRelancesACompter();
+  useStatsDuPipeline(ETAT);
+  useLeaseCustomerOptions('');
+  useLeaseCustomer(ID);
+  return (
+    <>
+      <CustomerMatches customerId={ID} firstName="Awa" phone={null} />
+      <FilDuClient customer={{ id: ID, first_name: 'Awa', last_name: 'Fall' } as never} notes={[]} demandeDeSaisie={null} />
+    </>
+  );
+}
+function LecteursDuBailleur() {
+  return <OwnersList agencyId={1} canInvite={false} initialData={VIDE as never} lienVersLaFiche lectureArgent={false} />;
+}
+function LecteursDeLAgence() {
+  usePayoutPreparation({ landlord_id: 3, period_start: '2026-12-01', period_end: '2026-12-31' });
+  useAgencyInvoiceDefaults(ID);
+  return <BandeauMiseEnService agencyId={ID} kind="standard" />;
+}
+const LECTEURS: Readonly<Record<FamilleEcrite, ComponentType>> = { bien: LecteursDuBien, client: LecteursDuClient, bailleur: LecteursDuBailleur, agence: LecteursDeLAgence };
 const FAMILLES = Object.keys(CLES_PERIMEES) as FamilleEcrite[];
 
 /** Un cache où chaque clé de la table a sa réponse ; rend celles qui sont périmées. */
