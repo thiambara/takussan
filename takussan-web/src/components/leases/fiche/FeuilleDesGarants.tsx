@@ -194,7 +194,8 @@ function FormulaireDAjout({
       relationship_to_tenant: '',
     },
     onSubmit: async (values) => {
-      await creation.mutateAsync(values);
+      // Le schéma a déjà rendu `undefined` pour un vide ; le type, lui, est celui de la saisie.
+      await creation.mutateAsync({ ...values, monthly_income: values.monthly_income === '' ? undefined : values.monthly_income });
       return undefined;
     },
     onSuccess: () => {
