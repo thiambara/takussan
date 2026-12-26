@@ -423,7 +423,7 @@ voie d'écriture (angle 13, puis 47).
 | 344 | Brouillons gardés longtemps qui portent des identifiants devenus invalides (`wizard_drafts`, 90 jours ; brouillon du navigateur de `takussan-web/src/lib/publication/brouillon-local.ts`, 30 jours : équipements, bailleur, client, type), hors du quartier de P312.03 et des étapes expirées de l'angle 340 : reprise qui affiche un choix disparu, refus au dernier geste sans champ désigné — né de P312.03 | fait |
 | 345 | Effacement ou fermeture décidés par la plateforme (`UserLifecycleController::erase`, `AccountDeletionService::collectOpenObligations`) sur un compte qui ne peut plus agir : obligations de bail, de loyer, de facture ou de reversement que seul ce compte ou un tiers absent peut lever, hors de la succession d'administrateur de P313.02 : effacement refusé sans fin, console qui ne dit pas quel geste le débloque — né de P313.02 | fait |
 | 346 | Amendements d'ADR écrits avant leur ticket et plus précis que lui (`docs/adr`, amendements d'octobre à décembre 2026, face aux « Hypothèses » des tickets de `docs/backlog/tickets/done` et au code livré), hors de l'effacement d'un administrateur de P313.04 à P313.06 : cas chiffré ou nommé par l'ADR que ni le code ni le test ne tiennent — né de P313.04 | fait |
-| 347 | Valeurs qu'un geste envoie d'office sans lire celle que l'objet porte déjà (`?? false`, `?? 0`, case ou liste montée vide, corps composés par `takussan-web/src/components` et `takussan-web/src/lib/queries`, face aux colonnes et défauts de `takussan-api/database/migrations` et aux observateurs), hors de « Refacturer » de P314.03, des corps plus courts de l'angle 332 et des replis affichés de l'angle 333 : choix d'avant défait sans que la personne l'ait touché, défaut de l'écran contraire à celui de l'API — né de P314.03 | à faire |
+| 347 | Valeurs qu'un geste envoie d'office sans lire celle que l'objet porte déjà (`?? false`, `?? 0`, case ou liste montée vide, corps composés par `takussan-web/src/components` et `takussan-web/src/lib/queries`, face aux colonnes et défauts de `takussan-api/database/migrations` et aux observateurs), hors de « Refacturer » de P314.03, des corps plus courts de l'angle 332 et des replis affichés de l'angle 333 : choix d'avant défait sans que la personne l'ait touché, défaut de l'écran contraire à celui de l'API — né de P314.03 | fait |
 | 348 | Phrases de l'écran qui disent un geste ou un motif « journalisé », « tracé » ou « enregistré » (`takussan-web/src/messages/fr.json`) face aux appels `activity()` et aux modèles `Auditable` de `takussan-api/app`, et à ce que le journal rend à qui le lit, hors du masquage d'un avis de P314.09 et des canaux d'avis de l'angle 297 : trace promise jamais écrite, écrite sans auteur ni motif, ou illisible pour l'agence — né de P314.09 | à faire |
 | 349 | Encaissement saisi par erreur, à la main (mauvaise échéance, mauvais bail, mauvaise date, mauvais moyen, mauvais montant : `mark-paid` d'une échéance, d'une pénalité et d'une facture, acompte de réservation, `takussan-api/app/Services/Model`, `takussan-api/app/Services/Lease/LateFeeSettlement.php`, et les écrans qui les portent), hors de la date des paiements en ligne de P315.05 et des décisions de l'angle 314 : seule issue un remboursement qui n'a pas eu lieu, quittance et avis déjà partis, somme déjà reversée au bailleur — né de P315.05 | à faire |
 | 350 | Gestes faits de plusieurs requêtes envoyées l'une après l'autre par le navigateur (bail créé puis signature demandée, bien puis équipements, contacts et photos, demande d'intervention puis photos, état des lieux puis photos, sous `takussan-web/src/components`), quand la page se ferme, se recharge ou perd le réseau entre deux, hors de la redirection tardive de P316.03 et des brouillons de l'angle 344 : objet resté à moitié fait sans que personne le sache, reprise qui crée un doublon, étape manquante qu'aucun écran ne propose de finir — né de P316.03 | à faire |
@@ -467,6 +467,8 @@ voie d'écriture (angle 13, puis 47).
 | 388 | Choix d'un formulaire tenus dans un `useState` à côté de `useForm` (fichier joint, bailleur, contact, case, sous `takussan-web/src/components`), que ne voient ni les champs modifiés, ni l'avertissement de départ (`useAvertissementDepart`), ni la remise à zéro, hors du brouillon de publication de P344.01 et P344.06, des gestes voisins de l'angle 331 et de l'état partagé entre objets de l'angle 368 : choix perdu sans avertissement en quittant, ou gardé pour l'objet suivant — né de P344.01 | à faire |
 | 389 | Candidature ou offre `confirmed` qui n'aboutit à aucun bail (`CompleteEndedBookingsJob` ne vise que les séjours, `takussan-api/app/Services/Booking`, `takussan-api/app/Services/Model/LeaseService.php`, `takussan-web/src/components/bookings`), hors du retrait du bien de l'angle 327 et de l'effacement de P345.01 : dossier ouvert pour toujours, candidat ou acheteur retenu sans suite, compteurs et portefeuille de l'agent qui la gardent — né de P345.01 | à faire |
 | 390 | « Restes » écrits au statut d'une entrée close et que ni un ticket ni une entrée ouverte ne reprend (`node scripts/check-pistes.mjs --restes`), pour l'argent et les droits seulement (reversements, encaissements, cautions, profils et capacités, sous `takussan-api/app/Services` et `takussan-api/app/Policies`), hors de la reprise au bailleur de P346.01 à P346.06 : règle livrée à moitié qui rend un résultat faux et pas seulement incomplet — né de P346.01 | à faire |
+| 391 | Conditions qu'un écran pose seul et que l'API n'applique pas (bouton éteint, option grisée ou bloc masqué sous `takussan-web/src/components` : adresse ou téléphone vérifié, pièce jointe, délai, étape précédente), face aux règles de `takussan-api/app/Http/Requests`, aux politiques et aux autres écrans qui font le même geste, hors de l'alerte de recherche de P347.01 et des gardes jamais appelées de l'angle 382 : règle décidée que l'autre chemin contourne, ou refus affiché pour ce que l'API accepte — né de P347.01 | à faire |
+| 392 | Pièces signées ou figées dont deux champs saisis séparément se contredisent sans que rien ne le relève (synthèse contre détail, total contre lignes, dates contre durée, dans les vues de `takussan-api/resources/views/pdf` et les contrôles faits avant l'envoi en signature), hors de l'état des lieux de P347.04, des replis de l'angle 333 et des sommes de deux calculs de l'angle 373 : document opposable qui dit deux choses — né de P347.04 | à faire |
 
 
 ---
@@ -9443,3 +9445,86 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture. Restes écrits de P205.01 et de P206.04.
 - Piste : ajouter la colonne ; dire la pénalité remise, avec son montant, à la quittance et à l'échéancier. Tests : export d'un reversement avec reprise ; quittance d'un loyer dont la pénalité a été rendue.
 - Mesure (2026-12-26, 3c803d6a2, mesureur) : relu `ExportDataService::payouts`, `rent.blade.php`, `LeaseSchedule.tsx:392-393` et l'ADR-0039, amendement du 2026-10-24, point 7 et ligne 9 du tableau des lecteurs. Sonde temporaire (retirée ; base créée par le test, charge 6 à 7 sur 8 cœurs) → export d'un reversement avec reprise de 18 000 : brut 20 000, commission 2 000, frais 0, net 0, aucune colonne `clawback_amount` ; quittance d'un loyer dont la pénalité de 7 500 a été rendue (route 200, jugée sur son HTML) : « Pénalité de retard 7 500 F CFA — acquittée », « Total acquitté 157 500 F CFA ». `grep` sous `takussan-web/src` → `late_fee_refund_amount` au seul type `lease.ts:318`. Le constat tient, et le point « à vérifier » de la quittance est confirmé. Classement : V1 et V7, le total de la quittance change et le texte de la pénalité remise est neuf ; la colonne d'export seule relèverait de A1. Recommandation : la colonne après `fees_amount` ; à la quittance et à l'échéancier, la part rendue dite « remise », et un total acquitté diminué d'elle, remise partielle comprise.
+
+## Angle 347 — Valeurs qu'un geste envoie d'office sans lire celle de l'objet
+
+*Exploré le 2026-12-26 sur `pre-dev` 14373d349, par l'explorateur. Tout a été relu par l'explorateur lui-même, sans sous-agent. Corps envoyés relevés par un test Vitest temporaire (réseau doublé), effets côté API par un test PHPUnit temporaire sur la base de test ; les deux sont retirés. Aucun écran n'a été ouvert dans un navigateur, et la base de développement n'a pas été lue : la fréquence de ces cas n'est pas connue. Écartés après lecture : « Refacturer » (P314.03, fait), `MaintenanceAssignmentBlock`, `CouvrirUneAbsence`, `FeuilleDesTermes`, `FeuilleDesGarants` et le formulaire de bien, qui n'envoient que ce qui change ou relisent la valeur.*
+
+### Changer son budget de recherche coupe ses alertes quand l'adresse e-mail n'est pas vérifiée
+- Réf : P347.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/profile/SearchPreferencesForm.tsx:190-206,353-360`, `takussan-web/src/components/onboarding/orientation/EtapeChercheur.tsx:128`, `takussan-api/app/Notifications/SavedSearchMatchesNotification.php:61-80`, `takussan-api/app/Http/Resources/SavedSearchResource.php:39-60`
+- Constat :
+  - À l'enregistrement, la fréquence envoyée est `values.alertsEnabled && emailVerified ? values.frequency : 'off'` : sans adresse vérifiée, elle vaut toujours `off`, quelle que soit celle de la recherche (lu).
+  - Mesuré : recherche `daily`, seul le budget changé. Adresse vérifiée → `PATCH /api/saved-searches/42` avec `notification_frequency: "daily"` ; adresse non vérifiée → le même corps avec `"off"`. Dans les deux cas l'écran répond « Préférences enregistrées. »
+  - L'alerte coupée fonctionnait : pour un compte sans `email_verified_at`, l'API crée une alerte `daily` (201, `alert_channels: ["inapp","email"]`) et la notification part par `["mail","database"]` (mesuré).
+  - Le cas naît du parcours normal : l'accueil d'un chercheur crée une alerte `daily` sans regarder l'adresse (lu, `EtapeChercheur.tsx:128`). Le formulaire montre ensuite cette alerte éteinte, dans un interrupteur désactivé (lu).
+  - TCK-136 a voulu cette condition pour ACTIVER une alerte ; il ne dit rien d'en couper une qui existe (lu). La condition n'est posée que par cet écran.
+  - Établi comment : lecture, test Vitest temporaire (corps du `PATCH`), test PHPUnit temporaire (canaux et création).
+- Piste : n'envoyer `notification_frequency` que si la personne a touché l'interrupteur ou la fréquence, et montrer l'état réel de l'alerte. Reste à trancher : l'adresse vérifiée est-elle exigée ? Si oui, l'API doit le dire aussi. Test : adresse non vérifiée, budget changé → fréquence absente du corps.
+
+### Choisir un prestataire sans créneau efface le passage déjà fixé et annoncé au locataire
+- Réf : P347.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/lib/maintenance/fiche.ts:124-126`, `takussan-web/src/components/maintenance/fiche/ChoixDuPrestataire.tsx:56-80`, `takussan-api/app/Http/Controllers/Api/MaintenanceRequestController.php:323`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:156-192,252-257`
+- Constat :
+  - `corpsDAssignation` rend toujours `{ assigned_to, scheduled_at }`, et `scheduled_at` est nul quand aucun créneau n'est choisi. L'envoi n'exige que le prestataire, et le composant ne lit jamais `request.scheduled_at` : rien ne dit qu'un passage est déjà fixé (lu).
+  - Mesuré : demande ouverte, passage fixé à J+3 par le bailleur et annoncé au locataire (`maintenance.schedule_changed`), puis `PATCH` avec `assigned_to` et `scheduled_at: null` → 200, `scheduled_at` nul.
+  - Le locataire ne reçoit alors que `maintenance.step_assigned`, jamais l'avis de créneau tombé : il attend un passage qui n'existe plus (mesuré). `scheduleChanged` est faux quand la valeur est nulle (lu).
+  - Témoin : le même `PATCH` sans la clé `scheduled_at` garde le créneau et envoie `maintenance.step_assigned_scheduled` (mesuré).
+  - L'autre écran d'assignation a reçu cette correction (P343.01, `MaintenanceAssignmentBlock` n'envoie que ce qui change). L'angle 354 vise l'inverse : un créneau gardé quand le prestataire change.
+  - Établi comment : lecture des deux côtés, test PHPUnit temporaire avec témoin.
+- Piste : ne joindre `scheduled_at` que si un créneau est choisi ; montrer le passage déjà fixé, présélectionné, avec un choix « sans créneau » explicite. Côté API, avertir le demandeur quand un créneau est effacé. Tests : corps sans la clé ; avis au locataire à l'effacement.
+
+### Corriger le message d'une contre-offre ramène sa validité à trois jours
+- Réf : P347.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/bookings/feuilles/FeuilleDeContreOffre.tsx:54-70`, `takussan-web/src/components/bookings/BookingDetail.tsx:728-733`, `takussan-api/app/Services/Booking/BookingCounterOfferService.php:66-115`
+- Constat :
+  - « Modifier la contre-offre » reprend le montant et le message de l'offre en cours, mais pas `valid_until` : la validité repart toujours à `'3'` (lu).
+  - Mesuré : offre valable jusqu'au 2027-01-20, feuille ouverte le 2026-12-26 et envoyée telle quelle → `valid_until: "2026-12-29"`.
+  - L'API clôt l'ancienne offre (`superseded`) et retient la nouvelle date : le client perd 22 jours pour répondre (lu).
+  - La feuille affiche « Jusqu'au mar. 29 déc. inclus. », donc la date se voit, mais rien ne dit que l'offre en cours allait plus loin (mesuré au rendu).
+  - Établi comment : lecture et test Vitest temporaire.
+- Piste : partir de l'échéance de l'offre en cours, avec un choix « garder le 20 janvier », et ne la changer que sur un geste. Test : message seul modifié → `valid_until` inchangé.
+
+### L'état des lieux se signe « Bon » sans que personne ait jugé l'état du logement
+- Réf : P347.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/inventory/terrain/Demarrer.tsx:166-189`, `takussan-web/src/components/inventory/terrain/parcours.ts:160,165`, `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:188`, `takussan-web/src/components/inventory/terrain/EcranDUnePiece.tsx:828-870`, `takussan-web/src/components/inventory/terrain/RecapEtSignatures.tsx:332-350`, `takussan-api/app/Http/Requests/InventoryStoreRequest.php:66,71`, `takussan-api/resources/views/pdf/inventories/report.blade.php:30,106,129,137`
+- Constat :
+  - Le parcours crée l'état des lieux avec `general_condition: 'good'` et `condition: 'good'` pour chaque pièce. L'API exige pourtant ces deux valeurs : c'est l'écran qui y répond à la place de l'agent (lu).
+  - L'état d'une pièce ne se change que derrière le menu « Modifier la pièce » ; l'état général est présélectionné au récapitulatif. Aucun des deux n'est demandé (lu).
+  - Mesuré : entrée avec un salon `good` dont les murs sont `endommagé` et la porte `manquant` → création 201, envoi en signature 200, deux signatures 200. Le PDF signé porte « État général Bon », « Salon — état : Bon », puis « Murs endommagé » et « Porte manquant ».
+  - À la sortie, l'état général et celui des pièces repartent de ceux de l'entrée (lu) : un logement rendu abîmé garde « Bon » si personne n'y touche.
+  - Établi comment : lecture du parcours, test PHPUnit temporaire jusqu'au texte du PDF signé.
+- Piste : partir sans valeur et demander l'état de chaque pièce avant de la clore, ou le proposer d'après ses éléments ; au récapitulatif, signaler une pièce « Bon » qui a un élément endommagé ou manquant. Tests : envoi bloqué ou averti sans état choisi ; aucune valeur `good` posée d'office.
+
+### Un client qui ne touche pas aux étoiles donne cinq sur cinq à sa visite
+- Réf : P347.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/visits/VisitFeedbackForm.tsx:28`, `takussan-web/src/components/visits/VisitDetail.tsx:404`, `takussan-web/src/components/visits/client/AvisDuClient.tsx:52,66,141`, `takussan-api/app/Http/Controllers/Api/PropertyVisitController.php:669-730`
+- Constat :
+  - Le formulaire de la fiche de visite part de `useState(5)`. Mesuré : commentaire « Agent en retard, bien sale », étoiles non touchées → `POST /api/property-visits/3/feedback` avec `rating: 5`.
+  - L'autre écran du même avis, dans « Mes visites », part de `null` et garde le bouton éteint tant qu'aucune note n'est choisie (lu).
+  - L'API écrit la note sur la visite, où le personnel la lit (lu). Son usage dans une moyenne est à vérifier.
+  - Établi comment : lecture des deux écrans et test Vitest temporaire.
+- Piste : un seul formulaire d'avis, sans note de départ, qui refuse l'envoi tant qu'elle manque. Test : envoi sans note choisie → aucune requête.
+
+### Petites améliorations sur les valeurs de départ des formulaires
+- Réf : P347.06
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:58-61,131-133`, `takussan-web/src/components/documents/coffre/ajout/AjoutAuCoffre.tsx:125,153-178,195`, `takussan-web/src/components/documents/fiche/VersionsDuDocument.tsx:204-205`, `takussan-web/src/components/maintenance/QuoteSubmitForm.tsx:88-90`, `takussan-web/src/components/leases/LeasePaymentDialog.tsx:76`, `takussan-web/src/components/bookings/BookingPaymentDialog.tsx:54`
+- Constat :
+  - Le renouvellement propose toujours un an (mesuré au rendu : du 1ᵉʳ janvier 2027 au 1ᵉʳ janvier 2028), quelle que soit la durée du bail renouvelé (lu). C'est un choix de P212.05, juste pour un bail d'un an, pas pour un bail de trois ans. Le bail sans date de fin relève de l'angle 372.
+  - Au coffre, « remplace la pièce qui expire » est activé d'avance et la nouvelle échéance part absente si elle n'est pas saisie ; l'API vide alors celle de la pièce (lu, `DocumentVersionService`, règle voulue de TCK-2300), donc plus de rappel. La fiche du document, elle, préremplit l'échéance (lu). Que l'écran le dise ou non est à vérifier.
+  - Après un refus, le devis du prestataire repart d'une ligne vide au lieu des lignes refusées (lu).
+  - Le moyen de paiement est présélectionné sur « espèces » à l'encaissement d'un loyer et d'un acompte (lu) : visible, mais validé sans avoir été choisi.
+  - Établi comment : lecture ; le renouvellement seul a été rendu.
+- Piste : reprendre la durée du bail renouvelé ; dire au coffre que la pièce n'aura plus d'échéance ; repartir des lignes du devis refusé ; laisser le moyen de paiement à choisir.
