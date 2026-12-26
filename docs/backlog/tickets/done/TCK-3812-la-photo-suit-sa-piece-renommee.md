@@ -16,7 +16,7 @@ spec_refs:
   models:
     - "docs/models-spec.md#24-inventory-"
   adr:
-    - "docs/adr/0153-une-ecriture-concurrente-porte-ce-qu-elle-a-lu-ou-ce-qu-elle-change.md"
+    - "docs/adr/0153-une-ecriture-sur-une-lecture-perimee.md"
   pistes:
     - "docs/plans/2026-10-15-pistes-d-amelioration.md#angle-330--écritures-dapi-qui-remplacent-une-liste-entière-sans-juger-la-version-lue"
 tags: [back, front, etat-des-lieux, pdf, pistes]
