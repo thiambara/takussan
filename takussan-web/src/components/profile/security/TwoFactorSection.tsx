@@ -56,6 +56,8 @@ export function TwoFactorSection({ enabled: initialEnabled, imposee = false }: T
   // `nouveauQr` : le QR affiché est celui du NOUVEL appareil.
   const [remplacement, setRemplacement] = useState<'annonce' | 'nouveauQr' | null>(null);
   const [appareilRemplace, setAppareilRemplace] = useState(false);
+  // TCK-3998 — le secret du nouvel appareil ne vit que dix minutes : passé ce délai, aucun code ne le confirme plus.
+  const [secretExpire, setSecretExpire] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   // TCK-1203 — renouveler l'appareil et régénérer les codes exigent un TOTP récent (step-up).
@@ -87,6 +89,7 @@ export function TwoFactorSection({ enabled: initialEnabled, imposee = false }: T
     setError(null);
     startTransition(async () => {
       const result = await twoFactorConfirmAction(code);
+      setSecretExpire(!result.ok && result.code === 'two_factor_renewal_missing');
       if (!result.ok) {
         setError(result.message);
         return;
@@ -131,6 +134,8 @@ export function TwoFactorSection({ enabled: initialEnabled, imposee = false }: T
         return;
       }
       setRemplacement('nouveauQr');
+      setSecretExpire(false);
+      setCode('');
       setSetup({
         secret: result.data.secret,
         qrUrl: result.data.qr_url,
@@ -143,6 +148,7 @@ export function TwoFactorSection({ enabled: initialEnabled, imposee = false }: T
     setSetup(null);
     setCode('');
     setRemplacement(null);
+    setSecretExpire(false);
   }
 
   function handleRegenerate() {
@@ -185,6 +191,11 @@ export function TwoFactorSection({ enabled: initialEnabled, imposee = false }: T
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
+      ) : null}
+      {secretExpire ? (
+        <Button type="button" variant="outline" onClick={handleRemplacer} disabled={pending}>
+          {t('remplacer.nouveauSecret')}
+        </Button>
       ) : null}
 
       {setup ? (

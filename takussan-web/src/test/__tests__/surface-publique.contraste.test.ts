@@ -586,8 +586,13 @@ const FICHIERS_HORS_JETONS = 1;
  * (les vues et la référence, réunies dans `PropertyReferenceEtVues`), et `PropertyDetailContent` en gagne une, la
  * même rangée au pied des caractéristiques au téléphone, sur le fond de la page. Relevé par `couplesDesFichiers`
  * sur l'arbre de HEAD puis sur le nouveau : les autres entrées ne changent que de numéro de ligne.
+ *
+ * 476 → 478 (2026-12-26, TCK-3994) : le tunnel de réservation demande les conditions du compte et le second facteur
+ * sur place, chacun avec sa phrase d'explication : +2, `text-muted-foreground` OPAQUE sur le fond de la page, comme
+ * les autres textes du même écran. Relevé par `couplesDesFichiers` sur `origin/pre-dev` puis sur le nouvel arbre :
+ * ces deux entrées de `BookingTunnel.tsx`, et elles seules.
  */
-const ENCRES_INVERSES = 476;
+const ENCRES_INVERSES = 478;
 
 function sousLeSeuil(couples: readonly CoupleMesure[]): CoupleMesure[] {
   return couples.filter((c) => c.ratio < c.seuil);

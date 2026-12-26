@@ -24,6 +24,7 @@ import { useToast } from '@/components/ui/toast';
 import { checkoutEnCours, type CheckoutEnCours } from '@/components/payments/checkout-en-cours';
 import { useAuth } from '@/context/AuthContext';
 import { useMyProfiles } from '@/hooks/useProfiles';
+import { AbandonnerLEcheance } from './fiche/AbandonnerLEcheance';
 import { PasserOutreDialog } from './PasserOutreDialog';
 import { aujourdhuiADakar, joursEntre } from './fiche/CartesDuBail';
 import type { RelanceDeLaFiche } from './fiche/RelanceDuLoyer';
@@ -195,6 +196,8 @@ export function LeaseSchedule({
   } | null>(null);
   // P287.03 (ADR-0133 § 14) — le refus du passage outre se dit dans son dialogue ; sans dialogue, un toast.
   const [refusDuPassageOutre, setRefusDuPassageOutre] = useState<string | null>(null);
+  // P345.04 — l'échéance que l'agence s'apprête à abandonner.
+  const [aAbandonner, setAAbandonner] = useState<{ echeance: LeasePayment; periode: string } | null>(null);
   const [toutesInterne, setToutes] = useState(false);
   const toutes = toutesImpose ?? toutesInterne;
   const aujourdhui = aujourdhuiImpose ?? aujourdhuiADakar();
@@ -350,6 +353,7 @@ export function LeaseSchedule({
             const copierLien = canManage && due && !locataire;
             // TCK-608 — un encaissement en double attend d'être rendu : la gestion constate le remboursement.
             const doublonARendre = canManage && !locataire && p.duplicate_refund_pending === true;
+            const abandonnable = p.abilities?.write_off === true;
             const relancer = relance?.joignable && relance.relancable(p) ? relance.lien(p) : null;
             // TCK-2645 (lot 3) — « En retard de 6 j », « Payé le 29 oct. » : l'état et sa date (maquette a-1).
             const joursDeRetard = st === 'late' && p.due_date ? joursEntre(p.due_date, aujourdhui) : 0;
@@ -440,7 +444,7 @@ export function LeaseSchedule({
                         {tFiche('quittance')}
                       </BoutonTelechargement>
                     ) : null}
-                    {marquerPenalite || copierLien || relancer || doublonARendre ? (
+                    {marquerPenalite || copierLien || relancer || doublonARendre || abandonnable ? (
                       <DropdownMenu>
                         <DropdownMenuTrigger
                           aria-label={tFiche('menu', { periode })}
@@ -484,6 +488,11 @@ export function LeaseSchedule({
                               </span>
                             </DropdownMenuItem>
                           ) : null}
+                          {abandonnable ? (
+                            <DropdownMenuItem className="text-destructive" onClick={() => setAAbandonner({ echeance: p, periode })}>
+                              {tFiche('abandon.action')}
+                            </DropdownMenuItem>
+                          ) : null}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     ) : null}
@@ -500,6 +509,9 @@ export function LeaseSchedule({
             {toutes ? tFiche('moins') : tFiche('toutes', { n: payments.length })}
           </Button>
         </div>
+      ) : null}
+      {aAbandonner ? (
+        <AbandonnerLEcheance leaseId={leaseId} echeance={aAbandonner.echeance} periode={aAbandonner.periode} onFermer={() => setAAbandonner(null)} />
       ) : null}
       <PasserOutreDialog
         checkout={bloquee?.checkout ?? null}

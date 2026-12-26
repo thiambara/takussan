@@ -11,7 +11,12 @@ import { Button } from '@/components/ui/button';
 import { FormError, FormGlobalError } from '@/components/forms/FormError';
 import { BASCULE_MOT_DE_PASSE, CIBLE_LIEN_EN_LIGNE } from '@/components/auth/cibles';
 import { useTranslations } from 'next-intl';
+import { cheminDEntree } from '@/components/auth/liens-de-l-entree';
+import { intentionDOubliMemorisee, oublierIntentionDOubli } from '@/components/auth/memoire-de-l-intention';
 import { avecRedirection } from '@/lib/redirection-interne';
+
+/** Aucune page de départ mémorisée par « Mot de passe oublié ». */
+const SANS_ORIGINE = { redirect: null, action: null } as const;
 
 function ResetPasswordForm() {
   const t = useTranslations('auth.resetPassword');
@@ -30,8 +35,10 @@ function ResetPasswordForm() {
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [globalError, setGlobalError] = useState('');
   const [loading, setLoading] = useState(false);
-  // P340.05 (TCK-3946) — l'API a refusé le lien lui-même : le formulaire ne pourra plus aboutir.
-  const [lienMort, setLienMort] = useState(false);
+  // P340.05 (TCK-3946) — l'API a refusé le lien lui-même : le formulaire ne pourra plus aboutir. La valeur est l'adresse
+  // d'une nouvelle demande, qui garde la page de départ (TCK-3998).
+  const [nouvelleDemande, setNouvelleDemande] = useState<string | null>(null);
+  const lienMort = nouvelleDemande !== null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,17 +54,20 @@ function ResetPasswordForm() {
         password_confirmation: passwordConfirmation,
         ...(activation ? { activation: true } : {}),
       });
-      router.push(
-        activation
-          ? avecRedirection('/auth/login?reset=1', '/onboarding/agency-admin')
-          : '/auth/login?reset=1',
-      );
+      if (activation) {
+        router.push(avecRedirection('/auth/login?reset=1', '/onboarding/agency-admin'));
+        return;
+      }
+      // TCK-3998 — la page d'où « Mot de passe oublié » était parti : la connexion la rouvre, session ouverte.
+      const origine = intentionDOubliMemorisee() ?? SANS_ORIGINE;
+      oublierIntentionDOubli();
+      router.push(cheminDEntree('/auth/login', origine, { reset: '1' }));
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 422 && err.data && typeof err.data === 'object' && 'errors' in err.data) {
           setErrors((err.data as { errors: Record<string, string[]> }).errors);
         } else if (err.codeMetier === 'password_reset.invalid_link' && !activation) {
-          setLienMort(true);
+          setNouvelleDemande(cheminDEntree('/auth/forgot-password', intentionDOubliMemorisee() ?? SANS_ORIGINE));
         } else {
           // Le lien d'activation garde le formulaire : un nouveau lien ordinaire perdrait `activation=1`.
           // TCK-2026 (P192.01) — l'API rend un code stable pour un lien faux ou expiré, et une
@@ -88,7 +98,7 @@ function ResetPasswordForm() {
           {t('invalidBody')}
         </p>
         <Link
-          href="/auth/forgot-password"
+          href={nouvelleDemande ?? '/auth/forgot-password'}
           className={`${CIBLE_LIEN_EN_LIGNE} inline-block text-sm font-semibold text-primary underline-offset-4 hover:underline`}
         >
           {t('requestNewLink')}

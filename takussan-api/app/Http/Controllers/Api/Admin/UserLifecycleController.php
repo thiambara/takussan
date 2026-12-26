@@ -107,7 +107,7 @@ class UserLifecycleController extends Controller
         $this->refuserSoiEtOperateur($operateur, $user, 'user.cannot_erase_self');
         $reason = (string) $request->validated('reason');
 
-        $obligations = $this->deletion->collectOpenObligations($user, parLaPlateforme: true);
+        $obligations = $this->deletion->obligationsPourLaConsole($user);
         if ($obligations !== []) {
             throw (new ApiError(422, 'account_deletion.has_obligations'))->with(['obligations' => $obligations]);
         }

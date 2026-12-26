@@ -352,6 +352,18 @@ final class GestesDuBail
     }
 
     /**
+     * P345.04 — une échéance s'abandonne ({@see AbandonDEcheance}) si c'est un loyer ou ses charges, encore dus, dont rien
+     * n'a été encaissé, pénalité comprise. Payée en partie, non : cette part attend sa règle.
+     */
+    public static function echeanceAbandonnable(LeasePayment $echeance): bool
+    {
+        return in_array($echeance->payment_type?->value, LeaseService::SCHEDULED_PERIOD_TYPES, true)
+            && in_array($echeance->status, [PaymentStatus::Pending, PaymentStatus::Late], true)
+            && (float) $echeance->paid_amount <= 0
+            && $echeance->late_fee_paid_at === null;
+    }
+
+    /**
      * `LeaseService::generateSchedule` — `lease.not_active_schedule` : l'échéancier d'un bail actif. TCK-3770 (P326.01,
      * ADR-0151 § 1) — une vente n'a pas de loyer : son échéancier est l'échéance de son acompte, tant qu'elle manque.
      */

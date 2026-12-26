@@ -36,6 +36,17 @@ import { isFieldRelevant, type ConditionalFieldKey } from './field-matrix';
 import { PROPERTY_ENUM_NAMESPACES } from './options';
 import { avecBailleur, toCreatePayload } from './payload';
 import { ChoixDuBailleur, ChoixDuBailleurIllisible, type BailleurInvite } from './ChoixDuBailleur';
+import { JugeDuTitulaire, RappelDuTitulaire } from './TitulaireDuBien';
+import {
+  avecLeTitulaire,
+  choixSansNom,
+  lireLeTitulaire,
+  sansLeTitulaire,
+  titulaireDuChoix,
+  type ChoixDuTitulaire,
+  type IssueDuTitulaire,
+  type TitulaireDuBrouillon,
+} from './titulaire-du-brouillon';
 import { WizardShell, type WizardStepDef } from './wizard/WizardShell';
 import { StepBien } from './wizard/steps/StepBien';
 import { StepLieu } from './wizard/steps/StepLieu';
@@ -461,6 +472,25 @@ export function AssistantDePublication({
   const [bailleurId, setBailleurId] = useState<number | null>(null);
   /** TCK-1000 — le bailleur invité depuis le choix, `null` sans invitation liée. */
   const [bailleurInvite, setBailleurInvite] = useState<BailleurInvite | null>(null);
+  /**
+   * TCK-3988 (P344.01) — ce choix, tel que le brouillon le garde. Perdu à la reprise, il y reste jusqu'à « Continuer » :
+   * un rechargement le redit.
+   */
+  const [titulaireGarde, setTitulaireGarde] = useState<TitulaireDuBrouillon | null>(null);
+  const [titulairePerdu, setTitulairePerdu] = useState(false);
+  /** Reposé sans que la liste ait pu être lue : rejugé dès qu'elle l'est. */
+  const [titulaireARejuger, setTitulaireARejuger] = useState<TitulaireDuBrouillon | null>(null);
+  const [issueLue, setIssueLue] = useState<IssueDuTitulaire | null>(null);
+  const poserLeBailleur = ({ ownerId, invite }: ChoixDuTitulaire) => {
+    setBailleurId(ownerId);
+    setBailleurInvite(invite);
+  };
+  const choisirLeBailleur = (choix: ChoixDuTitulaire) => {
+    poserLeBailleur(choix);
+    setTitulaireGarde(titulaireDuChoix(agenceDuChoixDuBailleur, choix));
+    setTitulairePerdu(false);
+    setTitulaireARejuger(null);
+  };
   const [contactsEnvoyes, setContactsEnvoyes] = useState(false);
   /** TCK-633 — ce que l'API a refusé de publier faute de coordonnées (`missing`), et pour qui. */
   const [manquants, setManquants] = useState<string[] | null>(null);
@@ -493,21 +523,37 @@ export function AssistantDePublication({
   const [photosLocalesAbsentes, setPhotosAilleurs] = useState(false);
   /** TCK-3974 — les photos de la reprise sont connues : lues dans ce navigateur, ou jamais gardées. */
   const [photosReprises, setPhotosReprises] = useState(!depuisPublication);
+  /**
+   * TCK-3990 (P344.05) — seulement celles de l'annonce que CE compte a versée, et si son brouillon du serveur existe encore :
+   * publiée ou effacée d'un autre appareil, elle n'a plus rien à donner, et ses photos partiraient avec le bien suivant.
+   */
+  const compte = user?.id ?? null;
+  const brouillonAbsent = brouillon.draft === null;
   useEffect(() => {
-    if (!depuisPublication) return;
+    if (!depuisPublication || etatBrouillon === 'attente') return;
     let annule = false;
-    void ouvrirBrouillonLocal()
-      .ouvrir()
-      .then((local) => {
-        if (annule) return;
-        if (local.photos.length > 0) setPhotos((deja) => (deja.length > 0 ? deja : local.photos.map((p) => p.fichier)));
-        else if (local.valeurs === null) setPhotosAilleurs(true);
-        setPhotosReprises(true);
-      });
+    const lire = async () => {
+      const local = ouvrirBrouillonLocal();
+      const versee = compte === null ? null : await local.annonceVersee(compte);
+      if (annule) return;
+      if (etatBrouillon === 'restaure') {
+        if (versee === null) setPhotosAilleurs(true);
+        else if (versee.photos.length > 0) setPhotos((deja) => (deja.length > 0 ? deja : versee.photos.map((p) => p.fichier)));
+      } else if (compte !== null && brouillonAbsent && versee?.marque.compte === compte) {
+        await local.effacerVersee(compte);
+      }
+      if (!annule) setPhotosReprises(true);
+    };
+    void lire();
     return () => {
       annule = true;
     };
-  }, [depuisPublication]);
+    // `brouillonAbsent` ne compte qu'à la fin de la lecture : la première frappe crée le brouillon.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [depuisPublication, etatBrouillon, compte]);
+  const effacerLAnnonceVersee = async () => {
+    if (depuisPublication && compte !== null) await ouvrirBrouillonLocal().effacerVersee(compte);
+  };
   const tContacts = useTranslations('property.contacts');
   const tPublication = useTranslations('property.form.publishContact');
 
@@ -519,7 +565,7 @@ export function AssistantDePublication({
   const terminer = async (destination: string, dejaDit = false) => {
     await effacerBrouillon();
     // TCK-2601 (AC3) — l'annonce venue de `/publish` : sa clé serveur (ci-dessus) ET son brouillon local.
-    if (depuisPublication) await ouvrirBrouillonLocal().effacer();
+    await effacerLAnnonceVersee();
     // TCK-2615 — l'arrivée qui suit la publication n'ouvre aucune fenêtre de bienvenue.
     marquerArriveeDeParcours('publication');
     finDEnvoi(destination, { rafraichir: true, dejaDit });
@@ -720,10 +766,50 @@ export function AssistantDePublication({
    *
    * L'écriture converge : `etatBrouillon` quitte `attente` et n'y revient jamais.
    */
-  if (etatBrouillon === 'attente' && !brouillon.isLoading && !brouillon.lectureEnEchec) {
+  const brouillonLu = !brouillon.isLoading && !brouillon.lectureEnEchec;
+  /**
+   * TCK-3988 (P344.01) — le bailleur du brouillon se rejuge AVANT la reprise : rien ne s'affiche ni ne part sur un choix
+   * qui ne vaut plus. Une autre agence, ou un espace sans ce choix, le perd sans rien lire ; une agence illisible
+   * (P286.08) ou une liste illisible le gardent, et l'API juge.
+   */
+  const titulaireLu = etatBrouillon === 'attente' && brouillonLu && !anonyme ? lireLeTitulaire(brouillon.draft?.data) : null;
+  const titulaireAJuger = titulaireLu ?? titulaireARejuger;
+  const agenceMuette = agenceDuChoixDuBailleur === null && choixDuBailleurIllisible;
+  let issueDuTitulaire: IssueDuTitulaire | null = null;
+  if (titulaireAJuger !== null) {
+    if (agenceMuette) issueDuTitulaire = { sort: 'illisible' };
+    else if (titulaireAJuger.agence !== agenceDuChoixDuBailleur) issueDuTitulaire = { sort: 'perdu' };
+    // TCK-3982 — l'auteur ne désigne que lui-même : un autre bailleur ne figure plus au choix.
+    else if (choixDuBailleurAMoiSeulement && titulaireAJuger.owner_id !== user?.id) issueDuTitulaire = { sort: 'perdu' };
+    else issueDuTitulaire = issueLue;
+  }
+  const titulaireEnJugement = titulaireLu !== null && issueDuTitulaire === null;
+  const jugeDuTitulaire =
+    titulaireAJuger !== null && titulaireAJuger.agence === agenceDuChoixDuBailleur ? (
+      <JugeDuTitulaire titulaire={titulaireAJuger} onIssue={setIssueLue} />
+    ) : null;
+  const appliquerLIssue = (titulaire: TitulaireDuBrouillon, issue: IssueDuTitulaire) => {
+    const choix = issue.sort === 'garde' ? issue.choix : issue.sort === 'illisible' ? choixSansNom(titulaire) : { ownerId: null, invite: null };
+    poserLeBailleur(choix);
+    setTitulaireGarde(issue.sort === 'garde' ? titulaireDuChoix(titulaire.agence, choix) : titulaire);
+    setTitulairePerdu(issue.sort === 'perdu');
+    setTitulaireARejuger(issue.sort === 'illisible' ? titulaire : null);
+  };
+  // La liste enfin lue. Pas pendant l'envoi, ni une fois le bien créé : l'API a jugé.
+  if (titulaireARejuger !== null && issueDuTitulaire !== null && issueDuTitulaire.sort !== 'illisible' && !isSubmitting && idCree === null) {
+    appliquerLIssue(titulaireARejuger, issueDuTitulaire);
+    if (issueDuTitulaire.sort === 'perdu') {
+      setDirection(-1);
+      setIndex(0);
+    }
+  }
+
+  if (etatBrouillon === 'attente' && brouillonLu && !titulaireEnJugement) {
     const donnees = brouillon.draft?.data;
     if (donnees && Object.keys(donnees).length > 0) {
-      const etape = brouillon.draft?.step ?? 0;
+      if (titulaireLu !== null && issueDuTitulaire !== null) appliquerLIssue(titulaireLu, issueDuTitulaire);
+      // Le bailleur perdu se redemande : l'étape 1, d'où qu'on reprenne.
+      const etape = issueDuTitulaire?.sort === 'perdu' ? 0 : (brouillon.draft?.step ?? 0);
       if (anonyme?.google?.reprise) {
         // TCK-2777 — revenue de chez Google : l'annonce était à la feuille de compte, donc à l'étape 6.
         setDirection(1);
@@ -769,7 +855,7 @@ export function AssistantDePublication({
     // TCK-633 — `currency` est ré-imposée : un brouillon d'avant ADR-0061 peut porter l'euro, et
     // le prix se lirait avec des décimales que la publication en francs CFA n'admet pas. `country`
     // aussi : un brouillon d'avant ADR-0062 porte le pays de la géo-IP.
-    if (donnees) reset({ ...valeursInitiales(), ...sansNulls(donnees), currency: 'XOF', country: 'SN' } as PropertyFormValues);
+    if (donnees) reset({ ...valeursInitiales(), ...sansNulls(sansLeTitulaire(donnees)), currency: 'XOF', country: 'SN' } as PropertyFormValues);
   }, [etatBrouillon, brouillon.draft, reset]);
 
   /**
@@ -819,10 +905,21 @@ export function AssistantDePublication({
    */
   useEffect(() => {
     const abonnement = watch((valeurs) =>
-      sauverBrouillon(index, valeurs as Partial<PropertyFormValues>),
+      sauverBrouillon(index, avecLeTitulaire(valeurs as Partial<PropertyFormValues>, titulaireGarde)),
     );
     return () => abonnement.unsubscribe();
-  }, [watch, sauverBrouillon, index]);
+  }, [watch, sauverBrouillon, index, titulaireGarde]);
+
+  /**
+   * TCK-3988 (P344.01) — le bailleur choisi s'enregistre dès le choix, sans attendre une autre saisie. Après l'abonnement :
+   * à la reprise, le `reset` vient de réécrire le brouillon par l'abonnement d'avant, qui n'avait pas le bailleur.
+   */
+  const titulaireEcrit = useRef<TitulaireDuBrouillon | null>(null);
+  useEffect(() => {
+    if (titulaireEcrit.current === titulaireGarde) return;
+    titulaireEcrit.current = titulaireGarde;
+    sauverBrouillon(index, avecLeTitulaire(form.getValues() as Partial<PropertyFormValues>, titulaireGarde));
+  }, [titulaireGarde, index, sauverBrouillon, form]);
 
   /**
    * TCK-3962 (P344.02) — un équipement du brouillon que le catalogue lu ne sert plus (fusionné) ou sert refusé sort du
@@ -876,6 +973,11 @@ export function AssistantDePublication({
         setRefus((n) => n + 1);
         return;
       }
+      // TCK-3988 — averti, il continue : le bailleur perdu quitte le brouillon.
+      if (titulairePerdu) {
+        setTitulairePerdu(false);
+        setTitulaireGarde(null);
+      }
     }
     setDirection(sens);
     setIndex(prochain);
@@ -905,10 +1007,10 @@ export function AssistantDePublication({
   const effacerCeBrouillon = async () => {
     if (!(await effacerBrouillon())) {
       // `clear` a retiré l'écriture en attente : la saisie, elle, reste à l'écran.
-      sauverBrouillon(index, form.getValues() as Partial<PropertyFormValues>);
+      sauverBrouillon(index, avecLeTitulaire(form.getValues() as Partial<PropertyFormValues>, titulaireGarde));
       return false;
     }
-    if (depuisPublication) await ouvrirBrouillonLocal().effacer();
+    await effacerLAnnonceVersee();
     onEfface?.();
     return true;
   };
@@ -979,11 +1081,11 @@ export function AssistantDePublication({
             <ChoixDuBailleur
               agencyId={agenceDuChoixDuBailleur}
               valeur={bailleurId}
-              onChange={setBailleurId}
+              onChange={(ownerId) => choisirLeBailleur({ ownerId, invite: null })}
               aMoiSeulement={choixDuBailleurAMoiSeulement}
               peutInviter={peutInviterUnBailleur}
               invite={bailleurInvite}
-              onInvite={setBailleurInvite}
+              onInvite={(invite) => choisirLeBailleur({ ownerId: null, invite })}
             />
           ) : choixDuBailleurIllisible ? (
             <ChoixDuBailleurIllisible />
@@ -1061,6 +1163,10 @@ export function AssistantDePublication({
         <StepFinition form={form}>
           {proposition ? null : (
             <>
+              {/* TCK-3988 — là où le bailleur se choisit : « L'agence » compris, un brouillon d'avant ne l'a pas gardé. */}
+              {agenceDuChoixDuBailleur !== null || bailleurId !== null || bailleurInvite !== null ? (
+                <RappelDuTitulaire agencyId={agenceDuChoixDuBailleur} ownerId={bailleurId} invite={bailleurInvite} />
+              ) : null}
               {/* TCK-2819 (lot 3) — le dessin de la maquette a-5, aux DEUX entrées : un seul assistant. */}
               <ContactsSurPlace presentation="assistant" valeur={contactsSurPlace} onChange={setContactsSurPlace} />
               {/*
@@ -1080,7 +1186,7 @@ export function AssistantDePublication({
 
   // Le brouillon arrive APRÈS le montage. Rendre l'étape 1 puis sauter à l'étape 4 sous les yeux
   // de l'utilisateur serait un défaut visible ; l'attente, elle, est annoncée.
-  if (brouillon.isLoading) {
+  if (brouillon.isLoading || titulaireEnJugement) {
     return (
       <div
         role="status"
@@ -1088,6 +1194,7 @@ export function AssistantDePublication({
         className="flex h-full min-h-0 items-center justify-center py-16"
       >
         <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
+        {jugeDuTitulaire}
       </div>
     );
   }
@@ -1153,7 +1260,7 @@ export function AssistantDePublication({
     ? { photos: photos.length === 0 && !photosAilleurs, contacts: !proposition && contactsSurPlace.length === 0 }
     : { photos: false, contacts: false };
   const aDesAlertes = Boolean(
-    envoiPhotos || globalError || avertissement || echecReprise || brouillon.error || proposition || repriseAnnoncee || effacementAnnonce || photosAilleurs,
+    envoiPhotos || globalError || avertissement || echecReprise || brouillon.error || proposition || repriseAnnoncee || effacementAnnonce || photosAilleurs || titulairePerdu,
   );
 
   return (
@@ -1184,6 +1291,7 @@ export function AssistantDePublication({
         if (index === etapes.length - 1) void publier();
       }}
     >
+      {jugeDuTitulaire}
       {/*
         TCK-2988 — sans compte (`/publish`), au téléphone : la barre de la coque porte le résumé de l'annonce et
         « Aperçu » (maquette « L'écran économe ») ; le pied porte l'avancement. Le départ n'a encore rien à résumer.
@@ -1369,6 +1477,16 @@ export function AssistantDePublication({
               />
             ) : null}
             {effacementAnnonce ? <BrouillonEfface className="mb-4" /> : null}
+
+            {titulairePerdu ? (
+              <p
+                role="alert"
+                className="mb-4 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-foreground"
+                data-testid="titulaire-perdu"
+              >
+                {t(agenceDuChoixDuBailleur === null ? 'owner.lost.removed' : 'owner.lost.choose')}
+              </p>
+            ) : null}
 
             {aRemettre.photos || aRemettre.contacts ? (
               <p role="status" className="mb-4 text-sm text-muted-foreground" data-testid="reprise-incomplete">

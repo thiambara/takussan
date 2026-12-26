@@ -23,6 +23,11 @@ class NotifyOnEarlyTermination implements ShouldQueue
 {
     public function handleRequested(LeaseEarlyTerminationRequested $event): void
     {
+        // P345.02 — la console prévient elle-même le locataire, compte ou non ; personne d'autre n'est joignable.
+        if (PartieDeLaRupture::de($event->lease, $event->actor) === PartieDeLaRupture::PLATEFORME) {
+            return;
+        }
+
         $this->dispatch($event->lease, LeaseEarlyTerminationNotification::TRANSITION_REQUESTED, $event->actor, $event->invoice);
     }
 

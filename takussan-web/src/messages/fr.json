@@ -928,7 +928,8 @@
       "useApp": "Utiliser mon application",
       "useRecovery": "Utiliser un code de récupération",
       "cancel": "Annuler",
-      "invalidCode": "Code invalide."
+      "invalidCode": "Code invalide.",
+      "reconnect": "Se reconnecter"
     },
     "resetPassword": {
       "title": "Nouveau mot de passe",
@@ -1712,7 +1713,18 @@
         "empty": "Aucun bailleur actif ne correspond.",
         "invite": "Inviter un nouveau bailleur",
         "invited": "Invitation envoyée à {name}. Le bien reste à l'agence jusqu'à ce que {name} accepte ; il lui passera alors.",
-        "unlink": "Ne pas lier ce bien à cette invitation"
+        "unlink": "Ne pas lier ce bien à cette invitation",
+        "unnamed": "Bailleur choisi auparavant",
+        "invitedUnnamed": "Ce bien est lié à un bailleur invité. Il reste à l'agence jusqu'à ce que l'invitation soit acceptée ; il lui passera alors.",
+        "recap": {
+          "owner": "Ce bien sera publié au nom de {name}.",
+          "agency": "Ce bien sera publié au nom de l'agence.",
+          "unnamed": "Ce bien sera publié au nom du bailleur choisi auparavant."
+        },
+        "lost": {
+          "choose": "Le bailleur choisi pour cette annonce n'est plus proposé dans cette agence. Choisissez au nom de qui vous saisissez ce bien.",
+          "removed": "Le bailleur choisi pour cette annonce ne peut pas être repris dans cet espace : il en est retiré."
+        }
       },
       "feuille": {
         "titre": "Dernière étape",
@@ -5937,7 +5949,8 @@
       "banner_requested_by": {
         "tenant": "Demandée par le locataire",
         "landlord": "Demandée par le bailleur",
-        "agency": "Demandée par l'agence"
+        "agency": "Demandée par l'agence",
+        "platform": "Décidée par Takussan"
       },
       "banner_penalty_label": "Pénalité",
       "banner_invoice_label": "Facture pénalité",
@@ -5959,7 +5972,8 @@
         "banner_requested_by": {
           "tenant": "Demandée par l'acheteur",
           "landlord": "Demandée par le vendeur",
-          "agency": "Demandée par l'agence"
+          "agency": "Demandée par l'agence",
+          "platform": "Décidée par Takussan"
         },
         "banner_cancel_request": "Maintenir la vente",
         "confirm_cancel": "Oui, maintenir la vente",
@@ -6622,7 +6636,18 @@
           "echec": "Le remboursement du doublon n’a pas pu être enregistré."
         },
         "penaliteRemise": "<l>Pénalité </l>{montant}<l> ·</l> remise",
-        "penaliteRemiseEnPartie": "<l>Pénalité </l>{montant}<l> ·</l> réglée<l> le {date}</l> · {remise} remise"
+        "penaliteRemiseEnPartie": "<l>Pénalité </l>{montant}<l> ·</l> réglée<l> le {date}</l> · {remise} remise",
+        "abandon": {
+          "action": "Abandonner l’échéance",
+          "titre": "Abandonner l’échéance",
+          "effet": "{periode}, {montant} : le locataire n’aura plus à payer cette échéance, ni sa pénalité. Rien n’est encaissé et rien n’ira au bailleur. Tous deux seront prévenus. Ce geste ne s’annule pas.",
+          "motif": "Motif (gardé au journal)",
+          "motifExemple": "Ex. : locataire parti sans adresse, dette irrécouvrable.",
+          "annuler": "Annuler",
+          "confirmer": "Abandonner l’échéance",
+          "fait": "Échéance abandonnée.",
+          "echec": "L’échéance n’a pas pu être abandonnée."
+        }
       },
       "types": {
         "residential_rent": "Habitation",
@@ -11068,6 +11093,8 @@
         "audit_export_downloaded": "Export du journal téléchargé",
         "agency_spotlight_purchased": "Mise en avant de l’agence achetée",
         "agency_spotlight_offer_yielded": "Mise en avant offerte cédée à un achat",
+        "super_admin_lease_ended": "Bail terminé par la plateforme",
+        "lease_payment_written_off": "Échéance de loyer abandonnée",
         "duplicate_refunded": "Doublon remboursé",
         "leases": "Baux brouillons transmis à un autre agent",
         "property_withdrawn": "Bien retiré du site",
@@ -13560,14 +13587,6 @@
           "title": "Environnement de test",
           "body": "Code envoyé par SMS :",
           "use": "Utiliser ce code"
-        },
-        "errors": {
-          "tooMany": "Trop de demandes en peu de temps. Patientez un instant avant de réessayer.",
-          "invalidPhone": "Ce numéro n’est pas valide. Vérifiez l’indicatif et les chiffres.",
-          "codeInvalid": "Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau.",
-          "locked": "Trop de tentatives : l’accès est suspendu quelques minutes. Réessayez un peu plus tard.",
-          "blocked": "Ce compte est suspendu. Contactez le support pour en savoir plus.",
-          "failed": "Une erreur est survenue. Réessayez dans un instant."
         }
       },
       "login": {
@@ -15890,7 +15909,31 @@
     "confirmDialog": {
       "typePrompt": "Pour confirmer, tapez",
       "pending": "En cours…",
-      "reasonPlaceholder": "Décrivez ce qui motive ce geste…"
+      "reasonPlaceholder": "Décrivez ce qui motive ce geste…",
+      "obligations": {
+        "role": {
+          "tenant": "Locataire chez <lien>{agence}</lien>.",
+          "landlord": "Bailleur chez <lien>{agence}</lien>.",
+          "agency_admin": "Administrateur de <lien>{agence}</lien>.",
+          "customer": "Client de <lien>{agence}</lien>."
+        },
+        "geste": {
+          "end_lease": "L'agence ou le bailleur met fin au bail, ou le locataire donne congé.",
+          "end_lease_by_console": "Personne d'autre ne peut mettre fin à ce bail. La plateforme le peut : il s'arrêterait le {date}, au terme du préavis.",
+          "await_lease_end": "Le bail prend fin le {date}. L'effacement sera possible ensuite.",
+          "settle_payment": "L'agence ou le bailleur enregistre le paiement, ou l'agence l'abandonne si c'est un loyer.",
+          "settle_invoice": "L'agence enregistre le règlement ou annule la facture.",
+          "close_booking": "L'agence mène la réservation à son terme, ou l'annule.",
+          "make_payout": "L'agence prépare et verse le reversement."
+        },
+        "finDeBail": {
+          "action": "Mettre fin au bail",
+          "titre": "Mettre fin au bail",
+          "effet": "Le bail s'arrête le {date}, au terme du préavis prévu. Le locataire est prévenu avec cette date et ne paie aucune pénalité. La caution et les sommes dues ne changent pas.",
+          "motif": "Motif (journalisé, jamais montré au locataire)"
+        },
+        "sansAdministrateur": "L'agence n'a plus d'administrateur joignable : <lien>nommer un administrateur</lien> depuis sa fiche."
+      }
     },
     "recapitulatifDuGeste": {
       "surtitre": "Ce qui va se passer",
@@ -19783,10 +19826,10 @@
           "sansPlanification": "Aucun effacement planifié n'est lié à cette demande : il se lance depuis la fiche.",
           "depasse": "Le {planifie} dépasse l'échéance du {echeance}",
           "depasseConseil": "Répondez-lui avant le {echeance} que l'effacement est planifié : la réponse dans le délai suffit, l'effacement suit. La preuve de cette réponse se joint ici.",
-          "aucunBail": "Aucun bail ouvert",
-          "baux": "{n, plural, =1 {1 bail ouvert} other {# baux ouverts}}",
-          "aucunPaiement": "Aucun paiement en attente",
-          "paiements": "{n, plural, =1 {1 paiement en attente} other {# paiements en attente}}",
+          "open_leases": "{n, plural, =1 {1 bail ouvert} other {# baux ouverts}}",
+          "payments_due": "{n, plural, =1 {1 somme due par la personne} other {# sommes dues par la personne}}",
+          "payouts_due": "{n, plural, =1 {1 reversement à faire, à la personne ou à un tiers} other {# reversements à faire, à la personne ou à un tiers}}",
+          "open_bookings": "{n, plural, =1 {1 réservation ouverte} other {# réservations ouvertes}}",
           "pieces": "Les pièces comptables gardées par obligation légale seront anonymisées, pas effacées."
         },
         "fiche": {
@@ -22992,7 +23035,8 @@
           "continuer": "Continuer",
           "nouvelAppareil": "Scannez ce code avec le nouvel appareil.",
           "confirmer": "Confirmer le nouvel appareil",
-          "fait": "Appareil remplacé : l'ancien ne génère plus de codes valides."
+          "fait": "Appareil remplacé : l'ancien ne génère plus de codes valides.",
+          "nouveauSecret": "Générer un nouveau secret"
         }
       },
       "title": "Sécurité",
@@ -25147,6 +25191,14 @@
           "title": "Votre échéancier est disponible",
           "body": "L’échéancier de votre bail pour {property} est émis. Premier paiement : {amount}, dû le {due_date}."
         },
+        "written_off": {
+          "title": "Échéance abandonnée : {property}",
+          "body": "L’agence renonce à l’échéance du {due_date} ({amount}) pour {property}. Vous n’avez plus à la payer."
+        },
+        "written_off_landlord": {
+          "title": "Échéance abandonnée : {property}",
+          "body": "L’agence renonce à l’échéance du {due_date} ({amount}) que devait {tenant} pour {property}. Rien n’a été encaissé : elle n’entrera dans aucun reversement."
+        },
         "deposit_received_landlord": {
           "title": "Caution reçue : {property}",
           "body": "{tenant} a versé la caution de {amount} pour {property}. Elle est détenue jusqu’à la fin du bail : elle n’est pas un loyer et ne vous est pas reversée."
@@ -25650,6 +25702,10 @@
         "schedule_gap": {
           "title": "{count, plural, one {Un mois sans loyer : bail {reference}} other {# mois sans loyer : bail {reference}}}",
           "body": "{count, plural, one {Aucun loyer n’a été émis en {from} pour le bail {reference} ({property}). Il n’est pas créé d’office : émettez-le depuis la fiche du bail s’il est dû.} other {Aucun loyer n’a été émis pour # mois du bail {reference} ({property}), entre {from} et {to}. Ils ne sont pas créés d’office : émettez ceux qui sont dus depuis la fiche du bail.}}"
+        },
+        "ended_by_platform": {
+          "title": "Fin de votre bail le {effective_date}",
+          "body": "Le bailleur ne peut plus gérer votre bail {reference} pour {property}. Takussan y met fin : il s’arrête le {effective_date}, au terme du préavis. Vous n’avez aucune pénalité à payer. Le loyer reste dû jusqu’à cette date."
         },
         "rent_reviewed_landlord": {
           "title": "Loyer révisé : {reference}",

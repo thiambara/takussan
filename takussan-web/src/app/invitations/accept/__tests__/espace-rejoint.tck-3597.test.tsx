@@ -15,7 +15,7 @@ import { rendre } from '@/test/rendu';
  * l'assistant : qui le quitte est chez l'agence qu'il vient de rejoindre. Compte à deux espaces, vrai `AuthProvider`.
  */
 vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
-vi.mock('@/components/bookings/useIdentiteParTelephone', () => ({ useDrapeauConnexionParTelephone: () => true }));
+vi.mock('@/components/auth/useDrapeauConnexionParTelephone', () => ({ useDrapeauConnexionParTelephone: () => true }));
 
 const accepter = vi.fn();
 vi.mock('@/app/actions/invitations', () => ({ accepterInvitationAction: (...a: unknown[]) => accepter(...a) }));

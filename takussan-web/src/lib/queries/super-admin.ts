@@ -429,6 +429,11 @@ export async function postUserLifecycleAction(
   return appelBff<{ data: unknown }>(cheminApi`/api/super-admin/users/${userId}/${action}`, { method: 'POST', body: { reason } });
 }
 
+/** P345.02 — mettre fin au bail d'un hôte bloqué, au terme de son préavis (`super_admin`). Rend la date de fin. */
+export async function postEndLease(leaseId: number, reason: string): Promise<{ data: { id: number; effective_date: string } }> {
+  return appelBff<{ data: { id: number; effective_date: string } }>(cheminApi`/api/super-admin/leases/${leaseId}/end`, { method: 'POST', body: { reason } });
+}
+
 export async function deleteAdminUserSession(
   userId: number,
   tokenId: number,
