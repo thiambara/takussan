@@ -8331,7 +8331,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Police agrandie, fenêtre moyenne : la file des paiements en échec ou en retard n'affiche aucune ligne
 - Réf : P338.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3928
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/paiements/FileASuivre.tsx:463-488`, `takussan-web/src/components/admin/super/payments.tsx:52,64,73`
 - Constat :
@@ -8342,6 +8342,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; banc et capture.
 - Piste : le même seuil en `rem` dans `payments.tsx`, d'où descend `telephone`. Garde : fenêtre simulée de 1000 px et 24 px, une ligne servie est rendue sous une forme visible.
 - Mesure (2026-12-26, b9bc22ef0, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : HTML des vrais composants dans leur coque, rendu par Vitest sous fenêtre simulée, API doublée, feuille de style compilée du dépôt, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, texte en Arial et non dans la police du site, charge 5 à 6 sur 8 cœurs) → trois loyers en retard servis, 800 px à 20 px de police et 1000 à 24 : table de 0 × 0, cartes absentes, aucune ligne à l'écran, choix de la fenêtre et heure de mise à jour sans taille. Témoins à 16 px : cartes à 700, table à 800 et 1000 ; à 24 px, la table revient à 1366. Le constat tient en entier. Classement : A1, les deux formes de la file sont écrites (table dès `md`, cartes au téléphone) et `useMatchesMedia` demande le seuil en `rem` ; aucun montant n'est calculé ni écrit ; correctif : `REQUETE_SOUS_MD` dans `payments.tsx`, qui sort de la dette, sans changement à 16 px, et le test à la fenêtre simulée.
+- Mesure (2026-12-26, 4071e785c, implementeur) : test écrit d'abord, neuf paiements servis sous fenêtre simulée : à 800 px (police 20), 1000 et 1151 px (police 24), aucune carte montée alors que la table est masquée par le CSS, 3 cas rouges ; témoin à 700 px et 16 px vert → seuil lu par `REQUETE_SOUS_MD` dans `payments.tsx`, neuf cartes, la fenêtre et l'heure y sont ; la table seule à 768 px (police 16) et 1152 (police 24) ; le fichier sort de la dette ; 25 tests verts sur les deux fichiers.
 
 ### Portefeuille de crédits d'une agence, à 1024 px et moins : la colonne « Motif » est réduite à rien, même à police normale
 - Réf : P338.03
