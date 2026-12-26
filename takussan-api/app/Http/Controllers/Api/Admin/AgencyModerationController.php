@@ -380,6 +380,12 @@ class AgencyModerationController extends Controller
         throw ValidationException::withMessages([$cle => __('validation.in', ['attribute' => $cle])]);
     }
 
+    /**
+     * P328.05 (TCK-3800) — les personnes de {@see User::scopeMembreDe()}, celles que l'onglet Équipe montre : agent,
+     * bailleur ou administrateur, sans regard au statut du profil, une fois chacune, compte supprimé exclu. Écrit par
+     * `agency_id` et non par la portée : corrélée à chaque agence, elle relirait tous les comptes.
+     * `AgencyModerationTest` compare les deux nombres.
+     */
     private function memberCountSubquery(): string
     {
         return <<<'SQL'
@@ -388,23 +394,19 @@ class AgencyModerationController extends Controller
                 from owner_profiles
                 where owner_profiles.agency_id = agencies.id
                     and owner_profiles.deleted_at is null
-                    and owner_profiles.status = 'active'
                 union
                 select agent_profiles.user_id
                 from agent_profiles
                 where agent_profiles.agency_id = agencies.id
                     and agent_profiles.deleted_at is null
-                    and agent_profiles.status = 'active'
                 union
-                select service_provider_profiles.user_id
-                from service_provider_profiles
-                inner join service_provider_agency_collaborations
-                    on service_provider_agency_collaborations.service_provider_profile_id = service_provider_profiles.id
-                where service_provider_agency_collaborations.agency_id = agencies.id
-                    and service_provider_agency_collaborations.deleted_at is null
-                    and service_provider_agency_collaborations.status = 'active'
-                    and service_provider_profiles.deleted_at is null
+                select agency_admin_profiles.user_id
+                from agency_admin_profiles
+                where agency_admin_profiles.agency_id = agencies.id
+                    and agency_admin_profiles.deleted_at is null
             ) as agency_member_users
+            inner join users on users.id = agency_member_users.user_id
+                and users.deleted_at is null
         SQL;
     }
 
