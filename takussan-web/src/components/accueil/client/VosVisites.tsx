@@ -8,16 +8,10 @@ import { useTranslations } from 'next-intl';
 
 import { StatusBadge } from '@/components/console';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { useToast } from '@/components/ui/toast';
 import { ProposerUnCreneau } from '@/components/visits/dialogues-de-la-visite';
 import { Vignette } from '@/components/visits/planification/PiecesDeLaPlanification';
-import { useApiQuery } from '@/hooks/useApiQuery';
-import { cheminApi } from '@/lib/chemin-api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
-import { visitsQueryKeys } from '@/lib/queries/visits';
 import { cn } from '@/lib/utils';
-import type { ApiResponse } from '@/types/api';
-import type { PropertyVisit } from '@/types/visit';
 
 import { LienTonal, TitreBloc, TitreColonne } from '../pieces';
 
@@ -103,7 +97,7 @@ function CarteDeVisite({ visite: servie, bureau }: { readonly visite: VisiteAVen
   const agent = visite.agent?.name?.trim() || null;
   const detail = [visite.property?.title, agent].filter(Boolean).join(' · ');
   const itineraire = lienItineraireDeLaVisite(visite);
-  const deplacable = visite.can_reschedule === true;
+  const deplacable = visite.can_reschedule === true && visite.property !== null;
   const gestes = [deplacable, itineraire !== null].filter(Boolean).length;
 
   return (
@@ -144,32 +138,19 @@ function CarteDeVisite({ visite: servie, bureau }: { readonly visite: VisiteAVen
 }
 
 /**
- * « Déplacer » : le choix d'un créneau de « Mes visites » (`ProposerUnCreneau`, la grille que le serveur
- * rend pour le bien), qui poste `POST /api/property-visits/{id}/reschedule`. La grille se lit par le
- * `slug` du bien, que `visits_upcoming` ne sert pas : la visite est lue au clic (`GET
- * /api/property-visits/{id}`, qui n'accepte ni `fields` ni `include` : il charge le bien lui-même).
+ * « Déplacer » : le choix d'un créneau de « Mes visites » (`ProposerUnCreneau`), qui poste
+ * `POST /api/property-visits/{id}/reschedule`. La grille se lit par la visite (TCK-3855).
  */
 function DeplacerLaVisite({ visitId, onDeplacee }: { readonly visitId: number; readonly onDeplacee: (apres: { scheduled_at?: string | null; status?: string | null }) => void }) {
   const t = useTranslations('accueil.client.visites');
-  const toast = useToast();
-  const [slug, setSlug] = useState<string | null>(null);
-  const lue = useApiQuery<ApiResponse<PropertyVisit>>([...visitsQueryKeys.detail(visitId), 'accueil-client'] as const, cheminApi`/api/property-visits/${visitId}`, {
-    enabled: false,
-  });
-
-  async function ouvrir() {
-    const lu = await lue.refetch();
-    const trouve = lu.data?.data.property?.slug ?? null;
-    if (trouve) setSlug(trouve);
-    else toast.add({ title: t('deplacerImpossible'), type: 'error' });
-  }
+  const [ouvert, setOuvert] = useState(false);
 
   return (
     <>
-      <Button type="button" variant="outline" size="lg" className="px-3.5" disabled={lue.isFetching} onClick={() => void ouvrir()}>
+      <Button type="button" variant="outline" size="lg" className="px-3.5" onClick={() => setOuvert(true)}>
         {t('deplacer')}
       </Button>
-      {slug ? <ProposerUnCreneau visitId={visitId} slug={slug} onClose={() => setSlug(null)} onPropose={onDeplacee} /> : null}
+      {ouvert ? <ProposerUnCreneau visitId={visitId} onClose={() => setOuvert(false)} onPropose={onDeplacee} /> : null}
     </>
   );
 }

@@ -13,7 +13,7 @@ import { rendre } from '@/test/rendu';
 import { ProposerUnCreneau } from '../dialogues-de-la-visite';
 
 const api = doublerLApi();
-const GRILLE = '/api/public/properties/villa-almadies/visit-slots';
+const GRILLE = '/api/property-visits/1/slots';
 const PROPOSER = '/api/property-visits/1/reschedule';
 const PRIS = 'Une autre visite confirmée occupe déjà ce créneau sur ce bien.';
 
@@ -33,7 +33,7 @@ async function proposerDixHeures() {
   const user = userEvent.setup();
   rendre(
     <ToastProvider>
-      <ProposerUnCreneau visitId={1} slug="villa-almadies" onClose={onClose} />
+      <ProposerUnCreneau visitId={1} onClose={onClose} />
       <Toaster />
     </ToastProvider>,
   );
@@ -96,7 +96,23 @@ describe('<ProposerUnCreneau> — un refus (P287.05)', () => {
     const { onClose } = await proposerDixHeures();
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+    // TCK-3855 — la grille se lit par la visite, au jour choisi.
+    expect(api.appels(GRILLE)[0].requete.get('date')).toBe('2026-11-12');
     expect(api.appels(PROPOSER)[0].corps).toEqual({ scheduled_at: '2026-11-12T10:00:00Z' });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('TCK-3855 — le bien vendu entre-temps : le dialogue dit la raison de l’API, pas « L’action n’a pas abouti. »', async () => {
+    const PARTI = 'Ce bien n’est plus disponible : la visite ne change plus de créneau.';
+    api.refuser('GET', GRILLE, 422, { code: 'visit.property_closed', message: PARTI });
+    rendre(
+      <ToastProvider>
+        <ProposerUnCreneau visitId={1} onClose={vi.fn()} />
+      </ToastProvider>,
+    );
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-12' } });
+
+    expect(await within(dialogue()).findByRole('alert')).toHaveTextContent(PARTI);
+    expect(envoi()).toBeDisabled();
   });
 });

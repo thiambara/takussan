@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useState, type KeyboardEvent } from 'react';
 
 import { usePeutAgir } from '@/components/admin/super/briques';
+import { VersionChangeeAilleurs } from '@/components/forms/VersionChangeeAilleurs';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -14,9 +15,11 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { useSaisieRelue } from '@/hooks/useSaisieRelue';
 import type { ApiError } from '@/lib/api';
 import { FAMILLES_D_ALERTE, clesDesAlertes, type FamilleDAlerte, type RegleDAlerte } from '@/lib/queries/alertes';
 import { createAlertRule, patchAlertRule, testAlertRule } from '@/lib/queries/super-admin';
+import { memeValeurLue } from '@/lib/saisie-relue';
 import { cn } from '@/lib/utils';
 
 import { useLibelleCanal, useLibelleEvenement, useLibelleFamille, usePhraseEvenement } from './libelles';
@@ -62,6 +65,41 @@ function rangerLesWebhooks(webhooks: readonly string[]) {
   return { parCanal, autres };
 }
 
+/** Ce que le dialogue règle, champ par champ : `recipients` y est en trois, pour qu'une adresse ajoutée ailleurs survive à un webhook saisi ici. */
+interface Reglage {
+  readonly evenement: string;
+  readonly canaux: Canal[];
+  readonly emails: string[];
+  readonly webhooks: Record<'slack' | 'discord', string>;
+  /** Les URL que l'écran n'affiche pas : jamais saisies ici, toujours celles de la dernière lecture. */
+  readonly autres: string[];
+}
+
+function reglageDe(regle: RegleDAlerte | null, evenementParDefaut: string): Reglage {
+  const { parCanal, autres } = rangerLesWebhooks(regle?.recipients.webhooks ?? []);
+  return {
+    evenement: regle?.event ?? evenementParDefaut,
+    canaux: regle?.channels.filter((c): c is Canal => (CANAUX as readonly string[]).includes(c)) ?? ['email'],
+    emails: regle?.recipients.emails ?? [],
+    webhooks: parCanal,
+    autres,
+  };
+}
+
+/** L'ordre des canaux et des adresses ne dit rien : deux listes dans un autre ordre sont la même. */
+const memeListe = (a: readonly string[], b: readonly string[]) => memeValeurLue([...a].sort(), [...b].sort());
+const memeChamp = (_: string, a: Reglage[keyof Reglage], b: Reglage[keyof Reglage]) =>
+  Array.isArray(a) && Array.isArray(b) ? memeListe(a, b) : memeValeurLue(a, b);
+
+/** Un webhook en clair, sans son secret : son hôte et sa fin. */
+function webhookAbrege(url: string): string {
+  try {
+    return `${new URL(url).hostname}/…${url.slice(-4)}`;
+  } catch {
+    return url;
+  }
+}
+
 function Jeton({ adresse, valide, onRetirer, libelleRetirer }: { readonly adresse: string; readonly valide: boolean; readonly onRetirer: () => void; readonly libelleRetirer: string }) {
   return (
     <span
@@ -79,7 +117,7 @@ function Jeton({ adresse, valide, onRetirer, libelleRetirer }: { readonly adress
 }
 
 interface DialogueDeRegleProps {
-  /** `null` : « Nouvelle règle ». */
+  /** `null` : « Nouvelle règle ». Sinon la ligne VIVANTE : la liste se relit à l'ouverture. */
   readonly regle: RegleDAlerte | null;
   readonly catalogue: readonly string[];
   readonly familles: Readonly<Record<string, FamilleDAlerte>> | undefined;
@@ -96,6 +134,9 @@ interface DialogueDeRegleProps {
  * (et sur un champ en erreur), erreur de l'API sous le formulaire, création active, modification SANS `is_active`.
  * `recipients` garde sa forme `{emails, webhooks}` : les URL Slack et Discord vont dans `webhooks`, avec celles que
  * l'écran n'affiche pas (une seconde URL d'un canal, un autre hôte), renvoyées telles quelles.
+ *
+ * P330.04 (ADR-0153) — un champ non touché suit la relecture ; un champ touché que quelqu'un a changé entre-temps se dit
+ * (`VersionChangeeAilleurs`) ; la modification n'envoie que ce qui change.
  */
 export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange }: DialogueDeRegleProps) {
   const t = useTranslations('superAdmin.alerts');
@@ -108,12 +149,9 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
   const client = useQueryClient();
   const peutEcrire = usePeutAgir('super_admin');
 
-  const rangement = rangerLesWebhooks(regle?.recipients.webhooks ?? []);
-  const [evenement, setEvenement] = useState(regle?.event ?? catalogue[0] ?? '');
-  const [canaux, setCanaux] = useState<Canal[]>((regle?.channels.filter((c): c is Canal => (CANAUX as readonly string[]).includes(c))) ?? ['email']);
-  const [emails, setEmails] = useState<string[]>(regle?.recipients.emails ?? []);
+  const saisieRelue = useSaisieRelue<Reglage>(reglageDe(regle, catalogue[0] ?? ''), memeChamp);
+  const { evenement, canaux, emails, webhooks, autres } = saisieRelue.valeurs;
   const [saisie, setSaisie] = useState('');
-  const [webhooks, setWebhooks] = useState(rangement.parCanal);
   const [active, setActive] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -127,10 +165,20 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
     mutationFn: () => {
       const adresses = canaux.includes('email') ? [...emails, ...(saisie.trim() ? [saisie.trim()] : [])] : [];
       const urls = (['slack', 'discord'] as const).filter((c) => canaux.includes(c) && webhooks[c].trim() !== '').map((c) => webhooks[c].trim());
-      const payload = { event: evenement, channels: canaux, recipients: { emails: adresses, webhooks: [...urls, ...rangement.autres] } };
+      const recipients = { emails: adresses, webhooks: [...urls, ...autres] };
       // TCK-1242 (P114.02) — `is_active` en création seulement : renvoyé en modification, il réactivait une règle
       // désactivée. L'interrupteur de la table est le seul à le changer.
-      return regle ? patchAlertRule(regle.id, payload) : createAlertRule({ ...payload, is_active: active });
+      if (!regle) return createAlertRule({ event: evenement, channels: canaux, recipients, is_active: active });
+      const { modifies } = saisieRelue;
+      const destinatairesTouches =
+        (modifies.size > 0 || saisie.trim() !== '') &&
+        !(memeListe(recipients.emails, regle.recipients.emails ?? []) && memeListe(recipients.webhooks, regle.recipients.webhooks ?? []));
+      const changes = {
+        ...(modifies.has('evenement') ? { event: evenement } : {}),
+        ...(modifies.has('canaux') ? { channels: canaux } : {}),
+        ...(destinatairesTouches ? { recipients } : {}),
+      };
+      return Object.keys(changes).length === 0 ? Promise.resolve(null) : patchAlertRule(regle.id, changes);
     },
     onSuccess: () => {
       setErreur(null);
@@ -140,13 +188,17 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
     onError: (e: ApiError) => setErreur(messageErreur(e)),
   });
 
+  const versionEnregistree = regle
+    ? [libelle(regle.event), regle.channels.map((c) => canal(c)).join(', '), ...(regle.recipients.emails ?? []), ...(regle.recipients.webhooks ?? []).map(webhookAbrege)].join(' · ')
+    : '';
+
   const tester = useMutation({ mutationFn: () => testAlertRule(regle?.id ?? 0) });
   const destinatairesEnregistres = (regle?.recipients.emails?.length ?? 0) + (regle?.recipients.webhooks?.length ?? 0);
 
   const ajouterSaisie = () => {
     const brut = saisie.split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean);
     if (brut.length === 0) return;
-    setEmails((e) => [...e, ...brut.filter((a) => !e.includes(a))]);
+    saisieRelue.saisir('emails', [...emails, ...brut.filter((a) => !emails.includes(a))]);
     setSaisie('');
   };
   const surTouche = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -154,7 +206,7 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
       e.preventDefault();
       ajouterSaisie();
     } else if (e.key === 'Backspace' && saisie === '' && emails.length > 0) {
-      setEmails((l) => l.slice(0, -1));
+      saisieRelue.saisir('emails', emails.slice(0, -1));
     }
   };
 
@@ -176,7 +228,7 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
             <Select
               value={evenement}
               onValueChange={(v) => {
-                if (v !== null) setEvenement(v);
+                if (v !== null) saisieRelue.saisir('evenement', v);
               }}
               items={catalogue.map((cle) => ({ value: cle, label: libelle(cle) }))}
             >
@@ -217,7 +269,7 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
                   >
                     <Switch
                       checked={coche}
-                      onCheckedChange={(v) => setCanaux((l) => (v ? [...l, c] : l.filter((x) => x !== c)))}
+                      onCheckedChange={(v) => saisieRelue.saisir('canaux', v ? [...canaux, c] : canaux.filter((x) => x !== c))}
                     />
                     {canal(c)}
                   </label>
@@ -238,7 +290,7 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
                         adresse={adresse}
                         valide={EMAIL.test(adresse)}
                         libelleRetirer={t('dialog.removeEmail', { adresse })}
-                        onRetirer={() => setEmails((l) => l.filter((x) => x !== adresse))}
+                        onRetirer={() => saisieRelue.saisir('emails', emails.filter((x) => x !== adresse))}
                       />
                     ))}
                     <Input
@@ -270,7 +322,7 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
                       enterKeyHint="done"
                       id={`alerte-webhook-${c}`}
                       value={webhooks[c]}
-                      onChange={(e) => setWebhooks((w) => ({ ...w, [c]: e.target.value }))}
+                      onChange={(e) => saisieRelue.saisir('webhooks', { ...webhooks, [c]: e.target.value })}
                       placeholder={EXEMPLE_WEBHOOK[c]}
                       aria-invalid={webhookInvalide(c) || undefined}
                       aria-describedby={webhookInvalide(c) ? `alerte-webhook-${c}-erreur` : undefined}
@@ -295,6 +347,16 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
           )}
         </div>
 
+        {regle && saisieRelue.changees.size > 0 ? (
+          <VersionChangeeAilleurs
+            version={versionEnregistree}
+            champId="alerte-evenement"
+            onRepartir={() => {
+              saisieRelue.annuler();
+              setSaisie('');
+            }}
+          />
+        ) : null}
         {tester.isSuccess ? (
           <p className="flex items-center gap-2 rounded-lg bg-success/12 px-3 py-2 text-sm text-success" role="status">
             <CircleCheckBig className="size-4" aria-hidden="true" />

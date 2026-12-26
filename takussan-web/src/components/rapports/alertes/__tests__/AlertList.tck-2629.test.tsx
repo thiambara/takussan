@@ -15,6 +15,7 @@ vi.mock('@/app/actions/alerts', () => ({
   createThresholdAlertAction: vi.fn(),
   deleteThresholdAlertAction: vi.fn(),
   updateThresholdAlertAction: vi.fn(),
+  lireThresholdAlertAction: vi.fn(async () => ({ ok: false })),
   // TCK-2868 — « Qui est prévenu » lit les destinataires possibles de la mesure.
   recipientCandidatesAction: vi.fn().mockResolvedValue({ ok: true, data: [] }),
 }));
@@ -116,7 +117,7 @@ describe('TCK-2629 — l’onglet « Alertes »', () => {
     const seuil = await screen.findByLabelText(fr.dashboard.alerts.threshold);
     fireEvent.change(seuil, { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: T.enregistrer }));
-    await waitFor(() => expect(updateThresholdAlertAction).toHaveBeenCalledWith(7, expect.objectContaining({ threshold: 5, operator: '>', cooldown_hours: 24 }), null));
+    await waitFor(() => expect(updateThresholdAlertAction).toHaveBeenCalledWith(7, { threshold: 5 }, null));
     await waitFor(() => expect(ligneDe(7)).toHaveTextContent(/seuil 5\s%/u));
   });
 });

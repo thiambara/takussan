@@ -16,6 +16,7 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Documents\ArchiveDuCoffre;
+use App\Services\Inventory\IdentiteDesPieces;
 use App\Services\Inventory\InventorySignatureService;
 use App\Services\Lecture\InventairesLisibles;
 use App\Services\Media\PdfImageEmbedder;
@@ -238,8 +239,6 @@ class InventoryController extends Controller
             OwnerProfile::companyNameOf($inventory->property?->user_id, $inventory->property?->agency_id),
         );
 
-        [$roomPhotos, $missingRoomPhotos] = $this->groupRoomPhotos($inventory);
-
         $filename = sprintf('etat-des-lieux-%d.pdf', $inventory->id);
 
         return $this->pdf->stream('pdf.inventories.report', [
@@ -252,8 +251,7 @@ class InventoryController extends Controller
             'landlord' => $landlord,
             'landlord_company' => $landlordCompany,
             'agency' => $agency,
-            'room_photos' => $roomPhotos,
-            'missing_room_photos' => $missingRoomPhotos,
+            ...$this->groupRoomPhotos($inventory),
             'tenant_signature' => $inventory->tenant_signature_data,
             'owner_signature' => $inventory->owner_signature_data,
             'traceability_hash' => $this->signatures->traceabilityHash($inventory),
@@ -294,25 +292,42 @@ class InventoryController extends Controller
      * PRIVÉE (TCK-538), que rien ne sert à dompdf. Une photo illisible est omise plutôt que de
      * faire échouer le PDF signé, et comptée : sa pièce le dit (TCK-3423).
      *
-     * @return array{0: array<string, list<string>>, 1: array<string, int>} les photos, puis le nombre de manquantes
+     * TCK-3812 — par rang de pièce, la photo suivant l'identifiant de la sienne ; une photo sans pièce sort sous
+     * « Autres photos ». Un état des lieux figé avant les identifiants garde le document d'avant : par nom, et rien
+     * d'autre.
+     *
+     * @return array{room_photos: array<int|string, list<string>>, missing_room_photos: array<int|string, int>, photos_by_name: bool, other_photos: list<string>, missing_other_photos: int}
      */
     protected function groupRoomPhotos(Inventory $inventory): array
     {
+        $parNom = IdentiteDesPieces::figeSansIdentifiant($inventory);
+        $rooms = IdentiteDesPieces::completer($inventory->rooms);
+        $rangs = array_flip(array_map(fn ($room): string => (string) (is_array($room) ? $room['id'] : ''), $rooms));
         $grouped = [];
         $missing = [];
+        $others = [];
+        $missingOthers = 0;
         foreach ($inventory->getMedia('room_photos') as $media) {
-            $room = (string) ($media->getCustomProperty('room_name') ?? 'Autres');
+            $room = $parNom
+                ? (string) ($media->getCustomProperty('room_name') ?? 'Autres')
+                : ($rangs[IdentiteDesPieces::deLaPhoto($rooms, $media)[0]['id'] ?? ''] ?? null);
             $dataUri = $this->embedder->dataUri($media);
             if ($dataUri === null) {
-                $missing[$room] = ($missing[$room] ?? 0) + 1;
-
-                continue;
+                $room === null ? $missingOthers++ : $missing[$room] = ($missing[$room] ?? 0) + 1;
+            } elseif ($room === null) {
+                $others[] = $dataUri;
+            } else {
+                $grouped[$room][] = $dataUri;
             }
-
-            $grouped[$room][] = $dataUri;
         }
 
-        return [$grouped, $missing];
+        return [
+            'room_photos' => $grouped,
+            'missing_room_photos' => $missing,
+            'photos_by_name' => $parNom,
+            'other_photos' => $others,
+            'missing_other_photos' => $missingOthers,
+        ];
     }
 
     public function dispute(DisputeInventoryRequest $request, Inventory $inventory): JsonResponse
@@ -333,11 +348,13 @@ class InventoryController extends Controller
         // recomposé au téléchargement, une photo ajoutée après signature changerait le document signé.
         InventoryService::assertDraft($inventory);
 
-        $inventory = $this->inventories->addRoomPhotos($inventory, $request->file('photos'), $request->input('room_name'), $request->validated('element_label'));
+        $inventory = $this->inventories->addRoomPhotos($inventory, $request->file('photos'), $request->safe(['room_id', 'room_name', 'element_id', 'element_label']));
 
         return $this->json([
             'data' => $inventory->getMedia('room_photos')->map(fn ($m) => [
                 'id' => $m->id,
+                'room_id' => $m->getCustomProperty('room_id'),
+                'element_id' => $m->getCustomProperty('element_id'),
                 // URL d'API signée (TCK-538) : la collection est privée, `getUrl()` ne serait
                 // servie par personne. La réponse est déjà autorisée (`update` sur l'inventaire).
                 'url' => $this->privateMedia->signedUrl($m),

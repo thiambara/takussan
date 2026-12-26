@@ -29,7 +29,7 @@ import type { Inventory, InventoryRoomPhoto } from '@/types/inventory';
  * l'affiche et réduit chaque photo jusque sous lui avant de valider : une photo de téléphone plus
  * lourde passe, réduite, au lieu d'être refusée.
  */
-import { INVENTORY_PHOTO_MAX_BYTES } from './terrain/parcours';
+import { INVENTORY_PHOTO_MAX_BYTES, photosDeLaPiece } from './terrain/parcours';
 export { INVENTORY_PHOTO_MAX_BYTES };
 
 import {
@@ -221,9 +221,7 @@ function InventoryBody({ inventory }: { readonly inventory: Inventory }) {
                 room={room}
                 inventoryId={inventory.id}
                 canUpload={canEditDraft}
-                photos={
-                  inventory.room_photos?.find((g) => g.room_name === room.name)?.photos ?? []
-                }
+                photos={photosDeLaPiece(inventory, room)}
               />
             ))}
           </div>
@@ -262,7 +260,7 @@ function RoomCard({
     setErreurEnvoi(null);
     try {
       for (const photo of photos) {
-        await upload.mutateAsync({ files: [photo], roomName: room.name });
+        await upload.mutateAsync({ files: [photo], roomId: room.id, roomName: room.name });
         setPhotos((restantes) => restantes.filter((p) => p !== photo));
       }
     } catch (e) {

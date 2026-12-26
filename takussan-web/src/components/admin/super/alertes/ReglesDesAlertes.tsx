@@ -326,7 +326,11 @@ export function ReglesDesAlertes() {
         <TableDesRegles
           regles={regles}
           familles={familles}
-          onModifier={(r) => setDialogue({ regle: r })}
+          onModifier={(r) => {
+            setDialogue({ regle: r });
+            // P330.04 — la liste a pu changer depuis sa lecture : le dialogue s'ouvre et la relit.
+            void client.invalidateQueries({ queryKey: clesDesAlertes.regles });
+          }}
           onSupprimer={(r) => {
             focus.retenir(r.id);
             setASupprimer(r);
@@ -336,7 +340,7 @@ export function ReglesDesAlertes() {
       {dialogue ? (
         <DialogueDeRegle
           key={dialogue.regle?.id ?? 'nouvelle'}
-          regle={dialogue.regle}
+          regle={regles.find((r) => r.id === dialogue.regle?.id) ?? dialogue.regle}
           catalogue={catalogue}
           familles={familles}
           open

@@ -20,7 +20,6 @@ const reseau = vi.hoisted(() => ({
   fils: [] as unknown[],
   recherches: [] as unknown[],
   favoris: [] as unknown[],
-  visite: null as unknown,
   rafraichir: vi.fn(),
   toast: vi.fn(),
 }));
@@ -34,10 +33,6 @@ vi.mock('@/lib/api', async (importOriginal) => {
   const reel = await importOriginal<typeof import('@/lib/api')>();
   return {
     ...reel,
-    apiFetch: vi.fn(async (chemin: string) => {
-      const jour = /date=(\d{4}-\d{2}-\d{2})/.exec(chemin)?.[1] ?? '';
-      return { data: { slots: ['09:30', '10:00'].map((label) => ({ start: `${jour}T${label}:00Z`, label, available: true })) } };
-    }),
     apiRequest: vi.fn(async (chemin: string, options: { method?: string; body?: unknown } = {}) => {
       const methode = options.method ?? 'GET';
       const lu = decodeURIComponent(chemin);
@@ -49,7 +44,10 @@ vi.mock('@/lib/api', async (importOriginal) => {
       if (lu === '/api/property-visits/11/reschedule' && methode === 'POST') {
         return { data: { id: 11, property_id: 3, status: 'scheduled', scheduled_at: (corps as { scheduled_at: string }).scheduled_at } };
       }
-      if (lu.startsWith('/api/property-visits/11') && methode === 'GET') return { data: reseau.visite };
+      if (lu.startsWith('/api/property-visits/11/slots') && methode === 'GET') {
+        const jour = /date=(\d{4}-\d{2}-\d{2})/.exec(lu)?.[1] ?? '';
+        return { data: { slots: ['09:30', '10:00'].map((label) => ({ start: `${jour}T${label}:00Z`, label, available: true })) } };
+      }
       throw new Error(`requête inattendue : ${methode} ${lu}`);
     }),
   };
@@ -74,7 +72,6 @@ beforeEach(() => {
   reseau.fils = [];
   reseau.recherches = [];
   reseau.favoris = [];
-  reseau.visite = { id: 11, property_id: 3, status: 'confirmed', scheduled_at: '2026-11-12T10:00:00Z', property: { id: 3, title: 'Studio meublé à Mermoz', slug: 'studio-meuble-mermoz' } };
   reseau.rafraichir.mockReset();
 });
 
@@ -102,6 +99,11 @@ describe('TCK-2853 — la carte de visite du client', () => {
     expect(within(a!).getByRole('link', { name: 'Voir la visite' }).getAttribute('href')).toBe('/app/visits/12');
     expect(within(b!).queryByRole('button', { name: 'Déplacer' })).toBeNull();
     expect(within(b!).getByRole('link', { name: 'Itinéraire' })).toBeTruthy();
+  });
+
+  it('TCK-3855 — un bien supprimé (`property` nul) : pas de « Déplacer », comme sur la fiche', () => {
+    monter(<VosVisites visites={[{ ...CONFIRMEE, property: null }]} />);
+    expect(screen.queryByRole('button', { name: 'Déplacer' })).toBeNull();
   });
 
   it('des coordonnées servies sur une visite non confirmée ne font pas d’« Itinéraire »', () => {

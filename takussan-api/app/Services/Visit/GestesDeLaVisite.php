@@ -6,6 +6,7 @@ use App\Http\Resources\Bases\BaseResource;
 use App\Models\Customer;
 use App\Models\Enums\Capability;
 use App\Models\Enums\LastContactChannel;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\VisitCancelledBy;
 use App\Models\Enums\VisitStatus;
 use App\Models\Enums\VisitType;
@@ -143,10 +144,29 @@ class GestesDeLaVisite
             && self::attribue($user, $visit);
     }
 
-    /** Proposer un autre créneau : le demandeur seul (`PropertyVisitPolicy::reschedule`). */
+    /**
+     * Proposer un autre créneau : le demandeur seul (`PropertyVisitPolicy::reschedule`), tant que le bien peut encore
+     * se visiter. Vrai ici, {@see creneauxProposables()} lui rend la grille.
+     */
     public static function peutProposerUnCreneau(User $user, PropertyVisit $visit): bool
     {
-        return self::vivante($visit) && Gate::forUser($user)->allows('reschedule', $visit);
+        return self::vivante($visit)
+            && Gate::forUser($user)->allows('reschedule', $visit)
+            && ! self::bienParti($visit);
+    }
+
+    /** TCK-3855 (P327.06) — le bien de la visite est vendu ou archivé : elle s'annule encore, elle ne se reporte plus. */
+    public static function bienParti(PropertyVisit $visit): bool
+    {
+        $bien = VisitesLisibles::bien($visit);
+
+        return $bien === null || self::statutParti($bien->status);
+    }
+
+    /** Loué, indisponible ou en maintenance n'y est pas : la visite prise s'y reporte (décision du porteur). */
+    public static function statutParti(?PropertyStatus $statut): bool
+    {
+        return in_array($statut, [PropertyStatus::Sold, PropertyStatus::Archived], true);
     }
 
     /** `crm.assign` dans l'agence du bien de la visite (la règle de `bulk-assign` et de `update`). */
@@ -432,11 +452,31 @@ class GestesDeLaVisite
     /* ───────────────────────────── proposer un créneau ───────────────────────────── */
 
     /**
+     * TCK-3855 (P327.06) — la grille d'une journée où le demandeur choisit son autre créneau : celle de la route
+     * publique, sans dépendre de la publication du bien. Refusée comme le serait l'écriture.
+     *
+     * @return array{date: string, timezone: string, slots: list<array{start: string, label: string, available: bool}>}
+     */
+    public function creneauxProposables(User $acteur, PropertyVisit $visit, string $jour): array
+    {
+        Gate::forUser($acteur)->authorize('reschedule', $visit);
+        self::refuserUnReportImpossible($visit);
+
+        return $this->scheduling->grilleDuVisiteur(VisitesLisibles::bien($visit), $jour);
+    }
+
+    private static function refuserUnReportImpossible(PropertyVisit $visit): void
+    {
+        abort_code_unless(self::vivante($visit), 422, 'visit.reschedule_inactive');
+        abort_code_if(self::bienParti($visit), 422, 'visit.property_closed');
+    }
+
+    /**
      * TCK-590 — le DEMANDEUR propose un autre créneau (`PropertyVisitPolicy::reschedule`, 403
      * `http.forbidden` comme la route) : nouvelle heure, et la visite REPASSE en attente de
      * confirmation (`scheduled`), même si elle était confirmée. Sous verrou : 422
-     * `visit.reschedule_inactive` hors d'une visite vivante, puis le chevauchement du bien. L'agence
-     * est prévenue après la transaction.
+     * `visit.reschedule_inactive` hors d'une visite vivante, 422 `visit.property_closed` sur un bien vendu ou
+     * archivé, puis le chevauchement du bien. L'agence est prévenue après la transaction.
      */
     public function proposerUnCreneau(User $acteur, PropertyVisit $visit, CarbonInterface $scheduledAt): PropertyVisit
     {
@@ -444,7 +484,7 @@ class GestesDeLaVisite
 
         $visit = DB::transaction(function () use ($visit, $scheduledAt): PropertyVisit {
             $fresh = $this->scheduling->verrouillerBienPuisVisite($visit);
-            abort_code_unless(self::vivante($fresh), 422, 'visit.reschedule_inactive');
+            self::refuserUnReportImpossible($fresh);
 
             $this->refuserUnReportApresLaFermeture($fresh, $scheduledAt);
             $this->scheduling->assertNoOverlap($fresh, Carbon::instance($scheduledAt), lockForUpdate: true);

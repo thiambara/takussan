@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useId, useState, useTransition } from 'react';
+import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { BellRing, Loader2, MoreHorizontal, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { createThresholdAlertAction, deleteThresholdAlertAction, recipientCandidatesAction, updateThresholdAlertAction } from '@/app/actions/alerts';
+import { createThresholdAlertAction, deleteThresholdAlertAction, lireThresholdAlertAction, recipientCandidatesAction, updateThresholdAlertAction } from '@/app/actions/alerts';
 import { StatusBadge, type StatusTone } from '@/components/console';
 import { EmptyState } from '@/components/feedback';
+import { VersionChangeeAilleurs } from '@/components/forms/VersionChangeeAilleurs';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { lireNombre } from '@/lib/clavier';
 import { useActionDOnglet } from '@/components/rapports/ActionDeLOnglet';
@@ -20,11 +21,13 @@ import { Label } from '@/components/ui/label';
 import { PanneauDroit } from '@/components/ui/panneau-droit';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { useSaisieRelue } from '@/hooks/useSaisieRelue';
 import { direLesMontants } from '@/lib/format/par-devise';
 import type { Apercus } from '@/lib/rapports/indicateurs';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { pourcentMesure, pourcentSaisi } from '@/lib/rapports/pourcentages';
-import { CANAUX_D_ALERTE, type AlertChannel, type ThresholdAlert } from '@/types/alert';
+import { memeValeurLue } from '@/lib/saisie-relue';
+import { CANAUX_D_ALERTE, type AlertChannel, type ThresholdAlert, type ThresholdAlertInput } from '@/types/alert';
 import {
   METRIQUES_D_ALERTE,
   dernierDeclenchement,
@@ -162,17 +165,31 @@ export function AlertList({ initialAlerts, apercus }: AlertListProps) {
     });
   }
 
-  const ouvrir = (alerte: ThresholdAlert | null) => setEdition({ alerte, ouverte: true });
-  // TCK-2629 (O10) — dans « Rapports », « Nouvelle alerte » est l'action de tête de l'onglet (layout).
-  const dansRapports = useActionDOnglet(() => ouvrir(null));
-  const fermer = () => setEdition((e) => (e ? { ...e, ouverte: false } : e));
-  const enregistree = (a: ThresholdAlert) => {
+  /** Une relecture partie avant un enregistrement, ou pour une autre ouverture, ne remplace rien. */
+  const relecture = useRef(0);
+  const remplacer = (a: ThresholdAlert) =>
     // TCK-2868 (AC7) — une réponse sans `triggers` ne vide pas « Déclenchements récents » de l'alerte modifiée.
     setAlerts((prev) =>
       prev.some((x) => x.id === a.id)
         ? prev.map((x) => (x.id === a.id ? { ...a, triggers: a.triggers ?? x.triggers } : x))
         : [a, ...prev],
     );
+  const ouvrir = (alerte: ThresholdAlert | null) => {
+    setEdition({ alerte, ouverte: true });
+    const tour = ++relecture.current;
+    if (!alerte) return;
+    // P330.04 — la page a reçu l'alerte à son chargement : le formulaire s'ouvre et la relit. En échec, il garde ce
+    // qu'il a.
+    void lireThresholdAlertAction(alerte.id).then((res) => {
+      if (res.ok && tour === relecture.current) remplacer(res.data);
+    });
+  };
+  // TCK-2629 (O10) — dans « Rapports », « Nouvelle alerte » est l'action de tête de l'onglet (layout).
+  const dansRapports = useActionDOnglet(() => ouvrir(null));
+  const fermer = () => setEdition((e) => (e ? { ...e, ouverte: false } : e));
+  const enregistree = (a: ThresholdAlert) => {
+    relecture.current += 1;
+    remplacer(a);
     fermer();
   };
 
@@ -195,7 +212,7 @@ export function AlertList({ initialAlerts, apercus }: AlertListProps) {
   );
 
   const formulaire = edition ? (
-    <FormulaireDAlerte key={edition.alerte?.id ?? 'nouvelle'} alerte={edition.alerte} apercus={apercus} onEnregistree={enregistree} />
+    <FormulaireDAlerte key={edition.alerte?.id ?? 'nouvelle'} alerte={alerts.find((a) => a.id === edition.alerte?.id) ?? edition.alerte} apercus={apercus} onEnregistree={enregistree} />
   ) : null;
   const titreDuFormulaire = edition?.alerte ? t('modifierTitre') : t('nouvelle');
 
@@ -356,6 +373,39 @@ function JaugeDuSeuil({ jauge, className }: { readonly jauge: Jauge | null; read
   );
 }
 
+/** Ce que le formulaire règle : `seuil` et `delai` y sont du TEXTE, comme on les tape. */
+interface ReglageDAlerte {
+  readonly metric: MetriqueDAlerte;
+  readonly operator: ThresholdAlert['operator'];
+  readonly seuil: string;
+  readonly severity: Severity;
+  readonly delai: string;
+  /** `[]` : tous les destinataires de la mesure. */
+  readonly destinataires: number[];
+  readonly channel: AlertChannel;
+}
+
+function reglageDe(alerte: ThresholdAlert | null): ReglageDAlerte {
+  return {
+    metric: (METRIQUES_D_ALERTE as readonly string[]).includes(alerte?.metric ?? '') ? (alerte!.metric as MetriqueDAlerte) : 'unpaid_rate_percent',
+    operator: alerte?.operator ?? '>',
+    seuil: alerte ? String(alerte.threshold) : '10',
+    severity: alerte && (SEVERITIES as readonly string[]).includes(alerte.severity) ? alerte.severity : 'warning',
+    delai: String(alerte?.cooldown_hours ?? 24),
+    destinataires: alerte?.recipient_ids ?? [],
+    channel: alerte?.channel ?? 'email',
+  };
+}
+
+const memesPersonnes = (a: readonly number[], b: readonly number[]) => memeValeurLue([...a].sort((x, y) => x - y), [...b].sort((x, y) => x - y));
+
+/** « 7,5 » et « 7.5 », ou les mêmes personnes dans un autre ordre : le même réglage. */
+function memeReglage(cle: string, a: ReglageDAlerte[keyof ReglageDAlerte], b: ReglageDAlerte[keyof ReglageDAlerte]): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) return memesPersonnes(a, b);
+  if (cle === 'seuil' || cle === 'delai') return memeValeurLue(lireNombre(String(a).trim(), false), lireNombre(String(b).trim(), false));
+  return memeValeurLue(a, b);
+}
+
 /** Créer ou modifier une alerte : les cinq champs de l'API, et (TCK-2868) qui est prévenu et par quel canal. */
 function FormulaireDAlerte({
   alerte,
@@ -371,22 +421,18 @@ function FormulaireDAlerte({
   const tA = useTranslations('dashboard.alerts');
   const tMetric = useTranslations('dashboard.kpis.metrics');
   const id = useId();
-  const [metric, setMetric] = useState<MetriqueDAlerte>(
-    (METRIQUES_D_ALERTE as readonly string[]).includes(alerte?.metric ?? '') ? (alerte!.metric as MetriqueDAlerte) : 'unpaid_rate_percent',
-  );
-  const [operator, setOperator] = useState<ThresholdAlert['operator']>(alerte?.operator ?? '>');
-  const [threshold, setThreshold] = useState(alerte ? String(alerte.threshold) : '10');
-  const [severity, setSeverity] = useState<Severity>(
-    alerte && (SEVERITIES as readonly string[]).includes(alerte.severity) ? alerte.severity : 'warning',
-  );
-  const [cooldownHours, setCooldownHours] = useState(String(alerte?.cooldown_hours ?? 24));
-  // TCK-2868 — « Qui est prévenu » : le choix (`[]` = tous) parmi les destinataires possibles de la mesure,
-  // relus à chaque changement de mesure ; un choix qui n'en fait plus partie est retiré (l'API le refuserait).
-  const [recipientIds, setRecipientIds] = useState<number[]>(alerte?.recipient_ids ?? []);
+  // P330.04 (ADR-0153) — `alerte` se relit à l'ouverture : un champ non touché la suit, un champ touché changé entre-temps
+  // se dit, et la modification n'envoie que ce qui change.
+  const saisie = useSaisieRelue<ReglageDAlerte>(reglageDe(alerte), memeReglage);
+  const { metric, operator, seuil: threshold, severity, delai: cooldownHours, channel } = saisie.valeurs;
+  // TCK-2868 — « Qui est prévenu » : le choix (`[]` = tous) parmi les destinataires possibles de la mesure, relus à
+  // chaque changement de mesure ; un choix qui n'en fait plus partie est retiré (l'API le refuserait).
   const [candidats, setCandidats] = useState<{ id: number; name: string | null }[] | null>(
     alerte?.recipient_candidates && alerte.recipient_candidates.length > 0 && alerte.metric === metric ? alerte.recipient_candidates : null,
   );
-  const [channel, setChannel] = useState<AlertChannel>(alerte?.channel ?? 'email');
+  /** Les possibles RELUS à l'API : une lecture en échec ne retire personne du choix. */
+  const [possibles, setPossibles] = useState<ReadonlySet<number> | null>(null);
+  const recipientIds = possibles === null ? saisie.valeurs.destinataires : saisie.valeurs.destinataires.filter((x) => possibles.has(x));
   const [error, setError] = useState<string | null>(null);
 
   const nomDuCandidat = (x: number) =>
@@ -401,7 +447,7 @@ function FormulaireDAlerte({
         return;
       }
       setCandidats(res.data);
-      setRecipientIds((ids) => ids.filter((x) => res.data.some((c) => c.id === x)));
+      setPossibles(new Set(res.data.map((c) => c.id)));
     });
     return () => {
       actif = false;
@@ -432,12 +478,29 @@ function FormulaireDAlerte({
       threshold: parsed,
       severity,
       cooldown_hours: delai,
-      // TCK-2868 — toujours envoyés : l'API re-juge le choix sur la mesure NOUVELLE (TCK-2866). Vide = tous.
+      // Vide = tous.
       recipient_ids: recipientIds.length > 0 ? recipientIds : null,
       channel,
     };
+    const { modifies } = saisie;
+    // Un choix que la mesure n'admet plus part aussi : l'API re-juge le choix gardé sur la mesure NOUVELLE (TCK-2866).
+    const changes: Partial<ThresholdAlertInput> = alerte
+      ? {
+          ...(modifies.has('metric') ? { metric } : {}),
+          ...(modifies.has('operator') ? { operator } : {}),
+          ...(modifies.has('seuil') ? { threshold: parsed } : {}),
+          ...(modifies.has('severity') ? { severity } : {}),
+          ...(modifies.has('delai') ? { cooldown_hours: delai } : {}),
+          ...(memesPersonnes(recipientIds, alerte.recipient_ids ?? []) ? {} : { recipient_ids: input.recipient_ids }),
+          ...(modifies.has('channel') ? { channel } : {}),
+        }
+      : {};
+    if (alerte && Object.keys(changes).length === 0) {
+      onEnregistree(alerte);
+      return;
+    }
     startTransition(async () => {
-      const res = alerte ? await updateThresholdAlertAction(alerte.id, input, espaceDeLOnglet()) : await createThresholdAlertAction(input, espaceDeLOnglet());
+      const res = alerte ? await updateThresholdAlertAction(alerte.id, changes, espaceDeLOnglet()) : await createThresholdAlertAction(input, espaceDeLOnglet());
       if (!res.ok) {
         setError(res.message || (alerte ? t('modificationEchec') : tA('createError')));
         return;
@@ -457,7 +520,7 @@ function FormulaireDAlerte({
     >
       <div className="space-y-1.5">
         <Label htmlFor={`${id}-metric`}>{tA('metric')}</Label>
-        <Select value={metric} onValueChange={(v) => setMetric((v ?? metric) as MetriqueDAlerte)} items={metricItems}>
+        <Select value={metric} onValueChange={(v) => saisie.saisir('metric', (v ?? metric) as MetriqueDAlerte)} items={metricItems}>
           <SelectTrigger id={`${id}-metric`} className="w-full">
             <SelectValue />
           </SelectTrigger>
@@ -476,7 +539,7 @@ function FormulaireDAlerte({
       <div className="grid grid-cols-2 gap-3">
         <div className="min-w-0 space-y-1.5">
           <Label htmlFor={`${id}-operator`}>{t('condition')}</Label>
-          <Select value={operator} onValueChange={(v) => setOperator((v ?? operator) as ThresholdAlert['operator'])} items={operatorItems}>
+          <Select value={operator} onValueChange={(v) => saisie.saisir('operator', (v ?? operator) as ThresholdAlert['operator'])} items={operatorItems}>
             <SelectTrigger id={`${id}-operator`} className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -496,7 +559,7 @@ function FormulaireDAlerte({
             profil="decimal"
             placeholder={t('exempleSeuil')}
             value={threshold}
-            onChange={(e) => setThreshold(e.target.value)}
+            onChange={(e) => saisie.saisir('seuil', e.target.value)}
             className="tabular-nums"
           />
         </div>
@@ -509,7 +572,7 @@ function FormulaireDAlerte({
         <Segmente
           idDuLibelle={`${id}-severity`}
           valeur={severity}
-          onChange={setSeverity}
+          onChange={(v) => saisie.saisir('severity', v)}
           options={SEVERITIES.map((s) => ({ valeur: s, libelle: tA(`severities.${s}`) }))}
         />
       </div>
@@ -520,7 +583,7 @@ function FormulaireDAlerte({
         <Select<string, true>
           multiple
           value={recipientIds.map(String)}
-          onValueChange={(v) => setRecipientIds((v ?? []).map(Number))}
+          onValueChange={(v) => saisie.saisir('destinataires', (v ?? []).map(Number))}
         >
           <SelectTrigger id={`${id}-destinataires`} className="w-full" aria-describedby={`${id}-destinataires-aide`} data-slot="destinataires">
             <SelectValue>
@@ -550,7 +613,7 @@ function FormulaireDAlerte({
         <Segmente
           idDuLibelle={`${id}-canal`}
           valeur={channel}
-          onChange={setChannel}
+          onChange={(v) => saisie.saisir('channel', v)}
           options={CANAUX_D_ALERTE.map((c) => ({ valeur: c, libelle: t(`canalChoix.${c}`) }))}
         />
         {channel !== 'email' ? <p className="mt-1.5 text-xs text-pretty text-muted-foreground">{t('canalWhatsappAide')}</p> : null}
@@ -565,7 +628,7 @@ function FormulaireDAlerte({
             enterKeyHint="done"
             placeholder={t('exempleDelai')}
             value={cooldownHours}
-            onChange={(e) => setCooldownHours(e.target.value)}
+            onChange={(e) => saisie.saisir('delai', e.target.value)}
             aria-describedby={`${id}-cooldown-unite ${id}-cooldown-hint`}
             className="w-24 tabular-nums"
           />
@@ -577,6 +640,13 @@ function FormulaireDAlerte({
           {t('relueToutesLesHeures')}
         </p>
       </div>
+      {alerte && saisie.changees.size > 0 ? (
+        <VersionChangeeAilleurs
+          version={[l.titre(alerte), l.severite(alerte.severity), l.destinataires(alerte), l.canal(alerte), l.delai(alerte)].join(' · ')}
+          champId={`${id}-threshold`}
+          onRepartir={saisie.annuler}
+        />
+      ) : null}
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}

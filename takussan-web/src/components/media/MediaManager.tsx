@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { useAnnonce } from '@/hooks/useAnnonce';
 import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { cibleDeLigne, cibleVoisine, placeDeLaLigne, repliDeLaListe } from '@/lib/focus-de-ligne';
+import type { DeplacementDePhoto } from '@/lib/queries/properties-server';
 import { cn } from '@/lib/utils';
 import { reduirePhotos, reduirePhotosSousPlafond } from '@/lib/reduire-photo';
 
@@ -33,7 +34,8 @@ import { reduirePhotos, reduirePhotosSousPlafond } from '@/lib/reduire-photo';
  *   - `onUpload([file])` — called once PER FILE, sequentially (TCK-673) —
  *     resolves once the item is persisted and returns the freshly-created
  *     media (so the grid updates immediately).
- *   - `onReorder(orderedIds)` persists the new order. First id = cover.
+ *   - `onReorder({ mediaId, position })` moves ONE photo; position 1 = cover.
+ *     The grid is then re-read (TCK-3822): somebody else may have moved others.
  *   - `onDelete(id)` removes a single item.
  *
  * The component is **optimistic** on reorder / delete — it mutates the
@@ -55,11 +57,11 @@ export interface MediaManagerProps {
   readonly items: MediaItem[];
   /** Appelé UNE fois par photo, l'une après l'autre (TCK-673) : `files` n'en porte qu'une. */
   readonly onUpload: (files: File[]) => Promise<MediaItem[]>;
-  readonly onReorder: (mediaIds: number[]) => Promise<void>;
+  readonly onReorder: (deplacement: DeplacementDePhoto) => Promise<void>;
   readonly onDelete: (mediaId: number) => Promise<void>;
   /**
-   * P243.02 (TCK-2371) — relit la liste du serveur après un geste refusé. Sans elle, la grille
-   * remet l'instantané pris avant le geste.
+   * P243.02 (TCK-2371) — relit la liste du serveur après un geste refusé, et après un déplacement (TCK-3822).
+   * Sans elle, un refus remet l'instantané pris avant le geste.
    */
   readonly onRelire?: () => Promise<MediaItem[]>;
   /** Accepted MIME list — defaults to images only. */
@@ -145,6 +147,8 @@ export function MediaManager({
   const demanderLeFocus = useFocusDemande();
   const { zone: zoneDAnnonce, annoncer } = useAnnonce();
   const suppressionsEnVolRef = useRef<Set<number>>(new Set());
+  // TCK-3822 — ce que la grille a vécu : une liste demandée avant le dernier geste ou le dernier envoi ne le connaît pas.
+  const versionRef = useRef(0);
 
   // Sync external updates (e.g. initial fetch). Pendant le rendu, et non dans un effet
   // (`react-hooks/set-state-in-effect`, levé depuis TCK-673) : même résultat, sans second rendu.
@@ -197,7 +201,9 @@ export function MediaManager({
           majLigne(i, { status: 'uploading', progress: 0 });
           try {
             const created = await onUpload([files[i]]);
-            setGrid((prev) => [...prev, ...created]);
+            versionRef.current += 1;
+            // La photo a pu arriver par une relecture partie pendant l'envoi.
+            setGrid((prev) => [...prev, ...created.filter((c) => !prev.some((m) => m.id === c.id))]);
             majLigne(i, { status: 'done', progress: 100 });
           } catch (e) {
             majLigne(i, {
@@ -234,17 +240,26 @@ export function MediaManager({
   );
 
   const persistReorder = useCallback(
-    async (next: MediaItem[]) => {
+    async (next: MediaItem[], deplacement: DeplacementDePhoto) => {
       const snapshot = grid;
+      const version = ++versionRef.current;
       setGrid(next);
       try {
-        await onReorder(next.map((m) => m.id));
+        await onReorder(deplacement);
       } catch {
         setError(t('reorder_error'));
         await relireApresEchec(snapshot);
+        return;
+      }
+      if (!onRelire || versionRef.current !== version) return;
+      try {
+        const relue = await onRelire();
+        if (versionRef.current === version) setGrid(relue.filter((m) => !suppressionsEnVolRef.current.has(m.id)));
+      } catch {
+        // Le déplacement est enregistré : une relecture en panne laisse la grille telle qu'elle est.
       }
     },
-    [grid, onReorder, relireApresEchec, t],
+    [grid, onRelire, onReorder, relireApresEchec, t],
   );
 
   const onItemDrop = useCallback(
@@ -262,7 +277,7 @@ export function MediaManager({
       setDragIndex(null);
       setDropTarget(null);
       dragIndexRef.current = null;
-      void persistReorder(next);
+      void persistReorder(next, { mediaId: moved.id, position: targetIndex + 1 });
     },
     [grid, persistReorder],
   );
@@ -274,9 +289,11 @@ export function MediaManager({
     setGrid((prev) => prev.filter((m) => m.id !== mediaId));
     demanderLeFocus(() => cibleVoisine(place), place.depuis);
     suppressionsEnVolRef.current.add(mediaId);
+    versionRef.current += 1;
     try {
       await onDelete(mediaId);
       suppressionsEnVolRef.current.delete(mediaId);
+      versionRef.current += 1;
       annoncer(t('annonceSupprimee'));
     } catch {
       suppressionsEnVolRef.current.delete(mediaId);
@@ -293,7 +310,7 @@ export function MediaManager({
         ...grid.filter((m) => m.id === mediaId),
         ...grid.filter((m) => m.id !== mediaId),
       ];
-      void persistReorder(next);
+      void persistReorder(next, { mediaId, position: 1 });
     },
     [grid, persistReorder],
   );

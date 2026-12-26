@@ -20,6 +20,8 @@ export interface RelectureDuFormulaire {
   readonly lues: Readonly<Record<string, unknown>>;
   /** Les champs touchés dont la valeur enregistrée a changé entre-temps. */
   readonly changees: ReadonlySet<string>;
+  /** P330.05 — la valeur d'où la personne est partie : celle d'avant la première relecture si le champ est gardé. */
+  readonly departDe: (champ: string) => unknown;
   /** Reprendre la valeur enregistrée d'un champ, et de ceux qui vont avec lui. */
   readonly reprendre: (champ: string) => void;
 }
@@ -77,6 +79,7 @@ export function useFormulaireRelu<V extends FieldValues>({ form, lues, identite,
   return {
     lues,
     changees: changeesAilleurs(departs, lues, touches),
+    departDe: (champ) => (champ in departs ? departs[champ] : lues[champ]),
     reprendre: (champ) => {
       const groupe = solidaires.find((g) => g.includes(champ)) ?? [champ];
       for (const cle of groupe) {

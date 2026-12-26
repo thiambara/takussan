@@ -198,12 +198,15 @@ export function useDisputeInventory(id: number) {
 
 /**
  * `POST /api/inventories/{id}/room-photos` — multipart upload tagged
- * with the room name (stored in the media library custom properties).
+ * with its room (stored in the media library custom properties).
+ * TCK-3812 — par identifiant quand il est connu : un nom changé entre-temps ne ferait plus refuser la photo.
  */
 export interface UploadInventoryRoomPhotosInput {
   readonly files: readonly File[];
+  readonly roomId?: string;
   readonly roomName: string;
   /** TCK-2646 — la photo d'un élément de la pièce (un élément abîmé). */
+  readonly elementId?: string;
   readonly elementLabel?: string;
 }
 
@@ -213,11 +216,13 @@ export function useUploadInventoryRoomPhotos(id: number) {
       path: cheminApi`/api/inventories/${id}/room-photos`,
       method: 'POST',
       formData: true,
-      body: ({ files, roomName, elementLabel }) => {
+      body: ({ files, roomId, roomName, elementId, elementLabel }) => {
         const fd = new FormData();
         for (const file of files) fd.append('photos[]', file);
-        fd.append('room_name', roomName);
-        if (elementLabel) fd.append('element_label', elementLabel);
+        if (roomId) fd.append('room_id', roomId);
+        else fd.append('room_name', roomName);
+        if (elementId) fd.append('element_id', elementId);
+        else if (elementLabel) fd.append('element_label', elementLabel);
         return fd;
       },
     },

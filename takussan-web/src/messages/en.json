@@ -14011,6 +14011,7 @@
       "typesTous": "All"
     },
     "detail": {
+      "bienParti": "This property is no longer available. You can no longer suggest another time slot, but you can still cancel your visit.",
       "error": "This visit could not be loaded.",
       "back": "← All visits",
       "slot": "Slot",
@@ -19895,6 +19896,12 @@
         "draftUnavailable": "No model could write the draft. Try again in a moment.",
         "changed": "This text changed after you opened it: reload it, review it again, then publish."
       },
+      "conflict": {
+        "save": "This text has been changed in the meantime: your changes are not saved.",
+        "draft": "This text was changed while the draft was being written: the AI draft was not saved.",
+        "saved": "Saved version",
+        "mine": "Save mine"
+      },
       "placeholders": {
         "author": "Takussan editorial team",
         "intro": "One or two sentences introducing the place.",
@@ -20383,6 +20390,7 @@
         "super_admin_alert_acknowledged": "Alert marked as seen",
         "super_admin_alert_rule_created": "Alert rule created",
         "super_admin_alert_rule_deleted": "Alert rule deleted",
+        "threshold_alert_updated": "Threshold alert updated",
         "super_admin_alert_rule_updated": "Alert rule updated",
         "super_admin_announcement_created": "Announcement created",
         "super_admin_announcement_resumed": "Announcement resumed",
@@ -28146,8 +28154,7 @@
         "aConfirmer": "Awaiting confirmation",
         "voir": "View the visit",
         "deplacer": "Reschedule",
-        "itineraire": "Directions",
-        "deplacerImpossible": "Could not load the time slots for this visit. Try again from the visit."
+        "itineraire": "Directions"
       },
       "recherches": {
         "titre": "Your searches",

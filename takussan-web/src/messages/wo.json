@@ -13418,6 +13418,7 @@
       "typesTous": "Tous"
     },
     "detail": {
+      "bienParti": "Ce bien n’est plus disponible. Vous ne pouvez plus proposer un autre créneau, mais vous pouvez toujours annuler votre visite.",
       "error": "Mënuñu yeb seetlu bi.",
       "back": "← Seetlu yépp",
       "slot": "Waxtu",
@@ -19302,6 +19303,12 @@
         "draftUnavailable": "Aucun modèle n'a pu rédiger le brouillon. Réessayez dans quelques instants.",
         "changed": "Ce texte a changé depuis que vous l'avez ouvert : rechargez-le, relisez-le, puis publiez."
       },
+      "conflict": {
+        "save": "Ce texte a été modifié entre-temps : votre saisie n'est pas enregistrée.",
+        "draft": "Ce texte a été modifié pendant la rédaction : le brouillon de l'IA n'a pas été enregistré.",
+        "saved": "Version enregistrée",
+        "mine": "Enregistrer la mienne"
+      },
       "placeholders": {
         "author": "Rédaction Takussan",
         "intro": "Une ou deux phrases qui présentent le lieu.",
@@ -19790,6 +19797,7 @@
         "super_admin_alert_acknowledged": "Alerte marquée vue",
         "super_admin_alert_rule_created": "Règle d’alerte créée",
         "super_admin_alert_rule_deleted": "Règle d’alerte supprimée",
+        "threshold_alert_updated": "Alerte de seuil modifiée",
         "super_admin_alert_rule_updated": "Règle d’alerte modifiée",
         "super_admin_announcement_created": "Annonce créée",
         "super_admin_announcement_resumed": "Annonce reprise",
@@ -28146,8 +28154,7 @@
         "aConfirmer": "En attente de confirmation",
         "voir": "Voir la visite",
         "deplacer": "Déplacer",
-        "itineraire": "Itinéraire",
-        "deplacerImpossible": "Impossible d’ouvrir les créneaux de cette visite. Réessayez depuis la visite."
+        "itineraire": "Itinéraire"
       },
       "recherches": {
         "titre": "Vos recherches",

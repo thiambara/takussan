@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { FournisseurDEnTete, useDeclarationDEnTete } from '@/components/layout/en-tete-de-la-coque';
+import { useEditionModifiee } from '@/lib/biens/edition-en-cours';
 import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
 import { enveloppeDeTest } from '@/test/rendu';
 import { PropertyForm } from '../PropertyForm';
@@ -23,7 +24,7 @@ const routerMocks = vi.hoisted(() => ({
 
 vi.mock('@/app/actions/dashboard-properties', () => ({
   updatePropertyAction: vi.fn(),
-  setPropertyTagsAction: vi.fn(),
+  changePropertyTagsAction: vi.fn(),
 }));
 
 const toast = vi.hoisted(() => ({ add: vi.fn() }));
@@ -41,7 +42,7 @@ vi.mock('@/components/map/LocationPickerMapLoader', () => ({
 }));
 
 import {
-  setPropertyTagsAction,
+  changePropertyTagsAction,
   updatePropertyAction,
 } from '@/app/actions/dashboard-properties';
 import { poserProfilActifNavigateur } from '@/lib/profil-actif-navigateur';
@@ -77,7 +78,7 @@ beforeEach(() => {
     ok: true,
     data: { id: 7 } as never,
   });
-  vi.mocked(setPropertyTagsAction).mockResolvedValue({ ok: true });
+  vi.mocked(changePropertyTagsAction).mockResolvedValue({ ok: true });
 });
 
 // ── Tests ────────────────────────────────────────────────────────────────────
@@ -385,7 +386,7 @@ describe('la matrice, lue jusqu’au bout par l’édition (TCK-488)', () => {
     expect(screen.getByLabelText(/surface habitable/i)).toBeInTheDocument();
   });
 
-  it('AC4 — retirer le dernier équipement envoie bien la liste VIDE', async () => {
+  it('AC4 — retirer le dernier équipement part bien, en retrait', async () => {
     const user = userEvent.setup();
     renderForm(maison({ tags: [{ id: 1, name: 'Piscine', slug: 'piscine', type: 'amenity' }] }), AMENITES);
 
@@ -394,7 +395,7 @@ describe('la matrice, lue jusqu’au bout par l’édition (TCK-488)', () => {
     await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
 
     await waitFor(() => {
-      expect(setPropertyTagsAction).toHaveBeenCalledWith(7, [], [], null);
+      expect(changePropertyTagsAction).toHaveBeenCalledWith(7, { ajoutes: [], retires: [1], noms: [] }, null);
     });
   });
 
@@ -412,12 +413,12 @@ describe('la matrice, lue jusqu’au bout par l’édition (TCK-488)', () => {
     await user.click(screen.getByRole('button', { name: 'Retirer Piscine' }));
     await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
 
-    await waitFor(() => expect(setPropertyTagsAction).toHaveBeenCalledWith(7, [], [], 'agent:1'));
+    await waitFor(() => expect(changePropertyTagsAction).toHaveBeenCalledWith(7, { ajoutes: [], retires: [1], noms: [] }, 'agent:1'));
     expect(vi.mocked(updatePropertyAction).mock.calls.at(-1)![2]).toBe('agent:1');
     poserProfilActifNavigateur(null);
   });
 
-  it('TCK-633 — un équipement PROPOSÉ à l’édition part en nom, à côté des autres', async () => {
+  it('TCK-633 — un équipement PROPOSÉ à l’édition part en nom, sans les autres', async () => {
     const user = userEvent.setup();
     renderForm(maison({ tags: [{ id: 1, name: 'Piscine', slug: 'piscine', type: 'amenity' }] }), AMENITES);
 
@@ -426,7 +427,7 @@ describe('la matrice, lue jusqu’au bout par l’édition (TCK-488)', () => {
     await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
 
     await waitFor(() => {
-      expect(setPropertyTagsAction).toHaveBeenCalledWith(7, [1], ['Forage'], null);
+      expect(changePropertyTagsAction).toHaveBeenCalledWith(7, { ajoutes: [], retires: [], noms: ['Forage'] }, null);
     });
   });
 
@@ -457,12 +458,12 @@ describe('la matrice, lue jusqu’au bout par l’édition (TCK-488)', () => {
     await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
 
     await waitFor(() => {
-      expect(setPropertyTagsAction).toHaveBeenCalledWith(7, [1], ['Forage'], null);
+      expect(changePropertyTagsAction).toHaveBeenCalledWith(7, { ajoutes: [], retires: [], noms: ['Forage'] }, null);
     });
   });
 
   it('AC6 — un échec des équipements est affiché, et ne fait pas croire à un échec du bien', async () => {
-    vi.mocked(setPropertyTagsAction).mockResolvedValue({ ok: false, status: 500, message: 'boom' });
+    vi.mocked(changePropertyTagsAction).mockResolvedValue({ ok: false, status: 500, message: 'boom' });
     const user = userEvent.setup();
     renderForm(maison(), AMENITES);
 
@@ -483,7 +484,7 @@ describe('la matrice, lue jusqu’au bout par l’édition (TCK-488)', () => {
     { cas: 'refusé', bien: { ok: false, status: 500, message: 'boom' }, equipements: { ok: true }, relus: false },
   ])('TCK-3518 (P298.04) — bien $cas : clients rapprochés à relire = $relus', async ({ bien, equipements, relus }) => {
     vi.mocked(updatePropertyAction).mockResolvedValue(bien as never);
-    vi.mocked(setPropertyTagsAction).mockResolvedValue(equipements as never);
+    vi.mocked(changePropertyTagsAction).mockResolvedValue(equipements as never);
     const cle = AGENT_CRM_QUERY_KEY.matchingCustomers(7);
     renderForm(maison(), AMENITES);
     banc.client.setQueryData(cle, { data: [], meta: { total: 4 } });
@@ -505,7 +506,7 @@ describe('la matrice, lue jusqu’au bout par l’édition (TCK-488)', () => {
     await waitFor(() => {
       expect(updatePropertyAction).toHaveBeenCalledOnce();
     });
-    expect(setPropertyTagsAction).not.toHaveBeenCalled();
+    expect(changePropertyTagsAction).not.toHaveBeenCalled();
   });
 });
 
@@ -514,7 +515,7 @@ describe('PropertyForm — ce que dit l’enregistrement', () => {
   const RETIREE = "Modifications enregistrées. L'annonce est retirée du site jusqu'à sa validation par l'administrateur de l'agence.";
   const enregistrer = async (ouverture: string, apresLeBien: string, apresLesEquipements?: string) => {
     vi.mocked(updatePropertyAction).mockResolvedValue({ ok: true, data: { id: 7, status: apresLeBien } as never });
-    vi.mocked(setPropertyTagsAction).mockResolvedValue({ ok: true, data: { status: apresLesEquipements ?? apresLeBien } });
+    vi.mocked(changePropertyTagsAction).mockResolvedValue({ ok: true, data: { status: apresLesEquipements ?? apresLeBien } });
     renderForm(maison({ status: ouverture }));
     if (apresLesEquipements) await userEvent.type(screen.getByLabelText(/équipements/i), 'Forage{Enter}{Escape}');
     await userEvent.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
@@ -666,7 +667,7 @@ describe('PropertyForm — un bien changé ailleurs pendant qu’on le corrige',
     const { user } = ouvrir();
     await user.type(screen.getByLabelText(/^description/i), ' Ascenseur.');
     expect(await envoyer(user)).toEqual({ description: 'Vue mer. Ascenseur.' });
-    expect(setPropertyTagsAction).not.toHaveBeenCalled();
+    expect(changePropertyTagsAction).not.toHaveBeenCalled();
   });
 
   it('prix changé ailleurs : le champ non touché le montre, et il ne repart pas', async () => {
@@ -731,6 +732,47 @@ describe('PropertyForm — un bien changé ailleurs pendant qu’on le corrige',
     await user.click(screen.getByRole('button', { name: 'Reprendre cette valeur' }));
     expect(latitude).toHaveValue('14.8');
     expect(screen.getByLabelText(/^longitude$/i)).toHaveValue('-17.5');
+  });
+
+  it('P330.05 — équipement ajouté ailleurs pendant qu’on en ajoute un autre : seul le geste de la personne part', async () => {
+    const user = userEvent.setup();
+    const PISCINE = { id: 1, name: 'Piscine', slug: 'piscine', type: 'amenity' };
+    const CLIM = { id: 5, name: 'Climatisation', slug: 'climatisation', type: 'amenity' };
+    const catalogue = [PISCINE, CLIM, { id: 2, name: 'Garage', slug: 'garage', type: 'amenity' }] as never;
+    const { rerender } = renderForm(maison({ ...APPARTEMENT, tags: [CLIM] }), catalogue);
+    await user.type(screen.getByLabelText(/équipements/i), 'gara');
+    await user.click(await screen.findByRole('option', { name: 'Garage' }));
+    await user.keyboard('{Escape}');
+    rerender(<PropertyForm mode="edit" property={maison({ ...APPARTEMENT, tags: [CLIM, PISCINE] })} tags={catalogue} />);
+    expect(await screen.findByText(LIGNE)).toHaveTextContent('Piscine');
+
+    await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
+    await waitFor(() => expect(changePropertyTagsAction).toHaveBeenCalledWith(7, { ajoutes: [2], retires: [], noms: [] }, null));
+  });
+
+  it('P330.05 — enregistré sur place, le départ suit : retirer aussitôt l’équipement ajouté part comme un retrait', async () => {
+    const user = userEvent.setup();
+    function EnregistrerSurPlace() {
+      const edition = useEditionModifiee(7);
+      return <button type="button" onClick={() => void edition?.enregistrer()}>Sur place</button>;
+    }
+    const catalogue = [{ id: 2, name: 'Garage', slug: 'garage', type: 'amenity' }] as never;
+    render(<><PropertyForm mode="edit" property={maison(APPARTEMENT)} tags={catalogue} /><EnregistrerSurPlace /></>, { wrapper: banc.Enveloppe });
+    const basculerLeGarage = async () => {
+      await user.type(screen.getByLabelText(/équipements/i), 'gara');
+      await user.click(await screen.findByRole('option', { name: 'Garage' }));
+      await user.keyboard('{Escape}');
+    };
+
+    await basculerLeGarage();
+    await user.click(screen.getByRole('button', { name: 'Sur place' }));
+    await waitFor(() => expect(changePropertyTagsAction).toHaveBeenLastCalledWith(7, { ajoutes: [2], retires: [], noms: [] }, null));
+    expect(await screen.findByText('Aucune modification.')).toBeInTheDocument();
+
+    // Le bien n'est pas encore relu.
+    await basculerLeGarage();
+    await user.click(screen.getByRole('button', { name: 'Sur place' }));
+    await waitFor(() => expect(changePropertyTagsAction).toHaveBeenLastCalledWith(7, { ajoutes: [], retires: [2], noms: [] }, null));
   });
 
   it('un autre bien sous le même formulaire : la saisie du premier ne le suit pas', async () => {

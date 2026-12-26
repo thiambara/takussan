@@ -22,23 +22,27 @@ final class PhotosDeLEtatDesLieux
 
     /**
      * Le nom de la pièce et le SHA-256 des octets de chaque photo, triées par id : ce que l'empreinte figée couvre
-     * (TCK-596). Lève si une seule ne se lit pas.
+     * (TCK-596). Lève si une seule ne se lit pas. TCK-3812 — `room_id` quand la photo en porte un : c'est lui, et non
+     * le nom, qui la rattache à sa pièce ; une photo d'avant garde la forme, donc l'empreinte, d'avant.
      *
-     * @return list<array{room_name: mixed, sha256: string}>
+     * @return list<array{room_name: mixed, room_id?: string, sha256: string}>
      */
     public function empreintes(Inventory $inventory): array
     {
         $empreintes = [];
         $manquantes = [];
+        $rooms = IdentiteDesPieces::completer($inventory->rooms);
         foreach ($inventory->getMedia('room_photos')->sortBy('id') as $photo) {
             $piece = $photo->getCustomProperty('room_name');
             $octets = $this->octets($photo);
             if ($octets === null) {
-                $manquantes[] = (string) $piece;
+                // Le nom d'aujourd'hui : c'est lui que l'agent cherche à l'écran.
+                $manquantes[] = (string) (IdentiteDesPieces::deLaPhoto($rooms, $photo)[0]['name'] ?? $piece);
 
                 continue;
             }
-            $empreintes[] = ['room_name' => $piece, 'sha256' => hash('sha256', $octets)];
+            $id = $photo->getCustomProperty('room_id');
+            $empreintes[] = ['room_name' => $piece, ...($id === null ? [] : ['room_id' => $id]), 'sha256' => hash('sha256', $octets)];
         }
         abort_code_if($manquantes !== [], 422, 'inventory.photo_missing', ['rooms' => array_values(array_unique($manquantes))]);
 

@@ -7,9 +7,12 @@
      *   - $lease, $property, $tenant, $agency
      *   - $landlord (User|null)  — owner of the property
      *   - $landlord_company (string|null) — sa raison sociale, bailleur société (P234.06)
-     *   - $room_photos (array<string, array<string>>)  — room_name ⇒ [data URL, ...]
+     *   - $photos_by_name (bool) — les photos se rangent par nom de pièce (état des lieux figé avant les
+     *     identifiants), sinon par rang de la pièce (TCK-3812)
+     *   - $room_photos (array<int|string, array<string>>)  — rang (ou nom) ⇒ [data URL, ...]
      *     (jamais une URL : la collection est privée, TCK-538 — cf. PdfImageEmbedder)
-     *   - $missing_room_photos (array<string, int>) — room_name ⇒ nombre de photos illisibles, omises (TCK-3423)
+     *   - $missing_room_photos (array<int|string, int>) — rang (ou nom) ⇒ nombre de photos illisibles, omises (TCK-3423)
+     *   - $other_photos (array<string>), $missing_other_photos (int) — les photos d'une pièce retirée (TCK-3812)
      *   - $tenant_signature (?string) — data URL
      *   - $owner_signature (?string)  — data URL
      *   - $traceability_hash (string) — short fingerprint, rendered in the footer area
@@ -126,8 +129,9 @@
             $roomCondition = $libelle('conditions', isset($room['condition']) ? (string) $room['condition'] : null);
             $roomNotes = $room['notes'] ?? null;
             $elements = $room['elements'] ?? [];
-            $photos = $roomPhotos[$roomName] ?? [];
-            $photosMissing = $missing_room_photos[$roomName] ?? 0;
+            $photoKey = ($photos_by_name ?? true) ? $roomName : $loop->index;
+            $photos = $roomPhotos[$photoKey] ?? [];
+            $photosMissing = $missing_room_photos[$photoKey] ?? 0;
         @endphp
         <div style="margin-bottom: 14px; padding: 10px 12px; background: #f9fafb; border-radius: 6px;">
             <strong>{{ $roomName }}</strong> — <span class="muted">état : {{ $roomCondition }}</span>
@@ -169,6 +173,20 @@
             @endif
         </div>
     @endforeach
+
+    {{-- TCK-3812 — la photo d'une pièce retirée ne se tait pas : l'empreinte la couvre. --}}
+    @if (! empty($other_photos) || ($missing_other_photos ?? 0) > 0)
+        <h2>{{ __('inventories.pdf.other_photos') }}</h2>
+        <div style="margin-top: 8px;">
+            @foreach ($other_photos as $photoDataUri)
+                <img src="{{ $photoDataUri }}" alt="{{ __('inventories.pdf.other_photos') }}"
+                     style="max-width: 48%; max-height: 120px; margin: 4px 2px; border: 1px solid #e5e7eb; border-radius: 4px;">
+            @endforeach
+        </div>
+        @if ($missing_other_photos > 0)
+            <div class="muted" style="margin-top: 4px;">{{ trans_choice('inventories.pdf.other_photos_missing', $missing_other_photos) }}</div>
+        @endif
+    @endif
 
     <h2>Signatures</h2>
     <table class="kv">

@@ -9,6 +9,7 @@ import { FicheDeLAgence } from '@/components/admin-agency/fiche/FicheDeLAgence';
 import { AgencyRoleEditor } from '@/components/admin/roles/AgencyRoleEditor';
 import { PanneauDuPlan } from '@/components/admin/super/abonnements/PanneauDuPlan';
 import { UserRolesEditor } from '@/components/admin/users/UserRolesEditor';
+import { ReglagesDuSite } from '@/components/admin/super/radar/collecte/LigneDuSite';
 import { PageDesParametres } from '@/components/admin/super/platform-settings';
 import { CustomerForm } from '@/components/customer-form';
 import { ProfileAgentDirectorySection } from '@/components/profile/ProfileAgentDirectorySection';
@@ -24,6 +25,7 @@ import type { Agency } from '@/types/agency';
 import type { AgencyRole } from '@/types/agency-role';
 import type { CustomerDetail } from '@/types/customer';
 import type { PropertyDetail } from '@/types/property';
+import type { RadarCrawlSource } from '@/types/radar';
 import type { Plan } from '@/types/super-admin';
 
 /**
@@ -39,7 +41,7 @@ vi.mock('@/app/actions/admin-agency', () => ({
   regenerateAgencyWatermarksAction: vi.fn(),
 }));
 
-vi.mock('@/app/actions/dashboard-properties', () => ({ updatePropertyAction: vi.fn(), setPropertyTagsAction: vi.fn() }));
+vi.mock('@/app/actions/dashboard-properties', () => ({ updatePropertyAction: vi.fn(), changePropertyTagsAction: vi.fn() }));
 vi.mock('@/app/actions/dashboard-customers', () => ({ createCustomerAction: vi.fn(), updateCustomerAction: vi.fn() }));
 vi.mock('@/components/property-form/useReferentielGeo', () => import('@/test/doublure-referentiel-geo'));
 vi.mock('@/components/map/LocationPickerMapLoader', () => ({ LocationPickerMapLoader: () => null }));
@@ -67,6 +69,11 @@ const PLAN = {
   is_active: true, sort_order: 1, agencies_count: 0, trialing_count: 0, past_due_count: 0, fee_override_count: 0,
   monthly_revenue: '0.00', created_at: null, updated_at: null,
 } as Plan;
+
+const SITE: RadarCrawlSource = {
+  id: 1, site: 'expat_dakar', enabled: true, frequency_minutes: 360, max_pages: 5, enabled_at: null, operator: null,
+  start_urls: null, default_start_url: null, start_hosts: [],
+};
 
 const BIEN = {
   id: 7, title: '', type: 'house', contract_type: 'sale', price: 85_000_000, currency: 'XOF', location: { city: 'Dakar' }, tags: [],
@@ -212,6 +219,16 @@ const FORMULAIRES: readonly Formulaire[] = [
     annonce: retientLaPage,
   },
   {
+    nom: 'les réglages d’un site collecté',
+    fichier: 'components/admin/super/radar/collecte/LigneDuSite.tsx',
+    champ: 'Pages au plus',
+    avant: '5',
+    apres: '8',
+    saisie: '12',
+    monter: parProp((pages) => <ReglagesDuSite source={{ ...SITE, max_pages: Number(pages) }} occupe={false} onRegler={() => {}} />),
+    annonce: () => screen.queryByText('Aucune modification') === null,
+  },
+  {
     nom: 'le profil d’un prestataire',
     fichier: 'components/profile/ProfileServiceProviderSection.tsx',
     champ: 'Zones d\'intervention',
@@ -325,11 +342,27 @@ describe.each(FORMULAIRES)('un formulaire relu pendant qu’il est ouvert — $n
   });
 });
 
+/**
+ * P330.04 — un dialogue qui prend `useSaisieRelue` mais dit la version ENTIÈRE (`VersionChangeeAilleurs`, ADR-0153), et non
+ * champ par champ : ses cas sont dans son propre test, nommé ici.
+ */
+const DIALOGUES: Readonly<Record<string, string>> = {
+  'components/admin/super/alertes/DialogueDeRegle.tsx': 'components/admin/super/alertes/__tests__/alertes.test.tsx',
+  'components/rapports/alertes/AlertList.tsx': 'components/rapports/alertes/__tests__/AlertList.destinataires.tck-2868.test.tsx',
+};
+
+it('chaque dialogue qui dit la version entière a son test', () => {
+  for (const [fichier, test] of Object.entries(DIALOGUES)) {
+    expect(readFileSync(path.join(process.cwd(), 'src', fichier), 'utf8')).toContain('<VersionChangeeAilleurs');
+    expect(readFileSync(path.join(process.cwd(), 'src', test), 'utf8')).toContain('Repartir de la version enregistrée');
+  }
+});
+
 it('chaque formulaire qui prend la brique est dans ce test', () => {
   const racine = path.join(process.cwd(), 'src');
   const preneurs = (readdirSync(racine, { recursive: true }) as string[])
     .filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__') && !estIgnoreParGit(path.join(racine, f)))
     .filter((f) => !['lib/saisie-relue.ts', 'hooks/useSaisieRelue.ts', 'hooks/useFormulaireRelu.ts'].includes(f))
     .filter((f) => /\b(useSaisieRelue|useFormulaireRelu|suivreLaRelecture)[<(]/.test(readFileSync(path.join(racine, f), 'utf8')));
-  expect(preneurs.sort()).toEqual(FORMULAIRES.map((f) => f.fichier).sort());
+  expect(preneurs.sort()).toEqual([...FORMULAIRES.map((f) => f.fichier), ...Object.keys(DIALOGUES)].sort());
 });

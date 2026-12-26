@@ -55,6 +55,8 @@ const optionalNullableString = (max: number) =>
     .optional();
 
 export const inventoryElementSchema = z.object({
+  // TCK-3812 — l'identité, rendue par l'API et renvoyée telle quelle.
+  id: z.string().optional(),
   label: requiredStringSchema(msgValidation('inventory.elementLabelRequired')).max(255),
   // TCK-2647 — `null` : l'élément proposé n'est pas encore qualifié (brouillon de terrain). La
   // soumission refuse un état nul (`inventory.unqualified_elements`).
@@ -66,6 +68,7 @@ export const inventoryElementSchema = z.object({
 });
 
 export const inventoryRoomSchema = z.object({
+  id: z.string().optional(),
   name: requiredStringSchema(msgValidation('inventory.roomNameRequired')).max(255),
   condition: conditionEnum,
   notes: optionalNullableString(INVENTORY_MAX_NOTES),

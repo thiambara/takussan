@@ -102,6 +102,17 @@ class TenantDashboardVisitsTest extends TestCase
         $this->assertStringNotContainsString('Rue 10', json_encode($v));
     }
 
+    /** TCK-3855 (P327.06) — « Déplacer » suit la fiche : jamais sur un bien vendu ou archivé, toujours sur un bien loué. */
+    public function test_le_report_suit_l_etat_du_bien(): void
+    {
+        $visite = $this->visite(VisitStatus::Confirmed);
+
+        foreach (['rented' => true, 'unavailable' => true, 'under_maintenance' => true, 'sold' => false, 'archived' => false] as $statut => $attendu) {
+            Property::query()->whereKey($visite->property_id)->update(['status' => $statut]);
+            $this->assertSame($attendu, $this->visites()[0]['can_reschedule'], $statut);
+        }
+    }
+
     public function test_sans_agent_attribue_agent_est_null(): void
     {
         $this->visite(VisitStatus::Scheduled)->update(['agent_id' => null]);

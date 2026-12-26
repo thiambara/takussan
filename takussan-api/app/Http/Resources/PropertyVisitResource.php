@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Agency;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\VisitStatus;
 use App\Models\Property;
 use App\Models\PropertyVisit;
@@ -203,6 +204,8 @@ class PropertyVisitResource extends BaseResource
             ]),
             // TCK-3781 — la fiche ne lie pas une page publique qui rend 404. Au détail seul : jamais une requête par ligne.
             'property_has_public_page' => $this->when($this->isDetailRequest($request), fn (): bool => app(EtatPublicDuBien::class)->aUnePage($this->property)),
+            // TCK-3855 (P327.06) — vendu ou archivé : la fiche le dit au visiteur, qui ne reporte plus sa visite. Au détail seul.
+            'property_no_longer_available' => $this->when($this->isDetailRequest($request), fn (): bool => GestesDeLaVisite::bienParti($this->resource)),
             // TCK-2585 — le visiteur tel que la carte le montre : la fiche, à défaut le compte, à défaut
             // le nom saisi ; « 1re visite » ou « revient » (`visits_on_property`, celle-ci comprise).
             // Masqué comme `visitor_name` : `null` quand la fiche n'est pas lisible.
@@ -643,7 +646,8 @@ class PropertyVisitResource extends BaseResource
 
         return [
             'cancel' => $demandeur || $this->agitPourLeBien($request, $user, $ctx),
-            'propose' => $demandeur || $user->agitEnConsole(),
+            'propose' => ($demandeur || $user->agitEnConsole())
+                && $ctx['property_exists'] && ! GestesDeLaVisite::statutParti(PropertyStatus::tryFrom((string) $ctx['property_status'])),
         ];
     }
 
