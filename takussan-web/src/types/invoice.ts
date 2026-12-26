@@ -242,7 +242,10 @@ export type PayoutMethod = {
   account_identifier?: string | null;
   account_holder_name?: string | null;
   is_default: boolean;
+  /** Pour l'agence qui lit : vérifiée par elle. Pour le titulaire : vérifiée par toutes les agences qui le paient. */
   verified: boolean;
+  /** TCK-3977 (P335.02) — au titulaire seul : l'état chez chaque agence qui le paie, sans l'auteur. */
+  agency_verifications?: readonly { readonly agency: { readonly id: number; readonly name: string }; readonly status: 'verified' | 'pending' }[];
   /** TCK-3583 (P293.07) — qui a vérifié, au personnel de l'agence ; absent pour le titulaire. */
   verified_by?: { readonly id: number; readonly name: string } | null;
   verified_at?: string | null;

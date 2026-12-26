@@ -1,12 +1,13 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api';
 import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
 
 import { CreateLeaseForm } from '../CreateLeaseForm';
+import { MentionDuBrouillon, SuiviDuBrouillon } from '../creation/BrouillonDuBail';
 
 /**
  * TCK-3966 (P344.03) — un brouillon de bail se reprend après que son bien ou son locataire a changé : ce qui ne vaut plus
@@ -184,5 +185,99 @@ describe('le locataire du brouillon', () => {
     clients = [];
     rendre(<CreateLeaseForm />);
     await waitFor(() => expect(etapeCourante()).toMatch(/Locataire/));
+  });
+});
+
+/**
+ * TCK-3976 (P344.08) — la reprise se dit avec la phrase de l'assistant d'annonce, l'enregistrement porte sa date dès qu'il
+ * n'est plus du jour, et le brouillon s'efface.
+ */
+describe('le brouillon annoncé, daté, effacé', () => {
+  const effacer = () => screen.getByRole('button', { name: 'Effacer ce brouillon' });
+  const suppressions = () => api.appels(BROUILLON).filter((a) => a.methode === 'DELETE');
+  const avecEnTete = (
+    <SuiviDuBrouillon>
+      <p data-testid="sous-titre"><MentionDuBrouillon texte="Nouveau bail" /></p>
+      <CreateLeaseForm personnel />
+    </SuiviDuBrouillon>
+  );
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-19T09:00:00Z') });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('dit qu’il reprend un brouillon, et sa date dans l’en-tête du bureau', async () => {
+    garderUnBrouillon({ property_id: 11, tenant_id: 98, monthly_rent: 720_000 });
+    rendre(avecEnTete);
+    expect(await screen.findByText('Nous avons repris votre brouillon là où vous l’aviez laissé.')).toHaveAttribute('role', 'status');
+    expect(screen.getByTestId('sous-titre')).toHaveTextContent('Nouveau bail · brouillon enregistré le 20 oct. à 10:42');
+  });
+
+  it('un brouillon du jour garde l’heure seule', async () => {
+    vi.setSystemTime(new Date('2026-10-20T18:00:00Z'));
+    garderUnBrouillon({ property_id: 11 });
+    rendre(avecEnTete);
+    await screen.findByText(/repris votre brouillon/);
+    expect(screen.getByTestId('sous-titre').textContent).toBe('Nouveau bail · brouillon enregistré à 10:42');
+  });
+
+  it('sans brouillon : ni phrase, ni geste', async () => {
+    api.refuser('GET', BROUILLON, 404, { message: 'Aucun brouillon.' });
+    rendre(avecEnTete);
+    await screen.findByRole('combobox', { name: /^Bien/ });
+    await act(() => api.auRepos());
+    expect(screen.queryByText(/repris votre brouillon/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Effacer ce brouillon' })).toBeNull();
+  });
+
+  it('effacé après confirmation : formulaire vierge, et rien ne revient au rechargement', async () => {
+    let garde = true;
+    api.sur('GET', BROUILLON, () => {
+      if (!garde) throw new ApiError(404, { message: 'Aucun brouillon.' });
+      return { data: { id: 1, key: 'lease-new', step: 3, data: { valeurs: { property_id: 11, monthly_rent: 720_000 } }, updated_at: '2026-10-20T10:42:00Z' } };
+    });
+    api.sur('DELETE', BROUILLON, () => {
+      garde = false;
+      return null;
+    });
+    const user = userEvent.setup();
+    const { unmount } = rendre(<CreateLeaseForm personnel />);
+    await waitFor(() => expect(loyer()).toBe('720000'));
+
+    await user.click(effacer());
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Effacer' }));
+
+    await waitFor(() => expect(etapeCourante()).toMatch(/Bien/));
+    expect(screen.getByText('Brouillon effacé.')).toHaveAttribute('role', 'status');
+    expect(loyer()).not.toBe('720000');
+    expect(suppressions()).toHaveLength(1);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 900))));
+    expect(api.appels(BROUILLON).filter((a) => a.methode === 'PUT')).toHaveLength(0);
+
+    unmount();
+    rendre(<CreateLeaseForm personnel />);
+    await screen.findByRole('combobox', { name: /^Bien/ });
+    await act(() => api.auRepos());
+    expect(loyer()).not.toBe('720000');
+    expect(screen.queryByText(/repris votre brouillon/)).toBeNull();
+  });
+
+  it('« Annuler » ne perd rien ; un refus se dit et garde la saisie', async () => {
+    api.refuser('DELETE', BROUILLON, 500, { message: 'Panne.' });
+    garderUnBrouillon({ property_id: 11, monthly_rent: 720_000 });
+    const user = userEvent.setup();
+    rendre(<CreateLeaseForm personnel />);
+    await waitFor(() => expect(loyer()).toBe('720000'));
+
+    await user.click(effacer());
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await act(() => api.auRepos());
+    expect(suppressions()).toHaveLength(0);
+
+    await user.click(effacer());
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Effacer' }));
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('n’a pas pu être effacé');
+    expect(loyer()).toBe('720000');
   });
 });

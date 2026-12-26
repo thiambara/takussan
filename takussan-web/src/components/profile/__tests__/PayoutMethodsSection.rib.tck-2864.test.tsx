@@ -3,7 +3,7 @@
  * porte « Envoyer le RIB » : le geste ouvre le choix d'un fichier, l'envoie (sous step-up : c'est
  * `useApiMutation` qui le résout), et la page se relit — le compte passe « En revue ».
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -73,5 +73,43 @@ describe('PayoutMethodsSection — « Envoyer le RIB » (TCK-2864)', () => {
     await user.upload(container.querySelector('[data-slot="choix-du-rib"]') as HTMLInputElement, new File(['x'], 'rib.pdf', { type: 'application/pdf' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Le RIB n’a pas pu être envoyé.');
     expect(REFRESH).not.toHaveBeenCalled();
+  });
+
+  describe('plusieurs agences paient (P335.02, TCK-3977)', () => {
+    const A = { id: 10, name: 'Keur Immo' };
+    const B = { id: 11, name: 'Dakar Habitat' };
+    const etats = (a: string, b: string) => [{ agency: A, status: a }, { agency: B, status: b }];
+    const affiche = (methode: Record<string, unknown>) => {
+      LISTE.current = { isLoading: false, data: { data: [{ ...BANQUE, ...methode }] } };
+      render(withIntl(<PayoutMethodsSection />));
+    };
+
+    it('A a vérifié, B non : les deux états se lisent, et le RIB peut encore partir', () => {
+      affiche({ agency_verifications: etats('verified', 'pending') });
+      const liste = screen.getByRole('list', { name: 'Vérification par agence' });
+      expect(within(liste).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Keur Immo : vérifiée', 'Dakar Habitat : en attente']);
+      expect(screen.queryByText('Vérifiée')).toBeNull();
+      expect(screen.getByRole('button', { name: /Envoyer le RIB/ })).toBeInTheDocument();
+    });
+
+    it('RIB envoyé : « En revue », les deux états restent, plus d’envoi', () => {
+      affiche({ agency_verifications: etats('verified', 'pending'), verification_status: 'in_review' });
+      expect(screen.getByText('En revue')).toBeInTheDocument();
+      expect(screen.getByText('Dakar Habitat : en attente')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Envoyer le RIB/ })).toBeNull();
+    });
+
+    it('toutes ont vérifié : « Vérifiée » seul', () => {
+      affiche({ agency_verifications: etats('verified', 'verified'), verified: true, verification_status: 'verified' });
+      expect(screen.getByText('Vérifiée')).toBeInTheDocument();
+      expect(screen.queryByRole('list', { name: 'Vérification par agence' })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Envoyer le RIB/ })).toBeNull();
+    });
+
+    it('une seule agence : l’affichage ne la nomme pas', () => {
+      affiche({ agency_verifications: [{ agency: B, status: 'pending' }] });
+      expect(screen.getByText('À confirmer')).toBeInTheDocument();
+      expect(screen.queryByText(/Dakar Habitat/)).toBeNull();
+    });
   });
 });

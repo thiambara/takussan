@@ -284,23 +284,15 @@ export function PublierSansCompte({
         t(`pied.${etape}`)
       ) : null,
     finition: (
-      <>
-        {/*
-          Sous les contacts sur place : ADR-0093 n'admet au brouillon « ni numéro, ni prénom, ni nom » —
-          ceux d'un gardien ou d'un voisin moins que tout autre. Ils restent le temps de la page, et
-          l'écran le dit (décision du 2026-11-13).
-        */}
-        <p className="text-xs text-muted-foreground">{t('finition.contacts')}</p>
-        <p className="flex items-start gap-2.5 rounded-xl border border-accent/25 bg-accent/10 px-3.5 py-3 text-sm leading-snug text-foreground">
-          <Check className="mt-0.5 size-4 flex-none text-accent" strokeWidth={2.5} aria-hidden="true" />
-          <span>
-            <span className="font-semibold">{t('finition.fort')}</span> {t('finition.texte')}{' '}
-            <NextLink href={LIEN_CONNEXION} className={LIEN}>
-              {t('finition.lien')}
-            </NextLink>
-          </span>
-        </p>
-      </>
+      <p className="flex items-start gap-2.5 rounded-xl border border-accent/25 bg-accent/10 px-3.5 py-3 text-sm leading-snug text-foreground">
+        <Check className="mt-0.5 size-4 flex-none text-accent" strokeWidth={2.5} aria-hidden="true" />
+        <span>
+          <span className="font-semibold">{t('finition.fort')}</span> {t('finition.texte')}{' '}
+          <NextLink href={LIEN_CONNEXION} className={LIEN}>
+            {t('finition.lien')}
+          </NextLink>
+        </span>
+      </p>
     ),
     pourPublierEnPlus: { libelle: t('numero.libelle'), note: t('numero.note') },
     // TCK-2934 — maquette e4 : « sur ce téléphone » sous `lg`, « dans ce navigateur » dès `lg` (la bascule de l'état du
