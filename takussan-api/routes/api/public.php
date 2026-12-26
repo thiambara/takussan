@@ -210,6 +210,10 @@ Route::prefix('public')->name('public.')->middleware('throttle:public-read')->gr
         // de ce fichier.
         Route::get('properties/{slug}/conversation', [PublicPropertyController::class, 'conversation'])
             ->name('properties.conversation');
+
+        // TCK-3959 — les visites du compte qui comptent dans la limite de trois sur ce bien.
+        Route::get('properties/{slug}/my-visits', [PublicPropertyController::class, 'mesVisites'])
+            ->name('properties.my-visits');
     });
 
     // TCK-436 — les deux INDEX de profils. Segments littéraux : ils DOIVENT rester au-dessus de

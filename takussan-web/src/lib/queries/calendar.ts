@@ -27,6 +27,8 @@ export type UseCalendarParams = {
   types?: readonly CalendarEventType[];
   /** TCK-591 — « Mes rendez-vous » : ce qui m'est assigné, à moi seul. */
   mine?: boolean;
+  /** TCK-3958 — ce qui touche les biens dont le lecteur est le bailleur, à lui seul. */
+  as_landlord?: boolean;
   /** Désactive la requête (utile le temps que le range soit calculé). */
   enabled?: boolean;
 };
@@ -37,6 +39,7 @@ function buildCalendarPath(params: UseCalendarParams): string {
   qs.set('end_date', params.end_date);
   if (params.property_id) qs.set('property_id', String(params.property_id));
   if (params.mine) qs.set('mine', '1');
+  if (params.as_landlord) qs.set('as_landlord', '1');
   if (params.types && params.types.length > 0) {
     for (const t of params.types) qs.append('types[]', t);
   }

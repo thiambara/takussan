@@ -6,6 +6,7 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
 use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 /**
  * TCK-1718 (P160.01 à P160.03, porteur 2026-10-22) — l'utilisateur que désigne une colonne de
@@ -64,6 +65,17 @@ final class BailleurDuBien
         return $query->where($colonne, $userId)
             ->where(fn (Builder $q) => $q->whereNull($colonneAgence)
                 ->orWhereIn($colonneAgence, self::agences($userId)));
+    }
+
+    /**
+     * TCK-3952, TCK-3958 — la même règle pour une ligne qui PORTE un bien (`property` : intervention, visite, séjour,
+     * évènement de bail). Le bien se lit corbeille comprise : la portée de la liste juge seule ce cas (ADR-0138).
+     */
+    public static function restreindreParLeBien(Builder $query, User|int $user): Builder
+    {
+        return $query->whereHas('property', fn (Builder $p) => self::restreindre(
+            $p->withoutGlobalScope(SoftDeletingScope::class), $user,
+        ));
     }
 
     /**

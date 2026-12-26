@@ -19,6 +19,7 @@ use App\Http\Requests\Public\ReportPublicPropertyRequest;
 use App\Http\Requests\Public\SearchPublicPropertyRequest;
 use App\Http\Requests\Public\VisitRequestPublicPropertyRequest;
 use App\Http\Requests\Public\VisitSlotsPublicPropertyRequest;
+use App\Http\Resources\Bases\BaseResource;
 use App\Http\Resources\BookingResource;
 use App\Http\Resources\PropertyMapGeoJsonResource;
 use App\Http\Resources\PropertyResource;
@@ -41,6 +42,7 @@ use App\Models\Enums\VisitWindow;
 use App\Models\GeoNeighborhood;
 use App\Models\Property;
 use App\Models\PropertyReport;
+use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Booking\BookingConditions;
@@ -54,6 +56,7 @@ use App\Services\Messaging\PropertyConversationResolver;
 use App\Services\Model\CustomerService;
 use App\Services\Places\SlugPublicDeLieu;
 use App\Services\Privacy\ConsentLedger;
+use App\Services\Property\BailleurDuBien;
 use App\Services\Property\EtatPublicDuBien;
 use App\Services\Property\HomepageDiscoveryService;
 use App\Services\Property\PrimaryPropertyContact;
@@ -974,6 +977,28 @@ class PublicPropertyController extends Controller
     }
 
     /**
+     * TCK-3959 (P339.06) — les visites du compte connecté qui comptent dans la limite par bien, par la règle
+     * même du refus : la boîte de demande les montre à la limite, au lieu d'un formulaire refusé à l'envoi.
+     * Les siennes seulement, personnel compris.
+     */
+    public function mesVisites(Request $request, VisitSchedulingService $scheduling, string $slug): JsonResponse
+    {
+        $property = Property::query()->public()->whereNot('status', PropertyStatus::Draft)->where('slug', $slug)->firstOrFail();
+        $user = $request->user();
+
+        return $this->json(['data' => [
+            'max' => VisitSchedulingService::MAX_ACTIVE_VISITS_PER_CUSTOMER,
+            'visits' => $scheduling->visitesQuiComptent($property, $user, $scheduling->ficheDuVisiteur($property, $user))
+                ->map(fn (PropertyVisit $visit): array => [
+                    'id' => $visit->id,
+                    'status' => $visit->status->value,
+                    'scheduled_at' => BaseResource::instantOnWire($visit->scheduled_at),
+                    'preferred_window' => $visit->preferred_window?->value,
+                ])->all(),
+        ]]);
+    }
+
+    /**
      * TCK-180 — gate the "Laisser un avis" form on the property page.
      *
      * GET /api/public/properties/{slug}/review-eligibility →
@@ -1195,6 +1220,7 @@ class PublicPropertyController extends Controller
 
         $recipient = $resolver->recipientFor($property);
         $canMessage = $recipient !== null && $recipient->id !== $user->id;
+        $isOwner = BailleurDuBien::est($user, $property->user_id, $property->agency_id);
 
         return $this->json([
             'data' => [
@@ -1202,6 +1228,11 @@ class PublicPropertyController extends Controller
                     ? $resolver->findExisting($property, $user)?->id
                     : null,
                 'can_message' => $canMessage,
+                // TCK-3951 — ce que ce compte est pour ce bien, AVANT qu'il ne remplisse une demande que
+                // `BookingService::create()` lui refuserait : son bailleur (l'hôte individuel l'est d'abord,
+                // le créateur seul ne l'est pas, TCK-1718), ou le personnel, qui saisit pour un client.
+                'is_owner' => $isOwner,
+                'can_record_booking' => ! $isOwner && $user->can('recordForCustomer', [Booking::class, $property]),
                 'property' => [
                     'id' => $property->id,
                     'slug' => $property->slug,

@@ -1,9 +1,12 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { Calendar, FileText, KeyRound, MessageCircle, Phone } from 'lucide-react';
+import { Calendar, FilePlus2, FileText, KeyRound, MessageCircle, Phone } from 'lucide-react';
+import { LienLocalise } from '@/components/shared/LienLocalise';
 import { Button } from '@/components/ui/button';
 import { formatMontant } from '@/lib/format/currency';
 import { cn } from '@/lib/utils';
+import type { PlaceSurLeBien } from '@/lib/property/placeSurLeBien';
+import { lienSaisirUneDemande } from '@/lib/reservations/lien-saisir-une-demande';
 import type { PropertyDetail } from '@/types/property';
 import type { ActionDuContrat } from './actions-de-la-fiche';
 
@@ -54,6 +57,67 @@ export function PropertyActionButton({
       {t(court ? cle.court : cle.long)}
     </Button>
   );
+}
+
+/**
+ * TCK-3951 — « C'est votre bien » : le propriétaire ne réserve ni ne visite son bien (l'API le lui
+ * refuse) ; à la place des gestes du visiteur, sa fiche dans `/app`. `barre` : la rangée du bas.
+ */
+export function VotreBien({ propertyId, barre = false }: { readonly propertyId: number; readonly barre?: boolean }) {
+  const t = useTranslations('propertyDetail.place');
+  return (
+    <div data-slot="votre-bien" className={barre ? 'flex items-center gap-3' : 'space-y-2'}>
+      <p className={barre ? 'min-w-0 flex-1 text-sm font-medium text-foreground' : 'text-center text-sm font-medium text-foreground'}>
+        {t('votreBien')}
+      </p>
+      <Button
+        variant="outline"
+        className={barre ? 'h-12 shrink-0 rounded-xl px-4 text-[0.9375rem] font-semibold' : 'h-11 w-full'}
+        nativeButton={false}
+        render={<LienLocalise href={`/app/properties/${propertyId}`} />}
+      >
+        {t('gerer')}
+      </Button>
+    </div>
+  );
+}
+
+/** TCK-3951 — le personnel de l'agence ne réserve pas pour lui : il saisit la demande d'un client. */
+export function SaisirPourUnClient({
+  propertyId,
+  court = false,
+  variant = 'default',
+  className,
+}: {
+  readonly propertyId: number;
+  readonly court?: boolean;
+  readonly variant?: 'default' | 'outline';
+  readonly className?: string;
+}) {
+  const t = useTranslations('propertyDetail.place');
+  return (
+    <Button
+      variant={variant}
+      className={cn('h-11 gap-2', className)}
+      nativeButton={false}
+      render={<LienLocalise href={lienSaisirUneDemande(propertyId)} />}
+    >
+      <FilePlus2 className="size-4" aria-hidden />
+      {t(court ? 'saisirCourt' : 'saisir')}
+    </Button>
+  );
+}
+
+/** L'action du contrat selon qui regarde : le personnel saisit pour un client, tout autre compte agit. */
+export function PropertyContractAction({
+  place,
+  propertyId,
+  ...props
+}: PropertyActionButtonProps & { readonly place: PlaceSurLeBien | null; readonly propertyId: number }) {
+  if (place === 'personnel' && props.action !== 'visit') {
+    return <SaisirPourUnClient propertyId={propertyId} court={props.court} variant={props.variant} className={props.className} />;
+  }
+  return <PropertyActionButton {...props} />;
 }
 
 export function PropertyCallButton({

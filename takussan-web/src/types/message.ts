@@ -408,6 +408,10 @@ export type Conversation = {
 export type PropertyConversationResolution = {
   conversation_id: number | null;
   can_message: boolean;
+  /** TCK-3951 — ce compte est le bailleur du bien ; il ne peut ni le réserver ni le visiter. */
+  is_owner: boolean;
+  /** TCK-3951 — il est du personnel de l'agence : il saisit la réservation d'un client. */
+  can_record_booking: boolean;
   property: {
     id: number;
     slug: string;

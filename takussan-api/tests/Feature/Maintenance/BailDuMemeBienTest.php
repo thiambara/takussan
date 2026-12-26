@@ -33,12 +33,12 @@ class BailDuMemeBienTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->bailleur = User::factory()->create();
-        $this->p1 = Property::factory()->create(['user_id' => $this->bailleur->id, 'agency_id' => null]);
-        $p2 = Property::factory()->create(['user_id' => $this->bailleur->id, 'agency_id' => null]);
+        $this->bailleur = User::factory()->hoteIndividuel()->create();
+        $this->p1 = Property::factory()->deLHote($this->bailleur)->create();
+        $p2 = Property::factory()->deLHote($this->bailleur)->create();
         $this->bailDeP2 = Lease::factory()->create([
             'property_id' => $p2->id,
-            'agency_id' => null,
+            'agency_id' => $p2->agency_id,
             'landlord_id' => $this->bailleur->id,
             'status' => LeaseStatus::Active,
         ]);

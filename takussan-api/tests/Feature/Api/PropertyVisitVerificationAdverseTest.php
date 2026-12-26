@@ -123,14 +123,12 @@ class PropertyVisitVerificationAdverseTest extends ApiTestCase
             'property_id' => $prive->id, 'customer_id' => $this->idFicheTierce(), 'scheduled_at' => $this->creneau(),
         ])->assertForbidden();
 
-        // Bien public : il réserve pour LUI-MÊME (contrainte 3) — la fiche envoyée est ignorée.
+        // Bien public : le sien, qu'il ne demande plus à visiter (TCK-3953). La fiche envoyée ne sort pas.
         $public = $this->bienDe($this->x, $bailleur);
         $reponse = $this->postJson('/api/property-visits', [
             'property_id' => $public->id, 'customer_id' => $this->idFicheTierce(), 'scheduled_at' => $this->creneau(),
-        ])->assertCreated();
-        $this->assertNull($reponse->json('data.customer_id'));
-        $this->assertSame($bailleur->id, $reponse->json('data.visitor_id'));
-        $this->assertSame(VisitStatus::Scheduled->value, $reponse->json('data.status'));
+        ])->assertForbidden()->assertJsonPath('code', 'visit.own_property');
+        $this->assertDatabaseCount('property_visits', 0);
 
         $this->assertRienDeLaFiche($reponse->getContent());
     }
@@ -160,7 +158,7 @@ class PropertyVisitVerificationAdverseTest extends ApiTestCase
 
     /**
      * B2 (R) — un bailleur ne crée pas de visite confirmée vers un numéro libre : bien privé →
-     * 403 à chaque essai ; bien public → une visite EN ATTENTE, à son propre numéro. Aucun SMS.
+     * 403 à chaque essai ; bien public → refusé de même, c'est le sien (TCK-3953). Aucun SMS.
      */
     public function test_b2_un_bailleur_ne_relaie_aucun_sms(): void
     {
@@ -176,15 +174,12 @@ class PropertyVisitVerificationAdverseTest extends ApiTestCase
         }
 
         $public = $this->bienDe($this->x, $bailleur);
-        $id = $this->postJson('/api/property-visits', [
+        $this->postJson('/api/property-visits', [
             'property_id' => $public->id, 'visitor_name' => 'X', 'visitor_phone' => '+221776660002',
             'scheduled_at' => $this->creneau(),
-        ])->assertCreated()->json('data.id');
+        ])->assertForbidden()->assertJsonPath('code', 'visit.own_property');
 
-        $visite = PropertyVisit::query()->findOrFail($id);
-        $this->assertSame(VisitStatus::Scheduled, $visite->status);
-        $this->assertSame('+221770000099', $visite->visitor_phone);
-        $this->assertDatabaseMissing('property_visits', ['visitor_phone' => '+221776660002']);
+        $this->assertDatabaseCount('property_visits', 0);
         Notification::assertNothingSentTo(new AnonymousNotifiable);
         Notification::assertNotSentTo($bailleur, CodedNotification::class, self::deCode(NotificationCode::VisitConfirmed));
     }

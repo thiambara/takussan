@@ -18,14 +18,14 @@ import { LigneDuBail, TableDesBaux } from './PiecesDesBaux';
  * mène sur sa fiche). Une liste simple qui NOMME le locataire : ni file « À traiter », ni geste
  * d'agence, ni filtre d'agence. `?status=` reste lu (« Baux à signer » de l'aperçu y mène).
  */
-export function ListeDesBauxDuLecteur({ statut, peutCreer, nouveauBail }: { readonly statut: LeaseStatus | null; readonly peutCreer: boolean; readonly nouveauBail?: React.ReactNode }) {
+export function ListeDesBauxDuLecteur({ statut, peutCreer, nouveauBail, commeBailleur = false }: { readonly statut: LeaseStatus | null; readonly peutCreer: boolean; readonly nouveauBail?: React.ReactNode; readonly commeBailleur?: boolean }) {
   const t = useTranslations('lease.liste');
   const tListe = useTranslations('lease.list');
   const tCommon = useTranslations('common');
   const [maintenant] = useState(() => new Date());
   const lecture = useLectureDuBail(maintenant);
   const [page, setPage] = useState(1);
-  const lu = useBauxDuLecteur(page, statut);
+  const lu = useBauxDuLecteur(page, statut, commeBailleur);
   const baux = lu.data?.data ?? [];
 
   if (lu.isPending) {

@@ -28,7 +28,7 @@ use Throwable;
  *   php artisan db:seed --class='Database\Seeders\Demo\RetirerPersonasDeFideliteSeeder'
  *
  * Le périmètre se lit, il ne se devine pas : les comptes dont l'e-mail FINIT par `@personas.takussan.test`, les
- * deux agences par leur slug, et les agences dont l'un de ces comptes est le titulaire. Tout le reste en descend :
+ * trois agences par leur slug, et les agences dont l'un de ces comptes est le titulaire. Tout le reste en descend :
  * biens et demandes de ces agences, invitations de ces agences ou adressées au domaine, profils de ces agences ou
  * de ces comptes, profils brouillons désignés par ces invitations. Une ligne de la démo qui en dépendrait (une
  * visite d'un compte de la démo sur un bien des personas) fait échouer le retrait sur sa clé étrangère : la
@@ -74,7 +74,7 @@ class RetirerPersonasDeFideliteSeeder extends Seeder
         $userIds = $users->modelKeys();
 
         $agences = Agency::withTrashed()
-            ->whereIn('slug', [PersonasDeFideliteSeeder::AGENCE, PersonasDeFideliteSeeder::ESPACE_HOTE])
+            ->whereIn('slug', [PersonasDeFideliteSeeder::AGENCE, PersonasDeFideliteSeeder::ESPACE_HOTE, PersonasDeFideliteSeeder::AGENCE_DES_DOUBLES])
             ->orWhereIn('primary_admin_id', $userIds)
             ->get();
         $agenceIds = $agences->modelKeys();

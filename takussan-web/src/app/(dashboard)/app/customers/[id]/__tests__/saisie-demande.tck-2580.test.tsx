@@ -71,14 +71,14 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('TCK-2580 — le geste « Saisir une candidature ou une offre » de la fiche client', () => {
+describe('TCK-2580 — le geste « Saisir une demande » de la fiche client', () => {
   it('sous un profil agent actif, la fiche d’Awa Diop offre le geste', async () => {
     profils.courant = profilsAgent;
     await monterLaPage();
 
     expect(screen.getByRole('heading', { level: 1, name: 'Awa Diop' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Plus d’actions' }));
-    expect(await screen.findByRole('menuitem', { name: 'Saisir une candidature ou une offre' })).toBeInTheDocument();
+    expect(await screen.findByRole('menuitem', { name: 'Saisir une demande' })).toBeInTheDocument();
   });
 
   it('sous un profil bailleur, la même fiche n’offre le geste sous aucune forme', async () => {
@@ -90,8 +90,7 @@ describe('TCK-2580 — le geste « Saisir une candidature ou une offre » de la 
     expect(document.querySelector('[data-slot="dossier-du-client"]')).not.toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Plus d’actions' }));
     expect(await screen.findByRole('menuitem', { name: 'Ajouter un document' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Saisir une candidature ou une offre' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Saisir une candidature ou une offre' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Saisir une demande' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Saisir une demande' })).not.toBeInTheDocument();
   });
 });

@@ -113,6 +113,10 @@ const SANS_DANGER: readonly (readonly [motif: string, lectures: readonly string[
     ["wizard/WizardDraftsBanner.tsx › WizardDraftsBanner › profils"],
   ],
   [
+    "place du compte sur le bien (TCK-3951) : sans réponse, la réservation reste offerte et l'API garde ses refus (`BookingTunnel.tck-2510.test.tsx`)",
+    ["bookings/BookingTunnel.tsx › BookingTunnel › resolution"],
+  ],
+  [
     "échec dit : `!fiche` rend `LectureIndisponible` et sa relance",
     [
       "admin/super/biens/FicheDuBien.tsx › FicheDuBien › lecture",

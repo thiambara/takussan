@@ -7,6 +7,7 @@ use App\Models\AgencyRole;
 use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
 use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use App\Services\Membership\SystemRoleCapabilities;
 
@@ -34,6 +35,25 @@ trait CreatesAgencyMembers
         AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $agency->id]);
 
         return $admin;
+    }
+
+    /** TCK-3956 (P342.10) — un agent qui est aussi bailleur de la même agence (ADR-0031 § 1). */
+    protected function agencyAgentAndOwner(Agency $agency): User
+    {
+        return $this->alsoOwner($this->agencyAgent($agency), $agency);
+    }
+
+    /** TCK-3956 (P342.10) — un administrateur, avec sa 2FA, qui est aussi bailleur de la même agence. */
+    protected function agencyAdminAndOwner(Agency $agency): User
+    {
+        return $this->alsoOwner($this->agencyAdmin($agency), $agency);
+    }
+
+    private function alsoOwner(User $user, Agency $agency): User
+    {
+        OwnerProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $agency->id]);
+
+        return $user;
     }
 
     /**

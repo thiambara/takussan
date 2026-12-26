@@ -121,9 +121,9 @@ class ConsentProofTest extends TestCase
 
     public function test_la_premiere_publication_prouve_les_conditions_et_pas_les_suivantes(): void
     {
-        $user = User::factory()->create(['phone_verified_at' => now()]);
+        $user = User::factory()->hoteIndividuel()->create(['phone_verified_at' => now()]);
         Sanctum::actingAs($user);
-        $brouillon = fn () => Property::factory()->draft()->create(['user_id' => $user->id, 'agency_id' => null]);
+        $brouillon = fn () => Property::factory()->draft()->deLHote($user)->create();
 
         $this->postJson("/api/properties/{$brouillon()->id}/publish", ['accept_terms' => true])->assertOk();
         $this->postJson("/api/properties/{$brouillon()->id}/publish", ['accept_terms' => true])->assertOk();

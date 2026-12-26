@@ -41,6 +41,7 @@ import type { Booking } from '@/types/booking';
 
 import { expireBientot } from '@/lib/reservations/candidature';
 
+import { PARAM_SAISIR } from '@/lib/reservations/lien-saisir-une-demande';
 import { EntreeSaisieDemande } from './EntreeSaisieDemande';
 import { Completude } from './detail/dossier';
 import {
@@ -91,6 +92,8 @@ export function BookingsList({ titre }: { readonly titre: string }) {
   const q = params.get('q')?.trim() || null;
   const bien = entier(params.get('bien'));
   const client = entier(params.get('client'));
+  // TCK-3951 — venu de la fiche publique ou du tunnel : la saisie s'ouvre sur ce bien, une fois.
+  const aSaisir = entier(params.get(PARAM_SAISIR));
   const filtres = { onlyMine, search: q, propertyId: bien, customerId: client };
 
   const comptesLus = useBookingCounts(filtres);
@@ -124,7 +127,15 @@ export function BookingsList({ titre }: { readonly titre: string }) {
               ) : null}
               {/* Elle déclare aussi son « + » à l'en-tête de la coque du téléphone, qui porte le titre :
                   l'en-tête de page masqué sous `md` la monte quand même. */}
-              <EntreeSaisieDemande variante="reservations" />
+              <EntreeSaisieDemande
+                key={aSaisir ?? 'libre'}
+                variante="reservations"
+                bien={aSaisir === null ? undefined : { id: aSaisir }}
+                ouverteDAbord={aSaisir !== null}
+                onFermee={() => {
+                  if (aSaisir !== null) remplacer({ [PARAM_SAISIR]: null });
+                }}
+              />
             </>
           }
           dessous={

@@ -10,8 +10,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { EchecDeLecture, ErrorState } from '@/components/feedback';
+import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
+import { DestructiveBanner } from '@/components/ui/destructive-banner';
 import { lireNombre } from '@/lib/clavier';
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -82,6 +83,22 @@ function conditionsChangees(saisie: string, parent: Lease): string | undefined {
   return texte === '' || texte === normaliser(parent.terms ?? '') ? undefined : saisie;
 }
 
+interface EcheanceEnCause {
+  readonly reference: string;
+  readonly echeance: string;
+}
+
+/** P339.05 (TCK-3957) — les échéances déjà réglées que rend le 409, `[]` si le corps n'en porte pas de lisible. */
+function echeancesEnCause(err: ApiError): readonly EcheanceEnCause[] {
+  const payments = (err.data as { payments?: unknown } | null)?.payments;
+  if (!Array.isArray(payments)) return [];
+  return payments.flatMap((p: { reference_number?: unknown; due_date?: unknown } | null) =>
+    typeof p?.reference_number === 'string' && typeof p.due_date === 'string'
+      ? [{ reference: p.reference_number, echeance: p.due_date }]
+      : [],
+  );
+}
+
 /**
  * TCK-089 — Wizard 3 étapes pour créer un avenant chaîné.
  *
@@ -109,6 +126,7 @@ export function LeaseRenewalDialog({
   const garantsDuParent = lectureDesGarants.data?.data.length ?? 0;
   const [step, setStep] = useState<Step>(1);
   const [error, setError] = useState<string | null>(null);
+  const [enCause, setEnCause] = useState<readonly EcheanceEnCause[]>([]);
   const initialStart = useMemo(() => defaultStartDate(parent), [parent]);
   const [form, setForm] = useState<FormState>({
     start_date: initialStart,
@@ -145,9 +163,14 @@ export function LeaseRenewalDialog({
     [form, parent],
   );
 
+  function effacerLeRefus() {
+    setError(null);
+    setEnCause([]);
+  }
+
   function reset() {
     setStep(1);
-    setError(null);
+    effacerLeRefus();
     const start = defaultStartDate(parent);
     setForm({
       start_date: start,
@@ -161,7 +184,7 @@ export function LeaseRenewalDialog({
   }
 
   async function submit() {
-    setError(null);
+    effacerLeRefus();
     const terms = conditionsChangees(form.terms, parent);
     const payload: RenewLeasePayload = {
       start_date: form.start_date,
@@ -187,6 +210,11 @@ export function LeaseRenewalDialog({
     } catch (err) {
       if (err instanceof ApiError) {
         setError(messageErreur(err));
+        // P339.05 — le seul refus qui porte sur la date : la saisie reste, on revient à l'écran qui la corrige.
+        if (err.codeMetier === 'lease.renewal_overlaps_paid_schedule') {
+          setEnCause(echeancesEnCause(err));
+          setStep(1);
+        }
       } else {
         setError(t('error_generic'));
       }
@@ -225,7 +253,19 @@ export function LeaseRenewalDialog({
           ))}
         </ol>
 
-        {error && <ErrorState className="mb-3" message={error} />}
+        {error && (
+          // Pas `ErrorState` : son message tient dans un `<p>`, où une liste n'a pas le droit d'être.
+          <DestructiveBanner className="mb-3">
+            <p className="font-medium">{error}</p>
+            {enCause.length > 0 ? (
+              <ul className="mt-2 list-disc pl-5">
+                {enCause.map(({ reference, echeance }) => (
+                  <li key={reference}>{t('echeance_en_cause', { reference, date: fmt.date(echeance) })}</li>
+                ))}
+              </ul>
+            ) : null}
+          </DestructiveBanner>
+        )}
 
         {step === 1 && (
           <div className="space-y-4">
@@ -235,13 +275,14 @@ export function LeaseRenewalDialog({
                 <DatePicker
                   id="renew-start"
                   value={form.start_date}
-                  onValueChange={(value) =>
+                  onValueChange={(value) => {
+                    effacerLeRefus();
                     setForm((s) => ({
                       ...s,
                       start_date: value,
                       end_date: defaultEndDate(value),
-                    }))
-                  }
+                    }));
+                  }}
                 />
               </div>
               <div>
