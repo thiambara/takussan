@@ -52,6 +52,6 @@ Réf : **P338.04** du fichier de pistes. Dix-huit fichiers lisaient encore leur 
 
 ## Notes d'implémentation
 
-- Avant le correctif, les cas d'AC1 à AC3 et la garde étaient rouges. AC4 a été ajouté avec le correctif : il est rouge sans lui par construction (1366 px dépasse 1023,98 px), non rejoué.
+- Avant le correctif, les cas d'AC1 à AC3 et la garde étaient rouges. AC4, ajouté avec le correctif, rougit quand le seuil revient en pixels.
 - Les tests qui répondaient au texte `767px` d'une requête simulent maintenant une fenêtre : ils ne peuvent plus être verts pour un seuil que le CSS ne lit pas.
 - La garde ne voit que des requêtes écrites en toutes lettres ; une requête composée sans `px` littéral lui échappe.
