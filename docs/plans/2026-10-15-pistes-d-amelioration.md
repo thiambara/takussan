@@ -8176,7 +8176,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Ouverte directement, la page « Utilisateurs » de la console porte le titre d'onglet du site public
 - Réf : P337.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/(super-admin)/super-admin/users/page.tsx:1-14`, `takussan-web/src/components/admin/super/utilisateurs/ListeDesUtilisateurs.tsx:438-448`, `takussan-web/src/components/admin/super/user-detail.tsx:151-169`, `takussan-web/src/components/admin/super/passages/DemandeDePassage.tsx:92`, `takussan-web/src/components/admin/super/credits/Portefeuille.tsx:53-56,103`
 - Constat :
@@ -8188,10 +8188,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le test de la liste vérifie `document.title` sans les métadonnées de Next : il ne peut pas voir le défaut (lu, `liste.test.tsx:150`).
   - Établi comment : lecture ; banc.
 - Piste : rendre la page des utilisateurs par un `page.tsx` serveur qui exporte `generateMetadata`, comme ses voisines (la liste reste cliente). Pour les trois fiches, un seul moyen commun de nommer l'onglet, qui tienne quand le titre des métadonnées arrive après lui. Garde : chaque `page.tsx` de la console et de `/app` qui rend un écran exporte un titre.
+- Mesure (2026-12-26, 4e9dc6b50, mesureur) : relu les cinq fichiers cités et la livraison de TCK-3087 ; banc temporaire (retiré : `next build` puis `next start` de l'arbre, API factice à 120 ms, Chrome sans fenêtre à 1440 × 900, charge 4 à 13 sur 8 cœurs) → huit chargements directs de `/super-admin/users` sur huit finissent sur « Takussan — Immobilier au Sénégal » : le bon titre paraît, puis est repris 6 à 360 ms plus tard (deux relevés détaillés). Fiche d'une personne : une fois sur huit, « Utilisateur » reprend la place du nom. Portefeuille de crédits : juste huit fois sur huit, le risque y est lu et non observé. Demande de passage : non rejouée ; elle n'a que le `<title>`, sans effet (lu). Par le menu de la console, titre juste. Métadonnées servies d'un bloc (agent utilisateur de la liste `htmlLimitedBots` de Next) : la liste reste fausse quatre fois sur quatre, la page doit donc exporter son titre. Le constat tient. Classement : A1, les titres attendus sont écrits (TCK-3087, clés `metaTitle` et `metaTitleNomme`) ; correctif : `page.tsx` serveur pour la liste, avec `generateMetadata` et `garderPageDeConsole` comme ses voisines, la liste restant cliente ; un seul crochet pour les trois fiches, qui repose le nom si le titre des métadonnées arrive après lui ; garde sur les pages qui rendent un écran, redirections exclues.
 
 ### Page pas encore préchargée : un lecteur d'écran n'entend rien, ou entend le nom de la page quittée
 - Réf : P337.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce qu'un lecteur d'écran entend à chaque page, et par quelle région, deux voies dans la Piste
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/console/RouteSkeleton.tsx:26-29`, `takussan-web/src/app/(dashboard)/app/customers/[id]/loading.tsx`, `takussan-web/src/app/(dashboard)/app/visits/[id]/loading.tsx`, `takussan-web/src/app/(dashboard)/app/tasks/loading.tsx`, `takussan-web/node_modules/next/dist/client/components/app-router-announcer.js:44-73`
 - Constat :
@@ -8202,10 +8203,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - La console n'a aucun `loading.tsx` (mesuré : `find` → 0) : cinq passages sans préchargement sur cinq y sont annoncés juste (mesuré).
   - Établi comment : lecture ; banc.
 - Piste : une région d'annonce tenue par la coque, qui parle quand le chemin a changé **et** que le titre de la page neuve est là, sans doubler celle de Next. Ou attendre le titre avant de changer de page ; l'effet de `htmlLimitedBots` sur ces passages est à vérifier. Corriger aussi le commentaire du squelette. Garde : un test de la coque où le titre arrive après le squelette, et où une seule annonce, la bonne, est faite.
+- Mesure (2026-12-26, 4e9dc6b50, mesureur) : relu `RouteSkeleton`, l'annonceur de Next et les `loading.tsx` ; banc temporaire (retiré : `next build` puis `next start` de l'arbre, API factice à 120 ms, Chrome sans fenêtre à 1440 × 900, charge 4 à 13 sur 8 cœurs) → fiche client ouverte aussitôt après le défilement : huit ouvertures sur huit sans annonce, le titre étant vide au changement de page et juste 15 à 480 ms après ; fiche de visite par `router.push` : aucune annonce ; témoin préchargé (3 s d'attente) : annoncé. Le nom de la page quittée n'a été entendu qu'une fois, de « Interventions » vers « Tâches », avec les métadonnées servies d'un bloc ; en service normal, « Tâches » était préchargée et bien annoncée (quatre fois sur quatre). À préciser : la voie `htmlLimitedBots` de la Piste ne corrige pas, trois fiches sur trois restent muettes sous un agent utilisateur de cette liste. Aucun lecteur d'écran réel. Le constat tient. Classement : V7, aucun ADR ni spec trouvé ne fixe qui annonce, et une région de plus peut doubler celle de Next. Recommandation : une région polie tenue par la coque, qui parle quand le chemin a changé et que le titre est là, et se tait si Next vient de dire ce titre ; à trancher avec P337.05.
 
 ### Au bureau, revenir d'une fiche ramène la liste tout en haut
 - Réf : P337.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : comportement visible neuf au retour, sur toutes les listes des deux coques
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/layout/AppShell.tsx:307-315`, `takussan-web/src/components/layout/SuperAdminShell.tsx:222-227`, `takussan-web/src/hooks/useScrollRestoration.ts:7-45`
 - Constat :
@@ -8216,10 +8218,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Personne qui traite une longue liste, fiche après fiche : elle retrouve sa ligne à la main à chaque retour.
   - Établi comment : lecture ; banc.
 - Piste : que la coque retienne la position de son `<main>` par entrée d'historique, et la rende une fois la liste affichée, sur un retour seulement ; un lien du menu commence toujours en haut. Garde : test de la coque, retour contre lien. À vérifier dans un navigateur : jsdom ne calcule pas de hauteur.
+- Mesure (2026-12-26, 4e9dc6b50, mesureur) : relu les deux `<main>` et `useScrollRestoration` (un seul appelant, `PropertiesDiscoveryPage`) ; banc temporaire (retiré : `next build` puis `next start` de l'arbre, API factice à 120 ms, Chrome sans fenêtre à 1440 × 900, charge 4 à 13 sur 8 cœurs) → liste des clients à 899 px, fiche, « Précédent » : 0, alors que le contenu a déjà retrouvé sa hauteur (1 799 px) ; utilisateurs de la console à 600 px : 0. Témoin à 390 px, où le document défile : 1 200 px avant et après. Le constat tient en entier. À préciser : le crochet existant lit et rend la position du document, il ne se pose pas tel quel sur le `<main>`. Classement : V7, aucun ADR ni spec trouvé ne le demande pour `/app` ni pour la console (TCK-335 ne vise que la liste publique). Recommandation : retenir la position du `<main>` par entrée d'historique dans les deux coques, la rendre au retour seulement une fois la liste affichée, et commencer en haut par un lien ; c'est ce que le téléphone fait déjà.
 
 ### Les fiches de `/app` portent toutes le même titre d'onglet : deux clients ouverts ne se distinguent pas
 - Réf : P337.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : le nom d'une personne dans l'onglet et l'historique du navigateur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/(dashboard)/app/customers/[id]/page.tsx:25-30`, `takussan-web/src/app/(dashboard)/app/owners/[id]/page.tsx:28`, `takussan-web/src/app/(dashboard)/app/properties/[id]/page.tsx:50`, `takussan-web/src/app/(dashboard)/app/visits/[id]/page.tsx:13`, `takussan-web/src/app/(dashboard)/app/bookings/[id]/page.tsx:12`, `takussan-web/src/app/(dashboard)/app/documents/[id]/page.tsx:17`, `takussan-web/src/app/(dashboard)/app/inventories/[id]/page.tsx:13`, `takussan-web/src/app/(dashboard)/app/maintenance/[id]/page.tsx:15`
 - Constat :
@@ -8230,10 +8233,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - La console, elle, nomme la personne, l'agence et le demandeur dans l'onglet (lu).
   - Établi comment : lecture ; banc pour les clients.
 - Piste : nommer l'objet dans le titre, par la lecture déjà faite, comme le bail. À décider : le nom d'une personne dans l'onglet et l'historique d'un poste partagé, que la console accepte déjà ; à défaut, une référence. Garde : un test par fiche, deux objets, deux titres.
+- Mesure (2026-12-26, 4e9dc6b50, mesureur) : relu les neuf `generateMetadata` → huit titres fixes, seul le bail dit sa référence ; banc temporaire (retiré : `next build` puis `next start` de l'arbre, API factice à 120 ms, Chrome sans fenêtre à 1440 × 900, charge 4 à 13 sur 8 cœurs), clients 3 et 4 ouverts → « Fiche client — Takussan » pour les deux, avec deux H1 différents ; du client 3 au 4, aucune annonce (l'écran du second était en erreur dans ce cas, faute de données factices ; titre et annonce relevés quand même). Les sept autres fiches sont lues. À préciser : clients, biens et bailleurs lisent déjà la fiche au serveur ; les cinq autres n'y font qu'une sonde, dont la réponse est jetée. La mesure d'audience envoie un titre vide (lu, `MesureAudience.tsx:108`) : le nom n'y partirait pas. Le constat tient. Classement : V3, le nom resterait dans l'historique d'un poste partagé. Recommandation : titre du bien pour un bien, référence quand elle existe, et nom pour un client ou un bailleur, comme la console le fait déjà pour une personne.
 
 ### Après un choix dans le menu, le clavier reste dans le menu : une quinzaine de Tab avant la page
 - Réf : P337.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : où va le focus après un choix dans le menu, aucune règle écrite
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/layout/AppSidebar.tsx:247-260`, `takussan-web/src/components/layout/console/NavigationDeConsole.tsx:193-203`, `takussan-web/src/components/layout/useListeDeLaPalette.ts:63-80`, `takussan-web/src/components/layout/AppShell.tsx:136-145`, `takussan-web/src/components/shared/LienEvitement.tsx:24-40`
 - Constat :
@@ -8244,10 +8248,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Aucun ADR ni spec trouvé ne fixe la règle.
   - Établi comment : lecture ; banc.
 - Piste : poser le focus sur le `<main>` de la coque, déjà focalisable, quand un lien du menu, de la palette ou du tiroir a changé de page ; pas pour un onglet de section ni un filtre, où l'on veut souvent rester. À décider avec P337.02 : focus et annonce ne doivent pas dire deux fois la page. Garde : test de la coque par voie d'arrivée.
+- Mesure (2026-12-26, 4e9dc6b50, mesureur) : relu les liens des deux menus, `focusFinalDeLaPalette`, `focusAuRetour` et la ligne citée de Next ; banc temporaire (retiré : `next build` puis `next start` de l'arbre, API factice à 120 ms, Chrome sans fenêtre à 1440 × 900, charge 4 à 13 sur 8 cœurs) → « Mes biens » choisi au clavier dans la colonne : le focus y reste, et la page vient au douzième Tab avec ce compte d'agent (le nombre suit le menu) ; page choisie par ⌘K, puis dans le tiroir à 390 px : focus sur `<body>`, et le Tab suivant mène à « Aller au contenu principal ». Le menu de la console est lu, non joué. À préciser : pour le tiroir, ce retour au début du document est voulu et commenté (TCK-2481, `AppShell.tsx`). Le constat tient. Classement : V7, comportement visible au clavier, et la règle toucherait un choix déjà écrit. Recommandation : focus sur le `<main>` après un choix dans la colonne, la palette ou le tiroir, jamais pour un onglet ni un filtre ; à trancher avec P337.02, pour que la page ne soit pas dite deux fois.
 
 ### Petites améliorations : titres d'onglet sans le nom du produit, ou d'un autre mot que la page
 - Réf : P337.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : mots visibles des onglets, dont un titre neuf pour les règles d'alerte
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/app/(dashboard)/app/reports/layout.tsx:20-23`, `takussan-web/src/messages/fr.json` (`rapports.meta`, `superAdmin.pages.radar`, `superAdmin.pages.privacyRequests`, `dashboard.pages`), `takussan-web/src/app/not-found.tsx`, `takussan-web/src/app/(super-admin)/super-admin/alerts/rules/page.tsx`
 - Constat :
@@ -8258,3 +8263,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - **Onglet et H1 en désaccord**, vus par un administrateur d'agence : « Mes biens » et « Biens », « Mes visites » et « Visites », « Maintenance » et « Interventions », « Carnet prestataires » et « Prestataires » (mesuré).
   - Établi comment : balayage de 51 adresses de `/app` et 37 de la console sur le banc ; lecture.
 - Piste : un modèle de titre dans la mise en page de la console, et `default` avec `template` dans celle des rapports ; reprendre pour l'onglet le mot du H1. Garde : tout titre de `/app` et de la console finit par le nom du produit.
+- Mesure (2026-12-26, 4e9dc6b50, mesureur) : relu les titres dans `fr.json` et la mise en page des rapports ; banc temporaire (retiré : `next build` puis `next start` de l'arbre, API factice à 120 ms, Chrome sans fenêtre à 1440 × 900, charge 4 à 13 sur 8 cœurs) → trois onglets des rapports sans « — Takussan » ; « Annonceurs du Radar » et « Cibles — Radar » sans le nom de la console (neuf titres du Radar dans ce cas, comptés par script) ; « Demandes de droits — Console Takussan » ; adresse inconnue de la console : onglet du site public ; « Mes biens » et « Biens », « Mes visites » et « Visites », « Maintenance » et « Interventions ». D'« Alertes » à ses règles : même titre et aucune annonce, ce qui était déduit. « Carnet prestataires » est lu, la page étant refusée au compte du banc. Le constat tient en entier. Classement : V7, choisir le mot de l'onglet et nommer la page des règles est du texte visible. Recommandation : un modèle « %s · Console Takussan » dans la mise en page de la console et « %s — Takussan » dans celle des rapports, le mot du H1 pour l'onglet, et « Règles des alertes » pour la seconde page.
