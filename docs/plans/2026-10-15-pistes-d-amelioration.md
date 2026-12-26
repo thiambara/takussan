@@ -9139,7 +9139,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Sans compte, une panne du catalogue d'équipements passe encore pour un catalogue vide
 - Réf : P344.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3960
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/publication/PublierSansCompte.tsx:123-132`, `takussan-web/src/components/property-form/ChampEquipements.tsx:64-90`
 - Constat :
@@ -9149,6 +9149,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; l'écran sans compte n'a pas été joué avec un catalogue en panne.
 - Piste : passer `null` tant que le catalogue n'est pas lu. Garde : `/api/public/amenities` en 500, brouillon `[1, 2]`, retrait d'un nom proposé → `tag_ids` inchangé et l'échec est dit.
 - Mesure (2026-12-26, 66e97ac20, mesureur) : relu `PublierSansCompte` (`equipements.data?.data ?? []`) et `ChampEquipements` ; test Vitest temporaire (retiré ; vrai assistant sans compte, stockage en mémoire, charge 5 à 9 sur 8 cœurs), brouillon `tag_ids: [1, 2]` et le nom proposé « Puits » → catalogue en échec : seul « Puits » s'affiche, aucune alerte, et le retirer écrit `tag_ids: []` au brouillon ; catalogue lu : les trois s'affichent et le même geste garde `[1, 2]`. Le constat, jusqu'ici lu, est donc joué, et il tient. Classement : A1, le contrat du champ est écrit (TCK-3382, P286.02 : `null` quand le catalogue n'a pas pu être lu, les choix restent et l'échec se dit). Correctif attendu : l'assistant sans compte passe `null` tant que le catalogue n'est pas lu. Deux points à tenir : pendant une lecture normale, les choix sont gardés sans afficher l'échec ; et « Réessayer » doit relancer la requête du navigateur, car `EchecDuRendu` ne relit que la page serveur.
+- Mesure (2026-12-26, 24ff4949f, implementeur) : test Vitest (vrai assistant sans compte, API doublée au niveau de `fetch`, brouillon `[1, 2]` et le nom « Puits ») : avant correctif, catalogue en 500 → aucune alerte ; catalogue en cours de lecture, « Puits » retiré → `tag_ids: []`. → Le catalogue vaut `null` tant qu'il n'est pas lu, et le champ reçoit sa requête : `[1, 2]` gardé dans les deux cas, l'échec se dit, « Réessayer » relit le catalogue sans relire la page, la lecture en cours ne dit rien. Deux ablations, deux tests rouges à chacune.
 
 ### Petites améliorations : repartir de zéro, date du brouillon, reprise annoncée
 - Réf : P344.08
