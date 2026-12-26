@@ -8808,12 +8808,13 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Le reste de P341.01 : l'agent d'un bien ne peut être ni noté, ni chargé d'un remboursement, ni lire l'agenda et la quittance à ce titre
 - Réf : P341.07
-- Statut : validé — `accepted_at` n'est plus lu nulle part pour un collaborateur `agent` ou `manager` encore personnel actif de l'agence du bien : il peut être noté (`ReviewEligibility`), le bien entre dans son agenda (`CalendarEventCollector`), il ouvre la quittance sous l'espace ouvert de l'agence (`DocumentPdfController`), et la tâche de remboursement lui revient avant l'administrateur (`BookingRefundTaskService`) ; les rôles, l'appartenance et l'espace ouvert restent exigés, et le bailleur n'est jamais noté comme agent ; la capacité de rembourser ne change pas ; la colonne reste en base ; amendement d'ADR-0043 ; tests : agent désigné par la route, jamais par fabrique → noté 201, agenda et quittance lus, tâche à son nom ; parti, suspendu, `viewer` ou `co_owner` → rien ; les tests et le seeder ne posent plus `accepted_at` sur un collaborateur
+- Statut : fait · TCK-4033
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Booking/BookingStakeholders.php:87-101`, `takussan-api/app/Services/Review/ReviewEligibility.php:113-127`, `takussan-api/app/Services/Property/ResponsibleAgentAssigner.php:75-80`, `takussan-api/app/Http/Controllers/Api/PropertyCollaboratorController.php:67-69`, `takussan-api/app/Services/Booking/BookingRefundTaskService.php:206`
 - Constat : établi et mesuré dans P341.01, dont `TCK-3945` a livré les avis de réservation ; ces quatre lecteurs demandent encore `accepted_at`, que rien n'écrit.
 - Piste : celle de P341.01, pour les lecteurs que la délégation de la session ne couvrait pas.
 - Mesure (2026-12-26, 3c803d6a2, humain) : décision 299 du porteur du 2026-12-26 (« ok pour tout », liste des points 289 à 313), inscrite par la session comme entrée neuve, P341.01 étant déjà livrée ; elle modifie sa décision du 2026-10-23 sur les avis ; aucun test lancé.
+- Mesure (2026-12-26, 88afac590, implementeur) : tests passés aux routes réelles (désignation, ajout), rouges avant correctif : avis 403, agenda vide, quittance 403, tâche à l'administrateur. Après : 201, agenda et quittance lus, tâche à l'agent désigné ; parti, suspendu, `viewer` ou `co_owner` → rien ; agent et bailleur → pas noté. Plus aucun `accepted_at` posé sur un collaborateur dans les tests ni le seeder. 16 classes ciblées, 271 verts.
 
 ### `properties.agency_id` devient obligatoire, après rattachement des biens sans agence
 - Réf : P341.08
