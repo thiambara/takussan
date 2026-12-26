@@ -13,6 +13,7 @@ use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Invitation;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
+use App\Policies\AgencyPolicy;
 use App\Policies\OwnerProfilePolicy;
 use App\Services\Owners\OwnerDirectory;
 use App\Services\Payout\PayoutCalculator;
@@ -150,7 +151,17 @@ class OwnerProfileController extends Controller
      */
     public function show(ShowOwnerProfileRequest $request, OwnerProfile $ownerProfile): JsonResponse
     {
-        return $this->json(['data' => OwnerProfileDetailResource::make($this->directory->detail($ownerProfile, $request->period(), OwnerDirectory::readsMoney($request->user())))->resolve($request)]);
+        return $this->fiche($request, $ownerProfile, $request->period());
+    }
+
+    /** La fiche, et ce que CET appelant peut y régler. */
+    private function fiche(Request $request, OwnerProfile $profile, string $period): JsonResponse
+    {
+        $detail = $this->directory->detail($profile, $period, OwnerDirectory::readsMoney($request->user()));
+        // TCK-3867 — le lien « Régler le taux » d'une agence sans commission : la règle de `PATCH /api/agencies/{id}`.
+        $detail['can_edit_commission_rate'] = AgencyPolicy::regleLaCommission($request->user(), $profile->agency);
+
+        return $this->json(['data' => OwnerProfileDetailResource::make($detail)->resolve($request)]);
     }
 
     /**
@@ -184,7 +195,7 @@ class OwnerProfileController extends Controller
 
         $this->updateMandateTerms($request, $ownerProfile);
 
-        return $this->json(['data' => OwnerProfileDetailResource::make($this->directory->detail($ownerProfile->refresh(), OwnerDirectory::currentPeriod(), OwnerDirectory::readsMoney($request->user())))->resolve($request)]);
+        return $this->fiche($request, $ownerProfile->refresh(), OwnerDirectory::currentPeriod());
     }
 
     /** TCK-2909 — les termes du mandat envoyés, écrits et journalisés s'ils changent. */

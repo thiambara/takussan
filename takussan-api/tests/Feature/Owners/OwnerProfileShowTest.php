@@ -89,6 +89,53 @@ class OwnerProfileShowTest extends ApiTestCase
         $this->apiGet("/api/owners/{$profile->id}?period=août")->assertUnprocessable();
     }
 
+    /** TCK-3865 (P333.03) — la fiche et le bailleur lisent le même jour de versement, d'où qu'il vienne. */
+    public function test_la_fiche_et_le_bailleur_lisent_le_meme_jour_de_versement(): void
+    {
+        $agency = $this->moneyAgency();
+        $landlord = $this->landlordOf($agency);
+        $profile = $this->profileOf($landlord, $agency);
+        $admin = $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
+
+        $lus = function () use ($profile, $landlord, $admin): array {
+            $this->actingAs($admin, 'sanctum');
+            $mandat = $this->apiGet("/api/owners/{$profile->id}")->assertOk()->json('data.mandate');
+            $this->actingAs($landlord, 'sanctum');
+            $meta = $this->getJson('/api/me/payout-methods')->assertOk()->json('meta');
+            $this->assertSame([$meta['payout_day'], $meta['payout_day_source']], [$mandat['payout_rule']['day'], $mandat['payout_rule']['source']]);
+
+            return [$mandat['payout_day'], $mandat['payout_rule']];
+        };
+
+        $this->assertSame([null, ['day' => null, 'source' => null]], $lus());
+
+        $agency->forceFill(['settings' => ['payout_day' => 10] + ($agency->settings ?? [])])->save();
+        $this->assertSame([null, ['day' => 10, 'source' => 'agency']], $lus(), 'la valeur propre du mandat reste vide');
+
+        $profile->refresh()->forceFill(['payout_day' => 5])->save();
+        $this->assertSame([5, ['day' => 5, 'source' => 'mandate']], $lus());
+    }
+
+    /** TCK-3867 (P333.04) — le lien vers le taux de l'agence n'est offert qu'à qui l'écrirait. */
+    public function test_la_fiche_dit_qui_regle_la_commission_de_l_agence(): void
+    {
+        $agency = $this->moneyAgency();
+        $agency->forceFill(['commission_rate' => null])->save();
+        $profile = $this->profileOf($this->landlordOf($agency), $agency);
+
+        $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
+        $this->apiGet("/api/owners/{$profile->id}")->assertOk()
+            ->assertJsonPath('data.agency_commission_rate', null)
+            ->assertJsonPath('data.can_edit_commission_rate', true);
+        $this->patchJson("/api/agencies/{$agency->id}", ['commission_rate' => 0])->assertOk();
+        $this->apiGet("/api/owners/{$profile->id}")->assertOk()->assertJsonPath('data.agency_commission_rate', 0);
+
+        // Un admin dont le rôle a perdu `agency.update` lit la fiche, et n'écrit pas le taux.
+        $this->actingAsApi($this->adminWithout($agency, Capability::AgencyUpdate));
+        $this->patchJson("/api/agencies/{$agency->id}", ['commission_rate' => 8])->assertForbidden();
+        $this->apiGet("/api/owners/{$profile->id}")->assertOk()->assertJsonPath('data.can_edit_commission_rate', false);
+    }
+
     /**
      * TCK-2641 — la fiche porte les identifiants sensibles MASQUÉS, jamais leur valeur (ADR-0044) :
      * la valeur ne sort que par `/sensitive`, journalisé. Un identifiant absent rend `null`.
@@ -265,6 +312,6 @@ class OwnerProfileShowTest extends ApiTestCase
         $this->assertSame(0, $data['figures']['collections_count']);
         $this->assertNull($data['contact']['address']);
         $this->assertNull($data['mandate_document']);
-        $this->assertSame(['starts_on' => null, 'ends_on' => null, 'payout_method' => null, 'payout_day' => null, 'referent' => null], $data['mandate']);
+        $this->assertSame(['starts_on' => null, 'ends_on' => null, 'payout_method' => null, 'payout_day' => null, 'payout_rule' => ['day' => null, 'source' => null], 'referent' => null], $data['mandate']);
     }
 }

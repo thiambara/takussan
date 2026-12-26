@@ -23,6 +23,7 @@ use App\Services\Invitation\InvitationService;
 use App\Services\Payments\AmountsByCurrency;
 use App\Services\Payout\OwnerStatementService;
 use App\Services\Payout\OwnerStatementSnapshots;
+use App\Services\Payout\PayoutDay;
 use App\Services\Property\Occupation;
 use App\Services\Reporting\OverdueInstalment;
 use App\Sorts\OwnerLastPayoutSort;
@@ -578,6 +579,9 @@ final class OwnerDirectory
             'ends_on' => $profile->mandate_ends_on?->toDateString(),
             'payout_method' => $profile->payout_method?->value,
             'payout_day' => $profile->payout_day,
+            // TCK-3865 — le jour qui s'applique et d'où il vient, comme le bailleur le lit ; `payout_day` reste la
+            // valeur propre au mandat, celle que l'édition relit.
+            'payout_rule' => PayoutDay::ofProfile($profile),
             'referent' => $referent === null ? null : [
                 'id' => $referent->id,
                 'first_name' => $referent->first_name,
