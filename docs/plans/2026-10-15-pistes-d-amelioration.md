@@ -418,7 +418,7 @@ voie d'écriture (angle 13, puis 47).
 | 339 | Refus que l'API connaît déjà avant de demander à la personne une étape coûteuse (code SMS envoyé, fichier téléversé, dossier rempli, paiement ouvert, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers/Api`), hors de la signature du bail de P308.02 et des consignes d'erreur de l'angle 329 : étape faite pour rien, SMS dépensé, motif appris seulement au dernier geste — né de P308.02 | fait |
 | 340 | Étapes d'un parcours en plusieurs temps dont la preuve ou la réponse de l'étape d'avant n'est plus valable (code expiré, défi périmé, lien fermé, brouillon effacé, sous `takussan-web/src/components/auth`, `takussan-web/src/components/onboarding`, `takussan-web/src/components/bookings` et `takussan-web/src/app/invitations`), hors du second facteur de l'entrée par téléphone de P308.01 : écran sans retour ni renvoi, seule issue le rechargement, saisie perdue — né de P308.01 | fait |
 | 341 | Tests de `takussan-api/tests/Feature` qui posent par fabrique un état qu'aucune route ne donne à l'acteur (client ajouté par le bailleur, auteur ou agence qu'aucun écrivain ne pose), hors du locataire du bailleur de P309.01 : parcours vert en test et refusé à toute personne réelle, geste offert dont l'étape d'avant est fermée à ce rôle — né de P309.01 et P309.02 | fait |
-| 342 | Personne qui tient deux profils dans la même agence (agent ou administrateur, et bailleur) face à ce qui n'en suppose qu'un (`memberProfileTypesAt`, `X-Profile-Id` et le sélecteur d'espace, `AgentPortfolio::held_properties`, suspension qui bloque les deux d'un coup, `takussan-web/src/components/admin/equipe`, `takussan-web/src/lib/profil`), hors du changement de rôle de P310.01 et P310.02 : biens à soi mêlés à ceux de l'agence, droit ou refus du mauvais profil, contrôle à deux personnes tenu par une seule — né de P310.01 | à faire |
+| 342 | Personne qui tient deux profils dans la même agence (agent ou administrateur, et bailleur) face à ce qui n'en suppose qu'un (`memberProfileTypesAt`, `X-Profile-Id` et le sélecteur d'espace, `AgentPortfolio::held_properties`, suspension qui bloque les deux d'un coup, `takussan-web/src/components/admin/equipe`, `takussan-web/src/lib/profil`), hors du changement de rôle de P310.01 et P310.02 : biens à soi mêlés à ceux de l'agence, droit ou refus du mauvais profil, contrôle à deux personnes tenu par une seule — né de P310.01 | fait |
 | 343 | Formulaires d'édition qui renvoient tout l'objet, face aux règles qui jugent chaque valeur selon l'auteur ou l'état du jour, même quand elle n'a pas changé (`Rule::exists(…)->where`, `Rule::in`, listes bornées aux objets actifs, sous `takussan-api/app/Http/Requests`, et les corps composés par `takussan-web/src/components`), hors du quartier de P312.02 et P312.03 et des champs omis de l'angle 185 : objet qu'un collègue ne peut plus enregistrer, refus sur un champ que personne n'a touché — né de P312.02 | à faire |
 | 344 | Brouillons gardés longtemps qui portent des identifiants devenus invalides (`wizard_drafts`, 90 jours ; brouillon du navigateur de `takussan-web/src/lib/publication/brouillon-local.ts`, 30 jours : équipements, bailleur, client, type), hors du quartier de P312.03 et des étapes expirées de l'angle 340 : reprise qui affiche un choix disparu, refus au dernier geste sans champ désigné — né de P312.03 | à faire |
 | 345 | Effacement ou fermeture décidés par la plateforme (`UserLifecycleController::erase`, `AccountDeletionService::collectOpenObligations`) sur un compte qui ne peut plus agir : obligations de bail, de loyer, de facture ou de reversement que seul ce compte ou un tiers absent peut lever, hors de la succession d'administrateur de P313.02 : effacement refusé sans fin, console qui ne dit pas quel geste le débloque — né de P313.02 | à faire |
@@ -462,6 +462,7 @@ voie d'écriture (angle 13, puis 47).
 | 383 | Saisie déjà faite quand un bouton envoie se connecter (appelants de `hrefConnexionPour` et de `useSeReconnecter` : `PropertyReservationDialog`, `SaveSearchDialog`, `PrevenirDeLaSelection`, `FavoriteButton`, sous `takussan-web/src/components` et `takussan-web/src/app/[locale]/(public)`), hors du tunnel de réservation de P340.06, des liens d'invitation et de la session coupée de P316.02 : message, critères, cases et choix absents au retour de la connexion, geste à refaire de zéro — né de P340.06 | à faire |
 | 384 | Colonnes et lignes que seuls les seeders remplissent, hors statuts de l'angle 115 (`takussan-api/database/seeders`, face aux écrivains de `takussan-api/app` : dates, rattachements, préférences, objets liés), hors de `accepted_at` de P341.01 : écran ou avis juste sur la base de démonstration et vide ou muet pour toute personne réelle — né de P341.01 | à faire |
 | 385 | Fiche client née de la conversion d'une demande par le bailleur (`ContactLeadService::convert`, `refuseDuplicate` qui ne juge que le personnel, `ClientsLisibles` branche de l'auteur), hors du choix du locataire de P341.03 : doublon créé sans avertissement dans le CRM de l'agence, fiche sans référent que personne ne suit, fiche que le bailleur perd ou garde à son départ — né de P341.02 et P341.03 | à faire |
+| 386 | Membre du personnel qui est aussi locataire, candidat ou acheteur d'un bien de sa propre agence (`leases.tenant_id`, `customers.user_id`, `bookings.customer_id` face aux gestes du personnel : loyer noté payé, pénalité remise, caution restituée, candidature acceptée, état des lieux signé, sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors des menus de l'angle 376 et des sorties d'argent déjà tenues par `SegregationOfDuties` : geste qui décide de son propre dossier, signature des deux côtés, avis envoyé à soi seul — né de l'angle 342 | à faire |
 
 
 ---
@@ -8756,3 +8757,156 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : tirer l'évènement d'un fait qui existe (le bail de renouvellement déjà créé, ou la fin d'un bail à reconduire), ou retirer l'évènement, la colonne et le mot. Test : l'évènement naît d'un geste fait par une route.
 - Mesure (2026-12-26, dbe147a3d, mesureur) : relu `CalendarEventCollector::leaseEvents()` et `LeaseRenewalController` ; `grep -rn renewal_date takussan-api/app` → modèle, ressource et agenda, aucun écrivain ; côté front, le type seul ; base de développement (`SELECT`) → 0 bail sur 344 en porte une. L'évènement n'est vu que par `CalendarNewTypesTest`, qui pose la date par fabrique (lu). Le constat tient. Classement : V7, choisir le fait qui fait naître l'évènement, ou retirer un évènement promis par `docs/features.md:209` ; retirer la colonne serait en plus V4. Recommandation : tirer l'évènement du début du bail enfant (`renewed_from_lease_id`), que « Renouveler » crée déjà, et ne plus lire `renewal_date` ; le sort de la colonne se décide à part.
 - Mesure (2026-12-26, 3b4bfea0c, delegue) : relu l'entrée et la `Mesure` du mesureur, `CalendarEventCollector::leaseEvents()`, `LeaseRenewalService::renew()` et `handOver()`, `CalendarNewTypesTest`, les lecteurs de `kind` sous `takussan-web/src/components/agenda`, `docs/features.md:209` et TCK-591 (AC8 : « la fin et le renouvellement des baux ») ; cherché les décisions `porteur (` sur l'agenda et le renouvellement, archive comprise ; aucun test lancé → le constat tient à la lecture, aucune décision contraire trouvée. L'enfant naît `active` ou `pending_signature`, deux statuts que l'agenda retient déjà, et `start_date` y est toujours posée ; le parent relevé passe `renewed` et quitte l'agenda. Délégation : V7, l'évènement est déjà promis par la spec et déjà dessiné à l'écran, seule sa source change, sans texte neuf ni droit changé, et un commit suffit à revenir en arrière ; V4, non engagé : la colonne reste en place, son retrait est laissé au reste.
+
+## Angle 342 — Une personne, deux profils dans la même agence
+
+*Exploré le 2026-12-26 sur `pre-dev` 12cf7f221, par l'explorateur, sans sous-agent. « Le double » désigne ici un agent ou un administrateur d'une agence standard qui y tient aussi un profil de bailleur. L'ADR-0031 l'admet (§ 1 et amendement du 2026-12-25, point 3). On le devient par une invitation de bailleur, par un changement de rôle qui garde le profil de bailleur (TCK-3692), ou quand une agence individuelle passe standard : son hôte garde ses deux profils (lu, `AgencyKindFlipService`). « Mesuré » renvoie à un test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 5 sur 8 cœurs) ou à un test Vitest temporaire (retiré ; vraie page d'accueil, lectures et blocs doublés). La base de développement n'a aucun double dans une agence standard (`SELECT`, 0) : ces écrans n'y ont pas été ouverts. La préproduction n'a pas été lue. Écartés : les contrôles à deux personnes, qui comparent l'utilisateur et non le profil (angle 293), et le reversement au double (angles 275 et 293). Déjà tranché, non relevé : une passation ne donne jamais un bien saisi à un repreneur bailleur (ADR-0036, question 2).*
+
+### Le membre du personnel aussi bailleur qui saisit un bien pour l'agence en devient le bailleur, et rien ne le corrige
+- Réf : P342.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Property/TitulaireALaSaisie.php:45-70,151-158`, `takussan-api/app/Services/Property/PropertyOwnerTransfer.php:44-60`, `takussan-api/app/Services/Agency/AgentPortfolio.php:126-133`, `takussan-web/src/components/property-form/ChoixDuBailleur.tsx:100-104`
+- Constat :
+  - Sans bailleur choisi, un bien naît au nom de son auteur, et « l'agence garde le bien en propre » (lu, docblock ; ADR-0036, Q1). L'écran le dit : « L'agence (aucun bailleur) », « Sans choix, le bien reste celui de l'agence » (lu).
+  - « Tenu par un bailleur » se juge au seul profil de bailleur de l'auteur, de tout statut (lu). Pour le double, le bien de l'agence est donc le sien.
+  - mesuré, double qui crée un bien sans désigner personne → 201, puis :
+    - le carnet des bailleurs lui compte 1 bien, et `GET /api/dashboard/owner` le met dans son portefeuille ;
+    - l'administrateur veut le passer au vrai bailleur, `PUT /api/properties/{id}/owner` → 422 `property.owner_transfer_forbidden` : « il appartient déjà à un bailleur de l'agence » ;
+    - son portefeuille d'agent compte 0 bien saisi ; son retrait de l'équipe passe (200) et il garde le bien.
+  - mesuré, témoin : le même bien saisi par un agent simple → transfert 200.
+  - mesuré : même suite quand le double n'est plus bailleur. Profil `inactive` après `DELETE /api/owners/{p}`, bien créé ensuite → 201, transfert refusé pour la même raison.
+  - Établi comment : lecture, tests HTTP ; l'assistant de saisie n'a pas été joué.
+- Piste : que la saisie dise pour qui est le bien quand l'auteur est aussi bailleur (« à moi » ou « à l'agence »), et le garder, au lieu de le déduire de ses profils. À défaut, laisser l'administrateur changer le titulaire d'un bien tenu par un double, avec l'accord de celui-ci. Un profil `inactive` ne devrait jamais rendre bailleur d'un bien saisi après le départ. Tests : double qui saisit pour l'agence, transfert vers un bailleur admis ; bien réellement à lui, transfert refusé.
+
+### Un agent invité comme bailleur devient d'un coup le bailleur de tous les biens qu'il avait saisis pour l'agence
+- Réf : P342.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Invitation/OwnerInvitationService.php:168-200`, `takussan-api/app/Services/Invitation/InvitationService.php:1300-1316`, `takussan-api/app/Services/Property/BailleurDuBien.php`, `takussan-api/app/Services/Agency/AgentPortfolio.php:126-133`
+- Constat :
+  - L'invitation d'un bailleur ne regarde que ses profils de bailleur. Rien ne regarde s'il est du personnel, ni ce qu'il tient (lu).
+  - mesuré, agent au nom de qui sont trois biens de l'agence, invité comme bailleur par l'administrateur (201), qui accepte connecté (200) :
+    - biens saisis, à transmettre s'il part : 3 avant, 0 après ;
+    - portefeuille de bailleur (`GET /api/dashboard/owner`) après : 3 biens ;
+    - passer un de ces biens à un vrai bailleur, après : 422 `property.owner_transfer_forbidden`. Un agent simple y a droit (témoin de P342.01).
+  - Aucun geste ne défait l'effet : le départ du bailleur exige qu'il n'ait plus de bien (lu, ADR-0108).
+  - Le chemin inverse est gardé : devenir seulement bailleur par « Type de profil » passe par le retrait, portefeuille compris (lu, TCK-3694).
+  - Établi comment : lecture, test HTTP ; les biens sont posés par fabrique.
+- Piste : à l'invitation ou à l'acceptation, si l'invité tient des biens saisis pour l'agence, les faire passer d'abord à un collègue, ou marquer qu'ils restent à l'agence. Le même marqueur que P342.01 fermerait les deux. Test : agent à biens saisis devenu bailleur → ses biens saisis restent à l'agence et se transmettent.
+
+### Le choix du bailleur propose un collègue aussi bailleur, puis l'API le refuse en disant qu'il n'est pas bailleur
+- Réf : P342.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-form/ChoixDuBailleur.tsx:45-68`, `takussan-web/src/components/property-dashboard/ChangerLeTitulaire.tsx:84`, `takussan-api/app/Services/Property/TitulaireALaSaisie.php:219-228`, `takussan-api/lang/fr/errors.php:834`
+- Constat :
+  - Le formulaire et « Changer le titulaire » proposent les bailleurs `active` de l'agence (lu). mesuré : `GET /api/owners?filter[status]=active` rend le double.
+  - mesuré : `POST /api/properties` avec lui pour `owner_id` → 422 `property.owner_not_in_agency`, « Le bailleur choisi n'est pas un bailleur actif de l'agence du bien. » C'est faux : son profil est actif.
+  - Le refus lui-même est voulu et testé (`PropertyOwnerDesignationTest::test_ac2_un_bailleur_qui_est_aussi_personnel_de_l_agence_n_est_pas_designe`, TCK-997). Mais l'ADR-0036 n'écrit que « un bailleur actif de l'agence du bien », et l'ADR-0031 confirme depuis le 2026-12-25 qu'un bailleur peut être du personnel.
+  - Conséquence : le bien d'un double ne peut être saisi que par lui. Un collègue le crée au nom de l'agence, sans pouvoir le lui passer ensuite (mesuré, même refus : P342.04).
+  - Établi comment : lecture, test HTTP ; l'écran n'a pas été joué.
+- Piste : admettre tout profil de bailleur actif, personnel ou non, à la saisie comme au transfert. Sinon, ne pas le proposer, et dire le vrai motif. Test : chaque bailleur que la liste propose est accepté par la création.
+
+### Le bien saisi pour un bailleur invité ne lui passe pas s'il est déjà du personnel, et personne n'en est averti
+- Réf : P342.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Property/PropertyOwnerTransfer.php:121-145`, `takussan-api/app/Services/Property/TitulaireALaSaisie.php:219-228`, `takussan-web/src/messages/fr.json` (`property.wizard.owner.invited`)
+- Constat :
+  - L'écran promet : « Le bien reste à l'agence jusqu'à ce que {name} accepte ; il lui passera alors. » (lu). L'ADR-0036 (voie 2) écrit la même règle, sans exception pour le personnel.
+  - mesuré, l'administrateur invite un de ses agents comme bailleur, saisit un bien lié à cette invitation (201), l'agent accepte (200) :
+    - le bien reste au nom de l'administrateur, et le lien vers le bailleur est effacé ;
+    - `PUT /api/properties/{id}/owner` vers lui → 422 `property.owner_not_in_agency` : la correction est fermée aussi.
+  - Le code laisse le bien « en silence », pour ne pas faire échouer l'acceptation (lu, docblock) : ni avis, ni journal.
+  - Établi comment : lecture, test HTTP.
+- Piste : la règle de P342.03 réglerait ce cas. Reste le silence : quand un bien lié n'est pas passé, avertir l'auteur du bien et l'écrire au journal. Test : bailleur invité déjà agent → le bien lui passe ; bien refusé pour un autre motif → un avis.
+
+### L'agent qui ouvre son espace de bailleur trouve sa journée d'agent, et l'administrateur les chiffres de l'agence
+- Réf : P342.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Dashboard/DashboardRoleResolver.php:43-85`, `takussan-web/src/app/(dashboard)/app/(accueil)/page.tsx:185-215`
+- Constat :
+  - L'attendu est écrit : « `/app` rend la journée de la persona du profil actif » (ADR-0096).
+  - `GET /api/dashboard/me` choisit la vue d'après tous les profils de l'agence, administrateur puis agent puis bailleur, sans lire le profil actif (lu).
+  - mesuré, sous `X-Profile-Id: owner:N`, que `GET /api/auth/me` rend bien comme profil actif :
+    - bailleur seul (témoin) → vue `owner` ;
+    - agent et bailleur → vue `agent` ;
+    - administrateur et bailleur → vue `agency_admin`.
+  - mesuré, page d'accueil avec ces réponses et le profil actif de bailleur :
+    - agent et bailleur : « Ma journée » de l'agent, aucun bloc du bailleur ;
+    - administrateur et bailleur : les blocs du bailleur, mais sans ses loyers du mois. « Ce mois » reçoit alors les chiffres de l'agence (lu, `chiffres-du-mois.ts`).
+  - Le menu, lui, est celui du bailleur (lu, `personas.ts`).
+  - Établi comment : lecture, test HTTP, test de la page.
+- Piste : que `DashboardRoleResolver` parte du type du profil actif, et ne retombe sur l'ordre d'aujourd'hui que sans profil actif ou pour l'hôte. Tests : les trois comptes ci-dessus, sous chacun de leurs profils.
+
+### L'accueil du bailleur propose au double de valider les devis des autres bailleurs
+- Réf : P342.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/lib/queries/maintenance-signalement.ts:96-143`, `takussan-web/src/components/accueil/bailleur/AFaireBailleur.tsx:64-68,349-375`, `takussan-api/app/Services/Lecture/InterventionsLisibles.php`, `takussan-api/app/Policies/MaintenanceRequestPolicy.php:219-225`
+- Constat :
+  - « Devis à valider » et « En cours sur vos biens » demandent à l'API les interventions par statut seul, en comptant sur sa portée pour n'avoir que « les demandes de ses biens » (lu). Cette portée ajoute, pour le personnel, toute l'agence.
+  - mesuré, un devis en attente sur son bien, un autre sur le bien d'un autre bailleur, sous son profil de bailleur : la liste rend les deux, pour l'agent comme pour l'administrateur. Témoin, l'autre bailleur : le sien seul.
+  - mesuré : approuver celui d'autrui → 403 ; le sien → 200.
+  - Chaque rangée porte « Valider » (lu). La feuille ouverte ne montre alors ni « Approuver » ni « Refuser », puisqu'elle lit `can_decide_quote` (lu) : le devis reste compté « à faire », sans geste possible.
+  - Les loyers en retard du même bloc filtrent, eux, par `landlord_id` (lu). « Visites à confirmer » a le même défaut de portée : une visite du bien d'autrui y sort, avec `can_confirm` vrai (mesuré).
+  - L'administrateur le voit sur son accueil de bailleur. L'agent n'y arrive pas (P342.05), mais retrouve ce bloc dans « Rapports » (lu, `EnsembleBailleur.tsx`).
+  - Établi comment : lecture, test HTTP ; le bloc n'a pas été rendu avec ces données.
+- Piste : un filtre d'API « dont je suis le bailleur » (`BailleurDuBien`) pour les interventions et les visites, envoyé par les blocs du bailleur. Test : personnel et bailleur, un devis à lui, un à un autre → un seul rendu.
+
+### Un membre qui a cessé d'être bailleur ne peut plus changer de rôle, et le message l'envoie vers une réactivation refusée
+- Réf : P342.07
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Membership/ChangementDeRole.php:85-91`, `takussan-api/app/Services/Membership/TeamMemberSuspensionService.php:146-164`, `takussan-api/lang/fr/errors.php:1012`
+- Constat :
+  - Le changement de rôle est refusé dès qu'un des profils de la personne dans l'agence n'est pas `active`, profil de bailleur compris (lu). Le but écrit : ne pas rendre un profil actif à un membre suspendu.
+  - Le départ d'un bailleur laisse son profil `inactive`, sans retour (ADR-0108 § 9). Ce n'est pas une suspension.
+  - mesuré, agent actif et bailleur sans bien :
+    - `DELETE /api/owners/{p}` → 200 ;
+    - `PUT /api/users/{u}/role` `{role: agency_admin}` → 422 `user.role_member_not_active`, « réactivez-le avant de changer son rôle » ;
+    - réactiver → 422 `team.nothing_to_reactivate`.
+  - L'agent garde son poste, mais « Type de profil » ne peut plus en faire un administrateur. Les autres chemins (retrait puis nouvelle invitation) n'ont pas été joués : à vérifier.
+  - Établi comment : lecture, test HTTP.
+- Piste : ne refuser que sur ce qui est une suspension : profil du personnel non actif, ou bailleur `blocked`. Un bailleur `inactive` ne compte pas. Tests : bailleur parti et agent actif → promu ; bailleur `blocked` → refus.
+
+### Suspendre l'agent suspend aussi le bailleur : ses biens restent, mais il ne décide plus rien sur eux
+- Réf : P342.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Membership/TeamMemberSuspensionService.php:133-164`, `takussan-web/src/components/owners/fiche/AccesEtDepart.tsx:120-140`, `takussan-web/src/messages/fr.json` (`suspendreDetail`, `owners.fiche.acces`)
+- Constat :
+  - La suspension prend tous les profils de la personne dans l'agence, depuis la page Équipe comme depuis la fiche du bailleur. Aucun paramètre n'en choisit un (lu).
+  - mesuré, double suspendu : profil d'agent `suspended`, profil de bailleur `blocked`. Le devis en attente de son accord sur son propre bien → 403 ; il lit encore ce bien (200).
+  - Personne d'autre dans l'agence ne peut donner cet accord (lu, `decidesAsLandlord`) : l'intervention attend sa réactivation.
+  - mesuré : retiré ensuite de l'équipe (200), il reste `blocked` comme bailleur. Il faut penser à le réactiver depuis sa fiche de bailleur.
+  - Les écrans préviennent qu'il « ne pourra plus agir » dans l'agence, mais aucun ne dit que l'autre profil suit (lu). Depuis la fiche du bailleur, « Suspendre l'accès » coupe un agent ou un administrateur sans le nommer.
+  - Établi comment : lecture, test HTTP ; les écrans n'ont pas été joués.
+- Piste : au choix du porteur, suspendre le seul profil visé (Équipe : le personnel ; fiche du bailleur : le bailleur), ou garder les deux et le dire avant de confirmer. Test : suspendre l'agent d'un double, et ce que son profil de bailleur garde.
+
+### Dans l'espace de bailleur du double, les biens, les baux, les interventions et l'agenda restent ceux de l'agence
+- Réf : P342.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/(dashboard)/app/leases/(liste)/page.tsx:32`, `takussan-web/src/app/(dashboard)/app/maintenance/(liste)/page.tsx:43`, `takussan-web/src/app/(dashboard)/app/calendar/page.tsx:18-23`, `takussan-web/src/app/(dashboard)/app/properties/(liste)/page.tsx`, `takussan-api/app/Services/Property/PropertyListScope.php`
+- Constat :
+  - « Baux », « Interventions » et l'agenda choisissent leur vue sur l'union des rôles : agent ou administrateur d'abord, bailleur ensuite (lu). « Paiements » et « Rapports » la choisissent sur le profil actif (lu, `estLaPersonaBailleur`, `reports/(ensemble)/page.tsx`).
+  - mesuré, sous `X-Profile-Id: owner:N` : `GET /api/properties` rend 3 biens au double, dont 1 à lui ; au bailleur seul, les 2 siens.
+  - La vue faite pour le bailleur dans « Interventions » (le devis à décider, puis l'en-cours) ne s'ouvre donc jamais pour un double (lu).
+  - Que les droits s'additionnent est voulu (principe n° 2). C'est la vue proposée par défaut qui ne suit pas l'espace choisi.
+  - Établi comment : lecture, test HTTP ; pages non ouvertes.
+- Piste : dériver ces vues de `resoudrePersona`, comme « Paiements », et filtrer par défaut sur les biens de la personne dans l'espace de bailleur, avec un accès à ceux de l'agence. Test : un double, chaque page sous chacun de ses deux profils.
+
+### Aucun compte de démonstration n'est à la fois du personnel et bailleur d'une agence standard
+- Réf : P342.10
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/database/seeders/Demo/PersonasDeFideliteSeeder.php`, `takussan-api/tests/Concerns/CreatesAgencyMembers.php`
+- Constat :
+  - mesuré, base de développement (`SELECT`) : aucun compte ne tient un profil de bailleur et un profil du personnel dans une même agence `standard`.
+  - Le trait des tests d'agence offre `agencyAgent`, `agencyAdmin` et `ownerWith`, rien pour les deux à la fois (lu).
+  - Les défauts P342.01 à P342.07 ne se voient donc pas dans l'application de développement.
+  - Établi comment : `SELECT`, lecture.
+- Piste : un persona de démonstration, administrateur et bailleur d'une agence standard, avec un bien à lui et un bien d'un autre bailleur ; une fabrique du même cas dans `CreatesAgencyMembers`.
