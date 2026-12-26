@@ -16,6 +16,7 @@ import { useApiQuery } from '@/hooks/useApiQuery';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { initialesDe, nomAffichable } from '@/lib/identite';
 import { formaterTelephone } from '@/lib/phone';
+import { biensKeys, clientsKeys } from '@/lib/queries/cles-des-familles';
 import { FUSEAU_DES_VISITES } from '@/lib/visites/heure-de-dakar';
 import { jourEnClair, jourEnToutesLettres } from '@/lib/visites/planification';
 import { cn } from '@/lib/utils';
@@ -188,7 +189,7 @@ export function ChoixDuBien({
   // Posé par l'appelant (fiche bien, demande), il se montre en carte, « Changer » rouvre la recherche.
   const [dansLaRecherche, setDansLaRecherche] = useState(false);
   const ouverte = bien === null || dansLaRecherche;
-  const recherche = useApiQuery<PaginatedResponse<BienTrouve>>(['properties', 'planifier', terme], '/api/properties', {
+  const recherche = useApiQuery<PaginatedResponse<BienTrouve>>([...biensKeys.all(), 'planifier', terme], '/api/properties', {
     params: { fields: { properties: [...PLANIFICATION_PROPERTY_FIELDS] }, filter: terme ? { search: terme } : {}, per_page: 8 },
     enabled: ouverte,
   });
@@ -347,7 +348,7 @@ export function ChoixDuClient({
   const t = useTranslations('visitPlanning.plan');
   const tEtape = useTranslations('crm.pipeline.stage');
   const [terme, setTerme] = useState('');
-  const recherche = useApiQuery<PaginatedResponse<ClientTrouve>>(['customers', 'planifier', terme], '/api/customers', {
+  const recherche = useApiQuery<PaginatedResponse<ClientTrouve>>([...clientsKeys.all(), 'planifier', terme], '/api/customers', {
     params: { fields: { customers: [...PLANIFICATION_CUSTOMER_FIELDS] }, filter: terme ? { search: terme } : {}, per_page: 8 },
     enabled: client === null && !sansFiche,
   });

@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
+import { usePerimer } from '@/hooks/useEcriture';
 import { ApiError, messageErreurApi } from '@/lib/api';
 import {
   PROPERTY_COLLABORATORS_QUERY_KEY,
@@ -50,6 +51,7 @@ export function PropertyCollaboratorsPanel({ propertyId }: PropertyCollaborators
   const tRacine = useTranslations();
   const { token } = useAuth();
   const queryClient = useQueryClient();
+  const perimer = usePerimer();
   const router = useRouter();
   const queryKey = PROPERTY_COLLABORATORS_QUERY_KEY.list(propertyId);
 
@@ -63,8 +65,8 @@ export function PropertyCollaboratorsPanel({ propertyId }: PropertyCollaborators
   const designation = useMutation<PropertyCollaboratorsPayload, unknown, number>({
     mutationFn: (collaboratorId) => designatePrimaryCollaborator(token ?? '', propertyId, collaboratorId),
     onSuccess: (payload) => {
+      void perimer('bien', [propertyId]);
       queryClient.setQueryData(queryKey, payload);
-      queryClient.invalidateQueries({ queryKey: ['property', propertyId] });
       // TCK-3512 — l'en-tête et la carte du responsable lisent le contact principal servi par la page.
       router.refresh();
     },

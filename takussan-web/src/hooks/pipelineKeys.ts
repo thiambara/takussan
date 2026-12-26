@@ -1,3 +1,4 @@
+import { clientsKeys } from '@/lib/queries/cles-des-familles';
 import type { CustomerPipelineStage } from '@/types/customer';
 
 /**
@@ -11,7 +12,7 @@ import type { CustomerPipelineStage } from '@/types/customer';
  * arrière les restaure toutes. Sans filtre (`''`), la clé d'avant plus un segment vide.
  */
 export const PIPELINE_QUERY_KEY = {
-  root: () => ['crm-pipeline'] as const,
+  root: clientsKeys.pipeline,
   /** Le préfixe de toutes les statistiques, quelles que soient leur portée et leurs filtres. */
   statsAll: () => ['crm-pipeline', 'stats'] as const,
   stats: (filtres = '') => ['crm-pipeline', 'stats', filtres] as const,

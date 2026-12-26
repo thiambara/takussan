@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PropertyListItem } from '@/types/property';
 import { PropertyRowActions } from '../PropertyRowActions';
 
@@ -37,13 +38,13 @@ describe('<PropertyRowActions> — nom du menu de ligne', () => {
     ['fr', 'Plus d’actions — Studio à Ouakam', 'Plus d’actions — Villa aux Almadies'],
     ['en', 'More actions — Studio à Ouakam', 'More actions — Villa aux Almadies'],
   ] as const)('en %s, chaque ligne nomme son bien', (locale, premier, second) => {
-    render(withIntl(
+    render(avecRequetes(withIntl(
       <>
         <PropertyRowActions property={bien(1, 'Studio à Ouakam')} />
         <PropertyRowActions property={bien(2, 'Villa aux Almadies')} />
       </>,
       locale,
-    ));
+    )));
 
     expect(screen.getByRole('button', { name: premier })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: second })).toBeInTheDocument();

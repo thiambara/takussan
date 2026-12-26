@@ -12,6 +12,7 @@ import { useAuth } from '@/context/AuthContext';
 import { apiRequest, buildQueryString, type ApiError } from '@/lib/api';
 import { cheminApi, requete } from '@/lib/chemin-api';
 import { libelleDe, nomAffichable } from '@/lib/identite';
+import { bailleursKeys } from '@/lib/queries/cles-des-familles';
 import type { OwnerProfileSummary } from '@/lib/queries/owners';
 import { lireToutesLesPages, PAR_PAGE_MAX } from '@/lib/queries/toutes-les-pages';
 import type { PaginatedResponse, SpatieQueryParams } from '@/types/api';
@@ -52,7 +53,7 @@ export function useBailleursActifs(agencyId: number) {
   };
 
   return useQuery<PaginatedResponse<BailleurDuChoix>, ApiError>({
-    queryKey: ['owners', 'property-wizard', agencyId],
+    queryKey: [...bailleursKeys.all(), 'property-wizard', agencyId],
     queryFn: ({ signal }) =>
       lireToutesLesPages((page) =>
         apiRequest<PaginatedResponse<BailleurDuChoix>>(

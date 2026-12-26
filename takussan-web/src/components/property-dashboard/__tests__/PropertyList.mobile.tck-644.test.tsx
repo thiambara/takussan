@@ -17,6 +17,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
 import type { PropertyListItem } from '@/types/property';
 
@@ -91,7 +92,7 @@ function ancetresJusquA(el: HTMLElement, borne: HTMLElement): HTMLElement[] {
 
 describe('<PropertyList> — cartes sous lg (TCK-644)', () => {
   it('AC3 — le titre passe sur deux lignes, jamais tronqué sur une seule', () => {
-    render(withIntl(<PropertyList page={page} />));
+    render(avecRequetes(withIntl(<PropertyList page={page} />)));
     const carte = within(cartes()).getByRole('listitem');
     const titre = within(carte).getByRole('link', { name: LIEN_DU_TITRE });
     const texte = within(titre).getByText(LIEN_DU_TITRE);
@@ -106,12 +107,12 @@ describe('<PropertyList> — cartes sous lg (TCK-644)', () => {
     // dimensionne au contenu maximal — la ligne « Propriétaire · Agent » (`truncate`) élargissait
     // la carte à 498 px, bord droit et actions hors de l'écran. jsdom ne mesure rien : on garde
     // la déclaration qui borne la piste.
-    render(withIntl(<PropertyList page={page} />));
+    render(avecRequetes(withIntl(<PropertyList page={page} />)));
     expect(cartes().className.split(/\s+/)).toContain('grid-cols-1');
   });
 
   it('la référence a sa ligne, entière', () => {
-    render(withIntl(<PropertyList page={page} />));
+    render(avecRequetes(withIntl(<PropertyList page={page} />)));
     const carte = within(cartes()).getByRole('listitem');
     const reference = within(carte).getByText(`Réf. ${REFERENCE}`);
     for (const n of ancetresJusquA(reference, carte)) {
@@ -121,7 +122,7 @@ describe('<PropertyList> — cartes sous lg (TCK-644)', () => {
 
   it('la case de sélection offre une cible au pouce (≥ 40 px) et la sélection reste possible', async () => {
     const user = userEvent.setup();
-    render(withIntl(<PropertyList page={page} />));
+    render(avecRequetes(withIntl(<PropertyList page={page} />)));
     const carte = within(cartes()).getByRole('listitem');
     const caseACocher = within(carte).getByRole('checkbox', { name: `Sélectionner ${TITRE}` });
     const cible = caseACocher.closest('label');

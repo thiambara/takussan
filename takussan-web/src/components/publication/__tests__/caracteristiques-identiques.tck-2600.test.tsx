@@ -11,6 +11,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import { moteurEnMemoire, ouvrirBrouillonLocal } from '@/lib/publication/brouillon-local';
 import type { Tag } from '@/types/tag';
 
@@ -75,16 +76,16 @@ async function libellesDesCaracteristiques(): Promise<string[]> {
 
 describe('les caractéristiques d’un studio en location, avec et sans compte (AC4)', () => {
   it('les mêmes libellés, dans le même ordre', async () => {
-    render(withIntl(<PropertyWizard tags={[WIFI]} fraisDAgence agenceDuChoixDuBailleur={null} />));
+    render(avecRequetes(withIntl(<PropertyWizard tags={[WIFI]} fraisDAgence agenceDuChoixDuBailleur={null} />)));
     const connecte = await libellesDesCaracteristiques();
     cleanup();
 
     render(
-      withIntl(
+      avecRequetes(withIntl(
         <QueryClientProvider client={new QueryClient()}>
           <PublierSansCompte brouillonLocal={() => ouvrirBrouillonLocal({ moteur: moteurEnMemoire() })} />
         </QueryClientProvider>,
-      ),
+      )),
     );
     const anonyme = await libellesDesCaracteristiques();
 

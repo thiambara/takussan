@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-2601 — la feuille de compte SANS compte (`/publish`) : numéro, code, prénom et nom, puis
@@ -145,7 +146,7 @@ function monter() {
     preparerLEspace: page.preparerLEspace,
   };
   const user = userEvent.setup();
-  render(withIntl(<Session><AssistantDePublication brouillon={brouillon.etat as never} anonyme={anonyme} fraisDAgence={false} /></Session>));
+  render(avecRequetes(withIntl(<Session><AssistantDePublication brouillon={brouillon.etat as never} anonyme={anonyme} fraisDAgence={false} /></Session>)));
   return user;
 }
 

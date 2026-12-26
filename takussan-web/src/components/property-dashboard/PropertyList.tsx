@@ -8,6 +8,7 @@ import { Archive, Home, Loader2, X } from 'lucide-react';
 
 import { BarreDeSelectionDeLaCoque } from '@/components/layout/BarreDeSelectionDeLaCoque';
 import { REQUETE_DE_LA_BARRE } from '@/components/layout/plein-ecran';
+import { useEcriture } from '@/hooks/useEcriture';
 import { useCan } from '@/hooks/useCan';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { EmptyState } from '@/components/feedback';
@@ -58,6 +59,11 @@ interface PropertyListProps {
   readonly presentation?: 'gestion' | 'annonces';
 }
 
+/** Un lot périme les biens qui ont changé, d'après la réponse ; `runBatch` relit la page si l'un d'eux a changé. */
+const LOT = {
+  ids: (r: { readonly ok: boolean; readonly data?: BulkResult }) => r.data?.updated_ids ?? [],
+  relirePage: false,
+} as const;
 
 export function PropertyList({
   page,
@@ -71,6 +77,7 @@ export function PropertyList({
   // L'état du mois compte des jours : une seule date pour toute la liste, prise au premier rendu.
   const [aujourdhui] = useState(() => new Date());
   const router = useRouter();
+  const ecrire = useEcriture('bien');
   const searchParams = useSearchParams();
   const { data: properties } = page;
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -196,7 +203,9 @@ export function PropertyList({
         setConfirmationOuverte(ouverte);
       }}
       onConfirmer={() =>
-        aConfirmer.geste === 'archive' ? runBatch(bulkArchivePropertiesAction, 'archive') : runBatch(bulkUnpublishPropertiesAction, 'unpublish')
+        aConfirmer.geste === 'archive'
+          ? runBatch((ids, espace) => ecrire(() => bulkArchivePropertiesAction(ids, espace), LOT), 'archive')
+          : runBatch((ids, espace) => ecrire(() => bulkUnpublishPropertiesAction(ids, espace), LOT), 'unpublish')
       }
     />
   );
@@ -217,7 +226,7 @@ export function PropertyList({
         onArchive={() => demanderConfirmation('archive')}
         onUnpublish={() => demanderConfirmation('unpublish')}
         onAssign={() =>
-          runBatch((ids, espace) => bulkAssignPropertiesAction(ids, Number(bulkAgentId), espace), 'assign')
+          runBatch((ids, espace) => ecrire(() => bulkAssignPropertiesAction(ids, Number(bulkAgentId), espace), LOT), 'assign')
         }
         onClear={() => {
           rendreLeFocus();

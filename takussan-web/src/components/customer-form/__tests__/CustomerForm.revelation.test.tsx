@@ -12,6 +12,7 @@ import { ContexteGardeDoubleFacteur } from '@/components/auth/garde-double-facte
 import { ApiError } from '@/lib/api';
 import type { GardeDoubleFacteurFn } from '@/lib/double-facteur';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { CustomerDetail } from '@/types/customer';
 import { CustomerForm } from '../CustomerForm';
 
@@ -54,9 +55,9 @@ const fiche = {
 const sensible = { data: { id: 7, id_type: 'id_card', id_number: 'SN-998877' } };
 
 function monter(ui: ReactElement, garde: GardeDoubleFacteurFn | null = null) {
-  return render(withIntl(
+  return render(avecRequetes(withIntl(
     <ContexteGardeDoubleFacteur.Provider value={garde}>{ui}</ContexteGardeDoubleFacteur.Provider>,
-  ));
+  )));
 }
 
 describe('CustomerForm — révélation du numéro de pièce', () => {

@@ -13,11 +13,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { useApiQuery } from '@/hooks/useApiQuery';
+import { usePerimer } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { bailleursKeys } from '@/lib/queries/cles-des-familles';
 import {
   cheminDuDepart,
   deleteOwnerFromAgency,
@@ -57,12 +59,13 @@ export function RetirerLeBailleur({
   const tErr = useTranslations('errors');
   const f = useFormatteurs();
   const router = useRouter();
+  const perimer = usePerimer();
   const toast = useToast();
   const queryClient = useQueryClient();
   const messageErreur = useMessageErreurApi();
   const garde = useGardeDoubleFacteur();
   const { token } = useAuth();
-  const cle = ['owners', ownerProfileId, 'departure'] as const;
+  const cle = [...bailleursKeys.all(), ownerProfileId, 'departure'] as const;
 
   const lecture = useApiQuery<{ data: OwnerDepartureInventory }>(cle, cheminDuDepart(ownerProfileId), { enabled: open, staleTime: 0 });
   const inventaire = lecture.data?.data ?? null;
@@ -75,6 +78,7 @@ export function RetirerLeBailleur({
     onSuccess: () => {
       onOpenChange(false);
       toast.add({ title: t('retire', { nom }), type: 'success' });
+      void perimer('bailleur', [ownerProfileId]);
       // « Parti le … » et les gestes retirés se lisent sur la fiche, relue par la page serveur.
       router.refresh();
     },

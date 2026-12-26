@@ -18,6 +18,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
 import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
 import type { OccupationDuBien, PropertyListItem } from '@/types/property';
 
@@ -138,9 +139,9 @@ const DISPOSITIONS: ReadonlyArray<{ nom: string; mode: Mode; portee: () => HTMLE
 const rendre = (mode: Mode, biens: readonly PropertyListItem[] = [bien(1), bien(6)]) => {
   m.params = `mode=${mode}`;
   return render(
-    withIntl(
+    avecRequetes(withIntl(
       <PropertyList page={page(biens)} currentUserId={1} agentOptions={[{ id: 9, name: 'Sokhna Sène' }]} presentation={mode} />,
-    ),
+    )),
   );
 };
 
@@ -305,7 +306,7 @@ describe.each(['gestion', 'annonces'] as const)('AC5 — %s : les deux états vi
 
     m.params = `mode=${mode}&search=Mermoz`;
     render(
-      withIntl(<PropertyList page={page([])} currentUserId={1} agentOptions={[]} presentation={mode} />),
+      avecRequetes(withIntl(<PropertyList page={page([])} currentUserId={1} agentOptions={[]} presentation={mode} />)),
     );
     await userEvent.click(screen.getByRole('button', { name: /réinitialiser/i }));
     expect(m.replace).toHaveBeenCalledWith(`?mode=${mode}`);

@@ -14,6 +14,7 @@ import { PanneauDroit } from '@/components/ui/panneau-droit';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
+import { useEcriture } from '@/hooks/useEcriture';
 import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { localeDisplayLabel, type Locale } from '@/i18n/config';
@@ -75,6 +76,7 @@ export function CreationDuClient({ open, onClose, initial, visiteDOrigine, echec
   const t = useTranslations('crm.creation');
   const tCrm = useTranslations('agentCrm.form');
   const finDEnvoi = useFinDEnvoi();
+  const ecrire = useEcriture('client');
   const large = useMatchesMedia('(width >= 80rem)');
   const [etape, setEtape] = useState<1 | 2>(1);
   const [aLaFin, setALaFin] = useState<CustomerDuplicateMatch[] | null>(null);
@@ -95,10 +97,10 @@ export function CreationDuClient({ open, onClose, initial, visiteDOrigine, echec
       };
       sansRecherche.current = false;
       setALaFin(null);
-      const result = await createCustomerAction({
+      const result = await ecrire(() => createCustomerAction({
         ...sansStatut(payload),
         ...(visiteDOrigine !== undefined ? { property_visit_id: visiteDOrigine } : {}),
-      }, espaceDeLOnglet());
+      }, espaceDeLOnglet()), { relirePage: false });
       if (!result.ok) {
         if (result.duplicates) {
           setALaFin(result.duplicates);

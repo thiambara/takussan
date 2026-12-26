@@ -20,7 +20,7 @@
  */
 
 import { useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { Check, Lock, Plus, SlidersHorizontal, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -39,6 +39,8 @@ import { PuceDeFiltre, RangeeDePuces } from '@/components/ui/puce-de-filtre';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
+import { usePerimer } from '@/hooks/useEcriture';
+import { useListeAmorcee } from '@/hooks/useListeAmorcee';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
@@ -47,6 +49,7 @@ import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { parametresDuCarnet, triEffectif, triParDefaut, trisOfferts, type EtatDuCarnet, type TriDuCarnet, type VueDuCarnet } from '@/lib/owners/carnet';
 import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { bailleursKeys } from '@/lib/queries/cles-des-familles';
 import { fetchOwners, resendInvitation, revokeInvitation, type OwnerProfileSummary, type PageDuCarnet } from '@/lib/queries/owners';
 import { cn } from '@/lib/utils';
 
@@ -58,6 +61,8 @@ export interface OwnersListProps {
   readonly canInvite: boolean;
   /** La page lue par le serveur ; son `meta.summary` porte le résumé et les comptes des vues (4a). */
   readonly initialData: PageDuCarnet;
+  /** L'heure de cette lecture : la liste garde la plus récente des deux (ADR-0150 § 4). */
+  readonly lueA?: number;
   /** L'état lu dans l'URL par la page ; par défaut, la première page de « Tous ». */
   readonly etat?: EtatDuCarnet;
   /**
@@ -78,6 +83,7 @@ export function OwnersList({
   agencyId,
   canInvite,
   initialData,
+  lueA,
   etat = ETAT_PAR_DEFAUT,
   lienVersLaFiche = false,
   lectureArgent = false,
@@ -88,7 +94,7 @@ export function OwnersList({
   const tInvite = useTranslations('owners.invite');
   const messageErreur = useMessageErreurApi();
   const toast = useToast();
-  const queryClient = useQueryClient();
+  const perimer = usePerimer();
   const { token } = useAuth();
   const garde = useGardeDoubleFacteur();
   const maintenant = useMinuteCourante();
@@ -98,15 +104,16 @@ export function OwnersList({
   const [filtresOuverts, setFiltresOuverts] = useState(false);
   const tri = triEffectif(etat, lectureArgent);
 
-  const ownersQuery = useQuery({
+  const ownersQuery = useListeAmorcee({
     // TCK-2815 — la densité est dans la clé : sans elle, le cache de 20 lignes répondrait à 50.
     // TCK-2910 — et le tri : sans lui, le cache d'un ordre répondrait à l'autre.
-    queryKey: ['owners', agencyId, etat.vue, etat.recherche, etat.page, etat.parPage, tri, lectureArgent],
+    queryKey: [...bailleursKeys.all(), agencyId, etat.vue, etat.recherche, etat.page, etat.parPage, tri, lectureArgent],
     queryFn: () => {
       if (!token) throw new ApiError(401, { message: tErr('missingToken') });
       return fetchOwners(token, parametresDuCarnet(agencyId, etat, lectureArgent));
     },
     initialData,
+    lueA,
     enabled: !!token,
   });
 
@@ -151,7 +158,7 @@ export function OwnersList({
     onSuccess: async () => {
       toast.add({ title: tInvite('toasts.resend_success'), type: 'success' });
       // TCK-2641 — la relance réécrit la date d'envoi que la ligne affiche.
-      await queryClient.invalidateQueries({ queryKey: ['owners', agencyId] });
+      await perimer('bailleur');
     },
     onError: (error) => {
       toast.add({ title: tInvite('toasts.error_title'), description: messageErreur(error), type: 'error' });
@@ -167,7 +174,7 @@ export function OwnersList({
     },
     onSuccess: async () => {
       toast.add({ title: tInvite('toasts.revoke_success'), type: 'success' });
-      await queryClient.invalidateQueries({ queryKey: ['owners', agencyId] });
+      await perimer('bailleur');
     },
     onError: (error) => {
       toast.add({ title: tInvite('toasts.error_title'), description: messageErreur(error), type: 'error' });

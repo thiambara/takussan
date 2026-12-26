@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { CustomerDetail } from '@/types/customer';
 import { CustomerForm } from '../CustomerForm';
 
@@ -42,7 +43,7 @@ describe('CustomerForm — effacer un champ en édition (TCK-1347)', () => {
   it('l’e-mail et la profession vidés partent à null ; rien d’autre ne part', async () => {
     updateCustomerAction.mockResolvedValueOnce({ ok: true, data: fiche });
     const user = userEvent.setup();
-    render(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />));
+    render(avecRequetes(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />)));
 
     await user.clear(screen.getByLabelText('E-mail'));
     await user.clear(screen.getByLabelText('Profession'));

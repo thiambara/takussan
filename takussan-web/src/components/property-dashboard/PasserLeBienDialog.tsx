@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
@@ -12,6 +11,7 @@ import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
+import { useEcriture } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { pendantLeGeste, useGesteEnVol } from '@/lib/biens/gestes-en-vol';
@@ -62,9 +62,9 @@ type ContenuProps = Omit<PasserLeBienDialogProps, 'open' | 'onOpenChange'> & { r
 /** Monté dialogue ouvert seulement : les demandes se lisent à l'ouverture, et la saisie repart vide à chaque fois. */
 function Contenu({ propertyId, title, statut = 'rented', fermer, onFait }: ContenuProps) {
   const t = useTranslations('bienLoue');
-  const router = useRouter();
   const toast = useToast();
   const messageErreur = useMessageErreurApi();
+  const ecrire = useEcriture('bien');
   const [pending, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
   const enVol = useGesteEnVol(propertyId) || pending;
@@ -79,7 +79,7 @@ function Contenu({ propertyId, title, statut = 'rented', fermer, onFait }: Conte
       setErreur(t('demandes.echec'));
       return;
     }
-    const resultat = await updatePropertyStatusAction(propertyId, statut, espaceDeLOnglet());
+    const resultat = await ecrire(() => updatePropertyStatusAction(propertyId, statut, espaceDeLOnglet()), { ids: [propertyId] });
     if (!resultat.ok) {
       setErreur(resultat.message ?? t('echec'));
       return;
@@ -87,7 +87,6 @@ function Contenu({ propertyId, title, statut = 'rented', fermer, onFait }: Conte
     toast.add({ title: t(`${statut}.fait`), type: 'success' });
     fermer();
     onFait?.();
-    router.refresh();
   };
 
   const confirmer = () => {

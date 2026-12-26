@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, CheckCircle2, Clock, Loader2, RefreshCw } from 'lucide-react';
 
@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { resubmitProperty } from '@/lib/queries/property-moderation';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
+import { usePerimer } from '@/hooks/useEcriture';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import type { PropertyDetail } from '@/types/property';
 import { useTranslations } from 'next-intl';
@@ -21,7 +22,7 @@ export function PropertyModerationBanner({ property }: PropertyModerationBannerP
   const t = useTranslations('propertyModeration');
   const fmt = useFormatteurs();
   const { token } = useAuth();
-  const queryClient = useQueryClient();
+  const perimer = usePerimer();
   const router = useRouter();
   const toast = useToast();
   const messageErreur = useMessageErreurApi();
@@ -29,8 +30,7 @@ export function PropertyModerationBanner({ property }: PropertyModerationBannerP
   const resubmitMutation = useMutation({
     mutationFn: (bien: PropertyDetail) => resubmitProperty(bien.id, token ?? ''),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['property', property.id] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-properties'] });
+      void perimer('bien', [property.id]);
       toast.add({ title: t('resubmitted'), type: 'success' });
       // TCK-3355 (P279.06) — le bien vient d'une page rendue au serveur : elle seule peut le montrer en file.
       router.refresh();

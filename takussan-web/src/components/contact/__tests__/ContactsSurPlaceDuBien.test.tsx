@@ -13,6 +13,7 @@ import { PROPERTY_COLLABORATORS_QUERY_KEY } from '@/lib/queries/property-collabo
 import { withIntl } from '@/test/intl';
 import { ContactsSurPlaceDuBien } from '../ContactsSurPlaceDuBien';
 
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 1 }, token: 'jeton', isLoading: false }),
 }));

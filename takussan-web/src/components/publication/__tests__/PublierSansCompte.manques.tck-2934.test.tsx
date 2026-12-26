@@ -14,6 +14,7 @@ import { render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import { moteurEnMemoire, ouvrirBrouillonLocal } from '@/lib/publication/brouillon-local';
 
 vi.mock('next/navigation', () => ({
@@ -75,17 +76,17 @@ async function monterSansCompte(etape: number) {
   const moteur = moteurEnMemoire();
   await moteur.ecrire('valeurs', { etape, valeurs: VALEURS, majLe: Date.now() });
   render(
-    withIntl(
+    avecRequetes(withIntl(
       <QueryClientProvider client={new QueryClient()}>
         <PublierSansCompte brouillonLocal={() => ouvrirBrouillonLocal({ moteur })} />
       </QueryClientProvider>,
-    ),
+    )),
   );
 }
 
 function monterConnecte(etape: number) {
   serveur.draft = { id: 1, key: 'property-create', step: etape, data: VALEURS, updated_at: null };
-  render(withIntl(<PropertyWizard tags={[]} fraisDAgence={false} agenceDuChoixDuBailleur={null} />));
+  render(avecRequetes(withIntl(<PropertyWizard tags={[]} fraisDAgence={false} agenceDuChoixDuBailleur={null} />)));
 }
 
 const TELEPHONE = 'Vos photos restent sur ce téléphone jusqu’à la publication : elles partent avec l’annonce.';
