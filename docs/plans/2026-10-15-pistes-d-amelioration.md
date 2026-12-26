@@ -9357,7 +9357,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Petite amélioration : le registre des droits compte une réservation ou un reversement comme « paiement en attente »
 - Réf : P345.07
-- Statut : validé — le registre des droits rend un compte par famille (baux, sommes dues par la personne, sommes qui lui sont dues ou que son agence doit à un tiers, réservations) et n'affiche une ligne que pour une famille non vide ; aucun montant, nom ni référence ne s'ajoute ; ce qui retient un effacement ne change pas ; tests : une réservation seule → une ligne « réservation », aucun « paiement en attente » ; un reversement dû à un tiers → sa propre ligne ; aucune obligation → aucune ligne ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-3985
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:667-675`, `takussan-web/src/components/admin/super/droits/PanneauDeDemande.tsx:500-506`
 - Constat :
@@ -9368,6 +9368,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : rendre un compte par famille (baux, sommes dues par la personne, sommes qui lui sont dues ou dues à un tiers, réservations) et une ligne par famille non vide. Test : une réservation seule → aucun « paiement en attente ».
 - Mesure (2026-12-26, d25d3f40e, mesureur) : relu `obligationCounts` (`except(['lease'])`), `PrivacyRequestResource`, `PanneauDeDemande` et les clés `effacement.*` de `fr.json`. Test temporaire (retiré ; routes réelles, avis simulés, charge 8 à 12 sur 8 cœurs) → une seule réservation ouverte, aucun paiement : `{"open_leases":0,"pending_payments":1}` ; un reversement dû par l'agence à un tiers : même compte. Le panneau écrit alors « 1 paiement en attente » (lu, écran non ouvert). Le constat tient. Classement : V7, la piste ajoute des lignes et des textes qu'aucune spec ne décrit. Recommandation : un compte par famille, et une ligne par famille non vide.
 - Mesure (2026-12-26, 97106d68d, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation des agents reprise ; « 1 paiement en attente » était faux pour une réservation ou un reversement ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : lignes et textes neufs au registre des droits ».
+- Mesure (2026-12-26, 3c15cd72b, implementeur) : tests PHP et Vitest : avant correctif, une réservation seule donne `pending_payments: 1` et le panneau écrit « Aucun paiement en attente » même sans obligation. → `obligationCounts()` rend quatre familles (baux, sommes dues, reversements, réservations) et le panneau n'écrit une ligne que pour une famille non vide : une réservation seule → « 1 réservation ouverte » ; aucune obligation → aucune ligne. Ablation du filtre au front : 4 rouges. L'écran n'a pas été ouvert dans un navigateur.
 
 ## Angle 346 — Ce qu'un amendement d'ADR chiffre ou nomme et que le code livré ne tient pas
 
