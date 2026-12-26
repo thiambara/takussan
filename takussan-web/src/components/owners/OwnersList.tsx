@@ -132,7 +132,7 @@ export function OwnersList({
           biens: resume.properties,
           argent: resume.remaining_to_pay !== null ? 'oui' : 'non',
           montant: direLesMontants(
-            montantsDe({ remaining_to_pay: resume.remaining_to_pay ?? 0, other_currencies: resume.other_currencies }, 'remaining_to_pay', null),
+            montantsDe({ remaining_to_pay: resume.remaining_to_pay ?? 0, other_currencies: resume.other_currencies }, 'remaining_to_pay', resume.currency),
             f.montantCourt,
           ),
           mois: f.date(maintenant, { month: 'long' }),
