@@ -55,6 +55,7 @@ import { LienBoosterApresPublication } from '@/components/boost/BoosterApresPubl
 import { replacePropertyContactsAction } from '@/app/actions/property-contacts';
 import { ContactsSurPlace, type ContactSurPlace } from '@/components/contact/ContactsSurPlace';
 import { EchecDuBrouillon } from '@/components/wizard/EchecDuBrouillon';
+import { BrouillonEfface, BrouillonRepris, EffacerCeBrouillon } from '@/components/wizard/BrouillonRepris';
 import { useAuth } from '@/context/AuthContext';
 import { CoordonneesDeLAssistant } from '@/components/publication/CoordonneesDeLAssistant';
 import { FeuilleDePublication } from '@/components/publication/FeuilleDePublication';
@@ -359,7 +360,18 @@ interface PropsDeLAssistant {
  */
 export function PropertyWizard({ depuisPublication = false, ...props }: PropsDeLAssistant & { readonly depuisPublication?: boolean }) {
   const brouillon = useWizardDraft<Partial<PropertyFormValues>>(depuisPublication ? CLE_BROUILLON_DE_PUBLICATION : CLE_BROUILLON);
-  return <AssistantDePublication {...props} brouillon={brouillon} depuisPublication={depuisPublication} />;
+  // TCK-3976 — un brouillon effacé remonte l'assistant : il repart vide, à l'étape 1 (comme sans compte).
+  const [effacements, setEffacements] = useState(0);
+  return (
+    <AssistantDePublication
+      key={effacements}
+      {...props}
+      brouillon={brouillon}
+      depuisPublication={depuisPublication}
+      vientDEffacer={effacements > 0}
+      onEfface={() => setEffacements((n) => n + 1)}
+    />
+  );
 }
 
 export function AssistantDePublication({
@@ -374,10 +386,16 @@ export function AssistantDePublication({
   brouillon,
   anonyme,
   depuisPublication = false,
+  vientDEffacer = false,
+  onEfface,
 }: PropsDeLAssistant & {
   readonly brouillon: UseWizardDraftResult<Partial<PropertyFormValues>>;
   readonly anonyme?: ModeAnonyme;
   readonly depuisPublication?: boolean;
+  /** TCK-3976 — remonté vierge par « Effacer ce brouillon » : l'écran le dit jusqu'au premier pas. */
+  readonly vientDEffacer?: boolean;
+  /** Le brouillon du compte est effacé : la page remonte l'assistant. */
+  readonly onEfface?: () => void;
 }) {
   const t = useTranslations('property.wizard');
   const texteDuRefusOAuth = useTexteDuRefusOAuth();
@@ -402,6 +420,9 @@ export function AssistantDePublication({
   const [avertissement, setAvertissement] = useState<string | null>(null);
   const [etatBrouillon, setEtatBrouillon] = useState<EtatBrouillon>('attente');
   const [repriseAnnoncee, setRepriseAnnoncee] = useState(false);
+  /** TCK-3976 — la date de ce qu'on a repris : la reprise réécrit le brouillon, dont `updated_at` devient l'heure qu'il est. */
+  const [repriseDu, setRepriseDu] = useState<string | null>(null);
+  const [effacementAnnonce, setEffacementAnnonce] = useState(vientDEffacer);
   /**
    * « Reprendre plus tard » a demandé l'écriture du brouillon et le serveur l'a refusée (TCK-465).
    * ⚠ Distinct de `brouillon.error`, qui porte AUSSI les échecs de l'autosave silencieux : celui-ci
@@ -706,6 +727,7 @@ export function AssistantDePublication({
         setIndex(etape);
       }
       setRepriseAnnoncee(true);
+      setRepriseDu(brouillon.draft?.updated_at ?? null);
       setEtatBrouillon('restaure');
       if (anonyme && anonyme.photosInitiales.length > 0) setPhotos(anonyme.photosInitiales.map((p) => p.fichier));
     } else {
@@ -838,6 +860,7 @@ export function AssistantDePublication({
 
   const naviguer = async (prochain: number, sens: 1 | -1) => {
     setRepriseAnnoncee(false);
+    setEffacementAnnonce(false);
     if (sens > 0) {
       const cles =
         index === ETAPE_CARACTERISTIQUES
@@ -870,6 +893,18 @@ export function AssistantDePublication({
       return;
     }
     router.push('/app/properties');
+  };
+
+  /** TCK-3976 (P344.08) — le brouillon du compte, et les photos gardées dans ce navigateur s'il vient de `/publish`. */
+  const effacerCeBrouillon = async () => {
+    if (!(await effacerBrouillon())) {
+      // `clear` a retiré l'écriture en attente : la saisie, elle, reste à l'écran.
+      sauverBrouillon(index, form.getValues() as Partial<PropertyFormValues>);
+      return false;
+    }
+    if (depuisPublication) await ouvrirBrouillonLocal().effacer();
+    onEfface?.();
+    return true;
   };
 
   /**
@@ -1086,6 +1121,12 @@ export function AssistantDePublication({
       }}
     />
   );
+  // Le bien créé, le brouillon est devenu lui : l'effacer inviterait à le recréer.
+  const gesteDEffacer = !anonyme && brouillon.draft && idCree === null ? (
+    <EffacerCeBrouillon avecPhotos desactive={isSubmitting || feuille.ouverte} onEffacer={effacerCeBrouillon} />
+  ) : null;
+  // Un seul à la fois : avec la reprise tant qu'elle s'annonce, avec l'aperçu ensuite.
+  const effacerSousLApercu = repriseAnnoncee ? null : gesteDEffacer;
   const noteDeQuota = quotaNote ? (
     <p className="text-xs text-muted-foreground" data-testid="note-de-quota">{quotaNote}</p>
   ) : null;
@@ -1105,7 +1146,7 @@ export function AssistantDePublication({
     ? { photos: photos.length === 0 && !photosAilleurs, contacts: !proposition && contactsSurPlace.length === 0 }
     : { photos: false, contacts: false };
   const aDesAlertes = Boolean(
-    envoiPhotos || globalError || avertissement || echecReprise || brouillon.error || proposition || repriseAnnoncee || photosAilleurs,
+    envoiPhotos || globalError || avertissement || echecReprise || brouillon.error || proposition || repriseAnnoncee || effacementAnnonce || photosAilleurs,
   );
 
   return (
@@ -1176,6 +1217,7 @@ export function AssistantDePublication({
                   <>
                     {listePourPublier(fermer)}
                     {noteDeQuota}
+                    {effacerSousLApercu}
                   </>
                 )}
               </BarreApercu>
@@ -1207,6 +1249,7 @@ export function AssistantDePublication({
             <CarteApercu form={form} photos={photos} compact />
             {listePourPublier()}
             {noteDeQuota}
+            {effacerSousLApercu}
           </>
         }
         // TCK-2988 — sans compte, le résumé et « Aperçu » sont dans la barre de la coque (ci-dessus).
@@ -1218,6 +1261,7 @@ export function AssistantDePublication({
                 <>
                   {listePourPublier(fermer)}
                   {noteDeQuota}
+                  {effacerSousLApercu}
                 </>
               )}
             </BarreApercu>
@@ -1311,10 +1355,13 @@ export function AssistantDePublication({
               <div className="lg:hidden">{anonyme.noteDeReprise}</div>
             ) : null}
             {repriseAnnoncee ? (
-              <p role="status" className={cn('mb-4 text-sm text-muted-foreground', anonyme?.noteDeReprise && 'hidden lg:block')}>
-                {t('draftResumed')}
-              </p>
+              <BrouillonRepris
+                enregistreLe={repriseDu}
+                geste={gesteDEffacer}
+                className={cn('mb-4', anonyme?.noteDeReprise && 'hidden lg:flex')}
+              />
             ) : null}
+            {effacementAnnonce ? <BrouillonEfface className="mb-4" /> : null}
 
             {aRemettre.photos || aRemettre.contacts ? (
               <p role="status" className="mb-4 text-sm text-muted-foreground" data-testid="reprise-incomplete">

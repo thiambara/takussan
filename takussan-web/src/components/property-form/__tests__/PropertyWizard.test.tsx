@@ -903,8 +903,10 @@ describe('PropertyWizard — la soumission', () => {
     } as never);
 
     const user = userEvent.setup();
+    brouillon.etat.draft = { step: 0, data: {} };
     monter();
     await allerJusquAuBout(user, { photo: true });
+    expect(screen.getByRole('button', { name: 'Effacer ce brouillon' })).toBeEnabled();
     await user.click(screen.getByRole('button', { name: /publier/i }));
 
     const avertissement = await screen.findByRole('alert');
@@ -914,6 +916,8 @@ describe('PropertyWizard — la soumission', () => {
     // Ni redirection ni brouillon effacé : le travail reste là où l'utilisateur peut le reprendre.
     expect(routeur.push).not.toHaveBeenCalled();
     expect(brouillon.etat.clear).not.toHaveBeenCalled();
+    // TCK-3976 — le brouillon est devenu ce bien : l'effacer inviterait à le recréer.
+    expect(screen.queryByRole('button', { name: 'Effacer ce brouillon' })).toBeNull();
 
     // Réessayer REJOUE l'envoi manquant — et ne recrée PAS le bien. C'est tout l'AC7 : un
     // parcours qui perd le travail à la dernière étape est pire qu'un formulaire.

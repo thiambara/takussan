@@ -1664,7 +1664,6 @@
       "missingId": "The property was created, but no identifier came back. Find it in your property list.",
       "close": "Close",
       "loadingDraft": "Restoring your draft…",
-      "draftResumed": "We picked your draft up where you left it.",
       "draftMissing": {
         "tout": "Photos and on-site contacts are not kept with the draft: if you had added any, add them again.",
         "photos": "Photos are not kept with the draft: if you had added any, add them again.",
@@ -6284,8 +6283,7 @@
         "jours": "{jours, plural, one {# day} other {# days}}"
       },
       "brouillon": {
-        "libelle": "Draft",
-        "enregistreA": "draft saved at {heure}"
+        "libelle": "Draft"
       },
       "apercu": {
         "titre": "Contract preview",
@@ -8183,6 +8181,18 @@
       "completionFailedToastBody": "Your progress could not be saved. Check your connection, then click “Finish” again — nothing is lost.",
       "draftNotClearedToastTitle": "Draft not cleared",
       "draftNotClearedToastBody": "Your request went through, but its draft could not be cleared (connection lost or session expired). It may still be offered for you to resume: you can ignore it."
+    },
+    "brouillon": {
+      "repris": "We picked your draft up where you left it.",
+      "effacer": "Delete this draft",
+      "effacerTitre": "Delete this draft?",
+      "effacerTexte": "What you entered will be lost, and the form will start blank.",
+      "effacerTexteAvecPhotos": "What you entered and your photos will be lost, and the form will start blank.",
+      "effacerConfirmer": "Delete",
+      "effacerEchec": "The draft could not be deleted. Try again in a moment.",
+      "efface": "Draft deleted.",
+      "enregistreA": "draft saved at {heure}",
+      "enregistreLe": "draft saved on {date} at {heure}"
     },
     "banner": {
       "ariaLabel": "Resume an in-progress flow",

@@ -165,7 +165,7 @@ describe('TCK-2988 — le brouillon au téléphone', () => {
     const note = ligne.closest('[data-brouillon-repris]')!;
     expect(note.parentElement).toHaveClass('lg:hidden');
     // « Nous avons repris… » : au bureau seulement, pour ne pas le dire deux fois.
-    expect(screen.getByText(frMessages.property.wizard.draftResumed)).toHaveClass('hidden', 'lg:block');
+    expect(screen.getByText(frMessages.wizardDrafts.brouillon.repris).parentElement!.parentElement).toHaveClass('hidden', 'lg:flex');
 
     await user.click(within(note as HTMLElement).getByRole('button', { name: B.effacerCourt }));
     await waitFor(async () => expect(await moteur.lire('valeurs')).toBeUndefined());
