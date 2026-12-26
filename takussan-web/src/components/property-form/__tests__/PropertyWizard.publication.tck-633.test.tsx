@@ -195,6 +195,18 @@ describe('PropertyWizard — publier avec un contact (TCK-633)', () => {
     expect(pub.contacts.mock.invocationCallOrder[0]).toBeLessThan(pub.publier.mock.invocationCallOrder[0]);
   });
 
+  it('P350.02 — des contacts coupés par le réseau : le bien créé reste dit, et rien ne se publie', async () => {
+    pub.contacts.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const user = await allerAuBout();
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter un contact' }));
+    fireEvent.change(screen.getByLabelText('Numéro'), { target: { value: '770000803' } });
+
+    await user.click(screen.getByRole('button', { name: /publier/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Le bien est créé.*les contacts sur place/);
+    expect(pub.publier).not.toHaveBeenCalled();
+  });
+
   /** TCK-633 (décision 5 du porteur) — le message de confirmation propose « Booster ». */
   describe('le message de confirmation', () => {
     function actionDuMessage() {

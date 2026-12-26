@@ -94,7 +94,9 @@ class TaskController extends Controller
         // TCK-3697 (P309.04) — ou le client de la visite ou de la candidature citée, que l'auteur lit.
         abort_code_unless($parent !== null && ($user->can('attachTo', [Task::class, $parent])
             || ($parent instanceof Customer && ClientCite::dansLaSuiteDe($user, $parent, $data))), 404, 'task.parent_unavailable');
-        $data = Arr::except($data, ClientCite::CHAMPS);
+        // TCK-4040 (P350.03) — la tâche garde la visite dont elle est la suite.
+        $visite = $parent instanceof Customer ? ClientCite::visite($user, $parent, $data) : null;
+        $data = ['visit_id' => $visite?->id] + Arr::except($data, ClientCite::CHAMPS);
 
         // The assignee must be the caller or staff of the parent's agency, so a
         // task can't be pushed into another tenant's task list.

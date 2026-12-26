@@ -26,27 +26,24 @@ import {
   FormTextarea,
 } from '@/components/forms';
 import { Button } from '@/components/ui/button';
-import { useToast } from '@/components/ui/toast';
 import { useApiForm } from '@/hooks/useApiForm';
+import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import {
   maintenanceCreateSchema,
   type MaintenanceCreateInput,
 } from '@/lib/schemas/maintenance';
-import {
-  useCreateMaintenanceRequest,
-  useUploadMaintenancePhotos,
-} from '@/lib/queries/maintenance';
+import { useCreateMaintenanceRequest } from '@/lib/queries/maintenance';
 import { MAINTENANCE_CATEGORIES } from '@/types/maintenance';
 import { PHOTOS_PAR_SELECTION_MAX } from '@/lib/borne-du-corps';
-import { reduirePhotos } from '@/lib/reduire-photo';
 import { MaintenancePrioritySelector } from './MaintenancePrioritySelector';
+import { usePhotosDeLaDemande } from './usePhotosDeLaDemande';
 
 /**
  * Report-a-problem form. Submits the request, then — if the user
  * attached photos — calls `/photos` with `collection=photos`.
  *
- * TCK-2370 (P236.02) — une photo par appel, comme la clôture (TCK-2330), arrêt au premier échec :
+ * TCK-2370 (P236.02) — une photo par appel, comme la clôture (TCK-2330) :
  * tout le lot dans un corps dépassait la borne du proxy (25 Mio) dès 19 photos réduites. La borne
  * de 20 se lit au sélecteur, et une sélection qui la dépasse est refusée entière.
  *
@@ -66,8 +63,7 @@ export function MaintenanceForm({
   const router = useRouter();
   const finDEnvoi = useFinDEnvoi();
   const create = useCreateMaintenanceRequest();
-  const uploadPhotos = useUploadMaintenancePhotos();
-  const toast = useToast();
+  const photosDeLaDemande = usePhotosDeLaDemande();
   const [photos, setPhotos] = useState<File[]>([]);
   const [tropDePhotos, setTropDePhotos] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -88,33 +84,16 @@ export function MaintenanceForm({
     },
     onSubmit: async (values) => {
       const res = await create.mutateAsync(values);
-      const id = res.data.id;
-      if (photos.length > 0) {
-        try {
-          // Réduites dans le navigateur avant l'envoi (TCK-542).
-          for (const photo of await reduirePhotos(photos)) {
-            await uploadPhotos.mutateAsync({ id, files: [photo], collection: 'photos' });
-          }
-        } catch {
-          // La demande reste créée : on mène quand même à sa fiche, puisqu'un second envoi du
-          // formulaire la dupliquerait. L'avertissement est persistant (`timeout: 0`) : le
-          // `Toaster` du layout survit à la navigation, il se lit donc sur la fiche (TCK-2146).
-          toast.add({
-            title: t('photos_failed_title'),
-            description: t('photos_failed_body'),
-            type: 'warning',
-            timeout: 0,
-          });
-        } finally {
-          void uploadPhotos.relire();
-        }
-      }
+      await photosDeLaDemande.envoyer(res.data.id, photos);
       return res;
     },
     onSuccess: (res) => {
       finDEnvoi(`/app/maintenance/${res.data.id}`);
     },
   });
+
+  // P350.05 (TCK-4036) — la demande, puis ses photos : fermer la page en perdrait une partie.
+  useAvertissementDepart(isSubmitting);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
@@ -216,7 +195,7 @@ export function MaintenanceForm({
           {tCommon('actions.cancel')}
         </Button>
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? t('submitting') : t('submit')}
+          {isSubmitting ? (photosDeLaDemande.libelle ?? t('submitting')) : t('submit')}
         </Button>
       </div>
     </form>

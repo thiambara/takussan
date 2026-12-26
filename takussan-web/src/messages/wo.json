@@ -5771,7 +5771,10 @@
       "submitting": "Yónnee…",
       "submit": "Yégle jafe-jafe bi",
       "photos_failed_title": "Photos non envoyées",
-      "photos_failed_body": "La demande est créée, mais ses photos n'ont pas pu être envoyées."
+      "photos_failed_body": "La demande est créée, mais ses photos n'ont pas pu être envoyées.",
+      "photos_envoi": "Demande envoyée, photo {rang} sur {total}",
+      "photos_partial_title": "{count, plural, =1 {# photo sur {total} n'est pas partie} other {# photos sur {total} ne sont pas parties}}",
+      "photos_partial_body": "La demande est créée, avec les autres photos."
     },
     "complete": {
       "title": "Tëj liggéey bi",
@@ -9958,6 +9961,7 @@
         "saving": "Ñu ngi denc…",
         "saved": "Coppite yi ñu leen denc.",
         "reset": "Neenal coppite yi",
+        "identite_seule": "Le nom et la description sont enregistrés ; les capacités ne le sont pas.",
         "system_notice": "Wàll bii plaatfoom bi moo ko indi. Sañ-sañ yi ci biir dañuy jàng rekk — duppil ko ngir am bu ñu mën a soppi.",
         "system_notice_not_clonable": "Ce rôle est fourni par la plateforme. Ses capacités sont affichées en lecture seule.",
         "lecture_seule": "Ce rôle est en lecture seule pour vous : le changer demande la capacité « Modifier un rôle personnalisé ».",
@@ -27610,6 +27614,7 @@
         "titre": "Relancer dans {jours, plural, one {# jour} other {# jours}}",
         "detail": "Tâche {date} · délai modifiable",
         "prevue": "Relance prévue {date}",
+        "dejaPosee": "Relance déjà posée",
         "delai": "Dans combien de jours",
         "jours": "{jours, plural, one {# jour} other {# jours}}",
         "creer": "Créer la relance",
@@ -30503,6 +30508,7 @@
       "titre": "Encore ouvert sur ce bien",
       "aide": "Rien de cette liste n’est refusé ni annulé d’office. Cochez ce que vous voulez clore : chaque personne est prévenue.",
       "aideSejours": "Un séjour confirmé s’annule depuis sa fiche.",
+      "closesSansLeStatut": "Les demandes cochées sont closes ; le statut du bien n’a pas changé.",
       "echec": "Une demande n’a pas pu être close. Le statut du bien n’a pas changé."
     },
     "miseEnAvant": {

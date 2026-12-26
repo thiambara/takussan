@@ -876,6 +876,54 @@ describe('PropertyWizard — la soumission', () => {
     expect(createPropertyAction).toHaveBeenCalledTimes(1);
   });
 
+  it('P350.07 — la création rejouée après une réponse perdue repart sous la même clé, puis sous une neuve si l’API la dit déjà servie', async () => {
+    vi.mocked(createPropertyAction)
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ ok: false, status: 422, code: 'idempotency.key_reused', message: 'Déjà envoyé' } as never);
+    const user = userEvent.setup();
+    monter();
+    await allerJusquAuBout(user);
+    const publier = () => user.click(screen.getByRole('button', { name: /publier/i }));
+
+    await publier();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/injoignable/);
+    await publier();
+    expect(await screen.findByText('Déjà envoyé')).toBeInTheDocument();
+    await publier();
+    await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42'));
+
+    const cles = vi.mocked(createPropertyAction).mock.calls.map(([, , cle]) => cle);
+    expect(cles[0]).toEqual(expect.stringMatching(/^[A-Za-z0-9._:-]{8,255}$/));
+    expect(cles[1]).toBe(cles[0]);
+    expect(cles[2]).not.toBe(cles[0]);
+  });
+
+  it('P350.02 — une photo coupée par le réseau n’arrête pas les suivantes, et réessayer ne renvoie qu’elle', async () => {
+    // Une coupure fait LEVER la server action, au lieu de lui faire rendre un refus.
+    vi.mocked(uploadPropertyPhotosAction)
+      .mockResolvedValueOnce({ ok: true } as never)
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ ok: true } as never);
+    const user = userEvent.setup();
+    monter();
+    await allerJusquAuBout(user, { photos: ['salon.jpg', 'cuisine.jpg', 'jardin.jpg'] });
+    await user.click(screen.getByRole('button', { name: /publier/i }));
+
+    const avertissement = await screen.findByRole('alert');
+    expect(avertissement).toHaveTextContent(/bien.*créé/i);
+    expect(avertissement).toHaveTextContent(/photos/i);
+    expect(screen.queryByText(/Envoi des photos : /)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /publier/i }));
+
+    await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42'));
+    const envois = vi.mocked(uploadPropertyPhotosAction).mock.calls.map(([, fd]) =>
+      ((fd as FormData).getAll('photos') as File[]).map((f) => f.name),
+    );
+    expect(envois).toEqual([['salon.jpg'], ['cuisine.jpg'], ['jardin.jpg'], ['cuisine.jpg']]);
+    expect(createPropertyAction).toHaveBeenCalledTimes(1);
+  });
+
   it('envoie l’adresse IMBRIQUÉE dans un brouillon (publié ensuite, TCK-627), puis ouvre le bien', async () => {
     const user = userEvent.setup();
     monter();

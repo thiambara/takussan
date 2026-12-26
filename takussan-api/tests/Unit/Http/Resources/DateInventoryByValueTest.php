@@ -355,6 +355,9 @@ class DateInventoryByValueTest extends TestCase
         // TCK-2849 — sur la visite de la route, ou nommée dans `fields[property_visits]` : un `bool`.
         'App\Http\Resources\PropertyVisitResource::can_confirm' => '`when()` sur la visite de la route ou sur demande '
             .'(`fields[property_visits]=…,can_confirm`, TCK-2849) : un booléen (`peutConfirmer`), jamais une date.',
+        'App\Http\Resources\PropertyVisitResource::follow_up_task' => '`when()` sur la seule visite de la route, pour le personnel '
+            .'(TCK-4040). `{due_at}` : C\'EST une date (échéance, cast `datetime`), émise par `$this->iso()` : sa forme est gardée par '
+            .'`scripts/check-resource-date-format.mjs` et par la valeur exacte de `Tests\Feature\Crm\RelanceDeLaVisiteTest`.',
         'App\Http\Resources\PropertyVisitResource::property_has_public_page' => '`when()` sur la seule visite de la route '
             .'(TCK-3781) : un BOOLÉEN, jamais une date. `PagePubliqueDuBienTest`.',
         'App\Http\Resources\PropertyVisitResource::property_no_longer_available' => '`when()` sur la seule visite de la route '

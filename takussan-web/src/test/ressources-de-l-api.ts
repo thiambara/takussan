@@ -66,6 +66,8 @@ const visites: DescriptionDeRessource = {
     'property_has_public_page',
     // TCK-3855 — bien vendu ou archivé : à la fiche seule.
     'property_no_longer_available',
+    // TCK-4040 — la relance ouverte née de la visite : à la fiche, au lecteur du compte rendu.
+    'follow_up_task',
   ],
   inclusions: { property: ['property'], visitor: ['visitor'], agent: ['agent'], customer: ['customer'] },
   calculees: [],

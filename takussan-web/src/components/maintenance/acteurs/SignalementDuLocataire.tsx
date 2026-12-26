@@ -13,7 +13,7 @@ import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/components/ui/toast';
+import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { messageErreurApi } from '@/lib/api';
 import { PHOTOS_PAR_SELECTION_MAX } from '@/lib/borne-du-corps';
@@ -26,10 +26,9 @@ import {
 } from '@/lib/maintenance/signalement';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useAllOngoingLeases, type LeaseWithRelations } from '@/lib/queries/leases';
-import { useUploadMaintenancePhotos } from '@/lib/queries/maintenance';
 import { useSignalerUnProbleme, useSignalerUnProblemeAvecNote } from '@/lib/queries/maintenance-signalement';
-import { reduirePhotos } from '@/lib/reduire-photo';
 import { cn } from '@/lib/utils';
+import { usePhotosDeLaDemande } from '../usePhotosDeLaDemande';
 
 /**
  * TCK-2654 — « Signaler un problème », côté LOCATAIRE : photo d'abord, deux réponses, un envoi.
@@ -182,14 +181,12 @@ interface PhotoChoisie {
 
 function FormulaireDuLocataire({ logement, onChanger }: { readonly logement: Logement; readonly onChanger?: () => void }) {
   const t = useTranslations('maintenance.locataire.signaler');
-  const tForm = useTranslations('maintenance.form');
   const tCommon = useTranslations('common');
   const tRacine = useTranslations();
   const finDEnvoi = useFinDEnvoi();
-  const toast = useToast();
   const signaler = useSignalerUnProbleme();
   const signalerAvecNote = useSignalerUnProblemeAvecNote();
-  const envoyerPhotos = useUploadMaintenancePhotos();
+  const photosDeLaDemande = usePhotosDeLaDemande();
   const id = useId();
   const formulaire = `${id}-signalement`;
 
@@ -252,18 +249,7 @@ function FormulaireDuLocataire({ logement, onChanger }: { readonly logement: Log
       // TCK-2902 — la note part avec la demande : un seul envoi, une seule clé d'idempotence.
       const reponse = note ? await signalerAvecNote.mutateAsync({ corps, note }) : await signaler.mutateAsync(corps);
       const demande = reponse.data.id;
-      if (photos.length > 0) {
-        try {
-          for (const photo of await reduirePhotos(photos.map((p) => p.fichier))) {
-            await envoyerPhotos.mutateAsync({ id: demande, files: [photo], collection: 'photos' });
-          }
-        } catch {
-          // La demande est créée : un second envoi la doublerait. L'avertissement persiste (TCK-2146).
-          toast.add({ title: tForm('photos_failed_title'), description: tForm('photos_failed_body'), type: 'warning', timeout: 0 });
-        } finally {
-          void envoyerPhotos.relire();
-        }
-      }
+      await photosDeLaDemande.envoyer(demande, photos.map((p) => p.fichier));
       finDEnvoi(`/app/maintenance/${demande}/envoyee`);
     } catch (err) {
       setErreur(messageErreurApi(err, tRacine, t('erreur')));
@@ -271,7 +257,9 @@ function FormulaireDuLocataire({ logement, onChanger }: { readonly logement: Log
     }
   };
 
-  const libelleEnvoyer = enCours ? t('envoi') : t('envoyer');
+  // P350.05 (TCK-4036) — la demande, puis ses photos. Pas `enCours`, qui reste vrai jusqu'à la page d'arrivée.
+  useAvertissementDepart(signaler.isPending || signalerAvecNote.isPending || photosDeLaDemande.libelle !== null);
+  const libelleEnvoyer = enCours ? (photosDeLaDemande.libelle ?? t('envoi')) : t('envoyer');
 
   return (
     <CarteDuSignalement>

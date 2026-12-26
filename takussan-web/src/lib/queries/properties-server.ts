@@ -230,12 +230,15 @@ export async function createProperty(
   token: string,
   payload: PropertyCreatePayload,
   activeProfileId?: string | null,
+  /** ADR-0072 § 7 — reçue du composant, jamais engendrée ici : elle serait neuve à chaque essai. */
+  cleIdempotence?: string,
 ): Promise<PropertyDetail> {
   const res = await apiRequest<ApiResponse<PropertyDetail>>('/api/properties', {
     method: 'POST',
     body: payload,
     token,
     activeProfileId,
+    ...(cleIdempotence ? { headers: { 'Idempotency-Key': cleIdempotence } } : {}),
   });
   return res.data;
 }

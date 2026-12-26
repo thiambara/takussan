@@ -94,11 +94,12 @@ async function requireToken(): Promise<
 export async function createPropertyAction(
   payload: PropertyCreatePayload,
   espace: EspaceDeLOnglet,
+  cleIdempotence?: string,
 ): Promise<ActionResult<PropertyDetail>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
   try {
-    const data = await createProperty(auth.token, payload, await espaceDEcriture(espace));
+    const data = await createProperty(auth.token, payload, await espaceDEcriture(espace), cleIdempotence);
     revalidatePath('/app/properties');
     return { ok: true, data };
   } catch (e) {
