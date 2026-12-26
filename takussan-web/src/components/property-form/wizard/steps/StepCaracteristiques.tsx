@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 
+import type { LectureRelancable } from '@/components/feedback';
 import { FormCheckbox, FormInput } from '@/components/forms';
 import type { PropertyFormValues } from '@/lib/schemas/property';
 import { conditionValues, titleTypeValues } from '@/lib/schemas/property';
@@ -42,9 +43,12 @@ const LIBELLES_BATIMENT = {
 export function StepCaracteristiques({
   form,
   tags,
+  lectureDesTags,
 }: {
   readonly form: UseFormReturn<PropertyFormValues>;
   readonly tags: readonly Tag[] | null;
+  /** La requête du catalogue, quand le navigateur le lit lui-même (`ChampEquipements`). */
+  readonly lectureDesTags?: LectureRelancable;
 }) {
   const t = useTranslations('property.wizard');
   const tTitre = useTranslations(PROPERTY_ENUM_NAMESPACES.titleType);
@@ -165,7 +169,7 @@ export function StepCaracteristiques({
       {/* TCK-633 (AC10) — rendu même sans catalogue : un équipement se propose par Entrée. */}
       {pertinent('tag_ids') ? (
         <div className="wizard-field-rise" style={{ animationDelay: '240ms' }}>
-          <ChampEquipements form={form} tags={tags} label={t('fields.amenities')} />
+          <ChampEquipements form={form} tags={tags} lecture={lectureDesTags} label={t('fields.amenities')} />
         </div>
       ) : null}
     </>

@@ -20,6 +20,7 @@ import { criteresDuBien } from '@/lib/visites/criteres-du-bien';
 import { useAuth } from '@/context/AuthContext';
 import { useCan } from '@/hooks/useCan';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { useAgenceDuPersonnelActif } from '@/hooks/usePersonnelActif';
 import { requeteAvec, useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { borneDuRetard, prenomDuDemandeur } from '@/lib/demandes/boite';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -142,14 +143,18 @@ export function ContactLeadsInbox() {
   // TCK-2885 — le message prérempli : l'agent, l'agence, le bien et son quartier ; pour la demande
   // OUVERTE seule, les deux premiers créneaux libres (une ligne de la liste n'en lit aucun).
   const composer = useMessageWhatsApp();
+  // P341.02 (TCK-3947) — planifier pour un tiers, et lire les créneaux du bien, sont réservés au personnel actif
+  // de l'agence de la DEMANDE (TCK-590) : le bailleur qui la reçoit répond et traite, il ne propose pas de visite.
+  const agenceDuPersonnel = useAgenceDuPersonnelActif();
+  const peutProposerUneVisite = (lead: ContactLead | null) => lead !== null && agenceDuPersonnel !== null && lead.agency_id === agenceDuPersonnel;
   const avecTelephone = Boolean(ouverte?.phone) && !ouverte?.handled_at;
-  const creneaux = useCreneauxLibresDuBien(ouverte?.property_id ?? null, { enabled: avecTelephone });
+  const creneaux = useCreneauxLibresDuBien(ouverte?.property_id ?? null, { enabled: avecTelephone && peutProposerUneVisite(ouverte) });
   const gestes = (lead: ContactLead) => ({
     lead,
     nom: nomDe(lead),
     messageWhatsApp: composer(lead, nomDe(lead), lead.id === ouverte?.id ? (creneaux.data ?? []) : []),
     onContact: retour.signaler,
-    onVisite: setAPlanifier,
+    onVisite: peutProposerUneVisite(lead) ? setAPlanifier : undefined,
   });
 
   // TCK-2881 — « Demande suivante → » : la demande non traitée qui suit dans l'ordre de la vue, sinon
@@ -200,7 +205,7 @@ export function ContactLeadsInbox() {
     j: () => parcourir(1),
     k: () => parcourir(-1),
     v: () => {
-      if (ouverte) setAPlanifier(ouverte);
+      if (ouverte && peutProposerUneVisite(ouverte)) setAPlanifier(ouverte);
     },
     t: () => {
       if (ouverte && !ouverte.handled_at && !ouverte.customer_id && !traitementEnCours) void traiterDepuisLeBureau(ouverte);
@@ -410,7 +415,7 @@ export function ContactLeadsInbox() {
       {VUES_A_TRAITER.includes(filtre) && total !== null ? (
         <p className="px-4 py-5 text-center text-ui text-muted-foreground lg:hidden">{t('inbox.listFooter', { count: total })}</p>
       ) : null}
-      {raccourcis ? <PiedDesRaccourcis /> : null}
+      {raccourcis ? <PiedDesRaccourcis visite={peutProposerUneVisite(ouverte)} /> : null}
     </>
   );
 

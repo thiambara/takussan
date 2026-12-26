@@ -19,14 +19,17 @@ export class DemandeDeVisiteRefusee extends Error {
 export function useVisitRequest(slug: string) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState<string | undefined>();
 
   async function submit(payload: VisitRequestPayload): Promise<void> {
     setSubmitting(true);
     setError(null);
+    setCode(undefined);
     try {
       const res = await submitVisitRequest(slug, payload);
       if (!res.ok) {
         setError(res.message);
+        setCode(res.code);
         throw new DemandeDeVisiteRefusee(res.message, res.errors ?? {});
       }
     } finally {
@@ -34,5 +37,5 @@ export function useVisitRequest(slug: string) {
     }
   }
 
-  return { submit, submitting, error };
+  return { submit, submitting, error, code };
 }

@@ -23,20 +23,27 @@ interface EntreeSaisieDemandeProps {
   readonly variante: 'reservations' | 'fiche';
   readonly client?: ClientDeLaDemande;
   readonly bien?: BienDeLaDemande;
+  /** TCK-3951 — la feuille s'ouvre d'elle-même, sur ce bien (`?saisir=<bien>`), puis se referme pour de bon. */
+  readonly ouverteDAbord?: boolean;
+  readonly onFermee?: () => void;
 }
 
 /**
- * L'entrée « Saisir une candidature ou une offre », réservée au PERSONNEL actif de l'agence
+ * L'entrée « Saisir une demande », réservée au PERSONNEL actif de l'agence
  * (`usePersonnelActif`, le profil actif et non les rôles globaux) : le bailleur et le client ne la
  * voient jamais — l'API, elle, leur répond 403 (`BookingPolicy::recordForCustomer`).
  */
-export function EntreeSaisieDemande({ variante, client, bien }: EntreeSaisieDemandeProps) {
+export function EntreeSaisieDemande({ variante, client, bien, ouverteDAbord = false, onFermee }: EntreeSaisieDemandeProps) {
   const t = useTranslations('saisieDemande');
   const personnel = usePersonnelActif();
-  const [ouvert, setOuvert] = useState(false);
+  const [ouvert, setOuvert] = useState(ouverteDAbord);
   if (!personnel) return null;
 
-  const feuille = <SaisirUneDemande open={ouvert} onOpenChange={setOuvert} client={client} bien={bien} />;
+  function basculer(suivant: boolean) {
+    setOuvert(suivant);
+    if (!suivant) onFermee?.();
+  }
+  const feuille = <SaisirUneDemande open={ouvert} onOpenChange={basculer} client={client} bien={bien} />;
 
   if (variante === 'reservations') {
     return (

@@ -6,8 +6,8 @@ import { ApiError, codeMetierDe } from '@/lib/api';
  * `StoreBookingRequest` (TCK-2579).
  */
 
-/** Les deux natures que le personnel saisit pour un client (le séjour garde son tunnel). */
-export type NatureSaisie = 'application' | 'offer';
+/** Les trois natures que le personnel saisit pour un client (ADR-0102 § 2). */
+export type NatureSaisie = 'application' | 'offer' | 'stay';
 
 /** Ce qui suffit d'un bien pour décider de la nature et du montant par défaut. */
 export interface BienPourLaNature {
@@ -18,9 +18,9 @@ export interface BienPourLaNature {
 /**
  * La nature que le bien donne — la règle de `BookingKind::forProperty`, à l'identique : vente →
  * offre ; location à la nuit ou à la semaine → séjour ; toute autre location (au mois, à l'année,
- * période absente) → candidature. Le séjour n'est PAS saisissable ici : l'appelant le dit.
+ * période absente) → candidature.
  */
-export function natureDuBien(bien: BienPourLaNature): NatureSaisie | 'stay' {
+export function natureDuBien(bien: BienPourLaNature): NatureSaisie {
   if (bien.contract_type === 'sale') return 'offer';
   return bien.rent_period === 'daily' || bien.rent_period === 'weekly' ? 'stay' : 'application';
 }
@@ -52,6 +52,10 @@ export interface ValeursDeLaDemande {
   readonly revenuMensuel?: number | null;
   /** Offre : « Valable jusqu'au », `YYYY-MM-DD`, facultatif. */
   readonly validite?: string | null;
+  /** Séjour (TCK-3951) : arrivée, départ, `YYYY-MM-DD`, et personnes. Aucun montant : l'API le calcule. */
+  readonly arrivee?: string | null;
+  readonly depart?: string | null;
+  readonly personnes?: number | null;
   readonly message?: string | null;
 }
 
@@ -63,6 +67,8 @@ export interface CorpsDeLaDemande {
   readonly from_visit_id?: number;
   readonly total_amount?: number;
   readonly start_date?: string;
+  readonly end_date?: string;
+  readonly guests?: number;
   readonly term_months?: number;
   readonly renewable?: boolean;
   readonly declared_monthly_income?: number;
@@ -73,7 +79,8 @@ export interface CorpsDeLaDemande {
 /**
  * Le corps envoyé : SEULEMENT ce que la nature admet. L'API interdit `end_date`, `guests` et
  * `deposit_amount` aux deux natures, `start_date` à l'offre et `offer_expires_at` à la candidature
- * (`StoreBookingRequest`, `prohibited_if`) : un champ de trop est un 422, pas un champ ignoré.
+ * (`StoreBookingRequest`, `prohibited_if`) : un champ de trop est un 422, pas un champ ignoré. Le
+ * séjour n'envoie AUCUN montant : `BookingQuote` le calcule, comme pour le tunnel.
  */
 export function corpsDeLaDemande(v: ValeursDeLaDemande): CorpsDeLaDemande {
   const message = v.message?.trim();
@@ -82,9 +89,17 @@ export function corpsDeLaDemande(v: ValeursDeLaDemande): CorpsDeLaDemande {
     property_id: v.propertyId,
     customer_id: v.customerId,
     ...(v.visiteSource === undefined ? {} : { from_visit_id: v.visiteSource }),
-    ...(v.montant !== null && v.montant !== undefined ? { total_amount: v.montant } : {}),
+    ...(v.nature !== 'stay' && v.montant !== null && v.montant !== undefined ? { total_amount: v.montant } : {}),
     ...(message ? { notes: message } : {}),
   };
+  if (v.nature === 'stay') {
+    return {
+      ...commun,
+      ...(v.arrivee ? { start_date: v.arrivee } : {}),
+      ...(v.depart ? { end_date: v.depart } : {}),
+      ...(typeof v.personnes === 'number' ? { guests: v.personnes } : {}),
+    };
+  }
   if (v.nature === 'application') {
     return {
       ...commun,
@@ -104,7 +119,7 @@ export function dureeAdmise(mois: unknown): mois is number {
 }
 
 /** Les champs de la feuille, ceux sur lesquels une erreur se pose. */
-export type ChampDeLaDemande = 'client' | 'bien' | 'nature' | 'montant' | 'dateEntree' | 'duree' | 'renouvelable' | 'revenu' | 'validite' | 'message';
+export type ChampDeLaDemande = 'client' | 'bien' | 'nature' | 'montant' | 'dateEntree' | 'duree' | 'renouvelable' | 'revenu' | 'validite' | 'depart' | 'personnes' | 'message';
 
 /**
  * Deux formes de 422, et c'est pourquoi cette table existe. Les erreurs de VALIDATION arrivent dans
@@ -118,6 +133,8 @@ const CHAMP_DE_L_API: Readonly<Record<string, ChampDeLaDemande>> = {
   kind: 'nature',
   total_amount: 'montant',
   start_date: 'dateEntree',
+  end_date: 'depart',
+  guests: 'personnes',
   term_months: 'duree',
   renewable: 'renouvelable',
   declared_monthly_income: 'revenu',
@@ -131,6 +148,9 @@ export const CHAMP_DU_CODE: Readonly<Record<string, ChampDeLaDemande>> = {
   // TCK-2875 — TCK-2870 : un champ que la nature n'admet pas (une caution sur une offre, un
   // financement sur une candidature) ; l'erreur se pose sur la nature choisie.
   'booking.field_not_for_kind': 'nature',
+  // TCK-3951 — des nuits prises (TCK-596) : le refus se lit sous les dates du séjour.
+  'booking.dates_overlap': 'depart',
+  'booking.dates_unavailable': 'depart',
 };
 
 /**

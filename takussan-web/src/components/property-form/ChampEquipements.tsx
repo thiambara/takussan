@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 
-import { EchecDuRendu } from '@/components/feedback';
+import { EchecDeLecture, EchecDuRendu, type LectureRelancable } from '@/components/feedback';
 import { ConflitDuChampRelu } from '@/components/forms';
 import { ComboboxMultiple, replierPourIdentite, replierPourRecherche, type OptionDeListe } from '@/components/ui/combobox';
 import { ESPACE_DU_CATALOGUE, libelleEquipement } from '@/lib/libelle-equipement';
@@ -30,6 +30,10 @@ const NOM = 'nom:';
  * les équipements choisis qu'on ne sait pas nommer ne s'affichent pas, mais chaque écriture les garde, et le champ dit
  * l'échec. Catalogue lu, un équipement qu'il ne sert plus tombe à l'écriture : l'API le refuserait.
  *
+ * TCK-3960 (P344.07) — `lecture` : la requête du catalogue quand c'est le navigateur qui le lit (`/publish`). `null` y vaut
+ * aussi « pas encore lu », ce qui ne se dit pas ; l'échec se dit, et « Réessayer » relance cette requête. Sans elle, le
+ * catalogue vient de la page serveur, que « Réessayer » relit.
+ *
  * Un équipement du catalogue s'affiche dans la langue de l'écran (traduit par son slug) ; un
  * équipement saisi par un annonceur, tel quel (`libelleEquipement`). La recherche dans la liste
  * porte sur le libellé AFFICHÉ : un anglophone trouve « pool ».
@@ -37,11 +41,13 @@ const NOM = 'nom:';
 export function ChampEquipements({
   form,
   tags,
+  lecture,
   attaches = [],
   label,
 }: {
   readonly form: UseFormReturn<PropertyFormValues>;
   readonly tags: readonly Tag[] | null;
+  readonly lecture?: LectureRelancable;
   readonly attaches?: readonly Tag[];
   readonly label: string;
 }) {
@@ -130,7 +136,11 @@ export function ChampEquipements({
             .join(', ')
         }
       />
-      {tags === null ? <EchecDuRendu className="mt-2" /> : null}
+      {tags !== null ? null : lecture ? (
+        <EchecDeLecture lectures={[lecture]} className="mt-2" />
+      ) : (
+        <EchecDuRendu className="mt-2" />
+      )}
     </div>
   );
 }

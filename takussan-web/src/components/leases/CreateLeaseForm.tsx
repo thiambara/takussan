@@ -277,6 +277,19 @@ function BienHorsDuSelecteur({ propertyId, ...commun }: { readonly propertyId: n
   return <FormulaireDuBail reservation={null} bienNonRetenu={{ raison: raison ?? 'introuvable', titre: bienLu?.title ?? '' }} {...commun} />;
 }
 
+/**
+ * TCK-3966 (P344.03) — le bien d'un brouillon repris, que la liste n'a plus : lu seul, il se juge comme celui de
+ * `?property=`. Une panne se dit et ne juge rien. Un composant, pour ne lire que dans ce cas.
+ */
+function BienDuBrouillon({ propertyId, surLecture }: { readonly propertyId: number; readonly surLecture: (bien: PropertyListItem | null) => void }) {
+  const query = useBienNommePourUnBail(propertyId);
+  const lu = query.data ? (query.data.data.find((bien) => bien.id === propertyId) ?? null) : undefined;
+  useEffect(() => {
+    if (lu !== undefined) surLecture(lu);
+  }, [lu, surLecture]);
+  return <EchecDeLecture lectures={[query]} />;
+}
+
 /** `useBooking` ne s'appelle que sur ce chemin : le formulaire vierge ne lit aucune réservation. */
 function CreateLeaseFormDepuisReservation({ bookingId, ...commun }: { readonly bookingId: number } & Commun) {
   const t = useTranslations('lease.form');
@@ -403,6 +416,9 @@ function symboleCourt(devise: string): string {
 }
 
 type Envoi = { readonly id: number; readonly echec: string | null };
+
+/** Ce que rend au plus `GET /api/leases/tenant-options` (`LeaseTenantOptionsController::MAX`) : pleine, elle ne prouve aucune absence. */
+const LOCATAIRES_DU_BAILLEUR_MAX = 50;
 
 function FormulaireDuBail({
   reservation,
@@ -595,12 +611,19 @@ function FormulaireDuBail({
   const questionDeReprise = questionALaCreation({ debut, fin, caution, vente: isSale, aujourdhui: aujourdhuiADakar() });
   const reprise = useDeclarationDeReprise(questionDeReprise, SANS_REPONSE);
 
+  // TCK-3966 — le bien du brouillon repris, hors de la liste : retenu (`bien`), ou écarté avec sa raison.
+  const [bienDuBrouillon, setBienDuBrouillon] = useState<{ readonly bien: PropertyListItem } | { readonly raison: RaisonDuBienNonRetenu; readonly titre: string } | null>(null);
+  const bienRetenu = bienDuBrouillon && 'bien' in bienDuBrouillon ? bienDuBrouillon.bien : null;
+  const bienEcarte = bienDuBrouillon && 'raison' in bienDuBrouillon ? bienDuBrouillon : bienNonRetenu;
   const properties = useMemo(() => {
     // TCK-2643 — les biens VACANTS d'abord (TCK-2637), dans l'ordre du titre.
     const lus = propertiesQuery.data?.data ?? [];
-    const biens = bienEnPlus && !lus.some((bien) => bien.id === bienEnPlus.id) ? [...lus, bienEnPlus] : [...lus];
+    const biens = [...lus];
+    for (const enPlus of [bienEnPlus, bienRetenu]) {
+      if (enPlus && !biens.some((bien) => bien.id === enPlus.id)) biens.push(enPlus);
+    }
     return biens.sort((a, b) => Number(b.occupancy?.state === 'vacant') - Number(a.occupancy?.state === 'vacant'));
-  }, [propertiesQuery.data, bienEnPlus]);
+  }, [propertiesQuery.data, bienEnPlus, bienRetenu]);
   // TCK-3699 — au bailleur, les seuls clients de ses réservations et de ses baux, pour le bien choisi.
   const customersQuery = useLeaseCustomerOptions(customerSearch, personnel ? undefined : selectedPropertyId);
   const customers = useMemo(() => customersQuery.data?.data ?? [], [customersQuery.data]);
@@ -751,6 +774,40 @@ function FormulaireDuBail({
     }
     dernierEnregistre.current = serialiserEtatBrouillon(aReprendre.etape, { valeurs: aReprendre.valeurs });
   }, [aReprendre, form]);
+
+  /**
+   * TCK-3966 (P344.03) — ce que le brouillon repris nomme peut ne plus valoir : le bien est sorti de la liste, le locataire
+   * ne se lit plus. Écarté, il quitte le formulaire et l'on rouvre à son étape ; sans nom à l'écran, rien ne part.
+   */
+  const repris = reservation ? null : (aReprendre?.valeurs ?? null);
+  const bienSansNom = repris !== null && selectedPropertyId > 0 && !selectedProperty;
+  const jugerLeBienRepris = (lu: PropertyListItem | null) => {
+    const raison = raisonDeNePasRetenir(lu);
+    if (lu && raison === null) {
+      setBienDuBrouillon({ bien: lu });
+      return;
+    }
+    setBienDuBrouillon({ raison: raison ?? 'introuvable', titre: lu?.title ?? '' });
+    viderLesMontantsDuBienPrecedent(0);
+    bienChoisi.current = null;
+    form.setValue('property_id', 0, { shouldDirty: true });
+    setEtape(0);
+  };
+  // Au bailleur, l'API ferme la fiche (TCK-3695) : son refus ne juge rien, la liste des clients de ses dossiers le fait.
+  const listeDuBailleurLue = selectedPropertyId <= 0 || (customersQuery.data !== undefined && customers.length < LOCATAIRES_DU_BAILLEUR_MAX);
+  const locataireSansNom = repris !== null && selectedTenantId > 0 && !selectedCustomer;
+  const ficheRefusee = lectureManquante(locataireQuery) && ['refus', 'introuvable'].includes(natureDeLErreur(locataireQuery.error));
+  const [locataireRetire, setLocataireRetire] = useState(false);
+  if (locataireSansNom && !locataireRetire && selectedTenantId === repris?.tenant_id && ficheRefusee && (personnel || listeDuBailleurLue)) {
+    setLocataireRetire(true);
+    setEtape((e) => Math.min(e, 1));
+  }
+  useEffect(() => {
+    if (locataireRetire) form.setValue('tenant_id', 0, { shouldDirty: true });
+  }, [locataireRetire, form]);
+  // Nommé une fois, il le reste : une recherche le ferait sortir de la liste.
+  if (dansLaListe && !connu && selectedTenantId === repris?.tenant_id) setLocataireConnu(dansLaListe);
+  const repriseSansNom = bienSansNom || (locataireSansNom && (personnel || customersQuery.isLoading));
 
   const enregistrer = brouillon.save;
   useEffect(() => {
@@ -944,7 +1001,7 @@ function FormulaireDuBail({
         form={idFormulaire}
         size={dansLaBarre ? 'xl' : 'default'}
         className={dansLaBarre ? 'w-full font-semibold' : 'h-11 w-full gap-2'}
-        disabled={isSubmitting || reglagesALire || sansCompte || bailCree !== null}
+        disabled={isSubmitting || reglagesALire || repriseSansNom || sansCompte || bailCree !== null}
         onClick={() => {
           intention.current = 'signature';
           setIntentionAffichee('signature');
@@ -959,7 +1016,7 @@ function FormulaireDuBail({
         variant="outline"
         size={dansLaBarre ? 'xl' : 'default'}
         className={dansLaBarre ? 'w-full' : 'h-11 w-full'}
-        disabled={isSubmitting || reglagesALire || bailCree !== null}
+        disabled={isSubmitting || reglagesALire || repriseSansNom || bailCree !== null}
         onClick={() => {
           intention.current = 'brouillon';
           setIntentionAffichee('brouillon');
@@ -1045,6 +1102,10 @@ function FormulaireDuBail({
 
           {echecDuBrouillon}
 
+          {/* TCK-3966 — au-dessus des étapes : au téléphone, une seule se montre. */}
+          {bienSansNom && !propertiesQuery.isLoading ? <BienDuBrouillon propertyId={selectedPropertyId} surLecture={jugerLeBienRepris} /> : null}
+          {locataireSansNom && !ficheRefusee ? <EchecDeLecture lectures={[locataireQuery]} /> : null}
+
           {/* TCK-3373 — `booking_id` part avec le bail sans champ à l'écran : son refus se dit ici. */}
           <FormGlobalError>{globalError ?? errors.booking_id?.message}</FormGlobalError>
 
@@ -1066,9 +1127,9 @@ function FormulaireDuBail({
               />
             ) : (
               <div className="space-y-4">
-                {bienNonRetenu && !selectedProperty ? (
+                {bienEcarte && !selectedProperty ? (
                   <p role="status" data-testid="bien-non-retenu" className="rounded-xl border border-border bg-card p-3 text-sm text-foreground">
-                    {t(`bienNonRetenu.${bienNonRetenu.raison}`, { bien: bienNonRetenu.titre })}
+                    {t(`bienNonRetenu.${bienEcarte.raison}`, { bien: bienEcarte.titre })}
                   </p>
                 ) : null}
                 {selectedProperty && !changerLeBien ? (
@@ -1695,7 +1756,8 @@ function EntitySelect({
             </label>
           ) : null}
           <Select
-            value={field.value ? String(field.value) : ''}
+            // TCK-3966 — hors des options, la primitive écrirait l'identifiant nu.
+            value={options.some((option) => option.value === field.value) ? String(field.value) : ''}
             onValueChange={(value) => {
               field.onChange(Number(value));
               onChoisi?.(Number(value));

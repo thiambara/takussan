@@ -5901,6 +5901,7 @@
       "diff_modified": "Changed",
       "diff_unchanged": "Unchanged",
       "tenant_immutable": "Tenant and property cannot be changed in an amendment.",
+      "echeance_en_cause": "{reference}, due {date}",
       "guarantors_not_carried_over": "{count, plural, one {The current lease’s guarantor is not carried over to the new lease: attach them to the new lease if they renew their commitment.} other {The current lease’s # guarantors are not carried over to the new lease: attach to the new lease those who renew their commitment.}}",
       "timeline_title": "Lease chain",
       "timeline_root": "Root lease",
@@ -13517,6 +13518,18 @@
         "title": "This property is for sale",
         "description": "A purchase isn’t booked: make an offer from the property page.",
         "cta": "See the property"
+      },
+      "place": {
+        "proprietaire": {
+          "titre": "This is your property",
+          "texte": "You cannot book it yourself. Manage its bookings and calendar from its page.",
+          "action": "Manage this property"
+        },
+        "personnel": {
+          "titre": "Book for a client",
+          "texte": "Your agency manages this property: the booking is recorded in the client’s name, with their dates.",
+          "action": "Record a request for a client"
+        }
       }
     },
     "liste": {
@@ -27144,7 +27157,7 @@
   },
   "saisieDemande": {
     "titre": "Record a request",
-    "entree": "Record an application or an offer",
+    "entree": "Record a request",
     "entreeCourte": "Record a request",
     "entreeCandidature": "Record their application",
     "entreeOffre": "Record their offer",
@@ -27179,8 +27192,9 @@
       "offre": "Purchase offer",
       "raisonLocation": "This property is for rent: the request is an application.",
       "raisonVente": "This property is for sale: the request is a purchase offer.",
-      "raisonSejour": "This property is rented by the night: a stay is booked from its calendar, not here.",
-      "choisirLeBien": "Choose the property first: it decides the type."
+      "choisirLeBien": "Choose the property first: it decides the type.",
+      "sejour": "Stay",
+      "raisonCourtSejour": "This property is rented by the night or by the week: the request is a stay."
     },
     "montant": {
       "loyer": "Proposed rent",
@@ -27207,7 +27221,8 @@
     "succes": {
       "candidature": "Application saved",
       "offre": "Offer saved",
-      "description": "The client has been notified."
+      "description": "The client has been notified.",
+      "sejour": "Stay saved"
     },
     "erreur": "The request could not be saved. Try again.",
     "requis": {
@@ -27215,14 +27230,28 @@
       "bien": "Choose the property.",
       "montant": "Enter the amount.",
       "dateEntree": "Enter the move-in date.",
-      "duree": "Enter a term of 1 to 120 months."
+      "duree": "Enter a term of 1 to 120 months.",
+      "arrivee": "Enter the check-in date.",
+      "depart": "Enter a check-out after the check-in.",
+      "personnes": "Enter 1 to {max} guests."
     },
     "codes": {
       "booking": {
         "customer_required": "Choose the client: a request recorded by the agency is always in their name.",
         "kind_mismatch": "This type does not match the property: an application is for a rental, an offer for a property for sale.",
-        "field_not_for_kind": "A field sent does not apply to this kind of request: check the kind selected."
+        "field_not_for_kind": "A field sent does not apply to this kind of request: check the kind selected.",
+        "dates_overlap": "Some of these nights are already booked: choose other dates.",
+        "dates_unavailable": "This property is unavailable on some of these nights: choose other dates."
       }
+    },
+    "enregistrerSejour": "Save the stay",
+    "prevenuSejour": "The client will be notified.",
+    "sejour": {
+      "arrivee": "Check-in",
+      "depart": "Check-out",
+      "personnes": "Guests",
+      "total": "{total} for {nuits, plural, =1 {# night} other {# nights}}",
+      "acompte": "Deposit {pourcent}%: {acompte}"
     }
   },
   "compteRendu": {
@@ -29409,9 +29438,25 @@
       "submitApplication": "Submit my application",
       "numbersTitle": "Call {name}",
       "numbersDescription": "Choose the number to dial."
+    },
+    "place": {
+      "votreBien": "This is your property",
+      "gerer": "Manage this property",
+      "saisir": "Record a request for a client",
+      "saisirCourt": "For a client"
     }
   },
   "propertyVisitDialog": {
+    "limit": {
+      "heading": "You already have {count, plural, one {# active visit} other {# active visits}} on this property",
+      "hint": "Open one to cancel it if you want to request another.",
+      "noDate": "Date to be set",
+      "seeMine": "See my visits",
+      "status": {
+        "scheduled": "Awaiting the advertiser’s confirmation",
+        "confirmed": "Confirmed"
+      }
+    },
     "types": {
       "in_person": {
         "label": "In person",

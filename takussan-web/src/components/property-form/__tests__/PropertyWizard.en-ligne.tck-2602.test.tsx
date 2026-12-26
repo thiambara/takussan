@@ -130,7 +130,8 @@ describe('TCK-2602 — après la publication d’un espace particulier', () => {
 
   it('un échec partiel ne quitte pas l’assistant : l’avertissement d’aujourd’hui reste', async () => {
     vi.mocked(setPropertyTagsAction).mockResolvedValue({ ok: false, message: 'x' } as never);
-    await publier({ espaceParticulier: true }, { ...COMPLET, tag_ids: [3] });
+    const ascenseur = { id: 3, name: 'Ascenseur', slug: 'ascenseur', type: 'amenity', icon: null, color: null, description: null } as const;
+    await publier({ espaceParticulier: true, tags: [ascenseur] }, { ...COMPLET, tag_ids: [3] });
     expect(await screen.findByRole('alert')).toHaveTextContent(/équipements/i);
     expect(routeur.push).not.toHaveBeenCalled();
     expect(pub.publier).not.toHaveBeenCalled();

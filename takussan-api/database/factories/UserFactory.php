@@ -4,10 +4,12 @@ namespace Database\Factories;
 
 use App\Models\Agency;
 use App\Models\Enums\UserStatus;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\User;
+use App\Services\Onboarding\HostIndividualOnboardingService;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -144,6 +146,24 @@ class UserFactory extends Factory
                 'user_id' => $user->id,
                 'agency_id' => $agencyId,
             ]);
+        });
+    }
+
+    /**
+     * TCK-3955 — l'hôte individuel, celui que « Publier » crée ({@see HostIndividualOnboardingService}) :
+     * bailleur ET administrateur de son agence `individual`. Un particulier se joue ainsi ; un bien sans
+     * agence, qu'aucun écran ne crée plus, reste aux tests de sa règle (ADR-0031, 0049, 0059, 0118).
+     * Son bien : `Property::factory()->deLHote($hote)`.
+     */
+    public function hoteIndividuel(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            $profil = [
+                'user_id' => $user->id,
+                'agency_id' => Agency::factory()->individual()->create(['primary_admin_id' => $user->id])->id,
+            ];
+            OwnerProfile::factory()->create($profil);
+            AgencyAdminProfile::factory()->create($profil);
         });
     }
 

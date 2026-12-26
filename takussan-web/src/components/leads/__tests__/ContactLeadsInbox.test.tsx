@@ -8,7 +8,7 @@
  * tests de TCK-590 sont PORTÉS sur la nouvelle structure : ils sont la liste de non-régression.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
@@ -23,6 +23,8 @@ const etat = vi.hoisted(() => ({
   filtres: [] as string[],
   affinages: [] as unknown[],
   roles: ['agent'] as string[],
+  // P341.02 — l'agence où le profil actif est du personnel actif ; `null` pour un bailleur.
+  agenceDuPersonnel: 3 as number | null,
   capacites: ['crm.assign'] as string[],
   recherche: '',
   large: true,
@@ -120,6 +122,8 @@ vi.mock('@/hooks/useCan', () => ({
   }),
 }));
 
+vi.mock('@/hooks/usePersonnelActif', () => ({ useAgenceDuPersonnelActif: () => etat.agenceDuPersonnel }));
+
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 7, roles: etat.roles, agency_id: 3, ...etat.moi } }),
 }));
@@ -193,6 +197,7 @@ describe('<ContactLeadsInbox> — TCK-590, TCK-2584', () => {
     etat.filtres = [];
     etat.affinages = [];
     etat.roles = ['agent'];
+    etat.agenceDuPersonnel = 3;
     etat.capacites = ['crm.assign'];
     etat.recherche = '';
     etat.large = true;
@@ -395,6 +400,7 @@ describe('<ContactLeadsInbox> — TCK-590, TCK-2584', () => {
   describe('le bailleur destinataire — ses demandes, sans ce qui n’est pas à lui', () => {
     beforeEach(() => {
       etat.roles = ['owner'];
+      etat.agenceDuPersonnel = null;
       etat.capacites = [];
       // Le bailleur lit la demande sans `known_customer` (TCK-2582) : la clé est absente.
       etat.leads = [{ ...lead(), known_customer: undefined }];
@@ -411,6 +417,55 @@ describe('<ContactLeadsInbox> — TCK-590, TCK-2584', () => {
       expect(etat.delaisActives.every((a) => a === false)).toBe(true);
       expect(document.querySelector('[data-slot="deja-connu"]')).toBeNull();
     });
+
+    // P341.02 (TCK-3947) — planifier pour un tiers est réservé au personnel (TCK-590) : l'API refusait toujours.
+    it('au bureau : aucun geste de visite, ni « V », ni lecture des créneaux ; répondre et traiter restent', () => {
+      rendre();
+
+      expect(document.querySelector('[data-slot="geste-visite"]')).toBeNull();
+      expect(document.querySelector('[data-slot="raccourcis-de-la-demande"]')).toHaveTextContent(/^T/);
+      expect(document.querySelector('[data-slot="pied-des-raccourcis"]')).not.toHaveTextContent('visite');
+      fireEvent.keyDown(document.body, { key: 'v' });
+      expect(screen.queryByTestId('planifier')).not.toBeInTheDocument();
+      expect(etat.lecturesDesCreneaux.length).toBeGreaterThan(0);
+      expect(etat.lecturesDesCreneaux.every(([, options]) => options?.enabled === false)).toBe(true);
+      expect(within(panneau()).getByRole('link', { name: 'Répondre à Awa Diop par WhatsApp' })).toBeInTheDocument();
+      expect(within(panneau()).getByRole('link', { name: 'Appeler Awa Diop' })).toBeInTheDocument();
+      expect(within(panneau()).getByRole('link', { name: 'Écrire un e-mail à Awa Diop' })).toBeInTheDocument();
+      expect(within(panneau()).getByRole('button', { name: 'Marquer traitée' })).toBeInTheDocument();
+    });
+
+    it('au téléphone : la ligne et la demande ouverte gardent WhatsApp et Appeler, sans visite', () => {
+      etat.large = false;
+      const { unmount } = rendre();
+      expect(screen.getByRole('link', { name: 'Appeler Awa Diop' })).toBeInTheDocument();
+      expect(document.querySelector('[data-slot="geste-visite"]')).toBeNull();
+      unmount();
+
+      etat.recherche = 'ouverte=1';
+      rendre();
+      expect(within(panneau()).getByRole('link', { name: 'Appeler Awa Diop' })).toBeInTheDocument();
+      expect(document.querySelector('[data-slot="geste-visite"]')).toBeNull();
+    });
+
+    it('au téléphone, sans numéro ni visite, la ligne et la demande ne gardent aucune barre vide', () => {
+      etat.large = false;
+      etat.leads = [{ ...lead({ phone: null }), known_customer: undefined }];
+      const { unmount } = rendre();
+      expect(document.querySelector('[data-slot="trois-gestes"]')).toBeNull();
+      unmount();
+
+      etat.recherche = 'ouverte=1';
+      rendre();
+      expect(document.querySelector('[data-slot="barre-de-la-demande"]')).toBeNull();
+      expect(document.querySelector('[data-slot="barre-d-action"]')).toBeNull();
+    });
+  });
+
+  it('P341.02 — la demande d’une AUTRE agence que celle du profil actif n’a pas de geste de visite', () => {
+    etat.leads = [lead({ agency_id: 4 })];
+    rendre();
+    expect(document.querySelector('[data-slot="geste-visite"]')).toBeNull();
   });
 
   describe('les vues — dans l’URL (TCK-2479)', () => {

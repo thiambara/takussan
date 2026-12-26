@@ -113,6 +113,10 @@ const SANS_DANGER: readonly (readonly [motif: string, lectures: readonly string[
     ["wizard/WizardDraftsBanner.tsx › WizardDraftsBanner › profils"],
   ],
   [
+    "place du compte sur le bien (TCK-3951) : sans réponse, la réservation reste offerte et l'API garde ses refus (`BookingTunnel.tck-2510.test.tsx`)",
+    ["bookings/BookingTunnel.tsx › BookingTunnel › resolution"],
+  ],
+  [
     "échec dit : `!fiche` rend `LectureIndisponible` et sa relance",
     [
       "admin/super/biens/FicheDuBien.tsx › FicheDuBien › lecture",
@@ -142,7 +146,6 @@ const OUVERTES: Readonly<Record<string, string>> = {
   "credits/PageCredits.tsx › PageCredits › profils": "une agence se lit comme un espace, sans sa mise en avant",
   "credits/PageCredits.tsx › PageCredits › suggestions": "état vide des biens à pousser",
   "crm/HandoverWizard.tsx › HandoverWizard › agents": "aucun successeur à choisir",
-  "leases/CreateLeaseForm.tsx › FormulaireDuBail › locataireQuery": "le locataire retenu perd son nom",
   "messages/boite/PilotageDeLaBoite.tsx › DialogueConfier › useConversationContext": "aucun collègue à choisir",
   "messages/salle/BlocDeLaSalle.tsx › Bloc › useMessagesInfinite": "la salle se dit sans message",
   "owners/OwnersList.tsx › OwnersList › ownersQuery": "une vue filtrée garde la liste d'arrivée",
@@ -150,14 +153,13 @@ const OUVERTES: Readonly<Record<string, string>> = {
   "payments/CustomerPayments.tsx › CustomerPayments › resumeQ": "le loyer dû et le bail disparaissent",
   "profile/ProfileReviewsList.tsx › ReceivedReviewsInbox › propertiesQuery": "le filtre par bien n'offre aucun bien",
   "property-dashboard/ChangerLeTitulaire.tsx › DialogueDuTransfert › bailleurs": "« aucun bailleur » au changement de titulaire",
-  "publication/PublierSansCompte.tsx › PublierSansCompte › equipements": "aucun équipement à cocher",
   "service-providers/ServiceProvidersList.tsx › ServiceProvidersList › filtreeQuery": "une liste filtrée montre tout le carnet",
   "visits/par-le-temps/VisitesParLeTemps.tsx › AujourdhuiDuTelephone › aClore": "les visites à clore disparaissent",
   "visits/par-le-temps/VisitesParLeTemps.tsx › AujourdhuiDuTelephone › aConfirmer": "les visites à confirmer disparaissent",
   "visits/par-le-temps/VisitesParLeTemps.tsx › AujourdhuiDuTelephone › plusTard": "les visites à venir disparaissent",
 };
 
-const OUVERTES_AU_PLUS = 30;
+const OUVERTES_AU_PLUS = 28;
 
 const LECTURES_DE_BASE = ['useQuery', 'useApiQuery', 'useInfiniteQuery'];
 const LIT_L_ECHEC = ['isError', 'error', 'status', 'isSuccess'];

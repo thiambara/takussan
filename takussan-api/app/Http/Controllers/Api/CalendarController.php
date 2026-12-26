@@ -41,6 +41,7 @@ class CalendarController extends Controller
             mine: (bool) ($validated['mine'] ?? false),
             propertyId: isset($validated['property_id']) ? (int) $validated['property_id'] : null,
             propertyIds: collect($validated['property_ids'] ?? [])->filter()->map(fn ($id) => (int) $id)->values()->all(),
+            asLandlord: (bool) ($validated['as_landlord'] ?? false),
         );
 
         return $this->json([

@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { getMeAction } from '@/app/actions/auth';
 import { isAgent, isAdmin, isOwner } from '@/lib/roles';
+import { dansSonEspaceDeBailleur } from '@/lib/profil/espace-de-bailleur';
 import { capacitesDuProfilActif } from '@/lib/access/pages-admin-server';
 import { LeasesList } from '@/components/leases/LeasesList';
 import { buttonVariants } from '@/components/ui/button';
@@ -29,7 +30,9 @@ export default async function Page() {
 
   // TCK-2644 — le personnel de l'agence ouvre la file « À traiter » (en-tête, onglets et « Nouveau bail »
   // dans la liste, qui les compte) ; le bailleur et le locataire, une liste simple sous cet en-tête.
-  const vue = isAgent(user.roles) || isAdmin(user.roles) ? 'agence' : isOwner(user.roles) ? 'bailleur' : 'locataire';
+  // TCK-3958 — le personnel aussi bailleur, dans son espace de bailleur, a la vue du bailleur.
+  const commeBailleur = await dansSonEspaceDeBailleur(user);
+  const vue = !commeBailleur && (isAgent(user.roles) || isAdmin(user.roles)) ? 'agence' : isOwner(user.roles) ? 'bailleur' : 'locataire';
   if (vue === 'agence') {
     return <LeasesList vue="agence" peutCreer={canCreateLease} agencyId={user.agency_id ?? null} />;
   }
@@ -47,7 +50,7 @@ export default async function Page() {
           ) : null
         }
       />
-      <LeasesList vue={vue} peutCreer={canCreateLease} />
+      <LeasesList vue={vue} peutCreer={canCreateLease} commeBailleur={commeBailleur} />
     </div>
   );
 }

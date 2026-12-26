@@ -22,8 +22,8 @@ class PropertyContactsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->owner = User::factory()->create();
-        $this->bien = Property::factory()->create(['user_id' => $this->owner->id, 'agency_id' => null]);
+        $this->owner = User::factory()->hoteIndividuel()->create();
+        $this->bien = Property::factory()->deLHote($this->owner)->create();
     }
 
     /** @return list<array<string, mixed>> */
@@ -182,7 +182,7 @@ class PropertyContactsTest extends TestCase
     /** L'identifiant d'un contact d'une autre annonce ne désigne rien ici. */
     public function test_un_contact_d_une_autre_annonce_n_est_pas_touche(): void
     {
-        $autre = Property::factory()->create(['user_id' => User::factory()->create()->id, 'agency_id' => null])
+        $autre = Property::factory()->deLHote(User::factory()->hoteIndividuel()->create())->create()
             ->contacts()->create(['label' => 'Gardien', 'phone' => '+221770000799', 'position' => 0]);
         Sanctum::actingAs($this->owner);
 

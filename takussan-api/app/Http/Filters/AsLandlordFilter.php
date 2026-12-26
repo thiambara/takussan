@@ -4,7 +4,6 @@ namespace App\Http\Filters;
 
 use App\Services\Property\BailleurDuBien;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Spatie\QueryBuilder\Filters\Filter;
 
 /**
@@ -12,11 +11,13 @@ use Spatie\QueryBuilder\Filters\Filter;
  * ({@see BailleurDuBien}). La portée de lecture d'un membre du personnel ajoute toute son agence ;
  * l'accueil du bailleur, lui, ne montre que ses biens.
  *
- * Le filtre ne fait que restreindre la portée de la liste, qui juge seule le bien en corbeille : il le
- * lit donc corbeille comprise.
+ * Sans colonne, la règle se lit sur le bien de la ligne ; TCK-3958 (P342.09) — avec elle, sur la ligne
+ * même : `user_id` d'un bien, `landlord_id` d'un bail. Le filtre ne fait que restreindre la portée.
  */
 class AsLandlordFilter implements Filter
 {
+    public function __construct(private readonly ?string $colonne = null) {}
+
     public function __invoke(Builder $query, mixed $value, string $property): void
     {
         $user = request()->user();
@@ -24,8 +25,12 @@ class AsLandlordFilter implements Filter
             return;
         }
 
-        $query->whereHas('property', fn (Builder $p) => BailleurDuBien::restreindre(
-            $p->withoutGlobalScope(SoftDeletingScope::class), $user,
-        ));
+        if ($this->colonne === null) {
+            BailleurDuBien::restreindreParLeBien($query, $user);
+
+            return;
+        }
+
+        BailleurDuBien::restreindre($query, $user, $query->qualifyColumn($this->colonne), $query->qualifyColumn('agency_id'));
     }
 }

@@ -6,9 +6,10 @@ import { useFloatingDockSlot } from '@/components/floating-dock';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { REQUETE_SOUS_LG } from '@/lib/seuils-d-ecran';
+import type { PlaceSurLeBien } from '@/lib/property/placeSurLeBien';
 import type { PropertyDetail, PropertyOwnerLite } from '@/types/property';
 import { actionsDuContrat, canalPrincipal } from './actions-de-la-fiche';
-import { PropertyActionButton, PropertyCallButton, PropertyMessageButton } from './PropertyContactActions';
+import { PropertyCallButton, PropertyContractAction, PropertyMessageButton, VotreBien } from './PropertyContactActions';
 import { useAppelDuBien } from './useAppelDuBien';
 
 /**
@@ -27,6 +28,8 @@ interface PropertyMobileBottomBarProps {
   onMessage: () => void;
   onRequestVisit: () => void;
   onRequestBooking: () => void;
+  /** TCK-3951 — ce que l'API dit du compte connecté ; `null` tant qu'on ne sait pas. */
+  readonly place?: PlaceSurLeBien | null;
 }
 
 /**
@@ -45,6 +48,7 @@ export function PropertyMobileBottomBar({
   onMessage,
   onRequestVisit,
   onRequestBooking,
+  place = null,
 }: PropertyMobileBottomBarProps) {
   const t = useTranslations('propertyDetail');
   const canal = canalPrincipal(contact, canMessage);
@@ -82,31 +86,37 @@ export function PropertyMobileBottomBar({
       className="lg:hidden fixed inset-x-0 z-40 border-t border-border bg-card/95 backdrop-blur px-4 py-3"
       data-testid="barre-d-actions-de-la-fiche"
     >
-      <div className="flex gap-2.5">
-        {canal === 'whatsapp' && (
-          <WhatsAppButton
-            slug={property.slug}
-            title={property.title}
-            hasWhatsApp
-            className={`${moitie} gap-2 py-0`}
-          >
-            {t('actions.whatsapp')}
-          </WhatsAppButton>
-        )}
-        {canal === 'call' && (
-          <PropertyCallButton onClick={appel.appeler} enCours={appel.enCours} className={moitie} />
-        )}
-        {canal === 'message' && (
-          <PropertyMessageButton onClick={onMessage} court variant="outline" className={moitie} />
-        )}
-        <PropertyActionButton
-          action={primaire}
-          court
-          onRequestVisit={onRequestVisit}
-          onRequestBooking={onRequestBooking}
-          className={moitie}
-        />
-      </div>
+      {place === 'proprietaire' ? (
+        <VotreBien propertyId={property.id} barre />
+      ) : (
+        <div className="flex gap-2.5">
+          {canal === 'whatsapp' && (
+            <WhatsAppButton
+              slug={property.slug}
+              title={property.title}
+              hasWhatsApp
+              className={`${moitie} gap-2 py-0`}
+            >
+              {t('actions.whatsapp')}
+            </WhatsAppButton>
+          )}
+          {canal === 'call' && (
+            <PropertyCallButton onClick={appel.appeler} enCours={appel.enCours} className={moitie} />
+          )}
+          {canal === 'message' && (
+            <PropertyMessageButton onClick={onMessage} court variant="outline" className={moitie} />
+          )}
+          <PropertyContractAction
+            place={place}
+            propertyId={property.id}
+            action={primaire}
+            court
+            onRequestVisit={onRequestVisit}
+            onRequestBooking={onRequestBooking}
+            className={moitie}
+          />
+        </div>
+      )}
 
       {/* Plusieurs numéros (TCK-633) : la liste monte en feuille, au-dessus de la barre. */}
       <Sheet open={appel.numeros !== null} onOpenChange={(ouvert) => !ouvert && appel.fermerNumeros()}>

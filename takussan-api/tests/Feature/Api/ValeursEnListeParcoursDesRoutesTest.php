@@ -130,6 +130,7 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
         'api/public/properties/{slug}/review-eligibility' => '{slug} : sans liaison de modèle',
         'api/public/properties/{slug}/visit-slots' => '{slug} : sans liaison de modèle',
         'api/public/properties/{slug}/conversation' => '{slug} : sans liaison de modèle',
+        'api/public/properties/{slug}/my-visits' => '{slug} : sans liaison de modèle',
         'api/public/agents/{slug}' => '{slug} : sans liaison de modèle',
         'api/public/agents/{slug}/properties' => '{slug} : sans liaison de modèle',
         // TCK-2609 — l'aperçu d'une invitation : le jeton n'est lié à aucun modèle par la route.

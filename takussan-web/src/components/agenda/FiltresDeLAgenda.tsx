@@ -23,17 +23,19 @@ export interface FiltresDeLAgendaProps {
   readonly onReinitialiser: () => void;
   readonly bien: { readonly id: number; readonly titre: string } | null;
   readonly onBien: (bien: { readonly id: number; readonly titre: string } | null) => void;
+  /** TCK-3958 — ne proposer que les biens dont la personne est le bailleur. */
+  readonly commeBailleur?: boolean;
   /** L'abonnement iCal (agent, admin d'agence) : la ligne qui ouvre sa feuille. */
   readonly onAbonnement: (() => void) | null;
 }
 
 /** Le bien : l'index des biens par leur titre, cherché au serveur dès deux caractères. */
-function ChoixDuBien({ bien, onBien }: Pick<FiltresDeLAgendaProps, 'bien' | 'onBien'>) {
+function ChoixDuBien({ bien, onBien, commeBailleur }: Pick<FiltresDeLAgendaProps, 'bien' | 'onBien' | 'commeBailleur'>) {
   const t = useTranslations('agenda.filtres');
   const id = useId();
   const [texte, setTexte] = useState(bien?.titre ?? '');
   const recherche = bien && texte === bien.titre ? '' : texte;
-  const biens = useBiensDeLAgenda(recherche);
+  const biens = useBiensDeLAgenda(recherche, { commeBailleur });
   const options: OptionDeListe[] = [
     { value: TOUS, label: t('tousLesBiens') },
     ...(bien && !(biens.data?.data ?? []).some((b) => b.id === bien.id) ? [{ value: String(bien.id), label: bien.titre }] : []),
@@ -70,7 +72,7 @@ function ChoixDuBien({ bien, onBien }: Pick<FiltresDeLAgendaProps, 'bien' | 'onB
  * Les filtres de l'agenda (feuille au téléphone, panneau au bureau) : qui, les types (un au moins
  * reste allumé), le bien, la légende de l'attente, et l'abonnement iCal.
  */
-export function FiltresDeLAgenda({ qui, typesOfferts, types, onBasculer, onReinitialiser, bien, onBien, onAbonnement }: FiltresDeLAgendaProps) {
+export function FiltresDeLAgenda({ qui, typesOfferts, types, onBasculer, onReinitialiser, bien, onBien, commeBailleur = false, onAbonnement }: FiltresDeLAgendaProps) {
   const t = useTranslations('agenda');
   return (
     <div data-slot="filtres-de-l-agenda" className="space-y-5 pt-1">
@@ -113,7 +115,7 @@ export function FiltresDeLAgenda({ qui, typesOfferts, types, onBasculer, onReini
           <p className="mt-1 text-xs text-muted-foreground">{t('filtres.unTypeAuMoins')}</p>
         </div>
       ) : null}
-      <ChoixDuBien bien={bien} onBien={onBien} />
+      <ChoixDuBien bien={bien} onBien={onBien} commeBailleur={commeBailleur} />
       <div>
         <p className="mb-2 text-sm font-medium">{t('filtres.legende')}</p>
         <p className="flex items-center gap-2.5 text-sm text-encre-douce">

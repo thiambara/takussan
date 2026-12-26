@@ -29,6 +29,7 @@ import { useChatDraft } from '@/context/ChatDraftContext';
 import { usePropertyConversation } from '@/lib/queries/conversations';
 import { construireBrouillonBien } from '@/lib/messages/brouillonBien';
 import { peutContacterLeBien } from '@/lib/property/contactDuBien';
+import { placeSurLeBien } from '@/lib/property/placeSurLeBien';
 import { PropertyMobileBottomBar } from './components/PropertyMobileBottomBar';
 import { PropertyMobileContact } from './components/PropertyMobileContact';
 import { PropertyLocationMap } from './components/PropertyLocationMap';
@@ -127,6 +128,9 @@ export function PropertyDetailContent({
   const chatDraft = useChatDraft();
   const { data: resolutionResponse } = usePropertyConversation(user ? property.slug : null);
   const resolution = resolutionResponse?.data ?? null;
+
+  // TCK-3951 — le propriétaire et le personnel n'ont rien à envoyer d'ici : l'API leur refuse la demande.
+  const place = placeSurLeBien(resolution);
 
   const tBrouillon = useTranslations('messaging.propertyDraft');
   const brouillon = construireBrouillonBien((cle, valeurs) => tBrouillon(cle, valeurs), property);
@@ -260,6 +264,7 @@ export function PropertyDetailContent({
                 onMessage={ouvrirContact}
                 onRequestVisit={() => setVisitOpen(true)}
                 onRequestBooking={ouvrirReservation}
+                place={place}
               />
             </div>
             {/* TCK-598 (V19) — la visite virtuelle se range avec la galerie ; rien ne se charge avant
@@ -283,6 +288,7 @@ export function PropertyDetailContent({
               onRequestBooking={ouvrirReservation}
               onMessage={ouvrirContact}
               canMessage={peutContacter}
+              place={place}
             />
             <PropertyAgentCard contact={destinataire} agency={property.agency} />
             {/* TCK-598 (V8) — hors de la carte de contact (TCK-590), juste sous elle. */}
@@ -335,6 +341,7 @@ export function PropertyDetailContent({
           onMessage={ouvrirContact}
           onRequestVisit={() => setVisitOpen(true)}
           onRequestBooking={ouvrirReservation}
+          place={place}
         />
       </div>
 
@@ -345,7 +352,7 @@ export function PropertyDetailContent({
         startIndex={lightboxIndex}
         title={property.title}
       />
-      {visitMonte && (
+      {visitMonte && place !== 'proprietaire' && (
         <PropertyVisitDialog
           property={property}
           contactName={destinataire?.name ?? null}
@@ -353,7 +360,7 @@ export function PropertyDetailContent({
           onOpenChange={setVisitOpen}
           // TCK-2503 — location au dossier (décision 3a) : l'écran de suite mène au dossier.
           onPrepareApplication={
-            actionsDuContrat(property).secondaire === 'apply'
+            place === null && actionsDuContrat(property).secondaire === 'apply'
               ? () => {
                   setVisitOpen(false);
                   setReservationOpen(true);
@@ -362,7 +369,7 @@ export function PropertyDetailContent({
           }
         />
       )}
-      {reservationMonte && (
+      {reservationMonte && place === null && (
         <PropertyReservationDialog
           property={property}
           open={reservationOpen}

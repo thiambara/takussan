@@ -58,8 +58,8 @@ class MediaDeleteTest extends TestCase
     /** La route de l'objet retire la ligne ET le fichier. */
     public function test_la_route_du_bien_retire_aussi_le_fichier(): void
     {
-        $owner = User::factory()->create();
-        $property = Property::factory()->create(['user_id' => $owner->id, 'agency_id' => null]);
+        $owner = User::factory()->hoteIndividuel()->create();
+        $property = Property::factory()->deLHote($owner)->create();
         $media = $property->addMedia(UploadedFile::fake()->image('pic.jpg', 300, 300))->toMediaCollection('photos');
         $path = $media->getPathRelativeToRoot();
         Storage::disk($media->disk)->assertExists($path);

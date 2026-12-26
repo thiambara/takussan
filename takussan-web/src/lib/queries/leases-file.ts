@@ -191,17 +191,20 @@ export function useBauxDeLAgence(portion: PortionDesBaux, communs: FiltresCommun
   return useApiQuery<PaginatedResponse<BailDeLaListe>>(['leases', 'list', 'agence', portion, communs, page], '/api/leases', { params });
 }
 
-/** Le bailleur et le locataire : leurs baux, avec le nom du locataire, sans file ni geste d'agence. */
-export function useBauxDuLecteur(page: number, statut: LeaseStatus | null) {
+/**
+ * Le bailleur et le locataire : leurs baux, avec le nom du locataire, sans file ni geste d'agence.
+ * `commeBailleur` (TCK-3958) : le personnel aussi bailleur, à qui l'API servirait sinon ceux de l'agence.
+ */
+export function useBauxDuLecteur(page: number, statut: LeaseStatus | null, commeBailleur = false) {
   const params: SpatieQueryParams = {
     fields: { leases: CHAMPS_DE_LA_LISTE, properties: ['id', 'title', 'reference_number'], customers: [...CHAMPS_DU_LOCATAIRE_DU_LECTEUR] },
-    filter: statut ? { status: statut } : {},
+    filter: { ...(statut ? { status: statut } : {}), ...(commeBailleur ? { as_landlord: 1 } : {}) },
     include: ['tenant', 'property'],
     sort: ['etat'],
     page,
     per_page: 30,
   };
-  return useApiQuery<PaginatedResponse<BailDeLaListe>>(['leases', 'list', 'lecteur', statut, page], '/api/leases', { params });
+  return useApiQuery<PaginatedResponse<BailDeLaListe>>(['leases', 'list', 'lecteur', statut, page, ...(commeBailleur ? ['bailleur'] : [])], '/api/leases', { params });
 }
 
 /** Les éléments de la liste d'entrée, dans l'ordre de l'ancien écran (TCK-266). */

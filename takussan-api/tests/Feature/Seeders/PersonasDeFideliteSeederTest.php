@@ -3,10 +3,13 @@
 namespace Tests\Feature\Seeders;
 
 use App\Models\Agency;
+use App\Models\Enums\AgencyKind;
 use App\Models\Enums\InvitationStatus;
 use App\Models\Enums\MaintenanceStatus;
+use App\Models\Enums\PropertyVisibility;
 use App\Models\Invitation;
 use App\Models\MaintenanceRequest;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\ServiceProviderProfile;
@@ -48,8 +51,9 @@ class PersonasDeFideliteSeederTest extends TestCase
         $this->seed(Personas::class);
         $this->assertSame($apres1, $this->comptes(), 'une deuxième exécution a créé ou supprimé des lignes');
         $this->assertSame($ids1, $this->comptesDesPersonas(), 'une deuxième exécution a changé les comptes');
-        // Le gérant, le prestataire de l'intervention, les deux comptes neufs et l'hôte ; les invités n'ont pas de compte.
-        $this->assertCount(5, $ids1);
+        // Le gérant, le prestataire de l'intervention, les deux comptes neufs, l'hôte, les deux doubles et le bailleur
+        // seul ; les invités n'ont pas de compte.
+        $this->assertCount(8, $ids1);
         $this->assertNotSame($avant, $apres1);
         // Le journal ne compte que les témoins : le semeur n'y écrit rien.
         $this->assertSame($avant['activity_log'], $apres1['activity_log'], 'le semeur a écrit au journal');
@@ -141,6 +145,34 @@ class PersonasDeFideliteSeederTest extends TestCase
         Mail::assertNothingSent();
         Mail::assertNothingQueued();
         Notification::assertNothingSent();
+    }
+
+    /** TCK-3956 (P342.10) — le personnel aussi bailleur d'une agence standard, et un bailleur seul pour témoin. */
+    public function test_les_doubles_tiennent_leurs_deux_profils_dans_une_agence_standard(): void
+    {
+        $this->seed(Personas::class);
+        $agence = Agency::query()->where('slug', Personas::AGENCE_DES_DOUBLES)->sole();
+        $this->assertSame(AgencyKind::Standard, $agence->kind);
+        $this->assertSame(Personas::ADMIN_ET_BAILLEUR, $agence->primaryAdmin->email);
+
+        foreach ([
+            Personas::ADMIN_ET_BAILLEUR => [AgencyAdminProfile::class, OwnerProfile::class],
+            Personas::AGENT_ET_BAILLEUR => [AgentProfile::class, OwnerProfile::class],
+            Personas::BAILLEUR_SEUL => [OwnerProfile::class],
+        ] as $email => $attendus) {
+            $compte = User::query()->where('email', $email)->sole();
+            $this->assertNull($compte->phone);
+            $tenus = array_values(array_filter(
+                [AgencyAdminProfile::class, AgentProfile::class, OwnerProfile::class],
+                fn (string $classe) => $classe::query()->where('user_id', $compte->id)
+                    ->where('agency_id', $agence->id)->where('status', 'active')->exists(),
+            ));
+            $this->assertSame($attendus, $tenus, $email);
+
+            $bien = Property::query()->where('user_id', $compte->id)->sole();
+            $this->assertSame($agence->id, $bien->agency_id);
+            $this->assertSame(PropertyVisibility::Private, $bien->visibility);
+        }
     }
 
     /** TCK-2838 — l'agence des personas a un téléphone public : la carte de l'interlocuteur du bailleur invité le montre. */

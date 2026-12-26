@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Http\Filters\AsLandlordFilter;
 use App\Http\Filters\DateBoundaryFilter;
 use App\Http\Filters\ExactIdentifierFilter;
 use App\Http\Filters\TypedExactFilter;
@@ -1420,6 +1421,9 @@ class Property extends AbstractModel implements HasMedia
             }
             $q->managedBy($agent, $agencyId);
         });
+
+        // TCK-3958 (P342.09) — les seuls biens dont je suis le bailleur.
+        $filters[] = AllowedFilter::custom('as_landlord', new AsLandlordFilter('user_id'));
 
         $filters[] = AllowedFilter::callback('created_from', function (Builder $q, mixed $value): void {
             if ($value !== null && $value !== '') {

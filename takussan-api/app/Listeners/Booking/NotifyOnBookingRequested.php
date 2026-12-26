@@ -10,7 +10,7 @@ use App\Services\Model\NotificationService;
 
 /**
  * TCK-596 — une demande prévient qui doit la traiter : bailleur, auteur s'il est du personnel,
- * collaborateurs acceptés `manager|agent` du bien. Jamais le client ni l'auteur de la demande :
+ * collaborateurs `manager|agent` du bien. Jamais le client ni l'auteur de la demande :
  * on ne s'annonce pas son propre geste.
  */
 class NotifyOnBookingRequested

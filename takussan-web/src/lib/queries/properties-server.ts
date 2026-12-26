@@ -108,6 +108,8 @@ export interface DashboardPropertyFilters {
   readonly owner_profile_id?: string;
   /** TCK-2928 — les biens que ce membre gère (`filter[agent]`, TCK-2926) : saisis ou suivis en collaborateur. */
   readonly agent?: string;
+  /** TCK-3958 — `'1'` : les biens dont le lecteur est le bailleur (`filter[as_landlord]`). */
+  readonly as_landlord?: string;
 }
 
 /**
@@ -154,6 +156,7 @@ function buildListParams({
   if (filters?.owner_profile_id) filter.owner_profile_id = filters.owner_profile_id;
   // TCK-2928 — la liste ouverte depuis la fiche d'un membre de l'équipe.
   if (filters?.agent) filter.agent = filters.agent;
+  if (filters?.as_landlord) filter.as_landlord = filters.as_landlord;
 
   return {
     fields: { properties: DASHBOARD_PROPERTY_FIELDS },
@@ -183,17 +186,18 @@ export async function fetchDashboardProperties(
  * TCK-2638 — les comptes des tuiles et des pastilles des DEUX modes, en UN appel
  * (`GET /api/properties/portfolio-summary`, TCK-2637) : il a remplacé les listes `per_page=1` de
  * comptage (TCK-1382), et `countDashboardProperties` avec elles.
- * Même portée que la liste : seuls `user_id` (« Mes biens », l'agent choisi) et `include_archived`
- * la changent, si bien que chaque compte égale le `meta.total` du filtre qu'il ouvre.
+ * Même portée que la liste : seuls `user_id` (« Mes biens », l'agent choisi), `agent`, `as_landlord` et
+ * `include_archived` la changent, si bien que chaque compte égale le `meta.total` du filtre qu'il ouvre.
  */
 export async function fetchPortfolioSummary(
   token: string,
-  portee: { readonly user_id?: string; readonly agent?: string; readonly include_archived?: string } = {},
+  portee: { readonly user_id?: string; readonly agent?: string; readonly as_landlord?: string; readonly include_archived?: string } = {},
 ): Promise<ResumeDuPortefeuille> {
   // TCK-2928 — la portée « biens d'un membre » (`filter[agent]`) compte aussi les pastilles.
   const portage: Record<string, string> = {};
   if (portee.user_id) portage.user_id = portee.user_id;
   if (portee.agent) portage.agent = portee.agent;
+  if (portee.as_landlord) portage.as_landlord = portee.as_landlord;
   const qs = buildQueryString({
     filter: Object.keys(portage).length > 0 ? portage : undefined,
     extra: portee.include_archived === '1' ? { include_archived: '1' } : undefined,

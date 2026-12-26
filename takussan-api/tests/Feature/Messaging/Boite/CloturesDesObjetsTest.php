@@ -236,9 +236,9 @@ class CloturesDesObjetsTest extends ApiTestCase
 
     public function test_la_visite_annulee_clot_l_autre_moment_propose(): void
     {
-        $proprietaire = User::factory()->create();
+        $proprietaire = User::factory()->hoteIndividuel()->create();
         $prospect = User::factory()->create();
-        $bien = Property::factory()->create(['user_id' => $proprietaire->id, 'agency_id' => null]);
+        $bien = Property::factory()->deLHote($proprietaire)->create();
         $visite = PropertyVisit::factory()->create(['property_id' => $bien->id, 'visitor_id' => $prospect->id, 'scheduled_at' => now()->addDays(3)->setTime(11, 0)]);
         $fil = app(PropertyConversationResolver::class)->firstOrCreate($bien, $prospect, $proprietaire);
         // TCK-3005 — les gestes par leur seul chemin : le prospect propose, puis annule.
