@@ -9681,6 +9681,7 @@
         "responsible_agent_changed": "Agent responsable changé",
         "owner_transferred": "Bien confié à un autre bailleur",
         "kept_by_agency": "Bien gardé par l'agence : son titulaire devient bailleur",
+        "owner_transfer_refused": "Bien non transmis au bailleur qui a accepté son invitation",
         "property_owner_restored": "Bailleur d'un bien rétabli",
         "property_primary_agent_designated": "Agent principal désigné",
         "triggered": "Alerte de seuil déclenchée",
@@ -25542,6 +25543,10 @@
         "assigned_to_owner": {
           "title": "Un bien saisi à votre nom : {property}",
           "body": "Votre agence a enregistré le bien « {property} » à votre nom. Vous le retrouvez dans vos biens, avec ses baux et votre relevé de gérance."
+        },
+        "owner_not_transferred": {
+          "title": "Bien resté à l'agence : {property}",
+          "body": "{owner} a accepté votre invitation, mais le bien « {property} » n'a pas pu lui passer. Ouvrez la fiche du bien pour vérifier son bailleur."
         },
         "submitted_for_review": {
           "title": "Bien à modérer : {property}",

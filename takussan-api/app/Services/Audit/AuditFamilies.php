@@ -56,6 +56,7 @@ final class AuditFamilies
             'kept_by_agency', // TCK-3984
             'kyc_rejected', 'kyc_reopened', 'kyc_submitted', 'kyc_verified', 'owner_departed', 'owner_designated', 'owner_invited',
             'owner_kyc_submitted', 'owner_onboarding_completed', 'owner_phone_verified', 'owner_tax_id_set',
+            'owner_transfer_refused', // TCK-3986
             'owner_transferred', 'privacy_register_exported', 'privacy_request_due_soon', 'role_assigned',
             'role_capabilities_changed', 'role_created', 'service_provider_invited', 'social_linked', 'social_unlinked', 'sp_collaboration_added',
             'sp_kyc_submitted', 'sp_onboarding_completed', 'sp_phone_verified', 'super_admin_2fa_enrolled',

@@ -10958,6 +10958,7 @@
         "responsible_agent_changed": "Responsible agent changed",
         "owner_transferred": "Property transferred to another landlord",
         "kept_by_agency": "Property kept by the agency: its holder becomes a landlord",
+        "owner_transfer_refused": "Property not transferred to the landlord who accepted",
         "property_owner_restored": "Property landlord restored",
         "property_primary_agent_designated": "Primary agent designated",
         "triggered": "Threshold alert triggered",
@@ -25542,6 +25543,10 @@
         "assigned_to_owner": {
           "title": "A property saved in your name: {property}",
           "body": "Your agency has saved the property “{property}” in your name. You will find it among your properties, with its leases and your owner statement."
+        },
+        "owner_not_transferred": {
+          "title": "Property still with the agency: {property}",
+          "body": "{owner} accepted your invitation, but the property “{property}” could not be transferred to them. Open the property page to check its landlord."
         },
         "submitted_for_review": {
           "title": "Property to review: {property}",

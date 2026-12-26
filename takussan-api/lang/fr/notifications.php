@@ -1284,6 +1284,11 @@ return [
                 'body' => 'Votre agence a enregistré le bien « :property » à votre nom. Vous le retrouvez dans vos biens, avec ses baux et votre relevé de gérance.',
                 'sms' => 'Takussan : le bien « :property » est enregistré à votre nom.',
             ],
+            'owner_not_transferred' => [
+                'title' => 'Bien resté à l\'agence : :property',
+                'body' => ':owner a accepté votre invitation, mais le bien « :property » n\'a pas pu lui passer. Ouvrez la fiche du bien pour vérifier son bailleur.',
+                'sms' => 'Takussan : « :property » n\'a pas pu passer à :owner.',
+            ],
             'submitted_for_review' => [
                 'title' => 'Bien à modérer : :property',
                 'body' => 'Le bien « :property » attend votre validation avant d\'être publié.',
