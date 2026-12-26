@@ -11,11 +11,11 @@ import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { useApiMutation } from '@/hooks/useApiQuery';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { cheminApi } from '@/lib/chemin-api';
-import { lireLesCreneaux } from '@/lib/maintenance/mes-demandes';
 import { useConversationContext } from '@/lib/queries/conversations';
 import { messagesInfiniteQueryKey, nouveauxMessagesQueryKey } from '@/lib/queries/conversations-cles';
 import { usePlanVisit } from '@/lib/queries/visits';
 import { canauxRemis } from '@/lib/visites/canaux-remis';
+import { instantDeLaSaisie } from '@/lib/visites/heure-de-dakar';
 
 import { GroupPropertyPicker, type GroupContextOption } from '../GroupContextPicker';
 
@@ -181,9 +181,11 @@ export function ProposerUnCreneau({ conversationId, open, onOpenChange }: Feuill
   const creer = usePlanVisit();
   const poser = usePoserUneCarte(conversationId);
 
-  const { instants, passes } = lireLesCreneaux([moment], new Date());
+  // TCK-3896 — l'heure d'une visite est celle de Dakar (TCK-590), jamais celle du poste.
+  const instant = instantDeLaSaisie(moment);
+  const passe = instant !== null && Date.parse(instant) <= Date.now();
   const enCours = creer.isPending || poser.isPending;
-  const pret = visite !== null || (!horsAgence && bien !== null && ficheId !== null && instants.length === 1 && passes === 0);
+  const pret = visite !== null || (!horsAgence && bien !== null && ficheId !== null && instant !== null && !passe);
 
   const fermer = (o: boolean) => {
     if (!o) {
@@ -206,7 +208,7 @@ export function ProposerUnCreneau({ conversationId, open, onOpenChange }: Feuill
       return;
     }
     creer.mutate(
-      { property_id: bien!.id, customer_id: ficheId!, scheduled_at: instants[0]! },
+      { property_id: bien!.id, customer_id: ficheId!, scheduled_at: instant! },
       {
         onSuccess: (reponse) => {
           // L'API ne planifie pour la fiche que sur un bien de l'agence ; ailleurs, elle réserve au nom de
@@ -272,7 +274,7 @@ export function ProposerUnCreneau({ conversationId, open, onOpenChange }: Feuill
                 {t('creneau.moment')}
               </label>
               <DateTimePicker id={idMoment} value={moment} onValueChange={setMoment} />
-              {passes > 0 ? (
+              {passe ? (
                 <p role="alert" className="text-xs text-destructive">
                   {t('creneau.passe')}
                 </p>

@@ -102,7 +102,7 @@ describe('Proposer un créneau', () => {
 
     await waitFor(() => expect(ferme).toHaveBeenCalledWith(false));
     expect(ecritures()).toEqual([
-      { chemin: '/api/property-visits', corps: { property_id: 12, customer_id: 5, scheduled_at: new Date(moment).toISOString() } },
+      { chemin: '/api/property-visits', corps: { property_id: 12, customer_id: 5, scheduled_at: `${moment}:00Z` } },
       { chemin: '/api/conversations/7/cards', corps: { object: { type: 'property_visit', id: 99 } } },
     ]);
   });
