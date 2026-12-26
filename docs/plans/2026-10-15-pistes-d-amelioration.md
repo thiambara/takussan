@@ -8540,7 +8540,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Devenir hôte : un brouillon qui se trompe sur le numéro vérifié bloque l'assistant
 - Réf : P340.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3938
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/onboarding/HostIndividualWizard.tsx:142`, `:160-172`, `:240-261`, `:436-444`, `:519`, `:531`, `takussan-web/src/components/wizard/WizardReprenable.tsx:227`, `takussan-web/src/components/onboarding/invite/numero-du-compte.ts:30`
 - Constat :
@@ -8551,6 +8551,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, puis test Vitest temporaire du vrai assistant, brouillon et actions doublés.
 - Piste : passer par `reprendreLeNumero` et traiter `phone.already_verified` comme une vérification faite, comme TCK-3589. Garde : les deux brouillons ci-dessus joués pour les quatre assistants.
 - Mesure (2026-12-26, d7b3bf8f7, mesureur) : relu `relireBrouillon`, `reprendreLeNumero` et TCK-3589 ; test Vitest temporaire (retiré ; vrai assistant, brouillon et actions doublés) → compte vérifié et brouillon `verified: false` : « À vérifier », « Suivant » désactivé, « Envoyer le code » affiche « Ce numéro est déjà vérifié. » et rien ne bouge ; compte non vérifié et brouillon `verified: true` : champ et envoi désactivés, « Téléphone vérifié : Oui » au récapitulatif, création envoyée avec un code vide. Test PHP temporaire (retiré ; routes réelles, base de test, SMS simulés) → `send-otp` et `verify-otp` d'un compte vérifié : 422 `phone.already_verified`. Le constat tient. Classement : A1, même défaut et même attendu que P305.04, écrit dans `reprendreLeNumero` (seul le compte dit si son numéro est vérifié, et ce numéro l'emporte sur la saisie) ; le correctif applique cette règle à la relecture du brouillon, sans perdre l'indicatif géolocalisé, et traite `phone.already_verified` comme une vérification faite, à l'envoi comme à la vérification ; l'API ne change pas.
+- Mesure (2026-12-26, 4071e785c, implementeur) : test Vitest du vrai assistant, rouge avant (les deux brouillons, et « déjà vérifié » à l'envoi et à la vérification) → `reprendreLeNumero` avec l'indicatif géolocalisé, `phone.already_verified` lu comme une vérification faite, compte relu : 22 cas verts, les trois autres assistants verts ; ablation : 5 rouges.
 
 ### Devenir hôte : changer le numéro après l'envoi du code mène à un refus dont on ne sort pas
 - Réf : P340.03
