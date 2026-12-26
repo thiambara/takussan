@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus, Trash2 } from 'lucide-react';
 
@@ -10,6 +11,8 @@ import { cn } from '@/lib/utils';
 
 /** TCK-633 (lot C) — un contact sur place saisi dans l'étape Finition. */
 export interface ContactSurPlace {
+  /** P330.03 — l'identifiant d'un contact déjà enregistré ; absent d'un contact neuf. */
+  id?: number;
   label: string;
   phone: string;
   has_whatsapp: boolean;
@@ -31,6 +34,7 @@ export function ContactsSurPlace({
   valeur,
   onChange,
   presentation,
+  sousLeChamp,
 }: {
   readonly valeur: readonly ContactSurPlace[];
   readonly onChange: (v: ContactSurPlace[]) => void;
@@ -42,9 +46,13 @@ export function ContactsSurPlace({
    * fiche du bien (`ContactsSurPlaceDuBien`), que la maquette ne couvre pas, garde son dessin.
    */
   readonly presentation?: 'assistant';
+  /** P330.03 — ce qui se dit sous « Qui ? » ou « Numéro » : la valeur changée ailleurs. */
+  readonly sousLeChamp?: (contact: ContactSurPlace, champ: 'label' | 'phone', champId: string) => ReactNode;
 }) {
   const t = useTranslations('property.contacts');
   const assistant = presentation === 'assistant';
+  // Une relecture insère ou retire des contacts enregistrés AVANT les neufs : leur rang se compte entre eux.
+  const enregistres = valeur.filter((c) => c.id !== undefined).length;
   const modifier = (i: number, patch: Partial<ContactSurPlace>) =>
     onChange(valeur.map((c, k) => (k === i ? { ...c, ...patch } : c)));
 
@@ -65,7 +73,7 @@ export function ContactsSurPlace({
       <p className={cn('clear-left text-muted-foreground', assistant ? 'pt-1 text-ui leading-snug' : 'text-xs')}>{t('hint')}</p>
       {valeur.map((c, i) => (
         <div
-          key={i}
+          key={c.id ?? `neuf-${i - enregistres}`}
           className={cn(
             'space-y-2 border border-border',
             assistant ? 'mt-3 rounded-xl bg-card p-3.5' : 'rounded-md bg-background p-3',
@@ -88,6 +96,7 @@ export function ContactsSurPlace({
                 placeholder={t('labelPlaceholder')}
                 onChange={(e) => modifier(i, { label: e.target.value })}
               />
+              {sousLeChamp?.(c, 'label', `contact-sur-place-label-${i}`)}
             </div>
             <div className="min-w-0 space-y-1">
               <label
@@ -97,6 +106,7 @@ export function ContactsSurPlace({
                 {t('phoneLabel')}
               </label>
               <PhoneInput id={`contact-sur-place-phone-${i}`} value={c.phone} onValueChange={(phone) => modifier(i, { phone })} />
+              {sousLeChamp?.(c, 'phone', `contact-sur-place-phone-${i}`)}
             </div>
           </div>
           <div className="flex items-center justify-between gap-3">

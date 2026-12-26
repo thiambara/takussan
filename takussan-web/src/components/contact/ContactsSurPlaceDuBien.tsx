@@ -5,7 +5,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { replacePropertyContactsAction } from '@/app/actions/property-contacts';
+import { changePropertyContactsAction } from '@/app/actions/property-contacts';
+import { ValeurChangeeAilleurs } from '@/components/forms/ValeurChangeeAilleurs';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
@@ -13,8 +14,9 @@ import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { ApiError } from '@/lib/api';
 import { PROPERTY_COLLABORATORS_QUERY_KEY } from '@/lib/queries/property-collaborators';
 
-import { ContactsSurPlace, type ContactSurPlace } from './ContactsSurPlace';
+import { ContactsSurPlace } from './ContactsSurPlace';
 import { CONTACTS_DU_BIEN_QUERY_KEY, lireContactsDuBien } from './contacts-du-bien';
+import { apresLeGeste, BROUILLON_VIDE, changesAilleurs, contactsAffiches, difference, reprendre, type ContactEnregistre } from './suivi-des-contacts';
 
 type Retour = { ok: boolean; message: string };
 
@@ -23,19 +25,22 @@ type Retour = { ok: boolean; message: string };
  *
  * L'assistant ne les pose qu'à la création ; ici, on lit ceux du bien (`GET …/contacts`), on en
  * ajoute, on les corrige ou on les retire avec le même éditeur ({@link ContactsSurPlace}, trois au
- * plus), puis on remplace la liste d'un bloc (`PUT …/contacts`). Rien ne part avant le clic
- * « Enregistrer » : une saisie en cours ne réécrit pas l'annonce à chaque frappe.
+ * plus). Rien ne part avant le clic « Enregistrer » : une saisie en cours ne réécrit pas l'annonce à
+ * chaque frappe.
+ *
+ * P330.03 — seuls les contacts touchés, ajoutés ou retirés partent (`suivi-des-contacts`) : la liste
+ * entière remettait en ligne un numéro changé entre-temps.
  */
 export function ContactsSurPlaceDuBien({ propertyId }: { readonly propertyId: number }) {
   const t = useTranslations('property.contacts');
   const { token } = useAuth();
   const queryClient = useQueryClient();
   const queryKey = CONTACTS_DU_BIEN_QUERY_KEY.list(propertyId);
-  const [brouillon, setBrouillon] = useState<ContactSurPlace[] | null>(null);
+  const [brouillon, setBrouillon] = useState(BROUILLON_VIDE);
   const [retour, setRetour] = useState<Retour | null>(null);
   const [enCours, demarrer] = useTransition();
 
-  const query = useQuery<ContactSurPlace[], ApiError>({
+  const query = useQuery<ContactEnregistre[], ApiError>({
     queryKey,
     queryFn: () => lireContactsDuBien(token ?? '', propertyId),
     enabled: !!token,
@@ -62,22 +67,25 @@ export function ContactsSurPlaceDuBien({ propertyId }: { readonly propertyId: nu
   }
   if (query.data === undefined) return <Skeleton className="h-24 w-full" data-testid="contacts-du-bien-chargement" />;
 
-  const valeur = brouillon ?? query.data;
+  const lus = query.data;
+  const aEnvoyer = difference(lus, brouillon);
 
   const enregistrer = () => {
+    if (!aEnvoyer) return;
     setRetour(null);
-    const envoyes = valeur;
     demarrer(async () => {
-      const r = await replacePropertyContactsAction(propertyId, envoyes, espaceDeLOnglet());
+      const r = await changePropertyContactsAction(propertyId, aEnvoyer, espaceDeLOnglet());
       if (!r.ok) {
         setRetour({ ok: false, message: r.message });
+        // Le refus peut venir du contact qu'un autre vient d'ajouter (trois au plus) : le montrer.
+        void queryClient.invalidateQueries({ queryKey });
         return;
       }
       // TCK-1777 (P95.04) — la liste que l'API a écrite, pas le brouillon envoyé.
       queryClient.setQueryData(queryKey, r.data);
       // TCK-3308 (P278.07) — « Agent principal » dit si l'annonce sert un numéro, ceux-ci compris.
       void queryClient.invalidateQueries({ queryKey: PROPERTY_COLLABORATORS_QUERY_KEY.list(propertyId) });
-      setBrouillon(null);
+      setBrouillon(BROUILLON_VIDE);
       setRetour({ ok: true, message: t('saved') });
     });
   };
@@ -85,14 +93,21 @@ export function ContactsSurPlaceDuBien({ propertyId }: { readonly propertyId: nu
   return (
     <section className="mt-6 space-y-3" data-testid="contacts-du-bien">
       <ContactsSurPlace
-        valeur={valeur}
+        valeur={contactsAffiches(lus, brouillon)}
         onChange={(v) => {
           setRetour(null);
-          setBrouillon(v);
+          setBrouillon(apresLeGeste(lus, brouillon, v));
+        }}
+        sousLeChamp={(contact, champ, champId) => {
+          const valeur = changesAilleurs(lus, brouillon, contact)[champ];
+          const { id } = contact;
+          return valeur === undefined || id === undefined ? null : (
+            <ValeurChangeeAilleurs valeur={valeur} champId={champId} onReprendre={() => setBrouillon(reprendre(lus, brouillon, id, champ))} />
+          );
         }}
       />
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" size="sm" onClick={enregistrer} disabled={enCours || brouillon === null}>
+        <Button type="button" size="sm" onClick={enregistrer} disabled={enCours || aEnvoyer === null}>
           {enCours ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
           {t('save')}
         </Button>

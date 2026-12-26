@@ -11,6 +11,7 @@ use ReflectionNamedType;
 use Tests\Feature\Api\InventoryPieceParPieceTest;
 use Tests\Feature\Api\PropertyMediaTest;
 use Tests\Feature\Api\PropertyTagsTest;
+use Tests\Feature\Property\PropertyContactsTest;
 use Tests\TestCase;
 
 /**
@@ -35,6 +36,10 @@ class ListesRemplaceesRecenseesTest extends TestCase
             'listes' => ['order'],
             'test' => [PropertyMediaTest::class, 'test_deplacer_une_photo_garde_la_couverture_choisie_entre_temps'],
         ],
+        'PUT api/properties/{property}/contacts' => [
+            'listes' => ['contacts', 'removed_contact_ids', 'touched_contacts'],
+            'test' => [PropertyContactsTest::class, 'test_deux_contacts_changes_depuis_la_meme_lecture_restent_tous_les_deux'],
+        ],
         'PUT|PATCH api/inventories/{inventory}' => [
             'listes' => ['removed_room_ids', 'rooms', 'touched_rooms'],
             'test' => [InventoryPieceParPieceTest::class, 'test_deux_pieces_touchees_depuis_la_meme_lecture_restent_toutes_les_deux'],
@@ -44,7 +49,6 @@ class ListesRemplaceesRecenseesTest extends TestCase
     /** @var array<string, array{listes: list<string>, raison: string}> la liste est bien remplacée, et voici pourquoi c'est admis */
     private const EXCEPTIONS = [
         // Une décision du porteur est attendue.
-        'PUT api/properties/{property}/contacts' => ['listes' => ['contacts'], 'raison' => 'P330.03, à valider : données personnelles servies au public'],
         'PUT api/agencies/{agency}/roles/{role}/capabilities' => ['listes' => ['capabilities'], 'raison' => 'P330.07, à valider : droits d\'accès'],
 
         'PUT|PATCH api/customers/{customer}' => ['listes' => ['seeking_cities', 'seeking_neighborhoods', 'seeking_property_types'], 'raison' => 'ce que cherche un client, donnée personnelle : attend sa décision (ADR-0153) ; formulaire relu, ne part que si elle a changé'],
