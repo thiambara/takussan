@@ -10406,7 +10406,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Rien n'oblige une réponse qui porte un montant à dire sa devise, et le front se tait
 - Réf : P328.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3804
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/format/par-devise.ts:86-95`, `takussan-web/src/components/console/DataTable.tsx:109-125`, `takussan-web/src/types/super-admin.ts:27-30`, `takussan-web/src/types/__tests__/contrat-de-l-api.test.ts`
 - Constat :
@@ -10415,6 +10415,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture.
 - Piste : faire échouer `montantsLus` et `montantsDe` en test quand `other_currencies` existe sans devise principale ; côté API, un test qui refuse une réponse portant `other_currencies` sans `currency` ; étendre le contrat à ces deux types.
 - Mesure (2026-12-25, a811a43d5, mesureur) : relu `montantsLus()`, `montantsDe()`, `CelluleChiffree` et `contrat-de-l-api.test.ts` (quatre types couverts, ni `AdminAgency` ni `OwnerProfileSummary`) ; copie temporaire de ce test (retirée) avec `AdminAgency` face à sa ressource → rouge, `currency` dans la liste des clés que la ressource n'émet pas, à côté de six clés écrites par `lignes()` qui seraient des exceptions : étendre le contrat aurait donc arrêté P328.01. Deux précisions. Il n'aurait pas vu P328.03 : `OwnerProfileSummary` porte `other_currencies` sans déclarer `currency`, et sa ressource étale ses attributs, forme que ce test ne lit pas. Et un refus général d'`other_currencies` sans `currency` rougirait à tort sur les chiffres de la plateforme (`month()`, `MonthlyFigures`), en francs par construction (lu). Le constat tient. Classement : A5, des tests ajoutés, sans seuil ni changement d'écran. Correctif, après P328.01 et P328.03 : ajouter `AdminAgency` au contrat, avec ses clés de contrôleur en exceptions, et un test qui refuse un type portant `other_currencies` sans `currency`, les blocs de la plateforme et ceux dont le parent dit la devise étant des exceptions nommées ; `montantsLus` et `montantsDe` ne changent pas.
+- Mesure (2026-12-26, acf30c4e4, implementeur) : le recensement sans exception nomme 19 types qui portent `other_currencies` sans `currency`, tous des chiffres de la plateforme ou des blocs dont un parent, ou l'écran appelant, dit la devise. → `contrat-de-l-api.test.ts`, 6 verts, `AdminAgency` au contrat et le recensement avec ses exceptions nommées ; ablations : `currency` ôtée d'`OwnerProfileSummary`, 1 rouge ; ôtée de `lignes()` côté API, 1 rouge.
 
 ### Petites améliorations : clés déclarées que la ressource n'émet pas, et que personne ne lit
 - Réf : P328.09
