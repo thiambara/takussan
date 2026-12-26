@@ -212,17 +212,18 @@ describe('PropertyList — tableau du mode Gestion (bureau)', () => {
     const entetes = tableau()
       .getAllByRole('columnheader')
       .map((th) => th.textContent?.trim());
-    expect(entetes).toEqual(['', 'Bien', 'Bailleur', 'Locataire et fin de bail', 'Loyer / mois', 'Ce mois', 'Agent', 'Actions']);
+    expect(entetes).toEqual(['', 'Bien', 'Réf.', 'Bailleur', 'Locataire', 'Fin de bail', 'Loyer / mois', 'Ce mois', 'Agent', 'Actions']);
   });
 
-  it('une ligne : bien (quartier · référence), bailleur, locataire et fin, loyer, état court, agent', () => {
+  it('une ligne : bien · quartier, référence, bailleur, locataire, fin de bail, loyer, état court, agent', () => {
     rendre([bien(1)]);
     const ligne = within(tableau().getAllByRole('row')[1]);
 
-    expect(ligne.getByText('Mermoz · TK-1')).toBeInTheDocument();
+    expect(ligne.getByRole('link')).toHaveTextContent('Appartement 1 · Mermoz');
+    expect(ligne.getByText('TK-1')).toBeInTheDocument();
     expect(ligne.getByText('Mouhamed Sène')).toBeInTheDocument();
     expect(ligne.getByText('Aminata Diop')).toBeInTheDocument();
-    expect(ligne.getByText('jusqu’au 30 juin 2027')).toBeInTheDocument();
+    expect(ligne.getByText('30 juin 2027')).toBeInTheDocument();
     // La colonne dit « / mois » : la cellule ne le répète pas.
     expect(ligne.getByText(/670\s000\sF/).textContent).not.toMatch(/\//);
     expect(ligne.getByTestId('etat-du-mois').textContent).toBe('Retard 7 j');

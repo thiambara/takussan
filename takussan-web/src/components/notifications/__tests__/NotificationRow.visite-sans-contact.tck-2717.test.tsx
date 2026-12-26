@@ -85,4 +85,17 @@ describe('NotificationRow — visite demandée sans contact (TCK-2717)', () => {
 
     expect(screen.getByText(/^Votre bail/).textContent).toMatch(attendu);
   });
+
+  // TCK-3853 — même mécanisme : la pièce demandée, avec sa date limite, ou sans (aucune échéance, avis d'avant).
+  it.each([
+    ['fr', '2026-11-20T09:00:00+00:00', /^Pour votre demande BK-9 .* bulletins de salaire\. Déposez-la depuis votre réservation avant le 20 novembre 2026.*09:00\.$/],
+    ['en', '2026-11-20T09:00:00+00:00', /^For your request BK-9 .* salary slips\. Upload it from your booking before 20 November 2026.*09:00\.$/],
+    ['fr', null, /^Pour votre demande BK-9 .* bulletins de salaire\. Déposez-la depuis votre réservation\.$/],
+    ['fr', undefined, /^Pour votre demande BK-9 .* bulletins de salaire\. Déposez-la depuis votre réservation\.$/],
+  ] as const)('pièce demandée (%s), date limite %s', (locale, deadline, attendu) => {
+    renderRow(notification('booking.dossier_piece_requested', { reference: 'BK-9', property: 'Villa Ngor', piece: 'payslips', ...(deadline === undefined ? {} : { deadline }) },
+      { reference: 'text', property: 'text', piece: 'dossier_piece', deadline: 'datetime' }), locale);
+
+    expect(screen.getByText(/BK-9/).textContent).toMatch(attendu);
+  });
 });

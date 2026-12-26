@@ -146,7 +146,8 @@ class BookingDossierTest extends TestCase
             DB::flushQueryLog();
             DB::enableQueryLog();
             $this->getJson('/api/bookings?per_page=50')->assertOk();
-            $n = collect(DB::getQueryLog())->filter(fn (array $q): bool => str_contains($q['query'], 'booking_dossier_items'))->count();
+            // La complétude seule : les pièces demandées (TCK-3853) ont leur requête, comptée par `BookingDossierRequestTest`.
+            $n = collect(DB::getQueryLog())->filter(fn (array $q): bool => str_contains($q['query'], '"booking_dossier_items" as "i"'))->count();
             DB::disableQueryLog();
 
             return $n;

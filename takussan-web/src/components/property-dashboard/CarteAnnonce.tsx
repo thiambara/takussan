@@ -1,7 +1,6 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { useMemo, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { Eye, Rocket } from 'lucide-react';
@@ -17,13 +16,14 @@ import { cn } from '@/lib/utils';
 import type { PropertyListItem } from '@/types/property';
 
 import { MontantDuBien, lieuDuBien } from './GestionDuBien';
+import { LienDuBien } from './LienDuBien';
 import { SignalementLoueEncoreEnLigne } from './LoueEncoreEnLigne';
 import { PropertyRowActions } from './PropertyRowActions';
 import { PropertyStatusBadge } from './PropertyStatusBadge';
 import { ProprietaireEtResponsable } from './ProprietaireEtResponsable';
 
 /**
- * TCK-2638 (lot B) — la carte du mode Annonces (maquette `app-biens` a-1) : la photo en 3:2, le prix
+ * TCK-2638 (lot B) — la carte du mode Annonces (maquette `app-biens` a-1) : la photo en 3:2 (16:9 au bureau, TCK-3851), le prix
  * avec sa période (AC7), le titre · quartier, l'état d'annonce (« En ligne » = `is_online`, ADR-0097)
  * et la visibilité (« Public / Privé », un réglage), puis les chiffres des 30 derniers jours (TCK-2908 :
  * « 312 vues · 9 contacts · 3 visites (30 j) », `stats_30d` de TCK-2905 — les favoris n'y sont plus).
@@ -67,12 +67,13 @@ export function CarteAnnonce({
   return (
     <li
       data-testid="carte-annonce"
+      data-bien=""
       className={cn(
         'relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card',
         selectionne && 'ring-2 ring-primary/50',
       )}
     >
-      <div className="relative aspect-3/2 bg-muted">
+      <div className="relative aspect-3/2 bg-muted lg:aspect-video">
         {property.main_photo_url ? (
           <Image
             src={property.main_photo_url}
@@ -93,24 +94,24 @@ export function CarteAnnonce({
           </span>
         ) : null}
       </div>
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col px-4 pt-3 lg:px-3.5 lg:pt-1.5">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <p className="font-display text-xl font-semibold tracking-tight">
+            <p className="font-display text-xl font-semibold tracking-tight lg:leading-tight">
               <MontantDuBien property={property} classePeriode="font-sans text-sm tracking-normal" />
             </p>
-            <Link
-              href={`/app/properties/${property.id}`}
-              className="mt-0.5 line-clamp-2 text-corps text-foreground outline-none after:absolute after:inset-0 after:content-[''] hover:text-primary focus-visible:after:ring-3 focus-visible:after:ring-ring focus-visible:after:ring-inset"
-            >
-              {lieu ? `${property.title} · ${lieu}` : property.title}
-            </Link>
+            {/* Le lien porte la coupure à deux lignes ET le nom : l'infobulle rend le titre entier (TCK-3851). */}
+            <LienDuBien id={property.id} className="block text-corps text-foreground hover:text-primary lg:text-onglet">
+              <span data-coupe="" className="line-clamp-2">
+                {lieu ? `${property.title} · ${lieu}` : property.title}
+              </span>
+            </LienDuBien>
           </div>
-          <div className="relative z-10 -mt-1 -mr-1.5 shrink-0">
+          <div className="relative z-10 -mt-1 -mr-1.5 shrink-0 lg:mt-0">
             <PropertyRowActions property={property} layout="menu" />
           </div>
         </div>
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           {etat ? (
             <StatusBadge
               tone={TON[etat]}
@@ -128,21 +129,21 @@ export function CarteAnnonce({
         <SignalementLoueEncoreEnLigne property={property} forme="ligne" />
         {/* Les deux noms se lisent entiers : la ligne passe à la ligne plutôt que de couper « Agent responsable : S… »
             (balayage du lot B, 390 et 1280 px). */}
-        <ProprietaireEtResponsable property={property} currentUserId={currentUserId} className="mt-2 whitespace-normal" />
-        <p className="mt-1 mb-3 text-xs text-muted-foreground tabular-nums">
+        <ProprietaireEtResponsable property={property} currentUserId={currentUserId} className="mt-1 text-detail whitespace-normal" />
+        <p className="mb-1.5 text-detail lg:mb-1 text-muted-foreground tabular-nums">
           {property.reference_number ? <span className="font-medium text-foreground">{tListe('reference', { value: property.reference_number })}</span> : null}
           {property.reference_number ? ' · ' : null}
           <DateRelative value={property.created_at} />
         </p>
         {/* Le pied se pose en bas de la carte (`mt-auto`) : dans la grille du bureau, les cartes d'une rangée
-            ont la même hauteur, et leurs chiffres s'alignent. La case garde sa cible de 44 px (`-my-2`). */}
-        <div className="mt-auto flex items-center gap-1.5 border-t border-border pt-0.5 text-ui text-muted-foreground tabular-nums">
+            ont la même hauteur, et leurs chiffres s'alignent. La case garde sa cible de 44 px au doigt. */}
+        <div className="mt-auto flex items-center gap-1.5 border-t border-border text-ui text-muted-foreground tabular-nums">
           {/* TCK-2908 — les chiffres de la fenêtre glissante, seulement quand l'API les sert : jamais le
               compteur de toujours (`views_count`) sous l'étiquette « (30 j) ». */}
           {property.stats_30d ? (
             <>
               <Eye className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate" data-testid="chiffres-30-jours">
+              <span data-coupe="" className="min-w-0 flex-1 truncate" data-testid="chiffres-30-jours">
                 {t('chiffres30j', {
                   vues: property.stats_30d.views,
                   contacts: property.stats_30d.contacts,
@@ -154,13 +155,13 @@ export function CarteAnnonce({
           ) : (
             <span className="min-w-0 flex-1" />
           )}
-          <label className="relative z-10 -my-1.5 -mr-2.5 grid size-11 shrink-0 cursor-pointer place-items-center">
+          <label className="relative z-10 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center lg:size-controle">
             <input
               type="checkbox"
               aria-label={libelleCase}
               checked={selectionne}
               onChange={onBasculer}
-              className="size-5 cursor-pointer rounded-md accent-primary"
+              className="size-5 cursor-pointer rounded-md accent-primary lg:size-4.5"
             />
           </label>
         </div>
@@ -233,10 +234,11 @@ function MotifDeLaCarte({ motifs }: { readonly motifs: readonly string[] }) {
         render={
           // Un bouton sans action : le déclencheur d'une infobulle doit prendre le focus clavier, et un `<p>`
           // focalisable n'est pas un élément interactif (jsx-a11y). Au-dessus du lien étiré de la carte.
+          // Au doigt, l'infobulle ne s'ouvre pas : le toucher traverse et ouvre le bien (TCK-3851).
           <button
             type="button"
             data-testid="motif-hors-ligne"
-            className="relative z-10 mt-1.5 block w-full truncate rounded-sm text-left text-xs text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
+            className="relative z-10 mt-1 block w-full truncate rounded-sm text-left text-detail text-muted-foreground outline-none pointer-coarse:pointer-events-none focus-visible:ring-3 focus-visible:ring-ring"
           />
         }
       >

@@ -581,8 +581,13 @@ const FICHIERS_HORS_JETONS = 1;
  * `PropertyDocuments.tsx` est supprimé : −2, l'icône et la taille du fichier (`text-muted-foreground` OPAQUE sur la
  * page). Une vraie disparition, pas un couple devenu lisible. Relevé par `couplesDesFichiers` sur le fichier de
  * `origin/pre-dev` : ces deux entrées, et elles seules.
+ *
+ * 477 → 476 (2026-12-26, TCK-3850) : l'en-tête de la fiche d'un bien perd deux encres `text-muted-foreground`
+ * (les vues et la référence, réunies dans `PropertyReferenceEtVues`), et `PropertyDetailContent` en gagne une, la
+ * même rangée au pied des caractéristiques au téléphone, sur le fond de la page. Relevé par `couplesDesFichiers`
+ * sur l'arbre de HEAD puis sur le nouveau : les autres entrées ne changent que de numéro de ligne.
  */
-const ENCRES_INVERSES = 477;
+const ENCRES_INVERSES = 476;
 
 function sousLeSeuil(couples: readonly CoupleMesure[]): CoupleMesure[] {
   return couples.filter((c) => c.ratio < c.seuil);

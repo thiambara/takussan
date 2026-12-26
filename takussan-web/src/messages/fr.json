@@ -2077,7 +2077,6 @@
     "properties": {
       "metaTitle": "Mes biens",
       "title": "Mes biens",
-      "subtitle": "Gérez votre portefeuille immobilier : publication, statut, visibilité.",
       "publish": "Publier un bien",
       "titleAgency": "Biens"
     },
@@ -25089,7 +25088,8 @@
         },
         "dossier_piece_requested": {
           "title": "Pièce demandée pour votre dossier",
-          "body": "Pour votre demande {reference} ({property}), l'agence vous demande : {piece, select, identity {pièce d'identité} payslips {bulletins de salaire} employment_certificate {attestation de travail} guarantor_commitment {engagement du garant} guarantor_identity {pièce d'identité du garant} proof_of_funds {justificatif de fonds} other {une pièce}}. Déposez-la depuis votre réservation."
+          "body": "Pour votre demande {reference} ({property}), l'agence vous demande : {piece, select, identity {pièce d'identité} payslips {bulletins de salaire} employment_certificate {attestation de travail} guarantor_commitment {engagement du garant} guarantor_identity {pièce d'identité du garant} proof_of_funds {justificatif de fonds} other {une pièce}}. Déposez-la depuis votre réservation avant le {deadline}.",
+          "body_unnamed": "Pour votre demande {reference} ({property}), l'agence vous demande : {piece, select, identity {pièce d'identité} payslips {bulletins de salaire} employment_certificate {attestation de travail} guarantor_commitment {engagement du garant} guarantor_identity {pièce d'identité du garant} proof_of_funds {justificatif de fonds} other {une pièce}}. Déposez-la depuis votre réservation."
         },
         "counter_offer_received": {
           "title": "Contre-proposition sur votre offre",
@@ -28769,6 +28769,7 @@
       "contractAll": "Vente & location",
       "visibilityLabel": "Visibilité",
       "visibilityAll": "Toutes",
+      "visibilityAllCompact": "Visibilité : toutes",
       "agentLabel": "Agent assigné",
       "agentAll": "Tous agents",
       "createdFrom": "Créé après",
@@ -28800,16 +28801,8 @@
       },
       "panneau": {
         "aria": "Filtres de la liste",
-        "titre": "Filtres",
-        "replier": "Replier les filtres",
-        "reinitialiser": "Réinitialiser",
-        "occupation": "Occupation",
-        "typeEtLieu": "Type et lieu",
-        "lieu": "Lieu",
-        "agentEtPortee": "Agent et portée",
-        "afficher": "Afficher",
-        "plus": "Plus de critères",
-        "bailleurEtAgent": "Bailleur et agent"
+        "boutonAria": "Filtres — {count, plural, =0 {aucun filtre actif} =1 {# filtre actif} other {# filtres actifs}}",
+        "reinitialiser": "Réinitialiser"
       },
       "total": "{count, plural, one {# bien} other {# biens}}",
       "ownerLabel": "Bailleur",
@@ -28968,6 +28961,8 @@
       },
       "tuiles": {
         "aria": "Occupation du portefeuille — filtrer la liste",
+        "tous": "Tous",
+        "auPortefeuille": "au portefeuille",
         "occupes": "Occupés",
         "surTotal": "/ {total}",
         "partALouer": "{part} des biens à louer",
@@ -28984,7 +28979,6 @@
       "ligne": {
         "locataire": "{nom} · bail jusqu’au {date}",
         "locataireSansFin": "{nom}",
-        "jusquAu": "jusqu’au {date}",
         "occupe": "Occupé",
         "sansLocataire": "Sans locataire",
         "sansLocataireDe": "Sans locataire · {bailleur}",
@@ -29024,8 +29018,10 @@
       "publierPour": "Publier l’annonce — {title}",
       "colonnes": {
         "bien": "Bien",
+        "reference": "Réf.",
         "bailleur": "Bailleur",
-        "locataire": "Locataire et fin de bail",
+        "locataire": "Locataire",
+        "finDeBail": "Fin de bail",
         "loyer": "Loyer / mois",
         "ceMois": "Ce mois",
         "agent": "Agent",
@@ -29201,7 +29197,6 @@
         "horsLigne": "Hors ligne"
       },
       "caption": "Annonces",
-      "sousTitre": "{total, plural, one {# bien au portefeuille} other {# biens au portefeuille}} · {online, plural, =0 {aucun en ligne} other {# en ligne}}",
       "quota": {
         "texte": "{used, plural, one {# annonce active} other {# annonces actives}} sur {limit}",
         "aria": "Quota d’annonces de votre agence",
@@ -29262,7 +29257,13 @@
       "area": "Surface",
       "floors": "Étages",
       "year": "Année",
-      "parking": "Parking"
+      "parking": "Parking",
+      "inline": {
+        "bedrooms": "{count, plural, one {# chambre} other {# chambres}}",
+        "bathrooms": "{count} SDB",
+        "floor": "étage {value}",
+        "floors": "{count, plural, one {# étage} other {# étages}}"
+      }
     },
     "description": "Description",
     "collapse": "Réduire",
@@ -29335,9 +29336,7 @@
       "agencyFee": "Frais d'agence",
       "monthlyCharges": "Charges mensuelles",
       "months": "{count, plural, one {# mois} other {# mois}}",
-      "total": "Total à l'entrée",
-      "showDetails": "Voir le détail",
-      "hideDetails": "Masquer le détail"
+      "total": "Total à l'entrée"
     },
     "trust": {
       "phoneVerified": "Téléphone vérifié",

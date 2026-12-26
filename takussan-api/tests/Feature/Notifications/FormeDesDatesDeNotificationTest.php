@@ -26,6 +26,7 @@ use App\Models\Document;
 use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
+use App\Models\Enums\DossierPiece;
 use App\Models\Enums\KycDossierStatus;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\MaintenanceStatus;
@@ -48,6 +49,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\Account\AccountDeletionService;
 use App\Services\Booking\BookingCounterOfferService;
+use App\Services\Booking\BookingDossierService;
 use App\Services\Booking\PropertyCalendarSyncService;
 use App\Services\Documents\DocumentExpiryReminder;
 use App\Services\Kyc\KycExpiryService;
@@ -136,6 +138,8 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::LeasePaymentScheduleIssued,
         // TCK-3755 — l'engagement reporté, au bénéficiaire.
         NotificationCode::CommitmentRescheduled,
+        // TCK-3853 — la pièce demandée au client, et sa date limite.
+        NotificationCode::BookingDossierPieceRequested,
     ];
 
     protected function setUp(): void
@@ -485,6 +489,18 @@ class FormeDesDatesDeNotificationTest extends TestCase
         app(AvisDEngagement::class)->reporte($engagement, $this->agent);
 
         $this->assertFormes(NotificationCode::CommitmentRescheduled);
+    }
+
+    /** TCK-3853 — la pièce demandée : `deadline` est un instant. */
+    public function test_la_piece_demandee_au_client(): void
+    {
+        $candidature = $this->bookingOfClient([
+            'status' => BookingStatus::Pending, 'kind' => BookingKind::Application, 'start_date' => now()->addDays(30)->toDateString(), 'end_date' => null,
+        ]);
+
+        app(BookingDossierService::class)->request($candidature, DossierPiece::Payslips, $this->agent);
+
+        $this->assertFormes(NotificationCode::BookingDossierPieceRequested);
     }
 
     public function test_chaque_code_date_du_catalogue_est_eprouve_ici(): void

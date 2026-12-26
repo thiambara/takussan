@@ -721,7 +721,7 @@ enum NotificationCode: string
             self::BookingRequestedUndated => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             self::BookingRecordedOnBehalf /* TCK-2579 */,
             self::BookingApplicationNotSelected /* TCK-2734 */ => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
-            self::BookingDossierPieceRequested /* TCK-2872 */ => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'piece' => self::PARAM_DOSSIER_PIECE],
+            self::BookingDossierPieceRequested /* TCK-2872 */ => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'piece' => self::PARAM_DOSSIER_PIECE, 'deadline' => self::PARAM_DATETIME /* TCK-3853 */],
             // TCK-2873 — le prix proposé et le dernier jour pour l'accepter ; la réponse du client.
             self::BookingCounterOfferReceived => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY, 'valid_until' => self::PARAM_DATE],
             self::BookingCounterOfferAnswered => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY, 'answer' => self::PARAM_COUNTER_OFFER_ANSWER],
@@ -922,6 +922,8 @@ enum NotificationCode: string
             self::VisitRequested, self::VisitRequestedWindow => ['contact'],
             // TCK-3753 — un bail renouvelé sans date de fin.
             self::LeaseRenewedLandlord => ['end_date'],
+            // TCK-3853 — une demande que rien ne fait expirer.
+            self::BookingDossierPieceRequested => ['deadline'],
             default => [],
         };
     }

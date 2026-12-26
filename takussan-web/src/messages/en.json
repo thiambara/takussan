@@ -2120,7 +2120,6 @@
     "properties": {
       "metaTitle": "My properties",
       "title": "My properties",
-      "subtitle": "Manage your property portfolio: publication, status, visibility.",
       "publish": "Publish a property",
       "titleAgency": "Properties"
     },
@@ -25089,7 +25088,8 @@
         },
         "dossier_piece_requested": {
           "title": "Document requested for your file",
-          "body": "For your request {reference} ({property}), the agency asks you for: {piece, select, identity {identity document} payslips {salary slips} employment_certificate {employment certificate} guarantor_commitment {guarantor commitment} guarantor_identity {guarantor identity document} proof_of_funds {proof of funds} other {a document}}. Upload it from your booking."
+          "body": "For your request {reference} ({property}), the agency asks you for: {piece, select, identity {identity document} payslips {salary slips} employment_certificate {employment certificate} guarantor_commitment {guarantor commitment} guarantor_identity {guarantor identity document} proof_of_funds {proof of funds} other {a document}}. Upload it from your booking before {deadline}.",
+          "body_unnamed": "For your request {reference} ({property}), the agency asks you for: {piece, select, identity {identity document} payslips {salary slips} employment_certificate {employment certificate} guarantor_commitment {guarantor commitment} guarantor_identity {guarantor identity document} proof_of_funds {proof of funds} other {a document}}. Upload it from your booking."
         },
         "counter_offer_received": {
           "title": "Counter-offer on your offer",
@@ -28769,6 +28769,7 @@
       "contractAll": "Sale & rent",
       "visibilityLabel": "Visibility",
       "visibilityAll": "All",
+      "visibilityAllCompact": "Visibility: all",
       "agentLabel": "Assigned agent",
       "agentAll": "All agents",
       "createdFrom": "Created after",
@@ -28800,16 +28801,8 @@
       },
       "panneau": {
         "aria": "List filters",
-        "titre": "Filters",
-        "replier": "Collapse the filters",
-        "reinitialiser": "Reset",
-        "occupation": "Occupancy",
-        "typeEtLieu": "Type and location",
-        "lieu": "Location",
-        "agentEtPortee": "Agent and scope",
-        "afficher": "Show",
-        "plus": "More criteria",
-        "bailleurEtAgent": "Landlord and agent"
+        "boutonAria": "Filters — {count, plural, =0 {no active filter} =1 {# active filter} other {# active filters}}",
+        "reinitialiser": "Reset"
       },
       "total": "{count, plural, one {# property} other {# properties}}",
       "ownerLabel": "Landlord",
@@ -28968,6 +28961,8 @@
       },
       "tuiles": {
         "aria": "Portfolio occupancy — filter the list",
+        "tous": "All",
+        "auPortefeuille": "in the portfolio",
         "occupes": "Occupied",
         "surTotal": "/ {total}",
         "partALouer": "{part} of properties for rent",
@@ -28984,7 +28979,6 @@
       "ligne": {
         "locataire": "{nom} · lease until {date}",
         "locataireSansFin": "{nom}",
-        "jusquAu": "until {date}",
         "occupe": "Occupied",
         "sansLocataire": "No tenant",
         "sansLocataireDe": "No tenant · {bailleur}",
@@ -29024,8 +29018,10 @@
       "publierPour": "Publish the listing — {title}",
       "colonnes": {
         "bien": "Property",
+        "reference": "Ref.",
         "bailleur": "Landlord",
-        "locataire": "Tenant and lease end",
+        "locataire": "Tenant",
+        "finDeBail": "Lease end",
         "loyer": "Rent / month",
         "ceMois": "This month",
         "agent": "Agent",
@@ -29201,7 +29197,6 @@
         "horsLigne": "Offline"
       },
       "caption": "Listings",
-      "sousTitre": "{total, plural, one {# property in the portfolio} other {# properties in the portfolio}} · {online, plural, =0 {none online} other {# online}}",
       "quota": {
         "texte": "{used, plural, one {# active listing} other {# active listings}} of {limit}",
         "aria": "Your agency’s listing quota",
@@ -29262,7 +29257,13 @@
       "area": "Area",
       "floors": "Floors",
       "year": "Year",
-      "parking": "Parking"
+      "parking": "Parking",
+      "inline": {
+        "bedrooms": "{count, plural, one {# bedroom} other {# bedrooms}}",
+        "bathrooms": "{count, plural, one {# bath} other {# baths}}",
+        "floor": "floor {value}",
+        "floors": "{count, plural, one {# floor} other {# floors}}"
+      }
     },
     "description": "Description",
     "collapse": "Show less",
@@ -29335,9 +29336,7 @@
       "agencyFee": "Agency fee",
       "monthlyCharges": "Monthly charges",
       "months": "{count, plural, one {# month} other {# months}}",
-      "total": "Total to move in",
-      "showDetails": "See the breakdown",
-      "hideDetails": "Hide the breakdown"
+      "total": "Total to move in"
     },
     "trust": {
       "phoneVerified": "Phone verified",

@@ -1,12 +1,12 @@
 /**
  * TCK-2638 — le sélecteur « Gestion · Annonces » (mémorisé, repris dans l'URL, AC4) et les filtres
- * comptés du mode Gestion : pastilles du téléphone, tuiles du bureau, lus de `portfolio-summary`.
+ * comptés du mode Gestion : pastilles du téléphone, bande du bureau, lus de `portfolio-summary`.
  */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PastillesGestion, SelecteurDeMode, TuilesGestion } from '@/components/property-dashboard/ModesDeLaListe';
+import { BandeOccupation, PastillesGestion, SelecteurDeMode } from '@/components/property-dashboard/ModesDeLaListe';
 import { COOKIE_MODE_BIENS } from '@/lib/biens/mode-de-liste';
 import { withIntl } from '@/test/intl';
 import type { ResumeDuPortefeuille } from '@/types/property';
@@ -114,25 +114,34 @@ describe('PastillesGestion', () => {
   });
 });
 
-describe('TuilesGestion', () => {
-  it('quatre tuiles : occupés sur les biens à louer, vacants longs, loyers en retard et leur montant, préavis', () => {
-    render(withIntl(<TuilesGestion resume={RESUME} />));
-    const tuiles = within(screen.getByRole('navigation', { name: /Occupation du portefeuille/ })).getAllByRole('link');
-
-    expect(tuiles).toHaveLength(4);
-    // 61 occupés + 9 vacants = 70 biens à louer ; 61 / 70 = 87 %.
-    expect(tuiles[0].textContent).toMatch(/^Occupés61\s\/\s70/);
-    expect(tuiles[0].textContent).toMatch(/87\s%\sdes biens à louer$/);
-    expect(tuiles[1].textContent).toBe('Vacants92 depuis plus de 60 j');
-    expect(tuiles[2].textContent).toMatch(/^Loyers en retard64\s210\s000\sF à encaisser$/);
-    expect(tuiles[3].textContent).toBe('Préavis33 sorties annoncées');
+describe('BandeOccupation', () => {
+  it('TCK-3851 : sans filtre, « Tous » est l’entrée active', () => {
+    m.params = 'mode=gestion';
+    render(withIntl(<BandeOccupation resume={RESUME} />));
+    expect(screen.getAllByRole('link').filter((l) => l.hasAttribute('aria-current')).map((l) => l.textContent)).toEqual(['Tous84au portefeuille']);
   });
 
-  it('chaque tuile ouvre son filtre ; la tuile active ramène à « Tous »', () => {
-    m.params = 'mode=gestion&rent_late=1';
-    render(withIntl(<TuilesGestion resume={RESUME} />));
-    const [occupes, , retard] = screen.getAllByRole('link');
+  it('« Tous », puis quatre états : occupés sur les biens à louer, vacants longs, loyers en retard et leur montant, préavis', () => {
+    render(withIntl(<BandeOccupation resume={RESUME} />));
+    const entrees = within(screen.getByRole('navigation', { name: /Occupation du portefeuille/ })).getAllByRole('link');
 
+    expect(entrees).toHaveLength(5);
+    expect(entrees[0].textContent).toBe('Tous84au portefeuille');
+    // 61 occupés + 9 vacants = 70 biens à louer ; 61 / 70 = 87 %.
+    expect(entrees[1].textContent).toMatch(/^Occupés61\s\/\s70/);
+    expect(entrees[1].textContent).toMatch(/87\s%\sdes biens à louer$/);
+    expect(entrees[2].textContent).toBe('Vacants92 depuis plus de 60 j');
+    expect(entrees[3].textContent).toMatch(/^Loyers en retard64\s210\s000\sF à encaisser$/);
+    expect(entrees[4].textContent).toBe('Préavis33 sorties annoncées');
+  });
+
+  it('chaque entrée ouvre son filtre ; l’active ramène à « Tous »', () => {
+    m.params = 'mode=gestion&rent_late=1';
+    render(withIntl(<BandeOccupation resume={RESUME} />));
+    const [tous, occupes, , retard] = screen.getAllByRole('link');
+
+    expect(tous).not.toHaveAttribute('aria-current');
+    expect(tous.getAttribute('href')).toBe('?mode=gestion');
     expect(new URLSearchParams(occupes.getAttribute('href')!.slice(1)).get('occupancy')).toBe('occupied');
     expect(retard).toHaveAttribute('aria-current', 'true');
     const retour = new URLSearchParams(retard.getAttribute('href')!.slice(1));
@@ -140,21 +149,20 @@ describe('TuilesGestion', () => {
     expect(retour.get('mode')).toBe('gestion');
   });
 
-  it('TCK-2638 : une cinquième tuile « À vendre », comptée par `for_sale`, ouvre la liste `not_rental`', () => {
-    render(withIntl(<TuilesGestion resume={{ ...RESUME, total: 96, for_sale: 12 }} />));
+  it('TCK-2638 : « À vendre » en plus, comptée par `for_sale`, ouvre la liste `not_rental`', () => {
+    render(withIntl(<BandeOccupation resume={{ ...RESUME, total: 96, for_sale: 12 }} />));
     const nav = screen.getByRole('navigation', { name: /Occupation du portefeuille/ });
-    const tuiles = within(nav).getAllByRole('link');
+    const entrees = within(nav).getAllByRole('link');
 
-    expect(tuiles).toHaveLength(5);
-    expect(nav).toHaveClass('grid-cols-5');
-    expect(tuiles[4].textContent).toBe('À vendre12Ni occupés ni vacants');
-    expect(new URLSearchParams(tuiles[4].getAttribute('href')!.slice(1)).get('occupancy')).toBe('not_rental');
+    expect(entrees).toHaveLength(6);
+    expect(entrees[5].textContent).toBe('À vendre12Ni occupés ni vacants');
+    expect(new URLSearchParams(entrees[5].getAttribute('href')!.slice(1)).get('occupancy')).toBe('not_rental');
   });
 
   it('TCK-2638 : les ventes n’entrent pas dans le taux d’occupation — ni au dénominateur, ni au total affiché', () => {
     // 70 occupés + 30 vacants = 100 biens à louer ; 50 ventes en plus : 150 au portefeuille.
-    render(withIntl(<TuilesGestion resume={{ ...RESUME, total: 150, occupied: 70, vacant: 30, for_sale: 50 }} />));
-    const occupes = within(screen.getByRole('navigation', { name: /Occupation du portefeuille/ })).getAllByRole('link')[0];
+    render(withIntl(<BandeOccupation resume={{ ...RESUME, total: 150, occupied: 70, vacant: 30, for_sale: 50 }} />));
+    const occupes = within(screen.getByRole('navigation', { name: /Occupation du portefeuille/ })).getAllByRole('link')[1];
 
     expect(occupes.textContent).toMatch(/^Occupés70\s\/\s100/);
     expect(occupes.textContent).toMatch(/70\s%\sdes biens à louer$/);
@@ -162,25 +170,25 @@ describe('TuilesGestion', () => {
   });
 
   it('TCK-2638 : sans aucun bien à louer, le taux est nul, sans division par zéro', () => {
-    render(withIntl(<TuilesGestion resume={{ ...RESUME, total: 4, occupied: 0, vacant: 0, for_sale: 4 }} />));
-    const occupes = within(screen.getByRole('navigation', { name: /Occupation du portefeuille/ })).getAllByRole('link')[0];
+    render(withIntl(<BandeOccupation resume={{ ...RESUME, total: 4, occupied: 0, vacant: 0, for_sale: 4 }} />));
+    const occupes = within(screen.getByRole('navigation', { name: /Occupation du portefeuille/ })).getAllByRole('link')[1];
     expect(occupes.textContent).toMatch(/^Occupés0\s\/\s0.*0\s%\sdes biens à louer$/);
   });
 
-  it('TCK-2638 : sans bien hors location, les quatre tuiles d’avant', () => {
-    render(withIntl(<TuilesGestion resume={RESUME} />));
+  it('TCK-2638 : sans bien hors location, pas d’entrée « À vendre »', () => {
+    render(withIntl(<BandeOccupation resume={RESUME} />));
     const nav = screen.getByRole('navigation', { name: /Occupation du portefeuille/ });
-    expect(within(nav).getAllByRole('link')).toHaveLength(4);
-    expect(nav).toHaveClass('grid-cols-4');
+    expect(within(nav).getAllByRole('link')).toHaveLength(5);
+    expect(within(nav).queryByText('À vendre')).toBeNull();
   });
 
   it('TCK-3248 (P268.10) : des loyers en retard en francs et en euros, deux montants', () => {
-    render(withIntl(<TuilesGestion resume={{ ...RESUME, rent_late: 2, rent_late_amount: 50_000, currency: 'XOF', other_currencies: [{ currency: 'EUR', rent_late_amount: 700 }] }} />));
+    render(withIntl(<BandeOccupation resume={{ ...RESUME, rent_late: 2, rent_late_amount: 50_000, currency: 'XOF', other_currencies: [{ currency: 'EUR', rent_late_amount: 700 }] }} />));
     expect(screen.getByText(/50\s000\sF \+ 700,00\s€/)).toBeInTheDocument();
   });
 
-  it('sans retard, la tuile le dit au lieu d’un montant nul', () => {
-    render(withIntl(<TuilesGestion resume={{ ...RESUME, rent_late: 0, rent_late_amount: 0 }} />));
+  it('sans retard, l’entrée le dit au lieu d’un montant nul', () => {
+    render(withIntl(<BandeOccupation resume={{ ...RESUME, rent_late: 0, rent_late_amount: 0 }} />));
     expect(screen.getByText('Tous les loyers sont à jour')).toBeInTheDocument();
   });
 });

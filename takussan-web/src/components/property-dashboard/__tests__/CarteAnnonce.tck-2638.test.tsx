@@ -215,15 +215,6 @@ describe('CarteAnnonce — propriétaire et agent se lisent entiers', () => {
   });
 });
 
-describe('Gestion (lot B2) — la table s’inscrit dans la carte de la liste', () => {
-  it('son propre cadre s’efface (rayon, anneau, bord de la portée) : la carte de la barre le porte', () => {
-    render(withIntl(<PropertyList page={page([bien()])} currentUserId={1} presentation="gestion" />));
-    const cadre = screen.getByRole('table').closest('.overflow-hidden')!;
-    expect(cadre.className.split(/\s+/)).toEqual(expect.arrayContaining(['rounded-none', 'ring-0', 'portee-app:border-0']));
-    expect(cadre.className.split(/\s+/)).not.toContain('rounded-xl');
-  });
-});
-
 describe('« Boostée » (lot B2, décision du porteur : la mise en avant payée EN COURS)', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
