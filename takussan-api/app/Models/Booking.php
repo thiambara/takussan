@@ -259,6 +259,33 @@ class Booking extends AbstractModel
         return $this->belongsTo(Property::class);
     }
 
+    /**
+     * TCK-4026 — la clé de `metadata` posée à l'annulation quand son motif, écrit par l'agence ou le bailleur, se partage
+     * avec le client : la feuille le lui a annoncé. Jamais posée sur une ligne passée.
+     */
+    public const MOTIF_PARTAGE = 'cancellation_reason_shared';
+
+    public function motifDAnnulationPartage(): bool
+    {
+        return ($this->metadata[self::MOTIF_PARTAGE] ?? false) === true;
+    }
+
+    /**
+     * Le motif d'annulation ou de refus, pour CE lecteur : le client relit le sien, et celui d'un autre seulement s'il est
+     * partagé ; tout autre lecteur de la réservation le lit.
+     */
+    public function motifDAnnulationPour(?User $lecteur): ?string
+    {
+        $motif = $this->cancellation_reason;
+        if ($motif === null || $this->cancellation_by === CancellationBy::Customer || $this->motifDAnnulationPartage()) {
+            return $motif;
+        }
+        // Corbeille comprise : une fiche supprimée ne fait pas de son client un autre lecteur.
+        $client = $this->customer?->user_id ?? $this->customer()->withTrashed()->value('user_id');
+
+        return $lecteur !== null && $client !== null && (int) $client === (int) $lecteur->id ? null : $motif;
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);

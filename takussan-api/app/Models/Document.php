@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Http\Filters\TypedExactFilter;
 use App\Models\Bases\AbstractModel;
+use App\Models\Contracts\HasAuditAgency;
 use App\Models\Enums\DocumentType;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
@@ -11,6 +12,7 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\PlatformProfile;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Policies\DocumentPolicy;
+use App\Services\Agency\AgenceDeLObjet;
 use App\Services\Lecture\InventairesLisibles;
 use App\Support\Http\ParametreUnique;
 use Carbon\CarbonImmutable;
@@ -29,7 +31,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\QueryBuilder\AllowedFilter;
 
-class Document extends AbstractModel implements HasMedia
+class Document extends AbstractModel implements HasAuditAgency, HasMedia
 {
     use HasFactory, InteractsWithMedia, Searchable, SoftDeletes;
 
@@ -463,6 +465,18 @@ class Document extends AbstractModel implements HasMedia
     public function porteur(): ?Model
     {
         return $this->documentable_type === null ? null : ($this->documentable ?? $this->porteurEnCorbeille);
+    }
+
+    /**
+     * TCK-4024 (ADR-0044, point 4) — l'agence d'une activité sur ce document est celle de son porteur, supprimé compris ;
+     * une pièce de profil n'en rend aucune : l'agence ne la lit pas (`DocumentPolicy::view`), et ses lignes en portent le
+     * nom. Le porteur est RELU : chargé avec une partie de ses colonnes, il rendrait une agence nulle.
+     */
+    public function auditAgencyId(): ?int
+    {
+        $porteur = $this->documentable_type === null || $this->isProfilePiece() ? null : $this->porteurEnCorbeille()->getResults();
+
+        return $porteur instanceof Model ? app(AgenceDeLObjet::class)->pour($porteur) : null;
     }
 
     /**

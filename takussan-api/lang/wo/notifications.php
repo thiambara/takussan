@@ -642,6 +642,8 @@ return [
             'cancelled' => [
                 'title' => 'Réservation bi neenal nañu ko',
                 'body' => 'Réservation :reference ngir :property, neenal nañu ko.',
+                // TCK-4026 — au client, le motif que l'agence ou le bailleur a écrit.
+                'body_link' => 'La réservation :reference pour :property a été annulée. Motif : :reason',
                 'sms' => 'Takussan : réservation :reference neenal nañu ko (:property).',
             ],
             // TCK-2579 — au client : une candidature ou une offre saisie par l'agence en son nom.
@@ -1463,11 +1465,13 @@ return [
             'property_hidden' => [
                 'title' => 'Yégle bi dindi nañu ko : :property',
                 'body' => 'Platform bi dindi na sa yégle « :property » ci site bi ndax ab signalement. Ngirte : :reason_code. Platform bi rekk mën koo delloo ci internet.',
+                'body_unnamed' => 'Votre annonce « :property » a été retirée du site par la plateforme. Seule la plateforme peut la remettre en ligne.',
                 'sms' => 'Takussan : platform bi dindi na yégle « :property ».',
             ],
             'property_removed' => [
                 'title' => 'Yégle bi far nañu ko : :property',
                 'body' => 'Platform bi far na sa yégle « :property » ndax ab signalement. Ngirte : :reason_code.',
+                'body_unnamed' => 'Votre annonce « :property » a été supprimée par la plateforme.',
                 'sms' => 'Takussan : platform bi far na yégle « :property ».',
             ],
             'report_upheld' => [

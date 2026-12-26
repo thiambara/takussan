@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Jobs\SendTaskDueReminders;
 use App\Models\Bases\AbstractModel;
 use App\Models\Bases\Auditable;
+use App\Models\Contracts\HasAuditAgency;
 use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\TaskPriority;
 use App\Models\Enums\TaskStatus;
@@ -29,7 +30,7 @@ use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\AllowedInclude;
 use Spatie\QueryBuilder\AllowedSort;
 
-class Task extends AbstractModel
+class Task extends AbstractModel implements HasAuditAgency
 {
     use Auditable, HasFactory, SoftDeletes;
 
@@ -222,6 +223,12 @@ class Task extends AbstractModel
         $agencyId = $this->parentRecord()?->getAttribute('agency_id');
 
         return $agencyId !== null ? (int) $agencyId : null;
+    }
+
+    /** TCK-4024 (ADR-0044) — l'agence d'une activité sur cette tâche est celle de son parent, supprimé compris. */
+    public function auditAgencyId(): ?int
+    {
+        return $this->parentAgencyId();
     }
 
     /**

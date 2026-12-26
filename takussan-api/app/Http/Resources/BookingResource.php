@@ -139,7 +139,8 @@ class BookingResource extends BaseResource
             // `expires_at`, la première échue) ; `null` quand rien ne la fera expirer.
             'response_deadline' => $this->iso($this->responseDeadline()),
             'cancellation_by' => $this->cancellation_by?->value,
-            'cancellation_reason' => $this->cancellation_reason,
+            // TCK-4026 — jamais au client le motif d'un autre, sauf partagé ({@see Booking::motifDAnnulationPour()}).
+            'cancellation_reason' => $this->resource instanceof Booking ? $this->resource->motifDAnnulationPour($request->user()) : $this->cancellation_reason,
             // TCK-596 — dérivé des paiements, et seulement quand ils sont chargés : jamais une
             // requête par ligne d'une liste.
             'refund_status' => $this->whenLoaded('payments', fn (): ?string => $this->refundStatus()),

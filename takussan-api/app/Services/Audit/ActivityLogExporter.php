@@ -34,6 +34,9 @@ class ActivityLogExporter
         'properties_diff',
     ];
 
+    /** TCK-4018 — l'opérateur sans nom, lu par l'agence. */
+    private const PLATEFORME = 'Takussan';
+
     /**
      * TCK-601 — `$agencyId` est l'agence du profil ACTIF, résolue par l'appelant HTTP et transmise
      * au job : l'exporteur ne lit jamais `request()`, qui est nul dans un worker (le fichier
@@ -49,12 +52,13 @@ class ActivityLogExporter
      */
     public function buildPayload(User $user, array $filters, ?int $agencyId): array
     {
-        $rows = $this->baseQuery($user, $filters, $agencyId)
+        $lignes = $this->baseQuery($user, $filters, $agencyId)
             ->with(self::auteurEtSonRole())
             ->orderByDesc('created_at')
-            ->get()
-            ->map(fn (Activity $log) => $this->mapRow($log))
-            ->all();
+            ->get();
+        // TCK-4018 (ADR-0044) — l'agence ne lit pas le motif interne d'un geste de la plateforme ; la console, si.
+        $lecture = $user->agitEnConsole() ? null : new LectureDeLAgence($lignes);
+        $rows = $lignes->map(fn (Activity $log) => $this->mapRow($log, $lecture))->all();
 
         $from = $filters['date_from'] ?? now()->subDays(30)->toDateString();
         $to = $filters['date_to'] ?? now()->toDateString();
@@ -144,7 +148,7 @@ class ActivityLogExporter
     /**
      * @return array<string,mixed>
      */
-    private function mapRow(Activity $log): array
+    private function mapRow(Activity $log, ?LectureDeLAgence $lecture = null): array
     {
         $causer = $log->causer;
         // TCK-1395 (P139.01) — un `causer_id` dont le causeur ne se charge plus est un compte
@@ -153,11 +157,11 @@ class ActivityLogExporter
         $deletedCauser = $causer === null && $log->causer_id !== null;
         $absentCauser = $deletedCauser ? "deleted#{$log->causer_id}" : 'system';
         // TCK-601 (AC13b) — expurgé avant toute mise en forme : la colonne est un JSON libre.
-        $props = collect(PropertyRedactor::redact($log->properties, $log->subject_type) ?? []);
+        $props = collect(($lecture !== null ? $lecture->properties($log) : PropertyRedactor::redact($log->properties, $log->subject_type)) ?? []);
         // TCK-692 — activitylog v5 range l'avant/après d'un modèle dans `attribute_changes`, et
         // `properties` reste vide : il se lit là d'abord, expurgé de même. `properties` garde les
         // lignes écrites à la main (`withProperties`) et celles d'avant la v5.
-        $attributeChanges = collect(PropertyRedactor::redact($log->attribute_changes, $log->subject_type) ?? []);
+        $attributeChanges = collect(($lecture !== null ? $lecture->attributeChanges($log) : PropertyRedactor::redact($log->attribute_changes, $log->subject_type)) ?? []);
         $diff = $attributeChanges->has('attributes') || $attributeChanges->has('old') ? $attributeChanges : $props;
 
         $hasAttributeDiff = $diff->has('attributes') || $diff->has('old');
@@ -173,7 +177,8 @@ class ActivityLogExporter
             'causer_id' => $causer?->getKey() ?? $log->causer_id,
             'causer_name' => $causer === null
                 ? $absentCauser
-                : ((($causer instanceof User ? $causer->full_name : ($causer->name ?? null)) ?: null) ?? "user#{$causer->getKey()}"),
+                : ((($causer instanceof User ? $causer->full_name : ($causer->name ?? null)) ?: null)
+                    ?? ($lecture?->estUnGesteDeLaPlateforme($log) ? self::PLATEFORME : "user#{$causer->getKey()}")),
             'causer_role' => ($causer instanceof User ? self::roleDansLAgence($causer, $log->agency_id) : $causer?->profileTypes()->first())
                 ?? ($deletedCauser ? 'deleted' : 'system'),
             'event' => $log->event,

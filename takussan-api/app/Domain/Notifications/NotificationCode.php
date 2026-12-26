@@ -953,6 +953,8 @@ enum NotificationCode: string
             // TCK-2874 (ADR-0110 § 7) — le motif codé et la précision du personnel : absents d'un
             // refus d'avant ou sans motif (le texte de base, sans « Motif : »).
             // TCK-3619 — `contact_reason` : le motif codé seul, vers un client sans compte (variante `contact`).
+            // TCK-4026 — le motif partagé d'une annulation, à un client avec compte.
+            self::BookingCancelled => ['reason' => self::PARAM_TEXT],
             self::BookingRejected => ['reason_code' => self::PARAM_BOOKING_REJECTION_REASON, 'message' => self::PARAM_TEXT, 'contact_reason' => self::PARAM_BOOKING_REJECTION_REASON],
             default => [],
         };
@@ -977,6 +979,8 @@ enum NotificationCode: string
             self::LeaseRenewedLandlord => ['end_date'],
             // TCK-3853 — une demande que rien ne fait expirer.
             self::BookingDossierPieceRequested => ['deadline'],
+            // TCK-4020 — un retrait sans motif de la liste.
+            self::ModerationPropertyHidden, self::ModerationPropertyRemoved => ['reason_code'],
             default => [],
         };
     }
