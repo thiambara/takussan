@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\PayoutStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Payout;
@@ -16,6 +17,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Services\Payout\OwnerStatementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Activitylog\Models\Activity;
@@ -187,13 +189,67 @@ class AnnulationDEncaissementTest extends ApiTestCase
         $this->annuler($caution)->assertStatus(422)->assertJsonPath('code', 'lease_payment.annul_deposit_refunded');
     }
 
+    /** @param  list<LeasePayment>  $pieces  @param  list<LeasePayment>  $penalites */
+    private function reverser(array $pieces, int $net, array $penalites = []): Payout
+    {
+        return Payout::query()->findOrFail($this->actingAsApi($this->agencyAgent($this->agence))->postJson('/api/payouts', array_filter([
+            'landlord_id' => $this->bailleur->id,
+            'lease_payment_ids' => array_column($pieces, 'id'),
+            'late_fee_lease_payment_ids' => array_column($penalites, 'id'),
+        ]))->assertCreated()->assertJsonPath('data.net_amount', $net)->json('data.id'));
+    }
+
+    private function verser(Payout $reversement): void
+    {
+        Payout::query()->whereKey($reversement->id)->update(['status' => PayoutStatus::Completed->value, 'processed_at' => now()]);
+    }
+
+    /** @return array{int, int, int} */
+    private function releve(string $periode): array
+    {
+        $totaux = app(OwnerStatementService::class)->statement($this->agence, $this->bailleur, $periode)['totals'];
+
+        return [(int) $totaux['gross'], (int) $totaux['net'], (int) $totaux['paid_out']];
+    }
+
+    /** P349.03 (TCK-4023) — la part nette du bailleur se reprend sur son reversement suivant, et le vrai règlement se reverse. */
+    public function test_deja_verse_au_bailleur_l_encaissement_annule_est_repris_au_reversement_suivant(): void
+    {
+        $decembre = $this->echeance();
+        $this->regler($decembre);
+        $premier = $this->reverser([$decembre], 180_000);
+        $premier->forceFill(['approved_at' => now()])->save();
+        $this->annuler($decembre)->assertStatus(422)->assertJsonPath('code', 'lease_payment.annul_in_payout');
+        $this->verser($premier);
+
+        $this->travelTo('2027-01-03 10:00:00');
+        $this->annuler($decembre)->assertOk()->assertJsonPath('data.id', $decembre->id)->assertJsonPath('data.status', 'pending');
+
+        $reprise = DB::table('payout_clawbacks')->sole();
+        $this->assertSame([200_000, 20_000, 180_000, $premier->id], [(int) $reprise->refund_amount, (int) $reprise->commission_amount, (int) $reprise->amount, (int) $reprise->source_payout_id]);
+        // Le mois versé ne change pas ; la reprise est une ligne du mois de l'annulation.
+        $this->assertSame([200_000, 180_000, 180_000], $this->releve('2026-12'));
+        $this->assertSame([0, -180_000, -180_000], $this->releve('2027-01'));
+
+        // Payé pour de bon : le loyer se reverse, la reprise s'y impute, et le bailleur n'a touché qu'un loyer.
+        $this->regler($decembre, '2027-01-02');
+        $suivant = $this->reverser([$decembre], 0);
+        $this->assertSame(180_000, (int) $suivant->clawback_amount);
+        $this->verser($suivant);
+        $this->assertSame([200_000, 0, 0], $this->releve('2027-01'));
+        $this->assertSame(200_000.0, (float) LeasePayment::query()->where('lease_id', $this->bail->id)->where('status', PaymentStatus::Paid)->sum('amount'));
+
+        // Et une seconde erreur sur la même échéance se reprend encore.
+        $this->annuler($decembre)->assertOk();
+        $this->assertSame(2, DB::table('payout_clawbacks')->count());
+        $this->assertSame(2, LeasePayment::query()->where('status', PaymentStatus::Cancelled)->count());
+    }
+
     public function test_dans_un_reversement_pas_encore_verse_le_refus_dit_lequel_annuler(): void
     {
         $echeance = $this->echeance();
         $this->regler($echeance);
-        $reversement = Payout::query()->findOrFail($this->actingAsApi($this->agencyAgent($this->agence))->postJson('/api/payouts', [
-            'landlord_id' => $this->bailleur->id, 'lease_payment_ids' => [$echeance->id],
-        ])->assertCreated()->assertJsonPath('data.net_amount', 180_000)->json('data.id'));
+        $reversement = $this->reverser([$echeance], 180_000);
 
         $reponse = $this->annuler($echeance)->assertStatus(422)->assertJsonPath('code', 'lease_payment.annul_in_payout');
         $this->assertStringContainsString($reversement->reference_number, $reponse->json('message'));

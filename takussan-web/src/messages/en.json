@@ -6649,7 +6649,7 @@
         },
         "annulation": {
           "action": "Cancel this payment",
-          "effet": "{periode}, {montant}: the instalment is owed again, with no date or method, and its receipt can no longer be downloaded. The tenant and the landlord who were notified of the payment will receive a correction. No money is returned: if you gave money back, this is not the right action.",
+          "effet": "{periode}, {montant}: the instalment is owed again, with no date or method, and its receipt can no longer be downloaded. The tenant and the landlord who were notified of the payment will receive a correction. If the landlord’s share has already been paid out, it will be taken back from their next payout. No money is returned: if you gave money back, this is not the right action.",
           "fait": "Payment cancelled: the instalment is owed again.",
           "echec": "The payment could not be cancelled."
         },

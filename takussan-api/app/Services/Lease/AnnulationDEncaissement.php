@@ -6,11 +6,13 @@ use App\Domain\Notifications\NotificationCode;
 use App\Models\BankStatementLine;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\PayoutStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\User;
 use App\Services\Notifications\NotificationRenderer;
 use App\Services\Payments\EncaissementSaisi;
+use App\Services\Payout\EncaissementDejaVerse;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,7 +22,10 @@ use Illuminate\Support\Facades\DB;
  */
 class AnnulationDEncaissement
 {
-    public function __construct(private readonly AvisAuxPartiesDuBail $avis) {}
+    public function __construct(
+        private readonly AvisAuxPartiesDuBail $avis,
+        private readonly EncaissementDejaVerse $dejaVerse,
+    ) {}
 
     public function annuler(LeasePayment $echeance, User $par, string $motif): LeasePayment
     {
@@ -29,6 +34,9 @@ class AnnulationDEncaissement
             $bail = Lease::query()->whereKey($echeance->lease_id)->lock('for no key update')->firstOrFail();
             $locked = LeasePayment::query()->whereKey($echeance->getKey())->lockForUpdate()->firstOrFail();
             $this->refuserSiAutreChoseEnDepend($locked, $bail);
+            // P349.03 — déjà versé au bailleur : sa part nette se reprend sur le reversement suivant.
+            $reversement = EncaissementSaisi::reversementPorteur($locked);
+            $archive = $reversement !== null ? $this->dejaVerse->reprendreLeLoyer($locked) : null;
 
             $avant = [
                 'amount' => (float) $locked->amount,
@@ -38,6 +46,7 @@ class AnnulationDEncaissement
                 'transaction_id' => $locked->transaction_id,
                 'recorded_by_id' => EncaissementSaisi::auteurId($locked),
                 'announced' => $locked->marked_paid_at !== null,
+                ...($archive !== null ? ['payout_id' => $reversement->id, 'archive_payment_id' => $archive->id] : []),
             ];
 
             $locked->annulationDEncaissement = true;
@@ -95,6 +104,6 @@ class AnnulationDEncaissement
             'lease_payment.annul_deposit_refunded',
         );
         $reversement = EncaissementSaisi::reversementPorteur($locked);
-        abort_code_if($reversement !== null, 422, 'lease_payment.annul_in_payout', ['reference' => (string) $reversement?->reference_number]);
+        abort_code_if($reversement !== null && $reversement->status !== PayoutStatus::Completed, 422, 'lease_payment.annul_in_payout', ['reference' => (string) $reversement?->reference_number]);
     }
 }

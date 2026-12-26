@@ -5359,7 +5359,7 @@
         },
         "annulation": {
           "action": "Annuler cet encaissement",
-          "effet": "{periode}, {montant} : l’échéance redevient due, sans date ni moyen, et sa quittance ne se télécharge plus. Le locataire et le bailleur qui avaient reçu l’avis du paiement recevront un avis rectificatif. Aucun argent n’est rendu : si vous avez rendu une somme, ce n’est pas ce geste.",
+          "effet": "{periode}, {montant} : l’échéance redevient due, sans date ni moyen, et sa quittance ne se télécharge plus. Le locataire et le bailleur qui avaient reçu l’avis du paiement recevront un avis rectificatif. Si la part du bailleur lui a déjà été versée, elle sera reprise sur son prochain reversement. Aucun argent n’est rendu : si vous avez rendu une somme, ce n’est pas ce geste.",
           "fait": "Encaissement annulé : l’échéance est de nouveau due.",
           "echec": "L’encaissement n’a pas pu être annulé."
         },
