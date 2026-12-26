@@ -127,7 +127,7 @@ export function useSubmitInventory(id: number) {
     {
       // Le parcours de signature lit le statut avant chaque geste : encore « brouillon », il soumettrait deux fois.
       attendreLaRelecture: true,
-      invalidate: [inventoryKeys.all, inventoryKeys.detail(id)],
+      invalidate: [inventoryKeys.all],
     },
   );
 }
@@ -139,7 +139,7 @@ export function useSubmitInventory(id: number) {
 export function useReturnInventoryToDraft(id: number) {
   return useApiMutation<ApiResponse<Inventory>, void>(
     { path: cheminApi`/api/inventories/${id}/return-to-draft`, method: 'POST', body: () => ({}) },
-    { invalidate: [inventoryKeys.all, inventoryKeys.detail(id)] },
+    { invalidate: [inventoryKeys.all] },
   );
 }
 
@@ -170,7 +170,7 @@ export function useSignInventory(id: number) {
     {
       // L'écran passe d'une signature à la suivante sur la lecture : il reproposerait celle qui vient d'être faite.
       attendreLaRelecture: true,
-      invalidate: [inventoryKeys.all, inventoryKeys.detail(id)],
+      invalidate: [inventoryKeys.all],
     },
   );
 }
@@ -201,7 +201,7 @@ export function useEnvoyerCodeSurPlace(id: number) {
 export function useDisputeInventory(id: number) {
   return useApiMutation<ApiResponse<Inventory>, InventoryDisputeInput>(
     { path: cheminApi`/api/inventories/${id}/dispute`, method: 'POST' },
-    { invalidate: [inventoryKeys.all, inventoryKeys.detail(id)] },
+    { invalidate: [inventoryKeys.all] },
   );
 }
 

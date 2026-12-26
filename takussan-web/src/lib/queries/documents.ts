@@ -353,10 +353,7 @@ export function useUploadDocumentVersion() {
       },
     },
     {
-      invalidate: [
-        ['documents'],
-        ['documents', 'versions'],
-      ],
+      invalidate: [['documents']],
     },
   );
 }
@@ -375,10 +372,7 @@ export function useRestoreDocumentVersion() {
       body: () => ({}),
     },
     {
-      invalidate: [
-        ['documents'],
-        ['documents', 'versions'],
-      ],
+      invalidate: [['documents']],
     },
   );
 }

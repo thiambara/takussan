@@ -125,7 +125,7 @@ export function useUpdateAgencyRole(agencyId: number, roleId: number) {
     {
       // L'éditeur garde la saisie d'après la lecture (`useSaisieRelue`) : il la dirait encore modifiée.
       attendreLaRelecture: true,
-      invalidate: [agencyRoleKeys.all, agencyRoleKeys.detail(agencyId, roleId), ['admin-users', 'list']],
+      invalidate: [agencyRoleKeys.all, ['admin-users', 'list']],
     },
   );
 }
@@ -166,7 +166,6 @@ export function useChangeRoleCapabilities(agencyId: number, roleId: number) {
       attendreLaRelecture: true,
       invalidate: [
         agencyRoleKeys.all,
-        agencyRoleKeys.detail(agencyId, roleId),
         ME_CAPABILITY_KEY,
       ],
     },

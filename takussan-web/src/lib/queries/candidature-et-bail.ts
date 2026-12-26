@@ -25,7 +25,8 @@ export function useAnnulerLePassageDEtape(customerId: number, bookingId: number)
     { path: cheminApi`/api/customers/${customerId}/pipeline-stage/undo`, method: 'POST', body: () => undefined },
     {
       relireSurErreur: true,
-      invalidate: [DETAIL(bookingId), ['agent-crm'], ...clesPerimees('client', [customerId])],
+      // `['agent-crm']` relit déjà la fiche du client que la table nomme.
+      invalidate: [DETAIL(bookingId), ['agent-crm'], ...clesPerimees('client', [customerId]).filter(([famille]) => famille !== 'agent-crm')],
     },
   );
 }

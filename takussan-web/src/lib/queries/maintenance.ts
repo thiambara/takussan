@@ -199,7 +199,7 @@ export function useUpdateMaintenanceRequest(id: number) {
     {
       // L'assignation et la priorité montrent la lecture : elles reviendraient aux anciennes.
       attendreLaRelecture: true,
-      invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)],
+      invalidate: [maintenanceKeys.all],
     },
   );
 }
@@ -209,7 +209,7 @@ export function useTransitionMaintenanceStatus(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, MaintenanceStatusInput>(
     { path: cheminApi`/api/maintenance-requests/${id}/status`, method: 'PUT' },
     {
-      invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)],
+      invalidate: [maintenanceKeys.all],
     },
   );
 }
@@ -241,7 +241,7 @@ export function useCompleteMaintenanceRequest(id: number) {
       },
     },
     {
-      invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)],
+      invalidate: [maintenanceKeys.all],
     },
   );
 }
@@ -250,7 +250,7 @@ export function useCompleteMaintenanceRequest(id: number) {
 export function useAcceptMaintenance(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
     { path: cheminApi`/api/maintenance-requests/${id}/accept`, method: 'POST' },
-    { relireSurErreur: true, invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { relireSurErreur: true, invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -258,7 +258,7 @@ export function useAcceptMaintenance(id: number) {
 export function useDeclineMaintenance(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, { reason: string }>(
     { path: cheminApi`/api/maintenance-requests/${id}/decline`, method: 'POST' },
-    { relireSurErreur: true, invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { relireSurErreur: true, invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -275,7 +275,7 @@ export interface DemandeDeCreneauInput {
 export function useDemanderUnAutreCreneau(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRescheduleRequest>, DemandeDeCreneauInput>(
     { path: cheminApi`/api/maintenance-requests/${id}/reschedule-requests`, method: 'POST' },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -283,7 +283,7 @@ export function useDemanderUnAutreCreneau(id: number) {
 export function useConfirmMaintenanceResolution(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
     { path: cheminApi`/api/maintenance-requests/${id}/confirm-resolution`, method: 'POST' },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -304,7 +304,7 @@ export function useContestMaintenanceResolution(id: number) {
         return fd;
       },
     },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -402,7 +402,7 @@ export function useUploadMaintenancePhotos() {
 export function useRequestMaintenanceQuote(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
     { path: cheminApi`/api/maintenance-requests/${id}/quote/request`, method: 'POST' },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -446,14 +446,14 @@ export function useSubmitMaintenanceQuote(id: number) {
         return fd;
       },
     },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
 export function useApproveMaintenanceQuote(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
     { path: cheminApi`/api/maintenance-requests/${id}/quote/approve`, method: 'POST' },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -461,21 +461,21 @@ export function useApproveMaintenanceQuote(id: number) {
 export function useReopenMaintenanceQuote(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
     { path: cheminApi`/api/maintenance-requests/${id}/quote/reopen`, method: 'POST' },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
 export function useRejectMaintenanceQuote(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, { reason: string }>(
     { path: cheminApi`/api/maintenance-requests/${id}/quote/reject`, method: 'POST' },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
 export function useStartMaintenance(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
     { path: cheminApi`/api/maintenance-requests/${id}/start`, method: 'POST' },
-    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+    { invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -487,7 +487,7 @@ export function useStartMaintenance(id: number) {
 export function useRemindMaintenanceOwner(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
     { path: cheminApi`/api/maintenance-requests/${id}/owner-reminders`, method: 'POST' },
-    { relireSurErreur: true, invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id), maintenanceKeys.journal(id)] },
+    { relireSurErreur: true, invalidate: [maintenanceKeys.all] },
   );
 }
 
