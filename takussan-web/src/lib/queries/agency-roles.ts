@@ -144,14 +144,12 @@ export function useDeleteAgencyRole(agencyId: number) {
 }
 
 /**
- * `PUT /api/agencies/{agency}/roles/{role}/capabilities` — remplace
- * l'ENSEMBLE des capacités. Une capacité absente de la liste est retirée.
- *
- * Un tableau vide est légitime (vider un rôle) ; l'API attend `present`, pas
- * `required`.
+ * `PUT /api/agencies/{agency}/roles/{role}/capabilities` — par gestes
+ * (P330.07) : ce qui est ajouté et ce qui est retiré, jamais la liste entière, qui
+ * rendait une capacité qu'un autre administrateur venait de retirer.
  */
-export function useSyncRoleCapabilities(agencyId: number, roleId: number) {
-  return useApiMutation<ApiResponse<AgencyRole>, { capabilities: CapabilityValue[] }>(
+export function useChangeRoleCapabilities(agencyId: number, roleId: number) {
+  return useApiMutation<ApiResponse<AgencyRole>, { add_capabilities: readonly CapabilityValue[]; remove_capabilities: readonly CapabilityValue[] }>(
     {
       path: cheminApi`/api/agencies/${agencyId}/roles/${roleId}/capabilities`,
       method: 'PUT',

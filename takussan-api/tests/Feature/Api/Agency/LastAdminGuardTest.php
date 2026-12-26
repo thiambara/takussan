@@ -284,6 +284,9 @@ class LastAdminGuardTest extends ApiTestCase
 
         $this->putCapabilities($role, [Capability::AgencyUpdate])
             ->assertStatus(422)->assertJsonValidationErrors('capabilities');
+        // P330.07 — la même règle quand la capacité se retire par différence.
+        $this->apiPut("/api/agencies/{$this->agency->id}/roles/{$role->id}/capabilities", ['remove_capabilities' => [Capability::TeamAssignRole->value]])
+            ->assertStatus(422)->assertJsonValidationErrors('capabilities');
         $this->apiPatch("/api/profiles/{$this->adminProfile->id}/agency-role", [
             'profile_type' => AgencyRoleBaseType::AgencyAdmin->value,
             'agency_role_id' => $this->toothlessAdminRole()->id,

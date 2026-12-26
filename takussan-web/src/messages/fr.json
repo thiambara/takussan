@@ -9989,6 +9989,14 @@
         "faite": "terminée",
         "detail": "{elements, plural, one {# élément} other {# éléments}}{photos, plural, =0 {} one { · # photo} other { · # photos}}"
       },
+      "relecture": {
+        "champ": "{champ} : {valeur}",
+        "nonQualifie": "non qualifié",
+        "retenue": "retenue {montant}",
+        "elementRetire": "retiré",
+        "effacee": "effacée",
+        "pieceRetiree": "la pièce a été retirée"
+      },
       "sortie": {
         "entree": "Entrée : <b>{etat}</b>",
         "degrade": "Dégradé",

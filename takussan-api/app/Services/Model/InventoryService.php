@@ -5,6 +5,7 @@ namespace App\Services\Model;
 use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
 use App\Http\Requests\InventorySignRequest;
+use App\Http\Requests\InventoryStoreRequest;
 use App\Models\Customer;
 use App\Models\Enums\InventoryStatus;
 use App\Models\Enums\InventoryType;
@@ -98,7 +99,10 @@ class InventoryService
 
             if (isset($data['rooms']) && is_array($data['rooms'])) {
                 $data['rooms'] = IdentiteDesPieces::poser($data['rooms'], $locked->rooms);
+            } elseif (isset($data['touched_rooms']) || isset($data['removed_room_ids'])) {
+                $data['rooms'] = self::appliquerLaDifference($locked->rooms, $data['touched_rooms'] ?? [], $data['removed_room_ids'] ?? []);
             }
+            unset($data['touched_rooms'], $data['removed_room_ids']);
 
             // TCK-2646 — les états d'entrée d'une sortie sont reposés par le serveur à chaque
             // écriture des pièces : un `PATCH` ne les change pas, ne les retire pas.
@@ -114,6 +118,41 @@ class InventoryService
 
             return $locked->refresh();
         });
+    }
+
+    /**
+     * TCK-3864 (P330.01, ADR-0153 § 1) — la différence, posée sur les pièces relues sous verrou : une pièce touchée
+     * prend la place de la sienne, ou s'ajoute à la fin ; une pièce que personne ne désigne reste telle quelle.
+     *
+     * @param  array<int, mixed>|null  $actuelles
+     * @param  array<int, mixed>  $touchees
+     * @param  array<int, string>  $retirees
+     * @return list<mixed>
+     */
+    private static function appliquerLaDifference(?array $actuelles, array $touchees, array $retirees): array
+    {
+        $actuelles = IdentiteDesPieces::completer($actuelles);
+        $touchees = array_column(IdentiteDesPieces::poser($touchees, $actuelles), null, 'id');
+
+        $pieces = [];
+        foreach ($actuelles as $piece) {
+            $id = $piece['id'] ?? '';
+            if (! in_array($id, $retirees, true)) {
+                $pieces[] = $touchees[$id] ?? $piece;
+                unset($touchees[$id]);
+            }
+        }
+        $pieces = [...$pieces, ...array_values($touchees)];
+
+        // Les bornes de la liste entière, que la requête ne peut pas juger : elles portent sur les pièces des deux.
+        if ($pieces === []) {
+            throw ValidationException::withMessages(['removed_room_ids' => __('validation.min.array', ['attribute' => 'rooms', 'min' => 1])]);
+        }
+        if (count($pieces) > InventoryStoreRequest::MAX_ROOMS) {
+            throw ValidationException::withMessages(['touched_rooms' => __('validation.max.array', ['attribute' => 'rooms', 'max' => InventoryStoreRequest::MAX_ROOMS])]);
+        }
+
+        return $pieces;
     }
 
     /** TCK-3745 (P321.03) — chaque partie qui doit signer l'apprend aussi hors du fil, sauf `$acteur`. */
