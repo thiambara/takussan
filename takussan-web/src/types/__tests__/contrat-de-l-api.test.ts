@@ -7,8 +7,8 @@
  * Le test lit la `Resource` PHP, comme `src/test/__tests__/api-simulee.test.tsx`. Une clé ajoutée hors de `toArray` a
  * son exception : le fichier PHP où elle s'écrit, et pourquoi. Il ne juge que le premier niveau, et jamais la valeur.
  */
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
@@ -32,8 +32,23 @@ const RESERVATION = 'app/Http/Resources/BookingResource.php';
 const CLIENT = 'app/Http/Resources/CustomerResource.php';
 const COMMERCIAL = 'app/Services/Crm/CustomerCommercialAttributes.php';
 const LEASE_CONTROLLER = 'app/Http/Controllers/Api/LeaseController.php';
+const AGENCES = 'app/Http/Controllers/Api/Admin/AgencyModerationController.php';
 
 const CONTRATS: Readonly<Record<string, Contrat>> = {
+  // P328.08 (TCK-3804) — la ligne de `GET /api/admin/agencies` : la ressource, puis ce que `lignes()` y ajoute.
+  AdminAgency: {
+    fichier: 'super-admin.ts',
+    ressource: 'app/Http/Resources/Api/Admin/AgencyResource.php',
+    exceptions: {
+      kyc: [AGENCES, "'kyc' => $litKyc", 'ajoutée par `lignes()`'],
+      plan: [AGENCES, "'plan' => AgencyAttention::plan(", 'ajoutée par `lignes()`'],
+      pending_upgrade: [AGENCES, "$ligne['pending_upgrade'] =", 'ajoutée par `lignes()` au seul `super_admin`'],
+      revenue_30d: [AGENCES, "'revenue_30d' => AgencyRevenue::decimal(", 'ajoutée par `lignes()`'],
+      currency: [AGENCES, "'currency' => PayoutCalculator::agencyCurrency(", 'ajoutée par `lignes()`'],
+      other_currencies: [AGENCES, '...($autresDevises[$agency->id] ?? [])', 'étalée par `lignes()` (`AgencyRevenue::otherCurrencies`)'],
+      city: [AGENCES, "'city' => $agency->city", 'ajoutée par `lignes()`'],
+    },
+  },
   Booking: { fichier: 'booking.ts', ressource: RESERVATION, exceptions: {} },
   BookingPayment: {
     fichier: 'booking.ts',
@@ -110,5 +125,78 @@ describe('les types du front ne portent que ce que l’API émet', () => {
     expect(type.filter((c) => !emises.includes(c) && !(c in exceptions)), 'clés du type que la ressource n’émet pas').toEqual([]);
     expect(Object.keys(exceptions).filter((c) => emises.includes(c) || !type.includes(c)), 'exceptions devenues inutiles').toEqual([]);
     expect(Object.entries(exceptions).filter(([, [f, ecriture]]) => !php(f).includes(ecriture)).map(([c]) => c), 'exceptions que le PHP cité n’écrit pas').toEqual([]);
+  });
+});
+
+/**
+ * P328.08 (TCK-3804) — un type qui porte `other_currencies` dit aussi la devise de son premier montant : sans elle,
+ * `montantsLus` tait les autres devises et `montantsDe` écrit des francs, sans rien signaler (P328.01, P328.03).
+ *
+ * Les exceptions sont nommées une à une, avec d'où vient la devise : un bloc de la plateforme, en francs par
+ * construction, ou un bloc dont le parent la dit.
+ */
+const SRC = join(ICI, '..', '..');
+const PLATEFORME = 'chiffre de la plateforme, en francs par construction';
+const SANS_DEVISE_PROPRE: Readonly<Record<string, string>> = {
+  'types/super-admin.ts RevenueRow': PLATEFORME,
+  'types/super-admin.ts MonthReportSide': PLATEFORME,
+  'lib/queries/accueil-console-cles.ts ChiffreDuMois': PLATEFORME,
+  'types/super-admin.ts AdminAgencyMoney.payments_30d': '`AdminAgencyMoney.currency`',
+  'types/super-admin.ts AdminAgencyMoney.payouts': '`AdminAgencyMoney.currency`',
+  'types/invoice.ts OwnerStatement.late_fees_outstanding': '`OwnerStatement.currency`',
+  'types/invoice.ts OwnerStatement.balance': '`OwnerStatement.currency`',
+  'types/invoice.ts OwnerStatementProperty': '`OwnerStatement.currency`',
+  'types/maintenance.ts BilanDUnBien': '`BilanDesInterventionsDuBailleur.currency`',
+  'lib/queries/agency-reporting.ts AgingCell': '`AgingBalance.currency`',
+  'lib/queries/agency-reporting.ts AgingBalance.deposits_held': '`AgingBalance.currency`',
+  'lib/queries/agency-reporting.ts AgingBalance.deposits_held.by_landlord': '`AgingBalance.currency`',
+  'lib/queries/agency-reporting.ts cautionsDetenues': '`AgingBalance.currency`',
+  'lib/queries/agency-reporting.ts CompteEtMontant': '`FinanceSummary.currency`',
+  'lib/queries/agency-reporting.ts FinanceSummary.collected': '`FinanceSummary.currency`',
+  'lib/queries/owners.ts OwnerBalance': 'la devise des chiffres du mois de la fiche (`figures.currency`)',
+  'lib/queries/owner-departure.ts OwnerDepartureInventory.balance': 'la fiche passe la sienne à `RetirerLeBailleur` (`devise`)',
+};
+
+/**
+ * Les types écrits qui portent `other_currencies`, nommés par leur chemin, et s'ils portent `currency` : un littéral ou
+ * une interface qui déclare la clé, et ce qui la reçoit d'`AvecAutresDevises`, par `extends` ou par intersection.
+ * `par-devise.ts`, qui définit cette forme, est à part.
+ */
+function typesADevises(fichier: string): { readonly nom: string; readonly ditSaDevise: boolean }[] {
+  const texte = readFileSync(fichier, 'utf8');
+  if (!/other_currencies|AvecAutresDevises/.test(texte)) return [];
+  const source = ts.createSourceFile(fichier, texte, ts.ScriptTarget.Latest, true, fichier.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const trouves: { nom: string; ditSaDevise: boolean }[] = [];
+  const visiter = (noeud: ts.Node, chemin: readonly string[]) => {
+    const nomme = (ts.isTypeAliasDeclaration(noeud) || ts.isInterfaceDeclaration(noeud) || ts.isPropertySignature(noeud) || ts.isFunctionDeclaration(noeud)) && noeud.name;
+    const ici = nomme ? [...chemin, nomme.getText(source)] : chemin;
+    const noter = (membres: readonly ts.TypeElement[], herite: boolean) => {
+      const cles = membres.map((m) => m.name?.getText(source));
+      if (herite || cles.includes('other_currencies')) trouves.push({ nom: `${relative(SRC, fichier)} ${ici.join('.')}`, ditSaDevise: cles.includes('currency') });
+    };
+    if (ts.isInterfaceDeclaration(noeud)) {
+      noter([...noeud.members], (noeud.heritageClauses ?? []).some((c) => c.types.some((t) => t.expression.getText(source) === 'AvecAutresDevises')));
+    } else if (ts.isIntersectionTypeNode(noeud)) {
+      const herite = noeud.types.some((t) => ts.isTypeReferenceNode(t) && t.typeName.getText(source) === 'AvecAutresDevises');
+      if (herite) noter(noeud.types.flatMap((t) => (ts.isTypeLiteralNode(t) ? [...t.members] : [])), true);
+    } else if (ts.isTypeLiteralNode(noeud)) {
+      noter([...noeud.members], false);
+    }
+    ts.forEachChild(noeud, (enfant) => visiter(enfant, ici));
+  };
+  visiter(source, []);
+  return trouves;
+}
+
+describe('un type qui porte `other_currencies` dit sa devise (P328.08)', () => {
+  const types = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
+    .filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__') && f !== 'lib/format/par-devise.ts')
+    .flatMap((f) => typesADevises(join(SRC, f)));
+
+  it('aucun type muet hors des exceptions nommées, et aucune exception inutile', () => {
+    expect(types.length).toBeGreaterThan(20);
+    const muets = types.filter((t) => !t.ditSaDevise).map((t) => t.nom);
+    expect(muets.filter((nom) => !(nom in SANS_DEVISE_PROPRE)), 'types qui portent `other_currencies` sans `currency`').toEqual([]);
+    expect(Object.keys(SANS_DEVISE_PROPRE).filter((nom) => !muets.includes(nom)), 'exceptions devenues inutiles').toEqual([]);
   });
 });
