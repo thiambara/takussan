@@ -29,6 +29,8 @@ import { OwnerWelcomeWizard } from '@/components/owner/OwnerWelcomeWizard';
 import { TenantWelcomeWizard } from '@/components/tenant/TenantWelcomeWizard';
 import { isAgencyAdmin, isAgent, isCustomerOnly, isOwner } from '@/lib/roles';
 import { defileLeDocument, estPleinEcran, porteLaBarreDOnglets, profilDEspace, REQUETE_DE_LA_BARRE } from './plein-ecran';
+import { ChangementDePage } from './changement-de-page/ChangementDePage';
+import { useChoixDUnePage } from './changement-de-page/useFocusDeLaPage';
 import { useEffacementDesBarres } from './useEffacementDesBarres';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useFenetre } from '@/lib/fenetre';
@@ -135,10 +137,12 @@ function CoqueDeLApp({
   const focusAuRetour = () => {
     if (fermeParUnLien.current) {
       fermeParUnLien.current = false;
-      return false; // ne rien forcer : le focus repart du début du document, comme avec l'ancien burger
+      return false; // ne rien forcer : la page choisie prend le focus une fois rendue (`ChangementDePage`)
     }
     return boutonMenu.current; // Échap, voile : « Menu » (arbitrage 10)
   };
+  // P337.05 (ADR-0156 § 2) — une page choisie dans la colonne, le tiroir ou la palette : le focus ira à son `<main>`.
+  const choixDUnePage = useChoixDUnePage();
   // TCK-2482 — la palette de commandes : une par coque, ouverte par ⌘K / Ctrl K, par « Aller à » de la
   // colonne ou par le bouton de l'en-tête mobile (TCK-2491).
   // A7 — l'élément focalisé à l'ouverture (le bouton touché, que Safari iOS ne focalise pas) reçoit le
@@ -262,6 +266,7 @@ function CoqueDeLApp({
                 <div className="hidden md:block md:h-full md:shrink-0">
                   <AppSidebar
                     user={user}
+                    onNavigate={choixDUnePage.choisir}
                     agencyIsStandard={agencyIsStandard}
                     hasPendingUpgrade={hasPendingUpgrade}
                     typeProfilActif={typeProfilActif}
@@ -281,7 +286,8 @@ function CoqueDeLApp({
                   <SheetContent side="left" className="bg-background p-0" aria-label={t('navLabel')} finalFocus={focusAuRetour}>
                     <AppSidebar
                       user={user}
-                      onNavigate={() => {
+                      onNavigate={(evenement) => {
+                        choixDUnePage.choisir(evenement);
                         fermeParUnLien.current = true;
                         setSidebarOpen(false);
                       }}
@@ -349,6 +355,7 @@ function CoqueDeLApp({
               onOuverteChange={(ouverte) => changerPalette(ouverte)}
               contexteDuMenu={contexteDuMenu}
               retourDuFocus={retourDuFocus}
+              onChoisirUnePage={choixDUnePage.choisir}
             />
           )}
           {/* TCK-2481 (ADR-0089 §3) — la barre d'onglets, sous `md`. Enfant flex de la coque `h-dvh`
@@ -389,6 +396,7 @@ function CoqueDeLApp({
               <span aria-hidden />
             </button>
           ) : null}
+          <ChangementDePage contenu={CONTENU_PRINCIPAL_ID} choix={choixDUnePage} />
           {/* ADR-0136 — la mesure, sur tout profil : la saisie d'un formulaire ou d'une conversation y répond aussi. */}
           <AbonnementALaFenetre />
           {customerOnboardingActive ? (

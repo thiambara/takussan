@@ -15,6 +15,8 @@ import { consolePour, routeDeConsole, type IdDeFamille } from '@/lib/navigation/
 import { cn } from '@/lib/utils';
 import { FournisseurDEnTete, useDeclarationDEnTete } from './en-tete-de-la-coque';
 import { useRaccourciDeLaPalette } from './usePaletteDeCommandes';
+import { ChangementDePage } from './changement-de-page/ChangementDePage';
+import { useChoixDUnePage } from './changement-de-page/useFocusDeLaPage';
 import { useSurApple } from './useSurApple';
 import { BandeauDImpersonationDeConsole } from './console/BandeauDImpersonationDeConsole';
 import { useComptesDeLaConsole, useSanteDeLaCoque } from './console/donnees-de-la-coque';
@@ -96,6 +98,8 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
   const [menuDuCompteOuvert, setMenuDuCompteOuvert] = useState(false);
   const [panneauOuvert, setPanneauOuvert] = useState(false);
   const retourDuFocus = useRef<HTMLElement | null>(null);
+  // P337.05 (ADR-0156 § 2) — une page choisie dans la colonne, le Menu ou « Aller à » : le focus ira à son `<main>`.
+  const choixDUnePage = useChoixDUnePage();
 
   const ouvrirPalette = () => {
     retourDuFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -188,6 +192,7 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
             sante={sante}
             raccourci={raccourci}
             onAllerA={ouvrirPalette}
+            onNavigate={choixDUnePage.choisir}
             menuDuCompteOuvert={menuDuCompteOuvert}
             onMenuDuCompte={setMenuDuCompteOuvert}
             className="hidden lg:flex"
@@ -211,7 +216,10 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
               sante={sante}
               raccourci={raccourci}
               onAllerA={ouvrirPalette}
-              onNavigate={() => setPanneauOuvert(false)}
+              onNavigate={(evenement) => {
+                choixDUnePage.choisir(evenement);
+                setPanneauOuvert(false);
+              }}
               menuDuCompteOuvert={false}
               onMenuDuCompte={() => undefined}
               forme="panneau"
@@ -260,8 +268,10 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
         entreeActive={entreeActive}
         comptes={comptes}
         sante={sante}
+        onNavigate={choixDUnePage.choisir}
       />
-      <PaletteDeConsole ouverte={paletteOuverte} onOuverteChange={setPaletteOuverte} comptes={comptes} retourDuFocus={retourDuFocus} />
+      <PaletteDeConsole ouverte={paletteOuverte} onOuverteChange={setPaletteOuverte} comptes={comptes} retourDuFocus={retourDuFocus} onChoisirUnePage={choixDUnePage.choisir} />
+      <ChangementDePage contenu={SUPER_ADMIN_MAIN_ID} choix={choixDUnePage} />
     </div>
   );
 }
