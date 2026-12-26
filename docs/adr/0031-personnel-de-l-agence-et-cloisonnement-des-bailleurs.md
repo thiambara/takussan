@@ -8,6 +8,7 @@
 - **Amendé aussi le 2026-12-23** : l'auteur d'une délégation, l'espace ouvert, et la lecture qui précède le geste (cf. l'amendement daté de ce jour)
 - **Amendé aussi le 2026-12-24** : lire avant de citer un client, l'espace ouvert pour l'argent d'une réservation, et ce qu'on peut accorder (cf. l'amendement daté de ce jour)
 - **Amendé aussi le 2026-12-25** : citer un client qu'un objet porte, l'administrateur joignable, et ce qui revient au personnel (cf. le dernier amendement)
+- **Amendé le 2026-12-26** : un bailleur choisit aussi, pour son bail, le client d'une demande qu'il a convertie (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-587](../backlog/tickets/done/TCK-587-cloisonnement-bailleurs-capacites-jamais-lues.md)
 - **Précise** : le principe non négociable n° 2 (« l'agence est la frontière d'isolation »),
@@ -798,3 +799,11 @@ gestes du fil autres qu'écrire (sourdine, archivage, lecture, quitter le groupe
    définition unique garde le dernier administrateur et le dernier membre qui gère les rôles. Ce dernier ne se retire, ne se suspend
    et ne se rétrograde pas, sauf si l'administrateur principal est joignable.
 7. **Affecter un rôle exige l'espace ouvert de l'agence** (point 2 de l'amendement du 2026-12-23).
+
+## Amendement du 2026-12-26 — le client d'une demande convertie par le bailleur
+
+*Décision du porteur du 2026-12-26 (« ok pour tout »), piste P341.03.*
+
+Complète le point 1 de l'amendement du 2026-12-25. Le bailleur choisit parmi les clients de ses réservations et de ses baux, **et parmi
+les fiches de l'agence du bien nées d'une demande de contact qu'il a convertie lui-même**. Il les lisait déjà, et le bail les acceptait déjà.
+Une fiche convertie par un autre reste hors de la liste et du bail. Aucun accès de plus au CRM.

@@ -1,6 +1,7 @@
 # ADR-0036 — L'agent responsable d'un bien est son collaborateur `agent` principal, jamais son propriétaire
 
 - **Statut** : Accepté, **amendé le 2026-10-19** (cf. § *Amendement du 2026-10-19 — le bien passe au bailleur*) et **le 2026-10-25** (cf. § *Amendement du 2026-10-25 — une seule règle de bénéficiaire*)
+- **Amendé le 2026-12-26** : un bien gardé par l'agence le dit, même quand son titulaire est aussi bailleur (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-591](../backlog/tickets/done/TCK-591-crm-agenda-agent-et-passation.md) ; dépend de
   [TCK-504](../backlog/tickets/done/TCK-504-agent-principal-choisi-plutot-que-deduit.md) pour son application
@@ -172,3 +173,27 @@ sont ni défaits ni signalés. Le compte effacé garde son relevé par la règle
 policy du relevé porte à part : il n'est plus bénéficiaire. Le déploiement ne réécrit aucun
 `user_id` : les biens déjà saisis au nom du personnel restent à leur auteur, et passent au bailleur
 par TCK-999 ou TCK-1000.
+
+## Amendement du 2026-12-26 — à qui est le bien d'une personne à la fois du personnel et bailleur
+
+*Décisions du porteur du 2026-12-26 (« ok pour tout »), pistes P342.01, P342.02, P342.03 et P342.04.*
+
+**Constat.** « Bailleur » se déduisait du seul profil de bailleur du titulaire. Un agent aussi bailleur devenait donc le bailleur des biens
+qu'il saisissait pour l'agence, et l'agent invité comme bailleur devenait celui de tous les biens déjà saisis. Le geste « changer le titulaire »
+les refusait ensuite.
+
+**Décision.**
+
+1. **Le bien garde la réponse.** Une colonne de `properties` dit qu'il est gardé par l'agence (Q1). La saisie pose la question au seul auteur
+   qui est à la fois du personnel et bailleur actif. Sans réponse, le bien est à l'agence. Le bail né du bien porte la même réponse.
+2. **Un profil de bailleur qui n'est plus actif** ne rend jamais titulaire d'un bien neuf.
+3. **Un bien gardé par l'agence n'a pas de bailleur** : ni dans un portefeuille, ni dans un relevé de bailleur. Il se transmet à la
+   passation, et la voie 3 le passe à un bailleur, ce qui efface la marque. Son bénéficiaire suit la règle du personnel (amendement du
+   2026-10-25).
+4. **À l'acceptation d'une invitation de bailleur** par un membre du personnel, les biens dont il est déjà titulaire reçoivent la marque,
+   sauf ceux liés à cette invitation, qui passent à lui (voie 2). Aucun loyer déjà reversé n'est repris.
+5. **Tout bailleur actif de l'agence est désignable**, membre du personnel ou non, à la saisie comme au transfert. Le refus de TCK-997 est
+   levé. La séparation des tâches ne change pas : il ne prépare ni n'approuve son propre reversement.
+6. **Un bien qui n'a pas pu passer** à l'acceptation reste à l'agence. Le journal du bien le dit, et la personne qui l'a saisi est avertie.
+
+**Ce qui n'est pas réglé.** Les biens déjà saisis par une personne qui était déjà les deux ne sont pas réécrits : rien ne dit à qui ils sont.
