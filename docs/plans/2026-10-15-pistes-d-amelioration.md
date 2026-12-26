@@ -8571,7 +8571,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Un numéro déjà vérifié est traité comme un échec sur les écrans du profil et de la publication
 - Réf : P340.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3942
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/onboarding/orientation/EtapePro.tsx:482-499`, `takussan-web/src/components/publication/FeuilleDePublication.tsx:100-126`, `takussan-web/src/components/contact/CoordonneesPublication.tsx:193-214`, `takussan-web/src/components/profile/ProfileContactSection.tsx:190-212`, `takussan-web/src/components/profile/security/PhoneVerificationSection.tsx:57`, `takussan-web/src/components/onboarding/invite/EtapeDuNumero.tsx:60-62`
 - Constat :
@@ -8582,6 +8582,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture et `grep` ; ces cinq écrans n'ont pas été joués avec ce refus.
 - Piste : dans l'action commune, rendre ce refus comme une réussite et relire le compte. Test : réponse perdue puis code rejoué → l'écran avance.
 - Mesure (2026-12-26, d7b3bf8f7, mesureur) : relu les écrans cités ; test Vitest temporaire (retiré ; vrais écrans, `phone.already_verified` rendu par l'action doublée) → `EtapePro` (à l'envoi et à la vérification), la feuille de publication, `CoordonneesPublication`, le profil et la section Sécurité (à la vérification) affichent « Ce numéro est déjà vérifié. », restent sur la saisie et ne relisent pas le compte ; la feuille ne publie pas. Test PHP temporaire (retiré) → même code rejoué après une vérification réussie : 422 `phone.already_verified`. Le constat tient, sur les cinq écrans, que l'explorateur n'avait pas joués. Recharger relit `phone_verified_at` du compte, donc en sort (lu, non joué). Classement : A1, TCK-3589 a écrit l'attendu pour ce même refus (« pour cette étape, c'est fait ») ; le correctif, sur chaque écran, relit le compte et suit le chemin d'une vérification réussie, avec les textes existants. Ne pas rendre l'envoi « réussi » dans l'action commune : l'écran dirait « Code envoyé » sans qu'aucun code parte. L'API reste seul juge et ne change pas.
+- Mesure (2026-12-26, 4071e785c, implementeur) : test Vitest des cinq vrais écrans, à l'envoi et à la vérification, 11 cas rouges avant → refus `phone.already_verified` lu comme une vérification faite, compte relu, la feuille publie ; garde : tout écran qui demande ou vérifie un code lit ce refus ; ablation rouge, 94 cas verts sur les écrans touchés.
 
 ### Lien de réinitialisation expiré : le refus vient après la saisie, sans bouton pour en demander un autre
 - Réf : P340.05
