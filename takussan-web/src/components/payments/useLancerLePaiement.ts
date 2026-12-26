@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { rememberProviderPreference, useInitiatePayment, type GatewayPaymentType, type GatewayProvider } from '@/hooks/useInitiatePayment';
@@ -16,8 +16,11 @@ import { checkoutEnCours } from './checkout-en-cours';
  * lue par le sélecteur générique (`PaymentProviderPicker`) et par la feuille du locataire (TCK-2650) :
  * les adresses de retour et d'annulation portent la même référence (TCK-1291), et un checkout déjà
  * ouvert à un autre montant se dit avec son montant et son heure (passe 2, N2).
+ *
+ * TCK-3992 — le départ suit la réponse de l'API, et seulement si l'écran qui l'a demandé est resté ouvert
+ * (`ouverte`) : fermer, c'est renoncer. Le paiement déjà ouvert suit alors sa reprise ou son expiration.
  */
-export function useLancerLePaiement(paymentType: GatewayPaymentType, paymentId: number) {
+export function useLancerLePaiement(paymentType: GatewayPaymentType, paymentId: number, ouverte: boolean) {
   const t = useTranslations('payments.gateway');
   const locale = useLocale() as Locale;
   // TCK-3245 — le payeur d'une réservation lit que le bien n'est plus disponible, pas la consigne donnée à l'agence.
@@ -25,9 +28,18 @@ export function useLancerLePaiement(paymentType: GatewayPaymentType, paymentId: 
   const messageErreur = useMessageErreurApi({ tables: [{ t, codes: REFUS_DITS_AU_CLIENT }] });
   const initiate = useInitiatePayment(paymentType, paymentId);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Une ouverture, un numéro : une réponse reçue après la fermeture, même suivie d'une réouverture, n'est plus attendue.
+  const ouverture = useRef(0);
+  useEffect(() => {
+    if (!ouverte) return;
+    return () => {
+      ouverture.current += 1;
+    };
+  }, [ouverte]);
 
   async function lancer(provider: GatewayProvider): Promise<void> {
     setErreur(null);
+    const demandee = ouverture.current;
     try {
       // TCK-1291 (P131.01) — l'adresse d'annulation porte la même référence que celle de retour :
       // sans elle, Wave et Orange Money retombent sur `…/return?status=failed` nu, que la page de
@@ -42,11 +54,13 @@ export function useLancerLePaiement(paymentType: GatewayPaymentType, paymentId: 
         cancelUrl: retour('failed'),
       });
       rememberProviderPreference(provider);
+      if (ouverture.current !== demandee) return;
       const url = result.data?.checkout_url;
       if (url && typeof window !== 'undefined') {
         window.location.href = url;
       }
     } catch (e) {
+      if (ouverture.current !== demandee) return;
       // Passe 2, N2 — un checkout vit déjà, à un autre montant : on dit lequel, et jusqu'à quand.
       const enCours = checkoutEnCours(e);
       setErreur(

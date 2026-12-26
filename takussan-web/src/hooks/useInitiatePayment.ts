@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery, type Query } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type Query } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
 
 import { useAuth } from '@/context/AuthContext';
@@ -108,6 +108,7 @@ export function readProviderPreference(): GatewayProvider | null {
  * to `data.checkout_url` (the modal does this on success).
  */
 export function useInitiatePayment(paymentType: GatewayPaymentType, paymentId: number) {
+  const client = useQueryClient();
   return useApiMutation<ApiResponse<InitiatePaymentResult>, InitiatePaymentVariables>({
     path: `/api/${paymentType}/${paymentId}/initiate`,
     method: 'POST',
@@ -119,10 +120,11 @@ export function useInitiatePayment(paymentType: GatewayPaymentType, paymentId: n
   }, {
     // Un 409 (« déjà payée » : réglée ailleurs entre la lecture et le geste) relit le résumé du loyer et
     // l'historique : la page cesse d'offrir un paiement qui n'a plus lieu d'être (TCK-2650, TCK-2625).
-    // P336.03, au porteur : partir chez le fournisseur dès la réponse n'est pas tranché ; le départ attend encore.
-    attendreLaRelecture: true,
-    invalidate: [['me', 'rent-summary'], ['payments', 'history']],
-    relireSurErreur: true,
+    // TCK-3992 — sur erreur seulement, et sans attendre : après un succès on quitte la page, la relire retenait le départ.
+    onError: () => {
+      void client.invalidateQueries({ queryKey: ['me', 'rent-summary'] });
+      void client.invalidateQueries({ queryKey: ['payments', 'history'] });
+    },
   });
 }
 
