@@ -3,7 +3,8 @@
 - **Statut** : Accepté
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-601](../backlog/tickets/done/TCK-601-donnees-personnelles-audit-kyc.md)
-- **Amendement du 2026-12-26 (pistes P334.04 et P334.05)** : un effacement décidé par la plateforme le dit, et une demande en cours ne se réécrit pas. Voir le dernier amendement.
+- **Amendement du 2026-12-26 (pistes P348.01, P348.03, P348.04 et P348.05)** : ce que l'agence lit d'un geste de la plateforme, le détail d'une ligne, et quatre sujets rattachés à leur agence. Voir le dernier amendement.
+- **Amendement du 2026-12-26 (pistes P334.04 et P334.05)** : un effacement décidé par la plateforme le dit, et une demande en cours ne se réécrit pas. Voir l'amendement « un effacement décidé par la plateforme le dit ».
 - **Amendement du 2026-10-25 ([TCK-2342](../backlog/tickets/done/TCK-2342-purge-du-journal-d-activite-par-famille.md), piste P19.04)** : le journal d'activité se conserve par famille de journaux — 12 mois par défaut, 5 ans pour onze journaux de preuve, 10 ans pour sept journaux de pièces comptables — et une purge maison, `audit:prune-activity-log`, planifiée chaque jour, le tient. Voir [§ Amendement du 2026-10-25](#amendement-du-2026-10-25--le-journal-dactivité-se-conserve-par-famille-tck-2342).
 - **Amendement du 2026-10-22 (piste P84.01)** : le NINEA d'une agence `standard` est une mention légale publique de personne morale, en clair dans `agencies.ninea` ; celui de la demande de passage reste chiffré et masqué le temps de la revue ; le journal le rend en clair pour le seul sujet `Agency`. Voir [§ Amendement du 2026-10-22](#amendement-du-2026-10-22--le-ninea-dune-personne-morale-est-une-mention-légale-publique).
 - **Amendement du 2026-10-18 ([TCK-883](../backlog/tickets/done/TCK-883-sauvegardes-consignes-et-retour-d-une-restauration.md))** : une donnée effacée survit dans les sauvegardes le temps de leur rétention ; après une restauration, les effacements postérieurs à la sauvegarde se rejouent depuis une liste tenue hors de la base ; `APP_KEY` est rangée hors du serveur et son empreinte est au relevé. Voir [§ Amendement du 2026-10-18](#amendement-du-2026-10-18--les-sauvegardes-gardent-ce-que-la-base-a-effacé-tck-883).
@@ -596,3 +597,25 @@ dernier échange — la plus récente de ses quatre dates — a plus de 3 ans), 
    que Takussan l'a décidée, et comment la contester. La contestation annule l'effacement, comme avant, et prévient l'opérateur.
 3. Une demande en cours ne se réécrit pas : en redemander une rend celle qui existe, échéance et motif inchangés. Si elle vient de la
    plateforme, la demande de la personne s'inscrit alors au registre, avec la même échéance.
+
+## Amendement du 2026-12-26 — ce que l'agence lit au journal
+
+*Décisions du porteur du 2026-12-26 (« ok pour tout »), pistes P348.01, P348.03, P348.04 et P348.05. Précise le § 3.*
+
+**Constat.** Des écrans de la console annoncent un motif « gardé au journal », que l'agence visée lisait pourtant, avec l'adresse de l'opérateur.
+À l'inverse, des écrans de l'agence promettent un motif que son journal ne montre pas, et quatre sujets n'y entraient jamais.
+
+**Décision.**
+
+1. **La précision d'un retrait reste à la plateforme.** Quand elle masque ou retire un bien, le bailleur et l'agence n'en reçoivent que le
+   motif choisi dans la liste : dans l'avis, sur la fiche et au journal. Le motif d'un refus ou d'une correction demandée est écrit pour
+   l'auteur du bien et lui reste servi.
+2. **D'un geste de la plateforme, l'agence lit la ligne, le nom de l'opérateur et le motif codé**, jamais son adresse ni le texte libre.
+   Seul un motif que l'écran annonce transmis à l'agence lui est servi : il se déclare, et tout autre est retenu par défaut. La règle vaut
+   pour la liste, l'historique d'un objet et l'export.
+3. **Une ligne s'ouvre et montre le motif et la référence de paiement**, rien d'autre du contenu de l'événement, sous la règle du point 2.
+4. **`Task`, `Inventory`, `TenantOnboardingChecklist` et `Document` rendent l'agence de leur parent.** Une pièce de profil (carte
+   d'identité, RIB) n'en rend aucune : ses lignes restent à la seule console. Les lignes déjà écrites sont rattachées par migration.
+
+**Ce qui ne change pas.** La console lit tout. Les points 1 et 2 s'appliquent à la lecture : aucune ligne du journal n'est réécrite pour eux,
+et un avis déjà envoyé reste tel qu'il est parti.
