@@ -8753,7 +8753,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Une cinquantaine de fichiers de test jouent un « bien sans agence », qu'aucune route ne crée
 - Réf : P341.05
-- Statut : fait · TCK-3955 — reste : rendre `properties.agency_id` obligatoire et retirer les branches, par un ADR, après le compte des biens sans agence en préproduction, lignes supprimées comprises, qui attend le porteur
+- Statut : fait · TCK-3955
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/PropertyPolicy.php:107-120`, `takussan-api/app/Http/Controllers/Api/PropertyController.php:105`, `takussan-api/app/Services/Radar/RadarPublisher.php:616-618`, `takussan-api/tests/Feature/Lecture/ClientCiteTest.php:86-92`, `takussan-api/app/Policies/PropertyVisitPolicy.php` (`agitPourLeBien`)
 - Constat :
@@ -8770,6 +8770,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, 070f6f793, implementeur) : relu les écrivains et les tests → la fabrique « hôte individuel » n'existait pas ; ajoutée (`hoteIndividuel()`, `deLHote()`), tenue par un test qui la compare à `autoOnboard()` ; 11 fichiers de tests y passent, sans assertion retirée, verts ; aucun code de `app/` ; `PropertyFactory` pose encore `agency_id` nul par défaut : 360 créations dans 138 fichiers jouent ce cas sans le nommer, matière des lots suivants
 - Mesure (2026-12-26, 3c803d6a2, humain) : décision 301 du porteur du 2026-12-26 (« ok pour tout ») : la session compte les biens sans agence en préproduction, en lecture seule ; à zéro, `properties.agency_id` devient obligatoire, par un ADR qu'elle écrit. Compte non fait à cette date : le serveur a refusé la connexion (clé SSH non chargée sur le poste). Rien à implémenter avant.
 - Mesure (2026-12-26, f27533b0e, humain) : compte fait en préproduction par la session, en lecture seule, sur accord du porteur (décision 301) → 1 193 biens, lignes supprimées comprises, dont **1** sans agence, non supprimé, publié le 2026-11-05, sans bail, réservation, visite ni demande. Son auteur est un compte super-admin qui avait ouvert son espace individuel trois minutes avant. Cause probable, lue et non jouée : `store` laissait alors un super-admin créer sans agence ; le code actuel pose toujours l'agence de l'auteur, et `create()` refuse un auteur sans agence hors de la console (ADR-0144). Le sort de ce bien attend le porteur ; rien à implémenter avant.
+- Mesure (2026-12-26, 14373d349, humain) : décision 301 du porteur du 2026-12-26 (« ok pour tout ») : le bien sans agence de la préproduction est rattaché à l'espace individuel de son auteur, puis l'agence devient obligatoire. ADR-0157 l'écrit ; le reste de cette piste devient P341.08 et P341.09.
 
 ### Le calendrier annonce les renouvellements de bail, mais aucune date de renouvellement ne s'enregistre
 - Réf : P341.06
@@ -8794,6 +8795,24 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Constat : établi et mesuré dans P341.01, dont `TCK-3945` a livré les avis de réservation ; ces quatre lecteurs demandent encore `accepted_at`, que rien n'écrit.
 - Piste : celle de P341.01, pour les lecteurs que la délégation de la session ne couvrait pas.
 - Mesure (2026-12-26, 3c803d6a2, humain) : décision 299 du porteur du 2026-12-26 (« ok pour tout », liste des points 289 à 313), inscrite par la session comme entrée neuve, P341.01 étant déjà livrée ; elle modifie sa décision du 2026-10-23 sur les avis ; aucun test lancé.
+
+### `properties.agency_id` devient obligatoire, après rattachement des biens sans agence
+- Réf : P341.08
+- Statut : validé — ADR-0157, points 1 à 4 : une migration rattache chaque bien sans agence, lignes supprimées comprises, à l'espace `individual` dont son auteur est l'administrateur principal, journalise, tient le compteur de biens, puis rend `properties.agency_id` obligatoire et remplace `nullOnDelete` par `restrictOnDelete` ; un bien sans espace où aller arrête la migration avec son identifiant, sans rien écrire ; la fabrique de `Property` pose une agence par défaut, et les tests qui posaient un bien sans agence passent à l'hôte individuel réel ou disparaissent s'ils ne jouaient que ce cas ; tests de la migration : bien orphelin d'un hôte → rattaché, statut et visibilité inchangés ; orphelin sans espace → arrêt, rien d'écrit ; suppression d'une agence qui a un bien → refusée ; `down()` joué
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/database/migrations/2026_04_17_160005_create_properties_table.php:14`, `takussan-api/database/factories/PropertyFactory.php:30`, `takussan-api/tests/Feature`
+- Constat : établi et mesuré dans P341.05 : aucun chemin du code ne crée plus un bien sans agence, et il en reste un seul, en préproduction.
+- Piste : ADR-0157, points 1 à 4.
+- Mesure (2026-12-26, 14373d349, humain) : entrée neuve, inscrite par la session sur la décision 301 du porteur ; aucun test lancé.
+
+### Les règles du bien « sans agence » se retirent, une fois l'agence obligatoire
+- Réf : P341.09
+- Statut : validé — ADR-0157, point 5 : les branches qui ne servent qu'un bien sans agence se retirent par lots, un domaine par livraison, avec les tests qui ne jouent qu'elles ; seulement après la livraison de P341.08 ; aucune règle d'un bien d'agence ne change, et un bail, une réservation, un fil ou une fiche client sans agence garde ses règles ; une branche qui sert aussi à autre chose reste
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Policies/PropertyPolicy.php`, et les lieux que rend `grep -rnE "sans agence|hors de toute agence" takussan-api/app`
+- Constat : établi dans P341.05 : « sans agence » ou « hors de toute agence » est écrit 107 fois dans 82 fichiers de `app/`, toutes lignes, pas seulement les biens.
+- Piste : ADR-0157, point 5.
+- Mesure (2026-12-26, 14373d349, humain) : entrée neuve, inscrite par la session sur la décision 301 du porteur ; aucun test lancé.
 
 ## Angle 342 — Une personne, deux profils dans la même agence
 
@@ -9352,7 +9371,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Une pénalité rendue au locataire est reprise au bailleur sur son loyer, même s'il ne l'a jamais reçue
 - Réf : P346.01
-- Statut : retenu · à valider — V1 : calcul de la dette du bailleur après un remboursement
+- Statut : validé — à un remboursement, la part neuve de loyer et la part neuve de pénalité se calculent séparément et passent chacune à sa méthode (`recordRefund()`, `recordLateFeeRefund()`) : chaque reprise se juge sur ce que le bailleur a reçu de cette part, comme l'écrit ADR-0039 (amendement du 2026-10-24, point 7) ; les reprises déjà écrites ne sont pas réécrites ; tests : pénalité non reversée, 7 500 rendus → aucune reprise ; loyer et pénalité reversés, 157 500 rendus → 135 000 et 6 750 ; pénalité reversée, 7 500 rendus → 6 750 en part de pénalité ; loyer sans pénalité → inchangé
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:1004-1012`, `:1671-1682`, `takussan-api/app/Services/Payout/PayoutClawbacks.php:50-157`, `docs/adr/0039-les-sorties-d-argent.md:787-788`
 - Constat :
@@ -9365,10 +9384,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; remboursements joués en test. `RemboursementPenaliteDAbordTest` ne regarde aucune reprise.
 - Piste : calculer séparément la part neuve de loyer et la part neuve de pénalité, et passer chacune à sa méthode. Tests : les trois cas ci-dessus (aucune reprise ; 135 000 et 6 750 ; 6 750 en part de pénalité) ; témoin, loyer sans pénalité → inchangé.
 - Mesure (2026-12-26, 3c803d6a2, mesureur) : relu `PaymentGatewayService.php:1000-1012` (les deux parts sont additionnées, `recordRefund()` seul appelé), `applyRefund`, `PayoutClawbacks` et l'ADR-0039, amendement du 2026-10-24, point 7. Sonde temporaire (retirée ; base créée par le test, charge 6 à 7 sur 8 cœurs), loyer 150 000 et pénalité 7 500 à 10 %, remboursement par `applyEventToMatchingPayment` → pénalité non reversée (net versé 135 000), 7 500 rendus : reprise `payment` de 6 750, attendu aucune ; pénalité reversée (net 141 750), 157 500 rendus : une seule reprise de 135 000, il manque 6 750 ; pénalité reversée, 7 500 rendus : 6 750 rangés en `payment` ; témoin sans pénalité, 150 000 rendus : 135 000, juste. Le constat tient, sauf une conséquence non atteinte : un second remboursement de la même transaction est ignoré par `isAlreadyProcessed` (joué : aucune écriture), il ne trouve donc pas de base réduite par ce chemin. Classement : V1, le montant dû par le bailleur change. Recommandation : la piste telle quelle, l'ADR fixe déjà le résultat attendu.
+- Mesure (2026-12-26, 14373d349, humain) : décision 314 du porteur du 2026-12-26 (« ok pour tout », points 301 et 314 à 317), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : calcul de la dette du bailleur après un remboursement ».
 
 ### Un reversement que la reprise ramène à zéro ne se clôt qu'en déclarant un paiement qui n'a pas eu lieu
 - Réf : P346.02
-- Statut : retenu · à valider — V1 : écriture du paiement d'un reversement à net nul
+- Statut : validé — un reversement à `net_amount = 0` se marque versé sans moyen de paiement, sans référence, sans destination et sans appel au fournisseur, et son approbation ne fige aucune destination (ADR-0039, amendement du 2026-10-24, point 2.6) ; un moyen envoyé quand même n'est pas enregistré ; second facteur, séparation des tâches et approbations inchangés ; la fiche ne demande rien et dit « compensé par une reprise » ; tests, par la route : net 0 et corps vide → 200, aucun moyen ni appel ; net positif et corps vide → 422 ; destination non vérifiée et net 0 → 200 ; textes en `fr` et `en`, texte français en `wo`
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/Api/MarkProcessedPayoutRequest.php:50-65`, `takussan-api/app/Services/Model/PayoutService.php:261-330`, `takussan-web/src/components/payments/PayoutDetailDialog.tsx:380-455`, `docs/adr/0039-les-sorties-d-argent.md:622-638`
 - Constat :
@@ -9382,6 +9402,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; requêtes HTTP en test. `PayoutClawbackTest` pose `completed` en base et ne passe pas par la route.
 - Piste : à net nul, ne rien exiger, ne pas appeler le décaissement, ne figer aucune destination, et le dire dans la fiche (compensé par une reprise). Tests par la route : net 0 et corps vide → 200, sans moyen ni appel au fournisseur ; témoin, net positif et corps vide → 422.
 - Mesure (2026-12-26, 3c803d6a2, mesureur) : relu `MarkProcessedPayoutRequest::rules()`, `PayoutService::markProcessed` (moyen, référence, destination et `disburse` sans cas pour un net nul), `PayoutDetailDialog.tsx` et l'ADR-0039, amendement du 2026-10-24, point 2.6. Sonde temporaire (retirée ; base créée par le test, charge 6 à 7 sur 8 cœurs), loyer neuf de 20 000 face à une reprise de 135 000 → reversement à net 0, `clawback_amount` 18 000 ; `mark-processed` : corps vide 422 (moyen et référence requis), `wave` avec référence 422 `payout.unverified_destination`, `cash` avec note 200, `payment_method = cash` et `completed` ; avis de versement ensuite rendu, 200. Le constat tient ; l'écran est lu, pas ouvert. Classement : V1, le geste qui enregistre un paiement change. Recommandation : la piste telle quelle, l'ADR l'écrit déjà ; `approve` ne doit pas non plus figer de destination.
+- Mesure (2026-12-26, 14373d349, humain) : décision 315 du porteur du 2026-12-26 (« ok pour tout », points 301 et 314 à 317), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : écriture du paiement d'un reversement à net nul ».
 
 ### Le relevé de gérance en PDF et en CSV affiche un total négatif sans la reprise qui l'explique
 - Réf : P346.03
@@ -9402,7 +9423,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Une reprise qu'aucun reversement n'absorbe reste due sans que l'agence la voie ni puisse la solder
 - Réf : P346.04
-- Statut : retenu · à valider — V1 : solde à la main d'une somme due par le bailleur
+- Statut : validé — l'agence voit et solde une reprise qu'aucun reversement n'absorbe, selon ADR-0039 (amendement du 2026-10-24, point 2.9) : le reste dû est rendu par la préparation des reversements du bailleur, et une liste des reprises en cours de l'agence le rend aussi ; le geste de solde est réservé à `payouts.create`, sous le second facteur de l'agence, avec une note obligatoire, sous verrou et journalisé ; refus 422 tant qu'un reversement pas encore `completed` porte une imputation ; tests : dette sans pièce → reste dû rendu ; soldée → plus imputée ni due ; imputation ouverte → 422 ; sans note → 422 ; sans la capacité, ou autre agence → refus ; textes en `fr` et `en`, texte français en `wo`
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutPreparationService.php:66-70`, `takussan-api/app/Services/Payout/PayoutClawbacks.php:177-205`, `takussan-api/database/migrations/2026_10_24_050000_create_payout_clawbacks_tables.php:37-40`, `docs/adr/0039-les-sorties-d-argent.md:644-660`
 - Constat :
@@ -9415,6 +9436,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; préparation jouée en test.
 - Piste : rendre le reste dû à la préparation, puis la liste et le geste de solde du point 2.9. Tests : dette sans pièce → reste dû rendu ; reprise soldée → plus imputée ; imputation ouverte → 422.
 - Mesure (2026-12-26, 3c803d6a2, mesureur) : relu `PayoutPreparationService.php:66-70`, `PayoutClawbacks::outstanding` (lit `settled_at`), `OwnerDepartureService` et l'ADR-0039, amendement du 2026-10-24, point 2.9. `grep` de `settled_at|settled_amount|settled_by_id|settlement_note` sous `takussan-api/app` → aucune écriture pour une reprise (seul le radar écrit ses propres colonnes) ; `php artisan route:list` → aucune route de reprise. Sonde temporaire (retirée ; base créée par le test, charge 6 à 7 sur 8 cœurs), 135 000 dus et aucune pièce en octobre → la préparation rend `clawback: 0` et aucune clé ne dit la dette. Le bailleur qui rembourse directement reste débiteur : lu, rien ne peut marquer la reprise soldée ; non joué. Le constat tient. Classement : V1, le geste de solde écrit un montant réglé. Recommandation : la piste telle quelle, règles du point 2.9 ; le reste dû à la préparation peut se livrer d'abord, seul.
+- Mesure (2026-12-26, 14373d349, humain) : décision 316 du porteur du 2026-12-26 (« ok pour tout », points 301 et 314 à 317), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : solde à la main d'une somme due par le bailleur ».
 
 ### Une reprise naît sans que l'agence soit prévenue, et l'avis au bailleur ne dit pas que son prochain reversement baissera
 - Réf : P346.05
@@ -9433,7 +9455,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Petites améliorations : reprise absente de l'export, pénalité remise encore dite « acquittée » à la quittance
 - Réf : P346.06
-- Statut : retenu · à valider — V1 et V7 : total acquitté de la quittance, et texte de la pénalité remise
+- Statut : validé — l'export des reversements gagne la colonne `clawback_amount`, après `fees_amount` ; à la quittance et à l'échéancier, la part de pénalité rendue se dit « remise », avec son montant, et le « Total acquitté » en est diminué, remise partielle comprise ; la quittance se rend à chaque téléchargement, donc une ancienne se corrige aussi ; tests : reversement avec reprise → brut moins commission moins frais moins reprise égale le net ; loyer de 150 000 dont la pénalité de 7 500 a été rendue → « remise », total 150 000 ; remise partielle → la part gardée reste acquittée ; pénalité jamais rendue → inchangé ; textes en `fr` et `en`, texte français en `wo`
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Export/ExportDataService.php:234-264`, `takussan-api/resources/views/pdf/receipts/rent.blade.php:25-26`, `:79-92`, `takussan-web/src/components/leases/LeaseSchedule.tsx:392-393`, `docs/adr/0039-les-sorties-d-argent.md:778-785`, `:820`
 - Constat :
@@ -9443,3 +9465,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture. Restes écrits de P205.01 et de P206.04.
 - Piste : ajouter la colonne ; dire la pénalité remise, avec son montant, à la quittance et à l'échéancier. Tests : export d'un reversement avec reprise ; quittance d'un loyer dont la pénalité a été rendue.
 - Mesure (2026-12-26, 3c803d6a2, mesureur) : relu `ExportDataService::payouts`, `rent.blade.php`, `LeaseSchedule.tsx:392-393` et l'ADR-0039, amendement du 2026-10-24, point 7 et ligne 9 du tableau des lecteurs. Sonde temporaire (retirée ; base créée par le test, charge 6 à 7 sur 8 cœurs) → export d'un reversement avec reprise de 18 000 : brut 20 000, commission 2 000, frais 0, net 0, aucune colonne `clawback_amount` ; quittance d'un loyer dont la pénalité de 7 500 a été rendue (route 200, jugée sur son HTML) : « Pénalité de retard 7 500 F CFA — acquittée », « Total acquitté 157 500 F CFA ». `grep` sous `takussan-web/src` → `late_fee_refund_amount` au seul type `lease.ts:318`. Le constat tient, et le point « à vérifier » de la quittance est confirmé. Classement : V1 et V7, le total de la quittance change et le texte de la pénalité remise est neuf ; la colonne d'export seule relèverait de A1. Recommandation : la colonne après `fees_amount` ; à la quittance et à l'échéancier, la part rendue dite « remise », et un total acquitté diminué d'elle, remise partielle comprise.
+- Mesure (2026-12-26, 14373d349, humain) : décision 317 du porteur du 2026-12-26 (« ok pour tout », points 301 et 314 à 317), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 et V7 : total acquitté de la quittance, et texte de la pénalité remise ».
