@@ -20,6 +20,8 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 const RESOLUTION: PropertyConversationResolution = {
   conversation_id: null,
   can_message: true,
+  is_owner: false,
+  can_record_booking: false,
   property: {
     id: 1,
     slug: 'villa-almadies',
