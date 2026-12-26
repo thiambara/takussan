@@ -40,7 +40,6 @@ export type OwnerPropertyEntry = {
   title?: string | null;
   city?: string | null;
   price?: number | string | null;
-  thumbnail_url?: string | null;
   status?: string | null;
   type?: string | null;
   /** TCK-2613 — `rent` ou `sale` : le loyer ne se dit « /mois » que d'un bien en location au mois. */
