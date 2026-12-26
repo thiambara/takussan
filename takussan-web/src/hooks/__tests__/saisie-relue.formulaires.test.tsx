@@ -39,7 +39,7 @@ vi.mock('@/app/actions/admin-agency', () => ({
   regenerateAgencyWatermarksAction: vi.fn(),
 }));
 
-vi.mock('@/app/actions/dashboard-properties', () => ({ updatePropertyAction: vi.fn(), setPropertyTagsAction: vi.fn() }));
+vi.mock('@/app/actions/dashboard-properties', () => ({ updatePropertyAction: vi.fn(), changePropertyTagsAction: vi.fn() }));
 vi.mock('@/app/actions/dashboard-customers', () => ({ createCustomerAction: vi.fn(), updateCustomerAction: vi.fn() }));
 vi.mock('@/components/property-form/useReferentielGeo', () => import('@/test/doublure-referentiel-geo'));
 vi.mock('@/components/map/LocationPickerMapLoader', () => ({ LocationPickerMapLoader: () => null }));

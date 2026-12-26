@@ -38,7 +38,7 @@ import type { Tag } from '@/types/tag';
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ add: vi.fn() }) }));
 vi.mock('@/app/actions/dashboard-properties', () => ({
   updatePropertyAction: vi.fn(),
-  setPropertyTagsAction: vi.fn(),
+  changePropertyTagsAction: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),

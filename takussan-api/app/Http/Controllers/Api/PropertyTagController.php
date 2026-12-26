@@ -27,31 +27,45 @@ class PropertyTagController extends Controller
      *
      * Le périmètre de l'écriture est donc celui de la validation : ce qui est hors de sa portée
      * est reconduit tel quel.
+     *
+     * P330.05 (ADR-0153) — deux formes : `tag_ids` remplace la liste des équipements ; `add_tag_ids` et `remove_tag_ids`
+     * disent le geste, et ce qu'un collègue a changé entre-temps reste. Ajouter un équipement déjà là, en retirer un
+     * déjà parti ou un tag d'un autre type : sans effet.
      */
     public function sync(SyncPropertyTagRequest $request, Property $property, TagProposals $propositions): JsonResponse
     {
         $data = $request->validated();
 
-        $horsPerimetre = $property->tags()
-            ->where('tags.type', '!=', TagType::Amenity->value)
-            ->pluck('tags.id')
-            ->all();
+        $changements = DB::transaction(function () use ($data, $request, $property, $propositions): array {
+            // P330.05 — le bien verrouillé : deux gestes partis de la même lecture s'écrivent l'un après l'autre.
+            Property::query()->whereKey($property->getKey())->lockForUpdate()->value('id');
+            $portes = $property->tags()->pluck('tags.type', 'tags.id')
+                ->map(fn (mixed $type): string => $type instanceof TagType ? $type->value : (string) $type);
 
-        // TCK-633 (ADR-0062 §5, D9) — les équipements tapés deviennent des propositions.
-        $proposes = $propositions->resoudre($data['tag_names'] ?? [], $request->user());
+            // TCK-633 (ADR-0062 §5, D9) — les équipements tapés deviennent des propositions.
+            $proposes = $propositions->resoudre($data['tag_names'] ?? [], $request->user());
 
-        $changements = $property->tags()->sync(array_values(array_unique([...$horsPerimetre, ...$data['tag_ids'], ...$proposes])));
+            // Hors de la forme neuve, la liste rendue REMPLACE les équipements du bien.
+            $gardes = $request->parGestes()
+                ? $portes->reject(fn (string $type, int $id): bool => $type === TagType::Amenity->value && in_array($id, array_map('intval', $data['remove_tag_ids'] ?? []), true))
+                : $portes->reject(fn (string $type): bool => $type === TagType::Amenity->value);
+            $poses = $request->parGestes() ? ($data['add_tag_ids'] ?? []) : $data['tag_ids'];
 
-        // TCK-633 (D9) — qui rattache : une proposition en attente ne sort sur une fiche publique
-        // que là où son AUTEUR l'a rattachée (`Tag::scopeVisiblesSurUneFiche`). Seules les liaisons
-        // NOUVELLES sont marquées : un aller-retour du formulaire ne réattribue rien.
-        if ($changements['attached'] !== []) {
-            DB::table('taggables')
-                ->where('taggable_type', $property->getMorphClass())
-                ->where('taggable_id', $property->getKey())
-                ->whereIn('tag_id', $changements['attached'])
-                ->update(['attached_by_id' => $request->user()->getKey()]);
-        }
+            $changements = $property->tags()->sync(array_values(array_unique([...$gardes->keys()->all(), ...array_map('intval', $poses), ...$proposes])));
+
+            // TCK-633 (D9) — qui rattache : une proposition en attente ne sort sur une fiche publique
+            // que là où son AUTEUR l'a rattachée (`Tag::scopeVisiblesSurUneFiche`). Seules les liaisons
+            // NOUVELLES sont marquées : un aller-retour du formulaire ne réattribue rien.
+            if ($changements['attached'] !== []) {
+                DB::table('taggables')
+                    ->where('taggable_type', $property->getMorphClass())
+                    ->where('taggable_id', $property->getKey())
+                    ->whereIn('tag_id', $changements['attached'])
+                    ->update(['attached_by_id' => $request->user()->getKey()]);
+            }
+
+            return $changements;
+        });
 
         // TCK-633 (lot E) — le filtre Équipements lit l'index, et cette route ne touche pas la ligne
         // `properties` : sans réindexation, le bien restait introuvable par ses équipements.

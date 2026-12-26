@@ -441,10 +441,31 @@ export async function setPropertyTags(
   tagNames: string[] = [],
   activeProfileId?: string | null,
 ): Promise<{ status: string | null }> {
+  return ecrireLesEquipements(token, propertyId, tagNames.length > 0 ? { tag_ids: tagIds, tag_names: tagNames } : { tag_ids: tagIds }, activeProfileId);
+}
+
+/** P330.05 — ce que la personne a ajouté et retiré ; ce qu'un collègue a changé entre-temps reste. */
+export interface GestesSurLesEquipements {
+  readonly ajoutes: readonly number[];
+  readonly retires: readonly number[];
+  /** Les noms proposés hors catalogue (TCK-633). */
+  readonly noms: readonly string[];
+}
+
+export async function changePropertyTags(
+  token: string,
+  propertyId: number,
+  { ajoutes, retires, noms }: GestesSurLesEquipements,
+  activeProfileId?: string | null,
+): Promise<{ status: string | null }> {
+  return ecrireLesEquipements(token, propertyId, { add_tag_ids: ajoutes, remove_tag_ids: retires, ...(noms.length > 0 ? { tag_names: noms } : {}) }, activeProfileId);
+}
+
+async function ecrireLesEquipements(token: string, propertyId: number, corps: object, activeProfileId?: string | null): Promise<{ status: string | null }> {
   // TCK-3361 — changer les équipements d'une annonce en ligne peut la renvoyer en file : l'API rend le statut du bien.
   const reponse = await apiRequest<{ property?: { status?: string | null } } | undefined>(cheminApi`/api/properties/${propertyId}/tags`, {
     method: 'POST',
-    body: tagNames.length > 0 ? { tag_ids: tagIds, tag_names: tagNames } : { tag_ids: tagIds },
+    body: corps,
     token,
     activeProfileId,
   });

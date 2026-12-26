@@ -14,7 +14,9 @@ import {
   fetchListingQuota,
   fetchPropertyMedia,
   reorderPropertyMedia,
+  changePropertyTags,
   setPropertyTags,
+  type GestesSurLesEquipements,
   updateProperty,
   updatePropertyStatus,
   updatePropertyVisibility,
@@ -291,6 +293,24 @@ export async function setPropertyTagsAction(
   if (!auth.ok) return auth.result;
   try {
     return { ok: true, data: await setPropertyTags(auth.token, propertyId, tagIds, tagNames, await espaceDEcriture(espace)) };
+  } catch (e) {
+    return { ok: false, ...(await mapError(e)) };
+  }
+}
+
+/**
+ * P330.05 — l'édition d'un bien : les équipements ajoutés et retirés, et non la liste finale, qui effaçait ceux qu'un
+ * collègue venait d'ajouter. L'assistant de création garde `setPropertyTagsAction` : son bien n'a pas d'autre lecteur.
+ */
+export async function changePropertyTagsAction(
+  propertyId: number,
+  gestes: GestesSurLesEquipements,
+  espace: EspaceDeLOnglet,
+): Promise<ActionResult<{ status: string | null }>> {
+  const auth = await requireToken();
+  if (!auth.ok) return auth.result;
+  try {
+    return { ok: true, data: await changePropertyTags(auth.token, propertyId, gestes, await espaceDEcriture(espace)) };
   } catch (e) {
     return { ok: false, ...(await mapError(e)) };
   }

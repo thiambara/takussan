@@ -7,7 +7,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import { useFormState, useWatch } from 'react-hook-form';
@@ -44,7 +44,7 @@ import {
   type PropertyFormValues,
 } from '@/lib/schemas/property';
 import {
-  setPropertyTagsAction,
+  changePropertyTagsAction,
   updatePropertyAction,
 } from '@/app/actions/dashboard-properties';
 import type { PropertyDetail } from '@/types/property';
@@ -247,6 +247,7 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
   // TCK-3724 — l'espace de l'enregistrement en cours : le bien et ses équipements partent sous le même, reprise comprise.
   const espaceDeLEnvoi = useRef<EspaceDeLOnglet>(null);
   const lues = toDefaults(property);
+  const departDesEquipements = useRef<readonly number[]>(lues.tag_ids ?? []);
   const { form, isSubmitting, globalError, handleSubmit, clearGlobalError } =
     useApiForm<PropertyFormValues, PropertyDetail>({
       schema: propertyFormSchema,
@@ -304,10 +305,18 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
           contract: values.contract_type,
         };
         let statutRendu = result.status;
-        // TCK-3633 — et seulement si la personne y a touché : la liste entière remplace celle d'un collègue.
-        const equipementsModifies = form.getFieldState('tag_ids').isDirty || form.getFieldState('tag_names').isDirty;
+        // P330.05 — les ajouts et les retraits, comptés depuis la liste d'où la personne est partie, même si le bien a été
+        // relu depuis : ce qu'un collègue a ajouté ou retiré entre-temps reste.
+        const depart = departDesEquipements.current;
+        const choisis = values.tag_ids ?? [];
+        const gestes = {
+          ajoutes: choisis.filter((x) => !depart.includes(x)),
+          retires: depart.filter((x) => !choisis.includes(x)),
+          noms: values.tag_names ?? [],
+        };
+        const equipementsModifies = gestes.ajoutes.length + gestes.retires.length + gestes.noms.length > 0;
         if (equipementsModifies && isFieldRelevant('tag_ids', contexteCourant)) {
-          const resultatTags = await setPropertyTagsAction(pid, values.tag_ids ?? [], values.tag_names ?? [], espaceDeLEnvoi.current);
+          const resultatTags = await changePropertyTagsAction(pid, gestes, espaceDeLEnvoi.current);
           if (!resultatTags.ok) {
             // Le bien EST enregistré : quitter la page ou parler d'échec enverrait ressaisir des
             // modifications déjà en base. On reste ici, c'est d'ici qu'on réessaie.
@@ -333,6 +342,9 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
   const { control, formState } = form;
   // TCK-3633 (P303.04) — un champ non touché suit le bien relu ; touché et changé ailleurs, il le dit sous lui.
   const relecture = useFormulaireRelu({ form, lues, identite: property.id, solidaires: CHAMPS_SOLIDAIRES });
+  useEffect(() => {
+    departDesEquipements.current = relecture.departDe('tag_ids') as readonly number[];
+  });
   const dirtyCount = Object.keys(formState.dirtyFields).length;
   // P08.06 (TCK-755) — avertir avant de quitter la page, seulement quand le formulaire est modifié.
   // `useFormState` et non `form.formState` lu au rendu : compilé, la lecture resterait figée (TCK-571).
