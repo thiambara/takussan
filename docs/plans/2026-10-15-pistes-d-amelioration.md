@@ -8940,7 +8940,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Le créneau d'une intervention ne se change plus depuis la fiche quand son prestataire est en pause ou son agent bloqué
 - Réf : P343.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3961 — reste : dire à côté du nom que l'assigné est en pause ou suspendu, un texte neuf (V7)
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/maintenance/MaintenanceAssignmentBlock.tsx:64-71`, `takussan-web/src/components/maintenance/MaintenanceAssignmentBlock.tsx:171-177`, `takussan-api/app/Http/Requests/Api/UpdateMaintenanceRequestRequest.php:114`, `takussan-api/app/Rules/AssignableProvider.php:32-56`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:156-165`, `takussan-api/app/Services/Profiles/ServiceProviderCollaborationService.php:93`
 - Constat :
@@ -8953,6 +8953,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, test HTTP, test Vitest du composant avec un assigné hors du carnet.
 - Piste : n'envoyer que ce qui change, comme les autres formulaires, et dire à côté du nom que l'assigné est en pause ou suspendu. Côté API, admettre l'assigné déjà porté, comme `TaskController::update` le fait pour une tâche. Tests : assigné en pause et créneau seul → 200 et corps sans `assigned_to` ; un autre prestataire en pause → 422 toujours.
 - Mesure (2026-12-26, 246bd96a4, mesureur) : relu les fichiers cités ; test HTTP temporaire (retiré ; base de test, charge 5 à 7 sur 8 cœurs), administrateur de l'agence → assigné inchangé et créneau : 200 collaboration active, 422 sur `assigned_to` collaboration `paused` ; créneau seul : 200 ; mêmes réponses pour un agent actif, puis `blocked`. Test Vitest temporaire (retiré, lectures et mutation doublées), assigné hors du carnet, rien de touché → `{"assigned_to":103,"scheduled_at":"…"}`, et l'écran nomme l'assigné sans autre mention. Le constat tient. Classement : A1, `MaintenanceRequestService::assign` écrit déjà la règle (« Sans changement de personne, rien n'est écrit ni émis »), et `TaskController::update` ne juge l'assigné d'une tâche que s'il change. Correctif attendu : le bloc n'envoie que ce que la personne a changé, et `PATCH` admet l'assigné que la demande porte déjà ; tout autre compte non assignable reste refusé. Non confié : dire à côté du nom que l'assigné est en pause ou suspendu, un texte neuf (V7).
+- Mesure (2026-12-26, 66e97ac20, implementeur) : assigné inchangé et créneau neuf, collaboration en pause, compte bloqué, puis compte supprimé : 422 sur `assigned_to` avant (3 rouges) → 200, créneau écrit, acceptation gardée ; un autre prestataire en pause reste refusé (422). Au front, le bloc n'envoie que le champ changé, et rien si rien ne l'est ; composant d'avant remis : 5 rouges sur 13, puis 13 verts.
 
 ### La fiche d'un client sans nom de famille ne s'enregistre plus sans en inventer un
 - Réf : P343.02
