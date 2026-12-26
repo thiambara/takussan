@@ -594,7 +594,7 @@ class PropertyVisitResource extends BaseResource
         if ($agencyId === null) {
             return false;
         }
-        if ($ctx['owner_id'] !== (int) $user->id) {
+        if ($ctx['owner_id'] !== (int) $user->id || $ctx['held_by_agency']) {
             return false;
         }
         $verdicts = $request->attributes->get('visits.owner_confirms', []);

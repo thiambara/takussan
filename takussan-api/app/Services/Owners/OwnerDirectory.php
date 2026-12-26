@@ -25,6 +25,7 @@ use App\Services\Payout\OwnerStatementService;
 use App\Services\Payout\OwnerStatementSnapshots;
 use App\Services\Payout\PayoutCalculator;
 use App\Services\Payout\PayoutDay;
+use App\Services\Payout\PiecesGardees;
 use App\Services\Property\Occupation;
 use App\Services\Reporting\OverdueInstalment;
 use App\Sorts\OwnerLastPayoutSort;
@@ -111,7 +112,9 @@ final class OwnerDirectory
                 ->whereColumn('properties.pending_owner_profile_id', 'owner_profiles.id')
                 ->orWhere(fn (QueryBuilder $compte) => $compte
                     ->whereColumn('properties.user_id', 'owner_profiles.user_id')
-                    ->whereColumn('properties.agency_id', 'owner_profiles.agency_id')))
+                    ->whereColumn('properties.agency_id', 'owner_profiles.agency_id')
+                    // TCK-3982 — un bien gardé par l'agence n'est à aucun bailleur.
+                    ->where('properties.held_by_agency', false)))
             ->whereNull('properties.deleted_at')
             ->whereNull('properties.archived_at');
 
@@ -140,7 +143,8 @@ final class OwnerDirectory
             ->whereColumn('payouts.landlord_id', 'owner_profiles.user_id')
             ->whereColumn('payouts.agency_id', 'owner_profiles.agency_id')
             ->where('payouts.payee_role', PayeeRole::Landlord->value)
-            ->where('payouts.status', PayoutStatus::Completed->value);
+            ->where('payouts.status', PayoutStatus::Completed->value)
+            ->tap(fn (QueryBuilder $q) => PiecesGardees::horsReversementsGardes($q));
     }
 
     /**
@@ -336,9 +340,10 @@ final class OwnerDirectory
             ->whereNull('properties.deleted_at')
             ->whereNull('properties.archived_at')
             ->where(fn (QueryBuilder $siens) => $siens
-                ->whereExists(fn (QueryBuilder $q) => $q->fromSub($holders, 'holders')
-                    ->whereColumn('holders.user_id', 'properties.user_id')
-                    ->whereColumn('holders.agency_id', 'properties.agency_id'))
+                ->where(fn (QueryBuilder $comptes) => $comptes->where('properties.held_by_agency', false)
+                    ->whereExists(fn (QueryBuilder $q) => $q->fromSub($holders, 'holders')
+                        ->whereColumn('holders.user_id', 'properties.user_id')
+                        ->whereColumn('holders.agency_id', 'properties.agency_id')))
                 ->orWhereIn('properties.pending_owner_profile_id', $profils))
             ->count();
 
@@ -475,6 +480,7 @@ final class OwnerDirectory
             ->where('payee_role', PayeeRole::Landlord->value)
             ->where('status', PayoutStatus::Completed->value)
             ->whereNotNull('processed_at')
+            ->tap(fn (Builder $q) => PiecesGardees::horsReversementsGardes($q))
             ->orderByDesc('processed_at')
             ->orderByDesc('id')
             ->first(['id', 'processed_at', 'net_amount', 'currency', 'payment_method']);
@@ -483,6 +489,7 @@ final class OwnerDirectory
         $leaseRates = $landlord === null ? [] : Lease::query()
             ->where('agency_id', $profile->agency_id)
             ->where('landlord_id', $landlord->id)
+            ->where('held_by_agency', false)
             ->whereIn('status', [LeaseStatus::Active->value, LeaseStatus::Terminating->value])
             ->whereNotNull('commission_rate')
             ->distinct()

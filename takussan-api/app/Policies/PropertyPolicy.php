@@ -56,7 +56,7 @@ class PropertyPolicy extends BasePolicy
         // TCK-2031 (P190.07, ADR-0031 § 3) — l'agent SUSPENDU non plus : `user_id` ne vaut titre que
         // pour le bailleur du bien (`BailleurDuBien`, de tout statut : le bailleur bloqué garde la
         // lecture, § 2), ou pour l'auteur qui est encore personnel ACTIF de l'agence du bien.
-        if (BailleurDuBien::est($user, $model->user_id, $model->agency_id)
+        if (BailleurDuBien::est($user, $model->user_id, $model->agency_id, $model)
             || ($user->id === $model->user_id && $this->isActiveStaffMemberOf($user, $model->agency_id))) {
             return true;
         }
@@ -155,7 +155,7 @@ class PropertyPolicy extends BasePolicy
         // plus de tout statut (`isMemberOf`).
         if ($user->id === $model->user_id) {
             return $model->agency_id === null
-                || ((BailleurDuBien::est($user, $model->user_id, $model->agency_id) || $this->isActiveStaffMemberOf($user, $model->agency_id))
+                || ((BailleurDuBien::est($user, $model->user_id, $model->agency_id, $model) || $this->isActiveStaffMemberOf($user, $model->agency_id))
                     && $user->can(Capability::PropertiesUpdateOwn->value, $model));
         }
 
@@ -236,7 +236,7 @@ class PropertyPolicy extends BasePolicy
      */
     private function toucheLeBien(User $user, Property $property): bool
     {
-        return BailleurDuBien::est($user, $property->user_id, $property->agency_id)
+        return BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property)
             || $this->isStaffOf($user, $property->agency_id);
     }
 

@@ -5,6 +5,7 @@ namespace App\Services\Payout;
 use App\Models\Booking;
 use App\Models\Lease;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -24,16 +25,21 @@ final class PiecesNonReversees
 {
     public function __construct(private readonly PayoutCalculator $calculator) {}
 
-    /** Le nombre de pièces reversables non portées ; 0 hors bénéficiaire. */
-    public function compte(User $beneficiaire, int $agencyId): int
+    /**
+     * Le nombre de pièces reversables non portées ; 0 hors bénéficiaire. `$commeBailleur` (TCK-3982, le départ d'un
+     * bailleur) : sans celles d'un bien gardé par l'agence, qui ne lui sont pas dues comme bailleur.
+     */
+    public function compte(User $beneficiaire, int $agencyId, bool $commeBailleur = false): int
     {
         if (! BeneficiaireDuReversement::est($beneficiaire, $agencyId)) {
             return 0;
         }
 
         // `reorder()` : PostgreSQL refuse un `ORDER BY` de colonne à côté d'un agrégat.
-        return $this->calculator->leasePayments($agencyId, (int) $beneficiaire->id)->reorder()->count()
-            + $this->calculator->bookingPayments($agencyId, (int) $beneficiaire->id)->reorder()->count();
+        return $this->calculator->leasePayments($agencyId, (int) $beneficiaire->id)
+            ->when($commeBailleur, fn (Builder $q) => $q->where('leases.held_by_agency', false))->reorder()->count()
+            + $this->calculator->bookingPayments($agencyId, (int) $beneficiaire->id)
+                ->when($commeBailleur, fn (Builder $q) => $q->where('properties.held_by_agency', false))->reorder()->count();
     }
 
     /** Au moins une pièce ({@see self::compte()}), sans les compter. */

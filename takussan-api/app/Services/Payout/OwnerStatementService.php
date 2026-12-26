@@ -26,6 +26,7 @@ use App\Services\Payments\LeasePaymentReminderReader;
 use App\Services\Payments\RentMonthStatus;
 use App\Services\Reporting\OverdueInstalment;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -251,6 +252,8 @@ final class OwnerStatementService
         $paid = $this->payoutsPaidIn($agencyId, $ids, $start, $end)->groupBy(fn (Payout $p) => (int) $p->landlord_id);
         $bills = ServiceProviderBill::query()
             ->whereIn('imputed_payout_id', $paid->flatten()->pluck('id')->all())
+            // TCK-3982 — hors factures d'un bien gardé, que {@see PiecesGardees::partSql()} retranche du versé.
+            ->where(fn (Builder $q) => PiecesGardees::horsFacturesGardees($q))
             ->orderBy('id')
             ->get()
             ->groupBy(fn (ServiceProviderBill $b) => (int) $b->imputed_payout_id);
@@ -259,7 +262,7 @@ final class OwnerStatementService
         // TCK-2151 (P205.01, P205.03 ; ADR-0039, amendement du 2026-10-24, point 4) — la reprise est
         // la seule ligne négative d'un remboursement, au mois du remboursement : elle diminue le net
         // dû et le versé. Le reversement qui l'impute compte au versé AVANT reprise.
-        $clawbacks = $this->clawbacks->datedIn('landlord_id', $ids, $start, $end, $agencyId)
+        $clawbacks = $this->clawbacks->datedIn('landlord_id', $ids, $start, $end, $agencyId, horsGardees: true)
             ->groupBy(fn (object $c) => (int) $c->landlord_id);
 
         $figures = [];
@@ -301,7 +304,7 @@ final class OwnerStatementService
             $clawedBack = $ownClawbacks->groupBy(fn (object $c): string => PayoutCalculator::currencyCodeOf($c->currency, $agency))
                 ->map(fn (Collection $rows): float => round((float) $rows->sum(fn (object $c) => (float) $c->amount), 2));
             $paidOut = $ownPaid->groupBy(fn (Payout $p): string => PayoutCalculator::currencyCodeOf($p->currency, $agency))
-                ->map(fn (Collection $rows): float => (float) $rows->sum(fn (Payout $p) => (float) $p->net_amount + (float) ($p->clawback_amount ?? 0)));
+                ->map(fn (Collection $rows): float => (float) $rows->sum(fn (Payout $p) => (float) $p->net_amount + (float) ($p->clawback_amount ?? 0) - (float) $p->getAttribute('part_gardee')));
             $byCurrency = [];
             foreach (array_unique([...array_keys($computations), ...$clawedBack->keys(), ...$paidOut->keys()]) as $code) {
                 $gathered = $computations[$code]['totals'] ?? ['gross' => 0.0, 'commission' => 0.0, 'fees' => 0.0, 'net' => 0.0];
@@ -356,6 +359,7 @@ final class OwnerStatementService
             ->where('landlord_id', $landlord->id)
             ->where('payee_role', PayeeRole::Landlord->value)
             ->whereIn('status', array_map(fn (PayoutStatus $s) => $s->value, PayoutStatus::upcoming()))
+            ->tap(fn (Builder $q) => PiecesGardees::horsReversementsGardes($q))
             ->orderByRaw('scheduled_at ASC NULLS LAST')
             ->orderBy('id')
             ->first();
@@ -435,6 +439,7 @@ final class OwnerStatementService
         $leases = Lease::query()
             ->where('agency_id', $agency->id)
             ->where('landlord_id', $landlord->id)
+            ->where(fn (Builder $q) => PiecesGardees::horsDuReleve($q, 'leases', 'landlord_id'))
             ->whereIn('status', self::OCCUPYING_STATUSES)
             ->whereDate('start_date', '<=', $end->toDateString())
             ->with('tenant')
@@ -450,6 +455,7 @@ final class OwnerStatementService
             ->whereNull('leases.deleted_at')
             ->where('leases.agency_id', $agency->id)
             ->where('leases.landlord_id', $landlord->id)
+            ->where(fn (Builder $q) => PiecesGardees::horsDuReleve($q, 'leases', 'landlord_id'))
             ->where('lease_payments.payment_type', LeasePaymentType::Rent->value)
             ->where('lease_payments.status', '!=', PaymentStatus::Cancelled->value)
             ->whereBetween('lease_payments.due_date', [$start->toDateString(), $end->toDateString()])
@@ -460,6 +466,7 @@ final class OwnerStatementService
         $owned = Property::query()
             ->where('agency_id', $agency->id)
             ->where('user_id', $landlord->id)
+            ->where(fn (Builder $q) => PiecesGardees::horsDuReleve($q, 'properties', 'user_id'))
             ->where(fn ($q) => $q->whereNull('archived_at')->orWhere('archived_at', '>=', $start->startOfDay()))
             ->orderBy('id')
             ->pluck('id')
@@ -646,6 +653,10 @@ final class OwnerStatementService
             ->where('payee_role', PayeeRole::Landlord->value)
             ->where('status', PayoutStatus::Completed->value)
             ->whereBetween('processed_at', [$start->startOfDay(), $end->endOfDay()])
+            // TCK-3982 — les pièces d'un bien gardé par l'agence ne sont pas au bailleur : leur part se retranche du versé.
+            ->tap(fn (Builder $q) => PiecesGardees::horsReversementsGardes($q))
+            ->select('payouts.*')
+            ->selectRaw(PiecesGardees::partSql().' AS part_gardee')
             ->orderBy('id')
             ->get();
     }
@@ -770,6 +781,7 @@ final class OwnerStatementService
             ->whereNull('leases.deleted_at')
             ->where('leases.agency_id', $agency->id)
             ->where('leases.landlord_id', $landlord->id)
+            ->where(fn (Builder $q) => PiecesGardees::horsDuReleve($q, 'leases', 'landlord_id'))
             ->whereIn('lease_payments.payment_type', array_map(fn (LeasePaymentType $t) => $t->value, PayoutCalculator::LEASE_TYPES))
             ->whereBetween('lease_payments.due_date', [$start->toDateString(), $end->toDateString()])
             ->toBase()
@@ -794,6 +806,7 @@ final class OwnerStatementService
             ->whereNull('leases.deleted_at')
             ->where('leases.agency_id', $agency->id)
             ->where('leases.landlord_id', $landlord->id)
+            ->where(fn (Builder $q) => PiecesGardees::horsDuReleve($q, 'leases', 'landlord_id'))
             ->whereIn('lease_payments.payment_type', array_map(fn (LeasePaymentType $t) => $t->value, PayoutCalculator::LEASE_TYPES))
             ->whereBetween('lease_payments.due_date', [$start->toDateString(), $end->toDateString()])
             ->whereDate('lease_payments.due_date', '<', now()->toDateString())

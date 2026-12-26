@@ -13,8 +13,10 @@ use App\Services\Payout\BeneficiaireDuReversement;
 use App\Services\Payout\OwnerStatementService;
 use App\Services\Payout\OwnerStatementSnapshots;
 use App\Services\Payout\PayoutCalculator;
+use App\Services\Payout\PiecesGardees;
 use App\Support\Logging\SafeExceptionContext;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -69,6 +71,8 @@ class SendOwnerStatements extends Command
             ->whereIn('lease_payments.payment_type', array_map(fn ($t) => $t->value, PayoutCalculator::LEASE_TYPES))
             ->whereBetween('lease_payments.paid_at', [$start, $end])
             ->whereNotNull('leases.agency_id')
+            // TCK-3982 — un bailleur ne reçoit pas de relevé pour un bien que l'agence garde.
+            ->where(fn (Builder $q) => PiecesGardees::horsDuReleve($q, 'leases', 'landlord_id'))
             ->distinct()
             ->get(['leases.agency_id', 'leases.landlord_id']);
 
@@ -82,6 +86,7 @@ class SendOwnerStatements extends Command
             ->whereBetween('booking_payments.paid_at', [$start, $end])
             ->whereNotNull('bookings.agency_id')
             ->whereNotNull('properties.user_id')
+            ->where(fn (Builder $q) => PiecesGardees::horsDuReleve($q, 'properties', 'user_id'))
             ->distinct()
             ->get(['bookings.agency_id', 'properties.user_id as landlord_id']));
 

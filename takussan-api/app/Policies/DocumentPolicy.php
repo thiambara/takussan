@@ -199,7 +199,7 @@ class DocumentPolicy extends BasePolicy
     private function titulairePartage(User $user, Model $porteur, ?int $agencyId): bool
     {
         return $porteur instanceof Property
-            ? $this->bailleurEcrit($user, $porteur->user_id, $agencyId)
+            ? $this->bailleurEcrit($user, $porteur->user_id, $agencyId, $porteur)
             : $this->landlordWrites($user, $porteur->user_id, $agencyId);
     }
 
@@ -714,17 +714,17 @@ class DocumentPolicy extends BasePolicy
         // qu'au sens de `BailleurDuBien`, de tout statut en lecture, non bloqué en écriture.
         // L'agent qui a saisi le bien entre par la branche du personnel, et seulement actif. Les
         // colonnes d'AUTEUR (`uploaded_by`, `conducted_by`, `created_by_id`) restent jugées à part.
-        $bailleur = fn (mixed $landlordId, mixed $agencyId): bool => $writing
-            ? $this->bailleurEcrit($user, $landlordId, $agencyId)
-            : BailleurDuBien::est($user, $landlordId, $agencyId);
+        $bailleur = fn (mixed $landlordId, mixed $agencyId, Model $porteur): bool => $writing
+            ? $this->bailleurEcrit($user, $landlordId, $agencyId, $porteur)
+            : BailleurDuBien::est($user, $landlordId, $agencyId, $porteur);
 
         if ($documentable instanceof Property) {
-            return $bailleur($documentable->user_id, $documentable->agency_id)
+            return $bailleur($documentable->user_id, $documentable->agency_id, $documentable)
                 || $this->isStaffOf($user, $documentable->agency_id);
         }
 
         if ($documentable instanceof Lease) {
-            return $bailleur($documentable->landlord_id, $documentable->agency_id)
+            return $bailleur($documentable->landlord_id, $documentable->agency_id, $documentable)
                 || $this->isStaffOf($user, $documentable->agency_id)
                 || ($documentable->tenant && $documentable->tenant->user_id === $user->id);
         }
@@ -738,7 +738,7 @@ class DocumentPolicy extends BasePolicy
             // réservation par la branche du client, en lecture comme pour en joindre.
             return self::auteurEncoreMembre($user, $documentable->created_by_id, $documentable->agency_id)
                 || ($documentable->customer && $documentable->customer->user_id === $user->id)
-                || ($property && $bailleur($property->user_id, $property->agency_id))
+                || ($property && $bailleur($property->user_id, $property->agency_id, $property))
                 || $this->isStaffOf($user, $documentable->agency_id);
         }
 

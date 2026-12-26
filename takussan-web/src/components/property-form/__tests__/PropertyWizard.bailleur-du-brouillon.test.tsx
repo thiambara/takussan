@@ -235,4 +235,18 @@ describe('PropertyWizard — le bailleur choisi au brouillon (TCK-3988)', () => 
     await a(6);
     expect(screen.queryByTestId('rappel-du-titulaire')).not.toBeInTheDocument();
   });
+
+  // Rencontre avec TCK-3982 : l'auteur aussi bailleur, sans le droit de désigner quelqu'un d'autre.
+  it.each([
+    ['un autre bailleur', 71, true],
+    ['lui-même', 1, false],
+  ])('« à moi » ou « à l’agence » seulement, brouillon au nom d’%s : perdu %s', async (_qui, ownerId, perdu) => {
+    servir([BINETA, { ...BINETA, id: 502, user_id: 1, user: { id: 1, first_name: 'Moussa', last_name: 'Fall', email: 'm@x.sn' } }]);
+    garde = { step: 5, data: { ...COMPLET, titulaire: { agence: 3, owner_id: ownerId } } };
+    ouvrir({ choixDuBailleurAMoiSeulement: true, peutInviterUnBailleur: false });
+    await a(perdu ? 1 : 6);
+    if (perdu) expect(await screen.findByTestId(PERDU)).toBeInTheDocument();
+    else expect(screen.queryByTestId(PERDU)).not.toBeInTheDocument();
+    if (!perdu) expect((await corpsPublie()).owner_id).toBe(1);
+  });
 });

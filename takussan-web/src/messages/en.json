@@ -1749,6 +1749,8 @@
       "owner": {
         "label": "On whose behalf are you entering this property?",
         "hint": "Optional. Without a choice, the property stays with the agency; the chosen landlord will be notified.",
+        "hint_mine": "You are also a landlord of this agency: say whether this property is yours or the agency's. Without a choice, it is the agency's.",
+        "mine": "Mine ({name})",
         "agency": "The agency (no landlord)",
         "loading": "Loading landlords…",
         "empty": "No active landlord matches.",
@@ -10983,6 +10985,8 @@
         "contacted": "Customer contacted",
         "responsible_agent_changed": "Responsible agent changed",
         "owner_transferred": "Property transferred to another landlord",
+        "kept_by_agency": "Property kept by the agency: its holder becomes a landlord",
+        "owner_transfer_refused": "Property not transferred to the landlord who accepted",
         "property_owner_restored": "Property landlord restored",
         "property_primary_agent_designated": "Primary agent designated",
         "triggered": "Threshold alert triggered",
@@ -25562,6 +25566,10 @@
         "assigned_to_owner": {
           "title": "A property saved in your name: {property}",
           "body": "Your agency has saved the property “{property}” in your name. You will find it among your properties, with its leases and your owner statement."
+        },
+        "owner_not_transferred": {
+          "title": "Property still with the agency: {property}",
+          "body": "{owner} accepted your invitation, but the property “{property}” could not be transferred to them. Open the property page to check its landlord."
         },
         "submitted_for_review": {
           "title": "Property to review: {property}",

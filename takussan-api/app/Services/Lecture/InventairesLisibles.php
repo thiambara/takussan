@@ -79,7 +79,7 @@ final class InventairesLisibles
             || ($agencyId !== null && (int) $inventory->conducted_by === (int) $user->id
                 && BailleurDuBien::tientUnProfil($user, (int) $agencyId))
             // 2.
-            || BailleurDuBien::est($user, $property->user_id, $agencyId)
+            || BailleurDuBien::est($user, $property->user_id, $agencyId, $property)
             // 4.
             || AgenceDuLecteur::personnel($user, $agencyId)
         ))

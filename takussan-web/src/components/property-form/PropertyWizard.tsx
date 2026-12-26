@@ -329,6 +329,11 @@ interface PropsDeLAssistant {
    */
   readonly agenceDuChoixDuBailleur?: number | null;
   /**
+   * TCK-3982 (P342.01) — l'auteur est aussi bailleur de l'agence, mais ne peut désigner personne d'autre : le choix
+   * se réduit à « à moi » ou « à l'agence ».
+   */
+  readonly choixDuBailleurAMoiSeulement?: boolean;
+  /**
    * P286.08 (TCK-3394) — l'agence n'a pas pu être lue, et l'auteur aurait peut-être eu ce choix : l'échec
    * se dit à sa place. La publication reste possible, au nom de l'auteur.
    */
@@ -392,6 +397,7 @@ export function AssistantDePublication({
   quotaNote,
   fraisDAgence = true,
   agenceDuChoixDuBailleur = null,
+  choixDuBailleurAMoiSeulement = false,
   choixDuBailleurIllisible = false,
   peutInviterUnBailleur = false,
   brouillon,
@@ -773,6 +779,8 @@ export function AssistantDePublication({
   if (titulaireAJuger !== null) {
     if (agenceMuette) issueDuTitulaire = { sort: 'illisible' };
     else if (titulaireAJuger.agence !== agenceDuChoixDuBailleur) issueDuTitulaire = { sort: 'perdu' };
+    // TCK-3982 — l'auteur ne désigne que lui-même : un autre bailleur ne figure plus au choix.
+    else if (choixDuBailleurAMoiSeulement && titulaireAJuger.owner_id !== user?.id) issueDuTitulaire = { sort: 'perdu' };
     else issueDuTitulaire = issueLue;
   }
   const titulaireEnJugement = titulaireLu !== null && issueDuTitulaire === null;
@@ -1018,7 +1026,7 @@ export function AssistantDePublication({
   // `PrimaryPropertyContact`) : la feuille ne juge que l'auteur. Sans compte lu (`useAuth` hors
   // fournisseur), elle ne juge rien — l'API reste juge, comme avant.
   const refusDuServeur = manquants ? { manquants, contactEstSoi } : null;
-  const manquesFeuille = user && bailleurId === null ? manquesDeLaFeuille(user, refusDuServeur) : [];
+  const manquesFeuille = user && (bailleurId === null || bailleurId === user.id) ? manquesDeLaFeuille(user, refusDuServeur) : [];
   const autreContact = manquants !== null && !contactEstSoi && manquants.some((m) => m !== 'terms');
   const ouvrirFeuille = (sansCompte: boolean) =>
     setFeuille((f) => ({ cle: f.cle + 1, ouverte: true, apresRefus: false, sansCompte }));
@@ -1074,6 +1082,7 @@ export function AssistantDePublication({
               agencyId={agenceDuChoixDuBailleur}
               valeur={bailleurId}
               onChange={(ownerId) => choisirLeBailleur({ ownerId, invite: null })}
+              aMoiSeulement={choixDuBailleurAMoiSeulement}
               peutInviter={peutInviterUnBailleur}
               invite={bailleurInvite}
               onInvite={(invite) => choisirLeBailleur({ ownerId: null, invite })}

@@ -144,7 +144,7 @@ final class AuteurDuDocument
         };
         $bailleurId = $porteur instanceof Lease ? $porteur->landlord_id : $bien?->user_id;
 
-        if ($bailleurId !== null && BailleurDuBien::est($auteur, $bailleurId, $agencyId)) {
+        if ($bailleurId !== null && BailleurDuBien::est($auteur, $bailleurId, $agencyId, $porteur instanceof Lease ? $porteur : $bien)) {
             $role = self::ROLE_LANDLORD;
         } elseif ($porteur instanceof Lease && $porteur->tenant?->user_id !== null && (int) $porteur->tenant->user_id === $auteur->id) {
             $role = self::ROLE_TENANT;

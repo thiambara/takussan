@@ -63,7 +63,7 @@ class ServiceProviderBillPolicy
         }
 
         $property = $bill->property;
-        $landlord = $property !== null && BailleurDuBien::est($user, $property->user_id, $property->agency_id);
+        $landlord = $property !== null && BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property);
         if ($landlord && $bill->rechargeable_to_landlord
             && in_array($bill->status, ServiceProviderBill::CHARGED_TO_LANDLORD_STATUSES, true)) {
             return Response::allow();

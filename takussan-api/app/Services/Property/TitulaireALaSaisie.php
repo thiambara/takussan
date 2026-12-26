@@ -22,12 +22,13 @@ use Illuminate\Database\Eloquent\Builder;
  * bailleur désignable ({@see self::bailleurActif()}) et le même avis ({@see self::prevenir()}).
  *
  * À la saisie (`PropertyController::store`) :
- *  - `owner_id` envoyé : un bailleur ACTIF de l'agence du bien, jamais du personnel ; refusé pour
+ *  - `owner_id` envoyé : un bailleur ACTIF de l'agence du bien, membre du personnel ou non ; refusé pour
  *    une proposition (un bailleur ne désigne que lui-même, ADR-0031 § 2), pour une agence
  *    `individual` (le titulaire y est le créateur, TCK-284) et pour un bien sans agence ;
  *  - sinon, le titulaire du parent quand c'est un bailleur de l'agence (le lot naît au nom du
  *    bailleur de l'immeuble, Q3) ;
- *  - sinon, l'auteur : l'agence garde le bien en propre (Q1).
+ *  - sinon, l'auteur : l'agence garde le bien en propre (Q1). S'il est aussi bailleur, `held_by_agency` le dit
+ *    ({@see self::gardeParLAgence()}) ; « à moi » est `owner_id` = son propre compte.
  *
  * Le titulaire d'un parent tenu par un bailleur est le seul admis pour son lot (Q4) : un autre
  * `owner_id` rend 422, comme le rattachement par `PUT` d'un lot d'un autre titulaire.
@@ -62,6 +63,24 @@ final class TitulaireALaSaisie
         abort_code_if($titulaireDuParent !== null && $titulaireDuParent !== $ownerId, 422, 'property.parent_owner_mismatch');
 
         return $ownerId;
+    }
+
+    /**
+     * TCK-3982 (P342.01 ; ADR-0036, amendement du 2026-12-26, points 1 et 2) — le bien qui naît est-il « gardé par
+     * l'agence » ? Oui quand il naît au nom d'un auteur du personnel ACTIF qui tient aussi un profil de bailleur dans
+     * l'agence, de tout statut, et que rien ne le dit à lui : ni sa réponse (`$aLui` : « à moi », une proposition, la
+     * copie de son bien), ni un parent dont il est le bailleur. Pour l'agent seul et le bailleur seul, le profil suffit
+     * et la marque reste fausse.
+     */
+    public function gardeParLAgence(User $auteur, ?int $agencyId, int $titulaire, bool $aLui, ?Property $parent): bool
+    {
+        if ($agencyId === null || $aLui || $titulaire !== (int) $auteur->id || ($parent !== null && self::tenuParUnBailleur($parent))) {
+            return false;
+        }
+
+        return BailleurDuBien::tientUnProfil($auteur, $agencyId)
+            && app(MembershipCapabilityResolver::class)->isStaffAt($auteur, $agencyId)
+            && ! Agency::query()->find($agencyId)?->kind?->isIndividual();
     }
 
     /**
@@ -146,7 +165,8 @@ final class TitulaireALaSaisie
 
     /**
      * Le titulaire du bien est-il un bailleur de son agence (un profil propriétaire, de tout
-     * statut, comme {@see BailleurDuBien}) ? Un bien sans agence n'a pas de bailleur d'agence.
+     * statut, comme {@see BailleurDuBien}) ? Un bien sans agence n'a pas de bailleur d'agence, un bien
+     * gardé par l'agence non plus (TCK-3982).
      */
     public static function tenuParUnBailleur(Property $bien): bool
     {
@@ -154,7 +174,8 @@ final class TitulaireALaSaisie
             && OwnerProfile::query()
                 ->where('user_id', $bien->user_id)
                 ->where('agency_id', $bien->agency_id)
-                ->exists();
+                ->exists()
+            && ! BailleurDuBien::gardeParLAgence($bien);
     }
 
     /**
@@ -216,13 +237,13 @@ final class TitulaireALaSaisie
         abort_code_unless($actif, 422, 'property.owner_not_in_agency');
     }
 
-    /** Un profil propriétaire ACTIF dans l'agence, et aucun profil actif de personnel. */
+    /**
+     * Un profil propriétaire ACTIF dans l'agence, et rien d'autre : TCK-3978 (P342.03 ; ADR-0036, amendement du
+     * 2026-12-26, point 5) — un membre du personnel aussi bailleur est désignable, comme la liste le propose.
+     */
     public function bailleurActif(int $userId, int $agencyId): bool
     {
-        $user = User::query()->find($userId);
-
-        return $user !== null
-            && OwnerProfile::query()->where('user_id', $userId)->where('agency_id', $agencyId)->active()->exists()
-            && ! app(MembershipCapabilityResolver::class)->isStaffAt($user, $agencyId);
+        return OwnerProfile::query()->where('user_id', $userId)->where('agency_id', $agencyId)->active()->exists()
+            && User::query()->whereKey($userId)->exists();
     }
 }

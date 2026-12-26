@@ -210,7 +210,7 @@ class GestesDeLaVisite
     {
         // TCK-3953 — le bailleur ne demande pas la visite de son propre bien : l'agence traitait une
         // demande sans objet. Avant toute écriture, donc avant tout avis ; `planifier()` ne change pas.
-        abort_code_if(BailleurDuBien::est($visiteur, $property->user_id, $property->agency_id), 403, 'visit.own_property');
+        abort_code_if(BailleurDuBien::est($visiteur, $property->user_id, $property->agency_id, $property), 403, 'visit.own_property');
 
         $customerId = $this->scheduling->ficheDuVisiteur($property, $visiteur);
 
