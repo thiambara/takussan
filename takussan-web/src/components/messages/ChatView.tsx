@@ -1059,7 +1059,9 @@ function FilOuvert({ conversationId, variant = 'page', onBack, contexte, onPlusD
       ) : estSalle && salle ? (
         // TCK-2963 — la salle dit POURQUOI (bail fini, réservation close, fil fermé), en code composé ici.
         salle.lectureSeule
-      ) : (
+      ) : lectureSeuleDesEngagements ? null : (
+        // TCK-3925 — sous impersonation, l'API rend tout droit d'écriture faux : le bandeau de session le dit déjà,
+        // et la fin d'un bail n'y est pour rien.
         <p role="status" className="border-t border-border bg-card p-3 text-sm text-muted-foreground">
           {t('chat.readOnly')}
         </p>

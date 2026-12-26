@@ -3,9 +3,11 @@
  * écrire : `GET /api/conversations/{id}` rend `abilities.can_send_message: false`, et l'API refuse
  * l'envoi (403). La saisie laisse alors place à une note. Absent, le drapeau ne cache rien.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { IMPERSONATION_MARKER_COOKIE } from '@/lib/impersonation';
 import { withIntl } from '@/test/intl';
+import { rendre } from '@/test/rendu';
 import type { Conversation } from '@/types/message';
 import { ChatView } from '../ChatView';
 
@@ -66,5 +68,22 @@ describe('<ChatView> — fil en lecture seule (TCK-2374)', () => {
     monter();
 
     expect(screen.getByPlaceholderText('Écrivez un message…')).toBeInTheDocument();
+  });
+
+  describe('sous impersonation (TCK-3925)', () => {
+    beforeEach(() => {
+      document.cookie = `${IMPERSONATION_MARKER_COOKIE}=1; path=/`;
+    });
+    afterEach(() => {
+      document.cookie = `${IMPERSONATION_MARKER_COOKIE}=; path=/; max-age=0`;
+    });
+
+    it("ne prête pas de fin de bail à la personne : la saisie s'efface, sans raison inventée", () => {
+      conversation.abilities = { can_send_message: false };
+      rendre(<ChatView conversationId={7} />);
+
+      expect(screen.queryByPlaceholderText('Écrivez un message…')).toBeNull();
+      expect(screen.queryByText(/votre bail pour ce logement a pris fin/)).toBeNull();
+    });
   });
 });
