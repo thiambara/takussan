@@ -14,10 +14,12 @@ import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FormInput, FormSelect, FormGlobalError } from '@/components/forms';
+import { ReferenceDejaUtilisee } from '@/components/payments/ReferenceDejaUtilisee';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useLeasePayments, useMarkLeasePaymentPaid } from '@/lib/queries/leases';
 import { leasePaymentSchema, type LeasePaymentFormValues } from '@/lib/schemas/lease';
+import { cheminApi } from '@/lib/chemin-api';
 import { dateEnvoyee, dateProposee, echeanceAncienne } from '@/lib/finances/date-d-encaissement';
 import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { formatCurrency, formatDate } from '@/lib/format';
@@ -107,6 +109,7 @@ export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitia
 
   // P324.05 (TCK-3760) — la date suit l'échéance choisie tant que l'agence ne l'a pas saisie.
   const choisie = useWatch({ control: form.control, name: 'payment_id' });
+  const reference = useWatch({ control: form.control, name: 'reference_number' });
   const dueLe = paymentsData?.data.find((p) => String(p.id) === choisie)?.due_date ?? null;
   const ancienne = echeanceAncienne(dueLe, aujourdhuiADakar());
   useEffect(() => {
@@ -156,11 +159,14 @@ export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitia
             <FormDatePicker<LeasePaymentFormValues> control={form.control} name="paid_at" label={t('effectiveDate')} max={aujourdhuiADakar()} required />
             {ancienne ? <p className="mt-1 text-xs text-muted-foreground">{t('oldInstallment')}</p> : null}
           </div>
-          <FormInput<LeasePaymentFormValues>
-            control={form.control}
-            name="reference_number"
-            label={t('reference')}
-          />
+          <div>
+            <FormInput<LeasePaymentFormValues>
+              control={form.control}
+              name="reference_number"
+              label={t('reference')}
+            />
+            <ReferenceDejaUtilisee chemin={cheminApi`/api/leases/${leaseId}/payment-reference`} reference={reference} />
+          </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {tCommon('actions.cancel')}

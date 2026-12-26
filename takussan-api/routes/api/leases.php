@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\LeaseRentController;
 use App\Http\Controllers\Api\LeaseSignatureController;
 use App\Http\Controllers\Api\LeaseSummaryController;
 use App\Http\Controllers\Api\LeaseTenantOptionsController;
+use App\Http\Controllers\Api\PaymentReferenceController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -70,6 +71,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Nested payments
     Route::get('leases/{lease}/payments', [LeasePaymentController::class, 'index'])->name('leases.payments.index');
     Route::post('leases/{lease}/payments', [LeasePaymentController::class, 'store'])->name('leases.payments.store');
+    // P349.08 — la référence saisie a-t-elle déjà servi dans l'agence ? Un signe avant l'envoi, jamais un refus.
+    Route::get('leases/{lease}/payment-reference', [PaymentReferenceController::class, 'lease'])->name('leases.payment-reference');
     Route::post('lease-payments/{payment}/mark-paid', [LeasePaymentController::class, 'markPaid'])
         ->name('lease-payments.mark-paid');
     // TCK-593 — la pénalité de retard réglée à l'agence (le loyer garde son statut).

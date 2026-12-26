@@ -26,6 +26,9 @@ vi.mock('@/lib/queries/leases', () => ({
   useCreateLeasePayment: () => REGLER,
 }));
 
+// P349.08 — l'avertissement a sa classe (`ReferenceDejaUtilisee.test.tsx`) ; ici, pas de client de requêtes.
+vi.mock('@/components/payments/ReferenceDejaUtilisee', () => ({ ReferenceDejaUtilisee: () => null }));
+
 import { LeasePaymentDialog } from '../LeasePaymentDialog';
 
 function echeance(p: Partial<LeasePayment> & Pick<LeasePayment, 'id' | 'status'>): LeasePayment {

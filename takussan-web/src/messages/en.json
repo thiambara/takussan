@@ -5081,6 +5081,9 @@
     }
   },
   "payments": {
+    "saisie": {
+      "referenceDejaUtilisee": "This reference has already been used for another payment in the agency. You can still record it."
+    },
     "gateway": {
       "bienSupprime": "This property is no longer available.",
       "button": {
@@ -14040,6 +14043,7 @@
         "referenceAide": "The {moyen} transaction number.",
         "referenceCheque": "The cheque number.",
         "referenceFacultative": "Optional for cash.",
+        "date": "Effective date",
         "notes": "Notes",
         "notesPlaceholder": "Optional.",
         "recu": "The PDF receipt can then be downloaded from the booking’s payments.",

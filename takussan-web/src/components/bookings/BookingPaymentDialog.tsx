@@ -7,8 +7,13 @@ import { Controller, useWatch } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { FormAmountInput, FormGlobalError, FormInput, FormTextarea } from '@/components/forms';
+import { FormDatePicker } from '@/components/forms/FormDatePicker';
+import { aujourdhuiADakar } from '@/components/leases/fiche/CartesDuBail';
+import { ReferenceDejaUtilisee } from '@/components/payments/ReferenceDejaUtilisee';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useCreateBookingPayment } from '@/lib/queries/bookings';
+import { cheminApi } from '@/lib/chemin-api';
+import { dateEnvoyee } from '@/lib/finances/date-d-encaissement';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { bookingPaymentSchema, type BookingPaymentFormValues } from '@/lib/schemas/booking';
 import { FeuilleOuPanneau, PastillesDeChoix, useEnPanneau } from './feuilles/pieces-des-feuilles';
@@ -53,11 +58,12 @@ export function BookingPaymentDialog({ bookingId, open, onOpenChange, restant = 
       amount: prerempli,
       payment_method: 'cash',
       payment_type: typeParDefaut,
+      paid_at: aujourdhuiADakar(),
       transaction_id: '',
       notes: '',
     },
-    onSubmit: async (values) => {
-      await createPayment.mutateAsync(values);
+    onSubmit: async ({ paid_at, ...values }) => {
+      await createPayment.mutateAsync({ ...values, ...dateEnvoyee(paid_at, aujourdhuiADakar()) });
       return undefined;
     },
     onSuccess: () => {
@@ -68,6 +74,7 @@ export function BookingPaymentDialog({ bookingId, open, onOpenChange, restant = 
 
   const montant = useWatch({ control: form.control, name: 'amount' });
   const moyen = useWatch({ control: form.control, name: 'payment_method' });
+  const reference = useWatch({ control: form.control, name: 'transaction_id' });
   const type = useWatch({ control: form.control, name: 'payment_type' });
 
   const pied = (
@@ -118,8 +125,11 @@ export function BookingPaymentDialog({ bookingId, open, onOpenChange, restant = 
             />
           )}
         />
+        {/* P349.08 — la date range l'argent dans un mois de recettes : visible, au jour même, jamais au-delà. */}
+        <FormDatePicker<BookingPaymentFormValues> control={form.control} name="paid_at" label={t('date')} max={aujourdhuiADakar()} required />
         <div>
           <FormInput<BookingPaymentFormValues> control={form.control} name="transaction_id" label={t('reference')} />
+          <ReferenceDejaUtilisee chemin={cheminApi`/api/bookings/${bookingId}/payment-reference`} reference={reference} />
           <p className="mt-1 text-xs text-muted-foreground">
             {MOYENS_A_TRANSACTION.has(moyen) ? t('referenceAide', { moyen: tMoyens(moyen) }) : moyen === 'check' ? t('referenceCheque') : t('referenceFacultative')}
           </p>

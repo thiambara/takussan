@@ -181,6 +181,8 @@ export type CreateBookingPaymentPayload = {
   payment_method?: (typeof PAYMENT_METHOD_VALUES)[number];
   // TCK-2892 — `other` exige `notes`.
   payment_type?: 'deposit' | 'advance' | 'fee' | 'security_deposit' | 'other';
+  /** P349.08 — le jour reçu ; absent, l'API horodate à l'instant. */
+  paid_at?: string;
   /**
    * TCK-172 — set to `pending` for the customer self-service gateway flow. TCK-1266 — sans
    * `cancelled`, que `StoreBookingPaymentRequest` refuse. TCK-1311 — ni `refunded` : une ligne

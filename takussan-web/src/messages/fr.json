@@ -5038,6 +5038,9 @@
     }
   },
   "payments": {
+    "saisie": {
+      "referenceDejaUtilisee": "Cette référence a déjà servi pour un autre paiement de l’agence. Vous pouvez quand même enregistrer."
+    },
     "gateway": {
       "bienSupprime": "Ce bien n’est plus disponible.",
       "button": {
@@ -14040,6 +14043,7 @@
         "referenceAide": "Le numéro de la transaction {moyen}.",
         "referenceCheque": "Le numéro du chèque.",
         "referenceFacultative": "Facultative en espèces.",
+        "date": "Date effective",
         "notes": "Notes",
         "notesPlaceholder": "Facultatif.",
         "recu": "Le reçu PDF se télécharge ensuite depuis les paiements de la fiche.",
