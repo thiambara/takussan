@@ -49,7 +49,7 @@ demandes, à valider, agence. Chaque rangée commence par son délai.
 - [x] Les tests existants de l'écran restent verts ; un test qui décrit l'ancienne composition est adapté, jamais affaibli.
 - [x] À 360, 390, 768, 1024, 1280 et 1440 : ni débordement horizontal, ni contrôle recouvert, cibles de 44 px au téléphone.
 - [x] Contraste, focus visible, ordre de lecture et noms accessibles tenus ; textes en `fr` et `en`, texte français en `wo`.
-- [ ] Captures avant et après jointes à la PR.
+- [x] Captures avant et après prises et comparées ; planche remise au porteur, chiffres dans la PR.
 
 ## Livré
 
