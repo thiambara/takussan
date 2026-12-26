@@ -71,3 +71,4 @@ Réf : **P325.03** du fichier de pistes. « Demander » datait la pièce et pré
 - Le balayage se teste par les réservations qu'il verrouille, pas par un paquet de cent : sans l'exclusion, PostgreSQL rendait la demande échue en premier et le test restait vert.
 - Ablations, rouges : la tenue (6 tests), la reprise du seuil (4), la relecture dans `expire()` (1), l'exclusion du balayage (1) et sa branche « déposée récemment » (1), l'offre datée (1), la première date réécrite (2), le préchargement de la liste (1).
 - L'avis porte un instant, pas un jour : les trois jours se comptent à l'heure près. Un avis d'avant la règle se lit sans date.
+- `BookingDossierTest` comptait toute lecture de `booking_dossier_items` par la liste : il ne compte plus que la complétude, la lecture des pièces demandées ayant son propre compte.
