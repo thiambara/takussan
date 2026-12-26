@@ -188,12 +188,17 @@ export function corpsDeModification(plan: Plan, b: Brouillon, l: Lecture): PlanP
 interface PanneauDuPlanProps {
   /** `null` : « Nouveau plan… ». */
   readonly plan: Plan | null;
+  /** Ferme sans demander : « Annuler », et une suppression réussie. */
   readonly surFermer: () => void;
+  /** Échap et la croix : demande d'abord si un champ est modifié. Sans lui, ferme. */
+  readonly surQuitter?: () => void;
+  /** Combien de champs sont modifiés, valeur illisible comprise ; `0` au démontage. À passer stable. */
+  readonly onModifies?: (nombre: number) => void;
 }
 
 type GesteOuvert = 'enregistrer' | 'creer' | 'supprimer' | null;
 
-export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
+export function PanneauDuPlan({ plan, surFermer, surQuitter = surFermer, onModifies }: PanneauDuPlanProps) {
   const t = useTranslations('superAdmin.abonnements.panneau');
   const tPlans = useTranslations('superAdmin.abonnements.plans');
   const tRecap = useTranslations('superAdmin.abonnements.recap');
@@ -225,11 +230,16 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
     const surTouche = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
-      surFermer();
+      surQuitter();
     };
     document.addEventListener('keydown', surTouche);
     return () => document.removeEventListener('keydown', surTouche);
-  }, [surFermer]);
+  }, [surQuitter]);
+  const nombreDeModifies = saisie.modifies.size;
+  useEffect(() => {
+    onModifies?.(nombreDeModifies);
+    return () => onModifies?.(0);
+  }, [onModifies, nombreDeModifies]);
 
   const changer = saisie.saisir;
   const invalider = () => queryClient.invalidateQueries({ queryKey: CLE_DES_PLANS });
@@ -302,7 +312,7 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
             </p>
           ) : null}
         </div>
-        <Button type="button" variant="ghost" size="icon" className="size-8 flex-none text-foreground" onClick={surFermer}>
+        <Button type="button" variant="ghost" size="icon" className="size-8 flex-none text-foreground" onClick={surQuitter}>
           <XIcon className="size-5" aria-hidden="true" />
           <span className="sr-only">{t('fermer')}</span>
         </Button>

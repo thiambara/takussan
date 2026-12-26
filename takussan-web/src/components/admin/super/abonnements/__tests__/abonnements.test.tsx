@@ -392,6 +392,86 @@ describe('Abonnements — un plan changé par un collègue pendant que son panne
   });
 });
 
+describe('Abonnements — un plan modifié, puis un geste qui le ferme (TCK-3807, P331.08)', () => {
+  const nom = () => within(panneau()).getByLabelText<HTMLInputElement>('Nom');
+  const sortie = () => screen.findByRole('dialog', { name: 'Quitter sans enregistrer ?' });
+  const ligneDuPlan = (id: number) => document.querySelector<HTMLElement>(`[data-plan-ligne="${id}"]`)!;
+  const fermetureRetenue = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  async function ouvrir(url = '?onglet=plans&plan=1') {
+    const user = userEvent.setup();
+    monter(url);
+    await screen.findByTestId('panneau-plan');
+    return user;
+  }
+
+  it.each([
+    ['Échap', (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}')],
+    ['la croix', (user: ReturnType<typeof userEvent.setup>) => user.click(within(panneau()).getByRole('button', { name: 'Fermer le panneau' }))],
+  ])('%s : le dialogue s’ouvre ; « Rester » garde la saisie, « Abandonner » ferme le panneau', async (_cas, fermer) => {
+    const user = await ouvrir();
+    await user.type(nom(), ' plus');
+    await fermer(user);
+    await sortie();
+    await user.click(screen.getByRole('button', { name: 'Rester' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(nom()).toHaveValue('Pro plus');
+    expect(fermetureRetenue()).toBe(true);
+
+    await fermer(user);
+    await sortie();
+    await user.click(screen.getByRole('button', { name: 'Abandonner les modifications' }));
+    await waitFor(() => expect(screen.queryByTestId('panneau-plan')).toBeNull());
+    await waitFor(() => expect(ligneDuPlan(1)).toHaveFocus());
+    expect(fermetureRetenue()).toBe(false);
+  });
+
+  it('un autre plan : « Rester » garde le premier, « Abandonner » ouvre l’autre', async () => {
+    const user = await ouvrir();
+    await user.type(nom(), ' plus');
+    await user.click(ligneDuPlan(1));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await user.click(ligneDuPlan(2));
+    await sortie();
+    expect(screen.getByDisplayValue('Pro plus')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Abandonner les modifications' }));
+    await waitFor(() => expect(nom()).toHaveValue('Essai'));
+  });
+
+  it('« Nouveau plan… » demande aussi ; un plan neuf commencé se garde de même', async () => {
+    const user = await ouvrir();
+    await user.type(nom(), ' plus');
+    await user.click(screen.getByTestId('abonnements-nouveau-plan'));
+    await sortie();
+    await user.click(screen.getByRole('button', { name: 'Abandonner les modifications' }));
+    await waitFor(() => expect(nom()).toHaveValue(''));
+
+    await user.type(nom(), 'Solo');
+    await user.keyboard('{Escape}');
+    await sortie();
+  });
+
+  it('un prix illisible compte comme une modification', async () => {
+    const user = await ouvrir();
+    await user.type(within(panneau()).getByLabelText(/^Prix/), 'abc');
+    await user.keyboard('{Escape}');
+    await sortie();
+  });
+
+  it('« Annuler » ferme sans demander, même modifié ; rien de modifié, Échap ferme aussi', async () => {
+    const user = await ouvrir();
+    await user.type(nom(), ' plus');
+    await user.click(within(panneau()).getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(screen.queryByTestId('panneau-plan')).toBeNull());
+
+    await user.click(ligneDuPlan(1));
+    await screen.findByTestId('panneau-plan');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('panneau-plan')).toBeNull());
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
 describe('Abonnements — supprimer un plan (AC3)', () => {
   it('2 agences : « Supprimer le plan » désactivé et dit « 2 agences l’utilisent »', async () => {
     monter('onglet=plans&plan=2');
