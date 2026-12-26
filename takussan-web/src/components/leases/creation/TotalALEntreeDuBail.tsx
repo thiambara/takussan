@@ -51,7 +51,7 @@ export function TotalALEntreeDuBail({
 
 /**
  * « Loyer 670 000 F + charges 25 000 F + caution 1 340 000 F » : les seules parts non nulles (un bien
- * sans mois d'avance n'a ni loyer ni charges à l'entrée), la première lettre en capitale.
+ * sans mois d'avance compte son premier mois, TCK-3861), la première lettre en capitale.
  */
 function detailDuTotal(total: TotalALEntree, part: (cle: 'loyer' | 'charges' | 'caution' | 'frais', montant: number) => string): string {
   const parts = (

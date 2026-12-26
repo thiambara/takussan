@@ -1726,6 +1726,7 @@
         "placeLater": "Location to come",
         "priceLater": "Price to come",
         "entryAdvance": "{count, plural, one {# month in advance} other {# months in advance}}",
+        "entryFirstMonth": "first month",
         "entryDeposit": "{count, plural, one {# month of deposit} other {# months of deposit}}",
         "entryFee": "{count, plural, one {# month of agency fees} other {# months of agency fees}}",
         "entryCharges": "{amount} of charges per month",
@@ -29338,6 +29339,7 @@
       "agencyFee": "Agency fee",
       "monthlyCharges": "Monthly charges",
       "months": "{count, plural, one {# month} other {# months}}",
+      "firstMonth": "first month",
       "total": "Total to move in"
     },
     "trust": {

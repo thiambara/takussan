@@ -88,6 +88,19 @@ describe('StepPrix — l’encadré du coût d’entrée (TCK-633, déplacé de 
     expect(encadre().getByTestId('total-a-l-entree')).toHaveTextContent(/1\s585\s000\sF CFA/);
   });
 
+  it('sans mois d’avance, le total compte le premier mois et la note le dit (TCK-3861)', () => {
+    monter({ price: 300_000, deposit_months: 2 });
+
+    expect(encadre().getByTestId('total-a-l-entree')).toHaveTextContent(/^900\s000\sF CFA$/);
+    expect(encadre().getByText('premier mois, 2 mois de caution')).toBeInTheDocument();
+  });
+
+  it('sans loyer, aucun total : des charges seules n’en font pas un (TCK-3861)', () => {
+    monter({ monthly_charges: 10_000 });
+
+    expect(encadre().getByTestId('total-a-l-entree')).toHaveTextContent('—');
+  });
+
   it('chaque compteur écrit le formulaire, montre son montant, et ne descend pas sous zéro', async () => {
     const form = monter({ price: 250_000, advance_months: 2 });
     const user = userEvent.setup();

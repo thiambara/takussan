@@ -2,7 +2,9 @@
  * TCK-633 — le coût d'entrée d'une location mensuelle, pour l'APERÇU du parcours de création, qui
  * l'affiche avant que le bien existe.
  *
- *     total = (loyer + charges) × mois d'avance + loyer × mois de caution + loyer × mois de frais
+ *     total = (loyer + charges) × max(1, mois d'avance) + loyer × mois de caution + loyer × mois de frais
+ *
+ * TCK-3861 (ADR-0110, amendement du 2026-12-26) — une avance vide se lit « premier mois » : un mois compté.
  *
  * ⚠ Jumelle de `CoutDEntree::pour` (API). Les deux sont jugées par la MÊME fixture,
  * `takussan-api/tests/fixtures/cout-d-entree.json` : un écart d'un franc rougit une des deux
@@ -50,6 +52,12 @@ function mois(v: Valeur): bigint {
   return vide(v) ? ZERO : BigInt(Math.trunc(Number(v)) || 0);
 }
 
+/** Les mois d'avance comptés : au moins le premier. */
+function moisDAvanceComptes(v: Valeur): bigint {
+  const saisis = mois(v);
+  return saisis > ZERO ? saisis : BigInt(1);
+}
+
 /** Le total, arrondi à l'unité de la devise (la moitié vers le haut) ; `null` = aucun bloc. */
 export function coutDEntreeTotal(e: EntreeCoutDEntree): number | null {
   // Une location sans période EST mensuelle (`Property::booted()`, côté API).
@@ -59,7 +67,7 @@ export function coutDEntreeTotal(e: EntreeCoutDEntree): number | null {
   const loyer = centiemes(e.price);
   const charges = centiemes(e.monthly_charges);
   const frais = centiemes(e.agency_fee_months);
-  const dixMilliemes = ((loyer + charges) * mois(e.advance_months) + loyer * mois(e.deposit_months)) * CENT + loyer * frais;
+  const dixMilliemes = ((loyer + charges) * moisDAvanceComptes(e.advance_months) + loyer * mois(e.deposit_months)) * CENT + loyer * frais;
 
   const pas = SANS_DECIMALES.has(e.currency || 'XOF') ? DIX_MILLE : CENT;
   const arrondi = (DEUX * dixMilliemes + pas) / (DEUX * pas);
@@ -73,7 +81,7 @@ export function coutDEntreeTotal(e: EntreeCoutDEntree): number | null {
  * un nombre de mois n'en est que le raccourci) —, l'avance et les frais d'agence venant du bien
  * (le bail n'a pas ces colonnes).
  *
- *     total = (loyer + charges) × mois d'avance + caution + loyer × mois de frais
+ *     total = (loyer + charges) × max(1, mois d'avance) + caution + loyer × mois de frais
  *
  * Chaque part est rendue pour le détail (« Loyer … + charges … + caution … »). `null` sans loyer
  * (une vente, ou un loyer pas encore saisi).
@@ -103,7 +111,7 @@ export function totalALEntreeDuBail(e: EntreeDuBail): TotalALEntree | null {
   // Des dix-millièmes, arrondis à l'unité de la devise (la moitié vers le haut), rendus en unités.
   const arrondir = (dixMilliemes: bigint) => Number(((DEUX * dixMilliemes + pas) / (DEUX * pas)) * (pas / CENT)) / 100;
 
-  const avance = mois(e.moisDAvance);
+  const avance = moisDAvanceComptes(e.moisDAvance);
   const loyer = centiemes(e.loyer) * avance * CENT;
   const charges = centiemes(e.charges) * avance * CENT;
   const caution = centiemes(e.caution) * CENT;

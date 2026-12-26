@@ -31,9 +31,12 @@ export function PropertyEntryCost({ entryCost, currency, compact = false }: Prop
   if (!entryCost) return null;
 
   const lignes: { cle: string; libelle: string; valeur: string }[] = [];
-  if (entryCost.advance_months !== null) {
-    lignes.push({ cle: 'advance', libelle: t('advance'), valeur: t('months', { count: entryCost.advance_months }) });
-  }
+  // TCK-3861 — sans mois d'avance, le total compte quand même le premier mois : la ligne le dit.
+  lignes.push({
+    cle: 'advance',
+    libelle: t('advance'),
+    valeur: entryCost.advance_months ? t('months', { count: entryCost.advance_months }) : t('firstMonth'),
+  });
   if (entryCost.deposit_months !== null) {
     lignes.push({ cle: 'deposit', libelle: t('deposit'), valeur: t('months', { count: entryCost.deposit_months }) });
   }
@@ -58,16 +61,14 @@ export function PropertyEntryCost({ entryCost, currency, compact = false }: Prop
             {fmt.montant(entryCost.total, currency)}
           </p>
         </div>
-        {lignes.length > 0 && (
-          <dl className="mt-2 flex flex-wrap justify-between gap-x-5 gap-y-1.5 border-t border-border pt-2 tabular-nums">
-            {lignes.map((ligne) => (
-              <div key={ligne.cle}>
-                <dt className="bg-card text-xs text-muted-foreground">{ligne.libelle}</dt>
-                <dd className="font-medium text-foreground">{ligne.valeur}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        <dl className="mt-2 flex flex-wrap justify-between gap-x-5 gap-y-1.5 border-t border-border pt-2 tabular-nums">
+          {lignes.map((ligne) => (
+            <div key={ligne.cle}>
+              <dt className="bg-card text-xs text-muted-foreground">{ligne.libelle}</dt>
+              <dd className="font-medium text-foreground">{ligne.valeur}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
     );
   }

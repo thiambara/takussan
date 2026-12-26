@@ -1683,6 +1683,7 @@
         "placeLater": "Lieu à venir",
         "priceLater": "Prix à venir",
         "entryAdvance": "{count} mois d’avance",
+        "entryFirstMonth": "premier mois",
         "entryDeposit": "{count} mois de caution",
         "entryFee": "{count} mois de frais d’agence",
         "entryCharges": "{amount} de charges par mois",
@@ -29338,6 +29339,7 @@
       "agencyFee": "Frais d'agence",
       "monthlyCharges": "Charges mensuelles",
       "months": "{count, plural, one {# mois} other {# mois}}",
+      "firstMonth": "premier mois",
       "total": "Total à l'entrée"
     },
     "trust": {

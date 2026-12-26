@@ -11886,6 +11886,7 @@
         "placeLater": "Fi mu nekk, ci kanam",
         "priceLater": "Njëg gi, ci kanam",
         "entryAdvance": "{count} weer avance",
+        "entryFirstMonth": "premier mois",
         "entryDeposit": "{count} weer kosiyoŋ",
         "entryFee": "{count} weer frais d’agence",
         "entryCharges": "{amount} sars ci weer wu nekk",
@@ -29338,6 +29339,7 @@
       "agencyFee": "Peyu ajaas bi",
       "monthlyCharges": "Sarsu weer wu nekk",
       "months": "{count, plural, other {# weer}}",
+      "firstMonth": "premier mois",
       "total": "Lépp ngir dugg"
     },
     "trust": {
