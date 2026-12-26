@@ -10,6 +10,9 @@ import type { Conversation } from '@/types/message';
 import { ChatView } from '../ChatView';
 
 let conversation: Partial<Conversation> = {};
+const session = vi.hoisted(() => ({ ouverte: false }));
+
+vi.mock('../engagements/useLectureSeule', () => ({ useLectureSeule: () => session.ouverte }));
 
 vi.mock('@/lib/queries/conversations', () => ({
   useConversation: () => ({ data: { data: conversation } }),
@@ -41,6 +44,7 @@ function monter() {
 
 describe('<ChatView> — fil en lecture seule (TCK-2374)', () => {
   beforeEach(() => {
+    session.ouverte = false;
     conversation = { id: 7, type: 'group', participants: [], maintenance_request_id: 3 };
   });
 
@@ -53,6 +57,15 @@ describe('<ChatView> — fil en lecture seule (TCK-2374)', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Ce fil est en lecture seule : votre bail pour ce logement a pris fin.',
     );
+  });
+
+  it("sous impersonation (TCK-3943), ni saisie ni raison : la session en est la cause, et le bandeau la dit", () => {
+    session.ouverte = true;
+    conversation.abilities = { can_send_message: false };
+    monter();
+
+    expect(screen.queryByPlaceholderText('Écrivez un message…')).toBeNull();
+    expect(screen.queryByText(/votre bail pour ce logement a pris fin/)).toBeNull();
   });
 
   it('garde la saisie quand le drapeau est vrai', () => {
