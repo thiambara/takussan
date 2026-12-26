@@ -8828,7 +8828,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### L'agent qui ouvre son espace de bailleur trouve sa journée d'agent, et l'administrateur les chiffres de l'agence
 - Réf : P342.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3950
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Dashboard/DashboardRoleResolver.php:43-85`, `takussan-web/src/app/(dashboard)/app/(accueil)/page.tsx:185-215`
 - Constat :
@@ -8845,6 +8845,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, test HTTP, test de la page.
 - Piste : que `DashboardRoleResolver` parte du type du profil actif, et ne retombe sur l'ordre d'aujourd'hui que sans profil actif ou pour l'hôte. Tests : les trois comptes ci-dessus, sous chacun de leurs profils.
 - Mesure (2026-12-26, f486ed15d, mesureur) : relu `DashboardRoleResolver::resolve()` (aucune lecture du profil actif), la page `(accueil)/page.tsx` (`payload.data.role === 'agent'` rend « Ma journée » ; `loyers` exige le rôle `owner`), ADR-0096, ADR-0089 et `ResolveActiveProfile` ; test temporaire (retiré, base de test, avis simulés, charge 7 à 10 sur 8 cœurs) sous `X-Profile-Id: owner:N`, profil lié vérifié (`active_profile_id` rend `owner:N`, `request()->activeProfile()` un `OwnerProfile`) → `GET /api/dashboard/me` rend `owner` au bailleur seul, `agent` au double agent, `agency_admin` au double administrateur. Sans en-tête, le profil du personnel est lié et la vue est la sienne. `DashboardMeTest` : 15 verts. Le constat tient ; la page n'a pas été rendue de nouveau. Classement : A1, l'attendu est écrit (ADR-0096 : « `/app` rend la journée de la persona du profil actif » ; ADR-0089 : « le profil actif décide de la disposition »), aucun droit ne change, la vue `owner` ne porte que sur ses propres biens. Correctif : hors console, quand le profil actif est un `OwnerProfile`, rendre la vue `owner` ; dans tous les autres cas, l'ordre d'aujourd'hui, `test_priority_agent_wins_over_owner_when_user_has_both` compris.
+- Mesure (2026-12-26, 1eea88d03, implementeur) : test HTTP sous `X-Profile-Id`, trois comptes et chacun de leurs profils → avant correctif, l'espace de bailleur rend `agent` à l'agent aussi bailleur et `agency_admin` à l'administrateur aussi bailleur (2 cas rouges, 3 témoins verts) → `DashboardRoleResolver` rend la vue `owner` sous un `OwnerProfile` actif, et l'ordre d'avant sinon ; `DashboardMeTest` : 20 verts, un seul bien compté sur deux ; les 2 rouges d'avant correctif valent ablation.
 
 ### L'accueil du bailleur propose au double de valider les devis des autres bailleurs
 - Réf : P342.06
