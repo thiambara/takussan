@@ -42,18 +42,28 @@ export function MotifDAudit({ log }: { readonly log: ActivityLogEntry }) {
   );
 }
 
-function useMotifDAudit(log: ActivityLogEntry): string | null {
+/** Le motif tel qu'une ligne d'audit le porte : en mots, en code, ou les deux. */
+export interface MotifPorte {
+  readonly event: string | null;
+  /** Le modèle de l'objet (FQCN) ; la console, qui ne le reçoit pas, l'omet. */
+  readonly subject_type?: string | null;
+  readonly reason?: string | null;
+  readonly reason_code?: string | null;
+}
+
+/** Le motif en une phrase, `null` s'il n'y en a pas à lire. Le journal de l'agence et le panneau de la console le lisent. */
+export function useMotifDAudit({ event, subject_type, reason, reason_code }: MotifPorte): string | null {
   const t = useTranslations('admin.audit.detail');
   const commission = useTranslations('commissions.motifs');
   const paiement = useTranslations('admin.reconciliation.reste.ignorer.motifs');
   const moderation = useTranslations('common.moderationReasons');
 
-  const texte = log.reason ?? null;
-  const code = log.reason_code ?? null;
+  const texte = reason ?? null;
+  const code = reason_code ?? null;
   if (!code || (code === 'other' && texte)) return texte;
-  const libelles = shortSubjectType(log.subject_type) === 'CommissionEntry'
+  const libelles = shortSubjectType(subject_type) === 'CommissionEntry'
     ? commission
-    : log.event === 'payment_ignored' || log.event === 'payment_unignored' ? paiement : moderation;
+    : event === 'payment_ignored' || event === 'payment_unignored' ? paiement : moderation;
   const libelle = libelles.has(code as never) ? libelles(code as never) : null;
   return libelle && texte ? t('codedReason', { code: libelle, text: texte }) : libelle ?? texte;
 }

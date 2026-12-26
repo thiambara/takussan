@@ -11104,7 +11104,11 @@
         "review_published": "Avis publié",
         "commission_reopened": "Commission remise à payer",
         "quote_reopened": "Décision sur le devis reprise",
-        "kyc_reopened": "Dossier KYC rouvert"
+        "kyc_reopened": "Dossier KYC rouvert",
+        "owner_departed": "Bailleur parti",
+        "super_admin_agency_admin_named": "Administrateur d’agence nommé",
+        "super_admin_agency_reopened": "Agence rouverte",
+        "super_admin_credits_adjusted": "Crédits ajustés"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",
@@ -15385,7 +15389,7 @@
           "titre": "Marquer le signalement traité",
           "resume": "{sujet} · {n, plural, one {# signalement} other {# signalements}} · {type}, {agence}",
           "ceQuiAEteFait": "Ce qui a été fait",
-          "precision": "Précision (gardée au journal)",
+          "precision": "Précision (gardée avec le signalement)",
           "precisionCourte": "Précision",
           "precisionRequise": "Une précision est requise, sauf pour « Sans suite ».",
           "passentEnsemble": "{n, plural, one {Le signalement de ce fil passe à « Traité ».} other {Les # signalements de ce fil passent ensemble à « Traité ».}} Le fil n’est ni gelé ni restreint.",
@@ -20393,8 +20397,9 @@
         "consultationPar": "par {operateur}",
         "technique": "Détail technique",
         "evenement": "Événement",
-        "immuable": "Une entrée du journal ne se modifie ni ne se supprime.",
-        "filtrerObjet": "Voir les entrées de cet objet"
+        "immuable": "Une entrée du journal ne se modifie pas à la main ; elle s’efface au terme de sa durée de conservation.",
+        "filtrerObjet": "Voir les entrées de cet objet",
+        "motif": "Motif"
       },
       "export": {
         "label": "Exporter…",
@@ -20612,7 +20617,8 @@
         "super_admin_webhook_replayed": "Webhook rejoué",
         "audit_exported": "Journal d’audit exporté",
         "radar_claim_reminder_sent": "Relance de réclamation Radar envoyée",
-        "radar_listing_source_added": "Source ajoutée à une annonce Radar"
+        "radar_listing_source_added": "Source ajoutée à une annonce Radar",
+        "radar_consent_reply_settled": "Réponse de consentement tranchée (Radar)"
       }
     },
     "personnes": {

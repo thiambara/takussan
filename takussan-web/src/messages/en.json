@@ -11104,7 +11104,11 @@
         "review_published": "Review published",
         "commission_reopened": "Commission marked as owed again",
         "quote_reopened": "Quote decision reopened",
-        "kyc_reopened": "KYC file reopened"
+        "kyc_reopened": "KYC file reopened",
+        "owner_departed": "Landlord departed",
+        "super_admin_agency_admin_named": "Agency administrator appointed",
+        "super_admin_agency_reopened": "Agency reopened",
+        "super_admin_credits_adjusted": "Credits adjusted"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
@@ -15385,7 +15389,7 @@
           "titre": "Mark the report as handled",
           "resume": "{sujet} · {n, plural, one {# report} other {# reports}} · {type}, {agence}",
           "ceQuiAEteFait": "What was done",
-          "precision": "Details (kept in the log)",
+          "precision": "Details (kept with the report)",
           "precisionCourte": "Details",
           "precisionRequise": "Details are required, except for “No further action”.",
           "passentEnsemble": "{n, plural, one {The report on this thread becomes “Handled”.} other {The # reports on this thread become “Handled” together.}} The thread is neither frozen nor restricted.",
@@ -20393,8 +20397,9 @@
         "consultationPar": "by {operateur}",
         "technique": "Technical detail",
         "evenement": "Event",
-        "immuable": "A log entry can be neither edited nor deleted.",
-        "filtrerObjet": "See this object’s entries"
+        "immuable": "A log entry cannot be edited by hand; it is erased at the end of its retention period.",
+        "filtrerObjet": "See this object’s entries",
+        "motif": "Reason"
       },
       "export": {
         "label": "Export…",
@@ -20612,7 +20617,8 @@
         "super_admin_webhook_replayed": "Webhook replayed",
         "audit_exported": "Audit log exported",
         "radar_claim_reminder_sent": "Radar claim reminder sent",
-        "radar_listing_source_added": "Source added to a Radar listing"
+        "radar_listing_source_added": "Source added to a Radar listing",
+        "radar_consent_reply_settled": "Consent reply settled (Radar)"
       }
     },
     "personnes": {
