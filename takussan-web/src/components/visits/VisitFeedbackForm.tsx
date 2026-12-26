@@ -19,19 +19,20 @@ interface Props {
  *
  * The backend gates submission by role ({@see PropertyVisitController::feedback}).
  * `customer` renders for the visitor, `agent` for the managing agent — both
- * can co-exist on the same visit.
+ * can co-exist on the same visit. TCK-3999 — aucune note de départ : « Envoyer » attend qu'on en choisisse une.
  */
 export function VisitFeedbackForm({ visitId, role, onSubmitted }: Props) {
   const t = useTranslations('visits.feedbackForm');
   const messageErreur = useMessageErreurApi();
   const mutation = useSubmitVisitFeedback(visitId);
-  const [rating, setRating] = useState<number>(5);
+  const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<boolean>(false);
 
   async function handleSubmit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
+    if (rating === null) return;
     setError(null);
     try {
       await mutation.mutateAsync({
@@ -73,7 +74,7 @@ export function VisitFeedbackForm({ visitId, role, onSubmitted }: Props) {
               aria-pressed={n === rating}
               className={cn(
                 'size-11 rounded-full border text-sm font-semibold tabular-nums transition-[color,background-color,border-color,scale] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.96] sm:size-9',
-                n <= rating
+                rating !== null && n <= rating
                   ? 'border-warning/30 bg-warning/10 text-warning'
                   : 'border-border bg-card text-muted-foreground hover:bg-muted',
               )}
@@ -103,7 +104,7 @@ export function VisitFeedbackForm({ visitId, role, onSubmitted }: Props) {
           {error}
         </p>
       )}
-      <Button type="submit" disabled={mutation.isPending}>
+      <Button type="submit" disabled={rating === null || mutation.isPending}>
         {mutation.isPending ? t('submitting') : t('submit')}
       </Button>
     </form>
