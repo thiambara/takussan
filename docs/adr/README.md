@@ -178,6 +178,7 @@ elles étaient déjà **contredites par la documentation censée les décrire**.
 | [0154](0154-une-saisie-non-enregistree-ne-se-perd-pas-en-silence.md) | Une saisie non enregistrée ne se perd pas en silence : la garder d'abord, demander sinon, enregistrer avant de publier | Accepté le 2026-12-25 par la session, sur délégation |
 | [0155](0155-le-succes-se-dit-des-la-reponse-la-relecture-suit.md) | Le succès d'une écriture se dit dès la réponse de l'API ; la relecture suit sans être attendue | Accepté le 2026-12-26 par la session, sur délégation |
 | [0156](0156-au-changement-de-page-la-coque-annonce-place-le-focus-et-rend-la-position.md) | Au changement de page, la coque annonce la page, place le focus et rend la position au retour | Accepté le 2026-12-26 par la session, sur délégation |
+| [0157](0157-un-bien-appartient-toujours-a-une-agence.md) | Un bien appartient toujours à une agence : `properties.agency_id` obligatoire, après rattachement à l'espace individuel de l'auteur | Accepté le 2026-12-26 par le porteur |
 
 ## Décisions recensées, pas encore rédigées
 
