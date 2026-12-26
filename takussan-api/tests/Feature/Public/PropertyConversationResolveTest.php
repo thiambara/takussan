@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\Enums\CollaboratorRole;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\PropertyCollaborator;
 use App\Models\User;
@@ -106,6 +107,7 @@ class PropertyConversationResolveTest extends TestCase
         $owner = User::factory()->create();
         $agent = User::factory()->create();
         $property = Property::factory()->published()->create(['user_id' => $owner->id]);
+        AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $property->agency_id]);
         PropertyCollaborator::create([
             'property_id' => $property->id,
             'user_id' => $agent->id,
@@ -210,6 +212,7 @@ class PropertyConversationResolveTest extends TestCase
         $owner = User::factory()->create();
         $agent = User::factory()->create();
         $property = Property::factory()->published()->create(['user_id' => $owner->id]);
+        AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $property->agency_id]);
         PropertyCollaborator::create([
             'property_id' => $property->id,
             'user_id' => $agent->id,
