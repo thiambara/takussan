@@ -426,7 +426,7 @@ voie d'écriture (angle 13, puis 47).
 | 347 | Valeurs qu'un geste envoie d'office sans lire celle que l'objet porte déjà (`?? false`, `?? 0`, case ou liste montée vide, corps composés par `takussan-web/src/components` et `takussan-web/src/lib/queries`, face aux colonnes et défauts de `takussan-api/database/migrations` et aux observateurs), hors de « Refacturer » de P314.03, des corps plus courts de l'angle 332 et des replis affichés de l'angle 333 : choix d'avant défait sans que la personne l'ait touché, défaut de l'écran contraire à celui de l'API — né de P314.03 | fait |
 | 348 | Phrases de l'écran qui disent un geste ou un motif « journalisé », « tracé » ou « enregistré » (`takussan-web/src/messages/fr.json`) face aux appels `activity()` et aux modèles `Auditable` de `takussan-api/app`, et à ce que le journal rend à qui le lit, hors du masquage d'un avis de P314.09 et des canaux d'avis de l'angle 297 : trace promise jamais écrite, écrite sans auteur ni motif, ou illisible pour l'agence — né de P314.09 | fait |
 | 349 | Encaissement saisi par erreur, à la main (mauvaise échéance, mauvais bail, mauvaise date, mauvais moyen, mauvais montant : `mark-paid` d'une échéance, d'une pénalité et d'une facture, acompte de réservation, `takussan-api/app/Services/Model`, `takussan-api/app/Services/Lease/LateFeeSettlement.php`, et les écrans qui les portent), hors de la date des paiements en ligne de P315.05 et des décisions de l'angle 314 : seule issue un remboursement qui n'a pas eu lieu, quittance et avis déjà partis, somme déjà reversée au bailleur — né de P315.05 | fait |
-| 350 | Gestes faits de plusieurs requêtes envoyées l'une après l'autre par le navigateur (bail créé puis signature demandée, bien puis équipements, contacts et photos, demande d'intervention puis photos, état des lieux puis photos, sous `takussan-web/src/components`), quand la page se ferme, se recharge ou perd le réseau entre deux, hors de la redirection tardive de P316.03 et des brouillons de l'angle 344 : objet resté à moitié fait sans que personne le sache, reprise qui crée un doublon, étape manquante qu'aucun écran ne propose de finir — né de P316.03 | à faire |
+| 350 | Gestes faits de plusieurs requêtes envoyées l'une après l'autre par le navigateur (bail créé puis signature demandée, bien puis équipements, contacts et photos, demande d'intervention puis photos, état des lieux puis photos, sous `takussan-web/src/components`), quand la page se ferme, se recharge ou perd le réseau entre deux, hors de la redirection tardive de P316.03 et des brouillons de l'angle 344 : objet resté à moitié fait sans que personne le sache, reprise qui crée un doublon, étape manquante qu'aucun écran ne propose de finir — né de P316.03 | fait |
 | 351 | Gestes que le bailleur fait à la place de l'agence sur son bien géré (loyer encaissé par lui, `LeasePaymentPolicy`, `BasePolicy::landlordWrites`, réservation confirmée, prestataire assigné, sous `takussan-api/app/Policies` et `takussan-api/app/Services`), face aux comptes qui supposent que l'agence tient l'argent (`PayoutCalculator`, `PiecesNonReversees`, commission, relevé de gérance), hors de l'agence fermée de P318.02 : loyer reçu par le bailleur puis dit dû par l'agence, commission ou reversement sur une somme qu'elle n'a pas eue, agence non prévenue du geste — né de P318.02 | à faire |
 | 352 | Doublons d'encaissement en ligne (`metadata.gateway_duplicate_payment`, `DuplicatePayments`) face à ce qui compte l'argent (rapprochement bancaire, clôture de la plateforme, obligations relues avant l'effacement d'un compte, sous `takussan-api/app/Services/Accounting`, `takussan-api/app/Services/Billing` et `takussan-api/app/Services/Account`), hors des écrans et du geste de P320.02 : crédit du relevé sans candidat, somme encaissée par la plateforme que l'agence est priée de rendre, compte effacé avant d'être remboursé — né de P320.02 | à faire |
 | 353 | Échec ou expiration d'un paiement en ligne d'acompte de réservation (branche `FAILED` de `PaymentGatewayService::applyStatusToPayment`, qui n'épargne que le loyer), quand un second paiement est ouvert ou que le personnel encaisse entre-temps (`takussan-web/src/components/bookings/BookingDetail.tsx`, page de retour) : ligne passée `failed` par l'échec d'un ancien essai, geste de payer perdu ou offert deux fois — né de P320.01 | à faire |
@@ -472,6 +472,8 @@ voie d'écriture (angle 13, puis 47).
 | 393 | Calculs et règles qui relisent le journal d'activité comme une donnée (`ProlongationDeLEcheancier::loyerEnVigueurLe`, `LoyersManquants`, `OwnerDepartureService::departedAt`, `TempsDeSuspension`, `PipelineStatsService`, `CustomerTimeline`, `AgencyResponseTime`, sous `takussan-api/app/Services`), face à la purge de 12 mois de `PruneActivityLog` et à l'effacement des diffs d'un compte supprimé : ancien loyer, date de départ ou mesure perdus une fois la ligne purgée — né de P348.06 | à faire |
 | 394 | Champs de décision que l'API enregistre et sert mais qu'aucun écran ne lit (motif, auteur, commentaire, date, rendus par `takussan-api/app/Http/Resources`, face à `takussan-web/src/types` et `takussan-web/src/components`), hors du motif d'annulation d'une réservation de P348.02 et du journal de P348.03 : raison d'un refus ou d'une annulation saisie, gardée, et introuvable pour qui doit agir — né de P348.02 | à faire |
 | 395 | Dates d'un fait accompli reçues sans borne (`'date'` sans `before_or_equal` : `processed_at` d'un virement de la plateforme, `conducted_at` d'un état des lieux, `issue_date` d'une facture, sous `takussan-api/app/Http/Requests`, et les `DatePicker` sans `max` qui les nourrissent), hors de l'encaissement de P349.02 et des bornes déjà posées de l'angle 230 : fait daté d'un jour à venir ou d'une autre décennie, rangé dans le mauvais mois ou fermant un délai trop tôt — né de P349.02 | à faire |
+| 396 | « Annuler » offert juste après un geste réussi (action d'un toast, `ActionDuToast`, et liens « Annuler » d'une ligne sous `takussan-web/src/components`), face à tout ce que le geste a écrit et envoyé (`takussan-api/app/Services`, `takussan-api/app/Listeners`), hors de la relance de visite de P350.04 et des encaissements de l'angle 349 : avis déjà parti, seconde écriture gardée, annulation qui échoue sans pouvoir être rejouée — né de P350.04 | à faire |
+| 397 | Créations par `POST` qui ne portent pas `idempotent` et que l'ADR-0072 n'a pas rangées (état des lieux, visite planifiée, client, dépense, devis et facture de prestataire, document, reversement, sous `takussan-api/routes/api`), hors du bien, du bail et de la tâche de P350.03 et P350.07 : envoi refait après une réponse perdue, donc objet, pièce ou avis en double, sans rapprochement ni signe à l'écran — né de P350.07 | à faire |
 
 
 ---
@@ -9807,3 +9809,116 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : une date visible dans la feuille de l'acompte, par les règles de `date-d-encaissement.ts` ; un avertissement sur une référence déjà utilisée dans l'agence ; `collector_id` écrit au règlement manuel. Test : un cas pour chacun.
 - Mesure (2026-12-26, 476faf5d3, mesureur) : relu `BookingPaymentDialog.tsx` et `bookingPaymentSchema` (ni champ ni valeur de date), `StoreBookingPaymentRequest` (`paid_at` accepté), `LeasePaymentService::markPaid` (n'écrit pas `collector_id`, que `create` du même service et l'acompte écrivent), `LeasePaymentResource` (le sert) ; test PHPUnit temporaire (requêtes HTTP, base de test, horloge au 10 décembre 2026 ; retiré ; charge 5,5 sur 8 cœurs) : « VIR-1 » sur deux échéances → 200 deux fois, sans avertissement ; `collector_id` nul après `mark-paid`. Les trois points tiennent. Classement : V1, la feuille daterait un paiement et `mark-paid` écrirait une colonne de plus sur lui. Recommandation : les trois points tels que la piste les décrit ; l'avertissement de référence signale sans bloquer, dans la seule agence.
+
+## Angle 350 — Gestes faits de plusieurs requêtes, coupés au milieu
+
+*Exploré le 2026-12-26 sur `pre-dev` e0e4bf534, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `PropertyWizard`, `PublierSansCompte`, `PropertyForm`, `CreateLeaseForm`, `MaintenanceForm`, `SignalementDuLocataire`, `MaintenanceCompleteForm`, `InventoryDetail`, `useFileDePhotos`, `SuiteDeLaVisite`, `EtMaintenant`, `PasserLeBienDialog`, `AbandonnerLeBrouillon`, `AgencyRoleEditor`, `EtapeChercheur`, `VosPieces`, les écrans d'entrée du prestataire, et la création d'un bien, d'une intervention et d'une tâche à l'API. « Mesuré » : tests Vitest temporaires (retirés ; vrais composants, actions ou `fetch` doublés, brouillon doublé) et un test PHPUnit temporaire (retiré ; requêtes HTTP, base de test), charge 6 à 10 sur 8 cœurs. Fermer la page est joué par un démontage suivi d'un nouveau montage ; aucun navigateur n'a été ouvert, et la fréquence de ces coupures n'est pas connue. Tenu : un bail créé dont la signature n'est pas demandée reste un brouillon visible, et sa fiche offre le geste (lu) ; la clôture d'une intervention, les photos d'un état des lieux et les pièces d'un profil ne renvoient que ce qui manque (lu) ; l'envoi des photos d'une demande déjà créée, depuis sa fiche, attend le porteur (reste de P222.01).*
+
+### Une annonce déjà créée se crée une seconde fois quand on reprend son brouillon
+- Réf : P350.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-form/PropertyWizard.tsx:442,519-527,544,625-628,633-656,894-902`, `takussan-api/app/Http/Controllers/Api/PropertyController.php` (`store`)
+- Constat :
+  - « Publier » crée le bien, puis envoie les équipements, chaque photo, les contacts, et publie. L'identifiant du bien créé n'est gardé qu'en mémoire (`idCree`), et le brouillon ne s'efface qu'à la toute fin (lu).
+  - mesuré, page fermée pendant l'envoi d'une photo, puis brouillon repris et publié : deux créations. Le premier bien reste un brouillon privé. Le navigateur n'avertit pas avant de quitter (`beforeunload` non retenu).
+  - mesuré, sans aucune fermeture brutale : une photo échoue, l'écran dit « Le bien est créé et enregistré. En revanche, nous n’avons pas pu envoyer les photos ». « Enregistrer et quitter » mène à la liste et garde le brouillon. La reprise dit « Nous avons repris votre brouillon là où vous l’aviez laissé », sans un mot du bien créé ; « Publier » en crée un second.
+  - mesuré de même quand la publication est refusée parce que l'agence n'est pas vérifiée : l'écran dit « Le bien est enregistré en brouillon », on quitte la page, et la reprise crée un second bien.
+  - mesuré à l'API : deux envois identiques → 201 et 201, deux biens. Pour un bien saisi au nom d'un bailleur, celui-ci reçoit deux avis `property.assigned_to_owner`. Une proposition prévient aussi les administrateurs à chaque création (lu).
+  - L'annonce commencée sans compte garde de même son brouillon local jusqu'à la fin (lu, non joué).
+  - Établi comment : lecture ; tests d'écran ; requêtes HTTP de test.
+- Piste : écrire l'identifiant du bien créé dans le brouillon dès la création ; à la reprise, continuer sur ce bien, ou mener à sa fiche. Avertir avant de fermer pendant l'envoi. À trancher : que faire si ce bien a été supprimé ou publié entre-temps. Tests : fermé pendant les photos, échec partiel puis « Enregistrer et quitter », publication refusée → à chaque reprise, une seule création.
+
+### Quand le réseau coupe pendant l'envoi des photos d'une annonce, réessayer renvoie en double celles qui étaient passées
+- Réf : P350.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-form/PropertyWizard.tsx:584-600`, `takussan-web/src/hooks/useApiForm.ts:262-300`
+- Constat :
+  - Les photos passées ne sont retenues (`setPhotosEnvoyees`) qu'après la boucle. Une action qui rend un refus est bien traitée ; une action qui lève, comme lors d'une coupure, sort de la boucle avant (lu).
+  - mesuré, trois photos, la deuxième coupée, puis « Publier » de nouveau : partent a, b, puis a, b, c. La photo a est sur l'annonce deux fois.
+  - Témoin mesuré, la deuxième refusée proprement : partent a, b, c, puis b seule.
+  - mesuré, ce que l'écran dit après la coupure : « Le serveur est injoignable pour le moment. Réessayez dans un instant. » Rien ne dit que le bien est créé, et « Envoi des photos : 2 sur 3 » reste affiché.
+  - Le commentaire du fichier écrit la règle attendue : une photo passée ne se renvoie jamais, « rejouer une photo passée duplique le média » (lu).
+  - Si la coupure tombe après la réception de la photo par le serveur, elle serait aussi en double (déduit, à vérifier).
+  - Établi comment : lecture ; test d'écran, l'action doublée.
+- Piste : retenir chaque photo dès qu'elle passe ; traiter une action qui lève comme un échec de cette photo ; retirer le compteur dans tous les cas ; dire que le bien est créé, comme pour un refus. Test : deuxième photo qui lève → le réessai n'envoie pas la première.
+
+### Une relance déjà posée après une visite se propose encore comme neuve, et le même geste en crée une seconde
+- Réf : P350.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:232,284-304,398-437`, `takussan-api/app/Http/Controllers/Api/TaskController.php:82-120`
+- Constat :
+  - « Créer la relance » crée une tâche, puis note le choix sur le compte rendu. « Relance prévue » ne vit que dans l'état de l'écran (lu).
+  - mesuré, les deux requêtes réussies, page rouverte : le choix enregistré est bien « relancer », mais la ligne dit « Relancer dans 2 jours · Tâche lun. 28 déc. · délai modifiable », comme avant le geste. Le bouton crée une seconde tâche identique.
+  - mesuré de même quand la seconde requête échoue : la tâche existe, le choix reste vide.
+  - mesuré à l'API : deux tâches identiques → 201 et 201. Le lien avec la visite (`from_visit_id`) sert à l'autorisation et n'est pas gardé (lu).
+  - Établi comment : lecture ; test d'écran ; requêtes HTTP de test.
+- Piste : à la réouverture, lire la relance ouverte du client et montrer sa date à la place du bouton, ou au moins le choix déjà fait. Une seule relance ouverte par visite demanderait de garder le lien avec elle. Test : relance créée, page rouverte → « Relance prévue », et pas de seconde tâche.
+
+### « Annuler » la relance du lendemain peut retirer la tâche et laisser la visite dite « à relancer »
+- Réf : P350.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/visits/compte-rendu/SuiteDeLaVisite.tsx:333-342,344-386`
+- Constat :
+  - « Passer » crée la tâche puis note le choix ; « Annuler », dans le message, supprime la tâche puis efface le choix, en deux requêtes (lu).
+  - mesuré, la seconde en échec : la tâche est supprimée, un message d'erreur s'affiche, et le choix reste « relancer ». Le message qui portait « Annuler » est déjà fermé : rien ne permet de recommencer.
+  - Un choix présent empêche « Passer » de reposer une relance (lu). Ce client n'aura donc plus de relance automatique, alors qu'aucune tâche n'existe.
+  - Dans l'autre sens, l'échec est voulu sans message (lu, commentaire) ; mesuré, un second « Passer » après cet échec pose une seconde tâche.
+  - Établi comment : lecture ; tests d'écran, `fetch` doublé.
+- Piste : effacer le choix d'abord, puis la tâche, et garder « Annuler » disponible en cas d'échec ; ou un seul geste à l'API pour la tâche et le choix. Test : seconde requête en échec → « Annuler » se rejoue, et l'état final est cohérent.
+
+### Le locataire qui ferme la page pendant l'envoi de ses photos n'est pas averti, et refaire sa demande l'ouvre deux fois
+- Réf : P350.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/maintenance/acteurs/SignalementDuLocataire.tsx:226-275`, `takussan-web/src/components/maintenance/MaintenanceForm.tsx:88-116`, `takussan-web/src/lib/queries/maintenance-signalement.ts:33,66`
+- Constat :
+  - La demande est créée, et l'alerte d'urgence part, avant la première photo ; les photos partent ensuite une à une (lu).
+  - mesuré, demande urgente à trois photos, page fermée pendant la deuxième : aucun avertissement du navigateur, et l'écran ne dit que « Envoi… ». Rien ne dit que la demande est déjà partie.
+  - mesuré, au retour : un formulaire vide, sans mention de la demande. La refaire en ouvre une seconde. La clé d'idempotence de TCK-1396 vit avec le composant : elle ne survit pas à un rechargement (lu).
+  - L'agence reçoit alors deux demandes urgentes, et la première n'a qu'une partie des photos.
+  - Le formulaire de l'agence suit le même chemin (lu, non joué).
+  - Établi comment : lecture ; test d'écran, `fetch` doublé.
+- Piste : pendant l'envoi, dire « Demande envoyée, photos 2 sur 3 » et avertir avant de fermer ; à l'ouverture du formulaire, signaler une demande ouverte par la même personne sur ce logement dans l'heure, avec son lien. Test : page fermée pendant les photos → avertissement ; retour → la demande se voit.
+
+### Une seule photo refusée arrête l'envoi des suivantes, et le message dit qu'aucune n'est partie
+- Réf : P350.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/maintenance/acteurs/SignalementDuLocataire.tsx:255-268`, `takussan-web/src/components/maintenance/MaintenanceForm.tsx:92-112`, `takussan-web/src/messages/fr.json` (`maintenance.form.photos_failed_body`)
+- Constat :
+  - La boucle entière est dans un seul `try` : le premier échec la quitte (lu).
+  - mesuré, trois photos, la deuxième refusée en 422 : deux envois seulement, la troisième n'est jamais tentée. Le message dit « Photos non envoyées. La demande est créée, mais ses photos n'ont pas pu être envoyées. », alors que la première est jointe.
+  - Aucun écran ne permet au demandeur d'ajouter ensuite les manquantes (lu ; reste de P222.01, au porteur).
+  - Contre-exemple : l'assistant d'annonce continue après un refus (mesuré en P350.02).
+  - Le formulaire de l'agence a la même boucle (lu, non joué).
+  - Établi comment : lecture ; test d'écran, `fetch` doublé.
+- Piste : tenter chaque photo, puis dire combien manquent (« 1 photo sur 3 n'est pas partie »). Test : deuxième refusée → trois envois, et le message compte juste.
+
+### Une réponse perdue à la création d'un bien ou d'un bail laisse le bouton actif, et l'API crée un second objet
+- Réf : P350.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/property-form/PropertyWizard.tsx:546-566`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:514-534`, `takussan-web/src/lib/queries/leases.ts:414-419`, `takussan-api/routes/api` (biens, baux)
+- Constat :
+  - L'ADR-0072 protège les réservations, factures, interventions, messages et contacts. La création d'un bien et celle d'un bail ne portent pas `idempotent` (lu, `grep` des routes).
+  - mesuré à l'API, même corps et même `Idempotency-Key` : deux biens (201, 201) ; deux baux brouillons sur le même bien et le même locataire (201, 201), avec deux références.
+  - mesuré à l'écran, création du bien coupée : « Le serveur est injoignable pour le moment. Réessayez dans un instant. », et « Publier l’annonce » reste actif. Pour le bail, même formulaire commun et même absence de clé (lu, non joué).
+  - Les actions serveur ont un délai de 30 s (TCK-1215) : une création lente mais aboutie serait rendue comme un échec (déduit, à vérifier).
+  - Établi comment : lecture ; test d'écran ; requêtes HTTP de test.
+- Piste : ajouter `idempotent` aux deux routes et envoyer la clé (`useCleIdempotence` pour le bien, `idempotence: true` pour le bail). Elle ne couvre que le réessai sur la même page ; la reprise du brouillon relève de P350.01. Test : même clé deux fois → un seul objet, la même réponse.
+
+### Petites améliorations sur les gestes en deux temps
+- Réf : P350.08
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/onboarding/orientation/EtapeChercheur.tsx:128-132`, `takussan-web/src/components/property-dashboard/PasserLeBienDialog.tsx:77-91`, `takussan-web/src/components/admin/roles/AgencyRoleEditor.tsx:135-150`
+- Constat :
+  - **Alerte WhatsApp à l'accueil** : l'alerte est créée, puis le canal WhatsApp est réglé ; un échec du second est avalé (`.catch(() => null)`, lu). La personne a laissé l'interrupteur allumé et n'aura pas ses alertes sur WhatsApp, sans l'apprendre : cet évènement n'est pas dans ceux que WhatsApp sert d'office (lu, `MOBILE_DEFAULT_EVENTS`).
+  - **Passer un bien « Loué »** : les demandes cochées sont closes, et leurs auteurs prévenus, avant le changement de statut. Si celui-ci échoue, le dialogue ne dit que cet échec, pas que les demandes sont closes (lu). L'ordre est voulu (TCK-3542) ; seul le message manque.
+  - **Rôle d'agence** : le nom part, puis les capacités. Si les secondes sont refusées, l'erreur s'affiche sans dire que le nom est enregistré (lu).
+  - Établi comment : lecture ; aucun des trois n'a été joué.
+- Piste : dire dans chaque cas ce qui a été fait et ce qui ne l'a pas été. Test : seconde requête en échec → le message nomme les deux moitiés.
