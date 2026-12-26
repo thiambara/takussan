@@ -10,6 +10,8 @@ use App\Models\Enums\PaymentMethod;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PayoutStatus;
 use App\Models\Payout;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use App\Support\Masking;
@@ -114,6 +116,40 @@ class OwnerProfileShowTest extends ApiTestCase
 
         $profile->refresh()->forceFill(['payout_day' => 5])->save();
         $this->assertSame([5, ['day' => 5, 'source' => 'mandate']], $lus());
+    }
+
+    /**
+     * TCK-3954 (P342.08) — la fiche dit si le geste d'accès offert (suspendre, réactiver) prend aussi l'accès à
+     * l'équipe : elle suit ce que la suspension change réellement, avant comme après.
+     */
+    public function test_la_fiche_dit_que_la_suspension_prend_aussi_l_acces_a_l_equipe(): void
+    {
+        $agency = $this->moneyAgency();
+        $seul = $this->profileOf($this->landlordOf($agency), $agency);
+        $agentBailleur = $this->landlordOf($agency);
+        AgentProfile::factory()->create(['user_id' => $agentBailleur->id, 'agency_id' => $agency->id]);
+        $adminBailleur = $this->landlordOf($agency);
+        AgencyAdminProfile::factory()->create(['user_id' => $adminBailleur->id, 'agency_id' => $agency->id]);
+        // Agent d'une AUTRE agence : la suspension d'ici ne l'y touche pas.
+        $agentAilleurs = $this->landlordOf($agency);
+        AgentProfile::factory()->create(['user_id' => $agentAilleurs->id, 'agency_id' => Agency::factory()->create()->id]);
+
+        $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
+        $lue = fn (OwnerProfile $p) => $this->apiGet("/api/owners/{$p->id}")->assertOk()->json('data.suspension_includes_staff_access');
+
+        $this->assertFalse($lue($seul));
+        $this->assertFalse($lue($this->profileOf($agentAilleurs, $agency)));
+
+        foreach ([$agentBailleur, $adminBailleur] as $double) {
+            $profil = $this->profileOf($double, $agency);
+            $this->assertTrue($lue($profil), 'avant la suspension');
+            $this->postJson("/api/agencies/{$agency->id}/team/{$double->id}/suspend")->assertOk()->assertJsonCount(2, 'data.profiles');
+            $this->assertTrue($lue($profil), 'avant la réactivation');
+        }
+
+        // Bailleur bloqué, agent resté actif : réactiver ne rend que l'accès de bailleur.
+        AgentProfile::query()->where('user_id', $agentBailleur->id)->update(['status' => 'active']);
+        $this->assertFalse($lue($this->profileOf($agentBailleur, $agency)));
     }
 
     /** TCK-3867 (P333.04) — le lien vers le taux de l'agence n'est offert qu'à qui l'écrirait. */
