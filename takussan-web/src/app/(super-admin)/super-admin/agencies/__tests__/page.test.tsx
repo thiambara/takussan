@@ -36,7 +36,7 @@ const ligne = <E extends Record<string, unknown>>(id: number, nom: string, extra
   id, name: nom, slug: nom.toLowerCase().replace(/ /g, '-'), status: 'active', is_verified: false, verified_at: null,
   primary_admin_id: null, license_number: null, email: null, phone: null, logo_url: null,
   properties_count: 3, members_count: 2, last_activity_at: '2026-12-03T08:00:00Z', created_at: '2026-01-15T10:00:00Z',
-  plan: { code: 'pro', label: 'Pro', status: 'active', trial_ends_at: null }, revenue_30d: '0.00', city: 'Dakar',
+  plan: { code: 'pro', label: 'Pro', status: 'active', trial_ends_at: null }, revenue_30d: '0.00', currency: 'XOF', city: 'Dakar',
   ...extra,
 });
 
@@ -269,5 +269,22 @@ describe('AC6 — non-régression', () => {
     await screen.findByTestId('table-des-agences');
     await user.click(within(table()).getByRole('button', { name: 'Trier par nom' }));
     expect(navigationDeTest.replace).toHaveBeenLastCalledWith('?sort=-name', { scroll: false });
+  });
+});
+
+describe('P328.01 (TCK-3794) — le revenu se dit dans la devise de l’agence, puis dans chaque autre', () => {
+  it('une agence en euros qui encaisse aussi des francs : deux montants, jamais « 2 000 F »', async () => {
+    api.sur('GET', '/api/admin/agencies', () => ({
+      data: [ligne(1, 'Keur Immo', { revenue_30d: '2000.00', currency: 'EUR', other_currencies: [{ currency: 'XOF', revenue_30d: '50000.00' }] })],
+      meta: { total: 1, current_page: 1, last_page: 1, per_page: 15, counts: COMPTES_SUPER },
+    }));
+    rendre(
+      <ToastProvider>
+        <SuperAdminAgenciesPage />
+      </ToastProvider>,
+      { compte: { utilisateur: { id: 1, roles: [] } }, gestes: SUPER },
+    );
+
+    expect(await screen.findByTestId('agence-1')).toHaveTextContent(/2\s000,00\s€ \+ 50\s000\sF/);
   });
 });

@@ -15,8 +15,8 @@ export interface ResumeDInvite {
   readonly properties_count: number | null;
   /** Les titres des biens du bailleur, trois au plus ; `[]` pour les autres rôles. */
   readonly titles: readonly string[];
-  /** Le dernier loyer reçu (bailleur) ; `null` sinon. */
-  readonly last_rent: { readonly amount: number; readonly paid_at: string | null } | null;
+  /** Le dernier loyer reçu (bailleur), dans la devise du loyer ; `null` sinon. */
+  readonly last_rent: { readonly amount: number; readonly currency: string | null; readonly paid_at: string | null } | null;
   /** Pièces obligatoires encore à envoyer. */
   readonly missing_documents: number;
 }

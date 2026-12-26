@@ -13,6 +13,7 @@ import { rendre } from '@/test/rendu';
 import type { OwnerStatement } from '@/types/invoice';
 
 import { CarteDuBailleur } from '../carnet/pieces';
+import { OwnersList } from '../OwnersList';
 import { RetirerLeBailleur } from '../fiche/RetirerLeBailleur';
 
 vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
@@ -84,6 +85,29 @@ describe('les montants d’un bailleur, un par devise (P268.01)', () => {
     } as unknown as OwnerProfileSummary;
     rendre(<CarteDuBailleur owner={owner} lienVersLaFiche={false} />);
     expect(document.querySelector('[data-slot="reste-a-verser"]')).toHaveTextContent(/^900,00.€$/);
+  });
+
+  it('P328.03 (TCK-3798) — le carnet d’une agence en euros : la tête, la carte et la rangée disent des euros', () => {
+    const autres = [{ currency: 'XOF', remaining_to_pay: 45_000, collected_this_month: 50_000 }];
+    const page = {
+      data: [{
+        id: 1, agency_id: 1, user_id: 9, status: 'active', user: { id: 9, first_name: 'Awa', last_name: 'Sow', email: 'a@example.test' },
+        remaining_to_pay: 1_800, collected_this_month: 2_000, currency: 'EUR', other_currencies: autres,
+      }],
+      meta: {
+        total: 1, current_page: 1, last_page: 1, per_page: 20,
+        summary: { owners: 1, properties: 1, remaining_to_pay: 1_800, currency: 'EUR', other_currencies: [{ currency: 'XOF', remaining_to_pay: 45_000 }], with_remaining: 1, invitations: 0 },
+      },
+      links: { first: null, last: null, prev: null, next: null },
+    } as never;
+    rendre(<OwnersList agencyId={1} canInvite initialData={page} lienVersLaFiche lectureArgent />);
+
+    expect(document.querySelector('[data-slot="reste-a-verser"]')).toHaveTextContent(/^1.800,00.€ \+ 45.000.F$/);
+    const rangee = document.querySelector('[data-slot="rangee-du-bailleur"]');
+    expect(rangee).toHaveTextContent(/2.000,00.€ \+ 50.000.F/);
+    expect(rangee).toHaveTextContent(/1.800,00.€ \+ 45.000.F/);
+    expect(texte()).toContain('1 800,00 € + 45 000 F à verser');
+    expect(texte()).not.toMatch(/1 800 F|2 000 F/);
   });
 
   it('le départ : le solde en euros bloque, un trop-versé en francs ne le compense pas', async () => {

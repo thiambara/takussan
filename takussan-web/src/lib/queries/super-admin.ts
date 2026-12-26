@@ -1148,7 +1148,6 @@ export interface SuperAdminPendingInvitation {
    * le ferait dépendre de l'horloge du navigateur.
    */
   is_expired: boolean;
-  metadata: Record<string, unknown> | null;
 }
 
 export interface SuperAdminCooptationListing {

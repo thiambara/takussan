@@ -25,8 +25,8 @@ export type AdminAgency = {
   pending_upgrade?: { id: number; submitted_at: string | null } | null;
   /** Chaîne décimale (principe 3). */
   revenue_30d?: string | null;
-  /** P268.06 — la devise de l'agence, celle de `revenue_30d` ; le revenu des autres devises suit. */
-  currency?: string;
+  /** P268.06, P328.01 — la devise de l'agence, celle de `revenue_30d` ; le revenu des autres devises suit. */
+  currency: string;
   other_currencies?: readonly { readonly currency: string; readonly revenue_30d: string }[];
   city?: string | null;
 };

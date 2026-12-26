@@ -69,6 +69,8 @@ export interface ChiffreDuMois {
   readonly key: 'collected' | 'mrr' | 'platform_fees' | 'agencies' | 'properties_published' | 'users';
   readonly value: string | number | null;
   readonly previous: string | number | null;
+  /** P328.02 — `collected` et `platform_fees` dans chaque autre devise que le franc, qui est celle de `value`. */
+  readonly other_currencies?: readonly { readonly currency: string; readonly value: string; readonly previous: string }[];
   readonly take_rate?: number | null;
   readonly active_subscriptions?: number;
   readonly verified?: number;

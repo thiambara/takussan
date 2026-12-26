@@ -267,4 +267,23 @@ describe('/super-admin — l’accueil de la console par niveau (TCK-3038)', () 
     expect(ligne).toHaveTextContent('Compte momentanément indisponible');
     expect(within(ligne).getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
   });
+
+  it('P328.02 (TCK-3796) — « Ce mois » dit l’encaissé et les frais de chaque devise, au bureau et au téléphone', async () => {
+    const enDeuxDevises = {
+      ...MOIS,
+      figures: MOIS.figures.map((c) => {
+        if (c.key === 'collected') return { ...c, value: '50000.00', previous: '40000.00', other_currencies: [{ currency: 'EUR', value: '2700.00', previous: '0.00' }] };
+        if (c.key === 'platform_fees') return { ...c, value: '2500.00', other_currencies: [{ currency: 'EUR', value: '50.00', previous: '0.00' }] };
+        return c;
+      }),
+    } as unknown as AccueilConsole['month'];
+    await monter(SUPER, { ...SUPER_ADMIN, month: enDeuxDevises });
+
+    expect(screen.getByTestId('chiffre-collected')).toHaveTextContent(/^50\s000\sF\sCFA \+ 2\s700,00\s€$/);
+    expect(screen.getByTestId('chiffre-platform_fees')).toHaveTextContent(/^2\s500\sF\sCFA \+ 50,00\s€$/);
+    // La variation reste celle des francs, comme dans les Rapports ; un chiffre sans autre devise ne change pas.
+    expect(document.querySelector('[data-chiffre="collected"]')).toHaveTextContent(/\+25\s%/);
+    expect(screen.getByTestId('chiffre-mrr')).toHaveTextContent(/^100\s000\sF\sCFA$/);
+    expect(document.body.textContent).toMatch(/50\sk\sF \+ 2,7\sk\s€ encaissés/);
+  });
 });

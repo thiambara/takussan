@@ -155,7 +155,7 @@ function NomDuBailleur({ owner, nom, lien, etire, className }: { readonly owner:
 
 /** P268.01 — les restes à verser positifs, devise par devise ; vide quand tout est versé. */
 function restesAVerser(owner: OwnerProfileSummary) {
-  return montantsDe({ remaining_to_pay: owner.remaining_to_pay ?? 0, other_currencies: owner.other_currencies }, 'remaining_to_pay', null).filter((m) => m.montant > 0);
+  return montantsDe({ remaining_to_pay: owner.remaining_to_pay ?? 0, other_currencies: owner.other_currencies }, 'remaining_to_pay', owner.currency).filter((m) => m.montant > 0);
 }
 
 interface CarteProps {
@@ -322,7 +322,7 @@ export function TableDesBailleurs({ owners, lienVersLaFiche, maintenant, gestesD
                 {owner.properties_count ?? 0}{' '}
                 <span className="text-muted-foreground">· {t('occupes', { n: owner.occupied_properties_count ?? 0 })}</span>
               </Td>
-              <Td className="text-right tabular-nums">{encaisse !== null ? direLesMontants(montantsDe({ collected_this_month: encaisse, other_currencies: owner.other_currencies }, 'collected_this_month', null), f.montantCourt) : <span className="text-muted-foreground">—</span>}</Td>
+              <Td className="text-right tabular-nums">{encaisse !== null ? direLesMontants(montantsDe({ collected_this_month: encaisse, other_currencies: owner.other_currencies }, 'collected_this_month', owner.currency), f.montantCourt) : <span className="text-muted-foreground">—</span>}</Td>
               <Td className="text-right tabular-nums">
                 {restes.length > 0 ? <span className="font-semibold">{direLesMontants(restes, f.montantCourt)}</span> : <span className="text-muted-foreground">—</span>}
                 {dernier ? <span className="block text-xs text-muted-foreground w1440:hidden">{t('verseLe', { date: dernier })}</span> : null}

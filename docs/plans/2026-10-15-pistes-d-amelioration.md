@@ -10318,7 +10318,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La liste des agences de la console écrit 1 000 € « 1 000 F », et tait les autres devises de l'agence
 - Réf : P328.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3794
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/AgencyModerationController.php:223-233`, `takussan-api/app/Http/Resources/Api/Admin/AgencyResource.php`, `takussan-web/src/types/super-admin.ts:27-30`, `takussan-web/src/components/admin/super/agences/ListeDesAgences.tsx:314-317`, `takussan-web/src/lib/format/par-devise.ts:89-95`
 - Constat :
@@ -10330,10 +10330,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, test temporaire par HTTP, puis rendu temporaire de la liste.
 - Piste : rendre `currency` dans la ligne ; la rendre obligatoire dans le type ; l'exiger dans le test cité, et un test de la liste avec deux devises.
 - Mesure (2026-12-25, a811a43d5, mesureur) : relu `lignes()`, `Admin\AgencyResource`, le type `AdminAgency` et `montantsLus()` ; test temporaire par HTTP (retiré ; pièces posées par fabrique, base de test, charge 3 à 6 sur 8 cœurs), agence en EUR, 2 000 € et 50 000 F encaissés, puis agence en XOF, 700 € encaissés → `GET /api/admin/agencies` rend `revenue_30d` « 2000.00 » et « 0.00 », `other_currencies` juste, aucune `currency` ; rendu temporaire sous Vitest avec la réponse mesurée (retiré) → « 2 000 F » et « 0 F », l'autre devise tue dans les deux cas. Le point « lu » sur l'agence en francs est donc mesuré. La même ligne avec `currency: EUR` ajoutée se lit « 2 000,00 € + 50 000 F » : l'écran n'a rien d'autre à changer. Le constat tient en entier. Classement : A1, la forme est écrite : décision du porteur recopiée dans TCK-3242 et TCK-3246 (la liste des agences de la console y est nommée, « deux devises donnent deux montants »), et le commentaire du type annonce déjà `currency` ; aucun calcul ne change. Correctif : ajouter `currency` (celle de l'agence) à la ligne de `lignes()`, corriger le type pour la liste, l'exiger dans `TableauxDeBordEnPlusieursDevisesTest` et tester la cellule avec deux devises.
+- Mesure (2026-12-25, acf30c4e4, implementeur) : test par HTTP avant correctif : `GET /api/admin/agencies` ne rend pas `currency`, agence en francs comme en euros (2 rouges). → clé servie par `lignes()` et obligatoire dans `AdminAgency` ; `TableauxDeBordEnPlusieursDevisesTest` et `AgencyModerationTest`, 15 verts ; la cellule à deux devises a son test, vert dès avant puisque l'écran savait déjà lire la clé.
 
 ### L'accueil de la console tait l'argent encaissé dans une autre devise que le franc
 - Réf : P328.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3796
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Reporting/PlatformMetricsSnapshotter.php:104-117,181-226`, `takussan-web/src/lib/queries/accueil-console-cles.ts:68-77`, `takussan-web/src/components/admin/super/accueil/CeMois.tsx:60,180-186`
 - Constat :
@@ -10344,10 +10345,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, test temporaire par HTTP, rendu temporaire.
 - Piste : ajouter la clé au type, dire les montants par devise avec les outils de `par-devise.ts`, et un test des deux dessins avec deux devises.
 - Mesure (2026-12-25, a811a43d5, mesureur) : relu `month()`, `otherFlows()`, `ChiffreDuMois`, `CeMois.tsx` et `avecLesAutresDevises()` ; test temporaire par HTTP (retiré ; pièces posées par fabrique, base de test, charge 3 à 6 sur 8 cœurs), 50 000 F et 2 700 € encaissés → `collected` vaut « 50000.00 » avec EUR « 2700.00 » dans `other_currencies`, `platform_fees` « 2500.00 » avec EUR « 50.00 » ; rendu temporaire sous Vitest avec la réponse mesurée (retiré) → « Encaissé 50 000 F CFA », « Frais plateforme 2 500 F CFA », et au téléphone « 50 k F encaissés » : les euros ne paraissent nulle part. Le constat tient. Classement : A1, la décision du porteur de TCK-3242 étend la forme par devise à la console, son delta cite « Ce mois », et TCK-3246 en écrit l'affichage (« 100 k F + 1 k € », jamais la somme), que `BandeauDuMois` applique au même mois ; l'API ne change pas. Correctif : déclarer `other_currencies` dans `ChiffreDuMois`, et dire l'encaissé et les frais en francs puis dans chaque autre devise, dans les deux dessins ; la variation et le taux de prélèvement restent ceux des francs, comme dans les Rapports.
+- Mesure (2026-12-25, acf30c4e4, implementeur) : « Ce mois » monté avec 50 000 F et 2 700 € : « 50 000 F CFA », sans les euros (rouge avant correctif). → les deux dessins disent chaque devise par `avecLesAutresDevises()`, la fonction des Rapports ; `accueil.test.tsx`, 13 verts, et les tests de `components/reporting`, verts ; ablation du seul dessin du téléphone : 1 rouge.
 
 ### Le carnet des bailleurs d'une agence en euros écrit « 900 F » pour 900 €
 - Réf : P328.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3798
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/OwnerProfileController.php:122-126`, `takussan-api/app/Services/Owners/OwnerDirectory.php:318,360-363`, `takussan-web/src/lib/queries/owners.ts:85-88,176-177`, `takussan-web/src/components/owners/OwnersList.tsx:135`, `takussan-web/src/components/owners/carnet/pieces.tsx:158,325`
 - Constat :
@@ -10358,6 +10360,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, test temporaire par HTTP, rendu temporaire de la carte ; la table et la tête du carnet sont lues seulement.
 - Piste : servir `currency` sur la ligne et dans `meta.summary`, la passer à la place de `null`, et ajouter au test une agence en euros.
 - Mesure (2026-12-25, a811a43d5, mesureur) : relu `OwnerProfileController::index()`, `OwnerDirectory::summary()`, `OwnersList.tsx` et `pieces.tsx` (trois `null` passés pour la devise) ; test temporaire par HTTP (retiré ; pièces posées par fabrique, base de test, charge 3 à 6 sur 8 cœurs), agence en EUR → la ligne rend `remaining_to_pay` 1800, `collected_this_month` 2000 et XOF 45000 et 50000 dans `other_currencies`, `meta.summary` 1800 et XOF 45000 ; `currency` nulle part ; rendu temporaire sous Vitest avec la réponse mesurée (retiré), `CarteDuBailleur` → « Reste à verser 1 800 F + 45 000 F ». La table et la tête du carnet restent lues, avec le même `null`. Le constat tient. Classement : A1, TCK-3234 porte la décision du porteur (« un total par devise, celle de l'agence d'abord ») et son AC4 l'affichage attendu, « 90 000 F + 900,00 € » ; aucun calcul ne change. Correctif : servir `currency`, celle de l'agence du profil, sur la ligne (sans requête par ligne) et dans `meta.summary`, la passer aux trois endroits à la place de `null`, et tester une agence en euros.
+- Mesure (2026-12-26, acf30c4e4, implementeur) : `GET /api/owners` d'une agence en euros ne rend `currency` ni sur la ligne ni dans `meta.summary` (3 rouges) ; `OwnersList` montée avec une devise servie écrit encore des francs (1 rouge). → `currency` servie une fois par réponse et passée aux trois endroits ; `RelevesEnPlusieursDevisesTest`, `OwnerListSummaryTest`, `OwnerProfileListFiguresTest`, `OwnerProfileListingTest` et `ListeEtFicheParityTest`, 54 verts ; `components/owners`, 98 verts ; ablation de chacun des trois endroits de l'écran : 1 rouge.
 
 ### Deux files de l'accueil de la console additionnent les devises et disent la somme en francs
 - Réf : P328.04
@@ -10375,7 +10378,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La colonne « Membres » de la liste des agences ne compte pas les administrateurs
 - Réf : P328.05
-- Statut : validé (délégué) — `members_count` de `GET /api/admin/agencies` compte les personnes de `User::scopeMembreDe()` : agent, bailleur ou administrateur de l'agence, sans regard au statut du profil, une personne une seule fois, compte supprimé exclu ; un prestataire qui collabore avec l'agence n'est plus compté ; le tri `members_count` suit ce nombre ; ni le libellé « Membres », ni l'onglet Équipe, ni le `members_count` du tableau de bord de l'agence (personnel actif, TCK-595) ne changent ; tests : une agence avec un administrateur seul, un agent au profil inactif, un bailleur, une personne à deux profils et un prestataire → le compte de la liste égale `meta.total` de l'onglet Équipe, et le tri suit ; reste : `profileAgencies()` de `UserListResource` et `UserDetailResource`, qui oublie les agences d'un administrateur et qu'aucun écran trouvé ne lit
+- Statut : fait · TCK-3800 — reste : `profileAgencies()` de `UserListResource` et `UserDetailResource`, qui oublie les agences d'un administrateur et qu'aucun écran trouvé ne lit
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/AgencyModerationController.php:375-401`, `takussan-api/app/Models/User.php:302-310`, `takussan-web/src/components/admin/super/agences/ListeDesAgences.tsx:310-311`
 - Constat :
@@ -10387,10 +10390,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : ajouter les administrateurs à la requête, décider si un prestataire est un « membre », et un test qui compare le compte de la liste à celui de l'onglet.
 - Mesure (2026-12-25, a811a43d5, mesureur) : relu `memberCountSubquery()`, `User::scopeMembreDe()` et `AgencyDetailController::team()` ; test temporaire par HTTP (retiré ; pièces posées par fabrique, base de test, charge 3 à 6 sur 8 cœurs) → agence avec un administrateur et un agent au profil inactif : `members_count` 0, onglet Équipe 2 personnes ; agence avec un administrateur et un bailleur : 1 contre 2. Le constat tient. Un écart de plus, que l'entrée ne dit pas : la liste ne compte que les profils `active`, l'onglet tous les statuts ; ajouter les administrateurs ne suffit donc pas à rendre les deux nombres égaux. `profileAgencies()` n'a pas été rejoué. Classement : V7, le nombre affiché et son tri changent, et le sort des prestataires et des profils inactifs est à choisir. Recommandation : compter les personnes de `scopeMembreDe` (agent, bailleur, administrateur, sans regard au statut), donc sans les prestataires, pour que la liste dise le nombre que l'onglet montre ; test : le compte de la liste égale `meta.total` de l'onglet.
 - Mesure (2026-12-25, 067c836ce, delegue) : relu l'entrée et la `Mesure` du mesureur, `memberCountSubquery()`, `User::scopeMembreDe()` et ses quatre appels, `AgencyDetailController::team()`, `OngletEquipe`, `ListeDesAgences.tsx`, `DashboardAgencyService::membersCount()`, `AgencyModerationTest`, TCK-238, TCK-595, TCK-1244, TCK-1269 et TCK-3084 ; aucun test lancé → le constat tient par lecture. La console dit déjà « membre » par `scopeMembreDe` à deux endroits : l'onglet Équipe (« 21 membres », TCK-3084) et la liste des utilisateurs filtrée par agence, où mène « Voir les 21 dans Utilisateurs ». Seul ce compte s'en écarte. Un appui contraire, que l'entrée ne dit pas : la note d'implémentation de TCK-238 compte aussi les « collaborations agence », donc les prestataires ; elle est antérieure à la portée commune et décrit le calcul, sans dire pourquoi. Le test existant (un agent et un bailleur, 2) reste juste. Délégation : V7, choix mineur et réversible en un commit : un nombre en lecture seule aligné sur la définition déjà écrite par TCK-1244 et TCK-1269 (décisions déléguées), sans texte neuf, sans schéma et sans accès changé.
+- Mesure (2026-12-26, acf30c4e4, implementeur) : agence au seul administrateur : `members_count` 0 ; agence d'un agent inactif, de deux bailleurs dont un aussi administrateur et d'un prestataire : 4 au lieu de 3 (rouge avant correctif). → compte égal à `meta.total` de l'onglet Équipe, tri dans les deux sens ; `AgencyModerationTest`, 9 verts ; ablations : statut `active` remis, 1 rouge ; compte supprimé non exclu, 1 rouge.
 
 ### Le premier chiffre montré à un bailleur invité est un loyer sans devise
 - Réf : P328.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3802
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Me/InviteSummaryController.php:92-106`, `takussan-web/src/lib/resume-d-invite.ts:19`, `takussan-web/src/components/onboarding/invite/CeQuiVousAttend.tsx:84-92`
 - Constat :
@@ -10399,6 +10403,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture seule.
 - Piste : lire et rendre `currency`, la passer au format, un test avec un loyer en euros.
 - Mesure (2026-12-25, a811a43d5, mesureur) : relu `lastRent()`, `ResumeDInvite` et `CeQuiVousAttend.tsx` ; test temporaire par HTTP (retiré ; pièces posées par fabrique, base de test, charge 3 à 6 sur 8 cœurs), dernier loyer du bailleur de 1 000 € → `last_rent` rend `amount` 1000 et `paid_at`, sans devise ; rendu temporaire sous Vitest avec la réponse mesurée (retiré) → « Votre dernier loyer 1 000 F reçus le 12 sept. ». Le point « à vérifier » est donc établi, et le constat tient. Classement : A1, un seul loyer déjà lu, dont la devise est sur la ligne : TCK-084 écrit que tous les montants, loyer compris, s'affichent avec la devise, « jamais de montant sans devise à côté », et `montantCourt` prend cette devise en second argument ; ni calcul, ni texte neuf. Correctif : lire et rendre `currency` dans `last_rent`, la déclarer dans `ResumeDInvite`, la passer à `montantCourt`, et tester un loyer en euros des deux côtés.
+- Mesure (2026-12-26, acf30c4e4, implementeur) : loyer de 1 000 € : `last_rent` sans `currency` (2 rouges), et le panneau écrit « 1 000 F » même quand la devise est servie (1 rouge). → devise lue sur le loyer, rendue et passée au format ; `InviteNumberStepSummaryTest`, 7 verts, et les deux fichiers de `CeQuiVousAttend`, 13 verts.
 
 ### D'autres écrans écrivent un montant en francs parce que sa devise ne leur est pas servie
 - Réf : P328.07
@@ -10415,7 +10420,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Rien n'oblige une réponse qui porte un montant à dire sa devise, et le front se tait
 - Réf : P328.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3804
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/format/par-devise.ts:86-95`, `takussan-web/src/components/console/DataTable.tsx:109-125`, `takussan-web/src/types/super-admin.ts:27-30`, `takussan-web/src/types/__tests__/contrat-de-l-api.test.ts`
 - Constat :
@@ -10424,10 +10429,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture.
 - Piste : faire échouer `montantsLus` et `montantsDe` en test quand `other_currencies` existe sans devise principale ; côté API, un test qui refuse une réponse portant `other_currencies` sans `currency` ; étendre le contrat à ces deux types.
 - Mesure (2026-12-25, a811a43d5, mesureur) : relu `montantsLus()`, `montantsDe()`, `CelluleChiffree` et `contrat-de-l-api.test.ts` (quatre types couverts, ni `AdminAgency` ni `OwnerProfileSummary`) ; copie temporaire de ce test (retirée) avec `AdminAgency` face à sa ressource → rouge, `currency` dans la liste des clés que la ressource n'émet pas, à côté de six clés écrites par `lignes()` qui seraient des exceptions : étendre le contrat aurait donc arrêté P328.01. Deux précisions. Il n'aurait pas vu P328.03 : `OwnerProfileSummary` porte `other_currencies` sans déclarer `currency`, et sa ressource étale ses attributs, forme que ce test ne lit pas. Et un refus général d'`other_currencies` sans `currency` rougirait à tort sur les chiffres de la plateforme (`month()`, `MonthlyFigures`), en francs par construction (lu). Le constat tient. Classement : A5, des tests ajoutés, sans seuil ni changement d'écran. Correctif, après P328.01 et P328.03 : ajouter `AdminAgency` au contrat, avec ses clés de contrôleur en exceptions, et un test qui refuse un type portant `other_currencies` sans `currency`, les blocs de la plateforme et ceux dont le parent dit la devise étant des exceptions nommées ; `montantsLus` et `montantsDe` ne changent pas.
+- Mesure (2026-12-26, acf30c4e4, implementeur) : le recensement sans exception nomme 19 types qui portent `other_currencies` sans `currency`, tous des chiffres de la plateforme ou des blocs dont un parent, ou l'écran appelant, dit la devise. → `contrat-de-l-api.test.ts`, 6 verts, `AdminAgency` au contrat et le recensement avec ses exceptions nommées ; ablations : `currency` ôtée d'`OwnerProfileSummary`, 1 rouge ; ôtée de `lignes()` côté API, 1 rouge.
 
 ### Petites améliorations : clés déclarées que la ressource n'émet pas, et que personne ne lit
 - Réf : P328.09
-- Statut : retenu · autonome
+- Statut : fait · TCK-3806
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Resources/SavedSearchResource.php:23`, `takussan-web/src/lib/queries/saved-searches.ts:39`, `takussan-web/src/types/review.ts:11`, `takussan-web/src/types/super-admin.ts:1408-1413`, `takussan-web/src/lib/queries/super-admin.ts:1141`, `takussan-web/src/lib/owner-onboarding.ts:43`
 - Constat :
@@ -10437,6 +10443,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : scripts de comparaison par nom, puis lecture de chaque type et de chaque ressource.
 - Piste : retirer ces clés des types et des fixtures ; demander `results_count` ou l'ôter.
 - Mesure (2026-12-25, 067c836ce, mesureur) : relu les cinq types et ce que sert chaque route ; test temporaire par HTTP (retiré ; pièces posées par fabrique, base de test, charge 10 sur 8 cœurs), avec les `fields` que le front envoie → `GET /api/saved-searches` rend `results_count` 7, la valeur en base, et `GET /api/admin/agencies/{id}/properties` rend `location.region`, `location.country` et `agency.slug`, mais pas `thumbnail_url` ; clés de l'entrée retirées des types le temps d'un `tsc --noEmit` → une seule erreur, la fixture de `SearchPreferencesForm.test.tsx` qui pose `results_count` : aucun écran ne les lit. Le constat tient pour trois clés : `replied_by_id` (absente de `ReviewResource`, lu), `metadata` d'une invitation (retirée d'`InvitationResource` par TCK-2221, lu) et `thumbnail_url` d'un bien du bailleur (l'écran lit `main_photo_url`). Il est inexact pour les autres : `SavedSearchController::index()` ne lit pas `fields`, donc `results_count` n'est `null` qu'à la réponse de création, avant le premier compte ; et `AdminPropertyRow` est servi par `PropertyResource`, qui émet la région, le pays et le slug, non par `PropertyCatalogResource`. Classement : A3, des déclarations mortes, sans émetteur ni lecteur, dont le retrait ne change aucun écran. Correctif : retirer `replied_by_id` de `PropertyReview`, `metadata` de `SuperAdminPendingInvitation` et des deux fixtures d'`operateurs.test.tsx`, `thumbnail_url` d'`OwnerPropertyEntry` ; ne pas toucher à `results_count`, `location` ni `agency.slug`.
+- Mesure (2026-12-26, acf30c4e4, implementeur) : les trois clés retenues par la dernière mesure n'ont toujours ni émetteur (`ReviewResource`, `InvitationResource` et `PropertyResource` relues) ni lecteur (recherche dans `takussan-web/src`). → retirées des trois types et des deux fixtures ; `tsc --noEmit`, 0 erreur ; `operateurs.test.tsx` vert. `results_count`, `location` et `agency.slug` restent, l'API les émet.
 
 ## Angle 329 — Refus à code de l'API ramenés à une phrase générique sur les pages sans session
 

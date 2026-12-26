@@ -28,7 +28,7 @@ use Illuminate\Support\Carbon;
  * les données du profil de l'appelant ; rien n'en sort vers le porteur d'un lien d'invitation.
  *
  * Forme unique pour les trois rôles, `null` là où la ligne ne le concerne pas :
- * `{ role, properties_count, titles, last_rent: {amount, paid_at}|null, missing_documents }`.
+ * `{ role, properties_count, titles, last_rent: {amount, currency, paid_at}|null, missing_documents }`.
  */
 class InviteSummaryController extends Controller
 {
@@ -87,7 +87,7 @@ class InviteSummaryController extends Controller
      * Le dernier loyer encaissé sur l'un de ces biens : un `LeasePayment` de loyer, réglé, le plus récent par `paid_at`.
      *
      * @param  Builder<Property>  $properties
-     * @return array{amount: float, paid_at: ?string}|null
+     * @return array{amount: float, currency: ?string, paid_at: ?string}|null
      */
     private function lastRent(Builder $properties): ?array
     {
@@ -98,10 +98,11 @@ class InviteSummaryController extends Controller
             ->whereHas('lease', fn (Builder $lease) => $lease->whereIn('property_id', (clone $properties)->select('properties.id')))
             ->orderByDesc('paid_at')
             ->orderByDesc('id')
-            ->first(['id', 'amount', 'paid_at']);
+            ->first(['id', 'amount', 'currency', 'paid_at']);
 
         return $payment === null ? null : [
             'amount' => round((float) $payment->amount, 2),
+            'currency' => $payment->currency?->value,
             'paid_at' => $this->instant($payment->paid_at === null ? null : Carbon::parse($payment->paid_at)),
         ];
     }
