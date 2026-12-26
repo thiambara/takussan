@@ -13525,14 +13525,6 @@
           "title": "Test environment",
           "body": "Code sent by text:",
           "use": "Use this code"
-        },
-        "errors": {
-          "tooMany": "Too many requests in a short time. Please wait a moment before trying again.",
-          "invalidPhone": "This number isn’t valid. Check the country code and the digits.",
-          "codeInvalid": "Incorrect or expired code. Check it, or request a new one.",
-          "locked": "Too many attempts: access is paused for a few minutes. Please try again a little later.",
-          "blocked": "This account is suspended. Contact support to find out more.",
-          "failed": "Something went wrong. Please try again in a moment."
         }
       },
       "login": {

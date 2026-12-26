@@ -12934,14 +12934,6 @@
           "title": "Environnement de test",
           "body": "Code envoyé par SMS :",
           "use": "Utiliser ce code"
-        },
-        "errors": {
-          "tooMany": "Trop de demandes en peu de temps. Patientez un instant avant de réessayer.",
-          "invalidPhone": "Ce numéro n’est pas valide. Vérifiez l’indicatif et les chiffres.",
-          "codeInvalid": "Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau.",
-          "locked": "Trop de tentatives : l’accès est suspendu quelques minutes. Réessayez un peu plus tard.",
-          "blocked": "Ce compte est suspendu. Contactez le support pour en savoir plus.",
-          "failed": "Une erreur est survenue. Réessayez dans un instant."
         }
       },
       "login": {
