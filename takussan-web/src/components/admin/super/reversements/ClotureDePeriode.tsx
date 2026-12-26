@@ -172,11 +172,11 @@ export function ClotureDePeriode({ ouvert, surFermer, agenceParDefaut = '', surC
           }
           return false;
         }}
-        surSucces={async (resultat) => {
+        surSucces={(resultat) => {
           fini.current = true;
           const n = resultat.data.length;
           toast.add({ title: n === 0 ? t('aucunCree') : t('crees', { count: n }), type: n === 0 ? 'info' : 'success' });
-          await queryClient.invalidateQueries({ queryKey: ['super-admin', 'payouts'] });
+          void queryClient.invalidateQueries({ queryKey: ['super-admin', 'payouts'] });
           surCree?.();
         }}
       />

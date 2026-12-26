@@ -278,3 +278,73 @@ describe('AC7 — l’archivage en lot : un motif exigé, un résultat par bien'
     expect(screen.getByTestId('catalogue-annonce')).toHaveTextContent('2 biens archivés.');
   });
 });
+
+/** TCK-3924 (P336.06, ADR-0155) — le succès et la fermeture d'abord, la relecture ensuite. */
+describe('TCK-3924 — un bien archivé ou retiré quitte la liste sans attendre la relecture', () => {
+  /** Le catalogue lu une fois, puis retenu : une relecture qui ne répond pas. */
+  function catalogueRetenu() {
+    servirLeCatalogue();
+    let rendre = () => {};
+    const porte = new Promise<void>((fin) => (rendre = fin));
+    let lectures = 0;
+    api.sur('GET', '/api/admin/properties', async () => {
+      lectures += 1;
+      if (lectures > 1) await porte;
+      return { data: lectures > 1 ? [VERROUILLE, DOUBLON] : [SIGNALE, VERROUILLE, DOUBLON], meta: { total: 572, current_page: 1, last_page: 29, per_page: 20 } };
+    });
+    return { rendre: () => rendre(), lectures: () => lectures };
+  }
+  const archiverLePremier = async (user: ReturnType<typeof userEvent.setup>) => {
+    rendre(<CatalogueDesBiens />, { compte: COMPTE, gestes: SUPER, url: '' });
+    await screen.findByTestId('catalogue-bien-12');
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner « Appartement F3 à Mermoz »' }));
+    await user.click(within(screen.getByTestId('barre-du-lot')).getByRole('button', { name: /Archiver/ }));
+    const dialogue = await screen.findByTestId('archivage');
+    await user.click(within(dialogue).getByRole('radio', { name: 'Demande de l’agence' }));
+    await user.click(within(dialogue).getByRole('button', { name: /^Archiver/ }));
+  };
+
+  it('archivé, relecture retenue : dialogue fermé, ligne absente, focus à la voisine', async () => {
+    const user = userEvent.setup();
+    const catalogue = catalogueRetenu();
+    api.sur('POST', '/api/admin/properties/bulk-archive', { data: [{ id: 12, ok: true, code: null }], meta: { archived: 1 } });
+    await archiverLePremier(user);
+
+    await waitFor(() => expect(screen.queryByTestId('archivage')).toBeNull());
+    expect(screen.queryByTestId('catalogue-bien-12')).toBeNull();
+    expect(screen.getByTestId('catalogue-bien-13')).toBeInTheDocument();
+    expect(screen.getByTestId('catalogue-annonce')).toHaveTextContent('1 bien archivé');
+    expect(catalogue.lectures()).toBe(2);
+    await waitFor(() => expect(within(screen.getByTestId('catalogue-bien-13')).getByRole('button', { name: /Villa aux Almadies/ })).toHaveFocus());
+    catalogue.rendre();
+    await api.auRepos();
+  });
+
+  it('archivage refusé : dialogue ouvert, erreur dite, ligne présente', async () => {
+    const user = userEvent.setup();
+    servirLeCatalogue();
+    api.refuser('POST', '/api/admin/properties/bulk-archive', 500, { message: 'Server Error' });
+    await archiverLePremier(user);
+    expect(await within(await screen.findByTestId('archivage')).findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByTestId('catalogue-bien-12')).toBeInTheDocument();
+  });
+
+  it('retiré du site, relecture retenue : dialogue fermé, ligne absente', async () => {
+    const user = userEvent.setup();
+    const catalogue = catalogueRetenu();
+    api.sur('POST', '/api/admin/properties/12/withdraw', { data: fiche(SIGNALE) });
+    rendre(<CatalogueDesBiens />, { compte: COMPTE, gestes: SUPER, url: '' });
+    await screen.findByTestId('catalogue-bien-12');
+    const laFiche = await ouvrirLaFiche(user, 'Appartement F3 à Mermoz');
+    await user.click(within(laFiche).getByRole('button', { name: 'Retirer du site…' }));
+    const dialogue = await screen.findByTestId('retrait-du-site');
+    await user.click(within(dialogue).getByRole('radio', { name: 'Fraude ou arnaque' }));
+    await user.click(within(dialogue).getByRole('button', { name: 'Retirer et verrouiller' }));
+
+    await waitFor(() => expect(screen.queryByTestId('retrait-du-site')).toBeNull());
+    expect(screen.queryByTestId('catalogue-bien-12')).toBeNull();
+    expect(catalogue.lectures()).toBe(2);
+    catalogue.rendre();
+    await api.auRepos();
+  });
+});

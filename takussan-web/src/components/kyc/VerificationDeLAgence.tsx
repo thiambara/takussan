@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { attendreLaRelecture } from '@/lib/attendre-la-relecture';
 import { demainIso, etatEcheance } from '@/lib/kyc-echeance';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { lienPieceKyc } from '@/lib/lien-piece-kyc';
@@ -332,7 +333,8 @@ function Soumission({
     onSuccess: async () => {
       setErreur(null);
       toast.add({ title: t('soumission.reussie'), type: 'success' });
-      await queryClient.invalidateQueries({ queryKey: agencyKycKey(agencyId) });
+      // Le bouton suit le statut lu : encore « à soumettre », il renverrait le dossier.
+      await attendreLaRelecture(queryClient, agencyKycKey(agencyId));
     },
     onError: (e) => setErreur(messageErreur(e, t('soumission.echec'))),
   });
@@ -508,12 +510,12 @@ function EnvoiDePiece({
 
   const envoi = useMutation({
     mutationFn: (f: File) => uploadAgencyKycDocument(agencyId, type, f, exigeEcheance ? echeance : undefined, numerotee ? numero : undefined),
-    onSuccess: async () => {
+    onSuccess: () => {
       setChoisi(null);
       setErreur(null);
       toast.add({ title: etaitVerifie ? t('envoi.reussiExamen') : t('envoi.reussi'), type: 'success' });
       onEnvoyee?.();
-      await queryClient.invalidateQueries({ queryKey: agencyKycKey(agencyId) });
+      void queryClient.invalidateQueries({ queryKey: agencyKycKey(agencyId) });
     },
     onError: (e) => setErreur(`${t('envoi.echec')} ${messageErreur(e)}`),
   });

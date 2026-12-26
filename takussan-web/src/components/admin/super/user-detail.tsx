@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, ChevronRight, Info, KeyRound, LogOut, MoreHorizontal, Send, Unlock, X } from 'lucide-react';
@@ -41,6 +41,9 @@ import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useDemarrerImpersonation } from '@/hooks/useImpersonation';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useFocusFinal } from '@/hooks/useFocusFinal';
+import { cibleDeLigne, repliDeLaListe } from '@/lib/focus-de-ligne';
+import { retirerDuCache } from '@/lib/retirer-du-cache';
 import { cn } from '@/lib/utils';
 import { ImpersonationStartDialog } from './ImpersonationStartDialog';
 import { UserLifecycleActions, gestesDuCycleDeVie } from './UserLifecycleActions';
@@ -638,8 +641,8 @@ function DialogueDeDepannage({ userId, action, onClose }: { readonly userId: num
     // TCK-1203 — déverrouiller, réinitialiser la double authentification, fermer les sessions exigent un step-up :
     // la garde, puis le rejeu.
     mutationFn: (reason: string) => avecGardeDoubleFacteur(() => postUserSupportAction(userId, action, reason), garde),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: cleDeLaFiche(userId) });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: cleDeLaFiche(userId) });
       toast.add({ title: t('toast'), type: 'success' });
       onClose();
     },
@@ -670,6 +673,7 @@ function SupportReasonDialog({
   confirmLabel,
   pending,
   error,
+  finalFocus,
   onConfirm,
 }: {
   open: boolean;
@@ -679,6 +683,7 @@ function SupportReasonDialog({
   confirmLabel: string;
   pending: boolean;
   error: Error | null;
+  finalFocus?: ComponentProps<typeof DialogContent>['finalFocus'];
   onConfirm: (reason: string) => void;
 }) {
   const t = useTranslations('superAdmin.personnes.fiche.motif');
@@ -690,7 +695,7 @@ function SupportReasonDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="text-pretty">{description}</DialogDescription>
@@ -735,8 +740,8 @@ function DataExportReasonDialog({ userId, open, onOpenChange }: { readonly userI
   const [reason, setReason] = useState<MotifDExport>('support');
   const mutation = useMutation({
     mutationFn: (motif: MotifDExport) => requestAdminUserDataExport(userId, motif),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: cleDeLaFiche(userId) });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: cleDeLaFiche(userId) });
       toast.add({ title: t('toast'), type: 'success' });
       onOpenChange(false);
     },
@@ -774,6 +779,9 @@ function DataExportReasonDialog({ userId, open, onOpenChange }: { readonly userI
 
 /* ──────────────────────────────────────────── Sessions ──────────────────────────────────────────── */
 
+/** Le nom de la liste, pour le focus (P306.02). */
+const LISTE_DES_SESSIONS = 'sessions-de-la-personne';
+
 export function UserSessionsTable({ fiche, sessions, loading }: { readonly fiche: FicheDePersonne; readonly sessions: AdminUserSession[]; readonly loading: boolean }) {
   const t = useTranslations('superAdmin.personnes.fiche.sessions');
   const fmt = useFormatteurs();
@@ -781,12 +789,13 @@ export function UserSessionsTable({ fiche, sessions, loading }: { readonly fiche
   const queryClient = useQueryClient();
   const toast = useToast();
   const [aFermer, setAFermer] = useState<AdminUserSession | null>(null);
+  const focus = useFocusFinal(LISTE_DES_SESSIONS, 'declencheur');
   const appareil = (s: AdminUserSession) => (t.has(`appareils.${s.name}`) ? t(`appareils.${s.name}`) : s.name);
 
   return (
     <section className="rounded-xl border border-border bg-card" aria-labelledby="sessions-titre" data-testid="sessions">
       <div className="flex h-[3rem] items-center border-b border-border px-4">
-        <h2 id="sessions-titre" className="text-corps leading-normal font-semibold">{loading ? t('titreSansCompte') : t('titre', { count: sessions.length })}</h2>
+        <h2 {...repliDeLaListe(LISTE_DES_SESSIONS)} id="sessions-titre" className="text-corps leading-normal font-semibold">{loading ? t('titreSansCompte') : t('titre', { count: sessions.length })}</h2>
       </div>
       {loading ? (
         <div className="p-4">
@@ -806,7 +815,7 @@ export function UserSessionsTable({ fiche, sessions, loading }: { readonly fiche
                 </span>
               </span>
               {fermable ? (
-                <Button type="button" variant="ghost" size="sm" className="flex-none text-primary max-md:h-11" onClick={() => setAFermer(s)} aria-label={t('fermerAria', { appareil: appareil(s) })}>
+                <Button type="button" variant="ghost" size="sm" className="flex-none text-primary max-md:h-11" {...cibleDeLigne(LISTE_DES_SESSIONS, s.id)} onClick={() => { focus.retenir(s.id); setAFermer(s); }} aria-label={t('fermerAria', { appareil: appareil(s) })}>
                   {t('fermer')}
                 </Button>
               ) : null}
@@ -820,8 +829,11 @@ export function UserSessionsTable({ fiche, sessions, loading }: { readonly fiche
           appareil={appareil(aFermer)}
           userId={fiche.id}
           onOpenChange={(open) => !open && setAFermer(null)}
-          onSuccess={async () => {
-            await queryClient.invalidateQueries({ queryKey: cleDeLaFiche(fiche.id) });
+          finalFocus={focus.finalFocus}
+          onSuccess={() => {
+            retirerDuCache(queryClient, { cle: [...cleDeLaFiche(fiche.id), 'sessions'], estElle: (s: AdminUserSession) => s.id === aFermer.id });
+            focus.marquerPartie();
+            void queryClient.invalidateQueries({ queryKey: cleDeLaFiche(fiche.id) });
             toast.add({ title: t('toast'), type: 'success' });
             setAFermer(null);
           }}
@@ -835,6 +847,7 @@ function SessionRevokeDialog({
   session,
   appareil,
   userId,
+  finalFocus,
   onOpenChange,
   onSuccess,
 }: {
@@ -842,7 +855,8 @@ function SessionRevokeDialog({
   appareil: string;
   userId: number;
   onOpenChange: (open: boolean) => void;
-  onSuccess: () => Promise<void>;
+  finalFocus: ComponentProps<typeof DialogContent>['finalFocus'];
+  onSuccess: () => void;
 }) {
   const t = useTranslations('superAdmin.personnes.fiche.sessions');
   const garde = useGardeDoubleFacteur();
@@ -854,6 +868,7 @@ function SessionRevokeDialog({
   return (
     <SupportReasonDialog
       open
+      finalFocus={finalFocus}
       onOpenChange={onOpenChange}
       title={t('fermerTitre', { appareil })}
       description={t('fermerDescription')}

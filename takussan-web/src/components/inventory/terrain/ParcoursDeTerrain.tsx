@@ -18,6 +18,7 @@ import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { attendreLaRelecture } from '@/lib/attendre-la-relecture';
 import { inventoryKeys, useContexteDuBail, useInventory, useUpdateInventory, type ContexteDuBail as Contexte } from '@/lib/queries/inventory';
 import { cn } from '@/lib/utils';
 import type { Inventory, InventoryRoom } from '@/types/inventory';
@@ -166,7 +167,8 @@ function Parcours({
       // Toutes les pièces parcourues : le récapitulatif et les signatures sur place (TCK-2648, et
       // `?piece=` tombe) — une fois les photos parties.
       if (!(await photosEnvoyees())) return;
-      await queryClient.invalidateQueries({ queryKey: inventoryKeys.detail(inventory.id) });
+      // Le récapitulatif mène à la signature : il montre les pièces enregistrées, jamais celles d'avant.
+      await attendreLaRelecture(queryClient, inventoryKeys.detail(inventory.id));
       router.replace(`/app/inventories/${inventory.id}?etape=signatures`);
       return;
     }

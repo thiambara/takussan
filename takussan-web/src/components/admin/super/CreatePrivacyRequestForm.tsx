@@ -82,11 +82,9 @@ export function CreatePrivacyRequestForm({ onDone, deadlineDays }: CreatePrivacy
       ...(compte ? { user_id: compte.id } : {}),
       ...(receivedAt ? { received_at: receivedAt } : {}),
     }), garde),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: privacyRequestKeys.all }),
-        queryClient.invalidateQueries({ queryKey: CLE_ACCUEIL_CONSOLE }),
-      ]);
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: privacyRequestKeys.all });
+      void queryClient.invalidateQueries({ queryKey: CLE_ACCUEIL_CONSOLE });
       toast.add({ title: t('create.success'), type: 'success' });
       onDone();
     },

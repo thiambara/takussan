@@ -525,3 +525,42 @@ describe('Fidélité (clôture du 2026-12-04) — téléphone : la fiche de la m
     vi.unstubAllGlobals();
   });
 });
+
+/** TCK-3924 (P336.06, ADR-0155) — le succès et la fermeture d'abord, la relecture ensuite. */
+describe('TCK-3924 — une session fermée quitte la liste sans attendre la relecture', () => {
+  const fermerLiPhone = async (u: ReturnType<typeof userEvent.setup>) => {
+    monter(SUPPORT);
+    await u.click(await screen.findByRole('button', { name: 'Fermer la session iPhone' }));
+    const dialogue = await screen.findByRole('dialog');
+    await u.type(within(dialogue).getByTestId('motif-de-depannage'), 'ticket 12');
+    return dialogue;
+  };
+
+  it('relecture retenue : dialogue fermé, session absente, focus à la voisine', async () => {
+    const u = userEvent.setup();
+    const dialogue = await fermerLiPhone(u);
+    let rendreLaListe = () => {};
+    const porte = new Promise<void>((fin) => (rendreLaListe = fin));
+    api.sur('GET', '/api/admin/users/2/sessions', async () => {
+      await porte;
+      return { data: [SESSIONS[0]], meta: { total: 1, current_page: 1, last_page: 1, per_page: 20 } };
+    });
+    api.sur('DELETE', '/api/admin/users/2/sessions/12', {});
+    await u.click(within(dialogue).getByTestId('confirmer-le-depannage'));
+
+    await waitFor(() => expect(screen.queryByTestId('motif-de-depannage')).toBeNull());
+    expect(screen.queryByText('iPhone')).toBeNull();
+    await waitFor(() => expect(within(screen.getByTestId('sessions')).getByRole('button', { name: /Fermer la session/ })).toHaveFocus());
+    rendreLaListe();
+    await api.auRepos();
+  });
+
+  it('fermeture refusée : dialogue ouvert, erreur dite, session présente', async () => {
+    const u = userEvent.setup();
+    const dialogue = await fermerLiPhone(u);
+    api.refuser('DELETE', '/api/admin/users/2/sessions/12', 500, { message: 'Server Error' });
+    await u.click(within(dialogue).getByTestId('confirmer-le-depannage'));
+    await waitFor(() => expect(within(dialogue).getByText(/./, { selector: 'p.text-destructive' })).toBeInTheDocument());
+    expect(screen.getByText('iPhone')).toBeInTheDocument();
+  });
+});
