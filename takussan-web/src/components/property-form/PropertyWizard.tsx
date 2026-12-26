@@ -16,6 +16,7 @@ import { fieldDensityScope } from '@/components/ui/field-density';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useEcriture } from '@/hooks/useEcriture';
 import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
+import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useWizardDraft, type UseWizardDraftResult } from '@/hooks/useWizardDraft';
 import type { PhotoGardee } from '@/lib/publication/brouillon-local';
 import { ApiError } from '@/lib/api';
@@ -421,6 +422,7 @@ export function AssistantDePublication({
   const finDEnvoi = useFinDEnvoi();
   // `finDEnvoi` relit la page, une fois, après la dernière étape.
   const ecrire = useEcriture('bien');
+  const messageErreur = useMessageErreurApi();
   const toast = useToast();
   const { save: sauverBrouillon, flush: viderFileBrouillon, clear: effacerBrouillon } = brouillon;
 
@@ -631,18 +633,20 @@ export function AssistantDePublication({
       if (aEnvoyer.length > 0) {
         // Réduites dans le navigateur avant l'envoi : grand côté plafonné, format gardé (TCK-542).
         const reduites = await reduirePhotos(aEnvoyer);
-        const passees = new Set(photosEnvoyees);
         let premierEchec: string | null = null;
         for (let i = 0; i < reduites.length; i++) {
           setEnvoiPhotos({ rang: i + 1, total: reduites.length });
+          const photo = aEnvoyer[i];
           const formData = new FormData();
           formData.append('photos', reduites[i]);
-          const r = await ecrire(() => uploadPropertyPhotosAction(bien.id, formData, espaceDuBien.current), { ids: [bien.id], relirePage: false });
-          if (r.ok) passees.add(aEnvoyer[i]);
+          // Une coupure fait LEVER l'action : l'échec de cette photo-là, comme un refus (P350.02, TCK-4030).
+          const r = await ecrire(() => uploadPropertyPhotosAction(bien.id, formData, espaceDuBien.current), { ids: [bien.id], relirePage: false })
+            .catch((erreur: unknown) => ({ ok: false as const, message: messageErreur(erreur) }));
+          // Retenue dès qu'elle passe : rien de ce qui suit ne peut la faire renvoyer.
+          if (r.ok) setPhotosEnvoyees((passees) => new Set(passees).add(photo));
           else premierEchec ??= r.message;
         }
         setEnvoiPhotos(null);
-        setPhotosEnvoyees(passees);
         if (premierEchec === null) {
           setErreurPhotos(null);
         } else {
@@ -657,10 +661,11 @@ export function AssistantDePublication({
 
       const contactsValides = contactsSurPlace.filter((c) => c.phone.trim() !== '');
       if (contactsValides.length > 0 && !contactsEnvoyes) {
+        // Levée, elle masquerait l'avertissement des photos : le bien créé ne serait plus dit (TCK-4030).
         const r = await ecrire(
           () => replacePropertyContactsAction(bien.id, contactsValides, espaceDuBien.current),
           { ids: [bien.id], relirePage: false },
-        );
+        ).catch(() => ({ ok: false as const }));
         if (r.ok) setContactsEnvoyes(true);
         else echecs.push(tContacts('partial'));
       }
