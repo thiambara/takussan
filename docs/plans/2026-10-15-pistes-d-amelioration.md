@@ -8379,7 +8379,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Police à 24 px : dans « Générer une facture », un prix de sept chiffres se lit avec un chiffre de moins
 - Réf : P338.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3934 — reste : un prix de huit chiffres est encore coupé de quelques pixels sous `lg`, à police d'usine aussi (80 px utiles pour 85 à 700 px)
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/payments/CreateInvoiceDialog.tsx:263`
 - Constat :
@@ -8390,6 +8390,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; valeurs posées dans le champ, largeurs lues par le navigateur ; capture.
 - Piste : ces trois largeurs en `rem` à valeur égale à 16 px (`6.875rem`, `8.125rem`, `2.5rem`), comme ADR-0107 § 4 l'écrit pour une taille fixe. Garde : étendre aux `grid-cols-[…px]` des formulaires le test qui refuse déjà `text-[Npx]`, avec les cas motivés.
 - Mesure (2026-12-26, b9bc22ef0, mesureur) : relu la ligne citée, exacte, et ADR-0107 § 4 ; banc temporaire (retiré : HTML des vrais composants dans leur coque, rendu par Vitest sous fenêtre simulée, API doublée, feuille de style compilée du dépôt, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, texte en Arial et non dans la police du site, charge 5 à 6 sur 8 cœurs), valeurs posées dans le champ, largeur du texte calculée dans la police rendue → 1366 px à 24 px de police : 56 px utiles hors marges, pour 82 demandés par « 4500000 » et 93 par « 45000000 » ; à 1600, 64 pour 74 et 84. À 16 px, huit chiffres tiennent partout. À 20 px, ils tiennent à 1366 (74 pour 70), mais pas à 800, où sept chiffres demandent 78 px pour 68. Le constat tient, et commence donc dès 20 px sur une fenêtre moyenne. Classement : A1, ADR-0107 § 4 veut une taille fixe en `rem` calculés pour qu'elle suive la police ; aucun calcul de montant n'est touché ; correctif : `6.875rem`, `8.125rem` et `2.5rem`, même rendu à 16 px, et la garde (A5) sur les colonnes en pixels des formulaires ; vérifier au navigateur que la description garde sa place dans le dialogue à 1000 et 1366 px à 24.
+- Mesure (2026-12-26, 4071e785c, implementeur) : banc navigateur temporaire (retiré), largeur utile du prix : 56 px pour 97 à 1366 px et police de 24, 68 pour 93 à 800 et 20 → colonnes en rem : 121 et 101 px, sept chiffres lisibles aux sept fenêtres relevées, 84 px inchangés à 1366 et 16 ; description à 384 px utiles à 1000 et 24, 392 à 1366 et 24 ; garde neuve sur les colonnes en pixels des fichiers à champs, rouge avant le correctif, verte après, quatre colonnes de page exceptées.
 
 ### Petites améliorations : largeurs en pixels de l'accueil de la console et du catalogue des agences
 - Réf : P338.06
