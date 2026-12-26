@@ -24,6 +24,9 @@ use App\Support\SegregationOfDuties;
  *    d'admin d'agence, ou une délégation en vigueur (`isStaffAt`). Un profil non actif ne confère
  *    rien (ADR-0031 § 3) : les loyers d'un bien gardé par un agent suspendu attendent sa
  *    réactivation, ou un changement de titulaire (TCK-999).
+ *
+ * TCK-3982 (P342.01) — d'un bien gardé par l'agence dont le titulaire est aussi bailleur, les pièces suivent la règle du
+ * PERSONNEL : {@see PiecesGardees}, que la préparation, la création et le relevé lisent pièce par pièce.
  */
 final class BeneficiaireDuReversement
 {

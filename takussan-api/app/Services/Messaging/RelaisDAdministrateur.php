@@ -165,7 +165,7 @@ class RelaisDAdministrateur
         $bien = $groupe->property()->withTrashed()->first();
 
         return $this->eligibles($participants, $groupe)
-            ->first(fn (ConversationParticipant $p) => BailleurDuBien::est($p->user, $bail?->landlord_id, $bail?->agency_id)
-                || BailleurDuBien::est($p->user, $bien?->user_id, $bien?->agency_id));
+            ->first(fn (ConversationParticipant $p) => BailleurDuBien::est($p->user, $bail?->landlord_id, $bail?->agency_id, $bail)
+                || BailleurDuBien::est($p->user, $bien?->user_id, $bien?->agency_id, $bien));
     }
 }

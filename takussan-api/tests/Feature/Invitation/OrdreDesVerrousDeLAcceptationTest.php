@@ -198,6 +198,26 @@ class OrdreDesVerrousDeLAcceptationTest extends ApiTestCase
         $this->assertNull($a->fresh()->pending_owner_profile_id);
     }
 
+    /** TCK-3984 (P342.02) — les biens que l'invité tient déjà, marqués à l'acceptation, sont pris par la MÊME requête, puis ses baux. */
+    public function test_un_membre_du_personnel_verrouille_aussi_les_biens_qu_il_tient(): void
+    {
+        $invitation = $this->inviter('awa.diop@example.sn');
+        $a = $this->bienLie($invitation, 'Maison de Awa à Ouakam');
+        $compte = User::factory()->withAgentProfile($this->agency)->create(['email' => 'awa.diop@example.sn', 'first_name' => '', 'last_name' => '']);
+        $tenu = Property::factory()->create(['agency_id' => $this->agency->id, 'user_id' => $compte->id]);
+        $this->app['auth']->forgetGuards();
+        $this->ecouter();
+
+        app(InvitationService::class)->accept($invitation->token, ['first_name' => 'Awa', 'last_name' => 'Diop'], $compte);
+
+        $this->assertBiensVerrouillesAvantUsers([$a->id]);
+        $verrou = $this->requetes[$this->indexDuVerrouDesBiens()];
+        $this->assertStringContainsString('or ("agency_id" = ? and "user_id" = ?)', $verrou['sql']);
+        $this->assertContains($compte->id, $verrou['bindings']);
+        $this->assertMatchesRegularExpression('/from "leases" .*order by "id" asc for update/', $this->requetes[$this->indexDuVerrouDesBiens() + 1]['sql']);
+        $this->assertTrue($tenu->fresh()->held_by_agency);
+    }
+
     public function test_une_invitation_qui_ne_vise_pas_un_bailleur_ne_verrouille_aucun_bien(): void
     {
         $invitation = Invitation::factory()->create([

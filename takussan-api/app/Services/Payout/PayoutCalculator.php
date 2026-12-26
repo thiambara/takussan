@@ -77,7 +77,8 @@ final class PayoutCalculator
             ->where(fn (Builder $q) => $this->paidOrPaidOut($q, 'lease_payments', 'payout_lease_payment', 'lease_payment_id', $orPaidOut))
             ->whereIn('lease_payments.payment_type', array_map(fn ($t) => $t->value, self::LEASE_TYPES))
             ->whereNotNull('lease_payments.paid_at')
-            ->with('lease:id,reference_number,property_id,commission_rate,agency_id,landlord_id');
+            ->with('lease:id,reference_number,property_id,commission_rate,agency_id,landlord_id,held_by_agency');
+        $this->horsPiecesGardees($query, 'leases', 'landlord_id', $agencyId, $landlordId, $onlyUnpaidOut);
 
         $this->period($query, 'lease_payments.paid_at', $from, $to);
 
@@ -107,13 +108,15 @@ final class PayoutCalculator
             ->where(fn (Builder $q) => $this->whereLandlord($q, 'leases.landlord_id', $landlordId))
             ->where(fn (Builder $q) => $this->whereLateFeeSettled($q));
 
+        $this->horsPiecesGardees($query, 'leases', 'landlord_id', $agencyId, $landlordId, $onlyUnpaidOut);
+
         $this->period($query, 'lease_payments.late_fee_paid_at', $from, $to);
 
         if ($onlyUnpaidOut) {
             $query->whereNull('lease_payments.late_fee_payout_id');
         }
 
-        return $query->with('lease:id,reference_number,property_id,commission_rate,agency_id,landlord_id')
+        return $query->with('lease:id,reference_number,property_id,commission_rate,agency_id,landlord_id,held_by_agency')
             ->orderBy('lease_payments.late_fee_paid_at')
             ->orderBy('lease_payments.id');
     }
@@ -254,6 +257,8 @@ final class PayoutCalculator
             ->whereNotNull('booking_payments.paid_at')
             ->with('booking:id,reference_number,property_id,agency_id');
 
+        $this->horsPiecesGardees($query, 'properties', 'user_id', $agencyId, $landlordId, $onlyUnpaidOut);
+
         $this->period($query, 'booking_payments.paid_at', $from, $to);
 
         if ($onlyUnpaidOut) {
@@ -274,6 +279,26 @@ final class PayoutCalculator
     private function whereLandlord(Builder $query, string $column, int|array $landlordId): void
     {
         is_array($landlordId) ? $query->whereIn($column, $landlordId) : $query->where($column, $landlordId);
+    }
+
+    /**
+     * TCK-3982 (P342.01) — les pièces d'un bien gardé par l'agence ({@see PiecesGardees}). `$reversable` : la lecture des
+     * pièces à reverser, où elles suivent la règle du personnel ; sinon le relevé, où un bailleur ne les lit pas.
+     *
+     * @param  int|list<int>  $landlordId
+     */
+    private function horsPiecesGardees(Builder $query, string $table, string $titulaire, int $agencyId, int|array $landlordId, bool $reversable): void
+    {
+        if (! $reversable) {
+            PiecesGardees::horsDuReleve($query, $table, $titulaire);
+
+            return;
+        }
+
+        $exclus = PiecesGardees::sansPersonnel($agencyId, $landlordId);
+        if ($exclus !== []) {
+            $query->whereNot(fn (Builder $q) => $q->where("{$table}.held_by_agency", true)->whereIn("{$table}.{$titulaire}", $exclus));
+        }
     }
 
     /**
@@ -334,7 +359,7 @@ final class PayoutCalculator
      */
     public function rechargeableBills(int $agencyId, int $landlordId): Builder
     {
-        return ServiceProviderBill::query()
+        $query = ServiceProviderBill::query()
             ->select('service_provider_bills.*')
             ->join('properties', 'properties.id', '=', 'service_provider_bills.property_id')
             ->where('service_provider_bills.agency_id', $agencyId)
@@ -345,6 +370,9 @@ final class PayoutCalculator
             // TCK-2270 (P224.01) — pour un travail rendu : ni contestée, ni reprise, ni annulée.
             ->whereRequestBillable()
             ->orderBy('service_provider_bills.id');
+        $this->horsPiecesGardees($query, 'properties', 'user_id', $agencyId, $landlordId, true);
+
+        return $query;
     }
 
     /**

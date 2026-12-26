@@ -5,6 +5,7 @@ namespace App\Services\Membership;
 use App\Models\Agency;
 use App\Models\Enums\AgencyAdminProfileStatus;
 use App\Models\Enums\AgentProfileStatus;
+use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
@@ -65,7 +66,7 @@ class ChangementDeRole
      * retrait ({@see self::rendreBailleur()}, TCK-3694). Ici : on ne change pas son propre rôle, on ne retire pas le profil
      * admin de l'administrateur principal, et un membre dont un profil dans l'agence n'est pas
      * actif (suspendu, inactif, en attente, archivé, bloqué) ne change pas de rôle — sans quoi la
-     * promotion lui rendrait un profil actif neuf. TCK-3705 — rétrograder un administrateur se juge par
+     * promotion lui rendrait un profil actif neuf ; le bailleur parti encore actif dans l'équipe n'en est pas un. TCK-3705 — rétrograder un administrateur se juge par
      * {@see AdministrateurReserve}. Le dernier admin se juge sous verrou, plus haut.
      */
     private function exigerModifiable(User $auteur, Agency $agence, User $membre, string $role): void
@@ -82,12 +83,18 @@ class ChangementDeRole
             AdministrateurReserve::exiger($agence, $membre, $auteur);
         }
 
-        $inactif = collect([AgentProfile::query(), OwnerProfile::query(), AgencyAdminProfile::query()])
-            ->contains(fn ($profils) => $profils
-                ->where('user_id', $membre->id)
-                ->where('agency_id', $agence->id)
-                ->where('status', '!=', 'active')
-                ->exists());
+        $statuts = fn (string $profil) => $profil::query()
+            ->where('user_id', $membre->id)
+            ->where('agency_id', $agence->id)
+            ->pluck('status');
+        $personnel = $statuts(AgentProfile::class)->merge($statuts(AgencyAdminProfile::class));
+        $bailleur = $statuts(OwnerProfile::class);
+        // TCK-3980 (P342.07 ; ADR-0108, amendement du 2026-12-26) — le bailleur parti qui tient encore un profil ACTIF du
+        // personnel n'est pas un membre suspendu ; vers `owner`, son départ reste sans retour (ADR-0108 § 9).
+        if ($role !== 'owner' && $personnel->contains(fn ($s): bool => $s->value === 'active')) {
+            $bailleur = $bailleur->reject(fn (OwnerProfileStatus $s): bool => $s === OwnerProfileStatus::Inactive);
+        }
+        $inactif = $personnel->merge($bailleur)->contains(fn ($s): bool => $s->value !== 'active');
         abort_code_if($inactif, 422, 'user.role_member_not_active');
     }
 

@@ -214,8 +214,8 @@ class ConversationAccess
 
         // TCK-2275 (P232.03 ; ADR-0031, amendement du 2026-10-25, D1) — « partie » au bail ou au bien
         // selon `BailleurDuBien` : l'agent suspendu qui les a saisis n'en est pas le bailleur.
-        return BailleurDuBien::est($user, $lease?->landlord_id, $lease?->agency_id)
-            || BailleurDuBien::est($user, $property?->user_id, $property?->agency_id)
+        return BailleurDuBien::est($user, $lease?->landlord_id, $lease?->agency_id, $lease)
+            || BailleurDuBien::est($user, $property?->user_id, $property?->agency_id, $property)
             || $this->estLocataire($user, $lease);
     }
 
@@ -246,10 +246,10 @@ class ConversationAccess
         }
 
         $lease = $conversation->lease_id !== null
-            ? DB::table('leases')->where('id', $conversation->lease_id)->first(['agency_id', 'landlord_id', 'tenant_id'])
+            ? DB::table('leases')->where('id', $conversation->lease_id)->first(['agency_id', 'landlord_id', 'tenant_id', 'held_by_agency'])
             : null;
         $property = $conversation->property_id !== null
-            ? DB::table('properties')->where('id', $conversation->property_id)->first(['agency_id', 'user_id'])
+            ? DB::table('properties')->where('id', $conversation->property_id)->first(['agency_id', 'user_id', 'held_by_agency'])
             : null;
 
         $agencyIds = array_values(array_filter([$lease?->agency_id, $property?->agency_id], fn ($id) => $id !== null));

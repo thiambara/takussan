@@ -13,7 +13,7 @@ import { getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/console';
 import { getMeAction } from '@/app/actions/auth';
 import { resolveAgencyOrNull } from '@/lib/access/server-guards';
-import { isAdmin } from '@/lib/roles';
+import { isAdmin, isOwner } from '@/lib/roles';
 import { modeDeCreationDeBien } from '@/lib/access/creation-de-bien';
 import { capacitesDuProfilActif } from '@/lib/access/pages-admin-server';
 import { getToken } from '@/lib/session';
@@ -120,11 +120,16 @@ export default async function Page({
   const peutDesignerUnBailleur = Boolean(
     capacites?.includes('properties.create') && capacites.includes('properties.update_any'),
   );
-  const agenceDuChoixDuBailleur = agencyId && !agenceIllisible && peutDesignerUnBailleur ? agencyId : null;
+  // TCK-3982 (P342.01 ; ADR-0036, amendement du 2026-12-26) — l'auteur aussi bailleur ACTIF de cette agence (`roles` :
+  // ses profils actifs) dit si le bien est à lui. Sans `update_any`, il ne désigne personne d'autre : le bien reste le
+  // sien ou celui de l'agence, qu'il a saisi, et la suite de la création lui est permise dans les deux cas.
+  const aMoiSeulement = !peutDesignerUnBailleur && isOwner(roles) && Boolean(capacites?.includes('properties.create'));
+  const offreLeChoix = peutDesignerUnBailleur || aMoiSeulement;
+  const agenceDuChoixDuBailleur = agencyId && !agenceIllisible && offreLeChoix ? agencyId : null;
   // TCK-1000 (P15.06, Q2) — « Inviter un nouveau bailleur » depuis ce choix : la règle de
   // `/app/owners` (l'admin, ou `team.invite`) ; l'API rejuge à l'invitation.
   const peutInviterUnBailleur =
-    agenceDuChoixDuBailleur !== null && (isAdmin(roles) || (capacites ?? []).includes('team.invite'));
+    agenceDuChoixDuBailleur !== null && peutDesignerUnBailleur && (isAdmin(roles) || (capacites ?? []).includes('team.invite'));
 
   const refus =
     quota && !quota.can_create ? (
@@ -175,7 +180,8 @@ export default async function Page({
           espaceParticulier={agence?.kind === 'individual'}
           fraisDAgence={fraisDAgence}
           agenceDuChoixDuBailleur={agenceDuChoixDuBailleur}
-          choixDuBailleurIllisible={agenceIllisible && peutDesignerUnBailleur}
+          choixDuBailleurAMoiSeulement={aMoiSeulement}
+          choixDuBailleurIllisible={agenceIllisible && offreLeChoix}
           peutInviterUnBailleur={peutInviterUnBailleur}
           quotaNote={
             quota && quota.limit !== null

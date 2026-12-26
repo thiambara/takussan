@@ -252,7 +252,7 @@ class DocumentPdfController extends Controller
         // TCK-2655 (vérification adverse) — la même disjonction, évaluée paresseusement : le coffre la
         // juge pour chaque bail du locataire, et la branche collaborateur coûte une requête.
         $isTenant = $lease->tenant && $lease->tenant->user_id === $user->id;
-        if ($isTenant || BailleurDuBien::est($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($isTenant || BailleurDuBien::est($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
         // TCK-587 — le PERSONNEL de l'agence du bail (ADR-0031) : un autre bailleur de l'agence

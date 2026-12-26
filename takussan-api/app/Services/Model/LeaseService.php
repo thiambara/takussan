@@ -36,6 +36,7 @@ use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\RepriseDuBail;
 use App\Services\Lease\SejoursSousBail;
 use App\Services\Lecture\ClientCite;
+use App\Services\Property\BailleurDuBien;
 use App\Services\Property\ContactDeLAgenceDuBien;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -108,6 +109,7 @@ class LeaseService
     {
         return [
             'landlord_id' => $property->user_id,
+            'held_by_agency' => BailleurDuBien::gardeParLAgence($property),
             'agency_id' => self::agenceDuBail($property, $user),
             'status' => LeaseStatus::Draft->value,
             'payment_frequency' => $data['payment_frequency'] ?? 'monthly',

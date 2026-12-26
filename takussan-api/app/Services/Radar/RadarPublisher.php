@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\Auth\OtpPreview;
 use App\Services\Billing\QuotaResolver;
 use App\Services\Media\PrivateMediaAccess;
+use App\Services\Property\TitulaireALaSaisie;
 use App\Support\LienFront;
 use App\Support\PhoneMasker;
 use App\Support\RadarWaMe;
@@ -616,6 +617,8 @@ final class RadarPublisher
         $property = Property::query()->create([
             'agency_id' => $agency->id,
             'user_id' => $user->id,
+            // TCK-3982 — au nom d'un compte du personnel aussi bailleur, l'annonce est à l'agence.
+            'held_by_agency' => app(TitulaireALaSaisie::class)->gardeParLAgence($user, (int) $agency->id, (int) $user->id, false, null),
             'title' => RadarListingTitle::resolve($values, self::neighborhoodName($values['neighborhood_id']))['title'],
             'description' => $values['description'],
             'type' => $values['property_type'],

@@ -16,9 +16,11 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Payout;
 use App\Services\Payout\PayoutClawbacks;
+use App\Services\Payout\PiecesGardees;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -361,13 +363,15 @@ class PortfolioMetrics
     public function netPaidOutByMonth(PortfolioScope $scope, CarbonInterface $from, CarbonInterface $to): array
     {
         [$start, $end] = $this->monthBounds($from, $to);
+        // TCK-3982 — le versé d'un bailleur ne compte pas les pièces d'un bien gardé par l'agence, comme son relevé.
+        $partGardee = $scope->deBailleur() ? ' - ('.PiecesGardees::partSql().')' : '';
 
         $rows = Payout::query()
             ->where('payouts.'.$scope->payoutColumn, $scope->id)
             ->where('payouts.status', PayoutStatus::Completed->value)
             ->where('payouts.payee_role', PayeeRole::Landlord->value)
             ->whereBetween('payouts.processed_at', [$start->startOfDay(), $end->endOfDay()])
-            ->selectRaw("to_char(date_trunc('month', payouts.processed_at), 'YYYY-MM') AS m, payouts.currency, SUM(payouts.net_amount + COALESCE(payouts.clawback_amount, 0)) AS total")
+            ->selectRaw("to_char(date_trunc('month', payouts.processed_at), 'YYYY-MM') AS m, payouts.currency, SUM(payouts.net_amount + COALESCE(payouts.clawback_amount, 0){$partGardee}) AS total")
             ->groupBy('m', 'payouts.currency')
             ->toBase()
             ->get();
@@ -376,6 +380,7 @@ class PortfolioMetrics
         // négatif daté de son mois ; le reversement qui l'impute compte avant reprise (ci-dessus).
         $clawbacks = DB::table(PayoutClawbacks::TABLE)
             ->where($scope->payoutColumn, $scope->id)
+            ->when($scope->deBailleur(), fn (QueryBuilder $q) => PiecesGardees::horsReprisesGardees($q))
             ->whereBetween('refunded_at', [$start->startOfDay(), $end->endOfDay()])
             ->selectRaw("to_char(date_trunc('month', refunded_at), 'YYYY-MM') AS m, currency, -SUM(amount) AS total")
             ->groupBy('m', 'currency')

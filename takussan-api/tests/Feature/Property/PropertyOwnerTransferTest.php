@@ -176,7 +176,6 @@ class PropertyOwnerTransferTest extends ApiTestCase
         yield 'bailleur inactive' => [fn (Agency $a): int => OwnerProfile::factory()->inactive()->create(['agency_id' => $a->id])->user_id];
         yield 'bailleur d\'une autre agence' => [fn (Agency $a): int => User::factory()->withOwnerProfile(Agency::factory()->create())->create()->id];
         yield 'membre du personnel' => [fn (Agency $a): int => User::factory()->withAgentProfile($a)->create()->id];
-        yield 'bailleur qui est aussi personnel' => [fn (Agency $a): int => User::factory()->withOwnerProfile($a)->withAgentProfile($a)->create()->id];
         yield 'compte inexistant' => [fn (Agency $a): int => 999_999];
     }
 

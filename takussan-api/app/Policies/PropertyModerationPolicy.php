@@ -35,7 +35,7 @@ class PropertyModerationPolicy
         // l'agent qui l'a saisi. Il ne vaut titre que sur un bien sans agence, ou pour un bailleur
         // de l'agence qui n'y est ni bloqué ni parti (TCK-2753 ; la règle de `BasePolicy::bailleurEcrit`,
         // que cette policy n'hérite pas). L'agent n'entre que par la branche du personnel actif, ci-dessous.
-        if (BailleurDuBien::est($user, $property->user_id, $property->agency_id)
+        if (BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property)
             && ($property->agency_id === null || ! $user->isBlockedOwnerAt((int) $property->agency_id))) {
             return true;
         }

@@ -511,7 +511,7 @@ class InvitationService
         }
 
         return DB::transaction(function () use ($invitation, $user, $payload, $email): Invitation {
-            $this->verrouillerLesBiensLies($invitation);
+            $this->verrouillerLesBiensLies($invitation, $user);
             if ($email === '') {
                 $user->forceFill(['email' => $invitation->email, 'email_verified_at' => now()])->save();
             }
@@ -1120,11 +1120,17 @@ class InvitationService
      * un `KEY SHARE` sur `users`. Sans lui, contre la confirmation d'une visite d'un de ces biens (bien puis
      * utilisateur), 4 à 9 interblocages sur 20 courses. Par la requête même qui les écrira
      * ({@see TitulaireALaSaisie::biensLies()}), par identifiant croissant. Rien pour une autre invitation.
+     *
+     * TCK-3984 (P342.02) — avec eux, d'une seule requête pour garder l'ordre croissant, les biens de l'agence que le
+     * compte tient déjà, puis ses baux : l'acceptation les marque ({@see PropertyOwnerTransfer::aLAcceptation()}).
      */
-    private function verrouillerLesBiensLies(Invitation $invitation): void
+    private function verrouillerLesBiensLies(Invitation $invitation, User $user): void
     {
         if ($invitation->invitable_type === OwnerProfile::class && $invitation->invitable_id !== null) {
-            TitulaireALaSaisie::biensLies([(int) $invitation->invitable_id])->orderBy('id')->lockForUpdate()->pluck('id');
+            TitulaireALaSaisie::biensLies([(int) $invitation->invitable_id])
+                ->orWhere(fn ($q) => $q->where('agency_id', $invitation->agency_id)->where('user_id', $user->id))
+                ->orderBy('id')->lockForUpdate()->pluck('id');
+            PropertyOwnerTransfer::tenusPour((int) $invitation->agency_id, (int) $user->id)['baux']->orderBy('id')->lockForUpdate()->pluck('id');
         }
     }
 
@@ -1142,7 +1148,7 @@ class InvitationService
     protected function acceptForUser(Invitation $invitation, User $user, array $payload = []): Invitation
     {
         return DB::transaction(function () use ($invitation, $user, $payload): Invitation {
-            $this->verrouillerLesBiensLies($invitation);
+            $this->verrouillerLesBiensLies($invitation, $user);
             $first = trim((string) ($payload['first_name'] ?? ''));
             $last = trim((string) ($payload['last_name'] ?? ''));
             if (self::isNameless($user) && ($first !== '' || $last !== '')) {
@@ -1310,7 +1316,7 @@ class InvitationService
             // TCK-1000 (P15.06, Q2 ; ADR-0036, amendement du 2026-10-19, voie 2) — les biens saisis
             // pour ce bailleur invité lui passent ici, dans la transaction qui active son profil.
             if ($invitable instanceof OwnerProfile && (int) $invitable->user_id === (int) $user->id) {
-                app(PropertyOwnerTransfer::class)->aLAcceptation($invitable, $user);
+                app(PropertyOwnerTransfer::class)->aLAcceptation($invitable, $user, nouveau: $invitableStatus === 'draft');
             }
         }
 
