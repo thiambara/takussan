@@ -2,6 +2,7 @@
 
 namespace App\Services\Payout;
 
+use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentStatus;
 use App\Models\LeasePayment;
 use App\Services\Model\ReferenceNumberGenerator;
@@ -43,14 +44,39 @@ final class EncaissementDejaVerse
         return $archive;
     }
 
-    /** @param  list<string>  $sans */
-    private function archiver(LeasePayment $echeance, array $sans): LeasePayment
+    /**
+     * P349.04 — la pénalité seule : son archive garde sa copie figée ({@see PayoutCalculator::whereLateFeeSettled()} la
+     * relit pour le mois versé), et l'appelant la retire de l'échéance.
+     */
+    public function reprendreLaPenalite(LeasePayment $echeance): LeasePayment
+    {
+        $archive = $this->archiver($echeance, ['paid_at', 'payment_method', 'collector_id'], [
+            'payment_type' => LeasePaymentType::Penalty,
+            'amount' => $echeance->late_fee_amount,
+        ]);
+        $this->clawbacks->recordLateFeeRefund($archive, (float) $archive->late_fee_amount, now());
+
+        return $archive;
+    }
+
+    /** @return array<string, null> ce que l'échéance perd avec le reversement de sa pénalité */
+    public static function sansReversementDeLaPenalite(): array
+    {
+        return array_fill_keys(['late_fee_payout_id', 'late_fee_payout_amount', 'late_fee_payout_commission_rate', 'late_fee_payout_commission_amount'], null);
+    }
+
+    /**
+     * @param  list<string>  $sans
+     * @param  array<string, mixed>  $avec
+     */
+    private function archiver(LeasePayment $echeance, array $sans, array $avec = []): LeasePayment
     {
         $archive = $echeance->replicate([...$sans, 'platform_payout_id', 'bank_reconciled_at', 'bank_statement_line_id', 'transaction_id', 'marked_paid_at']);
         $archive->forceFill([
             'status' => PaymentStatus::Cancelled,
             'reference_number' => ReferenceNumberGenerator::leasePayment(),
             'metadata' => [self::MARQUE => (int) $echeance->getKey()],
+            ...$avec,
         ]);
         // Ni avis, ni taux refigés, ni ligne de journal : l'annulation écrit la sienne sur l'échéance.
         $archive->saveQuietly();

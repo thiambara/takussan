@@ -171,6 +171,7 @@ agence POST api/invoices/{invoice}/send
 agence POST api/kpi-configs
 agence POST api/lease-payments/{payment}/annul
 agence POST api/lease-payments/{payment}/duplicate-refunded
+agence POST api/lease-payments/{payment}/late-fee/annul
 agence POST api/lease-payments/{payment}/late-fee/mark-paid
 agence POST api/lease-payments/{payment}/mark-paid
 agence POST api/lease-payments/{payment}/payment-link

@@ -5084,7 +5084,10 @@
     "saisie": {
       "referenceDejaUtilisee": "This reference has already been used for another payment in the agency. You can still record it.",
       "motif": "Reason (kept in the log)",
-      "motifExemple": "E.g. entered on the wrong line, wrong date."
+      "motifExemple": "E.g. entered on the wrong line, wrong date.",
+      "montant": "Amount",
+      "moyen": "Payment method",
+      "date": "Payment date"
     },
     "gateway": {
       "bienSupprime": "This property is no longer available.",
@@ -6055,6 +6058,14 @@
           "reasonPlaceholder": "E.g. cash received at the counter",
           "submit": "Record anyway",
           "cancel": "Cancel"
+        },
+        "saisie": "{periode}: the late fee will be recorded as paid to the agency, on the payment date. The rent status does not change.",
+        "enregistrer": "Record the payment",
+        "annulation": {
+          "action": "Cancel the late fee payment",
+          "effet": "{periode}, late fee of {montant}: it becomes due again, with no date or method. The rent does not change. If the landlord’s share has already been paid out, it will be taken back from their next payout. No money is returned: if you gave money back, this is not the right action.",
+          "fait": "Payment cancelled: the late fee is due again.",
+          "echec": "The late fee payment could not be cancelled."
         }
       },
       "paymentLink": {
@@ -11081,7 +11092,8 @@
         "review_published": "Review published",
         "commission_reopened": "Commission marked as owed again",
         "quote_reopened": "Quote decision reopened",
-        "kyc_reopened": "KYC file reopened"
+        "kyc_reopened": "KYC file reopened",
+        "late_fee_annulled": "Late fee payment cancelled"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",

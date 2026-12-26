@@ -579,6 +579,8 @@ return [
         'annul_reconciled' => 'Cet encaissement est rapproché de la banque : annulez d\'abord le rapprochement.',
         'annul_deposit_refunded' => 'Cette caution a déjà été restituée, en tout ou en partie : son encaissement ne s\'annule plus.',
         'annul_in_payout' => 'Cet encaissement est dans le reversement :reference, pas encore versé : annulez d\'abord ce reversement.',
+        'annul_late_fee_not_paid' => 'Seule une pénalité enregistrée comme réglée s\'annule.',
+        'annul_late_fee_settled_online' => 'Cette pénalité a été réglée en ligne : son paiement passe par le fournisseur, il ne s\'annule pas ici.',
         'deposit_refund_paid_by_payout' => 'Kaution bu ñu delloo, ci reversement bi lañu koy fey, du ak loxo.',
         'late_fee_not_due' => 'Amul penalité bu des ci fey bii.',
         'lease_not_active' => 'Seul un bail actif ou en préavis reçoit une ligne de paiement.',

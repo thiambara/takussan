@@ -5041,7 +5041,10 @@
     "saisie": {
       "referenceDejaUtilisee": "Cette référence a déjà servi pour un autre paiement de l’agence. Vous pouvez quand même enregistrer.",
       "motif": "Motif (gardé au journal)",
-      "motifExemple": "Ex. : saisi sur la mauvaise ligne, mauvaise date."
+      "motifExemple": "Ex. : saisi sur la mauvaise ligne, mauvaise date.",
+      "montant": "Montant",
+      "moyen": "Moyen de paiement",
+      "date": "Date du paiement"
     },
     "gateway": {
       "bienSupprime": "Ce bien n’est plus disponible.",
@@ -6012,6 +6015,14 @@
           "reasonPlaceholder": "Ex. : espèces reçues au guichet",
           "submit": "Enregistrer quand même",
           "cancel": "Annuler"
+        },
+        "saisie": "{periode} : la pénalité sera notée réglée à l’agence, à la date du paiement. Le statut du loyer ne change pas.",
+        "enregistrer": "Enregistrer le règlement",
+        "annulation": {
+          "action": "Annuler le règlement de la pénalité",
+          "effet": "{periode}, pénalité de {montant} : elle redevient due, sans date ni moyen. Le loyer ne change pas. Si la part du bailleur lui a déjà été versée, elle sera reprise sur son prochain reversement. Aucun argent n’est rendu : si vous avez rendu une somme, ce n’est pas ce geste.",
+          "fait": "Règlement annulé : la pénalité est de nouveau due.",
+          "echec": "Le règlement de la pénalité n’a pas pu être annulé."
         }
       },
       "paymentLink": {
@@ -11081,7 +11092,8 @@
         "review_published": "Avis publié",
         "commission_reopened": "Commission remise à payer",
         "quote_reopened": "Décision sur le devis reprise",
-        "kyc_reopened": "Dossier KYC rouvert"
+        "kyc_reopened": "Dossier KYC rouvert",
+        "late_fee_annulled": "Règlement de la pénalité annulé"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",

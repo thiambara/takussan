@@ -285,4 +285,97 @@ class AnnulationDEncaissementTest extends ApiTestCase
         $this->annuler($echeance, corps: ['reason' => '  '])->assertStatus(422)->assertJsonValidationErrors('reason');
         $this->assertSame(PaymentStatus::Paid, $echeance->fresh()->status);
     }
+
+    /** Un loyer réglé, et sa pénalité constatée à part. */
+    private function penaliteReglee(string $le = '2026-12-09'): LeasePayment
+    {
+        $echeance = $this->echeance(['status' => PaymentStatus::Late, 'late_fee_amount' => 10_000, 'late_fee_applied_at' => '2026-12-08 02:00:00']);
+        $this->regler($echeance, '2026-12-08');
+        $this->actingAsApi($this->admin)
+            ->postJson("/api/lease-payments/{$echeance->id}/late-fee/mark-paid", ['payment_method' => 'mobile_money', 'paid_at' => $le])
+            ->assertOk();
+
+        return $echeance->refresh();
+    }
+
+    private function annulerLaPenalite(LeasePayment $echeance, ?User $par = null, array $corps = ['reason' => self::MOTIF])
+    {
+        return $this->actingAsApi($par ?? $this->admin)->postJson("/api/lease-payments/{$echeance->id}/late-fee/annul", $corps);
+    }
+
+    /** P349.04 (TCK-4025) — la pénalité s'annule seule : elle est de nouveau due, le loyer ne bouge pas. */
+    public function test_la_penalite_annulee_est_de_nouveau_due_et_le_loyer_inchange(): void
+    {
+        $echeance = $this->penaliteReglee();
+        $this->assertSame(['2026-12-09', 'mobile_money'], [$echeance->late_fee_paid_at->toDateString(), $echeance->metadata['late_fee_payment_method']]);
+        $this->assertSame(210_000.0, $this->brut('2026-12'));
+        $this->getJson("/api/leases/{$this->bail->id}/payments")->assertJsonPath('data.0.abilities.annul_late_fee', true);
+
+        $this->annulerLaPenalite($echeance)
+            ->assertOk()
+            ->assertJsonPath('data.late_fee_outstanding', 10_000)
+            ->assertJsonPath('data.late_fee_paid_at', null)
+            ->assertJsonPath('data.status', 'paid')
+            ->assertJsonPath('data.payment_method', 'cash')
+            ->assertJsonPath('data.abilities.annul_late_fee', false)
+            ->assertJsonPath('data.abilities.annul_payment', true);
+        $this->assertArrayNotHasKey('late_fee_payment_method', $echeance->fresh()->metadata);
+        $this->assertSame(200_000.0, $this->brut('2026-12'));
+
+        $journal = Activity::query()->where('event', 'late_fee_annulled')->sole();
+        $this->assertEquals(
+            ['reason' => self::MOTIF, 'late_fee_amount' => 10_000, 'payment_method' => 'mobile_money', 'recorded_by_id' => $this->admin->id],
+            collect($journal->properties)->only(['reason', 'late_fee_amount', 'payment_method', 'recorded_by_id'])->all(),
+        );
+        $this->annulerLaPenalite($echeance)->assertStatus(422)->assertJsonPath('code', 'lease_payment.annul_late_fee_not_paid');
+    }
+
+    public function test_la_penalite_deja_versee_se_reprend_seule_et_se_reverse_au_vrai_reglement(): void
+    {
+        $echeance = $this->penaliteReglee();
+        $premier = $this->reverser([$echeance], 189_000, [$echeance]);
+        $this->annulerLaPenalite($echeance)->assertStatus(422)->assertJsonPath('code', 'lease_payment.annul_in_payout');
+        $this->verser($premier);
+
+        $this->travelTo('2027-01-03 10:00:00');
+        $this->annulerLaPenalite($echeance)->assertOk()->assertJsonPath('data.late_fee_outstanding', 10_000);
+        $reprise = DB::table('payout_clawbacks')->sole();
+        $this->assertSame(['late_fee', 10_000, 1_000, 9_000], [$reprise->part, (int) $reprise->refund_amount, (int) $reprise->commission_amount, (int) $reprise->amount]);
+        $this->assertSame([210_000, 189_000, 189_000], $this->releve('2026-12'));
+        $this->assertSame([0, -9_000, -9_000], $this->releve('2027-01'));
+
+        $this->postJson("/api/lease-payments/{$echeance->id}/late-fee/mark-paid", ['payment_method' => 'cash', 'paid_at' => '2027-01-02'])->assertOk();
+        $this->assertSame(9_000, (int) $this->reverser([], 0, [$echeance->refresh()])->clawback_amount);
+        $this->annuler($echeance)->assertOk();
+    }
+
+    public function test_une_penalite_reglee_en_ligne_ou_rapprochee_avec_le_loyer_ne_s_annule_pas(): void
+    {
+        $enLigne = $this->penaliteReglee();
+        foreach ([['late_fee_settled_by' => 'TX-1'], ['settled_by' => 'TX-2', 'transactions' => [['transaction_id' => 'TX-2', 'late_fee_included' => true]]]] as $gateway) {
+            $enLigne->forceFill(['metadata' => ['gateway' => $gateway]])->saveQuietly();
+            $this->annulerLaPenalite($enLigne)->assertStatus(422)->assertJsonPath('code', 'lease_payment.annul_late_fee_settled_online');
+        }
+        // Le loyer payé en ligne sans elle, elle reste une saisie de l'agence.
+        $enLigne->forceFill(['metadata' => ['gateway' => ['settled_by' => 'TX-3', 'transactions' => [['transaction_id' => 'TX-3']]]]])->saveQuietly();
+        $this->annulerLaPenalite($enLigne)->assertOk();
+
+        // Le même jour que le loyer, un seul virement : le rapprochement du loyer est aussi le sien.
+        $memeJour = $this->penaliteReglee('2026-12-08');
+        $memeJour->forceFill(['bank_reconciled_at' => now()])->saveQuietly();
+        $this->annulerLaPenalite($memeJour)->assertStatus(422)->assertJsonPath('code', 'lease_payment.annul_reconciled');
+        $autreJour = $this->penaliteReglee();
+        $autreJour->forceFill(['bank_reconciled_at' => now()])->saveQuietly();
+        $this->annulerLaPenalite($autreJour)->assertOk();
+    }
+
+    public function test_seul_l_administrateur_annule_la_penalite_et_avec_un_motif(): void
+    {
+        $echeance = $this->penaliteReglee();
+        foreach ([$this->agencyAgent($this->agence), $this->bailleur, $this->locataire] as $refuse) {
+            $this->annulerLaPenalite($echeance, $refuse, [])->assertForbidden();
+        }
+        $this->annulerLaPenalite($echeance, corps: [])->assertStatus(422)->assertJsonValidationErrors('reason');
+        $this->assertNotNull($echeance->fresh()->late_fee_paid_at);
+    }
 }

@@ -400,6 +400,14 @@ final class GestesDuBail
             && EncaissementSaisi::aLaMain($echeance);
     }
 
+    /** P349.04 — de même pour la pénalité ; la ligne annulée qui en garde une déjà versée n'offre rien. */
+    public static function penaliteAnnulable(LeasePayment $echeance): bool
+    {
+        return $echeance->status !== PaymentStatus::Cancelled
+            && $echeance->late_fee_paid_at !== null
+            && EncaissementSaisi::penaliteALaMain($echeance);
+    }
+
     /** `LeaseService::abandonDraft` — `lease.abandon_has_payments` : une échéance non annulée, de tout type. */
     public static function echeanceSaisie(Lease $bail): bool
     {

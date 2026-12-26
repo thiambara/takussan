@@ -99,7 +99,7 @@ class LeasePaymentResource extends BaseResource
      * `POST lease-payments/{payment}/mark-paid`, `LeasePolicy::recordPayment` sur le bail ;
      * abandonner (P345.04) : `LeasePolicy::writeOffPayment` ; annuler l'encaissement (P349.01) : `LeasePolicy::annulPayment`.
      *
-     * @return array{pay: bool, remind: bool, record_payment: bool, write_off: bool, annul_payment: bool}
+     * @return array{pay: bool, remind: bool, record_payment: bool, write_off: bool, annul_payment: bool, annul_late_fee: bool}
      */
     private function gestes(User $lecteur, float $du): array
     {
@@ -117,6 +117,7 @@ class LeasePaymentResource extends BaseResource
             'write_off' => GestesDuBail::echeanceAbandonnable($payment) && $lease !== null && $lecteur->can('writeOffPayment', $lease),
             // Offert même si un rapprochement ou un reversement le refuse encore : le refus dit quoi défaire d'abord.
             'annul_payment' => GestesDuBail::encaissementAnnulable($payment) && $lease !== null && $lecteur->can('annulPayment', $lease),
+            'annul_late_fee' => GestesDuBail::penaliteAnnulable($payment) && $lease !== null && $lecteur->can('annulPayment', $lease),
         ];
     }
 }

@@ -32,21 +32,51 @@ final class EncaissementSaisi
     }
 
     /**
-     * L'auteur de la saisie : celui que le journal donne au passage à « payé » (`$champ` y prend `$valeur`, ou se pose),
-     * sinon `collector_id`, qui nommait avant P349.08 l'auteur de l'échéance et non celui du règlement.
+     * P349.04 — la pénalité constatée par l'agence : ni payée seule en ligne, ni comprise dans le checkout qui a soldé le
+     * loyer. Un loyer payé en ligne sans elle la laisse à l'agence.
      */
-    public static function auteurId(LeasePayment|BookingPayment|Invoice $payment, string $champ = 'status', ?string $valeur = PaymentStatus::Paid->value): ?int
+    public static function penaliteALaMain(LeasePayment $payment): bool
+    {
+        $gateway = is_array($payment->metadata['gateway'] ?? null) ? $payment->metadata['gateway'] : [];
+        if (! empty($gateway['late_fee_settled_by'])) {
+            return false;
+        }
+        if (self::aLaMain($payment)) {
+            return true;
+        }
+        $checkout = collect(is_array($gateway['transactions'] ?? null) ? $gateway['transactions'] : [])
+            ->first(fn ($entry): bool => is_array($entry) && isset($gateway['settled_by']) && ($entry['transaction_id'] ?? null) === $gateway['settled_by']);
+
+        // Sans l'entrée du checkout (une ligne d'avant elle), la note de l'échéance dit s'il comprenait la pénalité.
+        return ($checkout !== null ? $checkout['late_fee_included'] ?? false : $payment->metadata['late_fee_included'] ?? false) !== true;
+    }
+
+    /**
+     * L'auteur de la saisie : celui que le journal donne au passage à « payé », sinon `collector_id`, qui nommait avant
+     * P349.08 l'auteur de l'échéance et non celui du règlement.
+     */
+    public static function auteurId(LeasePayment|BookingPayment|Invoice $payment): ?int
+    {
+        $auteur = self::auteurAuJournal($payment, 'properties->attributes->status', PaymentStatus::Paid->value) ?? $payment->getAttribute('collector_id');
+
+        return $auteur !== null ? (int) $auteur : null;
+    }
+
+    /** P349.04 — la pénalité n'a pas de colonne pour son auteur : la constater écrit `late_fee_paid` au journal. */
+    public static function auteurDeLaPenaliteId(LeasePayment $payment): ?int
+    {
+        return self::auteurAuJournal($payment, 'event', 'late_fee_paid');
+    }
+
+    private static function auteurAuJournal(LeasePayment|BookingPayment|Invoice $payment, string $champ, string $valeur): ?int
     {
         $auteur = Activity::query()
             ->where('subject_type', $payment->getMorphClass())
             ->where('subject_id', $payment->getKey())
             ->whereNotNull('causer_id')
-            ->when($valeur !== null,
-                fn ($q) => $q->where("properties->attributes->{$champ}", $valeur),
-                fn ($q) => $q->whereNotNull("properties->attributes->{$champ}"))
+            ->where($champ, $valeur)
             ->latest('id')
-            ->value('causer_id')
-            ?? ($champ === 'status' ? $payment->getAttribute('collector_id') : null);
+            ->value('causer_id');
 
         return $auteur !== null ? (int) $auteur : null;
     }

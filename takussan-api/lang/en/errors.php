@@ -579,6 +579,8 @@ return [
         'annul_reconciled' => 'This payment is reconciled with the bank: undo the reconciliation first.',
         'annul_deposit_refunded' => 'This deposit has already been refunded, in full or in part: its payment can no longer be cancelled.',
         'annul_in_payout' => 'This payment is in payout :reference, not yet paid out: cancel that payout first.',
+        'annul_late_fee_not_paid' => 'Only a late fee recorded as paid can be cancelled.',
+        'annul_late_fee_settled_online' => 'This late fee was paid online: its payment goes through the provider and cannot be cancelled here.',
         'deposit_refund_paid_by_payout' => 'A refunded deposit is settled by its payout, never by hand.',
         'late_fee_not_due' => 'No late fee remains due on this instalment.',
         'lease_not_active' => 'Only an active lease, or one under notice, can take a payment line.',

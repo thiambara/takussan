@@ -88,6 +88,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // P349.01 (ADR-0158) — annuler un encaissement saisi à la main par erreur.
     Route::post('lease-payments/{payment}/annul', [LeasePaymentAnnulmentController::class, 'store'])
         ->name('lease-payments.annul');
+    // P349.04 — de même pour le règlement d'une pénalité, seul.
+    Route::post('lease-payments/{payment}/late-fee/annul', [LeasePaymentAnnulmentController::class, 'lateFee'])
+        ->name('lease-payments.late-fee.annul');
 
     // Nested guarantors (many-to-many, max 3 per lease)
     Route::get('leases/{lease}/guarantors', [LeaseController::class, 'listGuarantors'])->name('leases.guarantors.index');

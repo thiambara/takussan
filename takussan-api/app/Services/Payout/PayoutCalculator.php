@@ -123,13 +123,16 @@ final class PayoutCalculator
 
     /**
      * La pénalité réglée d'une ligne, en SQL : le prédicat de {@see self::lateFees()}, relu par la
-     * création sous verrou.
+     * création sous verrou. P349.04 — la ligne annulée qui garde une pénalité déjà versée ({@see EncaissementDejaVerse})
+     * y reste : le relevé du mois versé ne change pas, sa reprise en est une autre ligne.
      *
      * @param  Builder<LeasePayment>  $query
      */
     public function whereLateFeeSettled(Builder $query): void
     {
-        $query->where('lease_payments.status', '!=', PaymentStatus::Cancelled->value)
+        $query->where(fn (Builder $q) => $q->where('lease_payments.status', '!=', PaymentStatus::Cancelled->value)
+            ->orWhere(fn (Builder $archive) => $archive->whereNotNull('lease_payments.late_fee_payout_id')
+                ->whereNotNull('lease_payments.metadata->'.EncaissementDejaVerse::MARQUE)))
             ->whereIn('lease_payments.payment_type', array_map(fn ($t) => $t->value, self::LEASE_TYPES))
             ->whereNotNull('lease_payments.late_fee_paid_at')
             ->where('lease_payments.late_fee_amount', '>', 0);
