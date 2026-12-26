@@ -353,6 +353,36 @@ describe('PropertyWizard — le brouillon', () => {
     expect(screen.getByRole('banner')).toHaveTextContent('Brouillon enregistré');
   });
 
+  // TCK-3974 (P344.06) — ni les photos ni les contacts sur place ne sont au brouillon du compte : l'écran le dit.
+  it('à la reprise, dit que les photos et les contacts sur place sont à remettre, puis se tait au premier pas', async () => {
+    brouillon.etat.draft = { step: 3, data: { type: 'land', contract_type: 'sale', city: 'Mbour', price: 7000000 } };
+    const user = userEvent.setup();
+    monter();
+
+    expect(await screen.findByTestId('reprise-incomplete')).toHaveTextContent(
+      'Les photos et les contacts sur place ne sont pas gardés avec le brouillon',
+    );
+    await user.click(suivant());
+    await screen.findByRole('progressbar', { value: { text: 'Étape 5 sur 6' } });
+    expect(screen.queryByTestId('reprise-incomplete')).toBeNull();
+  });
+
+  it('à la première saisie, rien n’est dit d’une reprise', async () => {
+    const user = userEvent.setup();
+    monter();
+    await user.click(typeBien(/^villa$/i));
+    expect(screen.queryByTestId('reprise-incomplete')).toBeNull();
+    expect(screen.queryByText(/repris votre brouillon/i)).toBeNull();
+  });
+
+  it('sous les contacts sur place, dit qu’ils ne sont pas gardés si l’on quitte la page', async () => {
+    brouillon.etat.draft = { step: 5, data: { type: 'land', contract_type: 'sale', city: 'Mbour', price: 7000000 } };
+    monter();
+    expect((await screen.findByTestId('contacts-sur-place')).nextElementSibling).toHaveTextContent(
+      'Ces contacts ne sont pas gardés si vous quittez la page.',
+    );
+  });
+
   it('un brouillon d’avant ADR-0062 reprend au Sénégal, pas au pays de la géo-IP (TCK-633)', async () => {
     brouillon.etat.draft = {
       step: 1,
@@ -873,8 +903,10 @@ describe('PropertyWizard — la soumission', () => {
     } as never);
 
     const user = userEvent.setup();
+    brouillon.etat.draft = { step: 0, data: {} };
     monter();
     await allerJusquAuBout(user, { photo: true });
+    expect(screen.getByRole('button', { name: 'Effacer ce brouillon' })).toBeEnabled();
     await user.click(screen.getByRole('button', { name: /publier/i }));
 
     const avertissement = await screen.findByRole('alert');
@@ -884,6 +916,8 @@ describe('PropertyWizard — la soumission', () => {
     // Ni redirection ni brouillon effacé : le travail reste là où l'utilisateur peut le reprendre.
     expect(routeur.push).not.toHaveBeenCalled();
     expect(brouillon.etat.clear).not.toHaveBeenCalled();
+    // TCK-3976 — le brouillon est devenu ce bien : l'effacer inviterait à le recréer.
+    expect(screen.queryByRole('button', { name: 'Effacer ce brouillon' })).toBeNull();
 
     // Réessayer REJOUE l'envoi manquant — et ne recrée PAS le bien. C'est tout l'AC7 : un
     // parcours qui perd le travail à la dernière étape est pire qu'un formulaire.
@@ -1098,6 +1132,21 @@ describe('PropertyWizard — la proposition du bailleur (TCK-587)', () => {
     expect(screen.queryByRole('button', { name: /publier/i })).not.toBeInTheDocument();
     expect(screen.queryAllByRole('radio', { name: /public/i })).toHaveLength(0);
     expect(screen.queryByLabelText(/visibilit/i)).not.toBeInTheDocument();
+  });
+
+  // TCK-3974 (P344.06) — la proposition n'a pas de contacts sur place : la reprise ne parle que des photos.
+  it('à la reprise, ne parle que des photos', async () => {
+    brouillon.etat.draft = { step: 5, data: PROPOSITION_COMPLETE };
+    render(avecRequetes(withIntl(<PropertyWizard proposition />)));
+    const phrase = await screen.findByTestId('reprise-incomplete');
+    expect(phrase).toHaveTextContent('Les photos ne sont pas gardées avec le brouillon');
+    expect(phrase).not.toHaveTextContent('contacts');
+  });
+
+  it('à la première saisie, le bandeau de la proposition ne parle pas d’une reprise', () => {
+    render(avecRequetes(withIntl(<PropertyWizard proposition />)));
+    expect(screen.getByTestId('property-proposal-notice')).toBeInTheDocument();
+    expect(screen.queryByTestId('reprise-incomplete')).toBeNull();
   });
 
   it('envoie un bien privé', async () => {

@@ -1436,6 +1436,7 @@
     "contacts": {
       "title": "Contacts sur place",
       "hint": "Jusqu’à trois numéros (gardien, voisin…). Ils ne sont révélés qu’au geste « Appeler » ou « WhatsApp ».",
+      "notKept": "Ces contacts ne sont pas gardés si vous quittez la page.",
       "labelLabel": "Qui ?",
       "phoneLabel": "Numéro",
       "whatsapp": "WhatsApp",
@@ -1620,7 +1621,11 @@
       "missingId": "Le bien a été créé, mais son identifiant n’a pas été renvoyé. Retrouvez-le dans la liste de vos biens.",
       "close": "Fermer",
       "loadingDraft": "Reprise de votre brouillon…",
-      "draftResumed": "Nous avons repris votre brouillon là où vous l’aviez laissé.",
+      "draftMissing": {
+        "tout": "Les photos et les contacts sur place ne sont pas gardés avec le brouillon : si vous en aviez ajouté, ajoutez-les à nouveau.",
+        "photos": "Les photos ne sont pas gardées avec le brouillon : si vous en aviez ajouté, ajoutez-les à nouveau.",
+        "contacts": "Les contacts sur place ne sont pas gardés avec le brouillon : si vous en aviez ajouté, ajoutez-les à nouveau."
+      },
       "draftSaveFailed": "Votre brouillon n’a pas pu être enregistré. Rien n’est perdu tant que vous restez sur cette page.",
       "draftSaveRetry": "Réessayer",
       "draftAutosaveFailed": "L’enregistrement automatique ne répond plus : vos dernières modifications ne sont pas encore à l’abri.",
@@ -6235,8 +6240,7 @@
         "jours": "{jours, plural, one {# jour} other {# jours}}"
       },
       "brouillon": {
-        "libelle": "Brouillon",
-        "enregistreA": "brouillon enregistré à {heure}"
+        "libelle": "Brouillon"
       },
       "apercu": {
         "titre": "Aperçu du contrat",
@@ -8177,6 +8181,18 @@
       "completionFailedToastBody": "Votre progression n'a pas pu être enregistrée. Vérifiez votre connexion, puis cliquez de nouveau sur « Terminer » — rien n'est perdu.",
       "draftNotClearedToastTitle": "Brouillon non effacé",
       "draftNotClearedToastBody": "Votre démarche est bien enregistrée, mais son brouillon n'a pas pu être effacé (connexion perdue ou session expirée). Il peut encore vous être proposé à la reprise : vous pouvez l'ignorer."
+    },
+    "brouillon": {
+      "repris": "Nous avons repris votre brouillon là où vous l’aviez laissé.",
+      "effacer": "Effacer ce brouillon",
+      "effacerTitre": "Effacer ce brouillon ?",
+      "effacerTexte": "Votre saisie sera perdue, et le formulaire repartira vierge.",
+      "effacerTexteAvecPhotos": "Votre saisie et vos photos seront perdues, et le formulaire repartira vierge.",
+      "effacerConfirmer": "Effacer",
+      "effacerEchec": "Le brouillon n’a pas pu être effacé. Réessayez dans un instant.",
+      "efface": "Brouillon effacé.",
+      "enregistreA": "brouillon enregistré à {heure}",
+      "enregistreLe": "brouillon enregistré le {date} à {heure}"
     },
     "banner": {
       "ariaLabel": "Reprendre une démarche en cours",
@@ -23022,6 +23038,26 @@
       "intro": "Une carte par profil.",
       "activeProfile": "· Profil actif",
       "vosPieces": "Vos pièces",
+      "agences": {
+        "title": "Vos agences",
+        "error": "Impossible de charger vos agences.",
+        "empty": "Vous ne travaillez avec aucune agence pour le moment.",
+        "pausedHint": "Seule l’agence peut reprendre la collaboration.",
+        "statuts": {
+          "active": "Active",
+          "paused": "En pause",
+          "ended": "Terminée"
+        },
+        "leave": {
+          "action": "Quitter",
+          "actionFor": "Quitter {agence}",
+          "title": "Quitter {agence} ?",
+          "description": "Vos interventions non terminées pour {agence} vous seront retirées. Vous ne pourrez y revenir que si l’agence vous invite de nouveau.",
+          "confirm": "Quitter l’agence",
+          "failed": "Impossible de quitter cette agence pour le moment. Réessayez.",
+          "done": "Vous avez quitté {agence}."
+        }
+      },
       "statuts": {
         "active": "Actif",
         "archived": "Archivé",
@@ -23177,6 +23213,9 @@
       "envoyerRib": "Envoyer le RIB",
       "envoyerRibAria": "Envoyer le RIB du compte {masked}",
       "ribEnvoyeToast": "RIB envoyé : votre compte est en revue.",
+      "agenceVerifiee": "{agence} : vérifiée",
+      "agenceEnAttente": "{agence} : en attente",
+      "etatParAgence": "Vérification par agence",
       "ribEchec": "Le RIB n’a pas pu être envoyé.",
       "jourDeVersement": "reversements du {jour} de chaque mois",
       "ibanPlaceholder": "Ex. : SN08 SN010 15200 000123456789 12",
@@ -24465,8 +24504,7 @@
       "finition": {
         "fort": "C’est tout pour l’annonce.",
         "texte": "Votre numéro et votre prénom vous sont demandés juste après, pour que les intéressés puissent vous joindre —",
-        "lien": "déjà un compte ?",
-        "contacts": "Ces contacts ne sont pas gardés si vous quittez la page."
+        "lien": "déjà un compte ?"
       },
       "espace": {
         "indisponible": "Votre annonce ne peut pas être publiée d’ici pour ce compte. Elle reste gardée dans ce navigateur.",

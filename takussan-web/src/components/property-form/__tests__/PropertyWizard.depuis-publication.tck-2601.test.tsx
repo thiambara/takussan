@@ -197,6 +197,18 @@ describe('PropertyWizard — l’annonce reprise depuis /publish (TCK-2601, AC3)
     expect(await screen.findByTestId('photos-ailleurs')).toHaveTextContent('Vos photos restent sur l’appareil où vous les avez ajoutées');
   });
 
+  // TCK-3974 (P344.06) — seulement ce que la reprise n'a pas : jamais les photos qu'elle a, ni deux fois la même chose.
+  it.each([
+    ['photos gardées dans ce navigateur', { valeurs: { etape: 5, valeurs: {}, majLe: 0 }, photos: [{ id: 'a', fichier: PHOTO }], purge: false }],
+    ['photos restées sur un autre appareil, déjà dites', { valeurs: null, photos: [], purge: false }],
+  ])('%s : la reprise ne dit à remettre que les contacts', async (_cas, ouvert) => {
+    local.ouvrir.mockResolvedValue(ouvert);
+    await allerAuBout(true);
+    const phrase = await screen.findByTestId('reprise-incomplete');
+    expect(phrase).toHaveTextContent('Les contacts sur place ne sont pas gardés avec le brouillon');
+    expect(phrase).not.toHaveTextContent('photos');
+  });
+
   // Toutes les sorties réussies passent par `terminer` : la proposition du bailleur (versée parce
   // qu'elle ne publie pas) et l'annonce mise en vérification effacent aussi le brouillon local —
   // sinon `/publish` rouvrirait l'assistant sans compte sur une annonce déjà envoyée.
