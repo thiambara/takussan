@@ -9481,7 +9481,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Changer son budget de recherche coupe ses alertes quand l'adresse e-mail n'est pas vérifiée
 - Réf : P347.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3993 — reste : montrer allumée l'alerte active d'un compte sans adresse vérifiée et permettre de l'éteindre depuis ce formulaire, et décider si l'API exige l'adresse vérifiée
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/profile/SearchPreferencesForm.tsx:190-206,353-360`, `takussan-web/src/components/onboarding/orientation/EtapeChercheur.tsx:128`, `takussan-api/app/Notifications/SavedSearchMatchesNotification.php:61-80`, `takussan-api/app/Http/Resources/SavedSearchResource.php:39-60`
 - Constat :
@@ -9493,6 +9493,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, test Vitest temporaire (corps du `PATCH`), test PHPUnit temporaire (canaux et création).
 - Piste : n'envoyer `notification_frequency` que si la personne a touché l'interrupteur ou la fréquence, et montrer l'état réel de l'alerte. Reste à trancher : l'adresse vérifiée est-elle exigée ? Si oui, l'API doit le dire aussi. Test : adresse non vérifiée, budget changé → fréquence absente du corps.
 - Mesure (2026-12-26, 01d3d805d, mesureur) : relu `SearchPreferencesForm.tsx`, `EtapeChercheur.tsx`, `SavedSearchMatchesNotification::via`, TCK-136 et TCK-1839 ; test Vitest temporaire (retiré, charge 6 à 8 sur 8 cœurs), recherche `daily`, seul le budget changé → adresse vérifiée : `notification_frequency: "daily"` ; non vérifiée : `"off"`, interrupteur montré éteint, et « Préférences enregistrées. » dans les deux cas. Test HTTP temporaire (retiré, base de test), adresse non vérifiée → création `daily` 201, canaux `inapp` et `email`, `via` = `mail`, `database` ; `PATCH` sans la clé : 200, `daily` gardé ; avec `off` : aucun canal. Le constat tient. Classement : A1, TCK-136 n'exige l'adresse vérifiée que pour ACTIVER les alertes, et TCK-1839 écrit que ce formulaire ne remplace que ce qu'il porte. Correctif attendu : à la modification d'une recherche existante, `notification_frequency` ne part que si l'interrupteur ou la fréquence a changé ; la création et la garde d'activation restent telles quelles. Non confié : montrer allumée une alerte active d'un compte non vérifié et permettre de l'éteindre ici, et décider si l'API exige l'adresse vérifiée (V7).
+- Mesure (2026-12-26, 6dec6e001, implementeur) : avant correctif, recherche `daily`, budget seul changé → `"off"` sans adresse vérifiée, `"daily"` avec ; les deux tests neufs rouges. Correctif : la clé ne part que si l'interrupteur ou la fréquence a changé → `SearchPreferencesForm.test.tsx`, 18 verts.
 
 ### Choisir un prestataire sans créneau efface le passage déjà fixé et annoncé au locataire
 - Réf : P347.02
