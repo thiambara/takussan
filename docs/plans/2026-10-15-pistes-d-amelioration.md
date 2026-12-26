@@ -9048,7 +9048,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Reprendre un brouillon d'annonce oublie le bailleur choisi : le bien naît au nom de l'agent, sans un mot
 - Réf : P344.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que le brouillon garde du bailleur et ce que l'écran dit quand il ne vaut plus
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyWizard.tsx:430-432,515,784,918`, `takussan-api/app/Services/Property/TitulaireALaSaisie.php` (`resoudre`)
 - Constat :
@@ -9059,10 +9059,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Il suffit de quitter par « Enregistrer et quitter » ou de recharger ; aucune durée n'est nécessaire.
   - Établi comment : lecture, test d'écran, test HTTP.
 - Piste : garder au brouillon le bailleur désigné ou invité, le rejuger à la reprise contre la liste des bailleurs actifs, et dire quand il ne peut plus l'être. Rappeler le titulaire à la dernière étape. Test : choisir, quitter, reprendre, publier → `owner_id` envoyé ; bailleur suspendu entre-temps → l'écran le dit avant l'envoi.
+- Mesure (2026-12-26, 66e97ac20, mesureur) : relu `PropertyWizard` (`bailleurId` et `bailleurInvite` en état du composant), `avecBailleur` et `TitulaireALaSaisie::resoudre` ; test Vitest temporaire (retiré ; vrai assistant, brouillon et actions doublés, charge 5 à 9 sur 8 cœurs), « Bineta Sarr » choisie puis parcours jusqu'au titre → le brouillon écrit ne porte aucune clé du bailleur ; reprise : étape 6, « Nous avons repris votre brouillon là où vous l’aviez laissé », aucun nom de bailleur à l'écran, et « Publier » envoie un corps sans `owner_id`. Test HTTP temporaire (retiré, base de test) → sans `owner_id`, 201 et le bien est à l'administrateur ; avec, il est au bailleur. Le constat tient ; le bailleur invité (`pending_owner_profile_id`) est lu, pas joué. Classement : V7, aucune spec ne dit quoi faire d'un bailleur suspendu depuis, ou d'un brouillon repris dans une autre agence (la clé n'en porte aucune), et le rappel du titulaire est un affichage neuf. Recommandation : garder au brouillon le seul identifiant du bailleur désigné ou du profil invité, avec l'agence où il a été choisi ; à la reprise, le reposer s'il est encore dans la liste lue de cette agence, sinon rouvrir à l'étape 1 en le disant ; liste illisible : le garder et laisser l'API juger.
 
 ### Un équipement refusé ou fusionné depuis le brouillon fait perdre tous les équipements et empêche de publier
 - Réf : P344.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/ChampEquipements.tsx:64-90`, `takussan-web/src/components/property-form/PropertyWizard.tsx:537-545,591-594`, `takussan-api/app/Http/Requests/Api/SyncPropertyTagRequest.php:56-80`, `takussan-api/app/Services/Tags/TagModeration.php` (`rejeter`, `fusionner`)
 - Constat :
@@ -9073,10 +9074,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Rien ne désigne l'équipement en cause, ni ne dit de revenir à l'étape 3.
   - Établi comment : lecture, test d'écran (refus de l'action doublé), test HTTP.
 - Piste : le catalogue une fois lu, oublier à la reprise les identifiants qu'il ne connaît pas et le dire, comme `ChampsLieu` le fait pour le quartier (TCK-3656). Garde : brouillon `[1, 999]`, catalogue `[1]` → envoi `[1]` ; catalogue illisible → rien n'est oublié (P286.02).
+- Mesure (2026-12-26, 66e97ac20, mesureur) : relu `ChampEquipements`, `SyncPropertyTagRequest`, `TagModeration` (`rejeter` garde la ligne, `fusionner` la supprime) et `TagController::index` ; test Vitest temporaire (retiré ; vrai assistant, refus de l'action doublé, charge 5 à 9 sur 8 cœurs), brouillon `[1, 999]`, catalogue `[1]` → le champ ne montre qu'« Ascenseur » ; « Publier » envoie `[1, 999]`, l'alerte dit que les équipements n'ont pas pu partir ; un second « Publier » renvoie `[1, 999]` sans recréer le bien ; « Continuer sans » mène à la fiche sans aucun appel de publication. Test HTTP temporaire (retiré, base de test) → un approuvé avec un refusé, ou avec un identifiant absent : 422 sur `tag_ids.1`, aucun posé ; l'approuvé seul : 200. Le constat tient. Classement : A1, le contrat du champ l'écrit déjà (TCK-3382 : catalogue lu, un équipement qu'il ne sert plus tombe, l'API le refuserait), mais seulement à l'écriture ; TCK-3656 fait de même à la reprise pour le quartier. Correctif attendu : le catalogue une fois lu, retirer de `tag_ids`, à la reprise d'un brouillon et sans attendre une modification du champ, les identifiants qu'il ne sert pas ou sert comme refusés ; catalogue illisible (`null`) : tout garder. Sans texte neuf, comme pour le quartier ; le dire à l'écran, que propose la `Piste`, reste à part.
 
 ### Un brouillon de bail dont le bien ou le locataire n'est plus proposé affiche un numéro nu à la place du nom
 - Réf : P344.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:256-277,609,645,725-737,1660-1715`, `takussan-web/src/lib/queries/leases.ts:85-142`, `takussan-api/app/Services/Model/LeaseService.php:50-60,143-185`
 - Constat :
@@ -9089,10 +9091,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - La clé `lease-new` ne porte pas l'agence (lu, `cleDuBrouillonDeBail`) : qui travaille dans deux agences reprendrait dans l'une le bien et le client de l'autre (déduit, à vérifier).
   - Établi comment : lecture, test d'écran, test HTTP.
 - Piste : à la reprise, juger le bien et le locataire comme `?property=` et `?customer=` ; écarter celui qui ne vaut plus, dire pourquoi, et rouvrir à son étape. Le choix ne doit jamais afficher un identifiant. Test : brouillon sur un bien archivé, supprimé, puis loué ; brouillon sur un client supprimé.
+- Mesure (2026-12-26, 66e97ac20, mesureur) : relu `CreateLeaseForm` (reprise, `raisonDeNePasRetenir`, `CreateLeaseFormAvecLocataire`), `cleDuBrouillonDeBail` et `WizardDraftController` ; test Vitest temporaire (retiré ; vrai formulaire, listes doublées, charge 5 à 9 sur 8 cœurs) → bien 99 hors liste, réglages lus : le choix affiche « 99 », aucune alerte, « Créer le brouillon » ouvert et l'envoi part avec `property_id: 99` ; réglages absents : les deux boutons fermés, sans un mot ; client 98 : le choix affiche « 98 », envoi parti avec `tenant_id: 98`. Test HTTP temporaire (retiré, base de test) → bien archivé ou vendu : réglages 200, création 422 `lease.property_closed` ; loué sans bail : 200 puis 201 ; supprimé : 403 et 403 ; client supprimé : création 403 `lease.tenant_unavailable`, lecture 404. Le constat tient ; les tirets du récapitulatif n'ont pas été rejoués. La clé est bien commune à toutes les agences du compte (lu : `user_id` et `key` seuls), le passage d'une agence à l'autre n'a pas été joué. Classement : A1, le comportement attendu est celui que TCK-3604 a écrit pour `?property=` et TCK-2643 pour `?customer=`, textes compris. Correctif attendu : à la reprise, un bien hors de la liste se lit seul et passe par `raisonDeNePasRetenir` ; retenu, il est nommé ; sinon il est retiré du formulaire avec ses montants, le message `bienNonRetenu` existant s'affiche et on rouvre à l'étape « Bien ». Un client refusé (403) ou absent (404) est retiré et on rouvre à son étape ; une panne de lecture ne retire rien. Le choix n'affiche jamais un identifiant nu.
 
 ### Des frais d'agence restés au brouillon bloquent « Publier » sans aucun message dans un espace particulier
 - Réf : P344.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/wizard/EncadreCoutDEntree.tsx:91-97`, `takussan-web/src/components/property-form/PropertyWizard.tsx:105,515`, `takussan-web/src/hooks/useApiForm.ts` (`mapValidationErrorsToForm`), `takussan-api/app/Http/Requests/Api/StorePropertyRequest.php`
 - Constat :
@@ -9103,10 +9106,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - mesuré (écran), ce refus doublé : aucune alerte, aucun texte, l'écran reste à l'étape 6. L'erreur est posée sur un champ que cet espace n'affiche jamais.
   - Établi comment : lecture, test d'écran. Le passage réel d'une agence à l'autre n'a pas été joué.
 - Piste : retirer les frais à la reprise, ou dans `toCreatePayload`, et non à l'affichage d'une étape. Plus largement, un refus de l'API sur un champ d'une autre étape doit y ramener ou se dire en tête. Tests : reprise à l'étape 6 sans frais admis → corps sans frais ; 422 sur un champ non affiché → message visible.
+- Mesure (2026-12-26, 66e97ac20, mesureur) : relu `useRetirerLesFraisDAgence` (appelé par l'étape du prix, démontée à l'étape 6) et `mapValidationErrorsToForm` ; test Vitest temporaire (retiré ; vrai assistant, action doublée, charge 5 à 9 sur 8 cœurs), brouillon à l'étape 6 avec un mois de frais, `fraisDAgence` faux → le corps porte `agency_fee_months: 1` ; refus 422 sur ce champ : aucune alerte, ni le message du champ ni le message général à l'écran, qui reste à l'étape 6. Test HTTP temporaire (retiré, base de test), agence `individual` → 422 sur `agency_fee_months`. Le constat tient ; le passage réel d'une agence à l'autre n'a pas été joué. Classement : A1, la règle est écrite (TCK-633, docblock de `useRetirerLesFraisDAgence` : une valeur déjà là, brouillon compris, est retirée) et gardée par `AgencyFeeIndividualTest` ; aucun montant ne change, l'API refuse déjà celui-ci. Correctif attendu : dans un espace sans frais d'agence, retirer `agency_fee_months` quelle que soit l'étape où le brouillon rouvre (dans l'assistant, non dans la seule étape du prix), si bien que le corps ne le porte jamais. La partie plus large de la `Piste`, un refus sur un champ d'une autre étape qui y ramène ou se dit en tête, touche tous les champs et demande un choix d'écran : elle reste à écrire en reste.
 
 ### Après une publication faite sur un autre appareil, `/publish` rouvre un assistant vide avec les photos de l'ancienne annonce
 - Réf : P344.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : à qui sont les photos gardées dans le navigateur, et quand les effacer
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/publish/page.tsx` (`verse`), `takussan-web/src/components/property-form/PropertyWizard.tsx:461-478,488`, `takussan-web/src/lib/publication/brouillon-local.ts` (`MarqueDeVersement`)
 - Constat :
@@ -9117,10 +9121,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Sur un ordinateur partagé, un autre compte recevrait de même les photos du premier (déduit, à vérifier).
   - Établi comment : lecture, test d'écran ; les deux appareils n'ont pas été joués.
 - Piste : ne reprendre les photos locales que si le brouillon du serveur existe ; sinon effacer la marque et ses photos, et rouvrir `/publish` normalement. Test : brouillon serveur absent, photo locale présente → aucune photo, marque effacée.
+- Mesure (2026-12-26, 66e97ac20, mesureur) : relu `/publish` (`verse`), `brouillon-local.ts` et tous les appelants de `effacer()` ; test Vitest temporaire (retiré ; vrai assistant, stockage local doublé, charge 5 à 9 sur 8 cœurs), brouillon du serveur absent, une photo locale et la marque présentes → étape 1 vide, l'aperçu montre la photo, « 1 / 1 », aucun message, rien n'est effacé ; témoin sans photo locale : aucune image. Le constat tient. Le cas déduit se confirme à la lecture : ni la marque ni les photos ne portent de compte, l'assistant les reprend sans le vérifier, et une fois la marque posée seuls la publication dans ce navigateur ou les 30 jours les effacent (l'autre « Effacer », celui de `/publish`, n'est plus atteint) ; deux comptes n'ont pas été joués. Classement : V3, des photos d'un logement passent d'un compte à l'autre. L'option de la `Piste` a un défaut : « brouillon du serveur absent » est aussi ce que voit un autre compte connecté sur le même appareil, et effacer alors détruirait sans un mot les seules photos du premier, ce qu'ADR-0093 § 4 exclut. Recommandation : écrire dans la marque l'identifiant du compte qui a versé ; même compte et brouillon absent → effacer la marque et ses photos, et rouvrir `/publish` ; autre compte ou aucun → ne rien reprendre, ne rien effacer, et servir `/publish` normalement ; une marque ancienne, sans compte, ne donne ses photos que si le brouillon du serveur existe.
 
 ### Les contacts sur place disparaissent à la reprise d'une annonce, et l'assistant connecté ne le dit pas
 - Réf : P344.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : dire ce qui n'est pas gardé, ou garder des coordonnées de tiers
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/property-form/PropertyWizard.tsx:428,784,1000`, `takussan-web/src/components/publication/PublierSansCompte.tsx` (`finition.contacts`)
 - Constat :
@@ -9130,10 +9135,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Les photos ne sont pas gardées non plus (P08.05, reste connu). L'assistant connecté ne le dit pas davantage (lu).
   - Établi comment : lecture, test d'écran de P344.01.
 - Piste : dire dans l'assistant connecté ce qui n'est pas gardé, à la saisie et à la reprise ; ou garder les contacts au brouillon du serveur, ce qui touche des données de tiers. Test : reprise sans photos ni contacts → l'écran le dit.
+- Mesure (2026-12-26, 66e97ac20, mesureur) : relu `PropertyWizard` (`contactsSurPlace` et `photos` en état du composant, absents de `sauverBrouillon`) et la note `finition.contacts` de `PublierSansCompte` ; test Vitest temporaire (retiré ; vrai assistant, brouillon doublé, charge 5 à 9 sur 8 cœurs), reprise à l'étape 6 → l'écran dit « Brouillon enregistré », puis « Nous avons repris votre brouillon là où vous l’aviez laissé » ; ni les contacts ni les photos n'y sont dits perdus, alors que l'assistant sans compte écrit « Ces contacts ne sont pas gardés si vous quittez la page. » Le brouillon relevé en P344.01 ne porte aucune clé de contact. Le constat tient. Classement : V7, une phrase affichée à un nouvel endroit, et l'autre option touche des données de tiers (V3). Recommandation : ne rien garder de plus ; montrer sous les contacts de l'assistant connecté la phrase qui existe déjà, et dire à la reprise que photos et contacts sont à remettre, seulement si la reprise n'en a pas.
 
 ### Sans compte, une panne du catalogue d'équipements passe encore pour un catalogue vide
 - Réf : P344.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/publication/PublierSansCompte.tsx:123-132`, `takussan-web/src/components/property-form/ChampEquipements.tsx:64-90`
 - Constat :
@@ -9142,10 +9148,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Aucun échec ne se dit, puisque le message ne paraît que pour `null` (lu).
   - Établi comment : lecture ; l'écran sans compte n'a pas été joué avec un catalogue en panne.
 - Piste : passer `null` tant que le catalogue n'est pas lu. Garde : `/api/public/amenities` en 500, brouillon `[1, 2]`, retrait d'un nom proposé → `tag_ids` inchangé et l'échec est dit.
+- Mesure (2026-12-26, 66e97ac20, mesureur) : relu `PublierSansCompte` (`equipements.data?.data ?? []`) et `ChampEquipements` ; test Vitest temporaire (retiré ; vrai assistant sans compte, stockage en mémoire, charge 5 à 9 sur 8 cœurs), brouillon `tag_ids: [1, 2]` et le nom proposé « Puits » → catalogue en échec : seul « Puits » s'affiche, aucune alerte, et le retirer écrit `tag_ids: []` au brouillon ; catalogue lu : les trois s'affichent et le même geste garde `[1, 2]`. Le constat, jusqu'ici lu, est donc joué, et il tient. Classement : A1, le contrat du champ est écrit (TCK-3382, P286.02 : `null` quand le catalogue n'a pas pu être lu, les choix restent et l'échec se dit). Correctif attendu : l'assistant sans compte passe `null` tant que le catalogue n'est pas lu. Deux points à tenir : pendant une lecture normale, les choix sont gardés sans afficher l'échec ; et « Réessayer » doit relancer la requête du navigateur, car `EchecDuRendu` ne relit que la page serveur.
 
 ### Petites améliorations : repartir de zéro, date du brouillon, reprise annoncée
 - Réf : P344.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : bouton, date et phrase neufs dans deux écrans
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/property-form/PropertyWizard.tsx:486,1278`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:488,728-737`, `takussan-web/src/components/leases/creation/BrouillonDuBail.tsx:50`, `takussan-api/app/Console/Commands/PurgeOldWizardDrafts.php:19`
 - Constat :
@@ -9155,3 +9162,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - La base de développement porte un brouillon d'annonce et un de bail, sans geste depuis plus d'un mois (`SELECT`).
   - Établi comment : lecture, test d'écran, `SELECT`.
 - Piste : « Effacer ce brouillon » dans les deux écrans connectés, la date avec l'heure dès que le jour n'est plus le même, et la phrase de reprise pour le bail. Test : brouillon d'il y a 60 jours → date affichée ; effacé → formulaire vierge.
+- Mesure (2026-12-26, 66e97ac20, mesureur) : relu `PropertyWizard`, `CreateLeaseForm`, `BrouillonDuBail` et `routes/console.php` (purge à 90 jours, chaque nuit) → `clear` n'est appelé qu'après une réussite ; « Effacer ce brouillon » n'existe que sans compte. Test Vitest temporaire (retiré ; vrai formulaire du bail, brouillon simulé du 2026-10-20, charge 5 à 9 sur 8 cœurs) → « brouillon enregistré à 10:42 », sans date, aucun message de reprise, aucun bouton d'effacement. `SELECT` sur la base de développement → `property-create-wizard` du 2026-11-21 et `lease-new` du 2026-11-22. Le constat tient. Classement : V7, un geste neuf et deux textes neufs, sans spec qui les décrive. Recommandation : les trois ensemble ; reprendre le libellé « Effacer ce brouillon » et la phrase de reprise de l'assistant, demander confirmation avant d'effacer, et dater l'enregistrement dès qu'il n'est plus du jour.
