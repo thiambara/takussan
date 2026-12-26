@@ -428,7 +428,7 @@ voie d'écriture (angle 13, puis 47).
 | 349 | Encaissement saisi par erreur, à la main (mauvaise échéance, mauvais bail, mauvaise date, mauvais moyen, mauvais montant : `mark-paid` d'une échéance, d'une pénalité et d'une facture, acompte de réservation, `takussan-api/app/Services/Model`, `takussan-api/app/Services/Lease/LateFeeSettlement.php`, et les écrans qui les portent), hors de la date des paiements en ligne de P315.05 et des décisions de l'angle 314 : seule issue un remboursement qui n'a pas eu lieu, quittance et avis déjà partis, somme déjà reversée au bailleur — né de P315.05 | fait |
 | 350 | Gestes faits de plusieurs requêtes envoyées l'une après l'autre par le navigateur (bail créé puis signature demandée, bien puis équipements, contacts et photos, demande d'intervention puis photos, état des lieux puis photos, sous `takussan-web/src/components`), quand la page se ferme, se recharge ou perd le réseau entre deux, hors de la redirection tardive de P316.03 et des brouillons de l'angle 344 : objet resté à moitié fait sans que personne le sache, reprise qui crée un doublon, étape manquante qu'aucun écran ne propose de finir — né de P316.03 | fait |
 | 351 | Gestes que le bailleur fait à la place de l'agence sur son bien géré (loyer encaissé par lui, `LeasePaymentPolicy`, `BasePolicy::landlordWrites`, réservation confirmée, prestataire assigné, sous `takussan-api/app/Policies` et `takussan-api/app/Services`), face aux comptes qui supposent que l'agence tient l'argent (`PayoutCalculator`, `PiecesNonReversees`, commission, relevé de gérance), hors de l'agence fermée de P318.02 : loyer reçu par le bailleur puis dit dû par l'agence, commission ou reversement sur une somme qu'elle n'a pas eue, agence non prévenue du geste — né de P318.02 | fait |
-| 352 | Doublons d'encaissement en ligne (`metadata.gateway_duplicate_payment`, `DuplicatePayments`) face à ce qui compte l'argent (rapprochement bancaire, clôture de la plateforme, obligations relues avant l'effacement d'un compte, sous `takussan-api/app/Services/Accounting`, `takussan-api/app/Services/Billing` et `takussan-api/app/Services/Account`), hors des écrans et du geste de P320.02 : crédit du relevé sans candidat, somme encaissée par la plateforme que l'agence est priée de rendre, compte effacé avant d'être remboursé — né de P320.02 | à faire |
+| 352 | Doublons d'encaissement en ligne (`metadata.gateway_duplicate_payment`, `DuplicatePayments`) face à ce qui compte l'argent (rapprochement bancaire, clôture de la plateforme, obligations relues avant l'effacement d'un compte, sous `takussan-api/app/Services/Accounting`, `takussan-api/app/Services/Billing` et `takussan-api/app/Services/Account`), hors des écrans et du geste de P320.02 : crédit du relevé sans candidat, somme encaissée par la plateforme que l'agence est priée de rendre, compte effacé avant d'être remboursé — né de P320.02 | fait |
 | 353 | Échec ou expiration d'un paiement en ligne d'acompte de réservation (branche `FAILED` de `PaymentGatewayService::applyStatusToPayment`, qui n'épargne que le loyer), quand un second paiement est ouvert ou que le personnel encaisse entre-temps (`takussan-web/src/components/bookings/BookingDetail.tsx`, page de retour) : ligne passée `failed` par l'échec d'un ancien essai, geste de payer perdu ou offert deux fois — né de P320.01 | à faire |
 | 354 | Créneau d'une intervention (`maintenance_requests.scheduled_at`) gardé quand le prestataire qui l'avait refuse, est retiré ou remplacé (`MaintenanceRequestService::assign`, `decline`, fin de collaboration), face à ce qui le relit : agenda, tournée, rappels, message de relance, avis daté au demandeur, acceptation par le suivant (`takussan-api/app/Services/Maintenance`, `takussan-web/src/components/maintenance`), hors de l'avis au demandeur de P321.05 : date promise au locataire que personne ne tient, ou imposée au prestataire suivant sans qu'il l'ait choisie — né de P321.05 | à faire |
 | 355 | Actes faits par l'agence sur le bail au nom du bailleur, dont seul le locataire est averti (`NotifyTenantOf*` de `takussan-api/app/Listeners/Lease` : caution restituée, pénalité, et leurs pareils pour la modification du bail et la remise d'une dette), hors du renouvellement de P321.07, de la résiliation par `terminate`, déjà relevée, et des gestes inverses de l'angle 351 : bailleur engagé ou privé d'une somme sans l'apprendre — né de P321.07 | à faire |
@@ -10102,3 +10102,104 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : écarter l'auteur dans ces deux envois. Test : geste du bailleur → aucun avis pour lui ; geste de l'agent → l'avis part.
 - Mesure (2026-12-26, 07519bda6, mesureur) : relu `LeasePaymentService::markPaid` (reçoit l'auteur, `$by`, mais avise le bailleur sans le comparer), `NotifyPartiesOfBookingRefund` et l'événement `BookingPaymentRefunded` (qui ne porte pas l'auteur), `NotifyLandlordOfRentReview`, `NotifyLandlordOfRenewal`, TCK-3744, TCK-3747 et TCK-3753 ; test PHPUnit temporaire (requêtes HTTP, base de test, avis simulés ; retiré ; charge 6 à 8 sur 8 cœurs) → le bailleur marque un loyer payé (200) : `lease_payment.received_landlord` pour lui, cloche et envoi ; il enregistre le remboursement d'un acompte (200) : `booking_payment.refunded_landlord` pour lui, de même ; par l'administrateur, les mêmes avis partent, à raison. Le constat tient, à une nuance près : le montant du loyer est celui de l'échéance, le bailleur ne le saisit pas. En plus : la caution qu'il marque payée l'avise aussi (`lease_payment.deposit_received_landlord`). Classement : V7, retirer un avis visible est un choix de produit, et aucune règle générale ne l'écrit : TCK-3753 écarte l'auteur, mais TCK-3747 garde au bailleur l'avis de son propre geste. Recommandation : écarter l'auteur pour le loyer, la caution et le remboursement, l'événement du remboursement portant l'auteur (nul par le fournisseur, où l'avis part) ; sans objet pour les gestes que P351.01 à P351.03 retireraient au bailleur.
 - Mesure (2026-12-26, 8c8f413b6, delegue) : relu `LeasePaymentService::markPaid`, `BookingPaymentService::refund`, `NotifyPartiesOfBookingRefund`, `NotifyLandlordOfRentReview`, `NotifyLandlordOfRenewal`, TCK-3744, TCK-3747, TCK-3753, P349.01 et l'ADR-0158 ; aucun test lancé, code cité inchangé depuis 07519bda6 (`git log` vide) → le constat tient à la lecture. Les décisions écrites penchent pour écarter l'auteur : le porteur l'a dit du renouvellement (TCK-3753), et « jamais l'auteur du geste » de l'avis à l'agence sur un congé (TCK-3747). Mais un point manque à la `Mesure` du mesureur : l'ADR-0158 (point 4) et P349.01, validé et pas encore livré, envoient l'avis rectificatif à « ceux qui avaient reçu l'avis de l'encaissement » ; sans l'avis de son propre geste, le bailleur n'apprendrait plus que l'administrateur a annulé le loyer qu'il avait noté payé. Recommandation : écarter le bailleur quand il est l'auteur, pour l'échéance marquée payée (caution comprise, dont le texte « ne vous est pas reversée » est faux s'il la détient) et pour l'acompte remboursé à la main, `BookingPaymentRefunded` portant l'auteur (nul par le fournisseur, où l'avis part) ; les avis du locataire et du client ne changent pas ; et préciser dans l'ADR-0158 que le rectificatif va aussi au bailleur auteur de la saisie annulée par un autre ; pourquoi : il n'apprend rien d'un geste qu'il vient de faire, mais doit savoir qu'on l'a défait. Non validé : cela précise une décision du porteur (ADR-0158, point 4), TCK-3744 dit le bailleur prévenu sans excepter l'auteur, et P351.01 à P351.03 (V1) peuvent retirer ces gestes au bailleur ou réécrire l'avis de la caution ; il manque son accord sur le rectificatif, et de préférence sa décision sur P351.01.
+
+## Angle 352 — Doublons d'encaissement en ligne face à ce qui compte l'argent
+
+*Exploré le 2026-12-26 sur `pre-dev` d444d71fd, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `DuplicatePayments`, `ConstatDuDoublonRembourse`, `PaymentGatewayService` (règlement, doublon, remboursement), `LateFeeAloneCheckout`, `ReconciliationMatcher`, `ReconciliationManager`, `PaymentSearchService`, `ReconciliationOverviewService`, `PlatformPayoutService::planForAgency` et ce qu'elle lit, `ObservedRefundPayout`, `AccountDeletionService` (obligations, effacement), `ErasedAgencyAdmin::closing`, `PiecesNonReversees`, ADR-0039 et ADR-0048 en partie. Mesures : un test PHPUnit temporaire (retiré), base de test, avis simulés, charge 8 à 10 sur 8 cœurs ; loyer de 150 000 F, checkout ouvert par le locataire, règlement manuel du personnel en passant outre, puis webhook Wave signé. Limites : l'effacement et ses obligations sont joués par le service, pas par la route ; les remboursements du fournisseur passent par `applyEventToMatchingPayment`, car Wave n'en documente aucun ; aucun écran joué ; acomptes et factures lus, non mesurés.*
+
+### Un doublon encaissé par la plateforme est réclamé à l'agence, qui n'a jamais reçu l'argent
+- Réf : P352.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:1848-1886`, `takussan-api/app/Services/Billing/PlatformPayoutService.php:671-795`, `takussan-api/app/Http/Controllers/Api/LeasePaymentDuplicateRefundController.php:29-56`, `takussan-api/app/Services/Payments/ConstatDuDoublonRembourse.php`, `takussan-api/lang/fr/notifications.php:536-540`
+- Constat :
+  - Sans intégration propre à l'agence, le paiement en ligne passe par celle de la plateforme : l'argent est chez elle (lu, `resolveIntegration`).
+  - mesuré, loyer noté payé en espèces, puis 150 000 F réglés par l'intégration de la plateforme : le doublon est inscrit, et `planClose` ne rend aucun reversement pour l'agence. La clôture ne lit que `settled_by`, qui vaut ici `manual` (lu).
+  - L'administrateur de l'agence reçoit pourtant « Remboursez le payeur ou affectez la somme ». Le super-admin ne reçoit rien (mesuré).
+  - « Doublon remboursé » est accepté de l'agence (mesuré, 200), et la clôture reste vide après. Si l'agence a rendu 150 000 F de sa poche, rien ne les lui restitue ; si elle attend la plateforme, personne n'y est averti.
+  - Pour un acompte soldé par la plateforme, le geste voisin refuse : « son remboursement passe par le fournisseur de paiement » (lu, `BookingPaymentService::refund`, `booking_payment.refund_settled_by_platform`). Aucun des trois gestes de doublon ne regarde qui a encaissé (lu).
+  - L'entrée du doublon garde l'identifiant de la transaction, pas l'intégration ; celle-ci se retrouve dans `gateway.transactions` (lu).
+  - Établi comment : lecture ; requêtes HTTP et webhook de test, `planClose` appelé par le service.
+- Piste : lire l'encaisseur du doublon par l'intégration de sa transaction. Encaissé par la plateforme, l'avis va à la plateforme, l'agence lit que le remboursement passe par elle, et le constat manuel de l'agence est refusé comme pour l'acompte. Test : même doublon par l'intégration de la plateforme et par celle de l'agence → deux destinataires, deux réponses du geste.
+
+### La pénalité payée deux fois, une fois rendue par le fournisseur, est comptée comme remise : le bailleur la perd, et le doublon reste à rembourser
+- Réf : P352.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:938-976`, `:1667-1712`, `:1806-1840`, `takussan-api/app/Services/Payout/PayoutCalculator.php:501-509`, `takussan-api/app/Services/Payments/DuplicatePayments.php`
+- Constat :
+  - Cas : un checkout porte loyer et pénalité (157 500 F) ; la pénalité de 7 500 F est réglée à l'agence en espèces ; le checkout est payé ensuite. La part de 7 500 F est inscrite en doublon (`kind: late_fee`), et l'agence est priée de la rendre.
+  - mesuré, le fournisseur rend ces 7 500 F : `late_fee_refund_amount` passe à 7 500, comme si la pénalité elle-même était remise, alors que celle payée en espèces est gardée.
+  - mesuré, calcul du reversement au bailleur : la ligne de pénalité passe de 7 500 à 0, le net de 146 932 à 139 935.
+  - mesuré : l'entrée du doublon ne reçoit pas `refunded_at`. Le doublon reste donc « à rembourser », et l'agence peut rendre la somme une seconde fois.
+  - Cause : `isMarkedDuplicate` et `markDuplicateRefunded` écartent les entrées `late_fee`, et `applyRefund` impute d'abord à la pénalité (lu).
+  - Le locataire et le bailleur sont avertis d'un remboursement « du loyer » (mesuré).
+  - P206.04 et P346.01 (closes) règlent le remboursement d'une pénalité payée une seule fois ; celle-ci l'a été deux fois.
+  - Établi comment : lecture ; webhook de test, puis événement de remboursement et `PayoutCalculator::compute` appelés par le service.
+- Piste : quand la transaction remboursée porte un doublon de pénalité non rendu, imputer d'abord la somme à ce doublon (`refunded_at`), et seulement l'excédent à la pénalité puis au loyer. Tests : 7 500 rendus → doublon éteint, part du bailleur inchangée ; 157 500 rendus → doublon éteint, loyer remboursé, pénalité en espèces gardée ; témoin, pénalité payée une fois → inchangé.
+
+### Le crédit d'un doublon est proposé, dans le relevé bancaire, comme le règlement du loyer payé autrement
+- Réf : P352.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Accounting/ReconciliationMatcher.php:72-125`, `:239-281`, `takussan-api/app/Models/LeasePayment.php` (`scopeAwaitingBankCredit`), `takussan-api/app/Services/Accounting/ReconciliationManager.php:64-255`
+- Constat :
+  - mesuré, loyer de 150 000 F noté payé par virement, puis réglé aussi en ligne par l'intégration de l'agence : le crédit en ligne de 150 000 F est proposé sur ce loyer, à 70.
+  - mesuré, la proposition confirmée (200) : le loyer devient « rapproché ». Le crédit du vrai virement, lui, n'a plus aucun candidat, ni proposé ni par la recherche manuelle.
+  - La synthèse du mois compte alors un paiement rapproché à la main et rien d'autre (mesuré). Rien n'y dit qu'une somme est entrée en trop.
+  - Le même chemin sert un loyer payé en espèces, qui n'aura jamais de crédit : il paraît confirmé par la banque (lu, le moyen de paiement n'est pas regardé).
+  - Borne : à 70, « Confirmer les N » ne le prend pas (seuil de 90, lu). Il faut un clic sur la ligne.
+  - Établi comment : lecture ; webhook et routes de rapprochement joués en test, proposition lue par le service.
+- Piste : faire du doublon un candidat à part, à son montant et à sa date, comme la pénalité payée seule (`part`). Deux candidats à égalité ne donnent aucune proposition, ce qui est juste ici ; l'écran les nomme tous deux. Test : loyer par virement et doublon en ligne → chaque crédit se rapproche du sien.
+
+### Le crédit d'un doublon sur une échéance annulée, et le débit de son remboursement, n'ont rien à quoi se rapprocher
+- Réf : P352.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Accounting/ReconciliationMatcher.php:106-108`, `:156-176`, `takussan-api/app/Services/Accounting/PaymentSearchService.php:92-120`, `takussan-api/app/Services/Payout/ObservedRefundPayout.php`, `takussan-api/app/Http/Controllers/Api/LeasePaymentDuplicateRefundController.php`
+- Constat :
+  - mesuré, **crédit**, échéance annulée puis payée en ligne : aucune proposition. La fenêtre de dates porte sur `paid_at`, vide sur une échéance annulée (lu).
+  - mesuré : la recherche manuelle rend cette échéance au statut `cancelled`, et la confirmer passe (200). L'échéance annulée porte alors `bank_reconciled_at`, et le doublon reste à rembourser.
+  - mesuré, **débit**, après « Doublon remboursé » : aucun `Payout` n'est écrit. Le débit de 150 000 F n'a ni proposition ni résultat de recherche, et le relevé se clôt `partially_reconciled`.
+  - Tout autre remboursement d'acompte ou de loyer écrit un `Payout` constaté, justement pour ce débit (P110.01, TCK-2052, lu). Le doublon n'est pas nommé dans l'ADR-0039 (mesuré, `grep`).
+  - Le geste écrit aujourd'hui qu'il « n'envoie aucune somme » et ne touche aucun montant : TCK-608 et TCK-3742 le décident ainsi (lu).
+  - Établi comment : lecture ; webhook et routes jouées en test, proposition lue par le service.
+- Piste : le candidat de P352.03, à la date du doublon, couvre le crédit. Pour le débit, un `Payout` constaté par doublon rendu, au montant de l'entrée, quand l'agence est l'encaisseur : à trancher, puisque le geste ne fait aujourd'hui que constater. Test : doublon crédité puis rendu → relevé `reconciled` sans ligne ignorée.
+
+### Le dernier administrateur efface son compte alors que l'agence doit encore un doublon à un locataire
+- Réf : P352.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:900-942`, `takussan-api/app/Services/Payout/PiecesNonReversees.php:59-76`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:1848-1886`, `docs/adr/0048-effet-d-une-suspension-d-agence.md:420`
+- Constat :
+  - L'ADR-0048 dit : « L'argent dû à un tiers retient la demande, et ce tiers est nommé ». Le code ne cherche que des bailleurs et des reversements préparés (lu).
+  - mesuré, doublon de 150 000 F à rendre au locataire, administrateur seul : aucune obligation. Après l'effacement, l'agence est `inactive` et le doublon attend toujours. Plus personne de l'agence ne peut le rendre ni le constater.
+  - mesuré, l'ordre inverse : l'agence est déjà fermée, un checkout resté ouvert est payé. Le webhook répond 200, le doublon est inscrit, et aucun avis ne part, ni à l'agence ni à la plateforme.
+  - P318.02 et P345.06 (closes) ont traité l'argent dû aux bailleurs. Le locataire débité n'y figure pas.
+  - Établi comment : lecture ; `collectOpenObligations` et `anonymize` appelés par le service, webhook de test.
+- Piste : ajouter aux obligations de l'agence qui ferme les doublons non rendus de ses échéances, acomptes et factures, en nommant le payeur. Sans personnel joignable, adresser l'avis de doublon à la plateforme. Tests : doublon en attente → obligation ; rendu → aucune ; agence fermée → l'avis arrive à la plateforme.
+
+### Un locataire efface son compte sans savoir qu'une somme lui est due
+- Réf : P352.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:714-868`, `:442`
+- Constat :
+  - mesuré, bail résilié, doublon de 150 000 F à rendre : aucune obligation relevée. Après l'effacement, la fiche client est détachée du compte et le doublon attend toujours.
+  - La fiche garde son téléphone (mesuré) : l'agence peut encore joindre la personne. L'argent n'est pas perdu, mais la personne n'a été prévenue de rien et perd l'écran qui le lui disait.
+  - Les décisions voisines divergent : une caution à rendre ne retient pas le locataire (TCK-595), un reversement dû retient le bailleur (TCK-2015) (lu).
+  - L'effet de la confirmation à l'écran n'a pas été joué (à vérifier).
+  - Établi comment : lecture ; `collectOpenObligations` et `anonymize` appelés par le service.
+- Piste : ne pas retenir, comme pour la caution, mais le dire avant la confirmation : « l'agence vous doit encore 150 000 F ». Test : doublon en attente → la somme est annoncée ; rendu → rien.
+
+### Petites améliorations sur les doublons d'encaissement
+- Réf : P352.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:1026-1029`, `:1824-1840`, `takussan-api/app/Services/Billing/PlatformPayoutService.php:1018-1030`
+- Constat :
+  - **Remboursement partiel** : le fournisseur rend 50 000 F sur un doublon de 150 000 F, et le doublon passe entièrement « remboursé » (mesuré). Les 100 000 F restants ne sont plus dits à personne.
+  - **Commission** : sur une pénalité payée deux fois et encaissée par la plateforme, la commission de 2 % porte aussi sur les 7 500 F à rendre (mesuré, 3 150 F au lieu de 3 000). L'agence reçoit 7 350 F et doit en rendre 7 500.
+  - **Loyer sans tâche** : un doublon d'acompte sur une réservation close, ou de facture, ouvre une tâche ; celui d'un loyer n'en ouvre pas (lu, l'événement `DuplicatePaymentReceived` écarte l'échéance). Un avis manqué ne laisse que la ligne de l'échéancier du bail.
+  - Établi comment : lecture ; webhook de test, événement de remboursement et `planClose` appelés par le service.
+- Piste : garder la somme rendue sur l'entrée du doublon et ne l'éteindre qu'au montant entier ; exclure de la commission la part à rendre ; ouvrir pour le loyer la même tâche que pour la facture. Un test par point.
