@@ -12,6 +12,7 @@ use App\Services\Notifications\Sms\SmsResult;
 use App\Services\Notifications\Sms\SmsRouterDriver;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -119,11 +120,14 @@ class SmsChannel
 
     /**
      * TCK-3638 (P308.05, ADR-0042, amendement du 2026-12-25) — les secondes avant que la borne horaire laisse partir un
-     * SMS critique vers ce compte ; 0 quand elle n'est pas atteinte.
+     * SMS critique vers ce compte ; 0 quand elle n'est pas atteinte. P339.07 (TCK-4013) — ou vers ce numéro seul, quand
+     * l'envoi est routé (`Notification::route('sms', …)`) : la borne s'y compte par numéro.
      */
-    public function secondsBeforeCriticalSms(User $user): int
+    public function secondsBeforeCriticalSms(User|string $destinataire): int
     {
-        $key = self::rateLimitKey($user, true, (string) $user->phone);
+        $key = $destinataire instanceof User
+            ? self::rateLimitKey($destinataire, true, (string) $destinataire->phone)
+            : self::rateLimitKey(new AnonymousNotifiable, true, $destinataire);
 
         return RateLimiter::tooManyAttempts($key, $this->maxPerHour()) ? max(1, RateLimiter::availableIn($key)) : 0;
     }

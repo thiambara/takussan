@@ -16,7 +16,7 @@ return [
             'grace_expired' => "Le délai d'annulation a expiré.",
 
             // TCK-272 — voie de step-up alternative (code e-mail).
-            'password_not_applicable' => "Ce compte n'a pas de mot de passe : confirmez avec le code reçu par e-mail.",
+            'password_not_applicable' => "Ce compte n'a pas de mot de passe : confirmez avec le code reçu.",
             'step_up_not_applicable' => 'Ce compte a un mot de passe : confirmez avec votre mot de passe.',
             'step_up_code_required' => 'Code de confirmation requis.',
             'step_up_code_invalid' => 'Code de confirmation invalide ou expiré.',
@@ -25,6 +25,7 @@ return [
         // jamais si un code a effectivement été émis.
         'step_up' => [
             'code_sent' => "Si ce compte peut recevoir un code, il vient d'être envoyé à votre adresse e-mail.",
+            'code_sent_sms' => "Si ce compte peut recevoir un code, il vient d'être envoyé par SMS au :destination.",
         ],
 
         'obligations' => [

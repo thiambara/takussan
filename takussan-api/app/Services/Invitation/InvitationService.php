@@ -1012,10 +1012,12 @@ class InvitationService
         }
 
         // P271.01 (TCK-3259), P271.04 (TCK-3315) — fiche ou profil supprimé : l'aperçu le dit, l'invité ne remplit pas le formulaire pour rien.
-        abort_code_if($invitation->cibleDisparue(), 410, 'invitation.token_revoked');
+        // P339.02 (TCK-4009) — ni pour une fiche déjà liée à un autre compte.
+        abort_code_if($invitation->cibleDisparue() || $invitation->ficheDUnAutreCompte(), 410, 'invitation.token_revoked');
 
-        // TCK-3225 (P263.04) — l'invitation d'un compte bloqué ne fait entrer personne ; ni celle d'un membre écarté (TCK-3339).
-        abort_code_if($invitation->estSuspendue(), 410, 'invitation.token_suspended');
+        // TCK-3225 (P263.04) — l'invitation d'un compte bloqué ne fait entrer personne ; ni celle d'un membre écarté (TCK-3339) ;
+        // ni, tant qu'il n'est pas rétabli, celle d'un profil suspendu ou bloqué (P339.02).
+        abort_code_if($invitation->estSuspendue() || $invitation->profilFerme(), 410, 'invitation.token_suspended');
 
         return $invitation;
     }

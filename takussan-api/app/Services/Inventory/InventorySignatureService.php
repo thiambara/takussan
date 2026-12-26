@@ -332,6 +332,8 @@ class InventorySignatureService
         abort_code_unless($this->otp->canResend($inventory, $signer, $role), 429, 'inventory_signature.resend_too_soon');
         // TCK-3638 (P308.05) — la borne horaire atteinte se dit, avec son délai, avant d'émettre un code.
         LeaseSignatureService::refuserAuDelaDeLaBorneSms($signer, 'inventory_signature.sms_limit_reached');
+        // P339.04 (TCK-4011 ; ADR-0098, amendement du 2026-12-26) — pas de code pour une signature que `sign()` refuserait.
+        $this->photos->empreintes($inventory);
 
         $channel = LeaseSignatureCodeNotification::CHANNEL_SMS;
         $destination = LeaseSignatureService::maskPhone((string) $signer->phone);

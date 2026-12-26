@@ -436,11 +436,11 @@ class LeaseSignatureService
     /**
      * TCK-3638 (P308.05, ADR-0042, amendement du 2026-12-25) — la borne horaire des SMS critiques du compte, dite avec son
      * délai réel : avant d'émettre un code, et après un envoi que la borne a arrêté entre-temps. Lu aussi par l'état des
-     * lieux signé sur place.
+     * lieux signé sur place, et par lien d'action, où `$destinataire` est le numéro du lien (P339.07, TCK-4013).
      */
-    public static function refuserAuDelaDeLaBorneSms(User $user, string $refus): void
+    public static function refuserAuDelaDeLaBorneSms(User|string $destinataire, string $refus): void
     {
-        $seconds = app(SmsChannel::class)->secondsBeforeCriticalSms($user);
+        $seconds = app(SmsChannel::class)->secondsBeforeCriticalSms($destinataire);
         if ($seconds > 0) {
             throw (new ApiError(429, $refus, ['minutes' => (int) ceil($seconds / 60)], ['Retry-After' => (string) $seconds]))
                 ->with(['retry_after' => $seconds]);

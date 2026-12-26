@@ -91,6 +91,35 @@ describe('la signature par lien — renvoyer le code', () => {
   });
 });
 
+describe('la signature par lien — la borne horaire des SMS', () => {
+  /** P339.07 (TCK-4013) — la phrase de l'API dit le délai, et le bouton attend sa fin. */
+  it('atteinte, l’écran dit quand redemander un code et tient le bouton jusque-là', async () => {
+    const message = 'Trop de codes demandés par SMS en une heure : redemandez-en un dans 47 min.';
+    api.refuser('POST', CODE, 429, { code: 'action_link.sms_limit_reached', message, params: { minutes: 47 }, retry_after: 2790 });
+    rendre(<PageDuLienDAction jeton={JETON} />, { compte: null });
+    fireEvent.click(await recevoir());
+
+    expect((await screen.findByRole('alert')).textContent).toBe(message);
+    expect(await recevoir()).toBeDisabled();
+    await laisserPasser(2790);
+    expect(await recevoir()).toBeEnabled();
+  });
+});
+
+describe('la signature par lien — une photo perdue', () => {
+  /** P339.04 (TCK-4011) — refusé avant l'envoi : la phrase de l'API, et aucun code à saisir. */
+  it('l’écran dit la raison et ne demande aucun code', async () => {
+    const message = 'Une photo de cet état des lieux est introuvable. L’agence doit la remplacer avant toute signature.';
+    api.refuser('POST', CODE, 422, { code: 'inventory.photo_missing', message });
+    rendre(<PageDuLienDAction jeton={JETON} />, { compte: null });
+    fireEvent.click(await recevoir());
+
+    expect((await screen.findByRole('alert')).textContent).toBe(message);
+    expect(screen.queryByTestId('code-de-signature')).toBeNull();
+    expect(await recevoir()).toBeEnabled();
+  });
+});
+
 describe('la signature par lien — le verrou', () => {
   it('posé à la signature : l’écran dit dans combien de minutes, vide le champ et ramène à « Recevoir mon code »', async () => {
     api.sur('POST', CODE, { data: { channel: 'sms', retry_after: 60 } });

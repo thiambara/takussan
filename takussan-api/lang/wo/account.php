@@ -25,6 +25,7 @@ return [
         // jamais si un code a effectivement été émis.
         'step_up' => [
             'code_sent' => 'Su kont bii mënee jot kod, yónnee nañu ko léegi ci sa adrees e-mail.',
+            'code_sent_sms' => "Si ce compte peut recevoir un code, il vient d'être envoyé par SMS au :destination.",
         ],
 
         'obligations' => [

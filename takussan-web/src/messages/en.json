@@ -3955,14 +3955,36 @@
         "confirmCta": "Permanently delete",
         "obligationsTitle": "You have outstanding obligations",
         "obligationsHint": "Please complete them before deleting your account.",
+        "obligationNature": {
+          "lease": "A lease",
+          "payment": "A payment",
+          "booking": "A booking",
+          "payout": "A payout"
+        },
         "successTitle": "Request received",
         "successBody": "Your account will be deleted in {days} days. You can still cancel anytime from this page.",
-        "step2CodeTitle": "Confirm with the code sent to your e-mail",
-        "step2CodeDescription": "Your account has no password: we will e-mail you a 6-digit code to confirm.",
-        "sendCodeCta": "E-mail me a code",
+        "codeParEmail": {
+          "title": "Confirm with the code sent to your e-mail",
+          "description": "Your account has no password: we will e-mail you a 6-digit code to confirm.",
+          "cta": "E-mail me a code",
+          "sent": "Code sent to {destination}. It is valid for 5 minutes and can only be used once.",
+          "label": "Code received by e-mail (6 digits)"
+        },
+        "codeParSms": {
+          "title": "Confirm with the code sent by SMS",
+          "description": "Your account has no password: we will text you a 6-digit code to confirm.",
+          "cta": "Text me a code",
+          "sent": "Code sent by SMS to {destination}. It is valid for 5 minutes and can only be used once.",
+          "label": "Code received by SMS (6 digits)"
+        },
+        "codeSansCanal": {
+          "title": "Confirm with the code we send you",
+          "description": "Your account has no password: we will send you a 6-digit code to confirm.",
+          "cta": "Send me a code",
+          "sent": "Code sent. It is valid for 5 minutes and can only be used once.",
+          "label": "Code received (6 digits)"
+        },
         "resendCodeCta": "Send a new code",
-        "codeSentHint": "Code sent. It is valid for 5 minutes and can only be used once.",
-        "codeLabel": "Code received by e-mail (6 digits)",
         "agenceFermera": "Your agency {agence} will close with your account.",
         "espaceFermera": "Your space {agence} will close with your account."
       },
