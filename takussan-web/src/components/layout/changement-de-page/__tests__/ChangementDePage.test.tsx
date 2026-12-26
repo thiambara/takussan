@@ -1,5 +1,5 @@
 /**
- * ADR-0156 (P337.02, P337.05) — la brique que montent les deux coques : l'annonce, le focus. Son
+ * ADR-0156 (P337.02, P337.03, P337.05) — la brique que montent les deux coques : l'annonce, le focus, la position. Son
  * branchement dans `AppShell` et `SuperAdminShell` : `coques.test.tsx`.
  *
  * Next est joué par ce qu'il fait au DOM : une balise `<title>` par page, insérée devant les autres, et sa région d'annonce.
@@ -7,6 +7,7 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import Link from 'next/link';
 import { useLayoutEffect, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RouteSkeleton } from '@/components/console/RouteSkeleton';
@@ -14,7 +15,12 @@ import { ChangementDePage } from '../ChangementDePage';
 import { annonceurDeNext } from '../useAnnonceDeLaPage';
 import { useChoixDUnePage } from '../useFocusDeLaPage';
 
-const nav = vi.hoisted(() => ({ chemin: '/app/customers' }));
+const nav = vi.hoisted(() => {
+  const n = { chemin: '/app/customers', auRetour: null as (() => void) | null };
+  // L'écouteur de Next : posé avant ceux de la coque, et React rend la page dans l'événement même.
+  window.addEventListener('popstate', () => n.auRetour?.());
+  return n;
+});
 vi.mock('next/navigation', () => ({ usePathname: () => nav.chemin }));
 
 /** Le titre d'une page, monté et retiré dans le rendu même qui change la page, comme les métadonnées de Next. */
@@ -48,6 +54,14 @@ const monter = (page: ReactNode = <p>la liste</p>) => {
         nav.chemin = chemin.split('?')[0];
         vue.rerender(<Coque page={<div key={chemin}><Titre texte={titre} />{suivante}</div>} />);
       });
+    },
+    /** Au prochain « Précédent », la page se rend dans l'événement, comme avec Next. */
+    rendreAuRetour: (suivante: ReactNode) => {
+      nav.auRetour = () => {
+        nav.auRetour = null;
+        nav.chemin = window.location.pathname;
+        flushSync(() => vue.rerender(<Coque page={suivante} />));
+      };
     },
     /** La même page, dont le contenu arrive ; son titre ne bouge pas. */
     rendrePage: (suivante: ReactNode) => act(async () => vue.rerender(<Coque page={suivante} />)),
@@ -222,5 +236,130 @@ describe('le focus (P337.05)', () => {
     fireEvent.pointerDown(document.body);
     await aller('/app/tasks');
     expect(lien()).toHaveFocus();
+  });
+});
+
+describe('la position (P337.03)', () => {
+  let hauteur = 2000;
+  beforeEach(() => {
+    hauteur = 2000;
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => hauteur);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(800);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const defiler = (y: number) => {
+    main().scrollTop = y;
+    fireEvent.scroll(main());
+  };
+  const revenir = () =>
+    act(async () => {
+      const fini = new Promise((r) => window.addEventListener('popstate', r, { once: true }));
+      window.history.back();
+      await vi.advanceTimersByTimeAsync(50);
+      await fini;
+    });
+  /** Une liste défilée à 899, une fiche ouverte par un lien et lue à 120, puis « Précédent ». */
+  const listePuisFichePuisRetour = async () => {
+    const vue = monter();
+    defiler(899);
+    await vue.aller('/app/customers/3', <p>Awa</p>);
+    defiler(120);
+    await revenir();
+    expect(window.location.pathname).toBe('/app/customers');
+    return vue;
+  };
+
+  it('au retour, rendue quand la hauteur revient', async () => {
+    const { aller, rendrePage } = await listePuisFichePuisRetour();
+    hauteur = 900;
+    await aller('/app/customers', <RouteSkeleton variant="list" />);
+    expect(main().scrollTop).toBe(0);
+    hauteur = 2000;
+    await rendrePage(<ul><li>Awa</li></ul>);
+    expect(main().scrollTop).toBe(899);
+  });
+
+  it('la page rendue par Next dans l’événement même la reçoit aussi', async () => {
+    const vue = monter();
+    defiler(899);
+    await vue.aller('/app/customers/3', <p>Awa</p>);
+    defiler(0);
+    vue.rendreAuRetour(<p>la liste</p>);
+    await revenir();
+    expect(main().scrollTop).toBe(899);
+  });
+
+  it('une relecture qui raccourcit la page un instant ne la perd pas', async () => {
+    const { aller, rendrePage } = await listePuisFichePuisRetour();
+    await aller('/app/customers', <p>la liste</p>);
+    expect(main().scrollTop).toBe(899);
+    hauteur = 900;
+    defiler(100);
+    await rendrePage(<div>relecture</div>);
+    hauteur = 2000;
+    await rendrePage(<ul><li>relue</li></ul>);
+    expect(main().scrollTop).toBe(899);
+  });
+
+  it('la personne qui défile garde la main', async () => {
+    const { aller, rendrePage } = await listePuisFichePuisRetour();
+    hauteur = 900;
+    await aller('/app/customers', <RouteSkeleton variant="list" />);
+    fireEvent.wheel(main());
+    defiler(40);
+    hauteur = 2000;
+    await rendrePage(<ul><li>Awa</li></ul>);
+    expect(main().scrollTop).toBe(40);
+  });
+
+  it('la hauteur ne revient pas : elle y renonce', async () => {
+    const { aller, rendrePage } = await listePuisFichePuisRetour();
+    hauteur = 900;
+    await aller('/app/customers', <p>vide</p>);
+    await passer(5000);
+    hauteur = 2000;
+    await rendrePage(<ul><li>Awa</li></ul>);
+    expect(main().scrollTop).toBe(0);
+  });
+
+  it('par un lien, la position que la page s’est donnée au montage tient', async () => {
+    function ALaMiLecture() {
+      useLayoutEffect(() => {
+        document.getElementById('contenu')!.scrollTop = 300;
+      }, []);
+      return <p>la conversation</p>;
+    }
+    await monter().aller('/app/messages', <ALaMiLecture />);
+    expect(main().scrollTop).toBe(300);
+  });
+
+  it('par un lien vers la même liste, aucune position ne revient', async () => {
+    const vue = monter();
+    defiler(899);
+    await vue.aller('/app/customers/3', <p>Awa</p>);
+    // Ce que fait Next au rendu d'une page ouverte par un lien.
+    defiler(0);
+    await vue.aller('/app/customers', <p>la liste</p>);
+    expect(main().scrollTop).toBe(0);
+  });
+
+  it('une page jamais défilée se retrouve en haut, pas à la position de la page quittée', async () => {
+    const vue = monter();
+    await vue.aller('/app/customers/3', <p>Awa</p>);
+    defiler(500);
+    await revenir();
+    await vue.aller('/app/customers', <p>la liste</p>);
+    expect(main().scrollTop).toBe(0);
+  });
+
+  it('une feuille fermée en arrière, à la même adresse, laisse la page en place', async () => {
+    monter();
+    defiler(300);
+    await act(async () => window.history.pushState({}, '', '/app/customers?feuille=1'));
+    defiler(640);
+    await revenir();
+    await passer(100);
+    expect(main().scrollTop).toBe(640);
   });
 });

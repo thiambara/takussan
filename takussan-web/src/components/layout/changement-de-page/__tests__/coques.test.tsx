@@ -1,6 +1,7 @@
 /**
- * ADR-0156 (P337.02, P337.05) — le changement de page dans les deux coques RÉELLES : la page choisie prend le focus
- * d'où qu'elle vienne (colonne, palette, tiroir ou Menu), et elle s'annonce une fois. Le détail de la brique : `ChangementDePage.test.tsx`.
+ * ADR-0156 (P337.02, P337.03, P337.05) — le changement de page dans les deux coques RÉELLES : la page choisie prend le focus
+ * d'où qu'elle vienne (colonne, palette, tiroir ou Menu), elle s'annonce une fois, et sa position revient au retour, jamais
+ * par un lien. Le détail de la brique : `ChangementDePage.test.tsx`.
  */
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -79,6 +80,14 @@ function monter({ depart, ui }: CoqueDeTest) {
         if (window.location.pathname !== chemin) window.history.pushState(null, '', chemin);
         rendrePage(chemin);
       }),
+    /** Le bouton Retour ou Avance du navigateur : `popstate`, puis la page. */
+    historique: (delta: number) =>
+      act(async () => {
+        const fait = new Promise((r) => window.addEventListener('popstate', r, { once: true }));
+        window.history.go(delta);
+        await fait;
+        rendrePage(window.location.pathname);
+      }),
   };
 }
 
@@ -141,5 +150,26 @@ describe.each(COQUES)('la coque $nom', (coque) => {
     await rendrePage(coque.cible);
     expect(main()).not.toHaveFocus();
     await waitFor(() => expect(annonce()).toBe(`Titre de ${coque.cible}`));
+  });
+
+  it('le retour rend au contenu sa position ; la même adresse ouverte par un lien commence en haut', async () => {
+    const { rendrePage, historique } = monter(coque);
+    Object.defineProperty(main(), 'scrollHeight', { configurable: true, value: 4000 });
+    Object.defineProperty(main(), 'clientHeight', { configurable: true, value: 800 });
+    const defiler = (y: number) => {
+      main().scrollTop = y;
+      fireEvent.scroll(main());
+    };
+    defiler(1200);
+    await rendrePage(coque.cible);
+    defiler(0); // Next ramène en haut la page ouverte par un lien.
+    await historique(-1);
+    expect(main().scrollTop).toBe(1200);
+
+    defiler(1200);
+    await rendrePage(coque.cible);
+    defiler(0);
+    await rendrePage(coque.depart);
+    expect(main().scrollTop).toBe(0);
   });
 });
