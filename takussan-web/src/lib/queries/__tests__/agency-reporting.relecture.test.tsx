@@ -7,13 +7,14 @@ import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { clesDeLObjet, useGesteDeLaCarte } from '@/components/messages/cartes/useGesteDeLaCarte';
-import { useMarkLateFeePaid, useMarkLeasePaymentPaid } from '@/lib/queries/leases';
+import { useGenerateSchedule, useIssueMissingRents, useMarkLateFeePaid, useMarkLeasePaymentPaid } from '@/lib/queries/leases';
 import {
   useCreateInvoice,
   useCreatePayout,
   useInvoiceCancel,
   useInvoiceMarkPaid,
   useInvoiceSend,
+  usePaymentsHistory,
   usePayoutApprove,
   usePayoutCancel,
   usePayoutMarkFailed,
@@ -28,9 +29,12 @@ import { useAgingBalance, useFinanceSummary } from '../agency-reporting';
 const SYNTHESE = '/api/agencies/1/finance/summary';
 const BALANCE = '/api/agencies/1/finance/aging';
 
+const HISTORIQUE = '/api/payments/history';
+
 const api = doublerLApi();
 api.sur('GET', SYNTHESE, { data: {} });
 api.sur('GET', BALANCE, { data: {} });
+api.sur('GET', HISTORIQUE, { data: [], meta: { total: 0 } });
 api.sur('POST', /^\/api\//, { data: {} });
 
 /** Un geste d'argent : le hook qui l'écrit, et ce qu'il reçoit. */
@@ -67,5 +71,30 @@ describe('la synthèse et la balance âgée se relisent après un geste d’arge
 
     expect(api.appels(SYNTHESE)).toHaveLength(1);
     expect(api.appels(BALANCE)).toHaveLength(1);
+  });
+});
+
+/** Les gestes qui changent une échéance : l'historique (accueil, fiche du bien, impayés) la montre encore telle qu'avant. */
+const GESTES_D_ECHEANCE: readonly (readonly [string, Geste])[] = [
+  ['encaisser une échéance', () => { const m = useMarkLeasePaymentPaid(7); return () => m.mutateAsync({ paymentId: 13 }); }],
+  ['encaisser une échéance depuis sa carte du fil', () => { const m = useGesteDeLaCarte(3, clesDeLObjet.echeance(7)); return () => m.mutateAsync({ chemin: '/api/lease-payments/13/mark-paid', corps: {} }); }],
+  ['régler une pénalité', () => { const m = useMarkLateFeePaid(7); return () => m.mutateAsync({ paymentId: 13 }); }],
+  ['générer l’échéancier', () => { const m = useGenerateSchedule(7); return () => m.mutateAsync({}); }],
+  ['émettre les loyers des mois manquants', () => { const m = useIssueMissingRents(7); return () => m.mutateAsync({ months: ['2026-11'] }); }],
+];
+
+describe('l’historique des paiements se relit après un geste sur une échéance (P322.05)', () => {
+  it.each(GESTES_D_ECHEANCE)('%s', async (_nom, useGeste) => {
+    const { result } = rendreLeHook(() => {
+      const historique = usePaymentsHistory({ status: 'late' });
+      return { lu: historique.isSuccess, geste: useGeste() };
+    });
+    await waitFor(() => expect(result.current.lu).toBe(true));
+    api.oublierLesAppels();
+
+    await result.current.geste();
+    await api.auRepos();
+
+    expect(api.appels(HISTORIQUE)).toHaveLength(1);
   });
 });

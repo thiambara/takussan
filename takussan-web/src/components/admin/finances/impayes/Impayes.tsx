@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { CircleCheckBig, Phone, Search, X } from 'lucide-react';
 
@@ -148,7 +147,6 @@ export function Impayes({
   const [dossier, setDossier] = useState<{ readonly row: PaymentHistoryRow; readonly relancer: boolean; readonly ouvert: boolean } | null>(null);
   // TCK-2922 — « Encaisser un paiement » du menu ⋯ d'une rangée (bureau), sans passer par le dossier.
   const [aEncaisser, setAEncaisser] = useState<PaymentHistoryRow | null>(null);
-  const queryClient = useQueryClient();
 
   const f = useFormatteurs();
   const l = useLectureDImpaye();
@@ -408,10 +406,7 @@ export function Impayes({
               if (!ouvert) setAEncaisser(null);
             }}
             paiementInitial={aEncaisser.id}
-            onEncaisse={(paymentId) => {
-              selection.retirer([paymentId]);
-              void queryClient.invalidateQueries({ queryKey: ['payments', 'history'] });
-            }}
+            onEncaisse={(paymentId) => selection.retirer([paymentId])}
           />
         ) : null}
         {dossier ? (
@@ -815,7 +810,6 @@ function PanneauDuDossier({
 }) {
   const t = useTranslations('admin.finances.impayes');
   const l = useLectureDImpaye();
-  const queryClient = useQueryClient();
   const noter = useNoterLaRelance();
   const { row } = etat;
   const payee = row.status === 'paid';
@@ -901,7 +895,6 @@ function PanneauDuDossier({
           onEncaisse={(paymentId) => {
             onEncaisse?.(paymentId);
             if (paymentId === row.id) onChanger({ row: { ...row, status: 'paid' }, relancer: false });
-            void queryClient.invalidateQueries({ queryKey: ['payments', 'history'] });
           }}
         />
       ) : null}
