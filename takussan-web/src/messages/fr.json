@@ -1279,6 +1279,7 @@
       "created": "Bien créé. Ouverture de la fiche…",
       "updated": "Modifications enregistrées.",
       "updatedOffline": "Modifications enregistrées. L'annonce est retirée du site jusqu'à sa validation par l'administrateur de l'agence.",
+      "contactsSaveFailed": "Le bien est enregistré. En revanche, nous n’avons pas pu enregistrer les contacts sur place. Réessayez.",
       "close": "Fermer",
       "general": {
         "title": "Informations générales",

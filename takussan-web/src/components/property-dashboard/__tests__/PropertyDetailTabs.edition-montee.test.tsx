@@ -1,6 +1,8 @@
 /**
  * TCK-3799 (P331.03, ADR-0154 § 1) — une fois ouverte, la section « Édition » reste montée et cachée : corriger le titre,
  * passer aux médias ou à un autre onglet, revenir, et la correction est là. Vrai formulaire, vrais contacts sur place.
+ *
+ * P331.04 (TCK-3903) — « Enregistrer les modifications » envoie aussi les contacts sur place modifiés, après le bien.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,10 +16,12 @@ import { PropertyDetailTabs } from '../PropertyDetailTabs';
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
-  useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => routeur,
 }));
-vi.mock('@/app/actions/dashboard-properties', () => ({ updatePropertyAction: vi.fn(), setPropertyTagsAction: vi.fn() }));
-vi.mock('@/app/actions/property-contacts', () => ({ replacePropertyContactsAction: vi.fn() }));
+const routeur = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn() }));
+const actions = vi.hoisted(() => ({ updatePropertyAction: vi.fn(), changePropertyTagsAction: vi.fn(), changePropertyContactsAction: vi.fn() }));
+vi.mock('@/app/actions/dashboard-properties', () => actions);
+vi.mock('@/app/actions/property-contacts', () => actions);
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ add: vi.fn() }) }));
 vi.mock('@/components/property-form/useReferentielGeo', () => import('@/test/doublure-referentiel-geo'));
 vi.mock('@/components/map/LocationPickerMapLoader', () => ({ LocationPickerMapLoader: () => null }));
@@ -70,6 +74,9 @@ const fermerLaPage = () => {
 
 beforeEach(() => {
   telephone = false;
+  vi.clearAllMocks();
+  actions.updatePropertyAction.mockResolvedValue({ ok: true, data: { id: 7 } });
+  actions.changePropertyContactsAction.mockResolvedValue({ ok: true, data: [] });
   api.sur('GET', '/api/properties/7/contacts', { data: [] }).sur('GET', '/api/me/profiles', { data: [] });
   vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
     matches: telephone && query === REQUETE_DE_LA_BARRE,
@@ -83,6 +90,96 @@ beforeEach(() => {
   }) as MediaQueryList);
 });
 afterEach(() => vi.restoreAllMocks());
+
+const saisirUnContact = async () => {
+  const contacts = await screen.findByTestId('contacts-du-bien');
+  fireEvent.click(contacts.querySelector('button')!);
+  const champs = await waitFor(() => {
+    const trouves = contacts.querySelectorAll('input');
+    expect(trouves.length).toBeGreaterThan(1);
+    return trouves;
+  });
+  fireEvent.change(champs[0], { target: { value: 'Gardien Moussa' } });
+};
+const enregistrerLeBien = () => act(async () => void fireEvent.click(screen.getByRole('button', { name: /enregistrer les modifications/i })));
+const ordre = (action: { readonly mock: { readonly invocationCallOrder: number[] } }) => action.mock.invocationCallOrder[0];
+
+describe('« Enregistrer les modifications » et les contacts sur place (P331.04)', () => {
+  it('contact saisi, titre corrigé : le bien part, puis les contacts, puis la page', async () => {
+    monter();
+    await corrigerLeTitre();
+    await saisirUnContact();
+    await enregistrerLeBien();
+    await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties'));
+    expect(actions.updatePropertyAction).toHaveBeenCalledOnce();
+    expect(actions.changePropertyContactsAction).toHaveBeenCalledOnce();
+    expect(actions.changePropertyContactsAction).toHaveBeenCalledWith(
+      7, { touches: [expect.objectContaining({ label: 'Gardien Moussa' })], retires: [] }, null,
+    );
+    expect(ordre(actions.updatePropertyAction)).toBeLessThan(ordre(actions.changePropertyContactsAction));
+    expect(ordre(actions.changePropertyContactsAction)).toBeLessThan(ordre(routeur.push));
+  });
+
+  it.each([
+    ['refusés par l’API', () => actions.changePropertyContactsAction.mockResolvedValue({ ok: false, message: 'Numéro invalide.' })],
+    ['jamais arrivés', () => actions.changePropertyContactsAction.mockRejectedValue(new TypeError('Failed to fetch'))],
+  ])('contacts %s : la page reste, le dit, et la saisie est là', async (_nom, refuser) => {
+    refuser();
+    monter();
+    await corrigerLeTitre();
+    await saisirUnContact();
+    await enregistrerLeBien();
+    expect(await screen.findByText(/nous n’avons pas pu enregistrer les contacts sur place/i)).toBeVisible();
+    expect(screen.queryByText('Modifications enregistrées.')).toBeNull();
+    expect(screen.getByTestId('contacts-du-bien').querySelector('[role="alert"]')).not.toBeEmptyDOMElement();
+    expect(routeur.push).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue('Gardien Moussa')).toBeVisible();
+    expect(fermerLaPage()).toBe(true);
+  });
+
+  it('contacts intacts : seul le bien part', async () => {
+    monter();
+    await corrigerLeTitre();
+    await screen.findByTestId('contacts-du-bien');
+    await enregistrerLeBien();
+    await waitFor(() => expect(routeur.push).toHaveBeenCalledOnce());
+    expect(actions.changePropertyContactsAction).not.toHaveBeenCalled();
+  });
+
+  it('bien refusé : les contacts ne partent pas', async () => {
+    actions.updatePropertyAction.mockResolvedValue({ ok: false, status: 500, message: 'Mise à jour impossible.' });
+    monter();
+    await corrigerLeTitre();
+    await saisirUnContact();
+    await enregistrerLeBien();
+    expect(await screen.findByText('Mise à jour impossible.')).toBeVisible();
+    expect(actions.changePropertyContactsAction).not.toHaveBeenCalled();
+  });
+
+  it('les deux boutons pressés coup sur coup : un seul envoi des contacts', async () => {
+    monter();
+    await corrigerLeTitre();
+    await saisirUnContact();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les contacts' }));
+      fireEvent.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
+    });
+    await waitFor(() => expect(routeur.push).toHaveBeenCalledOnce());
+    expect(actions.changePropertyContactsAction).toHaveBeenCalledOnce();
+  });
+
+  it('seul un contact est modifié : fermer la page prévient ; enregistré, plus rien', async () => {
+    monter();
+    await section(/^édition$/i);
+    await screen.findByTestId('contacts-du-bien');
+    expect(fermerLaPage()).toBe(false);
+    await saisirUnContact();
+    expect(fermerLaPage()).toBe(true);
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les contacts' })));
+    await screen.findByText('Contacts sur place enregistrés.');
+    expect(fermerLaPage()).toBe(false);
+  });
+});
 
 describe('la section « Édition » garde la saisie', () => {
   it.each([
