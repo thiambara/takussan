@@ -83,10 +83,12 @@ export interface FaitsDuSommaire {
   /** `GET /api/me/profiles`, `null` s'il n'a pas pu être lu : rien n'en est alors déduit. */
   readonly profils: readonly Profile[] | null;
   /**
-   * TCK-2864 — les pièces du profil actif quand il est le bailleur (`GET /api/me/pieces`) ; absentes
-   * ou `null` : rien n'en est déduit.
+   * TCK-2864 — les pièces du profil actif quand il est le bailleur ou le prestataire (`GET /api/me/pieces`) ;
+   * absentes ou `null` : rien n'en est déduit.
    */
   readonly pieces?: readonly PieceDuProfil[] | null;
+  /** TCK-3883 — le profil dont ce sont les pièces ; le bailleur à défaut. */
+  readonly typeDesPieces?: 'owner' | 'service_provider';
   /** TCK-2864 — les moyens de versement du compte (`GET /api/me/payout-methods`) ; absents ou `null` : rien. */
   readonly versements?: readonly Pick<PayoutMethod, 'kind' | 'is_default' | 'verification_status'>[] | null;
 }
@@ -138,7 +140,7 @@ export function rangeesDuSommaire({ user }: Pick<FaitsDuSommaire, 'user'>): read
   return IDS_DE_RANGEE.filter((id) => ouverte[id]);
 }
 
-export type IdARegler = 'telephone' | 'double-authentification' | 'pieces' | 'rib' | 'fiche';
+export type IdARegler = 'telephone' | 'double-authentification' | 'pieces' | 'pieces-du-prestataire' | 'rib' | 'fiche';
 
 export interface ARegler {
   readonly id: IdARegler;
@@ -147,7 +149,7 @@ export interface ARegler {
   readonly href: string;
   /** TCK-2862 — pour `fiche` : le pourcentage et ce qui manque (l'encart les dit). */
   readonly completude?: CompletudeDeLaFiche;
-  /** TCK-2864 — pour `pieces` : les requises envoyées, sur les requises. */
+  /** TCK-2864 — pour les pièces : les requises envoyées, sur les requises. */
   readonly compte?: { readonly envoyees: number; readonly requises: number };
 }
 
@@ -168,11 +170,12 @@ export function completudeDuSommaire({ user, profils }: FaitsDuSommaire): Comple
  * - la fiche publique de l'agent incomplète (TCK-2862, cinq critères : `completudeDeLaFiche`) — le
  *   pourcentage et ce qui manque, ceux de la jauge de la page ;
  * - TCK-2864 — les pièces du bailleur à envoyer (point sur « Sécurité », l'encart mène à « Vos
- *   pièces ») et un compte bancaire à confirmer (point sur « Moyens de versement », « Envoyer le RIB »).
+ *   pièces »), ou celles du prestataire, dites sans parler de reversements (TCK-3883), et un compte
+ *   bancaire à confirmer (point sur « Moyens de versement », « Envoyer le RIB »).
  *
  * C'est la SEULE source du nombre « N réglages demandent votre attention », des points et des encarts.
  */
-export function aRegler({ user, profils, pieces, versements }: FaitsDuSommaire): readonly ARegler[] {
+export function aRegler({ user, profils, pieces, typeDesPieces, versements }: FaitsDuSommaire): readonly ARegler[] {
   const liste: ARegler[] = [];
   if (user.phone && !user.phone_verified_at) {
     liste.push({ id: 'telephone', rangee: 'coordonnees', href: HREF_DE_LA_RANGEE.securite.href });
@@ -181,7 +184,8 @@ export function aRegler({ user, profils, pieces, versements }: FaitsDuSommaire):
     liste.push({ id: 'double-authentification', rangee: 'securite', href: HREF_DE_LA_RANGEE.securite.href });
   }
   if (pieces && piecesAEnvoyer(pieces)) {
-    liste.push({ id: 'pieces', rangee: 'securite', href: HREF_DES_PIECES, compte: compteDesPieces(pieces) });
+    const id = typeDesPieces === 'service_provider' ? 'pieces-du-prestataire' : 'pieces';
+    liste.push({ id, rangee: 'securite', href: HREF_DES_PIECES, compte: compteDesPieces(pieces) });
   }
   if (rangeesDuSommaire({ user }).includes('versement') && compteBancaireAConfirmer(versements)) {
     liste.push({ id: 'rib', rangee: 'versement', href: HREF_DE_LA_RANGEE.versement.href });

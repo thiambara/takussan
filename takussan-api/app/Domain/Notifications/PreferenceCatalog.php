@@ -65,7 +65,9 @@ final class PreferenceCatalog
         'identity_verification' => [
             'event_type' => 'kyc_status_changed',
             'channels' => [PreferenceResolver::CHANNEL_INAPP, PreferenceResolver::CHANNEL_EMAIL],
-            'personas' => [...self::GESTION, 'prestataire'],
+            // TCK-3877 — le verdict va aux administrateurs de l'agence (`KycWorkflowService::notifyReviewed`),
+            // jamais au bailleur, à l'agent ni au prestataire : aucune vérification ne suit leurs pièces.
+            'personas' => ['admin-agence', 'hote'],
         ],
     ];
 

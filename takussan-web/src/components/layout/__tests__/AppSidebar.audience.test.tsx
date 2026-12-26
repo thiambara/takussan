@@ -117,6 +117,7 @@ const COMPTES: Record<Persona, ContexteDeMenu> = {
  *  - TCK-2628 — bailleur, agent, admin, hôte : les cinq vues de pilotage (`/app/overview`,
  *    `/agency`, `/kpis`, `/alerts`, `/exports`) sont UNE entrée, « Rapports » (`/app/reports`), dont elles
  *    sont les onglets (`dispositions-validees.test.ts` vérifie que chaque onglet est ouvert).
+ *  - TCK-3883 — prestataire : ses avis reçus (`/app/profile/reviews`), page qui lui était déjà ouverte.
  */
 const ATTENDU: Record<Persona, string[]> = {
   client: [
@@ -170,6 +171,7 @@ const ATTENDU: Record<Persona, string[]> = {
   prestataire: [
     '/app', '/app/maintenance', '/app/messages', '/app/documents',
     '/app/bookings', '/app/visits', '/app/favorites', '/app/saved-searches', '/app/leases', '/app/calendar',
+    '/app/profile/reviews',
   ],
 };
 

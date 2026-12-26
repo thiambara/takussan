@@ -353,8 +353,9 @@ const MENU_ATTENDU: Record<Persona, { action: string | null; enTete?: string; gr
       ],
     ],
   },
-  // AC5 — ni action ni titre de section. Six destinations sous « Plus », replié, qui n'est pas un
-  // titre : cinq que le plancher `customer` lui ouvre (`occupeUnLogement`, TCK-379), et le calendrier.
+  // AC5 — ni action ni titre de section. Sept destinations sous « Plus », replié, qui n'est pas un
+  // titre : cinq que le plancher `customer` lui ouvre (`occupeUnLogement`, TCK-379), ses avis reçus (TCK-3883)
+  // et le calendrier.
   prestataire: {
     action: null,
     groupes: [
@@ -362,7 +363,7 @@ const MENU_ATTENDU: Record<Persona, { action: string | null; enTete?: string; gr
       [null, false, 'Interventions', 'Messagerie', 'Documents', 'Tableau de bord'],
       // Revue de TCK-2478 — « Statistiques » sort (M2 : sa page le renvoie sur `/app`), « Calendrier »
       // entre (M3 : `assertCanReachCalendar` le laisse entrer, TCK-591).
-      ['Plus', true, 'Réservations', 'Visites', 'Mes favoris', 'Recherches sauvegardées', 'Baux', 'Calendrier'],
+      ['Plus', true, 'Réservations', 'Visites', 'Mes favoris', 'Recherches sauvegardées', 'Baux', 'Avis reçus', 'Calendrier'],
     ],
   },
 

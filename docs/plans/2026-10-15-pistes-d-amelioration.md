@@ -7944,7 +7944,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Le prestataire qui change d'espace lit « Espace basculé sur service_provider »
 - Réf : P335.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3873
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/hooks/useProfiles.ts:46-50,101`
 - Constat :
@@ -7955,6 +7955,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, puis rendu du hook avec la réponse de `GET /api/me/profiles` d'un prestataire.
 - Piste : passer par `profileTypeLabel` quand le profil n'a pas d'agence. Test : le toast de bascule d'un prestataire dit « Prestataire » ; garde possible, un test qui parcourt les types de profil et refuse un code brut.
 - Mesure (2026-12-26, a7c7296fb, mesureur) : relu `useProfiles.ts` et les appelants de `useSwitchActiveProfile` ; test Vitest temporaire (retiré, vrai hook, `fetch` simulé, charge 11 à 13 sur 8 cœurs), bascule d'un profil d'agent vers un profil `service_provider` sans agence → toast « Espace basculé sur service_provider ». Le constat tient. Les autres surfaces passent par `profileTypeLabel` (`ProfileBadge.tsx:125`), déjà traduit : « Prestataire ». Classement : A1, la règle est écrite (le front possède le texte affiché, l'API n'émet que des codes) et le libellé existe ; correctif : sans agence, le nom de l'espace dans le toast est `profileTypeLabel(profile.type, …)`, sans texte neuf.
+- Mesure (2026-12-26, acc46edea, implementeur) : reproduit avant correctif par le vrai hook, `fetch` simulé : « Espace basculé sur service_provider », et le code du type pour chacun des quatre types sans agence → `useSwitchActiveProfile.nom-de-l-espace.test.tsx`, 5 rouges sur 6 sans le correctif, 6 verts avec ; le nom d'espace sans agence passe par `profileTypeLabel`, sans texte neuf.
 
 ### Un compte bancaire vérifié par une seule agence s'affiche « Vérifiée » au prestataire que d'autres paient, et le bouton d'envoi du RIB disparaît
 - Réf : P335.02
@@ -7974,7 +7975,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Un prestataire qui est aussi locataire ne peut pas régler les avis de loyer qu'il reçoit
 - Réf : P335.03
-- Statut : validé — l'écran des notifications montre les événements de la persona active et ceux des rôles dérivés du compte (`tenant` → locataire, `customer` → client), chaque événement une seule fois, comme le menu garde déjà ces rôles (ADR-0089 § 2) ; un événement qu'aucun rôle du compte ne reçoit reste absent (AC7 de TCK-2864) ; ni l'API ni les préférences enregistrées ne changent ; tests : prestataire locataire → « loyer en retard » visible et modifiable ; prestataire sans bail → absent ; agent sans bail à lui → pas de loyer dû ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-3875
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/profil/persona-du-profil.ts:11-24`, `takussan-web/src/app/(dashboard)/app/profile/notifications/page.tsx:17-25`, `takussan-web/src/lib/notification-preferences.ts:116-127`, `takussan-api/app/Domain/Notifications/PreferenceCatalog.php:34-54`
 - Constat :
@@ -7986,10 +7987,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : montrer l'union des événements de la persona active et de ceux des rôles dérivés du compte. Test : un prestataire locataire voit « loyer en retard » ; un prestataire sans bail ne le voit pas.
 - Mesure (2026-12-26, a7c7296fb, mesureur) : relu `personaDuProfil`, `resoudrePersona`, `vueDuCatalogue`, la page, `PreferenceCatalog`, TCK-2863 et TCK-2864 ; tests temporaires (retirés, charge 11 à 13 sur 8 cœurs), prestataire actif avec un bail en cours → `GET /api/auth/me` rend `service_provider`, `customer`, `tenant` ; catalogue `prestataire` sans aucun évènement de loyer ; `personaDuProfil` rend `prestataire` pour ces rôles, et `vueDuCatalogue` écarte `lease_payment_overdue`. La page n'est pas rendue. Le constat tient ; la création de l'avis de loyer, déjà mesurée par l'explorateur, n'est pas rejouée. Classement : V7, TCK-2864 a fixé « les événements que la persona ne reçoit jamais ne sont pas affichés », jugée sur le seul profil actif : montrer l'union change cette règle. Recommandation : ajouter à la persona active celles des rôles dérivés du compte (`tenant` → `locataire`, `customer` → `client`), comme le menu les garde déjà (`ROLES_TOUJOURS_GARDES`, ADR-0089 § 2) ; un agent qui n'est pas locataire ne voit toujours pas les loyers dus (AC7).
 - Mesure (2026-12-26, 32275084a, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation des agents reprise ; la règle de TCK-2864 reste, jugée sur tous les rôles du compte et non sur le seul profil actif : ces avis lui parviennent déjà ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : l’écran ne montre que la persona active par choix écrit (TCK-2864) ».
+- Mesure (2026-12-26, acc46edea, implementeur) : défaut relu au même endroit, `page.tsx` ne passait à l'écran que la persona du profil actif ; les cas neufs de la page, du calcul et de l'écran étaient rouges avant correctif → `personasDuCompte` (persona active, puis `tenant` et `customer`) ; prestataire locataire : « Loyer en retard » rendu et enregistré ; prestataire sans bail : aucun avis de loyer. Ablation, rôles dérivés retirés : 6 rouges sur 45, puis 45 verts.
 
 ### L'écran des notifications promet au prestataire un avis de vérification d'identité « toujours envoyé », qu'aucun code ne lui envoie
 - Réf : P335.04
-- Statut : validé — la ligne imposée `identity_verification` ne reste que pour les personas qui reçoivent ce verdict, l'administration d'agence et l'hôte ; elle quitte l'agent, le bailleur et le prestataire ; `NotificationPreferencesCatalogTest` est adapté ; l'avis sur la pièce d'un profil viendra avec sa vérification, hors de ce ticket ; test : pour chaque ligne imposée et chaque persona, un émetteur existe ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-3877
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Domain/Notifications/PreferenceCatalog.php:62-70`, `takussan-api/app/Services/Kyc/KycWorkflowService.php:403-458`, `takussan-api/app/Services/Kyc/KycExpiryService.php:153-192`, `takussan-web/src/messages/fr.json:23124`
 - Constat :
@@ -8001,6 +8003,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : ne garder la ligne que pour les personas qui reçoivent ce verdict, ou prévenir la personne du sort de sa pièce. Test : pour chaque ligne imposée et chaque persona, un émetteur existe.
 - Mesure (2026-12-26, a7c7296fb, mesureur) : relu `PreferenceCatalog`, `notifySubmitted`, `notifyReviewed`, `KycExpiryService::remind` et `PiecesDuProfil` ; l'absence d'envoi, non jouée jusqu'ici, l'est par un test PHP temporaire (retiré, base de test, charge 11 à 13 sur 8 cœurs), dossier KYC d'une agence validé puis rejeté, avec un prestataire actif, un bailleur, un agent et un administrateur de cette agence → l'administrateur reçoit `kyc.verified` puis `kyc.rejected`, les trois autres rien. `PiecesDuProfil` écrit qu'aucun dossier KYC n'existe pour un profil. Le constat tient, et vaut pour toute personne sans profil d'administrateur : prestataire, bailleur et agent. Classement : V7, deux issues de produit (retirer la ligne à ces personas, ou les prévenir du sort de leur pièce, avec des textes neufs), et `NotificationPreferencesCatalogTest` exige aujourd'hui cette ligne pour l'agent. Recommandation : ne garder la ligne que pour `admin-agence` et `hote`, qui reçoivent ce verdict, et adapter le test ; l'avis sur la pièce d'un profil viendra avec sa vérification par l'agence, que `PiecesDuProfil` dit hors périmètre.
 - Mesure (2026-12-26, 32275084a, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation des agents reprise ; l'écran promettait un avis « toujours envoyé » qu'aucun code n'envoie ; aucun avis réellement envoyé ne disparaît ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : retirer une ligne visible, ou envoyer un avis neuf ».
+- Mesure (2026-12-26, acc46edea, implementeur) : rejoué par le vrai `KycWorkflowService::reject()` sur un dossier d'agence, pour les sept personas : seuls `admin-agence` et `hote` reçoivent `kyc.rejected`, alors que le catalogue imposait la ligne à cinq → la ligne ne reste qu'à ces deux ; `NotificationPreferencesCatalogTest` compare chaque ligne imposée aux avis reçus. Ablation, anciennes personas remises : 2 rouges sur 6, puis 6 verts.
 
 ### Le prestataire ne voit nulle part dans `/app` les agences avec lesquelles il travaille, ni celle qui l'a mis en pause, et ne peut en quitter aucune
 - Réf : P335.05
@@ -8019,7 +8022,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### « Mes espaces » demande au prestataire des certifications qu'aucun écran ne reçoit, et tait la pièce d'identité que l'API attend
 - Réf : P335.06
-- Statut : validé — « Mes espaces » ne décrit plus les pièces à fournir : ses aides sont remplacées par un lien « Vos pièces » vers `/app/pieces`, sur la seule carte du profil actif, pour le prestataire, le bailleur et l'agent ; les textes devenus orphelins sont retirés ; la colonne `certifications` ne change pas ; tests : aucune carte ne nomme une pièce ; lien présent sur le profil actif, absent des autres ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-3879
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/profile/MyProfilesSection.tsx:41-44`, `takussan-api/app/Http/Requests/Api/Me/UploadKycServiceProviderProfileRequest.php:47-50`, `takussan-api/app/Models/Profiles/ServiceProviderProfile.php`
 - Constat :
@@ -8030,10 +8033,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : tirer la liste de celle des pièces servies par l'API, avec un lien vers `/app/pieces`, ou retirer le bloc. Test : les pièces nommées par la carte sont celles que la requête accepte. La même comparaison est à faire pour le bailleur et l'agent.
 - Mesure (2026-12-26, a7c7296fb, mesureur) : relu `MyProfilesSection.tsx`, les tables `KYC_KIND_TO_TYPE` des trois requêtes d'envoi et `PiecesDuProfil` ; `grep` de `certifications` → côté API, le modèle et l'effacement du compte ; côté front, cette carte et ses textes ; test Vitest temporaire (retiré, charge 11 à 13 sur 8 cœurs) → la carte affiche « Certifications — Liste des certifications métiers (PDF + champ libre). » et « Attestation d'assurance », aucun lien ; test PHP temporaire : `GET /api/me/pieces` du même profil rend `cni` (requise, manquante) et `insurance` (facultative). Le constat tient. La comparaison laissée à faire : le bailleur lit RIB et identifiant fiscal alors que l'API attend aussi sa pièce d'identité ; l'agent ne lit que sa carte professionnelle, alors qu'elle attend aussi pièce d'identité et photo. Classement : V7, la piste laisse deux issues, et ce bloc est visible par trois profils. Recommandation : retirer ces aides de la carte et y mettre un lien vers « Vos pièces » (`/app/pieces`), seule liste tirée de l'API ; cet écran lit les pièces du profil actif, donc le lien ne va que sur sa carte.
 - Mesure (2026-12-26, 32275084a, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation des agents reprise ; la carte demandait des certifications qu'aucun écran ne reçoit et taisait la pièce d'identité attendue ; `/app/pieces` est la seule liste tirée de l'API ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : remplacer ou retirer un bloc visible et ses textes ».
+- Mesure (2026-12-26, acc46edea, implementeur) : reproduit avant correctif : les cartes nomment certifications, assurance, RIB, identifiant fiscal et carte professionnelle, sans aucun lien → aides et textes retirés, lien « Vos pièces » sur la seule carte du profil actif ; `MyProfilesSection.vocabulaire.tck-2635.test.tsx`, 4 rouges sur 8 sans le correctif, 8 verts avec.
 
 ### « Profil professionnel » reste une page blanche quand la lecture des réglages du prestataire échoue
 - Réf : P335.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3881
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/profile/ProfileServiceProviderSection.tsx:58`
 - Constat :
@@ -8043,10 +8047,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture et rendu du composant.
 - Piste : squelette au chargement, message et « Réessayer » en erreur, comme les autres sections. Test : 500 → le message est rendu.
 - Mesure (2026-12-26, a7c7296fb, mesureur) : relu `ProfileServiceProviderSection.tsx`, la page « Profil professionnel » et `EchecDeLecture` ; test Vitest temporaire (retiré, vrai composant, `fetch` simulé, sans nouvel essai, charge 11 à 13 sur 8 cœurs), `GET /api/me/profiles/2` en 500 → contenu vide 0,8 s après l'appel, ni message ni bouton : l'état final, seulement lu jusqu'ici, est donc établi. Le constat tient. Une cause voisine, lue : si la lecture des profils échoue, `spId` est nul et la section est vide aussi. Classement : A1, le guide de design prescrit l'erreur en ligne avec « Réessayer » et le squelette au chargement, et l'écran voisin des versements le fait déjà (TCK-3267) ; correctif : `Skeleton` pendant les deux lectures, `EchecDeLecture` si l'une manque, rien quand le compte n'a pas de profil de prestataire, sans texte neuf.
+- Mesure (2026-12-26, acc46edea, implementeur) : reproduit avant correctif par le vrai composant, API simulée : `GET /api/me/profiles/2` en 500, puis `GET /api/me/profiles` en 500, et chargement → contenu vide → `Skeleton` pendant les lectures, `EchecDeLecture` si l'une manque, rien sans profil de prestataire ; `ProfileServiceProviderSection.lecture.test.tsx`, 3 rouges sur 4 sans le correctif, 4 verts avec.
 
 ### Petites améliorations : l'espace du prestataire se nomme mal, et ses avis manquent au menu
 - Réf : P335.08
-- Statut : validé — un espace sans agence a un seul nom partout, « Prestataire », sans sous-ligne quand elle répète le nom, dans l'écran de choix, le menu et « Moi » ; l'entrée de menu des avis reçus s'ouvre au prestataire ; « À régler » lit aussi ses pièces requises manquantes, avec un texte qui ne parle pas de reversements ; tests : un par écran, et pièce requise envoyée → rien dans « À régler » ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-3883
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/profile/ChoixDEspace.tsx:57`, `takussan-web/src/components/profile/EspacesDuMenu.tsx:87,142`, `takussan-web/src/components/navigation-publique/EcranDuCompte.tsx:387`, `takussan-web/src/lib/navigation/catalogue.ts:300-306`, `takussan-web/src/lib/profil/faits-du-sommaire.ts`
 - Constat :
@@ -8058,6 +8063,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : une seule fonction pour le nom et la sous-ligne d'un espace sans agence (la sous-ligne pourrait compter les agences, voir P335.05) ; ouvrir l'entrée des avis au prestataire ; lire ses pièces dans « À régler ».
 - Mesure (2026-12-26, a7c7296fb, mesureur) : relu `ChoixDEspace.tsx`, `EspacesDuMenu.tsx`, `EcranDuCompte.tsx`, `catalogue.ts:300-306`, `faits-du-sommaire.ts` et `sommaire.ts` ; test Vitest temporaire (retiré, charge 11 à 13 sur 8 cœurs) → la carte de choix du prestataire écrit « Prestataire » deux fois ; test PHP temporaire : `GET /api/me/pieces` lui rend une `cni` requise et manquante, que « À régler » ne lit que pour un bailleur actif. Les autres points sont lus : même calcul dans le menu, « Personnel » dans « Moi » (`moi.espaces.personnel`), entrée des avis fermée au prestataire. Les quatre points tiennent. Classement : V7, le nom d'un espace sans agence, une entrée de menu et un rappel neufs sont des choix visibles. Recommandation : « Prestataire » partout, sans sous-ligne quand elle répète le nom ; ouvrir l'entrée des avis reçus au prestataire ; lire ses pièces requises dans « À régler », avec un texte qui ne parle pas de reversements.
 - Mesure (2026-12-26, 32275084a, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation des agents reprise ; noms, entrée et rappel seulement ; la page des avis lui est déjà ouverte, aucun droit ne change ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : noms d’espace, entrée de menu et rappel visibles ».
+- Mesure (2026-12-26, acc46edea, implementeur) : reproduit avant correctif : « Prestataire » deux fois au choix d'espace, au menu et à la feuille, « Personnel » dans « Moi », aucune entrée d'avis au menu, pièces du prestataire non lues → `identiteDEspace` pour les quatre écrans, entrée des avis ouverte, « À régler » lit ses pièces requises avec son propre texte ; 9 cas neufs rouges sans le correctif, verts avec, et pièce requise envoyée → rien dans « À régler ».
 
 ## Angle 336 — Le succès d'un geste dit seulement après la relecture des listes
 

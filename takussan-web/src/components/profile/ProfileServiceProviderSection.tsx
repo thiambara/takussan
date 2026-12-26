@@ -11,14 +11,17 @@ import {
   type AvailabilityState,
 } from '@/components/service-providers/AvailabilityGrid';
 import { TRADE_OPTIONS, TradesMultiSelect } from '@/components/service-providers/TradesMultiSelect';
+import { EchecDeLecture } from '@/components/feedback';
 import { ValeurChangeeAilleurs } from '@/components/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { PiedDEnregistrement } from '@/components/profile/sommaire/PiedDEnregistrement';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMyProfiles } from '@/hooks/useProfiles';
 import { useSaisieRelue } from '@/hooks/useSaisieRelue';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import type { AvailabilitySlot } from '@/lib/service-provider-onboarding';
 import type { ApiResponse } from '@/types/api';
 
@@ -55,9 +58,14 @@ export function ProfileServiceProviderSection() {
     { enabled: spId !== null },
   );
 
-  if (spId === null || !settings.data) return null;
-
-  return <SpSettingsForm key={settings.data.data.id} id={spId} settings={settings.data.data} />;
+  // TCK-3881 (P335.07) — rien seulement quand le compte n'a pas de profil de prestataire ; un chargement ou
+  // une panne se disent.
+  if (profiles.data && spId === null) return null;
+  if (spId !== null && settings.data) {
+    return <SpSettingsForm key={settings.data.data.id} id={spId} settings={settings.data.data} />;
+  }
+  const lectures = [profiles, settings];
+  return lectures.some(lectureManquante) ? <EchecDeLecture lectures={lectures} /> : <Skeleton className="h-48 rounded-xl" />;
 }
 
 /** Les zones telles que la saisie les envoie : séparées par des virgules, sans vide. */
