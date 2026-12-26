@@ -569,8 +569,9 @@ return [
         'tenant_without_name' => 'Le locataire de ce bail n\'a pas de nom : complétez sa fiche (prénom et nom), puis relancez la demande de signature.',
     ],
     'lease_payment' => [
-        'cancelled' => 'Cette échéance a été annulée par un renouvellement : elle n\'est plus due et ne s\'encaisse pas.',
+        'cancelled' => 'Cette échéance a été annulée : elle n\'est plus due et ne s\'encaisse pas.',
         'cannot_mark_paid' => 'Seule une échéance en attente, en retard ou partiellement payée peut être marquée payée.',
+        'cannot_write_off' => 'Seul un loyer ou des charges encore dus, dont rien n\'a été encaissé, s\'abandonnent.', // P345.04
         'deposit_refund_paid_by_payout' => 'Une caution rendue se règle par son reversement, jamais à la main.',
         'late_fee_not_due' => 'Aucune pénalité de retard ne reste due sur cette échéance.',
         'lease_not_active' => 'Seul un bail actif ou en préavis reçoit une ligne de paiement.',

@@ -514,6 +514,17 @@ return [
                 'body' => 'The payment schedule for your lease of :property has been issued. First payment: :amount, due on :due_date.',
                 'sms' => 'Takussan: payment schedule issued (:property). First payment: :amount, due on :due_date.',
             ],
+            // P345.04 — the instalment may be the rent or its charges: the text does not say “rent”.
+            'written_off' => [
+                'title' => 'Payment written off: :property',
+                'body' => 'The agency has written off the payment due on :due_date (:amount) for :property. You no longer have to pay it.',
+                'sms' => 'Takussan: the payment due on :due_date (:amount) for :property is no longer owed.',
+            ],
+            'written_off_landlord' => [
+                'title' => 'Payment written off: :property',
+                'body' => 'The agency has written off the payment due on :due_date (:amount) owed by :tenant for :property. Nothing was collected: it will not be part of any payout.',
+                'sms' => 'Takussan: payment due on :due_date (:amount) from :tenant written off (:property).',
+            ],
         ],
         // TCK-593 — un double encaissement à rembourser, signalé aux admins de l'agence.
         'payment' => [

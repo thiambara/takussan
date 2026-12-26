@@ -569,8 +569,9 @@ return [
         'tenant_without_name' => 'The tenant of this lease has no name: complete their record (first and last name), then request the signature again.',
     ],
     'lease_payment' => [
-        'cancelled' => 'This instalment was cancelled by a renewal: it is no longer due and cannot be collected.',
+        'cancelled' => 'This instalment was cancelled: it is no longer due and cannot be collected.',
         'cannot_mark_paid' => 'Only a pending, late or partially paid instalment can be marked paid.',
+        'cannot_write_off' => 'Only rent or charges still owed, with nothing collected, can be written off.', // P345.04
         'deposit_refund_paid_by_payout' => 'A refunded deposit is settled by its payout, never by hand.',
         'late_fee_not_due' => 'No late fee remains due on this instalment.',
         'lease_not_active' => 'Only an active lease, or one under notice, can take a payment line.',

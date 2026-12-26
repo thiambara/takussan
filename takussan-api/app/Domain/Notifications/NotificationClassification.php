@@ -79,6 +79,8 @@ final class NotificationClassification
         'lease_payment.late_fee_refunded_landlord' => [self::P, false],
         // Au locataire : un échéancier émis après coup ; rien n'est en retard, la relance le dira.
         'lease_payment.schedule_issued' => [self::P, false],
+        'lease_payment.written_off' => [self::P, false],
+        'lease_payment.written_off_landlord' => [self::P, false],
         // « Remboursez le payeur ou affectez la somme » : un geste de l'agence.
         'payment.duplicate' => [self::P, true],
         'payment.duplicate_late_fee' => [self::P, true],

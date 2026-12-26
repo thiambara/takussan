@@ -28,6 +28,7 @@ use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\DossierPiece;
 use App\Models\Enums\KycDossierStatus;
+use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\ParticipantRole;
@@ -54,6 +55,7 @@ use App\Services\Booking\BookingDossierService;
 use App\Services\Booking\PropertyCalendarSyncService;
 use App\Services\Documents\DocumentExpiryReminder;
 use App\Services\Kyc\KycExpiryService;
+use App\Services\Lease\AbandonDEcheance;
 use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\RentReviewService;
 use App\Services\Messaging\AvisDEngagement;
@@ -140,6 +142,9 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::BookingCounterOfferReceived,
         // TCK-3535 — l'échéancier émis après l'activation, au locataire.
         NotificationCode::LeasePaymentScheduleIssued,
+        // P345.04 — l'échéance abandonnée, au locataire et au bailleur.
+        NotificationCode::LeasePaymentWrittenOff,
+        NotificationCode::LeasePaymentWrittenOffLandlord,
         // TCK-3755 — l'engagement reporté, au bénéficiaire.
         NotificationCode::CommitmentRescheduled,
         // TCK-3853 — la pièce demandée au client, et sa date limite.
@@ -490,6 +495,25 @@ class FormeDesDatesDeNotificationTest extends TestCase
         app(LeaseService::class)->generateSchedule($lease);
 
         $this->assertFormes(NotificationCode::LeasePaymentScheduleIssued);
+    }
+
+    /** P345.04 — l'échéance abandonnée : `due_date` est un jour. */
+    public function test_l_echeance_abandonnee_au_locataire_et_au_bailleur(): void
+    {
+        $echeance = LeasePayment::factory()->create([
+            'lease_id' => Lease::factory()->active()->create([
+                'landlord_id' => User::factory()->create()->id,
+                'tenant_id' => Customer::factory()->create(['user_id' => User::factory()->create()->id])->id,
+            ])->id,
+            'payment_type' => LeasePaymentType::Rent,
+            'status' => PaymentStatus::Late,
+            'paid_at' => null,
+        ]);
+
+        app(AbandonDEcheance::class)->abandonner($echeance, $this->agent, 'Dette irrécouvrable.');
+
+        $this->assertFormes(NotificationCode::LeasePaymentWrittenOff);
+        $this->assertFormes(NotificationCode::LeasePaymentWrittenOffLandlord);
     }
 
     /** TCK-3755 — l'engagement reporté : `due_at` est un instant. */

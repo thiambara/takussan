@@ -519,6 +519,17 @@ return [
                 'body' => 'L\'échéancier de votre bail pour :property est émis. Premier paiement : :amount, dû le :due_date.',
                 'sms' => 'Takussan : échéancier émis (:property). Premier paiement : :amount, dû le :due_date.',
             ],
+            // P345.04 — l'échéance peut être un loyer ou ses charges : le texte ne dit pas « loyer ».
+            'written_off' => [
+                'title' => 'Échéance abandonnée : :property',
+                'body' => 'L\'agence renonce à l\'échéance du :due_date (:amount) pour :property. Vous n\'avez plus à la payer.',
+                'sms' => 'Takussan : l\'échéance du :due_date (:amount) pour :property n\'est plus à payer.',
+            ],
+            'written_off_landlord' => [
+                'title' => 'Échéance abandonnée : :property',
+                'body' => 'L\'agence renonce à l\'échéance du :due_date (:amount) que devait :tenant pour :property. Rien n\'a été encaissé : elle n\'entrera dans aucun reversement.',
+                'sms' => 'Takussan : échéance du :due_date (:amount) de :tenant abandonnée (:property).',
+            ],
         ],
         // TCK-593 — un double encaissement à rembourser, signalé aux admins de l'agence.
         'payment' => [

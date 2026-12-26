@@ -6624,6 +6624,16 @@
           "action": "Duplicate refunded",
           "fait": "Duplicate refund recorded.",
           "echec": "The duplicate refund couldn’t be recorded."
+        },
+        "abandon": {
+          "action": "Write off this payment",
+          "titre": "Write off this payment",
+          "effet": "{periode}, {montant}: the tenant will no longer owe this payment or its late fee. Nothing is collected and nothing goes to the landlord. Both will be told. This can’t be undone.",
+          "motif": "Reason (kept in the log)",
+          "annuler": "Cancel",
+          "confirmer": "Write off",
+          "fait": "Payment written off.",
+          "echec": "The payment couldn’t be written off."
         }
       },
       "types": {
@@ -11008,6 +11018,7 @@
         "audit_export_downloaded": "Audit log export downloaded",
         "agency_spotlight_purchased": "Agency spotlight purchased",
         "agency_spotlight_offer_yielded": "Offered spotlight yielded to a purchase",
+        "lease_payment_written_off": "Payment written off",
         "duplicate_refunded": "Duplicate payment refunded",
         "leases": "Draft leases handed over to another agent",
         "property_withdrawn": "Property withdrawn from the site",
@@ -15837,7 +15848,7 @@
         },
         "geste": {
           "end_lease": "The agency or the landlord ends the lease, or the tenant gives notice.",
-          "settle_payment": "The agency or the landlord records the payment.",
+          "settle_payment": "The agency or the landlord records the payment, or the agency writes it off if it is rent.",
           "settle_invoice": "The agency records the payment or cancels the invoice.",
           "close_booking": "The agency sees the booking through, or cancels it.",
           "make_payout": "The agency prepares and pays the payout."
