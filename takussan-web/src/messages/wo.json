@@ -15634,6 +15634,7 @@
         "kyc": {
           "submitted": "{jours, plural, =0 {Soumis aujourd’hui} one {Soumis il y a # j} other {Soumis il y a # j}}",
           "verifiedUntil": "Vérifié jusqu’au {date}",
+          "verifiedUntilShort": "Jusqu’au {date}",
           "verified": "Vérifié",
           "expiring": "{jours, plural, =0 {Expire aujourd’hui} one {Expire dans # j} other {Expire dans # j}}",
           "missing": "À compléter",

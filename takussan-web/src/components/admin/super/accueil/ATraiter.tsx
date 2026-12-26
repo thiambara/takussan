@@ -109,7 +109,7 @@ function Icone({ file }: { readonly file: FileDeLAccueil }) {
   return (
     <span
       className={cn(
-        'inline-flex size-[30px] flex-none items-center justify-center rounded-md',
+        'inline-flex size-[1.875rem] flex-none items-center justify-center rounded-md',
         file.unavailable
           ? 'bg-muted text-muted-foreground'
           : file.urgency === 'deadline'
@@ -177,7 +177,7 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
       </span>
       <span
         className={cn(
-          'w-[164px] flex-none text-right text-detail tabular-nums max-md:hidden',
+          'w-[10.25rem] flex-none text-right text-detail tabular-nums max-md:hidden',
           file.urgency === 'deadline' ? 'font-medium text-destructive' : 'text-muted-foreground',
         )}
       >
@@ -189,7 +189,7 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
             href={href}
             className={cn(
               buttonVariants({ variant: varianteDuBouton, size: 'sm' }),
-              'w-[104px] flex-none max-md:hidden',
+              'w-[6.5rem] flex-none max-md:hidden',
             )}
           >
             {verbe}
@@ -198,7 +198,7 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
           <ChevronRight className="size-4 flex-none text-muted-foreground md:hidden stroke-2" aria-hidden="true" />
         </>
       ) : (
-        <span className="w-[104px] flex-none max-md:hidden" aria-hidden="true" />
+        <span className="w-[6.5rem] flex-none max-md:hidden" aria-hidden="true" />
       )}
     </li>
   );
@@ -248,12 +248,12 @@ export function ATraiter({ files, chargement, generatedAt, onRetry }: ATraiterPr
         <div aria-hidden="true" className="divide-y divide-border">
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="flex h-[48px] items-center gap-3 px-4">
-              <Skeleton className="size-[30px] flex-none rounded-md" />
+              <Skeleton className="size-[1.875rem] flex-none rounded-md" />
               <span className="flex-1 space-y-1.5">
                 <Skeleton className="h-2.5" style={{ width: `${46 - i * 4}%` }} />
                 <Skeleton className="h-2.5 w-1/4" />
               </span>
-              <Skeleton className="h-[32px] w-[104px] flex-none rounded-md max-md:hidden" />
+              <Skeleton className="h-[32px] w-[6.5rem] flex-none rounded-md max-md:hidden" />
             </div>
           ))}
         </div>

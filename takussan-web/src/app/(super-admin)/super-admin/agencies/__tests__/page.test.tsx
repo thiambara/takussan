@@ -205,10 +205,32 @@ describe('AC4 — la colonne KYC et le revenu', () => {
     await screen.findByTestId('table-des-agences');
     const expire = within(ligneDe('Thiès Properties')).getByText('Expire dans 12 j');
     expect(expire.closest('[data-testid="kyc-de-l-agence"]')!.className).toContain('text-warning');
-    expect(within(ligneDe('Dakar Immo')).getByText('Vérifié jusqu’au 12 mars 2027')).toBeInTheDocument();
+    // P338.06 (TCK-3936) — dans la table, la date sans « Vérifié » ; la phrase entière en infobulle et au lecteur d'écran.
+    const verifiee = within(ligneDe('Dakar Immo')).getByTestId('kyc-de-l-agence');
+    expect(within(verifiee).getByText('Jusqu’au 12 mars 2027')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(verifiee).getByText('Vérifié jusqu’au 12 mars 2027')).toHaveClass('sr-only');
+    expect(within(ligneDe('Dakar Immo')).getByTitle('Vérifié jusqu’au 12 mars 2027')).toContainElement(verifiee);
+    // Les cartes du téléphone gardent la phrase, seule.
+    const carte = within(screen.getByTestId('agences-telephone')).getByText('Vérifié jusqu’au 12 mars 2027');
+    expect(carte).not.toHaveClass('sr-only');
     expect(within(ligneDe('Keur Immo')).getByText('Soumis il y a 3 j')).toBeInTheDocument();
     expect(within(ligneDe('Dakar Immo')).getByText(/^138\s494\s202\sF$/)).toBeInTheDocument();
     expect(within(ligneDe('Keur Immo')).getByText(/^Essai · /)).toBeInTheDocument();
+  });
+});
+
+describe('P338.06 (TCK-3936) — la table des agences se lit à toute largeur', () => {
+  it('un mois long s’abrège dans la table, la phrase entière le garde', async () => {
+    reponse = { lignes: [ligne(9, 'Saly Location', { is_verified: true, kyc: { dossier_id: 9, state: 'verified', submitted_at: null, expires_at: '2027-09-30T00:00:00Z' }, pending_upgrade: null })], comptes: COMPTES_SUPER };
+    rendre(<ToastProvider><SuperAdminAgenciesPage /></ToastProvider>, { compte: { utilisateur: { id: 1, roles: [] } }, gestes: SUPER });
+    const rangee = await screen.findByTestId('agence-9');
+    expect(within(rangee).getByText('Jusqu’au 30 sept. 2027')).toBeInTheDocument();
+    expect(within(rangee).getByTitle('Vérifié jusqu’au 30 septembre 2027')).toBeInTheDocument();
+  });
+
+  it('elle ne descend pas sous 58 rem : elle défile dans son conteneur', async () => {
+    monter(SUPER);
+    expect(await screen.findByTestId('table-des-agences')).toHaveClass('[&_table]:min-w-[58rem]');
   });
 });
 
