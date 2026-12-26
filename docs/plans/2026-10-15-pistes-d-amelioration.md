@@ -8031,7 +8031,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### « Profil professionnel » reste une page blanche quand la lecture des réglages du prestataire échoue
 - Réf : P335.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3881
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/profile/ProfileServiceProviderSection.tsx:58`
 - Constat :
@@ -8041,6 +8041,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture et rendu du composant.
 - Piste : squelette au chargement, message et « Réessayer » en erreur, comme les autres sections. Test : 500 → le message est rendu.
 - Mesure (2026-12-26, a7c7296fb, mesureur) : relu `ProfileServiceProviderSection.tsx`, la page « Profil professionnel » et `EchecDeLecture` ; test Vitest temporaire (retiré, vrai composant, `fetch` simulé, sans nouvel essai, charge 11 à 13 sur 8 cœurs), `GET /api/me/profiles/2` en 500 → contenu vide 0,8 s après l'appel, ni message ni bouton : l'état final, seulement lu jusqu'ici, est donc établi. Le constat tient. Une cause voisine, lue : si la lecture des profils échoue, `spId` est nul et la section est vide aussi. Classement : A1, le guide de design prescrit l'erreur en ligne avec « Réessayer » et le squelette au chargement, et l'écran voisin des versements le fait déjà (TCK-3267) ; correctif : `Skeleton` pendant les deux lectures, `EchecDeLecture` si l'une manque, rien quand le compte n'a pas de profil de prestataire, sans texte neuf.
+- Mesure (2026-12-26, acc46edea, implementeur) : reproduit avant correctif par le vrai composant, API simulée : `GET /api/me/profiles/2` en 500, puis `GET /api/me/profiles` en 500, et chargement → contenu vide → `Skeleton` pendant les lectures, `EchecDeLecture` si l'une manque, rien sans profil de prestataire ; `ProfileServiceProviderSection.lecture.test.tsx`, 3 rouges sur 4 sans le correctif, 4 verts avec.
 
 ### Petites améliorations : l'espace du prestataire se nomme mal, et ses avis manquent au menu
 - Réf : P335.08
