@@ -23,6 +23,8 @@ interface ConfirmSuspendDialogProps<T extends MinimalMember> {
   readonly onCancel: () => void;
   readonly onConfirm: (member: T, action: TeamSuspensionAction) => void;
   readonly isPending?: boolean;
+  /** TCK-3954 (P342.08) — le geste prend l'accès à l'équipe ET l'accès de bailleur : la confirmation les nomme. */
+  readonly deuxAcces?: boolean;
   /** P287.03 — l'échec du geste, au-dessus des boutons. Absent : l'appelant le dit ailleurs (la page Équipe). */
   readonly refus?: ReactNode;
 }
@@ -38,6 +40,7 @@ export function ConfirmSuspendDialog<T extends MinimalMember>({
   onCancel,
   onConfirm,
   isPending,
+  deuxAcces = false,
   refus,
 }: ConfirmSuspendDialogProps<T>) {
   const t = useTranslations('admin.team.suspension');
@@ -53,6 +56,7 @@ export function ConfirmSuspendDialog<T extends MinimalMember>({
           </DialogTitle>
           <DialogDescription>
             {suspend ? t('suspendDescription', { name }) : t('reactivateDescription', { name })}
+            {deuxAcces ? <span className="mt-2 block">{suspend ? t('suspendBothAccesses', { name }) : t('reactivateBothAccesses', { name })}</span> : null}
           </DialogDescription>
         </DialogHeader>
         {refus}

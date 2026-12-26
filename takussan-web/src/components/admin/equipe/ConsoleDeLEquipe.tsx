@@ -9,7 +9,7 @@ import { CalendarOff, ChevronRight, Mail, SlidersHorizontal, TrendingUp, UserPlu
 
 import { ConfirmSuspendDialog } from '@/components/admin/ConfirmSuspendDialog';
 import { TeamPerformanceTable } from '@/components/admin/team/TeamPerformanceTable';
-import { suspensionOffer } from '@/components/admin/users/team-suspension';
+import { prendLesDeuxAcces, suspensionOffer } from '@/components/admin/users/team-suspension';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { DataState, PageHeader } from '@/components/console';
 import { DebouncedSearchInput } from '@/components/console/DebouncedSearchInput';
@@ -213,6 +213,7 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
         onCancel={() => setSuspension(null)}
         onConfirm={(member, action) => suspendre.mutate({ member, action })}
         isPending={suspendre.isPending}
+        deuxAcces={suspension !== null && prendLesDeuxAcces(suspension.member, agencyId, suspension.action)}
       />
       {/* TCK-591 § 8 — « Retirer » ouvre la passation du portefeuille, puis retire. */}
       <HandoverWizard

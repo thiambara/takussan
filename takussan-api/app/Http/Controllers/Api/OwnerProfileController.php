@@ -15,6 +15,7 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use App\Policies\AgencyPolicy;
 use App\Policies\OwnerProfilePolicy;
+use App\Services\Membership\TeamMemberSuspensionService;
 use App\Services\Owners\OwnerDirectory;
 use App\Services\Payout\PayoutCalculator;
 use App\Services\Privacy\PersonalDataAccessLogger;
@@ -45,7 +46,10 @@ use Illuminate\Http\Request;
  */
 class OwnerProfileController extends Controller
 {
-    public function __construct(private readonly OwnerDirectory $directory) {}
+    public function __construct(
+        private readonly OwnerDirectory $directory,
+        private readonly TeamMemberSuspensionService $suspensions,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -160,6 +164,7 @@ class OwnerProfileController extends Controller
         $detail = $this->directory->detail($profile, $period, OwnerDirectory::readsMoney($request->user()));
         // TCK-3867 — le lien « Régler le taux » d'une agence sans commission : la règle de `PATCH /api/agencies/{id}`.
         $detail['can_edit_commission_rate'] = AgencyPolicy::regleLaCommission($request->user(), $profile->agency);
+        $detail['suspension_includes_staff_access'] = $this->suspensions->includesStaffAccess($profile);
 
         return $this->json(['data' => OwnerProfileDetailResource::make($detail)->resolve($request)]);
     }

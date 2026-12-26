@@ -101,7 +101,7 @@ const api = doublerLApi()
     'visites',
     () => [VISITE, { ...VISITE, id: 602, scheduled_at: '2026-11-16T17:00:00Z' }].map((v) => ({ ...v, can_confirm: etat.peutConfirmer })).slice(0, etat.visites),
     // TCK-3010 — la doublure ne filtre pas : ces filter[…] ne se jugent ici que sur la requête envoyée.
-    { meta: () => ({ total: etat.visites, per_page: 20 }), filtres: ['status', 'scheduled_at_min'] },
+    { meta: () => ({ total: etat.visites, per_page: 20 }), filtres: ['status', 'scheduled_at_min', 'as_landlord'] },
   )
   .sur('GET', '/api/maintenance-requests', ({ requete }) =>
     requete.get('filter[status]') === 'awaiting_owner'
@@ -173,6 +173,26 @@ describe('les files du bailleur', () => {
     expect(p.get('include')).toBe('payer,property');
     // Les devis : la file `awaiting_owner` de l'écran « Interventions » du bailleur, filtrée par l'API.
     expect(lectures('/api/maintenance-requests').map((q) => q.get('filter[status]'))).toContain('awaiting_owner');
+  });
+
+  it('TCK-3952 — visites, devis et « en cours » : sur les seuls biens dont il est le bailleur, au résumé comme au bloc ; la pastille garde sa portée', async () => {
+    etat.visites = 1; // la pastille demande une ligne
+    monter(
+      <>
+        <Pastille />
+        <ResumeDuBailleur jour="Mardi 10 novembre" landlordId={21} loyers={null} />
+        <AFaireBailleur landlordId={21} />
+        <EnCoursSurVosBiens landlordId={21} />
+      </>,
+    );
+    await waitFor(() => expect(groupe('Visites à confirmer')).toBeTruthy());
+    await api.auRepos();
+    const deLaPastille = (q: URLSearchParams) => q.get('per_page') === '1';
+    const visites = lectures('/api/property-visits');
+    // Une lecture partagée par le résumé et le bloc, une autre pour la pastille.
+    expect(visites.filter((q) => !deLaPastille(q)).map((q) => q.get('filter[as_landlord]'))).toEqual(['1']);
+    expect(visites.filter(deLaPastille).map((q) => q.has('filter[as_landlord]'))).toEqual([false]);
+    expect(lectures('/api/maintenance-requests').map((q) => q.get('filter[as_landlord]'))).toEqual(['1', '1']);
   });
 
   it('bureau : les trois groupes, leurs comptes, la rangée d’un loyer en retard et « Voir les N autres »', async () => {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Http\Filters\AsLandlordFilter;
 use App\Http\Filters\DateBoundaryFilter;
 use App\Http\Filters\TypedExactFilter;
 use App\Http\Middleware\EnsureAgencyWritable;
@@ -273,6 +274,8 @@ class MaintenanceRequest extends AbstractModel implements HasAuditAgency, HasMed
                 $files = $raw === null ? [] : array_values(array_filter(array_map('trim', explode(',', $raw)), fn (string $f) => $f !== ''));
                 MaintenanceQueue::scopeToFiles($q, $files, request()->user());
             })->delimiter(''),
+            // TCK-3952 (P342.06) — les interventions des seuls biens dont je suis le bailleur.
+            AllowedFilter::custom('as_landlord', new AsLandlordFilter),
             AllowedFilter::callback('scheduled_from', function (Builder $q, mixed $value) use ($debutDuJour): void {
                 if ($value === null || $value === '') {
                     return;

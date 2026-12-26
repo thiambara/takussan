@@ -32,6 +32,7 @@ export const accueilQueryKeys = {
   bienAValider: () => ['property-moderation', 'accueil'] as const,
   demandesAAttribuer: () => ['contact-leads', 'accueil', 'a-attribuer'] as const,
   visitesAConfirmer: () => ['visits', 'list', 'accueil', 'a-confirmer'] as const,
+  visitesAConfirmerDuBailleur: () => ['visits', 'list', 'accueil', 'a-confirmer-du-bailleur'] as const,
   avisAModerer: () => ['reviews-moderation', 'accueil'] as const,
   equipe: (agencyId: number) => ['agencies', agencyId, 'team-today'] as const,
 };
@@ -59,7 +60,7 @@ export function useDemandesAAttribuer(enabled: boolean) {
  * (`parametresDuCompteDesVisitesEnAttente`) — le compte de la carte est celui de la colonne —, avec
  * les colonnes d'une rangée et les deux plus proches.
  */
-export function parametresDesVisitesAConfirmer(maintenant: Date): SpatieQueryParams {
+export function parametresDesVisitesAConfirmer(maintenant: Date, commeBailleur = false): SpatieQueryParams {
   return {
     fields: {
       // TCK-2869 — `can_confirm` : l'accueil du bailleur n'offre « Confirmer » et « Autre créneau » que
@@ -69,7 +70,10 @@ export function parametresDesVisitesAConfirmer(maintenant: Date): SpatieQueryPar
       users: ['id', 'first_name', 'last_name'],
       customers: ['id', 'first_name', 'last_name', 'phone'],
     },
-    filter: filtreSpatieDesVisites(bornesDeLOnglet('requested', debutDeLaMinute(maintenant))),
+    filter: {
+      ...filtreSpatieDesVisites(bornesDeLOnglet('requested', debutDeLaMinute(maintenant))),
+      ...(commeBailleur ? { as_landlord: '1' } : {}),
+    },
     include: ['property', 'agent', 'visitor', 'customer'],
     sort: ['scheduled_at'],
     page: 1,
@@ -82,12 +86,24 @@ export function parametresDesVisitesAConfirmer(maintenant: Date): SpatieQueryPar
  * à la minute dans la CLÉ, la clé changerait chaque minute et le bloc repasserait en squelette.
  */
 export function useVisitesAConfirmer(enabled: boolean) {
+  return useLectureDesVisitesAConfirmer(enabled, false);
+}
+
+/**
+ * TCK-3952 (P342.06) — les mêmes, sur les seuls biens dont le lecteur est le bailleur : du personnel aussi
+ * bailleur, la portée de l'API rend toute l'agence. Une autre liste, donc une autre clé.
+ */
+export function useVisitesAConfirmerDuBailleur() {
+  return useLectureDesVisitesAConfirmer(true, true);
+}
+
+function useLectureDesVisitesAConfirmer(enabled: boolean, commeBailleur: boolean) {
   const locale = useLocale();
   const { token } = useAuth();
   return useQuery<PaginatedResponse<PropertyVisit>, ApiError>({
-    queryKey: accueilQueryKeys.visitesAConfirmer(),
+    queryKey: commeBailleur ? accueilQueryKeys.visitesAConfirmerDuBailleur() : accueilQueryKeys.visitesAConfirmer(),
     queryFn: ({ signal }) =>
-      apiRequest<PaginatedResponse<PropertyVisit>>(cheminApi`/api/property-visits${requete(buildQueryString(parametresDesVisitesAConfirmer(new Date())))}`, {
+      apiRequest<PaginatedResponse<PropertyVisit>>(cheminApi`/api/property-visits${requete(buildQueryString(parametresDesVisitesAConfirmer(new Date(), commeBailleur)))}`, {
         token: token ?? undefined,
         locale,
         signal,
