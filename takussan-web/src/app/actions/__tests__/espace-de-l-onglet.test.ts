@@ -84,7 +84,7 @@ const ECRITURES: Record<string, (espace: EspaceDeLOnglet) => Promise<unknown>> =
   setPropertyTagsAction: (e) => biens.setPropertyTagsAction(9, [1], [], e),
   changePropertyTagsAction: (e) => biens.changePropertyTagsAction(9, { ajoutes: [1], retires: [], noms: [] }, e),
   deletePropertyMediaAction: (e) => biens.deletePropertyMediaAction(9, 1, e),
-  reorderPropertyMediaAction: (e) => biens.reorderPropertyMediaAction(9, [1, 2], e),
+  reorderPropertyMediaAction: (e) => biens.reorderPropertyMediaAction(9, { mediaId: 1, position: 2 }, e),
   createKpiConfigAction: (e) => chiffres.createKpiConfigAction(corps, e),
   updateKpiConfigAction: (e) => chiffres.updateKpiConfigAction(3, {}, e),
   deleteKpiConfigAction: (e) => chiffres.deleteKpiConfigAction(3, e),
