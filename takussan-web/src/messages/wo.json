@@ -9568,7 +9568,9 @@
         "dataExport": "Export de données",
         "reportExport": "Export de rapport",
         "alertSubscriber": "Abonné aux alertes",
-        "serviceProviderBill": "Facture d'intervention"
+        "serviceProviderBill": "Facture d'intervention",
+        "inventory": "État des lieux",
+        "tenantOnboardingChecklist": "Liste d'entrée du locataire"
       },
       "filters": {
         "anyAction": "Jëf yépp",

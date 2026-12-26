@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Console\Commands\RemindTenantOnboarding;
 use App\Listeners\Lease\CreateTenantOnboardingChecklist;
 use App\Models\Bases\AbstractModel;
+use App\Models\Contracts\HasAuditAgency;
 use App\Models\Enums\LeaseType;
 use App\Services\Tenant\TenantOnboardingService;
 use Database\Factories\TenantOnboardingChecklistFactory;
@@ -28,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * `{type: 'inventory_reopened', sent_at: ISO}` quand l'EDL d'entrée est contesté après sa
  * signature (TCK-2368).
  */
-class TenantOnboardingChecklist extends AbstractModel
+class TenantOnboardingChecklist extends AbstractModel implements HasAuditAgency
 {
     /** @use HasFactory<TenantOnboardingChecklistFactory> */
     use HasFactory;
@@ -100,6 +101,14 @@ class TenantOnboardingChecklist extends AbstractModel
         'reminders_sent', 'completed_at',
         'created_at', 'updated_at',
     ];
+
+    /** TCK-4024 (ADR-0044) — l'agence d'une activité sur cette liste est celle du bail, supprimé compris. */
+    public function auditAgencyId(): ?int
+    {
+        $agence = $this->lease()->withTrashed()->value('agency_id');
+
+        return $agence !== null ? (int) $agence : null;
+    }
 
     public function lease(): BelongsTo
     {

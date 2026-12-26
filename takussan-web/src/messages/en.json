@@ -10869,7 +10869,9 @@
         "dataExport": "Data export",
         "reportExport": "Report export",
         "alertSubscriber": "Alert subscriber",
-        "serviceProviderBill": "Repair invoice"
+        "serviceProviderBill": "Repair invoice",
+        "inventory": "Inventory",
+        "tenantOnboardingChecklist": "Tenant checklist"
       },
       "filters": {
         "anyAction": "All actions",
