@@ -8849,7 +8849,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### L'accueil du bailleur propose au double de valider les devis des autres bailleurs
 - Réf : P342.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3952
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/queries/maintenance-signalement.ts:96-143`, `takussan-web/src/components/accueil/bailleur/AFaireBailleur.tsx:64-68,349-375`, `takussan-api/app/Services/Lecture/InterventionsLisibles.php`, `takussan-api/app/Policies/MaintenanceRequestPolicy.php:219-225`
 - Constat :
@@ -8862,6 +8862,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, test HTTP ; le bloc n'a pas été rendu avec ces données.
 - Piste : un filtre d'API « dont je suis le bailleur » (`BailleurDuBien`) pour les interventions et les visites, envoyé par les blocs du bailleur. Test : personnel et bailleur, un devis à lui, un à un autre → un seul rendu.
 - Mesure (2026-12-26, f486ed15d, mesureur) : relu `PARAMETRES_DES_DEVIS_DU_BAILLEUR` et `PARAMETRES_DES_EN_COURS_DU_BAILLEUR` (statut seul), `parametresDesVisitesAConfirmer`, `InterventionsLisibles::restreindreDans()` (la branche du personnel ajoute toute l'agence) et TCK-2624 ; test temporaire (retiré, base de test, avis simulés, charge 7 à 10 sur 8 cœurs) sous `X-Profile-Id: owner:N`, un devis en attente et une visite `scheduled` sur le bien de chacun de trois bailleurs, dont un double agent et un double administrateur → devis : 1 pour le bailleur seul, 3 pour chaque double ; `can_decide_quote` faux et approbation 403 sur celui d'autrui, 200 sur le sien ; visites : 1 pour le bailleur seul, 3 pour chaque double, `can_confirm` vrai sur les trois. Le constat tient ; le bloc n'a pas été rendu. Classement : A1, TCK-2624 l'écrit (AC5 : « Un devis d'un bien d'un autre bailleur n'apparaît jamais » ; « visites à confirmer sur ses biens » ; « le bailleur que ses biens »), et aucun droit de lecture ne change. Correctif : un filtre facultatif des deux listes, « dont je suis le bailleur » (`BailleurDuBien::restreindre` sur le bien), envoyé par les seules lectures du bailleur (`AFaireBailleur`, `ResumeDuBailleur`, `EnCoursSurVosBiens`, `InterventionsDuBailleur`) ; la file de visites de l'administrateur et la pastille restent sans filtre, donc sous une autre clé de cache.
+- Mesure (2026-12-26, 1eea88d03, implementeur) : test HTTP, un devis en attente et une visite `scheduled` sur le bien du double et sur celui d'un autre bailleur → la portée rend les deux à l'agent comme à l'administrateur aussi bailleurs → `filter[as_landlord]=1` (`BailleurDuBien`) sur les deux listes, envoyé par les lectures du bailleur seules : un seul rendu ; `AsLandlordFilterTest` 4 verts (400 sur les 4 avant), `AFaireBailleur` 28 verts ; ablation du filtre au front : 1 rouge. Les listes complètes de « Tout voir » restent à P342.09.
 
 ### Un membre qui a cessé d'être bailleur ne peut plus changer de rôle, et le message l'envoie vers une réactivation refusée
 - Réf : P342.07
