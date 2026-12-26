@@ -22959,36 +22959,9 @@
       "title": "My profiles",
       "error": "Your profiles could not be loaded.",
       "empty": "No professional profile is attached to your account.",
-      "description": "One card per profile, with its own KYC information.",
+      "intro": "One card per profile.",
       "activeProfile": "· Active profile",
-      "kyc": {
-        "owner": {
-          "rib": {
-            "label": "Bank details",
-            "help": "IBAN / BIC for rent payouts."
-          },
-          "taxId": {
-            "label": "Tax identifier",
-            "help": "For withholding at source."
-          }
-        },
-        "agent": {
-          "license": {
-            "label": "Professional card",
-            "help": "The number of your agent’s professional card."
-          }
-        },
-        "serviceProvider": {
-          "certifications": {
-            "label": "Certifications",
-            "help": "List of trade certifications (PDF + free text)."
-          },
-          "insurance": {
-            "label": "Insurance certificate",
-            "help": "Professional liability insurance."
-          }
-        }
-      },
+      "vosPieces": "Your documents",
       "statuts": {
         "active": "Active",
         "archived": "Archived",

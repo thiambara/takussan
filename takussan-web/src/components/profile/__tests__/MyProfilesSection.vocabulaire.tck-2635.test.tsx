@@ -1,12 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 import { withIntl } from '@/test/intl';
 import type { Profile } from '@/types/profile';
 
 /**
- * TCK-2635 (AC2) — « Mes espaces » ne montre plus le code : ni `license_number` ni `tax_id` dans les
- * aides KYC, ni le statut brut après un point médian (« · active ») ; le statut se dit (« Actif »).
+ * TCK-2635 (AC2) — « Mes espaces » ne montre plus le code : ni `license_number` ni `tax_id`, ni le statut
+ * brut après un point médian (« · active ») ; le statut se dit (« Actif »).
  */
 const PROFILS: Profile[] = [
   {
@@ -23,9 +23,13 @@ const PROFILS: Profile[] = [
   { id: 'service_provider:2', type: 'service_provider', numeric_id: 2, agency_id: null, status: 'en_revue', created_at: null },
 ];
 
+const ACTIF = vi.hoisted(() => ({ id: 'agent:3' }));
+beforeEach(() => {
+  ACTIF.id = 'agent:3';
+});
 vi.mock('@/hooks/useProfiles', () => ({
   useMyProfiles: () => ({
-    data: { data: PROFILS, meta: { active_profile_id: 'agent:3' } },
+    data: { data: PROFILS, meta: { active_profile_id: ACTIF.id } },
     isLoading: false,
     isError: false,
   }),
@@ -43,11 +47,29 @@ describe('<MyProfilesSection> — le vocabulaire de l’utilisateur (TCK-2635, A
     expect(texte).not.toContain('en_revue');
   });
 
-  it('le statut se dit, et les champs KYC portent leur nom d’usage', () => {
+  it('le statut se dit', () => {
     render(withIntl(<MyProfilesSection />));
     expect(screen.getByText('· Actif')).toBeInTheDocument();
-    expect(screen.getByText('Carte professionnelle')).toBeInTheDocument();
-    expect(screen.getByText('Identifiant fiscal')).toBeInTheDocument();
+  });
+
+  it('TCK-3879 — aucune carte ne nomme une pièce : la liste vient de l’API, dans « Vos pièces »', () => {
+    const { container } = render(withIntl(<MyProfilesSection />));
+    expect(container.textContent).not.toMatch(/certification|attestation|assurance|RIB|IBAN|fiscal|carte professionnelle|KYC/i);
+  });
+
+  it.each(['agent:3', 'owner:7', 'service_provider:2'])('TCK-3879 — %s actif : « Vos pièces » sur sa carte, et sur elle seule', (actif) => {
+    ACTIF.id = actif;
+    render(withIntl(<MyProfilesSection />));
+    const liens = screen.getAllByRole('link', { name: 'Vos pièces' });
+    expect(liens).toHaveLength(1);
+    expect(liens[0]).toHaveAttribute('href', '/app/pieces');
+    expect(screen.getByTestId(`my-profile-card-${actif}`)).toContainElement(liens[0]!);
+  });
+
+  it('TCK-3879 — un profil d’administrateur actif, sans carte : aucun lien', () => {
+    ACTIF.id = 'agency_admin:9';
+    render(withIntl(<MyProfilesSection />));
+    expect(screen.queryByRole('link', { name: 'Vos pièces' })).toBeNull();
   });
 
   it('la carte d’un espace d’agence dit sa ville, comme la vue d’ensemble du bureau', () => {

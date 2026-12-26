@@ -22959,36 +22959,9 @@
       "title": "Mes profils",
       "error": "Impossible de charger vos profils.",
       "empty": "Aucun profil métier rattaché à votre compte.",
-      "description": "Une carte par profil avec ses informations KYC propres.",
+      "intro": "Une carte par profil.",
       "activeProfile": "· Profil actif",
-      "kyc": {
-        "owner": {
-          "rib": {
-            "label": "RIB",
-            "help": "Iban / BIC pour le versement des loyers."
-          },
-          "taxId": {
-            "label": "Identifiant fiscal",
-            "help": "Pour les retenues à la source."
-          }
-        },
-        "agent": {
-          "license": {
-            "label": "Carte professionnelle",
-            "help": "Le numéro de votre carte professionnelle d’agent."
-          }
-        },
-        "serviceProvider": {
-          "certifications": {
-            "label": "Certifications",
-            "help": "Liste des certifications métiers (PDF + champ libre)."
-          },
-          "insurance": {
-            "label": "Attestation d’assurance",
-            "help": "Responsabilité civile professionnelle."
-          }
-        }
-      },
+      "vosPieces": "Vos pièces",
       "statuts": {
         "active": "Actif",
         "archived": "Archivé",
