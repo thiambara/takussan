@@ -7360,7 +7360,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Capacités d'un rôle : le dernier enregistré gagne, et une capacité retirée revient au nom d'un autre administrateur
 - Réf : P330.07
-- Statut : validé — l'éditeur d'un rôle envoie les capacités ajoutées et retirées, et l'API les applique sous le verrou déjà pris ; une capacité retirée par un autre ne revient que si la personne la coche elle-même ; le contrôle d'octroi et le journal portent sur ces seules différences ; ni refus ni texte neuf ; tests : Y retire `team.invite`, X ajoute `properties.publish` depuis un écran ancien → `team.invite` reste retirée et le journal de X n'écrit que son ajout ; ajout d'une capacité qu'on ne tient pas → refusé comme aujourd'hui
+- Statut : fait · TCK-3868
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Membership/AgencyRoleService.php:129-245`, `takussan-web/src/components/admin/roles/AgencyRoleEditor.tsx:112-128`
 - Constat :
@@ -7373,6 +7373,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : envoyer les capacités ajoutées et retirées, ou la liste lue avec la liste voulue, et refuser en 409 si celle en base a changé. Test : une capacité retirée ne revient pas par l'ajout d'une autre.
 - Mesure (2026-12-25, 6c8c0193c, mesureur) : relu `replaceCapabilities()`, `syncCapabilities()` et `AgencyRoleEditor` ; test temporaire par HTTP (retiré ; base de test, charge 6 sur 8 cœurs), rôle avec `properties.create` et `team.invite` : Y retire la seconde ; X enregistre l'ancienne liste plus `properties.publish` → 200, le rôle porte de nouveau `team.invite`, et le journal écrit, au nom de X, `added: properties.publish, team.invite`. Le constat tient. Le contrôle d'octroi ne l'arrête pas : il exige seulement que X tienne ce qu'il ajoute (lu). L'écran n'a pas été rejoué. TCK-3569 a laissé cette fusion hors périmètre, et TCK-1492 a écrit « le dernier enregistré gagne ». Classement : V2, la règle porte sur des droits, et la `Piste` laisse deux options. Recommandation : envoyer les capacités ajoutées et retirées, jugées sous le verrou déjà pris ; une capacité retirée par un autre ne revient que si la personne la coche elle-même ; ni refus ni texte neuf.
 - Mesure (2026-12-26, f29f94bd9, humain) : décision 281 du porteur du 2026-12-26 (« ok pour tout »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : qui reçoit quelles capacités, et un enregistrement aujourd'hui admis serait refusé ou lu autrement ».
+- Mesure (2026-12-26, 1c6271eeb, implementeur) : test HTTP joué sur le code d'avant : Y retire `team.invite`, X enregistre l'ancienne liste plus `properties.publish` → 200, et `team.invite` est de retour. → l'éditeur n'envoie que les capacités cochées et décochées, appliquées sous le verrou du rôle ; `AgencyRoleCapabilitiesTest`, 16 verts dont 3 neufs, `LastAdminGuardTest`, 12 verts, `AgencyRoleEditor.test`, 20 verts dont 3 neufs ; ablations : l'API qui oublie l'état du jour, 2 rouges ; le dernier administrateur non jugé par différence, 2 ; un geste gardé après la relecture, 1.
 
 ### L'API sait refuser une version périmée, mais geste par geste : aucune règle ne dit quand une liste doit l'être
 - Réf : P330.08
