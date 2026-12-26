@@ -8818,12 +8818,13 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### `properties.agency_id` devient obligatoire, après rattachement des biens sans agence
 - Réf : P341.08
-- Statut : validé — ADR-0157, points 1 à 4 : une migration rattache chaque bien sans agence, lignes supprimées comprises, à l'espace `individual` dont son auteur est l'administrateur principal, journalise, tient le compteur de biens, puis rend `properties.agency_id` obligatoire et remplace `nullOnDelete` par `restrictOnDelete` ; un bien sans espace où aller arrête la migration avec son identifiant, sans rien écrire ; la fabrique de `Property` pose une agence par défaut, et les tests qui posaient un bien sans agence passent à l'hôte individuel réel ou disparaissent s'ils ne jouaient que ce cas ; tests de la migration : bien orphelin d'un hôte → rattaché, statut et visibilité inchangés ; orphelin sans espace → arrêt, rien d'écrit ; suppression d'une agence qui a un bien → refusée ; `down()` joué
+- Statut : fait · TCK-4035
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/database/migrations/2026_04_17_160005_create_properties_table.php:14`, `takussan-api/database/factories/PropertyFactory.php:30`, `takussan-api/tests/Feature`
 - Constat : établi et mesuré dans P341.05 : aucun chemin du code ne crée plus un bien sans agence, et il en reste un seul, en préproduction.
 - Piste : ADR-0157, points 1 à 4.
 - Mesure (2026-12-26, 14373d349, humain) : entrée neuve, inscrite par la session sur la décision 301 du porteur ; aucun test lancé.
+- Mesure (2026-12-26, 88afac590, implementeur) : avant, la base acceptait un bien sans agence et la destruction d'une agence qui en a un (tests rouges sans la migration). Après : orphelin d'un hôte → rattaché à son espace, statut et visibilité inchangés, journal et compteur à jour ; sans espace où aller → arrêt, rien d'écrit ; `NOT NULL` et `restrictOnDelete` tenus ; `down()` joué. Ablation : 4 tests sur 5 rouges. Fabriques et tests passés à l'hôte individuel ou à une agence.
 
 ### Les règles du bien « sans agence » se retirent, une fois l'agence obligatoire
 - Réf : P341.09
