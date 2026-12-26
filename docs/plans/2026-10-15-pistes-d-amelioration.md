@@ -420,7 +420,7 @@ voie d'écriture (angle 13, puis 47).
 | 341 | Tests de `takussan-api/tests/Feature` qui posent par fabrique un état qu'aucune route ne donne à l'acteur (client ajouté par le bailleur, auteur ou agence qu'aucun écrivain ne pose), hors du locataire du bailleur de P309.01 : parcours vert en test et refusé à toute personne réelle, geste offert dont l'étape d'avant est fermée à ce rôle — né de P309.01 et P309.02 | fait |
 | 342 | Personne qui tient deux profils dans la même agence (agent ou administrateur, et bailleur) face à ce qui n'en suppose qu'un (`memberProfileTypesAt`, `X-Profile-Id` et le sélecteur d'espace, `AgentPortfolio::held_properties`, suspension qui bloque les deux d'un coup, `takussan-web/src/components/admin/equipe`, `takussan-web/src/lib/profil`), hors du changement de rôle de P310.01 et P310.02 : biens à soi mêlés à ceux de l'agence, droit ou refus du mauvais profil, contrôle à deux personnes tenu par une seule — né de P310.01 | fait |
 | 343 | Formulaires d'édition qui renvoient tout l'objet, face aux règles qui jugent chaque valeur selon l'auteur ou l'état du jour, même quand elle n'a pas changé (`Rule::exists(…)->where`, `Rule::in`, listes bornées aux objets actifs, sous `takussan-api/app/Http/Requests`, et les corps composés par `takussan-web/src/components`), hors du quartier de P312.02 et P312.03 et des champs omis de l'angle 185 : objet qu'un collègue ne peut plus enregistrer, refus sur un champ que personne n'a touché — né de P312.02 | fait |
-| 344 | Brouillons gardés longtemps qui portent des identifiants devenus invalides (`wizard_drafts`, 90 jours ; brouillon du navigateur de `takussan-web/src/lib/publication/brouillon-local.ts`, 30 jours : équipements, bailleur, client, type), hors du quartier de P312.03 et des étapes expirées de l'angle 340 : reprise qui affiche un choix disparu, refus au dernier geste sans champ désigné — né de P312.03 | à faire |
+| 344 | Brouillons gardés longtemps qui portent des identifiants devenus invalides (`wizard_drafts`, 90 jours ; brouillon du navigateur de `takussan-web/src/lib/publication/brouillon-local.ts`, 30 jours : équipements, bailleur, client, type), hors du quartier de P312.03 et des étapes expirées de l'angle 340 : reprise qui affiche un choix disparu, refus au dernier geste sans champ désigné — né de P312.03 | fait |
 | 345 | Effacement ou fermeture décidés par la plateforme (`UserLifecycleController::erase`, `AccountDeletionService::collectOpenObligations`) sur un compte qui ne peut plus agir : obligations de bail, de loyer, de facture ou de reversement que seul ce compte ou un tiers absent peut lever, hors de la succession d'administrateur de P313.02 : effacement refusé sans fin, console qui ne dit pas quel geste le débloque — né de P313.02 | à faire |
 | 346 | Amendements d'ADR écrits avant leur ticket et plus précis que lui (`docs/adr`, amendements d'octobre à décembre 2026, face aux « Hypothèses » des tickets de `docs/backlog/tickets/done` et au code livré), hors de l'effacement d'un administrateur de P313.04 à P313.06 : cas chiffré ou nommé par l'ADR que ni le code ni le test ne tiennent — né de P313.04 | à faire |
 | 347 | Valeurs qu'un geste envoie d'office sans lire celle que l'objet porte déjà (`?? false`, `?? 0`, case ou liste montée vide, corps composés par `takussan-web/src/components` et `takussan-web/src/lib/queries`, face aux colonnes et défauts de `takussan-api/database/migrations` et aux observateurs), hors de « Refacturer » de P314.03, des corps plus courts de l'angle 332 et des replis affichés de l'angle 333 : choix d'avant défait sans que la personne l'ait touché, défaut de l'écran contraire à celui de l'API — né de P314.03 | à faire |
@@ -464,6 +464,7 @@ voie d'écriture (angle 13, puis 47).
 | 385 | Fiche client née de la conversion d'une demande par le bailleur (`ContactLeadService::convert`, `refuseDuplicate` qui ne juge que le personnel, `ClientsLisibles` branche de l'auteur), hors du choix du locataire de P341.03 : doublon créé sans avertissement dans le CRM de l'agence, fiche sans référent que personne ne suit, fiche que le bailleur perd ou garde à son départ — né de P341.02 et P341.03 | à faire |
 | 386 | Membre du personnel qui est aussi locataire, candidat ou acheteur d'un bien de sa propre agence (`leases.tenant_id`, `customers.user_id`, `bookings.customer_id` face aux gestes du personnel : loyer noté payé, pénalité remise, caution restituée, candidature acceptée, état des lieux signé, sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors des menus de l'angle 376 et des sorties d'argent déjà tenues par `SegregationOfDuties` : geste qui décide de son propre dossier, signature des deux côtés, avis envoyé à soi seul — né de l'angle 342 | à faire |
 | 387 | Listes d'identifiants rangées dans une colonne JSON, donc sans clé étrangère (`threshold_alerts.recipient_ids`, `alert_rules.recipients_json`, `announcements.segment`, `agent_profiles.neighborhood_ids`, réglages d'agence, sous `takussan-api/app/Models`), quand la personne ou l'objet cité est suspendu, retiré ou supprimé : ce que chaque lecteur sous `takussan-api/app/Services` fait d'une liste devenue vide (tous, personne, erreur) et si un écran le dit, hors des destinataires de seuil de P343.03 et P343.04 et de la vitrine de P343.06 — né de P343.03 | à faire |
+| 388 | Choix d'un formulaire tenus dans un `useState` à côté de `useForm` (fichier joint, bailleur, contact, case, sous `takussan-web/src/components`), que ne voient ni les champs modifiés, ni l'avertissement de départ (`useAvertissementDepart`), ni la remise à zéro, hors du brouillon de publication de P344.01 et P344.06, des gestes voisins de l'angle 331 et de l'état partagé entre objets de l'angle 368 : choix perdu sans avertissement en quittant, ou gardé pour l'objet suivant — né de P344.01 | à faire |
 
 
 ---
@@ -9040,3 +9041,117 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : aligner ces bornes sur l'API, ou ne juger en édition que les champs touchés, par une règle commune à `useApiForm` qui réglerait aussi P343.02 et P343.05. Test : un objet enregistré par l'API se réenregistre par son formulaire.
 - Mesure (2026-12-26, 246bd96a4, mesureur) : appels directs aux deux schémas (test Vitest temporaire, retiré) → garant : double numéro, notes de 1 500 caractères et prénom de 150 refusés ; bien : titre de 208 caractères, ville vide et prix 0 refusés ; témoins acceptés. test HTTP temporaire (retiré ; base de test, charge 5 à 7 sur 8 cœurs) : `PATCH` d'un bien avec un prix de 0, puis un titre de 208 caractères → 200. Le cas déduit est confirmé : dupliquer un bien au titre de 195 caractères → 201, copie au titre de 203, que le formulaire refuse. Hors du constat, et plus grave : dupliquer un bien au titre de 250 caractères → 500 (déduit : « (copie) » dépasse la colonne). Le constat tient. Classement : V7, le prix et la ville exigés sont un choix d'écran, pas une borne recopiée. Recommandation : élargir les seules longueurs à celles de l'API (titre 255 ; prénom, nom, profession, employeur et lien du garant 255), garder le prix et la ville exigés, et raccourcir le titre d'origine à la duplication pour que la copie tienne dans 255.
 - Mesure (2026-12-26, d9fefa499, delegue) : relu l'entrée et la `Mesure` du mesureur, `property.ts`, `lease.ts`, `BorneLesChampsDuGarant`, `StorePropertyRequest` (titre `max:255`), `PropertyDuplicationService`, `Property.php:296-301` (slug : titre, tiret, 6 caractères) et la colonne `slug` (`string`, 255) ; test HTTP temporaire (retiré ; base de test, charge 8 sur 8 cœurs), titres en lettres simples → création : 201 à 200 et 248 caractères, 500 à 249 et 255 ; copie : 201 à 240 et 241, 500 à 247, dont le titre de 255 tient pourtant dans sa colonne. Le constat tient, et la recommandation du mesureur ne suffit pas seule : sans borner le slug, porter le titre à 255 ouvrirait ce 500 au formulaire de création, et la copie raccourcie à 255 échouerait encore (la cause est déduite des longueurs, le message SQL n'a pas été lu). Délégation : V7, mineur et réversible : des longueurs portées à ce que l'API déclare déjà, comme TCK-1905 (P195.09), sans texte neuf ; le slug ne change que pour des titres qui échouent aujourd'hui, et la copie raccourcie remplace une erreur 500 ou une copie que le formulaire refuse ; le prix et la ville, choix d'écran, ne bougent pas.
+
+## Angle 344 — Brouillons gardés longtemps dont les choix ne valent plus
+
+*Exploré le 2026-12-26 sur `pre-dev` d9fefa499, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `useWizardDraft`, `wizard-drafts.ts`, `brouillon-local.ts`, `PropertyWizard`, `PublierSansCompte`, `ChampEquipements`, `ChoixDuBailleur`, `EncadreCoutDEntree`, `CreateLeaseForm`, `WizardDraftController`, `SyncPropertyTagRequest`, `StorePropertyRequest`, `StoreLeaseRequest`, `LeaseService::create`, `TagModeration`. « Mesuré (écran) » : tests Vitest temporaires (retirés), vrais composants, brouillon, listes et actions serveur doublés. « Mesuré (API) » : test PHP temporaire (retiré), routes réelles, base de test. Charge 7 à 9 sur 8 cœurs. Limites : aucun parcours joué au navigateur contre la vraie API ; l'assistant hôte et le formulaire de passage n'ont pas été rejoués (ils ne gardent pas d'identifiant choisi dans une liste). Écarté : le quartier (P312.03, fait) et l'équipement illisible de l'assistant connecté (P286.02, fait).*
+
+### Reprendre un brouillon d'annonce oublie le bailleur choisi : le bien naît au nom de l'agent, sans un mot
+- Réf : P344.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-form/PropertyWizard.tsx:430-432,515,784,918`, `takussan-api/app/Services/Property/TitulaireALaSaisie.php` (`resoudre`)
+- Constat :
+  - « Au nom de qui saisissez-vous ce bien ? » vit dans l'état du composant. Le brouillon ne reçoit que les valeurs du formulaire (lu). Le bailleur tout juste invité est dans le même cas (lu, non joué).
+  - mesuré (écran), « Bineta Sarr » choisie à l'étape 1, puis parcours jusqu'au titre : le brouillon enregistré ne porte aucun bailleur.
+  - mesuré (écran), reprise de ce brouillon : l'assistant rouvre à l'étape 6 et dit « Nous avons repris votre brouillon là où vous l'aviez laissé ». Rien n'y nomme le titulaire. « Publier » envoie un corps sans `owner_id`. Revenu à l'étape 1, le choix dit « L'agence (aucun bailleur) ».
+  - mesuré (API) : sans `owner_id`, le bien naît au nom de l'administrateur qui saisit ; avec, au nom du bailleur. Sans lui, le bailleur n'est pas non plus prévenu que ce bien est le sien (lu, `annoncer`).
+  - Il suffit de quitter par « Enregistrer et quitter » ou de recharger ; aucune durée n'est nécessaire.
+  - Établi comment : lecture, test d'écran, test HTTP.
+- Piste : garder au brouillon le bailleur désigné ou invité, le rejuger à la reprise contre la liste des bailleurs actifs, et dire quand il ne peut plus l'être. Rappeler le titulaire à la dernière étape. Test : choisir, quitter, reprendre, publier → `owner_id` envoyé ; bailleur suspendu entre-temps → l'écran le dit avant l'envoi.
+
+### Un équipement refusé ou fusionné depuis le brouillon fait perdre tous les équipements et empêche de publier
+- Réf : P344.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-form/ChampEquipements.tsx:64-90`, `takussan-web/src/components/property-form/PropertyWizard.tsx:537-545,591-594`, `takussan-api/app/Http/Requests/Api/SyncPropertyTagRequest.php:56-80`, `takussan-api/app/Services/Tags/TagModeration.php` (`rejeter`, `fusionner`)
+- Constat :
+  - Un équipement que l'agent a proposé auparavant, puis choisi dans la liste, se range au brouillon par son identifiant. La console peut ensuite le refuser, ou le fusionner, ce qui supprime la ligne (lu).
+  - mesuré (écran), brouillon `tag_ids: [1, 999]`, 999 absent du catalogue : le champ ne montre que « Ascenseur ». L'identifiant 999 reste dans le formulaire tant que ce champ n'est pas modifié.
+  - mesuré (API) : une liste avec un équipement approuvé et un refusé → 422, et aucun des deux n'est posé.
+  - mesuré (écran), avec ce refus : « Le bien est créé et enregistré. En revanche, nous n'avons pas pu envoyer les équipements. Réessayez, ou continuez sans. » « Publier » renvoie la même liste `[1, 999]` et échoue encore. « Continuer sans » mène à la fiche sans publier : le bien reste un brouillon privé, sans équipement.
+  - Rien ne désigne l'équipement en cause, ni ne dit de revenir à l'étape 3.
+  - Établi comment : lecture, test d'écran (refus de l'action doublé), test HTTP.
+- Piste : le catalogue une fois lu, oublier à la reprise les identifiants qu'il ne connaît pas et le dire, comme `ChampsLieu` le fait pour le quartier (TCK-3656). Garde : brouillon `[1, 999]`, catalogue `[1]` → envoi `[1]` ; catalogue illisible → rien n'est oublié (P286.02).
+
+### Un brouillon de bail dont le bien ou le locataire n'est plus proposé affiche un numéro nu à la place du nom
+- Réf : P344.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:256-277,609,645,725-737,1660-1715`, `takussan-web/src/lib/queries/leases.ts:85-142`, `takussan-api/app/Services/Model/LeaseService.php:50-60,143-185`
+- Constat :
+  - La reprise repose `property_id` et `tenant_id` sans vérifier qu'ils sont encore proposés (lu). `?property=` le fait pourtant, et dit « vendu », « archivé » ou « bail en cours » (lu, TCK-3604).
+  - mesuré (écran), bien sorti de la liste : le choix du bien affiche « 99 », le récapitulatif « Bien — » et « Bailleur — ». Aucun message. Les deux boutons d'envoi restent ouverts.
+  - mesuré (API), ce bien archivé ou vendu : les réglages se lisent (200), puis la création est refusée, 422 `lease.property_closed`. La raison n'arrive qu'au dernier geste.
+  - mesuré (API), ce bien « Loué », sans bail en cours : réglages 200 et création 201. Un bail se crée donc depuis un écran qui ne nomme pas le bien. Un bail en cours, lui, est annoncé (lu, `bauxQuiOccupent`).
+  - mesuré, bien supprimé : réglages et création en 403 ; à l'écran, réglages absents, les deux boutons sont désactivés.
+  - mesuré, locataire supprimé : le choix affiche « 98 », le récapitulatif « Locataire — », les boutons restent ouverts ; l'API rend 403 `lease.tenant_unavailable`.
+  - La clé `lease-new` ne porte pas l'agence (lu, `cleDuBrouillonDeBail`) : qui travaille dans deux agences reprendrait dans l'une le bien et le client de l'autre (déduit, à vérifier).
+  - Établi comment : lecture, test d'écran, test HTTP.
+- Piste : à la reprise, juger le bien et le locataire comme `?property=` et `?customer=` ; écarter celui qui ne vaut plus, dire pourquoi, et rouvrir à son étape. Le choix ne doit jamais afficher un identifiant. Test : brouillon sur un bien archivé, supprimé, puis loué ; brouillon sur un client supprimé.
+
+### Des frais d'agence restés au brouillon bloquent « Publier » sans aucun message dans un espace particulier
+- Réf : P344.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-form/wizard/EncadreCoutDEntree.tsx:91-97`, `takussan-web/src/components/property-form/PropertyWizard.tsx:105,515`, `takussan-web/src/hooks/useApiForm.ts` (`mapValidationErrorsToForm`), `takussan-api/app/Http/Requests/Api/StorePropertyRequest.php`
+- Constat :
+  - Le brouillon a une seule clé par compte, quelle que soit l'agence (lu). Une annonce commencée dans une agence se reprend donc dans l'espace particulier de la même personne.
+  - Le nettoyage des frais d'agence ne vit que dans l'étape du prix (lu). Une reprise à l'étape 5 ou 6 ne la monte pas.
+  - mesuré (écran), brouillon à l'étape 6 avec un mois de frais, espace sans frais d'agence : le corps envoyé porte `agency_fee_months: 1`.
+  - L'API le refuse alors en 422 sur ce champ (lu, et gardé par `AgencyFeeIndividualTest`).
+  - mesuré (écran), ce refus doublé : aucune alerte, aucun texte, l'écran reste à l'étape 6. L'erreur est posée sur un champ que cet espace n'affiche jamais.
+  - Établi comment : lecture, test d'écran. Le passage réel d'une agence à l'autre n'a pas été joué.
+- Piste : retirer les frais à la reprise, ou dans `toCreatePayload`, et non à l'affichage d'une étape. Plus largement, un refus de l'API sur un champ d'une autre étape doit y ramener ou se dire en tête. Tests : reprise à l'étape 6 sans frais admis → corps sans frais ; 422 sur un champ non affiché → message visible.
+
+### Après une publication faite sur un autre appareil, `/publish` rouvre un assistant vide avec les photos de l'ancienne annonce
+- Réf : P344.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/publish/page.tsx` (`verse`), `takussan-web/src/components/property-form/PropertyWizard.tsx:461-478,488`, `takussan-web/src/lib/publication/brouillon-local.ts` (`MarqueDeVersement`)
+- Constat :
+  - Une annonce commencée sans compte puis versée au compte laisse dans le navigateur ses photos et une marque. Cette marque ne dit ni quel compte l'a versée, ni si le brouillon du serveur existe encore (lu).
+  - Tant qu'elle est là, au plus 30 jours après le dernier geste, `/publish` mène toujours à la reprise dans l'assistant connecté (lu). Un visiteur sans compte du même navigateur y est donc renvoyé aussi, puis vers la connexion (lu, non joué).
+  - Elle ne s'efface qu'en publiant depuis ce navigateur-là. La déconnexion n'y touche pas (lu : aucun autre appelant).
+  - mesuré (écran), brouillon du serveur absent et une photo gardée localement : l'assistant s'ouvre vide à l'étape 1, et l'aperçu montre la photo de l'ancienne annonce, « 1 / 1 ». Aucun message. Ces photos partiraient avec le bien suivant (lu).
+  - Sur un ordinateur partagé, un autre compte recevrait de même les photos du premier (déduit, à vérifier).
+  - Établi comment : lecture, test d'écran ; les deux appareils n'ont pas été joués.
+- Piste : ne reprendre les photos locales que si le brouillon du serveur existe ; sinon effacer la marque et ses photos, et rouvrir `/publish` normalement. Test : brouillon serveur absent, photo locale présente → aucune photo, marque effacée.
+
+### Les contacts sur place disparaissent à la reprise d'une annonce, et l'assistant connecté ne le dit pas
+- Réf : P344.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/property-form/PropertyWizard.tsx:428,784,1000`, `takussan-web/src/components/publication/PublierSansCompte.tsx` (`finition.contacts`)
+- Constat :
+  - Le gardien ou le voisin saisi à la dernière étape n'est jamais au brouillon (lu ; le brouillon mesuré en P344.01 n'en porte aucune clé).
+  - Sans compte, c'est voulu et écrit : « Ces contacts ne sont pas gardés si vous quittez la page » (lu, ADR-0093). L'assistant connecté n'a pas cette phrase (lu).
+  - Il dit au contraire « Brouillon enregistré », puis « là où vous l'aviez laissé » (mesuré à l'écran). Le bien se publie alors sans contact sur place.
+  - Les photos ne sont pas gardées non plus (P08.05, reste connu). L'assistant connecté ne le dit pas davantage (lu).
+  - Établi comment : lecture, test d'écran de P344.01.
+- Piste : dire dans l'assistant connecté ce qui n'est pas gardé, à la saisie et à la reprise ; ou garder les contacts au brouillon du serveur, ce qui touche des données de tiers. Test : reprise sans photos ni contacts → l'écran le dit.
+
+### Sans compte, une panne du catalogue d'équipements passe encore pour un catalogue vide
+- Réf : P344.07
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/publication/PublierSansCompte.tsx:123-132`, `takussan-web/src/components/property-form/ChampEquipements.tsx:64-90`
+- Constat :
+  - P286.02 (fait) a appris au champ à distinguer « illisible » (`null`) de « vide » (`[]`), et l'assistant connecté passe `null`. L'assistant sans compte écrit toujours `?? []`, pendant la lecture comme après son échec (lu).
+  - Avec une liste vide, le champ cache les équipements du brouillon repris, et ajouter ou retirer une étiquette efface les autres (lu ; mesuré pour ce champ en P286.02).
+  - Aucun échec ne se dit, puisque le message ne paraît que pour `null` (lu).
+  - Établi comment : lecture ; l'écran sans compte n'a pas été joué avec un catalogue en panne.
+- Piste : passer `null` tant que le catalogue n'est pas lu. Garde : `/api/public/amenities` en 500, brouillon `[1, 2]`, retrait d'un nom proposé → `tag_ids` inchangé et l'échec est dit.
+
+### Petites améliorations : repartir de zéro, date du brouillon, reprise annoncée
+- Réf : P344.08
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/property-form/PropertyWizard.tsx:486,1278`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:488,728-737`, `takussan-web/src/components/leases/creation/BrouillonDuBail.tsx:50`, `takussan-api/app/Console/Commands/PurgeOldWizardDrafts.php:19`
+- Constat :
+  - Connecté, « Publier un bien » et le nouveau bail rouvrent l'ancien brouillon jusqu'à 90 jours. Aucun des deux écrans n'offre de l'effacer : `clear` n'est appelé qu'après une réussite (lu). Sans compte, « Effacer ce brouillon » existe (lu).
+  - Le nouveau bail saute à l'étape gardée sans dire qu'il reprend un brouillon (mesuré à l'écran : aucun message d'état).
+  - Le bureau écrit « brouillon enregistré à 10:42 » : l'heure seule, même pour un brouillon vieux de deux mois (lu).
+  - La base de développement porte un brouillon d'annonce et un de bail, sans geste depuis plus d'un mois (`SELECT`).
+  - Établi comment : lecture, test d'écran, `SELECT`.
+- Piste : « Effacer ce brouillon » dans les deux écrans connectés, la date avec l'heure dès que le jour n'est plus le même, et la phrase de reprise pour le bail. Test : brouillon d'il y a 60 jours → date affichée ; effacé → formulaire vierge.
