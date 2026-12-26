@@ -3,6 +3,7 @@
 namespace App\Services\Invitation;
 
 use App\Domain\Notifications\NotificationCode;
+use App\Exceptions\ApiError;
 use App\Listeners\Notifications\RienPourUnCompteNonJoignable;
 use App\Mail\InvitationMailable;
 use App\Models\Agency;
@@ -211,6 +212,7 @@ class InvitationService
                 throw new \InvalidArgumentException('Une invitation partagée exige un numéro, sans e-mail.');
             }
             $metadata['delivery'] = Invitation::DELIVERY_SHARE;
+            $this->refuserUnLienQueLeCodeNOuvrePas($phone);
         }
 
         // TCK-455 — refus À L'ÉMISSION d'une invitation qui ne rattache à
@@ -329,6 +331,7 @@ class InvitationService
             ])->status(422);
         }
         $reprise = $this->jugerLaReprise($invitation, $actor);
+        $this->refuserUnLienQueLeCodeNOuvrePas((string) $invitation->phone);
 
         return DB::transaction(function () use ($invitation, $actor, $reprise): Invitation {
             /** @var Invitation $fraiche */
@@ -365,6 +368,26 @@ class InvitationService
 
             return $fraiche;
         });
+    }
+
+    /**
+     * TCK-3857 (P329.01 ; ADR-0123, amendement du 2026-12-26) — une invitation partagée ne s'accepte que par le code SMS, ou
+     * par le compte qui a déjà vérifié ce numéro. Vers un indicatif non servi et sans ce compte, son lien ne s'ouvrirait
+     * jamais : refusé avant toute écriture, sur `phone`. Le refus suit `sms.otp_allowed_country_codes`.
+     */
+    private function refuserUnLienQueLeCodeNOuvrePas(string $phone): void
+    {
+        if (PhoneVerificationService::countryAllowed($phone) || $this->recipientAccount(null, $phone) !== null) {
+            return;
+        }
+
+        throw self::refusSurLeChamp('phone', new ApiError(422, 'invitation.share_country_not_allowed'));
+    }
+
+    /** Un refus à code rendu aussi sur son champ, comme une erreur de validation : le formulaire le montre à sa place. */
+    private static function refusSurLeChamp(string $champ, ApiError $refus): ApiError
+    {
+        return $refus->with(['errors' => [$champ => [$refus->localizedMessage()]]]);
     }
 
     /**
