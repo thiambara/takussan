@@ -1220,7 +1220,7 @@ class PublicPropertyController extends Controller
 
         $recipient = $resolver->recipientFor($property);
         $canMessage = $recipient !== null && $recipient->id !== $user->id;
-        $isOwner = BailleurDuBien::est($user, $property->user_id, $property->agency_id);
+        $isOwner = BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property);
 
         return $this->json([
             'data' => [

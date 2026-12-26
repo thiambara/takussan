@@ -62,7 +62,7 @@ final class ReservationsLisibles
             // 1.
             || BasePolicy::auteurEncoreMembre($user, $booking->created_by_id, $booking->agency_id)
             // 2.
-            || ($property !== null && BailleurDuBien::est($user, $property->user_id, $property->agency_id))
+            || ($property !== null && BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property))
             // 3.
             || ($booking->customer !== null && (int) $booking->customer->user_id === (int) $user->id)
             // 4.

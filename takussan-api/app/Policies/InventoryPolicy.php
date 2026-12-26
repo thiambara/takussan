@@ -46,7 +46,7 @@ class InventoryPolicy extends BasePolicy
             || ($property && $this->landlordWrites($user, $model->conducted_by, $property->agency_id)
                 && $this->auteurEncoreMembre($user, $model->conducted_by, $property->agency_id))
             // TCK-1928 (P190.01) — `bailleurEcrit` : le bailleur non bloqué, jamais l'agent créateur.
-            || ($property && $this->bailleurEcrit($user, $property->user_id, $property->agency_id))
+            || ($property && $this->bailleurEcrit($user, $property->user_id, $property->agency_id, $property))
             || ($property && $this->isStaffOf($user, $property->agency_id));
     }
 
@@ -79,6 +79,6 @@ class InventoryPolicy extends BasePolicy
 
         return ($tenantUserId !== null && (int) $tenantUserId === (int) $user->id)
             // P273.03 (TCK-3261) — `landlord_id` recopie le créateur du bien : l'agent qui l'a saisi n'est pas partie.
-            || BailleurDuBien::est($user, $model->lease?->landlord_id, $model->lease?->agency_id);
+            || BailleurDuBien::est($user, $model->lease?->landlord_id, $model->lease?->agency_id, $model->lease);
     }
 }

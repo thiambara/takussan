@@ -46,7 +46,7 @@ final class PartieDeLaRupture
         }
 
         // Sans agence, il ne reste que le côté du bailleur : le bailleur d'avant compris.
-        if ($bail->agency_id === null || BailleurDuBien::est($auteur, $bail->landlord_id, $bail->agency_id)) {
+        if ($bail->agency_id === null || BailleurDuBien::est($auteur, $bail->landlord_id, $bail->agency_id, $bail)) {
             return self::BAILLEUR;
         }
 

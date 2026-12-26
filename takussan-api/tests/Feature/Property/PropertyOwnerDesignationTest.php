@@ -105,14 +105,54 @@ class PropertyOwnerDesignationTest extends ApiTestCase
         $this->assertSame(0, AppNotification::query()->where('code', 'property.assigned_to_owner')->count());
     }
 
-    public function test_ac2_un_bailleur_qui_est_aussi_personnel_de_l_agence_n_est_pas_designe(): void
+    /**
+     * TCK-3978 (P342.03 ; ADR-0036, amendement du 2026-12-26, point 5) — tout bailleur ACTIF est désignable, membre
+     * du personnel ou non : ce que la liste propose, la création et le transfert l'acceptent. Remplace le refus de TCK-997.
+     */
+    public function test_chaque_bailleur_propose_est_accepte_par_la_creation_et_le_transfert(): void
     {
-        $double = User::factory()->withOwnerProfile($this->agency)->withAgentProfile($this->agency)->create();
+        $agentBailleur = User::factory()->withOwnerProfile($this->agency)->withAgentProfile($this->agency)->create();
+        $admin = $this->agencyAdmin($this->agency);
+        $adminBailleur = $this->agencyAdmin($this->agency);
+        OwnerProfile::factory()->create(['user_id' => $adminBailleur->id, 'agency_id' => $this->agency->id]);
+        OwnerProfile::factory()->blocked()->create(['agency_id' => $this->agency->id]);
 
-        $this->actingAsApi($this->agent)
-            ->postJson('/api/properties', $this->bien(['owner_id' => $double->id]))
-            ->assertStatus(422)
-            ->assertJsonPath('code', 'property.owner_not_in_agency');
+        $proposes = collect($this->actingAsApi($admin)
+            ->getJson("/api/owners?filter[status]=active&filter[agency_id]={$this->agency->id}")->assertOk()->json('data'))
+            ->pluck('user_id')->sort()->values()->all();
+        $this->assertSame(collect([$this->b->id, $agentBailleur->id, $adminBailleur->id])->sort()->values()->all(), $proposes);
+
+        foreach ($proposes as $bailleur) {
+            $id = $this->actingAsApi($this->agent)
+                ->postJson('/api/properties', $this->bien(['owner_id' => $bailleur]))->assertCreated()->json('data.id');
+            $this->assertSame($bailleur, (int) Property::query()->findOrFail($id)->user_id);
+
+            $saisi = $this->actingAsApi($this->agent)->postJson('/api/properties', $this->bien())->assertCreated()->json('data.id');
+            $this->actingAsApi($admin)->putJson("/api/properties/{$saisi}/owner", ['owner_id' => $bailleur])->assertOk();
+            $this->assertSame($bailleur, (int) Property::query()->findOrFail($saisi)->user_id);
+        }
+    }
+
+    /** TCK-3978 — le profil de bailleur du membre du personnel reste jugé : non actif, le refus d'avant. */
+    #[DataProvider('statutsNonActifs')]
+    public function test_un_membre_du_personnel_au_profil_de_bailleur_non_actif_reste_refuse(string $statut): void
+    {
+        $double = User::factory()->withAgentProfile($this->agency)->create();
+        OwnerProfile::factory()->create(['user_id' => $double->id, 'agency_id' => $this->agency->id, 'status' => $statut]);
+        $saisi = Property::factory()->create(['agency_id' => $this->agency->id, 'user_id' => $this->agent->id]);
+
+        $this->actingAsApi($this->agent)->postJson('/api/properties', $this->bien(['owner_id' => $double->id]))
+            ->assertStatus(422)->assertJsonPath('code', 'property.owner_not_in_agency');
+        $this->actingAsApi($this->agencyAdmin($this->agency))->putJson("/api/properties/{$saisi->id}/owner", ['owner_id' => $double->id])
+            ->assertStatus(422)->assertJsonPath('code', 'property.owner_not_in_agency');
+    }
+
+    /** @return iterable<string, array{0: string}> */
+    public static function statutsNonActifs(): iterable
+    {
+        yield 'draft' => ['draft'];
+        yield 'inactive' => ['inactive'];
+        yield 'blocked' => ['blocked'];
     }
 
     public function test_ac3_une_proposition_ne_designe_pas_un_autre_bailleur(): void

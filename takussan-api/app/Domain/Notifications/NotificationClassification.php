@@ -233,6 +233,8 @@ final class NotificationClassification
         // Bien à valider.
         'property.submitted_for_review' => [self::B, true],
         'property.assigned_to_owner' => [self::B, false],
+        // « Ouvrez sa fiche pour choisir son bailleur. »
+        'property.owner_not_transferred' => [self::B, true],
         'property.calendar_conflict' => [self::B, true],
         'property.calendar_feed_failing' => [self::B, true],
         // « Attribuez-lui un nouveau contact. »

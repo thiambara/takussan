@@ -55,7 +55,7 @@ final class GestesDuBien
     public function pourLaPage(User $lecteur, array $ids): array
     {
         return $this->juger($lecteur, Property::query()->withTrashed()->whereKey($ids)
-            ->get(['id', 'agency_id', 'user_id', 'status', 'visibility', 'metadata']));
+            ->get(['id', 'agency_id', 'user_id', 'held_by_agency', 'status', 'visibility', 'metadata']));
     }
 
     /** Pourquoi ce bien ne se publie pas, hors droits — le code du 422, ou `null`. */
@@ -149,7 +149,7 @@ final class GestesDuBien
 
     /**
      * {@see PropertyPolicy} ne juge `update`, `publish` et `delete` que sur l'agence du bien et sur « le
-     * lecteur en est-il le titulaire » : un verdict par couple suffit à toute une page.
+     * lecteur en est-il le titulaire, pour lui ou pour l'agence » : un verdict par couple suffit à toute une page.
      *
      * @param  Collection<int, Property>  $biens
      * @return array<int, array<string, bool>>
@@ -158,7 +158,8 @@ final class GestesDuBien
     {
         $droits = [];
         $droitsSur = function (Property $bien) use ($lecteur, &$droits): array {
-            $cle = ($bien->agency_id ?? '-').':'.((int) $bien->user_id === (int) $lecteur->id ? 1 : 0);
+            // TCK-3982 — gardé par l'agence, le bien du lecteur se juge au titre du personnel, pas du bailleur.
+            $cle = ($bien->agency_id ?? '-').':'.((int) $bien->user_id === (int) $lecteur->id ? (BailleurDuBien::gardeParLAgence($bien) ? 2 : 1) : 0);
 
             return $droits[$cle] ??= [
                 'update' => $lecteur->can('update', $bien),

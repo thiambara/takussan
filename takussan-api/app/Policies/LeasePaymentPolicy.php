@@ -34,7 +34,7 @@ class LeasePaymentPolicy extends BasePolicy
         // `BailleurDuBien` (`bailleurEcrit`, TCK-1722) : l'agent recopié en `landlord_id` passe par
         // la branche du personnel, et la perd suspendu ou retiré.
         return $this->isStaffOf($user, $lease->agency_id)
-            || $this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)
+            || $this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)
             || ($lease->tenant?->user_id === $user->id);
     }
 

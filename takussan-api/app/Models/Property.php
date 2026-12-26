@@ -127,11 +127,17 @@ class Property extends AbstractModel implements HasMedia
         'virtual_tour_url',
         // TCK-1000 — le bailleur invité pour qui le bien a été saisi, jusqu'à l'acceptation.
         'pending_owner_profile_id',
+        // TCK-3982 — gardé par l'agence : jamais de la requête, posé par `TitulaireALaSaisie` et ses voies.
+        'held_by_agency',
         // TCK-2892 — les heures d'arrivée et de départ d'un séjour (`HeuresDuSejour`).
         'check_in_from', 'check_out_before',
     ];
 
+    /** Un bien neuf le dit avant son écriture : `BailleurDuBien` ne relit la colonne que d'une ligne partielle. */
+    protected $attributes = ['held_by_agency' => false];
+
     protected $casts = [
+        'held_by_agency' => 'boolean',
         'type' => PropertyType::class,
         'contract_type' => ContractType::class,
         'rent_period' => RentPeriod::class,
@@ -1392,7 +1398,8 @@ class Property extends AbstractModel implements HasMedia
                 // Un profil invité n'a pas de compte : `where('user_id', null)` serait `IS NULL`.
                 if ($profil->user_id !== null) {
                     $w->orWhere(fn (Builder $compte) => $compte->where('user_id', $profil->user_id)
-                        ->where('agency_id', $profil->agency_id));
+                        ->where('agency_id', $profil->agency_id)
+                        ->where('held_by_agency', false));
                 }
             });
         });

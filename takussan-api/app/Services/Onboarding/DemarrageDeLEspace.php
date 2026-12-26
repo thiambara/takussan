@@ -132,6 +132,7 @@ class DemarrageDeLEspace
         $premierBien = $profil->user_id !== null && Property::query()
             ->where('user_id', $profil->user_id)
             ->when($profil->agency_id !== null, fn (Builder $q) => $q->where('agency_id', $profil->agency_id))
+            ->where('held_by_agency', false)
             ->where('status', '!=', PropertyStatus::Draft->value)
             ->exists();
 

@@ -113,6 +113,7 @@ class LeaseRenewalService
             $child = new Lease([
                 'property_id' => $parent->property_id,
                 'landlord_id' => $parent->landlord_id,
+                'held_by_agency' => $parent->held_by_agency,
                 'tenant_id' => $parent->tenant_id,
                 'agency_id' => $parent->agency_id,
                 // TCK-595 (ADR-0049 §1) — le négociateur suit le bail. Aucune ligne de commission ne
@@ -483,7 +484,8 @@ class LeaseRenewalService
         $bien = Property::withTrashed()->find($parent->property_id);
         abort_code_if($bien === null || $bien->trashed(), 422, 'lease.renewal_property_deleted');
 
-        if ($parent->agency_id === null || $parent->landlord_id === null) {
+        // TCK-3982 — un bail gardé par l'agence n'a pas de bailleur dont le départ compterait.
+        if ($parent->agency_id === null || $parent->landlord_id === null || $parent->held_by_agency) {
             return;
         }
 

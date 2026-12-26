@@ -153,14 +153,16 @@ class PrimaryPropertyContact
      *
      * Il ne vaut donc propriétaire que joignable, et si le bien n'a pas d'agence, ou s'il détient
      * un profil propriétaire ACTIF dans l'agence du bien. Le personnel actif, lui, est jugé à
-     * part, par {@see PersonnelDeLAgence::estPersonnel()}.
+     * part, par {@see PersonnelDeLAgence::estPersonnel()}. TCK-3982 — un bien gardé par l'agence n'a pas
+     * de propriétaire, même quand son titulaire est aussi bailleur.
      */
     public static function estProprietaire(?User $user, Property $property): bool
     {
         return $user !== null
             && (int) $property->user_id === (int) $user->id
             && self::joignable($user)
-            && ($property->agency_id === null || PersonnelDeLAgence::estBailleur($user, $property->agency_id));
+            && ($property->agency_id === null || (PersonnelDeLAgence::estBailleur($user, $property->agency_id)
+                && ! BailleurDuBien::gardeParLAgence($property)));
     }
 
     /**

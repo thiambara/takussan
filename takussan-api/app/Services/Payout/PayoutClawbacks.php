@@ -288,12 +288,14 @@ final class PayoutClawbacks
      *
      * @return Collection<int, object>
      */
-    public function datedIn(string $column, int|array $id, CarbonInterface $from, CarbonInterface $to, ?int $agencyId = null): Collection
+    public function datedIn(string $column, int|array $id, CarbonInterface $from, CarbonInterface $to, ?int $agencyId = null, bool $horsGardees = false): Collection
     {
         // TCK-2640 — plusieurs périmètres d'un coup : la liste des bailleurs d'une agence.
         return DB::table(self::TABLE)
             ->when(is_array($id), fn ($q) => $q->whereIn($column, $id), fn ($q) => $q->where($column, $id))
             ->when($agencyId !== null, fn ($q) => $q->where('agency_id', $agencyId))
+            // TCK-3982 — le relevé d'un bailleur ne lit pas les reprises d'un bien gardé par l'agence.
+            ->when($horsGardees, fn ($q) => PiecesGardees::horsReprisesGardees($q))
             ->whereBetween('refunded_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
             ->orderBy('refunded_at')
             ->orderBy('id')

@@ -267,6 +267,9 @@ enum NotificationCode: string
      */
     case PropertyAssignedToOwner = 'property.assigned_to_owner';
 
+    /** TCK-3986 (P342.04) — un bien saisi pour un bailleur invité n'a pas pu lui passer : qui l'a saisi, à défaut les admins. */
+    case PropertyOwnerNotTransferred = 'property.owner_not_transferred';
+
     /** TCK-596 (ADR-0041 §6) — un événement importé chevauche une réservation confirmée. */
     case PropertyCalendarConflict = 'property.calendar_conflict';
 
@@ -537,7 +540,7 @@ enum NotificationCode: string
             self::GovernanceRoleCapabilitiesChanged, self::GovernanceRoleAssigned, self::GovernanceAdminAdded, self::GovernanceDataExported,
             self::GovernanceIntegrationChanged, self::GovernanceApprovalThresholdChanged,
             self::PropertyApproved, self::PropertyApprovedOffline, self::PropertyRejected, self::PropertySubmittedForReview,
-            self::PropertyAssignedToOwner,
+            self::PropertyAssignedToOwner, self::PropertyOwnerNotTransferred,
             self::ReviewToModerate, self::ReviewReceived,
             self::ModerationPropertyHidden, self::ModerationPropertyRemoved,
             self::ModerationReportUpheld, self::ModerationReportDismissed,
@@ -674,7 +677,7 @@ enum NotificationCode: string
             // TCK-2661 — comme le reversement effectué : le bénéficiaire en est toujours avisé.
             self::CommissionPaid, self::CommissionReopened => null,
             // TCK-997 — comme le relevé de gérance : le bien décide à qui vont des loyers.
-            self::PropertyAssignedToOwner => null,
+            self::PropertyAssignedToOwner, self::PropertyOwnerNotTransferred => null,
             self::InvitationReceived, self::InvitationReminder => null,
             // TCK-2609 — comme l'expiration de l'invitation (`InvitationExpiredNotification`) : une
             // demande d'un tiers qui attend un geste de l'invitant, non désactivable.
@@ -824,6 +827,7 @@ enum NotificationCode: string
             self::PropertyApproved, self::PropertyApprovedOffline => ['property' => self::PARAM_TEXT],
             self::PropertySubmittedForReview => ['property' => self::PARAM_TEXT],
             self::PropertyAssignedToOwner => ['property' => self::PARAM_TEXT],
+            self::PropertyOwnerNotTransferred => ['property' => self::PARAM_TEXT, 'owner' => self::PARAM_TEXT],
             self::PropertyRejected => ['property' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT],
             self::PropertyCalendarConflict => ['property' => self::PARAM_TEXT, 'feed' => self::PARAM_TEXT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE],
             self::PropertyCalendarFeedFailing => ['property' => self::PARAM_TEXT, 'feed' => self::PARAM_TEXT],

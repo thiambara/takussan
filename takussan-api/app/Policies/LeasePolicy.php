@@ -68,7 +68,7 @@ class LeasePolicy extends BasePolicy
 
         // TCK-1722 (P160.03) — le créateur du bien seulement s'il en est le bailleur : l'agent qui
         // l'a saisi ouvre un bail au titre du personnel, sous `leases.create`.
-        if (BailleurDuBien::est($user, $property->user_id, $property->agency_id)
+        if (BailleurDuBien::est($user, $property->user_id, $property->agency_id, $property)
             && ($property->agency_id === null || ! $user->isBlockedOwnerAt((int) $property->agency_id))) {
             return true;
         }
@@ -105,7 +105,7 @@ class LeasePolicy extends BasePolicy
             return false;
         }
 
-        if ($this->bailleurEcrit($user, $model->landlord_id, $model->agency_id)) {
+        if ($this->bailleurEcrit($user, $model->landlord_id, $model->agency_id, $model)) {
             return true;
         }
 
@@ -141,7 +141,7 @@ class LeasePolicy extends BasePolicy
      */
     public function recordPayment(User $user, Lease $lease): bool
     {
-        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
 
@@ -162,7 +162,7 @@ class LeasePolicy extends BasePolicy
     {
         // TCK-278 — Le landlord direct est toujours autorisé sur ses propres
         // baux (cf. requestEarlyTermination), peu importe son agence.
-        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
 
@@ -181,7 +181,7 @@ class LeasePolicy extends BasePolicy
      */
     public function refundDuplicate(User $user, Lease $lease): bool
     {
-        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
 
@@ -214,7 +214,7 @@ class LeasePolicy extends BasePolicy
     {
         // TCK-278 — Le landlord direct est toujours autorisé sur ses propres
         // baux (cf. requestEarlyTermination).
-        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
 
@@ -249,7 +249,7 @@ class LeasePolicy extends BasePolicy
         // baux (pre-existing : check déplacé avant `can()` puisque la résolution
         // par capacité passe désormais par le profil agence, qui peut être
         // null pour un bailleur particulier sans agency rattachée).
-        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
 
@@ -280,7 +280,7 @@ class LeasePolicy extends BasePolicy
             return false;
         }
         if ($lease->agency_id === null) {
-            return $this->bailleurEcrit($user, $lease->landlord_id, null);
+            return $this->bailleurEcrit($user, $lease->landlord_id, null, $lease);
         }
 
         return $this->isStaffOf($user, $lease->agency_id) && $user->can('leases.terminate');
@@ -296,7 +296,7 @@ class LeasePolicy extends BasePolicy
     {
         // TCK-278 — Le landlord direct est toujours autorisé (cf.
         // requestEarlyTermination).
-        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
 
@@ -317,7 +317,7 @@ class LeasePolicy extends BasePolicy
     {
         // TCK-278 — Le landlord direct est toujours autorisé (cf.
         // requestEarlyTermination).
-        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($this->bailleurEcrit($user, $lease->landlord_id, $lease->agency_id, $lease)) {
             return true;
         }
 
