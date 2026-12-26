@@ -10081,7 +10081,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Petites améliorations sur les avis que le bailleur reçoit de ses propres gestes
 - Réf : P351.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : retirer au bailleur l'avis de son propre geste
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Model/LeasePaymentService.php:159-166`, `takussan-api/app/Listeners/Payments/NotifyPartiesOfBookingRefund.php:38-43`
 - Constat :
@@ -10090,3 +10090,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Contre-exemple : la révision et le renouvellement écartent l'auteur (lu, `NotifyLandlordOfRentReview`, `NotifyLandlordOfRenewal`).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : écarter l'auteur dans ces deux envois. Test : geste du bailleur → aucun avis pour lui ; geste de l'agent → l'avis part.
+- Mesure (2026-12-26, 07519bda6, mesureur) : relu `LeasePaymentService::markPaid` (reçoit l'auteur, `$by`, mais avise le bailleur sans le comparer), `NotifyPartiesOfBookingRefund` et l'événement `BookingPaymentRefunded` (qui ne porte pas l'auteur), `NotifyLandlordOfRentReview`, `NotifyLandlordOfRenewal`, TCK-3744, TCK-3747 et TCK-3753 ; test PHPUnit temporaire (requêtes HTTP, base de test, avis simulés ; retiré ; charge 6 à 8 sur 8 cœurs) → le bailleur marque un loyer payé (200) : `lease_payment.received_landlord` pour lui, cloche et envoi ; il enregistre le remboursement d'un acompte (200) : `booking_payment.refunded_landlord` pour lui, de même ; par l'administrateur, les mêmes avis partent, à raison. Le constat tient, à une nuance près : le montant du loyer est celui de l'échéance, le bailleur ne le saisit pas. En plus : la caution qu'il marque payée l'avise aussi (`lease_payment.deposit_received_landlord`). Classement : V7, retirer un avis visible est un choix de produit, et aucune règle générale ne l'écrit : TCK-3753 écarte l'auteur, mais TCK-3747 garde au bailleur l'avis de son propre geste. Recommandation : écarter l'auteur pour le loyer, la caution et le remboursement, l'événement du remboursement portant l'auteur (nul par le fournisseur, où l'avis part) ; sans objet pour les gestes que P351.01 à P351.03 retireraient au bailleur.
