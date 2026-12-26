@@ -343,8 +343,11 @@ export function PropertyForm({ property, tags = [], affiche = true, onMontrer }:
           setSuccessMessage(t('updated'));
         }
         // Sur place, ce qui vient de partir n'est plus une modification : la base des champs suit.
-        if (surPlace.current.demande) form.reset(form.getValues());
-        else router.push('/app/properties');
+        // P330.05 — le départ des équipements aussi, sans attendre que le bien soit relu.
+        if (surPlace.current.demande) {
+          form.reset(form.getValues());
+          departDesEquipements.current = choisis;
+        } else router.push('/app/properties');
         surPlace.current.abouti = true;
         router.refresh();
       },
@@ -353,9 +356,11 @@ export function PropertyForm({ property, tags = [], affiche = true, onMontrer }:
   const { control, formState } = form;
   // TCK-3633 (P303.04) — un champ non touché suit le bien relu ; touché et changé ailleurs, il le dit sous lui.
   const relecture = useFormulaireRelu({ form, lues, identite: property.id, solidaires: CHAMPS_SOLIDAIRES });
+  // Par son contenu : un simple rendu ne doit pas ramener le départ d'avant un enregistrement sur place.
+  const departRelu = JSON.stringify(relecture.departDe('tag_ids') ?? []);
   useEffect(() => {
-    departDesEquipements.current = relecture.departDe('tag_ids') as readonly number[];
-  });
+    departDesEquipements.current = JSON.parse(departRelu) as readonly number[];
+  }, [departRelu]);
   const dirtyCount = Object.keys(formState.dirtyFields).length;
   // P08.06 (TCK-755) — avertir avant de quitter la page, seulement quand le formulaire est modifié.
   // `useFormState` et non `form.formState` lu au rendu : compilé, la lecture resterait figée (TCK-571).

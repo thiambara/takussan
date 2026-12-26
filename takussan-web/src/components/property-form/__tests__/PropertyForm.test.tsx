@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { FournisseurDEnTete, useDeclarationDEnTete } from '@/components/layout/en-tete-de-la-coque';
+import { useEditionModifiee } from '@/lib/biens/edition-en-cours';
 import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
 import { enveloppeDeTest } from '@/test/rendu';
 import { PropertyForm } from '../PropertyForm';
@@ -747,6 +748,31 @@ describe('PropertyForm — un bien changé ailleurs pendant qu’on le corrige',
 
     await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
     await waitFor(() => expect(changePropertyTagsAction).toHaveBeenCalledWith(7, { ajoutes: [2], retires: [], noms: [] }, null));
+  });
+
+  it('P330.05 — enregistré sur place, le départ suit : retirer aussitôt l’équipement ajouté part comme un retrait', async () => {
+    const user = userEvent.setup();
+    function EnregistrerSurPlace() {
+      const edition = useEditionModifiee(7);
+      return <button type="button" onClick={() => void edition?.enregistrer()}>Sur place</button>;
+    }
+    const catalogue = [{ id: 2, name: 'Garage', slug: 'garage', type: 'amenity' }] as never;
+    render(<><PropertyForm mode="edit" property={maison(APPARTEMENT)} tags={catalogue} /><EnregistrerSurPlace /></>, { wrapper: banc.Enveloppe });
+    const basculerLeGarage = async () => {
+      await user.type(screen.getByLabelText(/équipements/i), 'gara');
+      await user.click(await screen.findByRole('option', { name: 'Garage' }));
+      await user.keyboard('{Escape}');
+    };
+
+    await basculerLeGarage();
+    await user.click(screen.getByRole('button', { name: 'Sur place' }));
+    await waitFor(() => expect(changePropertyTagsAction).toHaveBeenLastCalledWith(7, { ajoutes: [2], retires: [], noms: [] }, null));
+    expect(await screen.findByText('Aucune modification.')).toBeInTheDocument();
+
+    // Le bien n'est pas encore relu.
+    await basculerLeGarage();
+    await user.click(screen.getByRole('button', { name: 'Sur place' }));
+    await waitFor(() => expect(changePropertyTagsAction).toHaveBeenLastCalledWith(7, { ajoutes: [], retires: [2], noms: [] }, null));
   });
 
   it('un autre bien sous le même formulaire : la saisie du premier ne le suit pas', async () => {

@@ -72,3 +72,5 @@ Réf : **P330.05** du fichier de pistes. L'écran envoyait la liste finale dès 
 - La transaction et le verrou du bien couvrent aussi la forme `tag_ids`. Réindexation et modération restent après la transaction, comme avant.
 - La forme se choisit par la présence d'une clé, même vide : `add_tag_ids: []` est un geste nul, pas un remplacement par rien.
 - Ablations : le geste traité comme un remplacement, 3 rouges ; les gestes comptés depuis le bien relu, 1 rouge à l'écran.
+- Fusion avec TCK-3801 (« Enregistrer et publier » reste sur la page) : la liste de départ suit aussitôt l'enregistrement sur place. Sans cela,
+  retirer l'équipement tout juste ajouté, avant que le bien soit relu, n'envoyait rien. Test écrit d'abord, rouge sans le correctif.
