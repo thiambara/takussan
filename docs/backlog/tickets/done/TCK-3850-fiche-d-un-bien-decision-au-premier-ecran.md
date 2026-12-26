@@ -1,7 +1,7 @@
 ---
 id: TCK-3850
 title: "La fiche d'un bien montre le prix, le coût d'entrée et la visite sans défiler"
-status: review
+status: done
 phase: P1
 family: front
 estimate: L
