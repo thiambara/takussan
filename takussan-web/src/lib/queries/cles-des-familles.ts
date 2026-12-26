@@ -7,6 +7,15 @@ export const bailleursKeys = {
   all: () => ['owners'] as const,
 };
 
+export const agenceKeys = {
+  /** La mise en service : l'étape suivante de l'accueil et de « Rapports ». */
+  miseEnService: (id: number | null) => ['agencies', id, 'setup-status'] as const,
+  /** Le calcul d'un reversement : le taux de commission de l'agence y entre. */
+  preparationDUnReversement: () => ['payouts', 'preparation'] as const,
+  /** La devise et la TVA d'une facture neuve, toutes agences confondues. */
+  reglagesDeFacture: () => ['agency-invoice-defaults'] as const,
+};
+
 export const biensKeys = {
   /** Toute lecture de biens : recherches, filtres, calendriers, boosts. */
   all: () => ['properties'] as const,

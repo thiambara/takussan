@@ -1,13 +1,13 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ImagePlus, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { uploadAgencyLogoAction } from '@/app/actions/admin-agency';
 import { useTraducteurValidation } from '@/hooks/useApiForm';
+import { useEcriture } from '@/hooks/useEcriture';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { idDuChamp } from '@/lib/agence/fiche';
 import { reduirePhotoSousPlafond } from '@/lib/reduire-photo';
@@ -137,7 +137,7 @@ function BlocDuLogo() {
   const t = useTranslations('admin.agencyConfig');
   const tFiche = useTranslations('admin.agencyConfig.fiche.identite');
   const tValidation = useTraducteurValidation();
-  const router = useRouter();
+  const ecrire = useEcriture('agence');
   const { agence, surAgenceRelue, annoncer } = useFiche();
   const { manque } = useEtatDuChamp('logo');
   const [apercu, setApercu] = useState<string | null>(agence.logo_url);
@@ -163,7 +163,7 @@ function BlocDuLogo() {
     demarrer(async () => {
       const donnees = new FormData();
       donnees.append('file', reduit);
-      const resultat = await uploadAgencyLogoAction(agence.id, donnees, espaceDeLOnglet());
+      const resultat = await ecrire(() => uploadAgencyLogoAction(agence.id, donnees, espaceDeLOnglet()), { ids: [agence.id] });
       if (!resultat.ok) {
         setErreur(resultat.message);
         setApercu(agence.logo_url);
@@ -171,7 +171,6 @@ function BlocDuLogo() {
         setApercu(resultat.data.logo_url);
         surAgenceRelue(resultat.data);
         annoncer(t('logoUpdated'));
-        router.refresh();
       }
       input.value = '';
     });

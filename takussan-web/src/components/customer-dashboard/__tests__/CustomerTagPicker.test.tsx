@@ -6,10 +6,12 @@ import {
   CustomerTagChips,
 } from '../CustomerTagPicker';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 const mockAttach = vi.fn();
 const mockDetach = vi.fn();
 
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/app/actions/dashboard-customers', () => ({
   attachCustomerTagsAction: (...args: unknown[]) => mockAttach(...args),
   detachCustomerTagAction: (...args: unknown[]) => mockDetach(...args),
@@ -23,21 +25,21 @@ function makeTag(id: number, name: string) {
 
 describe('CustomerTagChips', () => {
   it('renders nothing when tags is empty', () => {
-    const { container } = render(withIntl(<CustomerTagChips tags={[]} />));
+    const { container } = render(avecRequetes(withIntl(<CustomerTagChips tags={[]} />)));
     expect(container.firstChild).toBeNull();
   });
 
   it('renders tag chips', () => {
-    render(withIntl(<CustomerTagChips tags={[makeTag(1, 'vip'), makeTag(2, 'prospect')]} />));
+    render(avecRequetes(withIntl(<CustomerTagChips tags={[makeTag(1, 'vip'), makeTag(2, 'prospect')]} />)));
     expect(screen.getByText('vip')).toBeTruthy();
     expect(screen.getByText('prospect')).toBeTruthy();
   });
 
   it('calls onTagClick when chip is clicked', () => {
     const handler = vi.fn();
-    render(withIntl(
+    render(avecRequetes(withIntl(
       <CustomerTagChips tags={[makeTag(1, 'vip')]} onTagClick={handler} />,
-    ));
+    )));
     fireEvent.click(screen.getByText('vip'));
     expect(handler).toHaveBeenCalledWith('vip');
   });
@@ -50,12 +52,12 @@ describe('CustomerTagPicker', () => {
   });
 
   it('renders initial tags with remove buttons', () => {
-    render(withIntl(
+    render(avecRequetes(withIntl(
       <CustomerTagPicker
         customerId={1}
         initialTags={[makeTag(1, 'vip'), makeTag(2, 'prospect')]}
       />,
-    ));
+    )));
     expect(screen.getByText('vip')).toBeTruthy();
     expect(screen.getByText('prospect')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /Retirer/ })).toHaveLength(2);
@@ -64,12 +66,12 @@ describe('CustomerTagPicker', () => {
   it('attaches a new tag on Enter', async () => {
     mockAttach.mockResolvedValue({ ok: true, data: [makeTag(1, 'vip'), makeTag(3, 'new')] });
 
-    render(withIntl(
+    render(avecRequetes(withIntl(
       <CustomerTagPicker
         customerId={1}
         initialTags={[makeTag(1, 'vip')]}
       />,
-    ));
+    )));
 
     const input = screen.getByPlaceholderText('Ajouter une étiquette…');
     fireEvent.change(input, { target: { value: 'new' } });
@@ -82,7 +84,7 @@ describe('CustomerTagPicker', () => {
   it('attaches a new tag on comma key', async () => {
     mockAttach.mockResolvedValue({ ok: true, data: [makeTag(3, 'tagname')] });
 
-    render(withIntl(<CustomerTagPicker customerId={1} initialTags={[]} />));
+    render(avecRequetes(withIntl(<CustomerTagPicker customerId={1} initialTags={[]} />)));
 
     const input = screen.getByPlaceholderText('Ajouter une étiquette…');
     fireEvent.change(input, { target: { value: 'tagname' } });
@@ -94,9 +96,9 @@ describe('CustomerTagPicker', () => {
   it('detaches a tag when X is clicked', async () => {
     mockDetach.mockResolvedValue({ ok: true });
 
-    render(withIntl(
+    render(avecRequetes(withIntl(
       <CustomerTagPicker customerId={1} initialTags={[makeTag(42, 'vip')]} />,
-    ));
+    )));
 
     fireEvent.click(screen.getByRole('button', { name: 'Retirer l’étiquette vip' }));
 
@@ -107,7 +109,7 @@ describe('CustomerTagPicker', () => {
   it('shows error message on attach failure', async () => {
     mockAttach.mockResolvedValue({ ok: false, message: 'Max 10 tags atteint.' });
 
-    render(withIntl(<CustomerTagPicker customerId={1} initialTags={[]} />));
+    render(avecRequetes(withIntl(<CustomerTagPicker customerId={1} initialTags={[]} />)));
 
     const input = screen.getByPlaceholderText('Ajouter une étiquette…');
     fireEvent.change(input, { target: { value: 'overflowing' } });
@@ -120,13 +122,13 @@ describe('CustomerTagPicker', () => {
 
   it('disables input when 10 tags are present', () => {
     const tenTags = Array.from({ length: 10 }, (_, i) => makeTag(i + 1, `tag${i + 1}`));
-    render(withIntl(<CustomerTagPicker customerId={1} initialTags={tenTags} />));
+    render(avecRequetes(withIntl(<CustomerTagPicker customerId={1} initialTags={tenTags} />)));
     const input = screen.getByPlaceholderText('10 étiquettes au plus');
     expect((input as HTMLInputElement).disabled).toBe(true);
   });
 
   it('shows autocomplete suggestions matching input', async () => {
-    render(withIntl(
+    render(avecRequetes(withIntl(
       <CustomerTagPicker
         customerId={1}
         initialTags={[]}
@@ -135,7 +137,7 @@ describe('CustomerTagPicker', () => {
           { id: 11, name: 'prospect', color: null },
         ]}
       />,
-    ));
+    )));
 
     const input = screen.getByPlaceholderText('Ajouter une étiquette…');
     await act(async () => {
