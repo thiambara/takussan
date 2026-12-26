@@ -29,8 +29,8 @@ use Illuminate\Database\Eloquent\Model;
  * verrou refuse. Même agence jugée que le verrou (celle de l'objet, sinon celle du profil actif), mêmes gestes ouverts
  * ({@see GestesDeLaPersonne::resteOuvertSousSuspension()}).
  *
- * TCK-3943 (P317.06 ; ADR-0055, amendement du 2026-12-25) — la même règle pour une session d'impersonation, que
- * {@see EnforceImpersonationReadOnly} garde de toute écriture : seules les {@see self::lectures()} y restent vraies, suspension ou non.
+ * TCK-3925 (P317.06 ; ADR-0055, amendement du 2026-12-25) — même point commun pour une session d'impersonation, que
+ * {@see EnforceImpersonationReadOnly} borne à la lecture : tout droit d'écriture y est faux, quelle que soit l'agence.
  *
  * Aucun effet hors d'une requête d'un tiers ou de l'agence : la console (`api/admin/*`) modère une agence suspendue.
  */
@@ -38,7 +38,18 @@ final class DroitsSousSuspension
 {
     private const MEMO = 'agences_suspendues';
 
-    public function __construct(private readonly AgenceDeLObjet $agenceDeLObjet) {}
+    /**
+     * Ce qui reste vrai sous impersonation : des lectures, et des faits que l'écran lit (qui gère, qui a demandé). Jamais
+     * la liste de la suspension, qui laisse des gestes au client et au locataire.
+     */
+    private const LECTURES_SOUS_IMPERSONATION = [
+        'download_contract', 'can_view_quote_pdf', 'can_view_journal', 'manage', 'feedback_customer',
+    ];
+
+    public function __construct(
+        private readonly AgenceDeLObjet $agenceDeLObjet,
+        private readonly ImpersonationContext $impersonation,
+    ) {}
 
     /**
      * Les droits de `$lecteur` sur `$objet` : un booléen refusé devient faux, une liste de cibles devient vide.
@@ -51,13 +62,16 @@ final class DroitsSousSuspension
     public function rendus(?User $lecteur, ?Model $objet, array $droits): array
     {
         // Rien d'ouvert, rien à fermer : ni requête, ni jugement.
-        if (! array_any($droits, fn (mixed $v): bool => $v === true || (is_array($v) && $v !== [])) || ! (self::enLectureSeule() || $this->verrouille($objet))) {
+        if (! array_any($droits, fn (mixed $v): bool => $v === true || (is_array($v) && $v !== []))) {
             return $droits;
         }
-        $ouverts = $lecteur === null || $objet === null ? [] : [
-            ...self::lectures($objet),
-            ...(self::enLectureSeule() ? [] : self::gestesLaisses($lecteur, $objet)),
-        ];
+        if ($this->impersonation->active()) {
+            $ouverts = self::LECTURES_SOUS_IMPERSONATION;
+        } elseif ($this->verrouille($objet)) {
+            $ouverts = $lecteur === null || $objet === null ? [] : self::ouverts($lecteur, $objet);
+        } else {
+            return $droits;
+        }
 
         foreach ($droits as $cle => $valeur) {
             if (! in_array($cle, $ouverts, true)) {
@@ -72,16 +86,16 @@ final class DroitsSousSuspension
         return $droits;
     }
 
-    /** Un droit seul, rendu hors d'un bloc : jamais ouvert sous une suspension ni sous impersonation. */
+    /** Un droit d'écriture seul, rendu hors d'un bloc : jamais ouvert sous une suspension, ni sous impersonation. */
     public function rendu(?Model $objet, bool $droit): bool
     {
-        return $droit && ! self::enLectureSeule() && ! $this->verrouille($objet);
+        return $droit && ! $this->impersonation->active() && ! $this->verrouille($objet);
     }
 
     /** La même, quand l'appelant connaît déjà l'agence de l'objet. */
     public function renduDansLAgence(?int $agence, bool $droit): bool
     {
-        return $droit && ! self::enLectureSeule() && ! in_array($agence, self::suspendues(), true);
+        return $droit && ! $this->impersonation->active() && ! in_array($agence, self::suspendues(), true);
     }
 
     /**
@@ -98,7 +112,8 @@ final class DroitsSousSuspension
 
     /**
      * Signaler une panne, que juge l'agence du logement du locataire, sinon celle du profil actif : refusé quand toutes
-     * celles par lesquelles il pourrait passer sont suspendues. Sous impersonation, refusé toujours, l'avis inchangé.
+     * celles par lesquelles il pourrait passer sont suspendues. Sous impersonation, le geste est faux et l'avis suit la
+     * seule suspension.
      *
      * @return array{can_create: bool, agency_suspension: array{phone: ?string, email: ?string}|null}
      */
@@ -106,7 +121,7 @@ final class DroitsSousSuspension
     {
         $suspendues = self::suspendues();
         if (! $droit || $suspendues === []) {
-            return ['can_create' => $droit && ! self::enLectureSeule(), 'agency_suspension' => null];
+            return ['can_create' => $droit && ! $this->impersonation->active(), 'agency_suspension' => null];
         }
         $duProfil = request()->activeProfile()?->agency_id;
         $agences = Property::query()
@@ -117,7 +132,7 @@ final class DroitsSousSuspension
         $refuse = $agences->isNotEmpty() && $agences->diff($suspendues)->isEmpty();
 
         return [
-            'can_create' => ! $refuse && ! self::enLectureSeule(),
+            'can_create' => ! $refuse && ! $this->impersonation->active(),
             'agency_suspension' => $refuse && ! $agences->contains(fn (int $id): bool => self::estDeLAgence($lecteur, $id)) ? self::contact() : null,
         ];
     }
@@ -145,11 +160,6 @@ final class DroitsSousSuspension
     {
         return $lecteur !== null && $agence !== null
             && $lecteur->profiles()->contains(fn ($profil): bool => (int) ($profil->agency_id ?? 0) === $agence);
-    }
-
-    private static function enLectureSeule(): bool
-    {
-        return app(ImpersonationContext::class)->active();
     }
 
     private function verrouille(?Model $objet): bool
@@ -197,32 +207,25 @@ final class DroitsSousSuspension
     }
 
     /**
-     * Les clés qui ne sont pas des gestes : une lecture, ou un fait que l'écran lit (qui gère, qui a demandé).
+     * Les clés qui restent vraies : une lecture, ou un geste que le verrou laisse à CETTE personne.
      *
      * @return list<string>
      */
-    private static function lectures(Model $objet): array
+    private static function ouverts(User $lecteur, Model $objet): array
     {
         return match (true) {
-            $objet instanceof Lease => ['download_contract'],
-            $objet instanceof PropertyVisit => ['manage', 'feedback_customer'],
-            $objet instanceof MaintenanceRequest => ['can_view_quote_pdf', 'can_view_journal'],
-            default => [],
-        };
-    }
-
-    /**
-     * Les gestes que le verrou de la suspension laisse à CETTE personne.
-     *
-     * @return list<string>
-     */
-    private static function gestesLaisses(User $lecteur, Model $objet): array
-    {
-        return match (true) {
-            $objet instanceof Lease => $objet->tenant?->user_id !== null && (int) $objet->tenant->user_id === (int) $lecteur->id
-                ? ['give_notice', 'request_early_termination', 'cancel_early_termination'] : [],
+            $objet instanceof Lease => [
+                'download_contract',
+                ...($objet->tenant?->user_id !== null && (int) $objet->tenant->user_id === (int) $lecteur->id
+                    ? ['give_notice', 'request_early_termination', 'cancel_early_termination'] : []),
+            ],
             $objet instanceof Booking => GestesDeLaReservation::estLeClient($lecteur, $objet) ? ['cancel', 'pay'] : [],
-            $objet instanceof PropertyVisit => GestesDeLaVisite::estLeDemandeur($lecteur, $objet) ? ['cancel'] : [],
+            $objet instanceof PropertyVisit => [
+                // Des faits que l'écran lit (qui gère, qui a demandé), jamais des boutons.
+                'manage', 'feedback_customer',
+                ...(GestesDeLaVisite::estLeDemandeur($lecteur, $objet) ? ['cancel'] : []),
+            ],
+            $objet instanceof MaintenanceRequest => ['can_view_quote_pdf', 'can_view_journal'],
             $objet instanceof LeasePayment, $objet instanceof BookingPayment, $objet instanceof Invoice => ['pay'],
             default => [],
         };

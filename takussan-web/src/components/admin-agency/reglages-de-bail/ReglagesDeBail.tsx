@@ -9,6 +9,7 @@ import { Check, FileText, Lock, RotateCcw, Settings2 } from 'lucide-react';
 import { DataState } from '@/components/console';
 import { StatusBadge } from '@/components/console/StatusBadge';
 import { ID_DU_BAS_DU_CADRE } from '@/components/admin-agency/fiche/CadreDeLaFiche';
+import { useLectureSeule } from '@/components/messages/engagements/useLectureSeule';
 import { DialogueDeSortie } from '@/components/forms/DialogueDeSortie';
 import { useGardeDeSortie } from '@/hooks/useGardeDeSortie';
 import { classesDuChamp } from '@/components/admin-agency/fiche/pieces';
@@ -76,6 +77,8 @@ export function ReglagesDeBail({ retour = null }: { readonly retour?: RetourAuBa
   const reglages = lecture.data?.data.settings ?? [];
   // TCK-2921 — l'état lecture se choisit sur `can_edit` SEUL, jamais sur le rôle.
   const enLecture = lecture.data !== undefined && lecture.data.data.can_edit !== true;
+  // TCK-3925 — sous impersonation, `can_edit` est faux pour tous : la phrase sur l'administration de l'agence serait fausse.
+  const sousImpersonation = useLectureSeule();
   const rienDeRegle = !enLecture && reglages.length > 0 && reglages.every((r) => r.source === 'platform');
 
   const [saisies, setSaisies] = useState<Saisies>({});
@@ -191,7 +194,7 @@ export function ReglagesDeBail({ retour = null }: { readonly retour?: RetourAuBa
         skeletonRowClassName="h-44"
       >
         <div className="space-y-4">
-          {enLecture ? (
+          {enLecture && !sousImpersonation ? (
             <Encart icone={<Lock className="size-icone" strokeWidth={1.75} aria-hidden="true" />}>{t('lectureSeule')}</Encart>
           ) : null}
           {!enLecture && retour !== null ? <EncartDuBail retour={retour} enregistre={enregistreDepuisLeBail} /> : null}

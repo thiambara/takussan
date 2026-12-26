@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Lang;
 abstract class BaseResource extends JsonResource
 {
     /**
-     * TCK-3617 (ADR-0048) — les droits de l'appelant, faux là où la suspension de l'agence refuserait le geste
+     * TCK-3617 (ADR-0048) — les droits de l'appelant, faux là où la suspension de l'agence, ou la lecture seule
+     * d'une session d'impersonation, refuserait le geste
      * ({@see DroitsSousSuspension}). Tout bloc de droits rendu passe par ici.
      *
      * @param  array<string, mixed>  $droits

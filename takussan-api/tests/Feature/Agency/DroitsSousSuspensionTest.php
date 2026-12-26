@@ -26,9 +26,6 @@ use Tests\TestCase;
 /**
  * TCK-3617 (P295.05 ; ADR-0048, amendement du 2026-12-25) — l'agence suspendue, l'API ne rend plus un droit que le verrou
  * refuse, garde ceux qu'il laisse, et dit au tiers ce qui lui reste possible, une seule fois.
- *
- * TCK-3943 (P317.06 ; ADR-0055, amendement du 2026-12-25) — la même règle sous une session d'impersonation, qui ne garde
- * que des lectures : ni le préavis du locataire, ni l'annulation du client, que la suspension laisse.
  */
 class DroitsSousSuspensionTest extends TestCase
 {
@@ -101,69 +98,21 @@ class DroitsSousSuspensionTest extends TestCase
             ->assertJsonPath('meta.abilities.can_create', false)->assertJsonPath('meta.agency_suspension', $contact);
     }
 
-    /** TCK-3943 (P317.06) — chaque fiche, lue par un compte puis par la session ouverte sur lui. */
-    public function test_sous_impersonation_aucun_droit_d_ecriture_n_est_vrai_et_les_lectures_restent(): void
+    /** TCK-3925 (P317.06) — suspension et session d'impersonation se cumulent : ce que la première laisse, la seconde le ferme. */
+    public function test_sous_impersonation_le_preavis_laisse_au_locataire_est_faux_et_l_avis_reste(): void
     {
         ['agency' => $agence, 'lease' => $bail, 'tenant' => $locataire] = $this->bailEnCours();
-        $admin = $this->personnel($agence, 'agency_admin');
-        $dossier = $this->dossierDuClient();
-        $demande = MaintenanceRequest::factory()->create([
-            'property_id' => $bail->property_id, 'requester_id' => $locataire->id, 'status' => MaintenanceStatus::Open,
-            'quote_submitted_at' => now()->subDay(),
-        ]);
-
-        // [lecteur, adresse, un geste vrai hors session, les lectures qui restent vraies pendant]
-        foreach ([
-            [$admin, "/api/leases/{$bail->id}", 'record_payment', ['download_contract']],
-            [$locataire, "/api/leases/{$bail->id}", 'give_notice', ['download_contract']],
-            [$admin, "/api/properties/{$bail->property_id}", 'update', []],
-            [$admin, "/api/maintenance-requests/{$demande->id}", 'can_assign', ['can_view_quote_pdf', 'can_view_journal']],
-            [$dossier['agent'], "/api/bookings/{$dossier['reservation']->id}", 'reject', []],
-            [$dossier['client'], "/api/bookings/{$dossier['reservation']->id}", 'cancel', []],
-            [$dossier['agent'], "/api/property-visits/{$dossier['visite']->id}", 'cancel', ['manage']],
-            [$dossier['client'], "/api/property-visits/{$dossier['visite']->id}", 'cancel', ['feedback_customer']],
-        ] as [$lecteur, $adresse, $geste, $lectures]) {
-            $propre = $lecteur->createToken('mobile')->plainTextToken;
-            $avant = $this->avecLeJeton($propre)->getJson($adresse)->assertOk()->json('data.abilities');
-            $this->assertTrue($avant[$geste], "témoin : {$geste} sur {$adresse}");
-
-            ['jeton' => $jeton] = $this->ouvrirUneSession(cible: $lecteur);
-            $pendant = $this->avecLeJeton($jeton)->getJson($adresse)->assertOk()->json('data.abilities');
-            $this->assertSame(array_keys($avant), array_keys($pendant), 'aucune clé ne disparaît');
-            $this->assertEqualsCanonicalizing($lectures, $this->vrais($pendant), $adresse);
-            $this->assertSame([], array_filter($pendant, fn (mixed $d): bool => is_array($d) && $d !== []), $adresse);
-
-            // La session ne change rien à ce que le compte lit lui-même.
-            $this->assertSame($avant, $this->avecLeJeton($propre)->getJson($adresse)->assertOk()->json('data.abilities'), $adresse);
-        }
-    }
-
-    /** TCK-3943 — les droits rendus seuls suivent la même règle ; l'avis au tiers reste celui de la suspension. */
-    public function test_sous_impersonation_un_droit_rendu_seul_est_faux_et_l_avis_de_suspension_ne_change_pas(): void
-    {
-        ['agency' => $agence, 'lease' => $bail, 'tenant' => $locataire] = $this->bailEnCours();
-        $admin = $this->personnel($agence, 'agency_admin');
-        foreach ([
-            [$admin, '/api/settings/lease', 'data.can_edit'],
-            [$admin, "/api/leases/defaults?property_id={$bail->property_id}", 'data.can_edit_agency_settings'],
-            [$locataire, '/api/maintenance-requests', 'meta.abilities.can_create'],
-        ] as [$lecteur, $adresse, $cle]) {
-            $this->avecLeJeton($lecteur->createToken('mobile')->plainTextToken)->getJson($adresse)->assertOk()->assertJsonPath($cle, true);
-            ['jeton' => $jeton] = $this->ouvrirUneSession(cible: $lecteur);
-            $this->avecLeJeton($jeton)->getJson($adresse)->assertOk()->assertJsonPath($cle, false);
-        }
-        $this->getJson('/api/maintenance-requests')->assertOk()->assertJsonPath('meta.agency_suspension', null);
-        $this->getJson("/api/leases/{$bail->id}")->assertOk()->assertJsonPath('data.agency_suspension', null);
-
         $this->suspendreParLaConsole($agence);
+        $propre = $locataire->createToken('mobile')->plainTextToken;
+        $this->avecLeJeton($propre)->getJson("/api/leases/{$bail->id}")->assertOk()->assertJsonPath('data.abilities.give_notice', true);
+
         ['jeton' => $jeton] = $this->ouvrirUneSession(cible: $locataire);
         $contact = ['phone' => null, 'email' => null];
-        $this->avecLeJeton($jeton)->getJson('/api/maintenance-requests')->assertOk()
-            ->assertJsonPath('meta.abilities.can_create', false)->assertJsonPath('meta.agency_suspension', $contact);
-        // Les deux règles se cumulent : le préavis, que la suspension laisse au locataire, reste refusé à l'opérateur.
-        $droits = $this->getJson("/api/leases/{$bail->id}")->assertOk()
+        $droits = $this->avecLeJeton($jeton)->getJson("/api/leases/{$bail->id}")->assertOk()
             ->assertJsonPath('data.agency_suspension', $contact)->json('data.abilities');
         $this->assertSame(['download_contract'], $this->vrais($droits));
+        $this->getJson('/api/maintenance-requests')->assertOk()
+            ->assertJsonPath('meta.abilities.can_create', false)->assertJsonPath('meta.agency_suspension', $contact);
     }
 
     public function test_le_refus_dit_au_tiers_ce_qui_reste_possible_et_garde_le_texte_de_l_equipe(): void

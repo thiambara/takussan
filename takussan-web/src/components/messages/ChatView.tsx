@@ -389,8 +389,8 @@ function FilOuvert({ conversationId, variant = 'page', onBack, contexte, onPlusD
   // TCK-2972 (ADR-0130 § 2) — noter un engagement depuis un message : jamais dans le widget, ni sous
   // impersonation, ni sans droit d'écrire. Le personnel (`can_write_team_note` du contexte, jugé par l'API)
   // note pour tout participant ; tout autre, sa seule promesse. L'API reste juge.
-  const sousImpersonation = useLectureSeule();
-  const peutNoter = !isWidget && !sousImpersonation && canSend && user?.id != null && filAvecAgence(contexteData?.data);
+  const lectureSeuleDesEngagements = useLectureSeule();
+  const peutNoter = !isWidget && !lectureSeuleDesEngagements && canSend && user?.id != null && filAvecAgence(contexteData?.data);
   const [engagement, setEngagement] = useState<{ readonly message: Message; readonly etape: 'gestes' | 'formulaire' } | null>(null);
   /**
    * TCK-2968 — la mention en cours de saisie (après `@`), la ligne active de la liste, et les personnes
@@ -1056,10 +1056,12 @@ function FilOuvert({ conversationId, variant = 'page', onBack, contexte, onPlusD
         </ChatComposerShell>
       ) : conversation?.agency_suspension ? (
         <AvisDAgenceSuspendue suspension={conversation.agency_suspension} className="rounded-none border-t border-border" />
-      ) : sousImpersonation ? null : estSalle && salle ? ( // TCK-3943 — la session ferme la saisie, pas le fil : le bandeau le dit.
+      ) : estSalle && salle ? (
         // TCK-2963 — la salle dit POURQUOI (bail fini, réservation close, fil fermé), en code composé ici.
         salle.lectureSeule
-      ) : (
+      ) : lectureSeuleDesEngagements ? null : (
+        // TCK-3925 — sous impersonation, l'API rend tout droit d'écriture faux : le bandeau de session le dit déjà,
+        // et la fin d'un bail n'y est pour rien.
         <p role="status" className="border-t border-border bg-card p-3 text-sm text-muted-foreground">
           {t('chat.readOnly')}
         </p>
