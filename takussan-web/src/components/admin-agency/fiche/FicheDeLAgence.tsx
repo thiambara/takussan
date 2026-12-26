@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent as EvenementSouris } from 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { FormProvider, useFormState, useWatch } from 'react-hook-form';
 import {
   BadgeCheck,
@@ -31,8 +31,8 @@ import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { updateAgencyAction } from '@/app/actions/admin-agency';
-import { CLE_REGLAGES_DE_FACTURE } from '@/hooks/useAgencyInvoiceDefaults';
 import { useApiForm } from '@/hooks/useApiForm';
+import { useEcriture } from '@/hooks/useEcriture';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { ApiError } from '@/lib/api';
 import {
@@ -192,7 +192,7 @@ export function FicheDeLAgence({ agency, vitrine, filigranes, origineSite }: Fic
   const tCommon = useTranslations('common.actions');
   const tMoney = useTranslations('admin.agencyConfig.moneyOut');
   const router = useRouter();
-  const client = useQueryClient();
+  const ecrire = useEcriture('agence');
   const garde = useGardeDoubleFacteur();
   const parametres = useSearchParams();
   const individuelle = agency.kind === 'individual';
@@ -219,7 +219,10 @@ export function FicheDeLAgence({ agency, vitrine, filigranes, origineSite }: Fic
       const envoi = corpsDeLaFiche(valeurs, enregistree, { vitrine });
       indexDesPoints.current = envoi.indexDesPoints;
       if (Object.keys(envoi.corps).length === 0) return enregistree;
-      const resultat = await avecGardeDoubleFacteurAction(() => updateAgencyAction(enregistree.id, envoi.corps, espaceDeLOnglet()), garde);
+      const resultat = await ecrire(
+        () => avecGardeDoubleFacteurAction(() => updateAgencyAction(enregistree.id, envoi.corps, espaceDeLOnglet()), garde),
+        { ids: [enregistree.id], relirePage: false },
+      );
       if (!resultat.ok) {
         throw new ApiError(resultat.status ?? 500, {
           message: resultat.message,
@@ -241,10 +244,7 @@ export function FicheDeLAgence({ agency, vitrine, filigranes, origineSite }: Fic
       } else {
         setSucces(enAttente ? tMoney('thresholdPendingSaved') : t('successSaved'));
       }
-      // P283.03 (TCK-3481) — le calcul d'un reversement, tenu pour frais cinq minutes, suivait l'ancien taux.
-      void client.invalidateQueries({ queryKey: ['payouts', 'preparation'] });
-      // P283.07 (TCK-3485) — la fiche d'un brouillon de facture compare son taux à celui de l'agence.
-      void client.invalidateQueries({ queryKey: [CLE_REGLAGES_DE_FACTURE] });
+      // La page se relit après la référence posée : elle se compare à elle.
       router.refresh();
     },
   });

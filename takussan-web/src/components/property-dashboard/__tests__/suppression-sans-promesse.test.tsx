@@ -15,6 +15,7 @@ import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
 import wo from '@/messages/wo.json';
 import { withIntl, type LocaleDeTest } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PropertyDetail, PropertyListItem } from '@/types/property';
 import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { PropertyHeaderActions } from '../PropertyHeaderActions';
@@ -85,7 +86,7 @@ describe.each(Object.entries(MENUS) as [keyof typeof MENUS, () => React.ReactEle
       async (locale) => {
         const user = userEvent.setup();
         const a = libelles(locale);
-        render(withIntl(menu(), locale));
+        render(avecRequetes(withIntl(menu(), locale)));
 
         await user.click(screen.getByRole('button', {
           // L'en-tête dit « Plus d'actions » ; la ligne de liste y ajoute le bien (TCK-1035).

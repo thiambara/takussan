@@ -2,7 +2,7 @@
 
 import { useApiMutation } from '@/hooks/useApiQuery';
 import { cheminApi } from '@/lib/chemin-api';
-import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
+import { clesPerimees } from '@/lib/queries/peremption';
 
 /**
  * TCK-2583 / TCK-2590 — un geste de contact ENREGISTRÉ au toucher, depuis la liste des clients :
@@ -23,7 +23,7 @@ export function useEnregistrerContactClient(onNote?: (id: number) => void) {
       body: ({ channel }) => ({ channel }),
     },
     {
-      invalidate: ({ variables: { id } }) => [FIL_QUERY_KEY.tout(id)],
+      invalidate: ({ variables: { id } }) => clesPerimees('client', [id]),
       onSuccess: (_reponse, { id }) => onNote?.(id),
     },
   );
@@ -35,9 +35,12 @@ export function useEnregistrerContactClient(onNote?: (id: number) => void) {
  * (`SetPrimaryContactCustomerRequest`, 403 sinon) : la liste ne l'offre qu'à qui la porte.
  */
 export function useDesignerReferent() {
-  return useApiMutation<unknown, { id: number; userId: number }>({
-    path: ({ id }) => cheminApi`/api/customers/${id}/primary-contact`,
-    method: 'POST',
-    body: ({ userId }) => ({ user_id: userId }),
-  });
+  return useApiMutation<unknown, { id: number; userId: number }>(
+    {
+      path: ({ id }) => cheminApi`/api/customers/${id}/primary-contact`,
+      method: 'POST',
+      body: ({ userId }) => ({ user_id: userId }),
+    },
+    { invalidate: ({ variables: { id } }) => clesPerimees('client', [id]) },
+  );
 }

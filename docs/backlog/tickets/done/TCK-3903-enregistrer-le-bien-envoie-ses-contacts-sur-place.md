@@ -68,3 +68,4 @@ Le message d'avertissement des équipements, avec les mots des contacts. La rais
 - Contacts refusés : le bien et ses équipements, déjà en base, deviennent la base du formulaire ; réessayer ne renvoie pas les équipements.
 - Une action serveur qui n'arrive pas (réseau coupé) rendait l'écran à la page d'erreur ; elle compte maintenant comme un refus.
 - Ablation (formulaire et bloc d'avant) : 4 tests rouges sur 13 de `PropertyDetailTabs.edition-montee.test.tsx`, puis 13 verts.
+- L'envoi réussi compte encore jusqu'au rendu qui vide le brouillon : sans quoi le second bouton renvoyait le même contact. Vu à la fusion de TCK-3895, dont le passage par `useEcriture` a déplacé cet instant.

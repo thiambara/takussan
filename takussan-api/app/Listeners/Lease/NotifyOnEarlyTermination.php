@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\User;
 use App\Notifications\LeaseEarlyTerminationNotification;
+use App\Services\Lease\PartieDeLaRupture;
 use App\Services\Membership\AdminsDeLAgence;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Notification;
@@ -60,7 +61,7 @@ class NotifyOnEarlyTermination implements ShouldQueue
 
         Notification::send(
             $recipients,
-            new LeaseEarlyTerminationNotification($lease, $transition, $invoice),
+            new LeaseEarlyTerminationNotification($lease, $transition, $invoice, PartieDeLaRupture::de($lease, $actor)),
         );
     }
 }

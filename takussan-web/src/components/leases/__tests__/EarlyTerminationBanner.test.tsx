@@ -95,6 +95,20 @@ describe('<EarlyTerminationBanner>', () => {
     ).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['tenant', 'Demandée par le locataire'],
+    ['landlord', 'Demandée par le bailleur'],
+    ['agency', "Demandée par l'agence"],
+  ] as const)('dit qui a demandé la rupture : %s (TCK-3902)', (partie, texte) => {
+    render(withProviders(<EarlyTerminationBanner lease={makeLease({ early_termination_requested_by_party: partie })} />));
+    expect(screen.getByText(texte)).toBeInTheDocument();
+  });
+
+  it('se tait quand la demande n’a pas d’auteur connu (TCK-3902)', () => {
+    render(withProviders(<EarlyTerminationBanner lease={makeLease({ early_termination_requested_by_party: null })} />));
+    expect(screen.getByTestId('early-termination-banner')).not.toHaveTextContent(/Demandée par/);
+  });
+
   it('sur une vente : elle s’annule, et se maintient (TCK-3780)', () => {
     render(withProviders(<EarlyTerminationBanner lease={makeLease({ type: 'sale', early_termination_penalty_amount: null, early_termination_invoice_id: null })} />));
 

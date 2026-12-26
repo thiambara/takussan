@@ -324,7 +324,7 @@ final class RadarClaims
         // TCK-537 (AC1) — la case de la page de réclamation : la preuve le dit.
         $this->readiness->recordTerms($user, true, ConsentLedger::CONTEXT_RADAR_CLAIM);
 
-        $space = $this->onboarding->autoOnboard($user);
+        $space = $this->onboarding->autoOnboard($user, reactivateOwner: true);
         $agency = $space['agency'];
         // TCK-2446 — hors mandat, relu sous verrou : l'espace a pu cesser d'être actif depuis la lecture. Sous mandat, la reprise le
         // rejuge avec son propre code ({@see RadarMandateTakeBack::takeBack()}).

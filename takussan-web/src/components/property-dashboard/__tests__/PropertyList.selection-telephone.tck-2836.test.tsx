@@ -16,6 +16,7 @@ import { FournisseurDEnTete, useDeclarationDEnTete } from '@/components/layout/e
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
 import { EMPLACEMENT_BARRE_D_ACTION } from '@/components/ui/barre-d-action';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { PaginatedResponse } from '@/types/api';
 import type { PropertyListItem } from '@/types/property';
 
@@ -78,7 +79,7 @@ function SondeDeLaCoque() {
 
 function monter() {
   return render(
-    withIntl(
+    avecRequetes(withIntl(
       <FournisseurDEnTete>
         <SondeDeLaCoque />
         <main>
@@ -86,7 +87,7 @@ function monter() {
         </main>
         <div id={EMPLACEMENT_BARRE_D_ACTION} data-testid="emplacement" />
       </FournisseurDEnTete>,
-    ),
+    )),
   );
 }
 
@@ -161,13 +162,13 @@ describe('TCK-2836 — au téléphone, la barre d’actions groupées prend la p
     await cocher(user, 'Villa Ngor');
     expect(screen.getByTestId('sonde')).toHaveTextContent('selection');
     rerender(
-      withIntl(
+      avecRequetes(withIntl(
         <FournisseurDEnTete>
           <SondeDeLaCoque />
           <main>page suivante</main>
           <div id={EMPLACEMENT_BARRE_D_ACTION} data-testid="emplacement" />
         </FournisseurDEnTete>,
-      ),
+      )),
     );
     expect(screen.getByTestId('sonde')).toHaveTextContent('aucune');
   });

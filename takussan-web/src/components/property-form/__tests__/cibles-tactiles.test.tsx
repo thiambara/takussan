@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import { rendre } from '@/test/rendu';
 import {
   FIELD_DENSITY_HEIGHT,
@@ -149,7 +150,7 @@ function harnais(
     // ci-dessous) ; ici on la reproduit à l'identique pour éprouver CHAQUE étape.
     return <form {...fieldDensityScope()}>{rendu(form)}</form>;
   }
-  return render(withIntl(<Harnais />));
+  return render(avecRequetes(withIntl(<Harnais />)));
 }
 
 function maison(patch: Record<string, unknown> = {}): PropertyDetail {
@@ -163,7 +164,7 @@ function maison(patch: Record<string, unknown> = {}): PropertyDetail {
 
 describe('la portée de densité est ouverte par les deux écrans', () => {
   it('publication — `PropertyWizard` la pose sur son `<form>`, sans nœud intercalé', () => {
-    const { container } = render(withIntl(<PropertyWizard tags={[]} />));
+    const { container } = render(avecRequetes(withIntl(<PropertyWizard tags={[]} />)));
     const formulaire = container.querySelector('form');
     expect(formulaire).not.toBeNull();
     expect(formulaire).toHaveAttribute('data-field-density', 'comfortable');

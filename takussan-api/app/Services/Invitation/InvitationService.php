@@ -32,6 +32,7 @@ use App\Services\Notifications\ContactSansCompte;
 use App\Services\Notifications\Sms\DeferredSmsGuard;
 use App\Services\Notifications\Sms\PhoneNumber;
 use App\Services\Notifications\Sms\SmsOutcome;
+use App\Services\Profiles\ServiceProviderCollaborationService;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Property\PropertyOwnerTransfer;
 use App\Services\Property\TitulaireALaSaisie;
@@ -668,12 +669,15 @@ class InvitationService
      * P271.01 (TCK-3259), P271.04 (TCK-3315) — à la suppression d'une fiche client ou d'un profil invité, son invitation
      * ouverte (`sent`) est révoquée : plus de rappel, et le lien ne s'ouvre plus. Dans la transaction qui supprime, la cible
      * verrouillée d'abord : c'est l'ordre de l'acceptation (cible → invitation, {@see self::finalizeAccept()}).
+     *
+     * TCK-3904 (P334.02) — `$agencyId` borne aux invitations d'UNE agence : un prestataire peut être invité par plusieurs.
      */
-    public function revokeOpenForInvitable(Model $cible, User $actor): void
+    public function revokeOpenForInvitable(Model $cible, User $actor, ?int $agencyId = null): void
     {
         Invitation::query()
             ->where('invitable_type', $cible->getMorphClass())
             ->where('invitable_id', $cible->getKey())
+            ->when($agencyId !== null, fn ($q) => $q->where('agency_id', $agencyId))
             ->where('status', InvitationStatus::Sent->value)
             ->orderBy('id')
             ->get()
@@ -1461,6 +1465,13 @@ class InvitationService
         // `acceptForUser`, le verrou tient jusqu'au commit.
         ServiceProviderProfile::query()->whereKey($profile->getKey())->lockForUpdate()->first();
 
+        // TCK-3904 (P334.02) — la pause tient ce même verrou et révoque l'invitation : relue ici, elle n'est plus `sent`.
+        abort_code_if(
+            Invitation::query()->whereKey($invitation->getKey())->lockForUpdate()->value('status') === InvitationStatus::Revoked,
+            410,
+            'invitation.token_revoked',
+        );
+
         $existing = ServiceProviderAgencyCollaboration::query()
             ->where('service_provider_profile_id', $profile->id)
             ->where('agency_id', $invitation->agency_id)
@@ -1478,6 +1489,8 @@ class InvitationService
                 'status' => CollaborationStatus::Active->value,
                 'started_at' => $existing->started_at ?? now()->toDateString(),
                 'ended_at' => null,
+                // TCK-3904 — l'agence l'a rappelé par cette invitation : sa pause est levée, et la ligne ne la dit plus.
+                'metadata' => Arr::except($existing->metadata ?? [], ServiceProviderCollaborationService::TRACES_D_ARRET),
             ])->save();
             $collaboration = $existing;
         } else {

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-633 (lot C, AC11 / AC12) — la publication depuis l'assistant : `POST …/publish` avec
@@ -90,7 +91,7 @@ const COMPLET = {
 async function allerAuBout() {
   brouillon.etat.draft = { step: 5, data: COMPLET };
   const user = userEvent.setup();
-  render(withIntl(<PropertyWizard />));
+  render(avecRequetes(withIntl(<PropertyWizard />)));
   await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
   return user;
 }

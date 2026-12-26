@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { Controller, useFormContext } from 'react-hook-form';
@@ -13,6 +12,7 @@ import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-co
 import { confirmPayoutThresholdAction } from '@/app/actions/admin-agency';
 import { useAuth } from '@/context/AuthContext';
 import { useCan } from '@/hooks/useCan';
+import { useEcriture } from '@/hooks/useEcriture';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import type { ValeursDeLaFiche } from '@/lib/agence/fiche';
 import { avecGardeDoubleFacteurAction } from '@/lib/double-facteur';
@@ -223,7 +223,7 @@ function Seuil() {
   const tExemple = useTranslations('admin.agencyConfig.exemples');
   const tFiche = useTranslations('admin.agencyConfig.fiche.regles');
   const format = useFormatter();
-  const router = useRouter();
+  const ecrire = useEcriture('agence');
   const garde = useGardeDoubleFacteur();
   const { user } = useAuth();
   // P273.02 (TCK-3343) — confirme qui peut vraiment approuver : l'API refuse un membre sans `payouts.create`.
@@ -238,16 +238,15 @@ function Seuil() {
     setErreur(null);
     demarrer(async () => {
       // VERIF-594 passe 2, N-5 — on confirme la valeur AFFICHÉE ; remplacée entre-temps, le serveur rend 409.
-      const resultat = await avecGardeDoubleFacteurAction(
-        () => confirmPayoutThresholdAction(agence.id, enAttente?.threshold ?? null, espaceDeLOnglet()),
-        garde,
+      const resultat = await ecrire(
+        () => avecGardeDoubleFacteurAction(() => confirmPayoutThresholdAction(agence.id, enAttente?.threshold ?? null, espaceDeLOnglet()), garde),
+        { ids: [agence.id] },
       );
       if (!resultat.ok) {
         setErreur(resultat.message);
         return;
       }
       annoncer(tMoney('thresholdConfirmed'));
-      router.refresh();
     });
   }
 

@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import fr from '@/messages/fr.json';
 import { TIMEZONE } from '@/i18n/config';
 import { surErreurIntl } from '@/i18n/erreurs';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-2823 — rechargée à l'étape 6, l'annonce rouvre (ADR-0093 : « un onglet fermé pendant le code
@@ -87,13 +88,13 @@ function monter(donnees: Record<string, unknown>) {
     entreeParTelephone: true,
     preparerLEspace: vi.fn(async () => ({ pret: 'agent:7' })),
   };
-  render(
+  render(avecRequetes(
     <NextIntlClientProvider locale="fr" messages={fr} timeZone={TIMEZONE} now={new Date()} onError={surErreurIntl}>
       <Frontiere>
         <AssistantDePublication brouillon={brouillon as never} anonyme={anonyme} fraisDAgence={false} />
       </Frontiere>
     </NextIntlClientProvider>,
-  );
+  ));
 }
 
 const SANS_TITRE = { type: 'villa', contract_type: 'sale', price: 25000000, currency: 'XOF', city: 'Mbour', bedrooms: 3, furnished: false, tag_ids: [] };

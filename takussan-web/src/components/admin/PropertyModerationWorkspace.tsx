@@ -24,6 +24,7 @@ import { fetchModerationQueue } from '@/lib/queries/reviews-moderation';
 import { PropertyModerationQueueList } from './PropertyModerationQueueList';
 import { PropertyModerationDetail } from './PropertyModerationDetail';
 
+import { usePerimer } from '@/hooks/useEcriture';
 import { useEtatUrl } from '@/hooks/useEtatUrl';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -52,6 +53,7 @@ export function PropertyModerationWorkspace() {
   const messageErreur = useMessageErreurApi();
   const { token } = useAuth();
   const queryClient = useQueryClient();
+  const perimer = usePerimer();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -107,6 +109,7 @@ export function PropertyModerationWorkspace() {
   };
 
   const onModerated = (message?: string) => {
+    void perimer('bien', selected ? [selected.id] : []);
     setAnnonce(message ?? null);
     void queryClient.invalidateQueries({ queryKey: ['property-moderation'] });
     if (telephone) router.replace(hrefDeLaFile, { scroll: false });

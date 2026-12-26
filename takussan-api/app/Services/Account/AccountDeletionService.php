@@ -2,6 +2,8 @@
 
 namespace App\Services\Account;
 
+use App\Domain\Notifications\NotificationCode;
+use App\Domain\Notifications\NotificationTarget;
 use App\Models\AccountDeletionRequest;
 use App\Models\ActionLink;
 use App\Models\Activity;
@@ -11,6 +13,7 @@ use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\DataExport;
 use App\Models\Document;
+use App\Models\Enums\AccountDeletionOrigin;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\DataExportStatus;
 use App\Models\Enums\InvitationStatus;
@@ -39,9 +42,11 @@ use App\Models\User;
 use App\Models\WhatsappContact;
 use App\Notifications\AccountDeletionExecutedNotification;
 use App\Notifications\AccountDeletionRequestedNotification;
+use App\Observers\Privacy\PrivacyRegistryObserver;
 use App\Services\Agency\AgencyMemberRemovalService;
 use App\Services\Agency\PresenceDansLAgence;
 use App\Services\Auth\AccountTokenRevoker;
+use App\Services\Model\NotificationService;
 use App\Services\Notifications\Sms\PhoneNumber;
 use App\Services\Payout\BeneficiaireDuReversement;
 use App\Services\Payout\PayoutCalculator;
@@ -104,6 +109,10 @@ class AccountDeletionService
      * `password` (historical) or `email_code` (accounts whose stored hash is
      * a machine value and who could not delete their account at all before).
      *
+     * TCK-3910 (P334.05) — une demande en cours ne se réécrit pas : en redemander une rend celle qui existe, échéance, motif
+     * et origine inchangés, sans nouveau courriel. Si elle vient de la plateforme, la demande de la personne s'inscrit alors
+     * au registre des droits, avec la même échéance.
+     *
      * TCK-600 — un OPÉRATEUR (`super_admin`) peut la demander pour le compte : même service, mêmes
      * obligations sauf la succession (TCK-3725), même délai de grâce — `$operator` devient le causeur de l'activité et le step-up
      * est le sien (`operator`). L'effacement opérateur n'a pas d'autre chemin.
@@ -128,6 +137,17 @@ class AccountDeletionService
         }
 
         return DB::transaction(function () use ($user, $reason, $reasonCode, $stepUp, $operator) {
+            // La ligne du compte sérialise deux demandes simultanées : la seconde relit celle de la première.
+            User::query()->whereKey($user->id)->lockForUpdate()->pluck('id');
+            $enCours = AccountDeletionRequest::query()->where('user_id', $user->id)->whereNull('executed_at')->first();
+            if ($enCours !== null) {
+                if ($operator === null && $enCours->decidedByPlatform()) {
+                    app(PrivacyRegistryObserver::class)->personAlsoAsks($enCours);
+                }
+
+                return $enCours;
+            }
+
             $now = now();
             $scheduledFor = $now->copy()->addDays($this->graceDays());
 
@@ -140,6 +160,8 @@ class AccountDeletionService
                     'reason_code' => $reasonCode,
                     'executed_at' => null,
                     'reminder_sent_at' => null,
+                    'origin' => $operator !== null ? AccountDeletionOrigin::Platform : AccountDeletionOrigin::User,
+                    'decided_by_id' => $operator?->id,
                 ],
             );
 
@@ -176,6 +198,9 @@ class AccountDeletionService
      * Cancel a pending request. Returns true on cancel, false if no request
      * existed. Throws 410 (gone) when the grace window has already elapsed
      * — at that point the executor may have already started anonymization.
+     *
+     * TCK-3908 (P334.04) — un effacement décidé par la plateforme s'annule de même : c'est la contestation. Le journal en
+     * garde l'origine, le motif et l'opérateur, qui est prévenu.
      */
     public function cancelDeletion(User $user): bool
     {
@@ -193,22 +218,53 @@ class AccountDeletionService
             abort_code(410, 'account_deletion.grace_expired');
         }
 
-        DB::transaction(function () use ($user, $request) {
+        return DB::transaction(function () use ($user, $request): bool {
+            // Relue sous verrou : deux annulations simultanées ne préviennent l'opérateur qu'une fois.
+            if (! AccountDeletionRequest::query()->whereKey($request->id)->lockForUpdate()->exists()) {
+                return false;
+            }
+
+            $parLaPlateforme = $request->decidedByPlatform();
             activity('Account')
                 ->performedOn($request)
                 ->causedBy($user)
                 ->withProperties([
                     'scheduled_for' => $request->scheduled_for?->toIso8601String(),
-                ])
+                ] + ($parLaPlateforme ? [
+                    'origin' => AccountDeletionOrigin::Platform->value,
+                    'reason' => $request->reason,
+                    'decided_by_id' => $request->decided_by_id,
+                ] : []))
                 ->event('account.deletion.cancelled')
                 ->log('account.deletion.cancelled');
 
             $request->delete();
 
             $user->forceFill(['deletion_requested_at' => null])->save();
-        });
 
-        return true;
+            if ($parLaPlateforme) {
+                $this->prevenirDeLaContestation($user, $request);
+            }
+
+            return true;
+        });
+    }
+
+    /** TCK-3908 — l'opérateur qui a décidé, tant qu'il l'est encore : l'avis nomme la personne et ouvre sa fiche de console. */
+    private function prevenirDeLaContestation(User $user, AccountDeletionRequest $request): void
+    {
+        $operateur = $request->decidedBy;
+        if ($operateur === null || ! $operateur->hasActivePlatformProfile()) {
+            return;
+        }
+
+        $params = ['member' => $user->full_name, 'scheduled_for' => $request->scheduled_for?->toDateString()];
+        DB::afterCommit(fn () => app(NotificationService::class)->send(
+            $operateur,
+            NotificationCode::AccountDeletionContested,
+            $params,
+            NotificationTarget::of('platform_user', (int) $user->id),
+        ));
     }
 
     /**

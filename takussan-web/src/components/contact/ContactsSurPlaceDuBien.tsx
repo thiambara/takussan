@@ -1,6 +1,6 @@
 'use client';
 
-import { useImperativeHandle, useRef, useState, useTransition, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, useTransition, type Ref } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -11,9 +11,9 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
+import { useEcriture } from '@/hooks/useEcriture';
 import { espaceDeLOnglet, type EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { ApiError, messageErreurApi } from '@/lib/api';
-import { PROPERTY_COLLABORATORS_QUERY_KEY } from '@/lib/queries/property-collaborators';
 
 import { ContactsSurPlace } from './ContactsSurPlace';
 import { CONTACTS_DU_BIEN_QUERY_KEY, lireContactsDuBien } from './contacts-du-bien';
@@ -51,6 +51,7 @@ export function ContactsSurPlaceDuBien({ propertyId, ref }: ContactsSurPlaceDuBi
   const tRacine = useTranslations();
   const { token } = useAuth();
   const queryClient = useQueryClient();
+  const ecrire = useEcriture('bien');
   const queryKey = CONTACTS_DU_BIEN_QUERY_KEY.list(propertyId);
   const [brouillon, setBrouillon] = useState(BROUILLON_VIDE);
   const [retour, setRetour] = useState<Retour | null>(null);
@@ -66,8 +67,8 @@ export function ContactsSurPlaceDuBien({ propertyId, ref }: ContactsSurPlaceDuBi
   const aEnvoyer = lus === undefined ? null : difference(lus, brouillon);
   useAvertissementDepart(aEnvoyer !== null);
 
-  const envoyer = async (difference: DifferenceDesContacts, espace: EspaceDeLOnglet): Promise<boolean> => {
-    const r = await changePropertyContactsAction(propertyId, difference, espace).catch((erreur: unknown) => ({
+  const envoyer = async (difference: DifferenceDesContacts, espace: EspaceDeLOnglet, relirePage: boolean): Promise<boolean> => {
+    const r = await ecrire(() => changePropertyContactsAction(propertyId, difference, espace), { ids: [propertyId], relirePage }).catch((erreur: unknown) => ({
       ok: false as const,
       message: messageErreurApi(erreur, tRacine, tRacine('property.form.publishContact.failed')),
     }));
@@ -79,27 +80,32 @@ export function ContactsSurPlaceDuBien({ propertyId, ref }: ContactsSurPlaceDuBi
     }
     // TCK-1777 (P95.04) — la liste que l'API a écrite, pas le brouillon envoyé.
     queryClient.setQueryData(queryKey, r.data);
-    // TCK-3308 (P278.07) — « Agent principal » dit si l'annonce sert un numéro, ceux-ci compris.
-    void queryClient.invalidateQueries({ queryKey: PROPERTY_COLLABORATORS_QUERY_KEY.list(propertyId) });
     setBrouillon(BROUILLON_VIDE);
     setRetour({ ok: true, message: t('saved') });
     return true;
   };
 
-  // Un seul envoi à la fois : les deux boutons pressés coup sur coup ajouteraient deux fois le même contact.
-  const envoi = useRef<Promise<boolean> | null>(null);
-  const enregistrer = (espace: EspaceDeLOnglet): Promise<boolean> => {
-    if (envoi.current) return envoi.current;
+  // Un seul envoi à la fois : les deux boutons pressés coup sur coup ajouteraient deux fois le même contact. Réussi, il
+  // compte encore jusqu'au rendu qui vide le brouillon : d'ici là, le contact envoyé a l'air de rester à envoyer.
+  const envoi = useRef<{ readonly promesse: Promise<boolean>; reussi: boolean } | null>(null);
+  useEffect(() => {
+    if (envoi.current?.reussi) envoi.current = null;
+  });
+  const enregistrer = (espace: EspaceDeLOnglet, relirePage: boolean): Promise<boolean> => {
+    if (envoi.current) return envoi.current.promesse;
     if (!aEnvoyer) return Promise.resolve(true);
     setRetour(null);
-    const promesse = envoyer(aEnvoyer, espace).finally(() => {
-      envoi.current = null;
+    const promesse = envoyer(aEnvoyer, espace, relirePage).then((reussi) => {
+      if (reussi && envoi.current) envoi.current.reussi = true;
+      else envoi.current = null;
+      return reussi;
     });
-    envoi.current = promesse;
+    envoi.current = { promesse, reussi: false };
     demarrer(async () => void (await promesse));
     return promesse;
   };
-  useImperativeHandle(ref, () => ({ enregistrer }));
+  // Le formulaire du bien relit la page lui-même, une fois parti ou resté (ADR-0150).
+  useImperativeHandle(ref, () => ({ enregistrer: (espace) => enregistrer(espace, false) }));
 
   // Un refus de lecture (le bien n'est pas de ceux que l'appelant modifie) ne s'affiche pas : la
   // page elle-même l'aurait déjà refusé. Toute AUTRE erreur (500, coupure) se dit, avec une
@@ -138,7 +144,7 @@ export function ContactsSurPlaceDuBien({ propertyId, ref }: ContactsSurPlaceDuBi
         }}
       />
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" size="sm" onClick={() => void enregistrer(espaceDeLOnglet())} disabled={enCours || aEnvoyer === null}>
+        <Button type="button" size="sm" onClick={() => void enregistrer(espaceDeLOnglet(), true)} disabled={enCours || aEnvoyer === null}>
           {enCours ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
           {t('save')}
         </Button>

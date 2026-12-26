@@ -1,7 +1,6 @@
 'use client';
 
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AlertTriangle, Check } from 'lucide-react';
@@ -235,12 +234,10 @@ function initialesDuNom(nom: string): string {
 export function PublierLAnnonce({ property, className }: { readonly property: PropertyListItem; readonly className?: string }) {
   const t = useTranslations('propertyDashboard.gestion');
   const tActions = useTranslations('propertyDashboard.actions');
-  const router = useRouter();
   const [retour, setRetour] = useState<{ readonly ok: boolean; readonly texte: string } | null>(null);
   const publication = usePublicationAvecCoordonnees(property.id, {
     onPublie: (statut) => {
       setRetour({ ok: true, texte: statut === 'pending_review' ? tActions('sentForReview') : tActions('published') });
-      router.refresh();
     },
     onEchec: (message) => setRetour({ ok: false, texte: message || tActions('error') }),
   });

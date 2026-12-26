@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import { getMeAction } from '@/app/actions/auth';
+import { lectureHorodatee } from '@/lib/lecture-horodatee';
 import { getToken } from '@/lib/session';
 import { fetchOwners } from '@/lib/queries/owners';
 import { OwnersList } from '@/components/owners/OwnersList';
@@ -62,13 +63,14 @@ export default async function Page({ searchParams }: { readonly searchParams?: S
 
   // TCK-2641 (4a) — le résumé du carnet et les comptes des vues arrivent avec la page
   // (`meta.summary`) : plus de lecture `per_page=1` par vue.
-  const owners = await fetchOwners(token, parametresDuCarnet(agencyId, etat, lectureArgent));
+  const { donnees: owners, lueA } = await lectureHorodatee(() => fetchOwners(token, parametresDuCarnet(agencyId, etat, lectureArgent)));
 
   return (
     <OwnersList
       agencyId={agencyId}
       canInvite={canInvite}
       initialData={owners}
+      lueA={lueA}
       etat={etat}
       lienVersLaFiche={lienVersLaFiche}
       lectureArgent={lectureArgent}

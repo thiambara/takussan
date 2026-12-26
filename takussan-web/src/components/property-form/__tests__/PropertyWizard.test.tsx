@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 import { ApiError } from '@/lib/api';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 import type { Tag } from '@/types/tag';
 
 /**
@@ -97,7 +98,7 @@ import { publishPropertyAction } from '@/app/actions/publish-property';
 import { PropertyWizard } from '../PropertyWizard';
 
 function monter(tags: Tag[] = [], props: { readonly fraisDAgence?: boolean } = {}) {
-  return render(withIntl(<PropertyWizard tags={tags} {...props} />));
+  return render(avecRequetes(withIntl(<PropertyWizard tags={tags} {...props} />)));
 }
 
 const WIFI: Tag = {
@@ -947,7 +948,7 @@ describe('PropertyWizard — la publication (TCK-627)', () => {
   async function publier(proposition = false) {
     brouillon.etat.draft = { step: 5, data: COMPLET };
     const user = userEvent.setup();
-    render(withIntl(<PropertyWizard proposition={proposition} />));
+    render(avecRequetes(withIntl(<PropertyWizard proposition={proposition} />)));
     await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
     await user.click(
       screen.getByRole('button', { name: proposition ? 'Proposer à mon agence' : /publier/i }),
@@ -1024,7 +1025,7 @@ describe('PropertyWizard — la proposition du bailleur (TCK-587)', () => {
 
   it('annonce la relecture par l’agence et propose au lieu de publier', async () => {
     brouillon.etat.draft = { step: 5, data: PROPOSITION_COMPLETE };
-    render(withIntl(<PropertyWizard proposition />));
+    render(avecRequetes(withIntl(<PropertyWizard proposition />)));
 
     await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
     expect(screen.getByTestId('property-proposal-notice')).toHaveTextContent(
@@ -1039,7 +1040,7 @@ describe('PropertyWizard — la proposition du bailleur (TCK-587)', () => {
   it('envoie un bien privé', async () => {
     brouillon.etat.draft = { step: 5, data: PROPOSITION_COMPLETE };
     const user = userEvent.setup();
-    render(withIntl(<PropertyWizard proposition />));
+    render(avecRequetes(withIntl(<PropertyWizard proposition />)));
 
     await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
     await user.click(screen.getByRole('button', { name: 'Proposer à mon agence' }));

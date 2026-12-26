@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
 
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-997 (P15.06, P50.01, lot C) — le choix du bailleur dans l'assistant de création. Le personnel
@@ -112,7 +113,7 @@ const LIBELLE = 'Au nom de qui saisissez-vous ce bien ?';
 async function allerAuBoutDepuisLePremierPas(choisir: string | null, agence: number | null = 3, illisible = false) {
   brouillon.etat.draft = { step: 0, data: COMPLET };
   const user = userEvent.setup();
-  render(withIntl(<PropertyWizard agenceDuChoixDuBailleur={agence} choixDuBailleurIllisible={illisible} />));
+  render(avecRequetes(withIntl(<PropertyWizard agenceDuChoixDuBailleur={agence} choixDuBailleurIllisible={illisible} />)));
   await screen.findByRole('progressbar', { value: { text: 'Étape 1 sur 6' } });
   if (choisir !== null) {
     await user.click(screen.getByRole('combobox', { name: LIBELLE }));
@@ -158,7 +159,7 @@ describe('avecBailleur — le corps de la création', () => {
 describe('ChoixDuBailleur — la liste proposée', () => {
   it('demande les seuls bailleurs actifs de l’agence, en colonnes restreintes, toutes les pages', async () => {
     renderHook(() => ChoixDuBailleur({ agencyId: 3, valeur: null, onChange: () => {} }), {
-      wrapper: ({ children }: { children: ReactNode }) => withIntl(<>{children}</>),
+      wrapper: ({ children }: { children: ReactNode }) => avecRequetes(withIntl(<>{children}</>)),
     });
     const { queryFn } = requete.useQuery.mock.calls[0][0] as {
       queryFn: (c: { signal: AbortSignal }) => Promise<unknown>;
@@ -188,7 +189,7 @@ describe('ChoixDuBailleur — la liste proposée', () => {
   it('propose l’agence par défaut, puis les comptes des bailleurs — jamais un invité sans compte', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(withIntl(<ChoixDuBailleur agencyId={3} valeur={null} onChange={onChange} />));
+    render(avecRequetes(withIntl(<ChoixDuBailleur agencyId={3} valeur={null} onChange={onChange} />)));
     const choix = screen.getByRole('combobox', { name: LIBELLE });
 
     await user.click(choix);
@@ -242,7 +243,7 @@ describe('P269.11 (TCK-3285) — bailleurs non lus', () => {
   it('l’échec et « Réessayer », sans « Aucun bailleur actif »', async () => {
     const refetch = vi.fn();
     requete.useQuery.mockImplementation(() => ({ data: undefined, isLoading: false, isError: true, error: new Error('panne'), refetch }));
-    render(withIntl(<ChoixDuBailleur agencyId={7} valeur={null} onChange={vi.fn()} />));
+    render(avecRequetes(withIntl(<ChoixDuBailleur agencyId={7} valeur={null} onChange={vi.fn()} />)));
     expect(screen.queryByText(/^Aucun bailleur actif/)).toBeNull();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(refetch).toHaveBeenCalledTimes(1);
@@ -252,7 +253,7 @@ describe('P269.11 (TCK-3285) — bailleurs non lus', () => {
 describe('P286.08 (TCK-3394) — l’agence n’a pas pu être lue : le choix absent se dit', () => {
   it('le libellé du champ, l’erreur commune et « Réessayer » ; le choix revient sans perdre la saisie', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(withIntl(<PropertyWizard choixDuBailleurIllisible />));
+    const { rerender } = render(avecRequetes(withIntl(<PropertyWizard choixDuBailleurIllisible />)));
     const bloc = await screen.findByRole('group', { name: LIBELLE });
     expect(within(bloc).getByRole('alert')).toHaveTextContent('Une erreur est survenue');
     expect(screen.queryByRole('combobox', { name: LIBELLE })).not.toBeInTheDocument();
@@ -261,7 +262,7 @@ describe('P286.08 (TCK-3394) — l’agence n’a pas pu être lue : le choix ab
     await user.click(within(bloc).getByRole('button', { name: 'Réessayer' }));
     expect(routeur.refresh).toHaveBeenCalledTimes(1);
 
-    rerender(withIntl(<PropertyWizard agenceDuChoixDuBailleur={3} />));
+    rerender(avecRequetes(withIntl(<PropertyWizard agenceDuChoixDuBailleur={3} />)));
     expect(await screen.findByRole('combobox', { name: LIBELLE })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: LIBELLE })).not.toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Villa' })).toBeChecked();
@@ -272,7 +273,7 @@ describe('P286.08 (TCK-3394) — l’agence n’a pas pu être lue : le choix ab
   });
 
   it('sans ce signal, rien ne s’affiche', async () => {
-    render(withIntl(<PropertyWizard />));
+    render(avecRequetes(withIntl(<PropertyWizard />)));
     await screen.findByRole('progressbar', { value: { text: 'Étape 1 sur 6' } });
     expect(screen.queryByText(LIBELLE)).not.toBeInTheDocument();
   });

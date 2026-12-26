@@ -12,6 +12,7 @@ use App\Models\Lease;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\User;
+use App\Notifications\LeaseEarlyTerminationNotification;
 use App\Services\Lease\EarlyTerminationService;
 use App\Services\Lease\RentReviewService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,6 +95,14 @@ class LeaseEarlyTerminationDeliveryTest extends TestCase
 
         $service->cancel($bail->fresh(), $bailleur);
         $this->assertCloche($bail, 'notifications.lease_early_termination.cancelled.subject', [$bailleur, $locataire]);
+
+        // TCK-3902 (P334.01) — l'avis d'annulation dit qui a annulé, dans la cloche et par courriel.
+        $attendu = __('notifications.lease_early_termination.cancelled.intro_by', ['reference' => $bail->reference_number, 'author' => 'le bailleur'], 'fr');
+        $this->assertStringContainsString('par le bailleur', $attendu);
+        $this->assertSame($attendu, AppNotification::query()->where('user_id', $locataire->id)->latest('id')->value('body'));
+        app()->setLocale('fr');
+        $avis = new LeaseEarlyTerminationNotification($bail->fresh(), LeaseEarlyTerminationNotification::TRANSITION_CANCELLED, null, 'landlord');
+        $this->assertContains($attendu, $avis->toMail($locataire)->introLines);
 
         $this->assertSame(4, AppNotification::query()->count(), 'un bail sans agence n\'avise que ses parties');
     }

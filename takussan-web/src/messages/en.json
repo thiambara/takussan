@@ -3944,7 +3944,10 @@
         "message": "Your account will be deleted in {days} days.",
         "messageSingular": "Your account will be deleted tomorrow.",
         "messageToday": "Your account will be deleted today.",
-        "cancel": "Cancel deletion"
+        "cancel": "Cancel deletion",
+        "decidedTitle": "Deletion decided by Takussan",
+        "decidedMessage": "Takussan has decided to delete your account on {date}. If you contest this decision, cancel the deletion before that date: the person who decided it will be told.",
+        "decidedCancel": "Contest and cancel the deletion"
       },
       "errors": {
         "generic": "Something went wrong, please try again.",
@@ -5933,6 +5936,11 @@
       "banner_countdown": "Ends in {days} days",
       "banner_due_today": "Ends today",
       "banner_effective": "Effective date: {date}",
+      "banner_requested_by": {
+        "tenant": "Requested by the tenant",
+        "landlord": "Requested by the landlord",
+        "agency": "Requested by the agency"
+      },
       "banner_penalty_label": "Penalty",
       "banner_invoice_label": "Penalty invoice",
       "banner_reason_label": "Reason",
@@ -5950,6 +5958,11 @@
         "notice_too_short": "Delay too short — choose a later date.",
         "submit": "Cancel the sale",
         "banner_eyebrow": "Sale being cancelled",
+        "banner_requested_by": {
+          "tenant": "Requested by the buyer",
+          "landlord": "Requested by the seller",
+          "agency": "Requested by the agency"
+        },
         "banner_cancel_request": "Keep the sale",
         "confirm_cancel": "Yes, keep the sale",
         "cancelled_toast_title": "Sale kept",
@@ -25111,6 +25124,10 @@
         }
       },
       "account": {
+        "deletion_contested": {
+          "title": "Account deletion contested: {member}",
+          "body": "{member} is contesting the account deletion you had decided, scheduled for {scheduled_for}. The deletion is cancelled and the account stays open."
+        },
         "phone_changed": {
           "title": "Phone number replaced",
           "body": "The verified phone number on your account was replaced. If this was not you, contact support."
@@ -25570,6 +25587,20 @@
         "upgrade_requested": {
           "title": "New agency upgrade request: {agency}",
           "body": "The agency {agency} is asking to upgrade to professional. Review the request."
+        }
+      },
+      "provider_collaboration": {
+        "ended_by_provider": {
+          "title": "Collaboration ended: {provider}",
+          "body": "{provider} has ended their collaboration with {agency}. Their unfinished jobs are no longer assigned to them. To work together again, send them an invitation."
+        },
+        "ended_by_agency": {
+          "title": "Collaboration ended: {agency}",
+          "body": "{agency} has ended its collaboration with you. Its unfinished jobs are no longer assigned to you."
+        },
+        "resumed": {
+          "title": "Collaboration resumed: {agency}",
+          "body": "{agency} has resumed its collaboration with you and can assign you jobs again."
         }
       },
       "platform_operator": {

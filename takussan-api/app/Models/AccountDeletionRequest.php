@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Bases\AbstractModel;
+use App\Models\Enums\AccountDeletionOrigin;
 use App\Services\Admin\TempsDeMaintenance;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -29,6 +30,8 @@ class AccountDeletionRequest extends AbstractModel
         'reason_code',
         'executed_at',
         'reminder_sent_at',
+        'origin',
+        'decided_by_id',
     ];
 
     protected function casts(): array
@@ -38,12 +41,25 @@ class AccountDeletionRequest extends AbstractModel
             'scheduled_for' => 'datetime',
             'executed_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
+            'origin' => AccountDeletionOrigin::class,
         ];
     }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** TCK-3908 — l'opérateur qui a décidé l'effacement ; nul quand la personne l'a demandé. */
+    public function decidedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'decided_by_id');
+    }
+
+    /** TCK-3908 (P334.04) — décidé par la plateforme. Une origine inconnue se lit comme une demande de la personne. */
+    public function decidedByPlatform(): bool
+    {
+        return $this->origin === AccountDeletionOrigin::Platform;
     }
 
     public function isPending(): bool

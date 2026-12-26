@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { ToastProvider } from '@/components/ui/toast';
 import { withIntl } from '@/test/intl';
+import { avecRequetes } from '@/test/requetes';
 
 /**
  * TCK-3381 (P285.01) — les assistants, avec le VRAI `useWizardDraft` : une lecture du brouillon en 500 se dit avec
@@ -53,7 +54,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const monter = (enfant: ReactNode) => render(withIntl(<ToastProvider>{enfant}</ToastProvider>));
+const monter = (enfant: ReactNode) => render(avecRequetes(withIntl(<ToastProvider>{enfant}</ToastProvider>)));
 
 /** L'échec est à l'écran, aucun champ n'est offert, et rien ne s'écrit passé l'attente de 800 ms. */
 async function echecDit() {

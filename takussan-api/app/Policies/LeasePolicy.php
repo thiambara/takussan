@@ -10,8 +10,10 @@ use App\Models\Lease;
 use App\Models\LeaseSignature;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Lease\GestesDuBail;
 use App\Services\Lease\LandlordSignatory;
 use App\Services\Lease\LeaseSignatureService;
+use App\Services\Lease\PartieDeLaRupture;
 use App\Services\Lecture\BauxLisibles;
 use App\Services\Property\BailleurDuBien;
 use App\Services\Review\ReviewEligibility;
@@ -249,13 +251,29 @@ class LeasePolicy extends BasePolicy
     }
 
     /**
-     * TCK-090 — Cancel a pending early-termination request. Same actors as
-     * `requestEarlyTermination`: whoever can open the request can call it
-     * back (within the cancellation window — service-level guard).
+     * TCK-090 — Cancel a pending early-termination request (within the cancellation window — service-level guard).
+     *
+     * TCK-3902 (P334.01) — chaque partie n'annule que la rupture qu'elle a demandée ; le personnel de l'agence annule
+     * la sienne et celle du bailleur, jamais le congé du locataire. Sans auteur connu : le personnel, ou le bailleur
+     * d'un bail sans agence. Hors préavis il n'y a rien à annuler : le droit reste celui de la demande, et c'est le
+     * service qui refuse (422).
      */
     public function cancelEarlyTermination(User $user, Lease $lease): bool
     {
-        return $this->requestEarlyTermination($user, $lease);
+        if (! $this->requestEarlyTermination($user, $lease)) {
+            return false;
+        }
+        if (! GestesDuBail::preavisEnCours($lease) || (int) $lease->early_termination_requested_by === (int) $user->id) {
+            return true;
+        }
+        if (PartieDeLaRupture::demandeur($lease) === PartieDeLaRupture::LOCATAIRE) {
+            return false;
+        }
+        if ($lease->agency_id === null) {
+            return $this->bailleurEcrit($user, $lease->landlord_id, null);
+        }
+
+        return $this->isStaffOf($user, $lease->agency_id) && $user->can('leases.terminate');
     }
 
     /**

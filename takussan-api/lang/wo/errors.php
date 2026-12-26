@@ -591,6 +591,7 @@ return [
         'already_accepted' => 'Liggéey bi nangu nañu ko ba noppi.',
         'amount_too_large' => 'Lim bii, bu ñu ko yokk ba unité devise bi, ëpp na li ñu mëna bind.',
         'before_photos_requires_acceptance' => 'Nataal yu « laata » yi, prestataire bi nangu liggéey bi rekk moo leen mën a yónnee.',
+        'collaboration_ended_by_provider' => 'Ce prestataire a mis fin à la collaboration : envoyez-lui une invitation, qu\'il devra accepter.',
         'collaboration_transition' => 'Soppi statut collaboration bii sañuñu ko.',
         'cost_ambiguous' => 'Joxeel coût bi walla coût bu dëgg bi, du ñaar yépp.',
         'decline_after_accept' => 'Liggéey bi nangu nañu ko walla tàmbali nañu ko ba noppi : mënatul a bañ.',

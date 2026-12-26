@@ -1,5 +1,6 @@
 import { apiRequest, buildQueryString } from '@/lib/api';
 import { cheminApi, requete } from '@/lib/chemin-api';
+import { clientsKeys } from '@/lib/queries/cles-des-familles';
 import type { PaginatedResponse } from '@/types/api';
 import type { CounterOfferStatus } from '@/types/booking';
 import type { CustomerPipelineStage } from '@/types/customer';
@@ -147,7 +148,7 @@ export type EntreeDuFil = NoteDuFil | VisiteDuFil | ContactDuFil | EtapeDuFil | 
 export const FIL_QUERY_KEY = {
   /** Tous les fils : pour un geste sur une visite, qui ne connaît pas le client. Seul le fil affiché se relit. */
   tousLesClients: () => ['customer-timeline'] as const,
-  tout: (customerId: number) => ['customer-timeline', customerId] as const,
+  tout: clientsKeys.fil,
   filtre: (customerId: number, types: readonly TypeDuFil[] | null) =>
     ['customer-timeline', customerId, types === null ? 'tout' : types.join(',')] as const,
 };

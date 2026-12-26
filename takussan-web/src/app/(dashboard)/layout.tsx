@@ -84,7 +84,7 @@ export default async function DashboardGroupLayout({
             {!deletion.ok ? (
               <BandeauDeSuppressionRelu />
             ) : deletion.data && !deletion.data.executed_at ? (
-              <AccountDeletionBanner daysRemaining={deletion.data.days_remaining} />
+              <AccountDeletionBanner demande={deletion.data} />
             ) : null}
             {children}
           </SessionOuverte>

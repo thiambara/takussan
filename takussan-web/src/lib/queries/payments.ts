@@ -23,6 +23,7 @@ import type {
 } from '@/types/invoice';
 import { cheminApi } from '@/lib/chemin-api';
 import { agencyReportingKeys } from './agency-reporting';
+import { agenceKeys } from './cles-des-familles';
 
 /**
  * Payments frontend hooks — TCK-063.
@@ -101,7 +102,7 @@ export const paymentsQueryKeys = {
   payoutDetail: (id: number | null | undefined) =>
     ['payouts', 'detail', id] as const,
   payoutPreparation: (params: UsePayoutPreparationParams) =>
-    ['payouts', 'preparation', params] as const,
+    [...agenceKeys.preparationDUnReversement(), params] as const,
   myPayoutMethods: ['payout-methods', 'me'] as const,
   beneficiaryPayoutMethods: (userId: number | null | undefined) =>
     ['payout-methods', 'beneficiary', userId] as const,
@@ -440,7 +441,7 @@ export function useBeneficiaryPayoutMethods(userId: number | null | undefined, e
 export function useVerifyPayoutMethod() {
   return useApiMutation<ApiResponse<PayoutMethod>, { id: number }>(
     { path: ({ id }) => cheminApi`/api/payout-methods/${id}/verify`, method: 'POST', body: () => undefined },
-    { invalidate: [['payout-methods'], ['payouts', 'preparation']] },
+    { invalidate: [['payout-methods'], agenceKeys.preparationDUnReversement()] },
   );
 }
 
@@ -448,7 +449,7 @@ export function useVerifyPayoutMethod() {
 export function useUnverifyPayoutMethod() {
   return useApiMutation<ApiResponse<PayoutMethod>, { id: number }>(
     { path: ({ id }) => cheminApi`/api/payout-methods/${id}/verification`, method: 'DELETE', body: () => undefined },
-    { invalidate: [['payout-methods'], ['payouts', 'preparation']] },
+    { invalidate: [['payout-methods'], agenceKeys.preparationDUnReversement()] },
   );
 }
 
