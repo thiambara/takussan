@@ -761,9 +761,15 @@ class AccountDeletionService
             }
         }
 
-        // Bookings created by the user that are still in flight.
+        // P345.01 (TCK-3979 ; ADR-0048, amendement du 2026-12-26, point 1) — une réservation ouverte retient son client. Sans
+        // fiche reliée à un compte, elle retient son auteur, sauf s'il est ou a été du personnel de l'agence du bien.
         $openBookings = Booking::query()
-            ->where('created_by_id', $user->id)
+            ->where(fn ($q) => $q
+                ->whereIn('customer_id', $tenantCustomerIds)
+                ->orWhere(fn ($auteur) => $auteur
+                    ->where('created_by_id', $user->id)
+                    ->whereDoesntHave('customer', fn ($fiche) => $fiche->whereNotNull('user_id'))
+                    ->whereDoesntHave('property', fn ($bien) => $bien->withTrashed()->whereIn('agency_id', $this->agencesDontIlAEteDuPersonnel($user)))))
             ->whereIn('status', [BookingStatus::Pending->value, BookingStatus::Confirmed->value])
             ->get(['id', 'reference_number']);
         foreach ($openBookings as $booking) {
@@ -818,6 +824,14 @@ class AccountDeletionService
         }
 
         return $obligations;
+    }
+
+    /** @return list<int> les agences où le compte est, ou a été, agent ou administrateur : un retrait clôt le profil. */
+    private function agencesDontIlAEteDuPersonnel(User $user): array
+    {
+        return collect([AgentProfile::class, AgencyAdminProfile::class])
+            ->flatMap(fn (string $classe) => $classe::withTrashed()->where('user_id', $user->id)->pluck('agency_id'))
+            ->filter()->unique()->values()->all();
     }
 
     /**
