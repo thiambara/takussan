@@ -80,9 +80,10 @@ async function parcourir(choix: ReactNode, geste: ReactNode, agir: (u: UserEvent
 async function creerAstou(u: UserEvent) {
   await u.type(await screen.findByLabelText(/Prénom/), 'Astou');
   await u.type(screen.getByLabelText(/^Nom/), 'Mbengue');
+  // Les deux créations exigent un contact (P332.04).
+  await u.type(screen.getByLabelText('Téléphone'), '77 412 30 56');
   const continuer = screen.queryByRole('button', { name: 'Continuer' });
   if (!continuer) return u.click(screen.getByRole('button', { name: 'Créer le locataire' }));
-  await u.type(screen.getByLabelText('Téléphone'), '77 412 30 56');
   await u.click(continuer);
   await u.click(await screen.findByRole('button', { name: 'Compléter plus tard' }));
 }
