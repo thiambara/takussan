@@ -76,12 +76,12 @@ class PropertyDuplicationService
             $clone->visibility = PropertyVisibility::Private;
             // TCK-997 (P50.03 ; ADR-0036, amendement du 2026-10-19) — la copie est une création :
             // elle reste au bailleur de la source, et ne passe à `$actor` que si la source est tenue
-            // par le personnel (ou sans agence).
+            // par le personnel.
             $clone->user_id = app(TitulaireALaSaisie::class)->titulaireDeLaCopie($source, $actor);
             // TCK-3982 (P342.01) — au nom de l'acteur, la copie d'un bien de l'agence reste à l'agence.
             $clone->held_by_agency = app(TitulaireALaSaisie::class)->gardeParLAgence(
                 $actor,
-                $clone->agency_id !== null ? (int) $clone->agency_id : null,
+                (int) $clone->agency_id,
                 (int) $clone->user_id,
                 TitulaireALaSaisie::tenuParUnBailleur($source),
                 null,

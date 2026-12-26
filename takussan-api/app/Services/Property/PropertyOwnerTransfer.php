@@ -60,7 +60,7 @@ final class PropertyOwnerTransfer
      */
     public function refus(Property $bien, User $bailleur): ?string
     {
-        if ($bien->agency_id === null || TitulaireALaSaisie::tenuParUnBailleur($bien)) {
+        if (TitulaireALaSaisie::tenuParUnBailleur($bien)) {
             return 'property.owner_transfer_forbidden';
         }
 

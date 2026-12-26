@@ -135,8 +135,7 @@ class PropertyPolicy extends BasePolicy
      * le faisait pas : auteur OU même agence, sans capacité.
      *
      *  - son propre bien (`user_id`) : `properties.update_own` dans l'agence du bien, pour qui en
-     *    est membre ; l'auteur d'un bien sans agence garde son bien, il n'a pas de rôle qui
-     *    pourrait porter la capacité. TCK-1705 (P153.01) : l'auteur sans aucun profil dans l'agence
+     *    est membre. TCK-1705 (P153.01) : l'auteur sans aucun profil dans l'agence
      *    du bien — l'agent retiré qui l'avait saisi — ne le garde plus ; TCK-2031 (P190.07) : ni
      *    l'agent suspendu, l'auteur doit en être le bailleur ou le personnel actif ;
      *  - le bien d'un autre : personnel de l'agence du bien tenant `properties.update_any`.
@@ -154,9 +153,8 @@ class PropertyPolicy extends BasePolicy
         // TCK-2031 (P190.07) — membre de l'agence au sens du bailleur du bien ou du personnel ACTIF,
         // plus de tout statut (`isMemberOf`).
         if ($user->id === $model->user_id) {
-            return $model->agency_id === null
-                || ((BailleurDuBien::est($user, $model->user_id, $model->agency_id, $model) || $this->isActiveStaffMemberOf($user, $model->agency_id))
-                    && $user->can(Capability::PropertiesUpdateOwn->value, $model));
+            return (BailleurDuBien::est($user, $model->user_id, $model->agency_id, $model) || $this->isActiveStaffMemberOf($user, $model->agency_id))
+                && $user->can(Capability::PropertiesUpdateOwn->value, $model);
         }
 
         return $this->isStaffOf($user, $model->agency_id)
@@ -166,8 +164,7 @@ class PropertyPolicy extends BasePolicy
     /**
      * TCK-587 — supprimer un bien : `properties.delete` dans l'agence du bien. `destroy`
      * réutilisait `update` : un agent supprimait le bien d'un collègue, et un bailleur celui d'un
-     * autre bailleur de l'agence. Un bien sans agence reste à son auteur. TCK-3327 (P273.05) : depuis
-     * l'espace de l'agence du bien.
+     * autre bailleur de l'agence. TCK-3327 (P273.05) : depuis l'espace de l'agence du bien.
      */
     public function delete(User $user, Model $model): bool
     {
@@ -181,10 +178,6 @@ class PropertyPolicy extends BasePolicy
      */
     public function publish(User $user, Property $property): bool
     {
-        if ($property->agency_id === null) {
-            return $user->agitEnConsole() || $user->id === $property->user_id;
-        }
-
         // TCK-3327 (P273.05) — depuis l'espace de l'agence du bien.
         return $user->agitEnConsole()
             || (self::dansLEspaceDe($user, $property->agency_id)
@@ -218,10 +211,6 @@ class PropertyPolicy extends BasePolicy
 
         if ($user->agitEnConsole()) {
             return true;
-        }
-
-        if ($model->agency_id === null) {
-            return $user->id === $model->user_id;
         }
 
         return self::dansLEspaceDe($user, $model->agency_id)

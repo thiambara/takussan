@@ -68,8 +68,8 @@ class AgencySuspensionTest extends TestCase
         $this->assertVisible(true);
     }
 
-    /** `inactive` (désactivée) masque aussi : même règle que l'annuaire. Un bien sans agence n'en dépend pas. */
-    public function test_une_agence_inactive_masque_ses_biens_et_un_bien_sans_agence_reste_public(): void
+    /** `inactive` (désactivée) masque aussi : même règle que l'annuaire. Le bien d'un autre espace n'en dépend pas. */
+    public function test_une_agence_inactive_masque_ses_biens_et_celui_d_un_hote_reste_public(): void
     {
         $libre = $this->bienDe(null);
         $this->agence->forceFill(['status' => AgencyStatus::Inactive])->save();
@@ -83,7 +83,7 @@ class AgencySuspensionTest extends TestCase
     /**
      * Les pages publiques de l'agence et de ses agents suivent la même règle (verif-600 M2) : la
      * fiche, le portefeuille et le contact de l'agent rendent le 404 d'un agent inconnu, et l'index
-     * ne le liste plus — même s'il publie aussi un bien sans agence, qui l'y ferait figurer.
+     * ne le liste plus — même s'il publie aussi un bien de son propre espace, qui l'y ferait figurer.
      */
     public function test_la_fiche_publique_de_l_agence_et_la_page_de_l_agent_disparaissent(): void
     {

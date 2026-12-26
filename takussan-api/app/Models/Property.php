@@ -796,11 +796,11 @@ class Property extends AbstractModel implements HasMedia
     /**
      * TCK-600 (ADR-0048) — un bien d'agence n'est public que tant que son agence est `active` :
      * `suspended` et `inactive` le retirent de la liste, de la fiche, de la réservation et de
-     * l'index. Même règle que l'annuaire des agences. Un bien sans agence n'en dépend pas.
+     * l'index. Même règle que l'annuaire des agences.
      */
     public function agencyIsPublic(): bool
     {
-        return $this->agency_id === null || $this->agency?->status === AgencyStatus::Active;
+        return $this->agency?->status === AgencyStatus::Active;
     }
 
     /**
@@ -826,9 +826,7 @@ class Property extends AbstractModel implements HasMedia
     /** TCK-600 (ADR-0048) — {@see agencyIsPublic()}, en requête. */
     public function scopeOfPublicAgency(Builder $query): Builder
     {
-        return $query->where(fn (Builder $q) => $q
-            ->whereNull($q->qualifyColumn('agency_id'))
-            ->orWhereHas('agency', fn (Builder $agence) => $agence->where('agencies.status', AgencyStatus::Active)));
+        return $query->whereHas('agency', fn (Builder $agence) => $agence->where('agencies.status', AgencyStatus::Active));
     }
 
     /**

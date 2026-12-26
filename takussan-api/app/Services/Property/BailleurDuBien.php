@@ -22,7 +22,7 @@ use Illuminate\Support\Collection;
  * capacités que son rôle lui retire. `LeaseService::create` recopie ce créateur en
  * `leases.landlord_id` (P15.06, TCK-997) : la même règle vaut pour le bail.
  *
- * Bailleur : désigné par la colonne, ET le bien est sans agence, ou il détient un profil
+ * Bailleur : désigné par la colonne, ET la ligne est un bail sans agence, ou il détient un profil
  * propriétaire dans l'agence. Sans condition de statut, délibérément (voie la plus étroite) : le
  * bailleur suspendu reste jugé par `BasePolicy::landlordWrites`, comme avant. Le personnel créateur
  * est jugé par la branche du personnel et ses capacités.

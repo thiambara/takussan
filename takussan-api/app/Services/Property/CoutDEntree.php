@@ -116,7 +116,7 @@ final class CoutDEntree
         ];
     }
 
-    /** TCK-633 (AC4) — un indépendant ne facture pas de frais d'agence ; sans agence, rien n'est retiré. */
+    /** TCK-633 (AC4) — un indépendant ne facture pas de frais d'agence ; agence introuvable, rien n'est retiré. */
     public static function fraisDAgenceAdmis(?Agency $agence): bool
     {
         return $agence?->kind !== AgencyKind::Individual;
