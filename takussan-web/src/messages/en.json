@@ -971,7 +971,8 @@
       "useApp": "Use my app",
       "useRecovery": "Use a recovery code",
       "cancel": "Cancel",
-      "invalidCode": "Invalid code."
+      "invalidCode": "Invalid code.",
+      "reconnect": "Sign in again"
     },
     "resetPassword": {
       "title": "New password",
@@ -1755,7 +1756,18 @@
         "empty": "No active landlord matches.",
         "invite": "Invite a new landlord",
         "invited": "Invitation sent to {name}. The property stays with the agency until {name} accepts; it will then pass to them.",
-        "unlink": "Do not link this property to this invitation"
+        "unlink": "Do not link this property to this invitation",
+        "unnamed": "Previously chosen landlord",
+        "invitedUnnamed": "This property is linked to an invited landlord. It stays with the agency until the invitation is accepted; it will then pass to them.",
+        "recap": {
+          "owner": "This property will be published on behalf of {name}.",
+          "agency": "This property will be published on behalf of the agency.",
+          "unnamed": "This property will be published on behalf of the previously chosen landlord."
+        },
+        "lost": {
+          "choose": "The landlord chosen for this listing is no longer available in this agency. Choose on whose behalf you are entering this property.",
+          "removed": "The landlord chosen for this listing cannot be kept in this space and has been removed from it."
+        }
       },
       "feuille": {
         "titre": "Last step",
@@ -3943,14 +3955,36 @@
         "confirmCta": "Permanently delete",
         "obligationsTitle": "You have outstanding obligations",
         "obligationsHint": "Please complete them before deleting your account.",
+        "obligationNature": {
+          "lease": "A lease",
+          "payment": "A payment",
+          "booking": "A booking",
+          "payout": "A payout"
+        },
         "successTitle": "Request received",
         "successBody": "Your account will be deleted in {days} days. You can still cancel anytime from this page.",
-        "step2CodeTitle": "Confirm with the code sent to your e-mail",
-        "step2CodeDescription": "Your account has no password: we will e-mail you a 6-digit code to confirm.",
-        "sendCodeCta": "E-mail me a code",
+        "codeParEmail": {
+          "title": "Confirm with the code sent to your e-mail",
+          "description": "Your account has no password: we will e-mail you a 6-digit code to confirm.",
+          "cta": "E-mail me a code",
+          "sent": "Code sent to {destination}. It is valid for 5 minutes and can only be used once.",
+          "label": "Code received by e-mail (6 digits)"
+        },
+        "codeParSms": {
+          "title": "Confirm with the code sent by SMS",
+          "description": "Your account has no password: we will text you a 6-digit code to confirm.",
+          "cta": "Text me a code",
+          "sent": "Code sent by SMS to {destination}. It is valid for 5 minutes and can only be used once.",
+          "label": "Code received by SMS (6 digits)"
+        },
+        "codeSansCanal": {
+          "title": "Confirm with the code we send you",
+          "description": "Your account has no password: we will send you a 6-digit code to confirm.",
+          "cta": "Send me a code",
+          "sent": "Code sent. It is valid for 5 minutes and can only be used once.",
+          "label": "Code received (6 digits)"
+        },
         "resendCodeCta": "Send a new code",
-        "codeSentHint": "Code sent. It is valid for 5 minutes and can only be used once.",
-        "codeLabel": "Code received by e-mail (6 digits)",
         "agenceFermera": "Your agency {agence} will close with your account.",
         "espaceFermera": "Your space {agence} will close with your account."
       },
@@ -5081,14 +5115,6 @@
     }
   },
   "payments": {
-    "saisie": {
-      "referenceDejaUtilisee": "This reference has already been used for another payment in the agency. You can still record it.",
-      "motif": "Reason (kept in the log)",
-      "motifExemple": "E.g. entered on the wrong line, wrong date.",
-      "montant": "Amount",
-      "moyen": "Payment method",
-      "date": "Payment date"
-    },
     "gateway": {
       "bienSupprime": "This property is no longer available.",
       "button": {
@@ -5377,7 +5403,8 @@
       "unverifyDone": "Verification withdrawn: the agency no longer pays to this destination.",
       "unverifyFailed": "The verification could not be withdrawn.",
       "verifyFailed": "Verification failed.",
-      "notesExemple": "e.g. March rent payout, management fees deducted"
+      "notesExemple": "e.g. March rent payout, management fees deducted",
+      "clawbackOutstanding": "This landlord still owes {amount} to the agency, which this calculation does not withhold. It will be withheld from a later payout, or can be settled under “Outstanding clawbacks” if they repaid it another way."
     },
     "payoutDetail": {
       "title": "Payout {reference}",
@@ -5428,7 +5455,9 @@
       "avis": "Payout notice (PDF)",
       "echecAvis": "The payout notice could not be downloaded. Please try again.",
       "nomDeLAvis": "payout-notice-{reference}.pdf",
-      "cashNoteExemple": "e.g. Receipt no. 0142 handed over in person"
+      "cashNoteExemple": "e.g. Receipt no. 0142 handed over in person",
+      "offsetByClawback": "Offset by a clawback of {amount}: no money is to be paid out.",
+      "nothingToPay": "The net is zero: no money is to be paid out."
     },
     "customer": {
       "nextTitle": "Next payment",
@@ -5877,6 +5906,36 @@
         "suite": "The rent will be added to your payout as soon as it is collected.",
         "liste": "{debut} and {fin}"
       }
+    },
+    "reprisesEnCours": {
+      "titre": "Outstanding clawbacks",
+      "description": "Rent or booking payments already paid out have been refunded: these landlords owe their share back. It is withheld from their next payout. If a landlord repaid you another way, settle it here.",
+      "lectureEchouee": "The outstanding clawbacks could not be loaded.",
+      "bailleurSansNom": "Unnamed landlord",
+      "originePiece": "{bien} · refunded on {date}",
+      "originePenalite": "{bien} · late fee refunded on {date}",
+      "resteDu": "Still owed: {montant}",
+      "surMontant": "out of {montant}",
+      "solder": "Settle",
+      "solderDe": "Settle the clawback of {bailleur}",
+      "surUnReversement": "A payout not yet paid withholds part of it.",
+      "echec": "The clawback could not be settled.",
+      "dialogue": {
+        "titre": "Settle the clawback",
+        "consequence": "{bailleur} will no longer owe {montant} to the agency, and their next payouts will no longer be reduced by this amount. This cannot be undone.",
+        "note": "Reference of the payment received, or reason",
+        "noteExemple": "E.g. Transfer received on 12 March, ref. VIR-0312",
+        "annuler": "Cancel",
+        "confirmer": "Settle"
+      }
+    },
+    "saisie": {
+      "referenceDejaUtilisee": "This reference has already been used for another payment in the agency. You can still record it.",
+      "motif": "Reason (kept in the log)",
+      "motifExemple": "E.g. entered on the wrong line, wrong date.",
+      "montant": "Amount",
+      "moyen": "Payment method",
+      "date": "Payment date"
     }
   },
   "lease": {
@@ -6677,12 +6736,8 @@
           "fait": "Duplicate refund recorded.",
           "echec": "The duplicate refund couldn’t be recorded."
         },
-        "annulation": {
-          "action": "Cancel this payment",
-          "effet": "{periode}, {montant}: the instalment is owed again, with no date or method, and its receipt can no longer be downloaded. The tenant and the landlord who were notified of the payment will receive a correction. If the landlord’s share has already been paid out, it will be taken back from their next payout. No money is returned: if you gave money back, this is not the right action.",
-          "fait": "Payment cancelled: the instalment is owed again.",
-          "echec": "The payment could not be cancelled."
-        },
+        "penaliteRemise": "<l>Late fee </l>{montant}<l> ·</l> waived",
+        "penaliteRemiseEnPartie": "<l>Late fee </l>{montant}<l> ·</l> paid<l> on {date}</l> · {remise} waived",
         "abandon": {
           "action": "Write off this payment",
           "titre": "Write off this payment",
@@ -6693,6 +6748,12 @@
           "confirmer": "Write off",
           "fait": "Payment written off.",
           "echec": "The payment couldn’t be written off."
+        },
+        "annulation": {
+          "action": "Cancel this payment",
+          "effet": "{periode}, {montant}: the instalment is owed again, with no date or method, and its receipt can no longer be downloaded. The tenant and the landlord who were notified of the payment will receive a correction. If the landlord’s share has already been paid out, it will be taken back from their next payout. No money is returned: if you gave money back, this is not the right action.",
+          "fait": "Payment cancelled: the instalment is owed again.",
+          "echec": "The payment could not be cancelled."
         }
       },
       "types": {
@@ -11098,7 +11159,6 @@
         "agency_spotlight_offer_yielded": "Offered spotlight yielded to a purchase",
         "super_admin_lease_ended": "Lease ended by the platform",
         "lease_payment_written_off": "Payment written off",
-        "lease_payment_annulled": "Payment cancelled",
         "duplicate_refunded": "Duplicate payment refunded",
         "leases": "Draft leases handed over to another agent",
         "property_withdrawn": "Property withdrawn from the site",
@@ -11112,6 +11172,8 @@
         "commission_reopened": "Commission marked as owed again",
         "quote_reopened": "Quote decision reopened",
         "kyc_reopened": "KYC file reopened",
+        "payout_clawback_settled": "Landlord clawback settled by hand",
+        "lease_payment_annulled": "Payment cancelled",
         "late_fee_annulled": "Late fee payment cancelled",
         "invoice_reopened": "Invoice set back to unpaid",
         "booking_payment_annulled": "Booking payment cancelled"
@@ -13600,14 +13662,6 @@
           "title": "Test environment",
           "body": "Code sent by text:",
           "use": "Use this code"
-        },
-        "errors": {
-          "tooMany": "Too many requests in a short time. Please wait a moment before trying again.",
-          "invalidPhone": "This number isn’t valid. Check the country code and the digits.",
-          "codeInvalid": "Incorrect or expired code. Check it, or request a new one.",
-          "locked": "Too many attempts: access is paused for a few minutes. Please try again a little later.",
-          "blocked": "This account is suspended. Contact support to find out more.",
-          "failed": "Something went wrong. Please try again in a moment."
         }
       },
       "login": {
@@ -14092,11 +14146,11 @@
         "referenceAide": "The {moyen} transaction number.",
         "referenceCheque": "The cheque number.",
         "referenceFacultative": "Optional for cash.",
-        "date": "Effective date",
         "notes": "Notes",
         "notesPlaceholder": "Optional.",
         "recu": "The PDF receipt can then be downloaded from the booking’s payments.",
-        "notesAutre": "Required: what this payment is for."
+        "notesAutre": "Required: what this payment is for.",
+        "date": "Effective date"
       },
       "rembourser": {
         "titre": "Refund {nom}",
@@ -23057,7 +23111,8 @@
           "continuer": "Continue",
           "nouvelAppareil": "Scan this code with the new device.",
           "confirmer": "Confirm the new device",
-          "fait": "Device replaced: the old one no longer generates valid codes."
+          "fait": "Device replaced: the old one no longer generates valid codes.",
+          "nouveauSecret": "Generate a new secret"
         }
       },
       "title": "Security",
@@ -25220,6 +25275,10 @@
           "title": "Payment written off: {property}",
           "body": "The agency has written off the payment due on {due_date} ({amount}) owed by {tenant} for {property}. Nothing was collected: it will not be part of any payout."
         },
+        "deposit_received_landlord": {
+          "title": "Deposit received: {property}",
+          "body": "{tenant} paid the {amount} deposit for {property}. It is held until the end of the lease: it is not rent and is not paid out to you."
+        },
         "annulled": {
           "title": "Payment cancelled: {property}",
           "body": "The {amount} payment recorded on {paid_at} for {property} was entered by mistake: it has been cancelled. The payment due on {due_date} is owed again."
@@ -25227,10 +25286,6 @@
         "annulled_landlord": {
           "title": "Payment cancelled: {property}",
           "body": "The {amount} payment from {tenant} recorded on {paid_at} for {property} was entered by mistake: it has been cancelled and no longer counts in your income."
-        },
-        "deposit_received_landlord": {
-          "title": "Deposit received: {property}",
-          "body": "{tenant} paid the {amount} deposit for {property}. It is held until the end of the lease: it is not rent and is not paid out to you."
         }
       },
       "payment": {
@@ -25818,6 +25873,14 @@
         "failed": {
           "title": "Payout {reference} failed",
           "body": "Payout {reference} of {amount} did not go through. Reason: {reason}."
+        },
+        "clawback_recorded": {
+          "title": "Clawback to expect: {landlord}",
+          "body": "An amount already paid out to {landlord} for {property} was refunded to the payer. {amount} will be withheld from their next payout."
+        },
+        "clawback_recorded_landlord": {
+          "title": "Your next payout will be lower",
+          "body": "An amount already paid out for {property} was refunded to the payer. Your next payout will be reduced by {amount}."
         }
       },
       "payout_method": {

@@ -907,7 +907,8 @@
       "useApp": "Jëfandikoo sama application",
       "useRecovery": "Jëfandikoo kodd bu reccu",
       "cancel": "Bàyyi",
-      "invalidCode": "Kodd bi baaxul."
+      "invalidCode": "Kodd bi baaxul.",
+      "reconnect": "Se reconnecter"
     },
     "register": {
       "acceptTerms": "Nangu naa <terms>sart yi</terms> ak <privacy>politigu sutura</privacy>.",
@@ -2653,14 +2654,36 @@
         "confirmCta": "Suufeel sax-sax",
         "obligationsTitle": "Am nga obligation yu nekk ci ñu",
         "obligationsHint": "Defalu leen ba pare laata nga suufeel sa kont.",
+        "obligationNature": {
+          "lease": "Un bail",
+          "payment": "Un paiement",
+          "booking": "Une réservation",
+          "payout": "Un reversement"
+        },
         "successTitle": "Nañu jot sa ndogal",
         "successBody": "Sa kont di nañu ko suufeel ci {days} fan. Manga ko aju saa su nekk.",
-        "step2CodeTitle": "Dëggal ak kod bi nga jot ci e-mail",
-        "step2CodeDescription": "Sa kont amul baatu jubaale : dinañu la yónnee kod bu am 6 chiffre ci e-mail ngir dëggal.",
-        "sendCodeCta": "Yónneel ma kod ci e-mail",
+        "codeParEmail": {
+          "title": "Dëggal ak kod bi nga jot ci e-mail",
+          "description": "Sa kont amul baatu jubaale : dinañu la yónnee kod bu am 6 chiffre ci e-mail ngir dëggal.",
+          "cta": "Yónneel ma kod ci e-mail",
+          "sent": "Code envoyé à {destination}. Il est valable 5 minutes et ne sert qu'une fois.",
+          "label": "Kod bi nga jot ci e-mail (6 chiffre)"
+        },
+        "codeParSms": {
+          "title": "Confirmer avec le code reçu par SMS",
+          "description": "Votre compte n'a pas de mot de passe : nous vous envoyons un code à 6 chiffres par SMS pour confirmer.",
+          "cta": "M'envoyer un code par SMS",
+          "sent": "Code envoyé par SMS au {destination}. Il est valable 5 minutes et ne sert qu'une fois.",
+          "label": "Code reçu par SMS (6 chiffres)"
+        },
+        "codeSansCanal": {
+          "title": "Confirmer avec le code reçu",
+          "description": "Votre compte n'a pas de mot de passe : nous vous envoyons un code à 6 chiffres pour confirmer.",
+          "cta": "M'envoyer un code",
+          "sent": "Kod bi yónnee nañu ko. Dina dox 5 simili te benn yoon rekk.",
+          "label": "Code reçu (6 chiffres)"
+        },
         "resendCodeCta": "Yónneeti kod",
-        "codeSentHint": "Kod bi yónnee nañu ko. Dina dox 5 simili te benn yoon rekk.",
-        "codeLabel": "Kod bi nga jot ci e-mail (6 chiffre)",
         "agenceFermera": "Votre agence {agence} fermera avec votre compte.",
         "espaceFermera": "Votre espace {agence} fermera avec votre compte."
       },
@@ -3791,14 +3814,6 @@
     }
   },
   "payments": {
-    "saisie": {
-      "referenceDejaUtilisee": "Cette référence a déjà servi pour un autre paiement de l’agence. Vous pouvez quand même enregistrer.",
-      "motif": "Motif (gardé au journal)",
-      "motifExemple": "Ex. : saisi sur la mauvaise ligne, mauvaise date.",
-      "montant": "Montant",
-      "moyen": "Moyen de paiement",
-      "date": "Date du paiement"
-    },
     "gateway": {
       "bienSupprime": "Ce bien n’est plus disponible.",
       "button": {
@@ -4087,7 +4102,8 @@
       "unverifyDone": "Vérification retirée : l'agence ne paie plus vers cette destination.",
       "unverifyFailed": "La vérification n'a pas pu être retirée.",
       "verifyFailed": "Saytu bi antuwul.",
-      "notesExemple": "Ex. : Reversement des loyers de mars, frais de gestion déduits"
+      "notesExemple": "Ex. : Reversement des loyers de mars, frais de gestion déduits",
+      "clawbackOutstanding": "Ce bailleur doit encore {amount} à l'agence, que ce calcul ne retient pas. La somme se retiendra sur un prochain reversement, ou se solde dans « Reprises en cours » s'il l'a réglée autrement."
     },
     "payoutDetail": {
       "title": "Peymaan {reference}",
@@ -4138,7 +4154,9 @@
       "avis": "Avis de versement (PDF)",
       "echecAvis": "L’avis de versement n’a pas pu être téléchargé. Réessayez.",
       "nomDeLAvis": "avis-de-versement-{reference}.pdf",
-      "cashNoteExemple": "Ex. : Reçu n° 0142 remis en main propre"
+      "cashNoteExemple": "Ex. : Reçu n° 0142 remis en main propre",
+      "offsetByClawback": "Compensé par une reprise de {amount} : aucun argent n'est à verser.",
+      "nothingToPay": "Net à zéro : aucun argent n'est à verser."
     },
     "customer": {
       "nextTitle": "Fey bi ci topp",
@@ -4587,6 +4605,36 @@
         "suite": "Son loyer s’ajoutera à votre versement dès qu’il sera encaissé.",
         "liste": "{debut} et {fin}"
       }
+    },
+    "reprisesEnCours": {
+      "titre": "Reprises en cours",
+      "description": "Des loyers ou des acomptes déjà reversés ont été remboursés : ces bailleurs doivent rendre leur part. Elle se retient sur leur prochain reversement. Si un bailleur vous l'a réglée autrement, soldez-la ici.",
+      "lectureEchouee": "Les reprises en cours n'ont pas pu être lues.",
+      "bailleurSansNom": "Bailleur sans nom",
+      "originePiece": "{bien} · remboursé le {date}",
+      "originePenalite": "{bien} · pénalité de retard remboursée le {date}",
+      "resteDu": "Reste dû : {montant}",
+      "surMontant": "sur {montant}",
+      "solder": "Solder",
+      "solderDe": "Solder la reprise de {bailleur}",
+      "surUnReversement": "Un reversement pas encore versé en retient une part.",
+      "echec": "La reprise n'a pas pu être soldée.",
+      "dialogue": {
+        "titre": "Solder la reprise",
+        "consequence": "{bailleur} ne devra plus {montant} à l'agence, et ses prochains reversements ne seront plus diminués de cette somme. Ce geste ne s'annule pas.",
+        "note": "Référence du règlement reçu, ou motif",
+        "noteExemple": "Ex. : Virement reçu le 12 mars, réf. VIR-0312",
+        "annuler": "Annuler",
+        "confirmer": "Solder"
+      }
+    },
+    "saisie": {
+      "referenceDejaUtilisee": "Cette référence a déjà servi pour un autre paiement de l’agence. Vous pouvez quand même enregistrer.",
+      "motif": "Motif (gardé au journal)",
+      "motifExemple": "Ex. : saisi sur la mauvaise ligne, mauvaise date.",
+      "montant": "Montant",
+      "moyen": "Moyen de paiement",
+      "date": "Date du paiement"
     }
   },
   "lease": {
@@ -5387,12 +5435,8 @@
           "fait": "Remboursement du doublon enregistré.",
           "echec": "Le remboursement du doublon n’a pas pu être enregistré."
         },
-        "annulation": {
-          "action": "Annuler cet encaissement",
-          "effet": "{periode}, {montant} : l’échéance redevient due, sans date ni moyen, et sa quittance ne se télécharge plus. Le locataire et le bailleur qui avaient reçu l’avis du paiement recevront un avis rectificatif. Si la part du bailleur lui a déjà été versée, elle sera reprise sur son prochain reversement. Aucun argent n’est rendu : si vous avez rendu une somme, ce n’est pas ce geste.",
-          "fait": "Encaissement annulé : l’échéance est de nouveau due.",
-          "echec": "L’encaissement n’a pas pu être annulé."
-        },
+        "penaliteRemise": "<l>Pénalité </l>{montant}<l> ·</l> remise",
+        "penaliteRemiseEnPartie": "<l>Pénalité </l>{montant}<l> ·</l> réglée<l> le {date}</l> · {remise} remise",
         "abandon": {
           "action": "Abandonner l’échéance",
           "titre": "Abandonner l’échéance",
@@ -5403,6 +5447,12 @@
           "confirmer": "Abandonner l’échéance",
           "fait": "Échéance abandonnée.",
           "echec": "L’échéance n’a pas pu être abandonnée."
+        },
+        "annulation": {
+          "action": "Annuler cet encaissement",
+          "effet": "{periode}, {montant} : l’échéance redevient due, sans date ni moyen, et sa quittance ne se télécharge plus. Le locataire et le bailleur qui avaient reçu l’avis du paiement recevront un avis rectificatif. Si la part du bailleur lui a déjà été versée, elle sera reprise sur son prochain reversement. Aucun argent n’est rendu : si vous avez rendu une somme, ce n’est pas ce geste.",
+          "fait": "Encaissement annulé : l’échéance est de nouveau due.",
+          "echec": "L’encaissement n’a pas pu être annulé."
         }
       },
       "types": {
@@ -9808,7 +9858,6 @@
         "agency_spotlight_offer_yielded": "Mise en avant offerte cédée à un achat",
         "super_admin_lease_ended": "Bail terminé par la plateforme",
         "lease_payment_written_off": "Échéance de loyer abandonnée",
-        "lease_payment_annulled": "Encaissement annulé",
         "duplicate_refunded": "Doublon remboursé",
         "leases": "Baux brouillons transmis à un autre agent",
         "property_withdrawn": "Bien retiré du site",
@@ -9822,6 +9871,8 @@
         "commission_reopened": "Commission remise à payer",
         "quote_reopened": "Décision sur le devis reprise",
         "kyc_reopened": "Dossier KYC rouvert",
+        "payout_clawback_settled": "Reprise au bailleur soldée à la main",
+        "lease_payment_annulled": "Encaissement annulé",
         "late_fee_annulled": "Règlement de la pénalité annulé",
         "invoice_reopened": "Facture remise à payer",
         "booking_payment_annulled": "Paiement de réservation annulé"
@@ -12034,7 +12085,18 @@
         "empty": "Aucun bailleur actif ne correspond.",
         "invite": "Inviter un nouveau bailleur",
         "invited": "Invitation envoyée à {name}. Le bien reste à l'agence jusqu'à ce que {name} accepte ; il lui passera alors.",
-        "unlink": "Ne pas lier ce bien à cette invitation"
+        "unlink": "Ne pas lier ce bien à cette invitation",
+        "unnamed": "Bailleur choisi auparavant",
+        "invitedUnnamed": "Ce bien est lié à un bailleur invité. Il reste à l'agence jusqu'à ce que l'invitation soit acceptée ; il lui passera alors.",
+        "recap": {
+          "owner": "Ce bien sera publié au nom de {name}.",
+          "agency": "Ce bien sera publié au nom de l'agence.",
+          "unnamed": "Ce bien sera publié au nom du bailleur choisi auparavant."
+        },
+        "lost": {
+          "choose": "Le bailleur choisi pour cette annonce n'est plus proposé dans cette agence. Choisissez au nom de qui vous saisissez ce bien.",
+          "removed": "Le bailleur choisi pour cette annonce ne peut pas être repris dans cet espace : il en est retiré."
+        }
       },
       "feuille": {
         "titre": "Dernière étape",
@@ -13001,14 +13063,6 @@
           "title": "Environnement de test",
           "body": "Code envoyé par SMS :",
           "use": "Utiliser ce code"
-        },
-        "errors": {
-          "tooMany": "Trop de demandes en peu de temps. Patientez un instant avant de réessayer.",
-          "invalidPhone": "Ce numéro n’est pas valide. Vérifiez l’indicatif et les chiffres.",
-          "codeInvalid": "Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau.",
-          "locked": "Trop de tentatives : l’accès est suspendu quelques minutes. Réessayez un peu plus tard.",
-          "blocked": "Ce compte est suspendu. Contactez le support pour en savoir plus.",
-          "failed": "Une erreur est survenue. Réessayez dans un instant."
         }
       },
       "login": {
@@ -13493,11 +13547,11 @@
         "referenceAide": "Le numéro de la transaction {moyen}.",
         "referenceCheque": "Le numéro du chèque.",
         "referenceFacultative": "Facultative en espèces.",
-        "date": "Date effective",
         "notes": "Notes",
         "notesPlaceholder": "Facultatif.",
         "recu": "Le reçu PDF se télécharge ensuite depuis les paiements de la fiche.",
-        "notesAutre": "Obligatoire : ce que règle ce paiement."
+        "notesAutre": "Obligatoire : ce que règle ce paiement.",
+        "date": "Date effective"
       },
       "rembourser": {
         "titre": "Rembourser {nom}",
@@ -22458,7 +22512,8 @@
           "continuer": "Continuer",
           "nouvelAppareil": "Scannez ce code avec le nouvel appareil.",
           "confirmer": "Confirmer le nouvel appareil",
-          "fait": "Appareil remplacé : l'ancien ne génère plus de codes valides."
+          "fait": "Appareil remplacé : l'ancien ne génère plus de codes valides.",
+          "nouveauSecret": "Générer un nouveau secret"
         }
       },
       "title": "Kaaraange",
@@ -25220,6 +25275,10 @@
           "title": "Échéance abandonnée : {property}",
           "body": "L’agence renonce à l’échéance du {due_date} ({amount}) que devait {tenant} pour {property}. Rien n’a été encaissé : elle n’entrera dans aucun reversement."
         },
+        "deposit_received_landlord": {
+          "title": "Caution reçue : {property}",
+          "body": "{tenant} a versé la caution de {amount} pour {property}. Elle est détenue jusqu’à la fin du bail : elle n’est pas un loyer et ne vous est pas reversée."
+        },
         "annulled": {
           "title": "Paiement annulé : {property}",
           "body": "Le paiement de {amount} enregistré au {paid_at} pour {property} était une erreur de saisie : il est annulé. L’échéance du {due_date} est de nouveau à payer."
@@ -25227,10 +25286,6 @@
         "annulled_landlord": {
           "title": "Paiement annulé : {property}",
           "body": "Le paiement de {amount} de {tenant} enregistré au {paid_at} pour {property} était une erreur de saisie : il est annulé et ne compte plus dans vos encaissements."
-        },
-        "deposit_received_landlord": {
-          "title": "Caution reçue : {property}",
-          "body": "{tenant} a versé la caution de {amount} pour {property}. Elle est détenue jusqu’à la fin du bail : elle n’est pas un loyer et ne vous est pas reversée."
         }
       },
       "payment": {
@@ -25818,6 +25873,14 @@
         "failed": {
           "title": "Reversement {reference} lajj na",
           "body": "Reversement {reference} bu {amount} demul. Lu ko waral : {reason}."
+        },
+        "clawback_recorded": {
+          "title": "Reprise à prévoir : {landlord}",
+          "body": "Une somme déjà reversée à {landlord} pour {property} a été remboursée au payeur. {amount} se retiendront sur son prochain reversement."
+        },
+        "clawback_recorded_landlord": {
+          "title": "Votre prochain reversement baissera",
+          "body": "Une somme déjà reversée pour {property} a été remboursée au payeur. Votre prochain reversement sera diminué de {amount}."
         }
       },
       "payout_method": {

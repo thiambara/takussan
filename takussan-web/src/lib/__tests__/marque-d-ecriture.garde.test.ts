@@ -30,7 +30,6 @@ const EXCUSES: Readonly<Record<string, string>> = {
   'components/messages/copilote/CeQueVousAvezManque.tsx': 'l’assistant du fil, lu au navigateur',
   'components/messages/copilote/PromessesDuMessage.tsx': 'l’assistant du fil, lu au navigateur',
   'components/messages/copilote/TranscriptionDeLaNote.tsx': 'l’assistant du fil, lu au navigateur',
-  'components/bookings/useIdentiteParTelephone.ts': 'tunnel public : une entrée en session',
   'components/notifications/DigestUnsubscribeAction.tsx': 'page publique de désinscription',
   'components/profile/security/ComptesConnectesSection.tsx': 'retient un départ dans le navigateur ; la liaison est une mutation',
   'components/profile/security/RetourDeLiaison.tsx': 'relit ce départ',

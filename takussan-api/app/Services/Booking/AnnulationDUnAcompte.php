@@ -78,7 +78,7 @@ class AnnulationDUnAcompte
             $locked->annulationDEncaissement = true;
             $locked->update(['status' => PaymentStatus::Cancelled]);
             // Déjà versé au bailleur : la ligne reste la pièce de ce reversement, dont le relevé lit la copie ; sa part se reprend.
-            $this->clawbacks->recordRefund($locked, (float) $locked->amount, now());
+            $this->clawbacks->recordRefund($locked, (float) $locked->amount, now(), rembourse: false);
             BankStatementLine::libererLesPropositionsSur($locked);
 
             activity('BookingPayment')

@@ -19,10 +19,13 @@ import {
   requestAccountDeletionAction,
   sendAccountDeletionStepUpCodeAction,
 } from '@/app/actions/account-deletion';
-import type {
-  AccountDeletionObligation,
-  AccountDeletionRequest,
-  AgenceQuiFerme,
+import {
+  NATURES_D_OBLIGATION,
+  type AccountDeletionObligation,
+  type AccountDeletionRequest,
+  type AgenceQuiFerme,
+  type NatureDObligation,
+  type VoieDuCode,
 } from '@/lib/account-deletion';
 import { CodeDePreproduction } from '@/components/auth/CodeDePreproduction';
 
@@ -33,7 +36,7 @@ import { CodeDePreproduction } from '@/components/auth/CodeDePreproduction';
  *
  * L'étape 2 a DEUX visages, et l'utilisateur n'a pas à comprendre
  * pourquoi : soit son mot de passe, soit un code à 6 chiffres qu'il se
- * fait envoyer par e-mail. Les comptes créés par OAuth, par invitation
+ * fait envoyer par la voie que l'API désigne, e-mail ou SMS (TCK-4013). Les comptes créés par OAuth, par invitation
  * sans mot de passe ou par la plateforme portent un hash machine que
  * personne ne connaît — avant TCK-272 l'écran leur répondait « Mot de
  * passe incorrect. » indéfiniment, ce qui les accusait d'une faute de
@@ -57,11 +60,13 @@ interface Props {
   twoFactorEnabled: boolean;
   /**
    * TCK-272 — false = compte à mot de passe machine : l'étape 2 propose
-   * l'envoi d'un code par e-mail au lieu du champ mot de passe.
+   * l'envoi d'un code au lieu du champ mot de passe.
    */
   hasUsablePassword: boolean;
   /** P318.05 (TCK-3680) — les agences actives que la suppression fermera. */
   agencesQuiFerment: readonly AgenceQuiFerme[];
+  /** P339.07 (TCK-4013) — par où partira le code ; `null` tant qu'on ne le sait pas, et aucun canal n'est alors nommé. */
+  voieDuCode: VoieDuCode | null;
   /** Called when the deletion is successfully scheduled. */
   onScheduled: (request: AccountDeletionRequest) => void;
 }
@@ -72,6 +77,7 @@ export function AccountDeletionDialog({
   twoFactorEnabled,
   hasUsablePassword,
   agencesQuiFerment,
+  voieDuCode,
   onScheduled,
 }: Props) {
   const t = useTranslations('account.deletion.dialog');
@@ -84,6 +90,8 @@ export function AccountDeletionDialog({
   const [stepUpCode, setStepUpCode] = useState('');
   const [codeApercu, setCodeApercu] = useState<string | null>(null);
   const [codeSent, setCodeSent] = useState(false);
+  /** Celle que l'envoi a rendue : elle fait foi sur la lecture d'avant. */
+  const [voieDeLEnvoi, setVoieDeLEnvoi] = useState<VoieDuCode | null>(null);
   const [sendingCode, setSendingCode] = useState(false);
   const [twoFactorCode, setTwoFactorCode] = useState('');
 
@@ -91,6 +99,8 @@ export function AccountDeletionDialog({
   /** P296.04 (TCK-3598) — ni adresse ni numéro vérifié : aucun code ne peut partir, le chemin est au profil. */
   const [sansCanal, setSansCanal] = useState(false);
   const [obligations, setObligations] = useState<AccountDeletionObligation[] | null>(null);
+  /** P339.01 (TCK-4007) — le code refusé avant l'envoi : l'API n'en dit que les natures. */
+  const [natures, setNatures] = useState<readonly NatureDObligation[]>([]);
   const [pending, startTransition] = useTransition();
 
   function reset() {
@@ -100,27 +110,36 @@ export function AccountDeletionDialog({
     setPassword('');
     setStepUpCode('');
     setCodeSent(false);
+    setVoieDeLEnvoi(null);
     setCodeApercu(null);
     setSendingCode(false);
     setTwoFactorCode('');
     setError(null);
     setSansCanal(false);
     setObligations(null);
+    setNatures([]);
   }
 
   async function handleSendCode() {
     setSendingCode(true);
     setError(null);
     setSansCanal(false);
+    setObligations(null);
+    setNatures([]);
     const result = await sendAccountDeletionStepUpCodeAction();
     setSendingCode(false);
     if (!result.ok) {
       const aucunCanal = result.code === 'account_deletion.no_channel';
+      const retenues = NATURES_D_OBLIGATION.filter((nature) => result.natures?.includes(nature));
       setSansCanal(aucunCanal);
-      setError(aucunCanal ? tErr('noChannel') : result.message || tErr('generic'));
+      setNatures(retenues);
+      setError(
+        aucunCanal ? tErr('noChannel') : retenues.length > 0 ? tErr('obligations') : result.message || tErr('generic'),
+      );
       return;
     }
     setCodeSent(true);
+    setVoieDeLEnvoi(result.data?.voie ?? null);
     setCodeApercu(result.data?.codeApercu ?? null);
   }
 
@@ -134,6 +153,7 @@ export function AccountDeletionDialog({
     setError(null);
     setSansCanal(false);
     setObligations(null);
+    setNatures([]);
     startTransition(async () => {
       const result = await requestAccountDeletionAction({
         // Une seule des deux preuves part sur le fil : le backend refuse
@@ -156,6 +176,8 @@ export function AccountDeletionDialog({
     });
   }
 
+  const voie = voieDeLEnvoi ?? voieDuCode;
+  const canal = voie === null ? 'codeSansCanal' : voie.channel === 'sms' ? 'codeParSms' : 'codeParEmail';
   const proofProvided = hasUsablePassword ? password.length > 0 : stepUpCode.length === 6;
   const canSubmit = step === 2 && !!reasonCode && proofProvided
     && (!twoFactorEnabled || twoFactorCode.length === 6);
@@ -170,7 +192,7 @@ export function AccountDeletionDialog({
               ? t('step1Description')
               : hasUsablePassword
                 ? t('step2Description')
-                : t('step2CodeDescription')}
+                : t(`${canal}.description`)}
           </DialogDescription>
         </DialogHeader>
 
@@ -220,7 +242,7 @@ export function AccountDeletionDialog({
         ) : (
           <div className="space-y-4">
             <p className="font-semibold text-foreground">
-              {hasUsablePassword ? t('step2Title') : t('step2CodeTitle')}
+              {hasUsablePassword ? t('step2Title') : t(`${canal}.title`)}
             </p>
             {hasUsablePassword ? (
               <div className="space-y-2">
@@ -242,14 +264,14 @@ export function AccountDeletionDialog({
                   onClick={handleSendCode}
                   disabled={sendingCode || pending}
                 >
-                  {codeSent ? t('resendCodeCta') : t('sendCodeCta')}
+                  {codeSent ? t('resendCodeCta') : t(`${canal}.cta`)}
                 </Button>
                 {codeSent ? (
                   <p className="text-sm text-muted-foreground" role="status">
-                    {t('codeSentHint')}
+                    {t(`${canal}.sent`, { destination: voie?.destination ?? '' })}
                   </p>
                 ) : null}
-                <Label htmlFor="account-deletion-code">{t('codeLabel')}</Label>
+                <Label htmlFor="account-deletion-code">{t(`${canal}.label`)}</Label>
                 <Input
                   id="account-deletion-code"
                   profil="code"
@@ -287,6 +309,16 @@ export function AccountDeletionDialog({
               <Link href="/app/profile/contact" className="mt-2 block font-semibold underline">
                 {tErr('noChannelCta')}
               </Link>
+            ) : null}
+            {natures.length > 0 ? (
+              <div className="mt-2">
+                <p className="text-xs">{t('obligationsHint')}</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  {natures.map((nature) => (
+                    <li key={nature}>{t(`obligationNature.${nature}`)}</li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
             {obligations && obligations.length > 0 ? (
               <div className="mt-2">

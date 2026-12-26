@@ -246,6 +246,8 @@ class ExportDataService
             'gross_amount' => (float) $p->gross_amount,
             'commission_amount' => (float) $p->commission_amount,
             'fees_amount' => (float) $p->fees_amount,
+            // TCK-4016 (ADR-0039) — la reprise imputée : brut − commission − frais − reprise = net.
+            'clawback_amount' => (float) $p->clawback_amount,
             'net_amount' => (float) $p->net_amount,
             'currency' => $p->currency?->value,
             'status' => $p->status?->value,
@@ -257,7 +259,7 @@ class ExportDataService
 
         return [
             // TCK-2052 — les deux dernières colonnes désignent le payable d'un `Payout` constaté.
-            'columns' => ['id', 'reference', 'payee_role', 'payee', 'lease', 'period_start', 'period_end', 'gross_amount', 'commission_amount', 'fees_amount', 'net_amount', 'currency', 'status', 'approved_at', 'processed_at', 'refunded_payment_type', 'refunded_payment_id'],
+            'columns' => ['id', 'reference', 'payee_role', 'payee', 'lease', 'period_start', 'period_end', 'gross_amount', 'commission_amount', 'fees_amount', 'clawback_amount', 'net_amount', 'currency', 'status', 'approved_at', 'processed_at', 'refunded_payment_type', 'refunded_payment_id'],
             'rows' => $rows,
             'filename' => 'payouts-'.now()->format('Ymd-His'),
         ];
@@ -486,7 +488,7 @@ class ExportDataService
             })(),
             'payouts' => (function () use ($actor, $filters): Builder {
                 $query = Payout::query()
-                    ->select(['id', 'reference_number', 'payee_role', 'landlord_id', 'lease_id', 'period_start', 'period_end', 'gross_amount', 'commission_amount', 'fees_amount', 'net_amount', 'currency', 'status', 'approved_at', 'processed_at', 'refunded_payment_type', 'refunded_payment_id'])
+                    ->select(['id', 'reference_number', 'payee_role', 'landlord_id', 'lease_id', 'period_start', 'period_end', 'gross_amount', 'commission_amount', 'fees_amount', 'clawback_amount', 'net_amount', 'currency', 'status', 'approved_at', 'processed_at', 'refunded_payment_type', 'refunded_payment_id'])
                     ->with(['lease:id,reference_number', 'landlord:id,first_name,last_name,username']);
 
                 $this->scopeToActor($query, $actor, 'payout');

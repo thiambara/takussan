@@ -39,7 +39,7 @@ final class EncaissementDejaVerse
     {
         $archive = $this->archiver($echeance, self::PENALITE);
         DB::table('payout_lease_payment')->where('lease_payment_id', $echeance->getKey())->update(['lease_payment_id' => $archive->getKey()]);
-        $this->clawbacks->recordRefund($archive, (float) $archive->amount, now());
+        $this->clawbacks->recordRefund($archive, (float) $archive->amount, now(), rembourse: false);
 
         return $archive;
     }
@@ -54,7 +54,7 @@ final class EncaissementDejaVerse
             'payment_type' => LeasePaymentType::Penalty,
             'amount' => $echeance->late_fee_amount,
         ]);
-        $this->clawbacks->recordLateFeeRefund($archive, (float) $archive->late_fee_amount, now());
+        $this->clawbacks->recordLateFeeRefund($archive, (float) $archive->late_fee_amount, now(), rembourse: false);
 
         return $archive;
     }

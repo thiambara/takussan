@@ -228,6 +228,7 @@ class AnnulationDEncaissementTest extends ApiTestCase
         $this->annuler($decembre)->assertOk()->assertJsonPath('data.id', $decembre->id)->assertJsonPath('data.status', 'pending');
 
         $reprise = DB::table('payout_clawbacks')->sole();
+        $this->assertSame(0, AppNotification::query()->where('code', 'like', 'payout.clawback%')->count(), 'aucun argent n’a été rendu au payeur');
         $this->assertSame([200_000, 20_000, 180_000, $premier->id], [(int) $reprise->refund_amount, (int) $reprise->commission_amount, (int) $reprise->amount, (int) $reprise->source_payout_id]);
         // Le mois versé ne change pas ; la reprise est une ligne du mois de l'annulation.
         $this->assertSame([200_000, 180_000, 180_000], $this->releve('2026-12'));
@@ -342,6 +343,7 @@ class AnnulationDEncaissementTest extends ApiTestCase
         $this->travelTo('2027-01-03 10:00:00');
         $this->annulerLaPenalite($echeance)->assertOk()->assertJsonPath('data.late_fee_outstanding', 10_000);
         $reprise = DB::table('payout_clawbacks')->sole();
+        $this->assertSame(0, AppNotification::query()->where('code', 'like', 'payout.clawback%')->count(), 'aucun argent n’a été rendu au payeur');
         $this->assertSame(['late_fee', 10_000, 1_000, 9_000], [$reprise->part, (int) $reprise->refund_amount, (int) $reprise->commission_amount, (int) $reprise->amount]);
         $this->assertSame([210_000, 189_000, 189_000], $this->releve('2026-12'));
         $this->assertSame([0, -9_000, -9_000], $this->releve('2027-01'));

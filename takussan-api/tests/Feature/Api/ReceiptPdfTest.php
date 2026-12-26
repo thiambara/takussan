@@ -247,6 +247,30 @@ class ReceiptPdfTest extends TestCase
         $this->assertMatchesRegularExpression('/Loyer acquitté\s*<\/th>\s*<td[^>]*>\s*<strong>150 000/u', $html);
     }
 
+    /**
+     * P346.06 (TCK-4016 ; ADR-0039, amendement du 2026-10-24, point 7) — la part de pénalité rendue est remise : elle
+     * se dit avec son montant, et le total acquitté ne la compte plus.
+     */
+    #[DataProvider('penalitesRemises')]
+    public function test_quittance_dit_la_penalite_remise(int $rendu, string $penalite, string $total): void
+    {
+        $ctx = $this->leaseDue(null, ['status' => PaymentStatus::Paid, 'paid_at' => now(), 'late_fee_paid_at' => now()]);
+        $ctx['payment']->forceFill(['late_fee_refund_amount' => $rendu])->save();
+
+        $texte = preg_replace('/\s+/u', ' ', strip_tags($this->renderedReceipt($ctx)));
+
+        $this->assertStringContainsString("Pénalité de retard {$penalite} Total acquitté {$total}", $texte);
+    }
+
+    /** @return array<string, array{0: int, 1: string, 2: string}> */
+    public static function penalitesRemises(): array
+    {
+        return [
+            'en entier' => [7_500, '7 500 F CFA — remise', '150 000 F CFA'],
+            'en partie' => [3_000, '4 500 F CFA — acquittée 3 000 F CFA — remise', '154 500 F CFA'],
+        ];
+    }
+
     // ─── TCK-725 (P26.01) — un intitulé et une ligne de montant par type d'échéance ──────
 
     /**

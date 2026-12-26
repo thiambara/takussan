@@ -28,7 +28,7 @@ vi.mock('@/i18n/hooks', () => ({ useCurrentLocale: () => 'fr' }));
 vi.mock('@/lib/auth', () => ({ login: vi.fn(), isTwoFactorChallenge: () => false }));
 
 let drapeau: boolean | null = true;
-vi.mock('@/components/bookings/useIdentiteParTelephone', () => ({ useDrapeauConnexionParTelephone: () => drapeau }));
+vi.mock('@/components/auth/useDrapeauConnexionParTelephone', () => ({ useDrapeauConnexionParTelephone: () => drapeau }));
 
 const demanderCode = vi.fn();
 vi.mock('@/lib/invitation-code', () => ({

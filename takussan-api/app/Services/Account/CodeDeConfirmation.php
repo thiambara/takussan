@@ -3,8 +3,10 @@
 namespace App\Services\Account;
 
 use App\Models\User;
+use App\Notifications\LeaseSignatureCodeNotification;
 use App\Services\Auth\OtpPreview;
 use App\Services\Auth\PhoneVerificationService;
+use App\Services\Lease\LeaseSignatureService;
 use App\Services\Notifications\Sms\SmsRouterDriver;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Notifications\Notification;
@@ -49,6 +51,30 @@ abstract class CodeDeConfirmation
     }
 
     /**
+     * P339.07 (TCK-4013) — où part le code de ce compte : son canal et sa destination masquée, `null` si aucun ne peut partir.
+     *
+     * TCK-589 — un compte créé par téléphone n'a pas d'e-mail : le code part par SMS, au numéro VÉRIFIÉ. TCK-632 — ni d'e-mail
+     * VÉRIFIÉ : l'adresse qu'il ajoute depuis son profil ne prend le relais qu'une fois son lien suivi. Une adresse mal saisie
+     * recevrait sinon le code.
+     *
+     * @return array{channel: 'sms'|'mail', destination: string}|null
+     */
+    public function voie(User $user): ?array
+    {
+        return match (true) {
+            ! $this->peutRecevoirUnCode($user) => null,
+            $user->email_verified_at === null && $user->phone && $user->phone_verified_at !== null => [
+                'channel' => LeaseSignatureCodeNotification::CHANNEL_SMS,
+                'destination' => LeaseSignatureService::maskPhone((string) $user->phone),
+            ],
+            default => [
+                'channel' => LeaseSignatureCodeNotification::CHANNEL_MAIL,
+                'destination' => LeaseSignatureService::maskEmail((string) $user->email),
+            ],
+        };
+    }
+
+    /**
      * Génère + stocke un code frais, applique le cooldown, et notifie.
      * Rend `true` si un code est émis, `false` si le cooldown court encore ou si
      * la porte des codes SMS refuse — l'appelant répond quand même 202 pour ne
@@ -65,11 +91,8 @@ abstract class CodeDeConfirmation
             return false;
         }
 
-        // TCK-589 — un compte créé par téléphone n'a pas d'e-mail : le code part par
-        // SMS, au numéro VÉRIFIÉ, directement par le routeur (jamais `SmsChannel`).
-        // TCK-632 — ni d'e-mail VÉRIFIÉ : l'adresse qu'il ajoute depuis son profil ne prend le
-        // relais qu'une fois son lien suivi. Une adresse mal saisie recevrait sinon le code.
-        $bySms = $user->email_verified_at === null && $user->phone && $user->phone_verified_at !== null;
+        // Le SMS part directement par le routeur (jamais `SmsChannel`).
+        $bySms = ($this->voie($user)['channel'] ?? null) === LeaseSignatureCodeNotification::CHANNEL_SMS;
 
         // Passe 2 (p2-2) — ce SMS passe la MÊME porte que tout code : indicatif servi et plafond
         // global du jour. Refusé, rien n'est émis ni rangé ; la réponse reste le 202 invariant.

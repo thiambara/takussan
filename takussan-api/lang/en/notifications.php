@@ -1379,6 +1379,17 @@ return [
                 'body' => 'Payout :reference of :amount did not go through. Reason: :reason.',
                 'sms' => 'Takussan: payout :reference failed.',
             ],
+            // TCK-4014 (ADR-0039, point 2.8) — la reprise d'une pièce déjà reversée, puis remboursée.
+            'clawback_recorded' => [
+                'title' => 'Clawback to expect: :landlord',
+                'body' => 'An amount already paid out to :landlord for :property was refunded to the payer. :amount will be withheld from their next payout.',
+                'sms' => 'Takussan: :amount to claw back from :landlord (:property).',
+            ],
+            'clawback_recorded_landlord' => [
+                'title' => 'Your next payout will be lower',
+                'body' => 'An amount already paid out for :property was refunded to the payer. Your next payout will be reduced by :amount.',
+                'sms' => 'Takussan: your next payout will be reduced by :amount (:property).',
+            ],
         ],
         'payout_method' => [
             'added' => [

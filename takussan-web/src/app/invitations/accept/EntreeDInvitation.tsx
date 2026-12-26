@@ -10,7 +10,7 @@ import { BoutonCollant } from '@/components/auth/BoutonCollant';
 import { CasesDuCode, LONGUEUR_DU_CODE } from '@/components/auth/CasesDuCode';
 import { hrefConnexionPour } from '@/components/auth/lien-connexion';
 import { Logo } from '@/components/brand/Logo';
-import { useDrapeauConnexionParTelephone } from '@/components/bookings/useIdentiteParTelephone';
+import { useDrapeauConnexionParTelephone } from '@/components/auth/useDrapeauConnexionParTelephone';
 import { DeclarerEntree, useClicDeSortie } from '@/components/entree/CoqueDEntree';
 import { useDecalageDuClavier } from '@/components/entree/useDecalageDuClavier';
 import { LienLocalise } from '@/components/shared/LienLocalise';

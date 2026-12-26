@@ -14,7 +14,7 @@ import {
 } from '@/lib/auth';
 import { DefiSecondFacteur } from '@/components/auth/DefiSecondFacteur';
 import { ApiError } from '@/lib/api';
-import { destinationInterne } from '@/lib/redirection-interne';
+import { avecRedirection, destinationInterne } from '@/lib/redirection-interne';
 import { refusOAuthDe, type RefusOAuth } from '@/lib/refus-oauth';
 import { useAuth } from '@/context/AuthContext';
 import { intentionOAuthMemorisee, oublierIntentionOAuth } from '@/components/auth/intention-oauth';
@@ -64,15 +64,17 @@ function CallbackInner({ provider }: { provider: OAuthProvider }) {
    * TCK-2777 — un aller-retour annulé ou refusé (le fournisseur rappelle avec `error=` et sans `code`)
    * ramène l'annonce de `/publish` sur `/publish`, la feuille rouverte au numéro. ⚠ Par la LISTE
    * BLANCHE de `retourApresEchecOAuth`, jamais par la chaîne mémorisée : aucune session ne s'ouvre
-   * ici, et tout autre départ garde la connexion, comme avant. `refus` (P296.02) : la cause que l'API a dite.
+   * ici. Tout autre départ mène à la connexion, qui reçoit la page demandée en `redirect` (TCK-3996) : filtrée ici et
+   * là-bas, elle n'est suivie qu'une fois la session ouverte. `refus` (P296.02) : la cause que l'API a dite.
    */
   const sortirEnEchec = useCallback(
-    (repli: string, refus: RefusOAuth | null = null) => {
+    (connexion: string, refus: RefusOAuth | null = null) => {
+      const demandee = redirectParam ?? intentionOAuthMemorisee();
       const retour = retourApresEchecOAuth(intentionOAuthMemorisee(), refus);
       if (retour) oublierIntentionOAuth();
-      router.replace(retour ?? repli);
+      router.replace(retour ?? avecRedirection(connexion, demandee));
     },
-    [router],
+    [redirectParam, router],
   );
 
   // TCK-2777 — UNE fois par rappel : sous le Strict Mode, l'effet repasse, et le second passage ne

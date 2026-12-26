@@ -77,7 +77,7 @@ final class AuditFamilies
             'duplicate_refunded', 'invoice_reminder_sent', 'late_fee_applied', 'late_fee_paid',
             'lease_payment_annulled', 'late_fee_annulled', 'invoice_reopened', 'booking_payment_annulled', // P349.01, P349.04 à P349.06
             'lease_payment_link_issued', 'lease_payment_link_revoked', 'lease_payment_written_off', 'open_checkout_overridden', 'payment_ignored',
-            'payment_unignored', 'payout_method_unverified',
+            'payment_unignored', 'payout_clawback_settled', 'payout_method_unverified',
             'service_provider_bill.recharge_changed', 'service_provider_bill.resubmitted', // TCK-3704, TCK-3706
             'service_provider_bill.rejected', 'service_provider_bill.validated', // TCK-3708
             'super_admin_agency_spotlight_granted', 'super_admin_agency_spotlight_revoked',

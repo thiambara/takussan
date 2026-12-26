@@ -123,6 +123,15 @@ final class GestesDuReversement
         return in_array($reversement->status, [PayoutStatus::Pending, PayoutStatus::Scheduled, PayoutStatus::Processing], true);
     }
 
+    /**
+     * P346.02 (TCK-4008 ; ADR-0039, amendement du 2026-10-24, point 2.6) — net nul : le reversement passe par les mêmes
+     * gestes, mais aucun argent ne part, donc ni moyen, ni référence, ni destination, ni fournisseur.
+     */
+    public static function sansVersement(Payout $reversement): bool
+    {
+        return round((float) $reversement->net_amount, 2) === 0.0;
+    }
+
     /** Marquer en échec : ce qui pouvait se payer ; un échec ne se déclare pas deux fois (`payout.cannot_fail`). */
     public static function echouable(Payout $reversement): bool
     {

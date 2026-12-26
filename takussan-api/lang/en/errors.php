@@ -16,6 +16,7 @@ return [
         'grace_expired' => 'The cancellation window has expired.',
         'has_obligations' => 'This account still has open commitments (leases, instalments, invoices, bookings or payouts): they must be settled before erasure.',
         'no_channel' => 'First add an email address or a phone number to your profile: we will send the code there.',
+        'step_up_obligations' => 'Your account still has open commitments: settle them, then request a code again.',
     ],
     'activity_log' => [
         'export_too_large' => 'Too many rows to export: narrow the filters.',
@@ -425,6 +426,7 @@ return [
         // TCK-3553 (ADR-0098) — le retour en brouillon, et les photos lues avant chaque signature.
         'cannot_return_to_draft' => 'This inventory can no longer go back to draft: both parties have signed it, or it is not awaiting signatures.',
         'photo_missing' => 'A photo is missing (room: :rooms). The agency must replace it before anyone signs.',
+        'photo_missing_unnamed' => 'A photo of this inventory is missing. The agency must replace it before anyone signs.',
         'photos_unavailable' => 'The photos of this inventory cannot be read right now. Please try again in a few minutes.',
     ],
     // TCK-2646 (ADR-0098) — the tenant signs on the agent's phone, with an SMS code.
@@ -737,6 +739,9 @@ return [
         'threshold_request_expired' => 'The request to relax the threshold has expired: it must be made again.',
         'threshold_request_changed' => 'The relax request changed since you read it: read it again before confirming.',
         'awaiting_approval' => 'This payout is awaiting approval.',
+        // TCK-4012
+        'clawback_held' => 'A payout not yet paid carries part of this clawback: wait until it is paid, or cancel it.',
+        'clawback_not_due' => 'This clawback is no longer due.',
         'cannot_cancel' => 'This payout cannot be cancelled in its current state.',
         'cannot_fail' => 'This payout cannot be marked failed in its current state.',
         'cannot_process' => 'This payout cannot be marked processed in its current state.',
@@ -1326,6 +1331,7 @@ return [
         'resend_too_soon' => 'Please wait before requesting a new code.',
         'no_phone' => 'No number can receive the code.',
         'sms_not_sent' => 'The code could not be sent. Please try again.',
+        'sms_limit_reached' => 'Too many codes requested by SMS within an hour: request a new one in :minutes min.',
         'nothing_to_sign' => 'There is nothing left for you to sign.',
     ],
 ];

@@ -208,6 +208,7 @@ agence POST api/maintenance-requests/{maintenanceRequest}/quote/submit
 agence POST api/maintenance-requests/{maintenanceRequest}/reschedule-requests
 agence POST api/maintenance-requests/{maintenanceRequest}/start
 agence POST api/media
+agence POST api/payout-clawbacks/{clawback}/settle
 agence POST api/payout-methods/{payoutMethod}/verify
 agence POST api/payouts
 agence POST api/payouts/{payout}/approve

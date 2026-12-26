@@ -23,10 +23,13 @@ import type { PaginatedResponse, SpatieQueryParams } from '@/types/api';
  */
 export const CHOIX_DU_BAILLEUR_FIELDS = ['id', 'user_id', 'metadata'];
 
-export type BailleurDuChoix = Pick<OwnerProfileSummary, 'id' | 'user_id' | 'metadata' | 'user'>;
+export type BailleurDuChoix = Pick<OwnerProfileSummary, 'id' | 'user_id' | 'metadata' | 'user' | 'pending_invitation_id'>;
 
-/** TCK-1000 — le bailleur invité depuis le choix : son profil `draft` et le nom saisi. */
-export type BailleurInvite = { readonly profileId: number; readonly nom: string };
+/**
+ * TCK-1000 — le bailleur invité depuis le choix : son profil `draft` et le nom saisi. `nom` nul : repris d'un brouillon,
+ * qui ne garde pas les noms, sans que la liste ait pu être lue (TCK-3988).
+ */
+export type BailleurInvite = { readonly profileId: number; readonly nom: string | null };
 
 /** Valeur repère de « l'agence » (aucun bailleur) : une valeur vide n'est pas une option du Select. */
 const AGENCE = '__agence__';
@@ -43,17 +46,27 @@ export function nomDuBailleur(bailleur: BailleurDuChoix): string {
  * titulaire » (TCK-999), qui propose les mêmes bailleurs.
  */
 export function useBailleursActifs(agencyId: number) {
+  return useBailleurs(agencyId, 'active', 'property-wizard');
+}
+
+/** TCK-3988 — les bailleurs invités qui n'ont pas encore accepté : ce que le brouillon repris rejuge et nomme. */
+export function useBailleursInvites(agencyId: number, actif: boolean) {
+  return useBailleurs(agencyId, 'draft', 'property-wizard-invites', actif);
+}
+
+function useBailleurs(agencyId: number, statut: 'active' | 'draft', usage: string, enabled = true) {
   const locale = useLocale();
   const { token } = useAuth();
   const params: SpatieQueryParams = {
     fields: { owner_profiles: CHOIX_DU_BAILLEUR_FIELDS },
     include: ['user'],
-    filter: { agency_id: agencyId, status: 'active' },
+    filter: { agency_id: agencyId, status: statut },
     sort: ['id'],
   };
 
   return useQuery<PaginatedResponse<BailleurDuChoix>, ApiError>({
-    queryKey: [...bailleursKeys.all(), 'property-wizard', agencyId],
+    queryKey: [...bailleursKeys.all(), usage, agencyId],
+    enabled,
     queryFn: ({ signal }) =>
       lireToutesLesPages((page) =>
         apiRequest<PaginatedResponse<BailleurDuChoix>>(
@@ -111,6 +124,8 @@ export function ChoixDuBailleur({
     { value: AGENCE, label: t('agency') },
     ...(moi === undefined ? [] : [{ value: String(moi.user_id), label: t('mine', { name: nomDuBailleur(moi) }) }]),
     ...(aMoiSeulement ? [] : options.filter((b) => b !== moi)).map((b) => ({ value: String(b.user_id), label: nomDuBailleur(b) })),
+    // TCK-3988 — repris d'un brouillon, la liste illisible : le choix tient, son numéro ne s'affiche pas.
+    ...(valeur !== null && !options.some((b) => b.user_id === valeur) ? [{ value: String(valeur), label: t('unnamed') }] : []),
   ];
 
   return (
@@ -147,7 +162,7 @@ export function ChoixDuBailleur({
       ) : null}
       {invite !== null ? (
         <div className="space-y-2 rounded-md bg-muted/60 p-3 text-sm text-foreground" data-testid="bailleur-invite">
-          <p>{t('invited', { name: invite.nom })}</p>
+          <p>{invite.nom === null ? t('invitedUnnamed') : t('invited', { name: invite.nom })}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => onInvite?.(null)}>
             {t('unlink')}
           </Button>

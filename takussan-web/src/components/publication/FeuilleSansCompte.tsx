@@ -200,12 +200,10 @@ export function FeuilleSansCompte({
 
   const lienSecondaire =
     'min-h-11 rounded-lg px-2 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:text-muted-foreground disabled:no-underline';
-  const renvoi = (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <button type="button" className={`-ml-2 ${lienSecondaire}`} disabled={occupe || entree.attente > 0} onClick={() => void entree.envoyerCode()}>
-        {entree.attente > 0 ? tEntree('resendIn', { seconds: entree.attente }) : tEntree('resend')}
-      </button>
-    </div>
+  const renvoyerLeCode = (
+    <button type="button" className={`-ml-2 ${lienSecondaire}`} disabled={occupe || entree.attente > 0} onClick={() => void entree.envoyerCode()}>
+      {entree.attente > 0 ? tEntree('resendIn', { seconds: entree.attente }) : tEntree('resend')}
+    </button>
   );
 
   return (
@@ -365,7 +363,7 @@ export function FeuilleSansCompte({
                 })}
               </span>
             </label>
-            {renvoi}
+            <div>{renvoyerLeCode}</div>
           </section>
         ) : null}
 
@@ -392,6 +390,13 @@ export function FeuilleSansCompte({
             <button type="button" className={`-ml-2 ${lienSecondaire}`} onClick={entree.basculerCodeDeSecours}>
               {entree.codeDeSecours ? t2fa('useApp') : t2fa('useRecovery')}
             </button>
+            {/* TCK-3998 — cinq facteurs faux tuent le code SMS (TCK-3630) : les deux gestes de la connexion. */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {renvoyerLeCode}
+              <button type="button" className={`-mr-2 ${lienSecondaire} text-muted-foreground`} disabled={occupe} onClick={entree.revenirAuNumero}>
+                {tEntree('changeNumber')}
+              </button>
+            </div>
           </section>
         ) : null}
 

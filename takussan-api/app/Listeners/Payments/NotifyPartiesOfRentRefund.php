@@ -29,6 +29,11 @@ class NotifyPartiesOfRentRefund
             ? [NotificationCode::LeasePaymentLateFeeRefunded, NotificationCode::LeasePaymentLateFeeRefundedLandlord]
             : [NotificationCode::LeasePaymentRefunded, NotificationCode::LeasePaymentRefundedLandlord];
 
+        // TCK-4014 (ADR-0039, point 2.8) — l'avis de la reprise dit au bailleur la même chose, avec ce qu'il perd.
+        if ($event->clawedBack && $toLandlord === NotificationCode::LeasePaymentRefundedLandlord) {
+            $toLandlord = null;
+        }
+
         $this->avis->envoyer($payment, $toTenant, $toLandlord, [
             'amount' => NotificationRenderer::money($event->refundedPart, $payment->currency),
         ]);

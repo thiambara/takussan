@@ -60,3 +60,4 @@ Réf : **P349.03** du fichier de pistes. Une ligne encaissée par erreur et reve
 - Pourquoi une ligne de plus : `payout_lease_payment` porte un index unique par échéance. Laissée sur le pivot, l'échéance vraiment payée ensuite n'aurait plus jamais été reversée. L'échéancier montre donc une ligne « Annulée » en plus.
 - Un pivot sans copie (antérieur à TCK-2017) ne crée pas de reprise, comme pour un remboursement : il se lit au jour.
 - Ablation : sans la reprise → 1 rouge, celui du reversement versé.
+- La reprise d'une saisie annulée n'envoie pas l'avis de TCK-4014, qui dit la somme « remboursée au payeur » : `recordRefund(…, rembourse: false)`. Trouvé en fusionnant `pre-dev` ; 3 rouges sans le drapeau (loyer, pénalité, acompte).

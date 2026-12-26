@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Invitation;
 
+use App\Exceptions\ApiError;
 use App\Models\Agency;
 use App\Models\Enums\AgentProfileStatus;
 use App\Models\Enums\InvitationStatus;
@@ -12,12 +13,16 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\User;
+use App\Services\Invitation\InvitationService;
+use App\Services\Notifications\Sms\DeferredSmsGuard;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\ApiTestCase;
+use Tests\Support\FakeSmsRouter;
 
 /**
  * P208.02 (TCK-2192) — l'acceptation ne fait passer `active` qu'un profil `draft` ; un profil
@@ -25,6 +30,9 @@ use Tests\ApiTestCase;
  * refus nommé (`invitation.profile_unavailable`), l'invitation intacte (décision du porteur du
  * 2026-10-24). La garde vaut sur le chemin générique de l'acceptation et sur le prestataire
  * réutilisé.
+ *
+ * P339.02 (TCK-4009) — le lien le dit dès l'aperçu (410 `invitation.token_suspended`), sans envoyer de code, et se rouvre
+ * quand le profil est rétabli ; `profile_unavailable` reste le refus sous verrou, d'un profil suspendu entre-temps.
  *
  * Avant : `finalizeAccept()` posait `status = active` sur tout profil visé ; l'invitation qui
  * visait le profil suspendu d'un autre compte, dans une autre agence, levait la suspension.
@@ -72,8 +80,8 @@ class AcceptationNActiveQueLeBrouillonTest extends ApiTestCase
         $invitation = $this->invitation($profil, 'agent', 'tiers@example.com');
 
         $this->accepterEnCompteNeuf($invitation)
-            ->assertStatus(409)
-            ->assertJsonPath('code', 'invitation.profile_unavailable');
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'invitation.token_suspended');
 
         $this->assertSame(AgentProfileStatus::Suspended, $profil->fresh()->status);
         $this->assertSame($titulaire->id, $profil->fresh()->user_id);
@@ -89,7 +97,7 @@ class AcceptationNActiveQueLeBrouillonTest extends ApiTestCase
         ]);
         $invitation = $this->invitation($profil, 'agent', 'inactif@example.com');
 
-        $this->accepterEnCompteNeuf($invitation)->assertStatus(409);
+        $this->accepterEnCompteNeuf($invitation)->assertStatus(410);
 
         $this->assertSame(AgentProfileStatus::Inactive, $profil->fresh()->status);
         $this->assertNull($profil->fresh()->user_id);
@@ -104,7 +112,7 @@ class AcceptationNActiveQueLeBrouillonTest extends ApiTestCase
         ]);
         $invitation = $this->invitation($profil, 'owner', 'bloque@example.com');
 
-        $this->accepterEnCompteNeuf($invitation)->assertStatus(409);
+        $this->accepterEnCompteNeuf($invitation)->assertStatus(410);
 
         $this->assertSame(OwnerProfileStatus::Blocked, $profil->fresh()->status);
         $this->assertSame(InvitationStatus::Sent, $invitation->fresh()->status);
@@ -121,8 +129,8 @@ class AcceptationNActiveQueLeBrouillonTest extends ApiTestCase
 
         $this->actingAsApi($prestataire)
             ->postJson("/api/invitations/{$invitation->token}/accept")
-            ->assertStatus(409)
-            ->assertJsonPath('code', 'invitation.profile_unavailable');
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'invitation.token_suspended');
 
         $this->assertSame(ServiceProviderProfileStatus::Suspended, $profil->fresh()->status);
         $this->assertSame(InvitationStatus::Sent, $invitation->fresh()->status);
@@ -161,5 +169,49 @@ class AcceptationNActiveQueLeBrouillonTest extends ApiTestCase
 
         $this->assertSame(AgentProfileStatus::Active, $profil->fresh()->status);
         $this->assertNotNull($profil->fresh()->user_id);
+    }
+
+    /** @param  class-string<AgentProfile|OwnerProfile>  $classe */
+    #[TestWith([AgentProfile::class, 'agent', 'suspended'])]
+    #[TestWith([OwnerProfile::class, 'owner', 'blocked'])]
+    public function test_un_profil_ferme_se_dit_a_l_apercu_sans_code_et_le_lien_se_rouvre(string $classe, string $role, string $ferme): void
+    {
+        config(['auth.phone_login.enabled' => true]);
+        $sms = FakeSmsRouter::install();
+        $profil = $classe::factory()->create(['user_id' => null, 'status' => $ferme]);
+        $invitation = $this->invitation($profil, $role, 'invite@example.com');
+        $invitation->forceFill(['email' => null, 'phone' => '+221770009710'])->save();
+        $lien = "/api/public/invitations/{$invitation->token}";
+
+        $this->getJson($lien)->assertStatus(410)->assertJsonPath('code', 'invitation.token_suspended');
+        $this->postJson("{$lien}/code")->assertStatus(410)->assertJsonPath('code', 'invitation.token_suspended');
+        $this->assertSame([], $sms->sent);
+        $smsDeLaNuit = DeferredSmsGuard::forInvitation($invitation);
+        $this->assertFalse(app(DeferredSmsGuard::class)->stillValid($smsDeLaNuit));
+
+        $profil->forceFill(['status' => 'draft'])->save();
+        $this->assertTrue(app(DeferredSmsGuard::class)->stillValid($smsDeLaNuit));
+        $this->getJson($lien)->assertOk();
+        $this->postJson("{$lien}/code")->assertStatus(202);
+        $this->assertCount(1, $sms->sentTo('+221770009710'));
+    }
+
+    /** Suspendu entre la lecture du lien et l'acceptation : le contrôle sous verrou refuse encore. */
+    public function test_un_profil_suspendu_apres_la_lecture_du_lien_est_refuse_sous_verrou(): void
+    {
+        $profil = AgentProfile::factory()->create(['user_id' => null, 'status' => AgentProfileStatus::Draft->value]);
+        $invitation = $this->invitation($profil, 'agent', 'course@example.com');
+        $lue = app(InvitationService::class)->lookupActiveInvitation($invitation->token);
+        $profil->forceFill(['status' => AgentProfileStatus::Suspended->value])->save();
+
+        try {
+            app(InvitationService::class)->acceptByVerifiedPhone($lue, User::factory()->create(['email' => 'course@example.com']));
+            $this->fail('L\'acceptation aurait dû être refusée.');
+        } catch (ApiError $e) {
+            $this->assertSame([409, 'invitation.profile_unavailable'], [$e->getStatusCode(), $e->errorCode]);
+        }
+
+        $this->assertSame(AgentProfileStatus::Suspended, $profil->fresh()->status);
+        $this->assertSame(InvitationStatus::Sent, $invitation->fresh()->status);
     }
 }

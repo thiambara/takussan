@@ -16,7 +16,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 vi.mock('@/components/property-form/useReferentielGeo', () => import('@/test/doublure-referentiel-geo'));
 vi.mock('@/components/map/LocationPickerMapLoader', () => ({ LocationPickerMapLoader: () => null }));
 const local = vi.hoisted(() => ({ ouvrir: vi.fn(), effacer: vi.fn(async () => undefined) }));
-vi.mock('@/lib/publication/brouillon-local', () => ({ ouvrirBrouillonLocal: () => local }));
+vi.mock('@/lib/publication/brouillon-local', () => ({ ouvrirBrouillonLocal: () => ({ annonceVersee: local.ouvrir, effacerVersee: local.effacer }) }));
 
 import { PropertyWizard } from '@/components/property-form/PropertyWizard';
 
@@ -28,7 +28,7 @@ let suppressionRefusee: boolean;
 beforeEach(() => {
   suppressionRefusee = false;
   garde = { id: 1, key: 'k', step: 1, data: { type: 'villa', contract_type: 'sale', city: 'Mbour' }, updated_at: '2026-10-20T10:42:00Z' };
-  local.ouvrir.mockReset().mockResolvedValue({ valeurs: null, photos: [], purge: false, verse: null });
+  local.ouvrir.mockReset().mockResolvedValue(null);
   local.effacer.mockClear();
   api.parDefaut({ data: [] });
   api.sur('GET', ROUTE, () => {
@@ -142,7 +142,7 @@ describe('« Effacer ce brouillon »', () => {
 
   it('une annonce venue de /publish : ses photos gardées dans ce navigateur partent aussi', async () => {
     const photo = new File(['p'], 'salon.jpg', { type: 'image/jpeg' });
-    local.ouvrir.mockResolvedValueOnce({ valeurs: { etape: 1, valeurs: {}, majLe: 0 }, photos: [{ id: 'a', fichier: photo }], purge: false, verse: null });
+    local.ouvrir.mockResolvedValueOnce({ marque: { le: 0, cle: 'k' }, photos: [{ id: 'a', fichier: photo }] });
     const user = userEvent.setup();
     monter({ depuisPublication: true });
     await etape(2);

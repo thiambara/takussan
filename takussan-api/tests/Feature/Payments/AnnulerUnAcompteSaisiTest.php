@@ -140,6 +140,7 @@ class AnnulerUnAcompteSaisiTest extends ApiTestCase
         $this->travelTo('2027-01-05 10:00:00');
         $this->annuler($acompte)->assertOk();
         $reprise = DB::table('payout_clawbacks')->sole();
+        $this->assertSame(0, AppNotification::query()->where('code', 'like', 'payout.clawback%')->count(), 'aucun argent n’a été rendu au payeur');
         $this->assertSame([100_000, 10_000, 90_000, $reversement->id], [(int) $reprise->refund_amount, (int) $reprise->commission_amount, (int) $reprise->amount, (int) $reprise->source_payout_id]);
         $this->assertSame($avant, $releve('2026-12'));
         $this->assertSame(1, Payout::query()->count());

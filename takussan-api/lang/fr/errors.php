@@ -16,6 +16,7 @@ return [
         'grace_expired' => 'Le délai d\'annulation a expiré.',
         'has_obligations' => 'Ce compte a encore des engagements en cours (baux, échéances, factures, réservations ou reversements) : ils doivent être soldés avant l\'effacement.',
         'no_channel' => 'Ajoutez d\'abord une adresse e-mail ou un numéro à votre profil : nous y enverrons le code.',
+        'step_up_obligations' => 'Votre compte a encore des engagements en cours : terminez-les, puis redemandez un code.',
     ],
     'activity_log' => [
         'export_too_large' => 'Trop de lignes pour un export : resserrez les filtres.',
@@ -425,6 +426,7 @@ return [
         // TCK-3553 (ADR-0098) — le retour en brouillon, et les photos lues avant chaque signature.
         'cannot_return_to_draft' => 'Cet état des lieux ne peut plus revenir en brouillon : les deux parties l\'ont signé, ou il n\'attend pas de signature.',
         'photo_missing' => 'Une photo est introuvable (pièce : :rooms). L\'agence doit la remplacer avant toute signature.',
+        'photo_missing_unnamed' => 'Une photo de cet état des lieux est introuvable. L\'agence doit la remplacer avant toute signature.',
         'photos_unavailable' => 'Les photos de cet état des lieux ne peuvent pas être lues pour le moment. Réessayez dans quelques minutes.',
     ],
     // TCK-2646 (ADR-0098) — la signature du locataire sur le téléphone de l'agent, par code SMS.
@@ -737,6 +739,9 @@ return [
         'threshold_request_expired' => 'La demande de relâchement du seuil a expiré : elle doit être refaite.',
         'threshold_request_changed' => 'La demande de relâchement a changé depuis votre lecture : relisez-la avant de confirmer.',
         'awaiting_approval' => 'Ce reversement attend son approbation.',
+        // TCK-4012
+        'clawback_held' => 'Un reversement pas encore versé porte une part de cette reprise : attendez son versement, ou annulez-le.',
+        'clawback_not_due' => 'Cette reprise n\'est plus due.',
         'cannot_cancel' => 'Ce reversement ne peut pas être annulé dans son état actuel.',
         'cannot_fail' => 'Ce reversement ne peut pas être marqué en échec dans son état actuel.',
         'cannot_process' => 'Ce reversement ne peut pas être marqué effectué dans son état actuel.',
@@ -1326,6 +1331,7 @@ return [
         'resend_too_soon' => 'Patientez avant de demander un nouveau code.',
         'no_phone' => 'Aucun numéro ne peut recevoir le code.',
         'sms_not_sent' => "Le code n'a pas pu être envoyé. Réessayez.",
+        'sms_limit_reached' => 'Trop de codes demandés par SMS en une heure : redemandez-en un dans :minutes min.',
         'nothing_to_sign' => 'Il ne vous reste rien à signer.',
     ],
 ];
