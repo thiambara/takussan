@@ -12,6 +12,7 @@ use App\Services\Agency\AgencyMemberRemovalService;
 use App\Services\Notifications\NotificationRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\MaintenanceActors;
 use Tests\TestCase;
 
@@ -38,6 +39,40 @@ class MaintenanceNotificationsTest extends TestCase
         $expected = __('notifications.codes.maintenance.assigned.title', ['request' => $mr->title], 'wo');
         $this->assertNotSame(__('notifications.codes.maintenance.assigned.title', ['request' => $mr->title], 'fr'), $expected);
         $this->assertSame([$expected], $this->titlesFor($provider));
+    }
+
+    /**
+     * TCK-4046 (P354.05) — le prestataire à qui l'intervention est confiée apprend le passage à venir, gardé du précédent ou
+     * fixé dans le même envoi ; dépassé ou absent, l'avis d'avant.
+     */
+    #[TestWith([2, null, 'maintenance.assigned_scheduled'])]
+    #[TestWith([null, 3, 'maintenance.assigned_scheduled'])]
+    #[TestWith([-1, null, 'maintenance.assigned'])]
+    #[TestWith([null, null, 'maintenance.assigned'])]
+    public function test_le_prestataire_apprend_la_date_du_passage_qu_on_lui_confie(?int $garde, ?int $fixe, string $code): void
+    {
+        $dans = fn (?int $jours) => $jours === null ? null : now()->addDays($jours)->setTime(9, 30);
+        ['mr' => $mr, 'landlord' => $landlord, 'agency' => $agency] = $this->maintenanceScenario(MaintenanceStatus::Assigned, ['scheduled_at' => $dans($garde)]);
+        $remplacant = $this->providerFor($agency);
+
+        Sanctum::actingAs($landlord);
+        $this->patchJson("/api/maintenance-requests/{$mr->id}", [
+            'assigned_to' => $remplacant->id,
+            ...($fixe === null ? [] : ['scheduled_at' => $dans($fixe)->toIso8601String()]),
+        ])->assertOk();
+
+        $avis = AppNotification::query()->where('user_id', $remplacant->id)->where('code', 'like', 'maintenance.assigned%')->sole();
+        $this->assertSame($code, $avis->code);
+        $this->assertSame(__('notifications.codes.maintenance.assigned.title', ['request' => $mr->title], 'fr'), $avis->title);
+        $passage = $mr->refresh()->scheduled_at;
+        if ($code === 'maintenance.assigned') {
+            $this->assertArrayNotHasKey('scheduled_at', $avis->params);
+
+            return;
+        }
+        $this->assertSame($passage->toIso8601String(), $avis->params['scheduled_at']);
+        $date = $passage->copy()->setTimezone($remplacant->timezone ?: NotificationRenderer::DEFAULT_TIMEZONE)->locale('fr')->isoFormat('LLL');
+        $this->assertSame("Une intervention vous est confiée à {$mr->property->title}. Passage prévu le {$date}. Acceptez-la ou refusez-la depuis sa fiche.", $avis->body);
     }
 
     /** AC9 — le locataire demandeur suit son intervention : assignée, en cours, terminée. */

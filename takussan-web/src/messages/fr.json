@@ -7386,6 +7386,7 @@
           "urgente": "Urgente",
           "signalee": "Signalée {jour, select, aujourdhui {aujourd’hui} hier {hier} other {le {date}}} à {heure}",
           "passe": "<fort>{nom}</fort> passe <fort>{jour, select, aujourdhui {aujourd’hui} demain {demain} other {le {date}}} à {heure}</fort>.",
+          "passageAConfirmer": "Passage prévu <fort>{jour, select, aujourdhui {aujourd’hui} hier {hier} demain {demain} other {le {date}}} à {heure}</fort>, à confirmer par <fort>{nom}</fort>.",
           "sOccupe": "<fort>{nom}</fort> s’occupe de votre demande."
         },
         "closes": {
@@ -25702,6 +25703,10 @@
           "title": "Autre créneau demandé : « {request} »",
           "body": "Le locataire propose {slots, plural, one {# autre créneau} other {# autres créneaux}} pour « {request} ». Le créneau actuel ne change pas tant que vous n'en posez pas un nouveau."
         },
+        "assigned_scheduled": {
+          "title": "Nouvelle intervention : {request}",
+          "body": "Une intervention vous est confiée à {property}. Passage prévu le {scheduled_at}. Acceptez-la ou refusez-la depuis sa fiche."
+        },
         "schedule_dropped": {
           "title": "Passage non assuré : « {request} »",
           "body": "Le passage prévu le {scheduled_at} pour l’intervention « {request} » n’est plus assuré. Une nouvelle date vous sera communiquée."
@@ -28402,6 +28407,7 @@
         "titreEtBien": "{titre} · {bien}",
         "passage": "{jour, select, aujourdhui {Passage aujourd’hui à {heure}} demain {Passage demain à {heure}} hier {Passage prévu hier à {heure}} passe {Passage prévu le {date} à {heure}} other {Passage le {date} à {heure}}}",
         "passageDe": "{jour, select, aujourdhui {{nom} intervient aujourd’hui à {heure}} demain {{nom} intervient demain à {heure}} hier {{nom} · passage prévu hier à {heure}} passe {{nom} · passage prévu le {date} à {heure}} other {{nom} intervient le {date} à {heure}}}",
+        "passageAConfirmerPar": "{jour, select, aujourdhui {Passage prévu aujourd’hui à {heure}} demain {Passage prévu demain à {heure}} hier {Passage prévu hier à {heure}} other {Passage prévu le {date} à {heure}}}, à confirmer par {nom}",
         "aFixer": "Passage à fixer",
         "aFixerAvec": "{nom} · passage à fixer",
         "reversement": "Prochain reversement",

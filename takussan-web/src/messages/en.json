@@ -7429,6 +7429,7 @@
           "urgente": "Urgent",
           "signalee": "Reported {jour, select, aujourdhui {today} hier {yesterday} other {on {date}}} at {heure}",
           "passe": "<fort>{nom}</fort> comes <fort>{jour, select, aujourdhui {today} demain {tomorrow} other {on {date}}} at {heure}</fort>.",
+          "passageAConfirmer": "Visit planned <fort>{jour, select, aujourdhui {today} hier {yesterday} demain {tomorrow} other {on {date}}} at {heure}</fort>, to be confirmed by <fort>{nom}</fort>.",
           "sOccupe": "<fort>{nom}</fort> is handling your request."
         },
         "closes": {
@@ -25702,6 +25703,10 @@
           "title": "Another time slot requested: \"{request}\"",
           "body": "The tenant proposes {slots, plural, one {# other time slot} other {# other time slots}} for \"{request}\". The current slot stays until you set a new one."
         },
+        "assigned_scheduled": {
+          "title": "New job: {request}",
+          "body": "A job is assigned to you at {property}. Visit planned on {scheduled_at}. Accept or decline it from its page."
+        },
         "schedule_dropped": {
           "title": "Visit called off: \"{request}\"",
           "body": "The visit planned on {scheduled_at} for the maintenance request \"{request}\" is no longer going ahead. A new date will be given to you."
@@ -28402,6 +28407,7 @@
         "titreEtBien": "{titre} · {bien}",
         "passage": "{jour, select, aujourdhui {Visit today at {heure}} demain {Visit tomorrow at {heure}} hier {Visit planned yesterday at {heure}} passe {Visit planned on {date} at {heure}} other {Visit on {date} at {heure}}}",
         "passageDe": "{jour, select, aujourdhui {{nom} is coming today at {heure}} demain {{nom} is coming tomorrow at {heure}} hier {{nom} · visit planned yesterday at {heure}} passe {{nom} · visit planned on {date} at {heure}} other {{nom} is coming on {date} at {heure}}}",
+        "passageAConfirmerPar": "{jour, select, aujourdhui {Visit planned today at {heure}} demain {Visit planned tomorrow at {heure}} hier {Visit planned yesterday at {heure}} other {Visit planned on {date} at {heure}}}, to be confirmed by {nom}",
         "aFixer": "Visit to be scheduled",
         "aFixerAvec": "{nom} · visit to be scheduled",
         "reversement": "Next payout",

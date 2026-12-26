@@ -16,7 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
-import { joursAvant, type InterventionEnFile } from '@/lib/maintenance/files';
+import { joursAvant, passageAConfirmer, type InterventionEnFile } from '@/lib/maintenance/files';
 import { jourRelatif, repartirDemandes } from '@/lib/maintenance/mes-demandes';
 import { estTuileDuLocataire } from '@/lib/maintenance/signalement';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
@@ -312,7 +312,7 @@ function CarteEnCours({ demande }: { readonly demande: InterventionEnFile }) {
       {nom ? (
         <p className="mt-0.5 text-corps leading-snug">
           {demande.scheduled_at
-            ? t.rich('passe', { nom, ...quand(demande.scheduled_at), fort: (c) => <span className="font-medium">{c}</span> })
+            ? t.rich(passageAConfirmer(demande) ? 'passageAConfirmer' : 'passe', { nom, ...quand(demande.scheduled_at), fort: (c) => <span className="font-medium">{c}</span> })
             : t.rich('sOccupe', { nom, fort: (c) => <span className="font-medium">{c}</span> })}
         </p>
       ) : null}

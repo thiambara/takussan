@@ -107,7 +107,7 @@ class NotifyMaintenanceParticipants implements ShouldQueue
 
         return match ($event->cause) {
             MaintenanceStatusChanged::CAUSE_ASSIGNED => [
-                [$provider, 'assigned', []],
+                $this->confie($mr, $provider),
                 [$previous(), 'unassigned', []],
                 $step('assigned'),
             ],
@@ -144,6 +144,19 @@ class NotifyMaintenanceParticipants implements ShouldQueue
             ],
             default => $this->planTransition($event, $provider, $principals, $step),
         };
+    }
+
+    /**
+     * TCK-4046 (P354.05) — au prestataire : l'avis porte le passage qu'il reprend, s'il est encore À VENIR.
+     *
+     * @param  list<?User>  $provider
+     * @return array{0: list<?User>, 1: string, 2: array<string, mixed>}
+     */
+    private function confie(MaintenanceRequest $mr, array $provider): array
+    {
+        return $mr->scheduled_at?->isFuture()
+            ? [$provider, 'assigned_scheduled', ['scheduled_at' => $mr->scheduled_at->toIso8601String()]]
+            : [$provider, 'assigned', []];
     }
 
     /**
@@ -216,6 +229,7 @@ class NotifyMaintenanceParticipants implements ShouldQueue
 
         $code = match ($key) {
             'assigned' => NotificationCode::MaintenanceAssigned,
+            'assigned_scheduled' => NotificationCode::MaintenanceAssignedScheduled,
             'unassigned' => NotificationCode::MaintenanceUnassigned,
             'accepted' => NotificationCode::MaintenanceAccepted,
             'declined' => NotificationCode::MaintenanceDeclined,

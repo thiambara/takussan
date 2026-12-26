@@ -41,6 +41,19 @@ export interface ChampsDeFile {
 
 export type InterventionEnFile = MaintenanceRequest & ChampsDeFile;
 
+/** Les statuts d'avant le démarrage : au-delà, l'intervention a commencé, acceptée ou non. */
+const PAS_COMMENCEE: ReadonlySet<InterventionEnFile['status']> = new Set([
+  'open', 'acknowledged', 'quote_requested', 'quote_submitted', 'awaiting_owner', 'rejected', 'approved', 'assigned',
+]);
+
+/**
+ * TCK-4046 (P354.05) — le prestataire n'a pas encore accepté : le passage prévu reste à confirmer par lui, l'écran ne le
+ * donne pas pour engagé. La lecture DOIT demander `accepted_at`, sans quoi tout passage se dirait à confirmer.
+ */
+export function passageAConfirmer(i: Pick<InterventionEnFile, 'status' | 'accepted_at'>): boolean {
+  return !i.accepted_at && PAS_COMMENCEE.has(i.status);
+}
+
 /**
  * Les colonnes que la carte d'une file lit. `status`, `assigned_to` et `scheduled_at` sont
  * OBLIGATOIRES : sans l'un d'eux, l'API rend `file` et l'attente à `null` (une file déduite d'une

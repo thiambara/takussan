@@ -1008,6 +1008,12 @@ return [
             ],
         ],
         'maintenance' => [
+            // TCK-4046 (P354.05) — `assigned`, quand un passage à venir est déjà fixé.
+            'assigned_scheduled' => [
+                'title' => 'Nouvelle intervention : :request',
+                'body' => 'Une intervention vous est confiée à :property. Passage prévu le :scheduled_at. Acceptez-la ou refusez-la depuis sa fiche.',
+                'sms' => 'Takussan : Nouvelle intervention : :request',
+            ],
             // TCK-3749 (P321.05) — au demandeur, quand le passage tombe avec le prestataire ; ni motif, ni nom.
             'schedule_dropped' => [
                 'title' => 'Passage non assuré : « :request »',

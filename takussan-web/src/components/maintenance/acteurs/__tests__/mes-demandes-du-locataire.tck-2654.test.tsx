@@ -125,13 +125,26 @@ describe('MesDemandesDuLocataire — TCK-2654', () => {
 
   it('en cours : « Urgente », l’artisan et son passage ; la carte mène à la fiche', () => {
     const demain = new Date(Date.now() + 86_400_000).toISOString();
-    lecture.liste = [ligne(3, { title: 'Fuite sous l’évier', priority: 'urgent', status: 'assigned', scheduled_at: demain, assignee: { id: 12, name: 'Astou Sy' } } as Partial<InterventionEnFile>)];
+    lecture.liste = [ligne(3, { title: 'Fuite sous l’évier', priority: 'urgent', status: 'assigned', accepted_at: HIER, scheduled_at: demain, assignee: { id: 12, name: 'Astou Sy' } } as Partial<InterventionEnFile>)];
     monter();
     const carte = document.querySelector('[data-slot="demande-en-cours"]') as HTMLElement;
     expect(within(carte).getByText('Urgente')).toBeTruthy();
     expect(carte.textContent).toMatch(/Astou Sy passe demain à \d\d:\d\d\./);
     expect(within(carte).getByRole('link', { name: 'Fuite sous l’évier' }).getAttribute('href')).toBe('/app/maintenance/3');
     expect(within(carte).getByRole('list', { name: /avancement/i }).querySelector('[aria-current="step"]')?.textContent).toBe('Visite');
+  });
+
+  /** TCK-4046 (P354.05) — tant que l'artisan n'a pas accepté, l'écran ne promet pas qu'il passe. */
+  it.each([
+    ['non acceptée', { status: 'assigned', accepted_at: null }, /Passage prévu demain à \d\d:\d\d, à confirmer par Astou Sy\./],
+    ['acceptée', { status: 'assigned', accepted_at: HIER }, /Astou Sy passe demain à \d\d:\d\d\./],
+    ['commencée sans acceptation enregistrée', { status: 'in_progress', accepted_at: null }, /Astou Sy passe demain à \d\d:\d\d\./],
+  ] as const)('en cours, %s : ce que dit le passage', (_, etat, attendu) => {
+    lecture.liste = [ligne(3, { ...etat, scheduled_at: new Date(Date.now() + 86_400_000).toISOString(), assignee: { id: 12, name: 'Astou Sy' } } as Partial<InterventionEnFile>)];
+    monter();
+    const texte = document.querySelector('[data-slot="demande-en-cours"]')?.textContent ?? '';
+    expect(texte).toMatch(attendu);
+    expect(/à confirmer/.test(texte)).toBe(!/passe demain/.test(texte));
   });
 
   it('terminées : trois au plus, puis « Tout voir » vers la liste complète', () => {
