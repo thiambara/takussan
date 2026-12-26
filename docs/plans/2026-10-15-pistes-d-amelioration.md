@@ -411,7 +411,7 @@ voie d'écriture (angle 13, puis 47).
 | 332 | Deux écrans qui créent le même objet par la même route, dont l'un envoie un corps plus court (panneau, feuille ou geste rapide face au formulaire complet : client, visite, intervention, facture, reversement, demande de réservation, sous `takussan-web/src/components` et `takussan-web/src/lib/queries`), hors du bail repris de P304.01 et des gestes à deux routes de l'angle 310 : champ que le formulaire préremplit et que le raccourci tait, objet né incomplet sans que l'écran le dise, test du raccourci doublé par une réponse réduite — né de P304.01 | fait |
 | 333 | Valeur de repli affichée ou imprimée (`?? '—'`, `?? 0`, ligne omise, sous `takussan-api/resources/views/pdf`, `takussan-api/app/Http/Resources` et les fiches de `takussan-web/src/components`) face à celle que le service exécute pour la même colonne vide, hors du bail de P304.06 et des PDF figés de l'angle 140 : document ou écran qui dit « aucun » quand une règle par défaut s'applique, ou l'inverse — né de P304.06 | fait |
 | 334 | Écritures d'API qui reposent un état `active` ou ouvert sans lire celui qu'elles remplacent (`forceFill(['status' => …Active…])`, `materializeOrRestore`, `restore()`, réouvertures, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`, atteintes par une route que l'intéressé peut rejouer), hors des fins d'assistant de P305.01, de l'acceptation d'invitation de P208.02 et des courses de l'angle 211 : suspension, pause, retrait ou refus posé par un tiers défait sans son accord ni trace — né de P305.01 | fait |
-| 335 | Écrans communs de `/app` ouverts par un prestataire, dont le profil n'a pas d'agence (`agency_id` et `agency` nuls dans `GET /api/me/profiles`) : sommaire du profil, sélecteur d'espace, réglages, notifications, messagerie, abonnement (`takussan-web/src/components/profile`, `takussan-web/src/components/layout`, `takussan-web/src/lib/profil`, `takussan-web/src/lib/access`), hors du statut tu de P305.02 et des écrans d'intervention : espace dit absent, agence jamais nommée, réglage ou lecture qui suppose une agence — né de P305.02 | à faire |
+| 335 | Écrans communs de `/app` ouverts par un prestataire, dont le profil n'a pas d'agence (`agency_id` et `agency` nuls dans `GET /api/me/profiles`) : sommaire du profil, sélecteur d'espace, réglages, notifications, messagerie, abonnement (`takussan-web/src/components/profile`, `takussan-web/src/components/layout`, `takussan-web/src/lib/profil`, `takussan-web/src/lib/access`), hors du statut tu de P305.02 et des écrans d'intervention : espace dit absent, agence jamais nommée, réglage ou lecture qui suppose une agence — né de P305.02 | fait |
 | 336 | Gestes dont le succès n'est dit qu'après la relecture de toutes les listes qu'ils touchent (`useApiMutation` de `takussan-web/src/hooks/useApiQuery.ts`, qui attend `invalidateQueries` avant `onSuccess`, et les `await …invalidateQueries` de `takussan-web/src/components`), hors du focus de P306.02 et des relectures en panne de l'angle 284 : sur un réseau lent ou coupé juste après l'écriture, dialogue qui reste en attente alors que l'API a déjà écrit, personne qui recommence ou s'en va — né de P306.02 | à faire |
 | 337 | Passage d'une page à l'autre de `/app` et de `/super-admin` sans rechargement (liens de la colonne et des onglets de section, `router.push` après une création, sous `takussan-web/src/components/layout` et `takussan-web/src/app`), hors du focus après un geste sur la même page de l'angle 306 : place du focus dans la page neuve, titre annoncé à un lecteur d'écran, titre de l'onglet du navigateur — né de P306.01 | à faire |
 | 338 | Police du navigateur agrandie (20 et 24 px par défaut) sur les surfaces que l'angle 307 n'a pas ouvertes : console `/super-admin` (rail de 56 px, colonne de 224, seuil de 767 pixels lu par quatorze composants), tunnel de réservation, onboarding, publication d'un bien, pages ouvertes par un lien, et `/app` avec des données (tableaux, agenda, graphiques), sous `takussan-web/src/components` : geste rogné, table et cartes montées ensemble ou aucune des deux, colonne illisible — né de P307.01 et P307.03 | à faire |
@@ -452,6 +452,8 @@ voie d'écriture (angle 13, puis 47).
 | 373 | Même somme annoncée à la même personne par deux calculs écrits séparément aux étapes d'un parcours (annonce, candidature, bail, contrat, première facture, reversement ; services de `takussan-api/app/Services` et calculs de `takussan-web/src/lib`), hors du coût d'entrée de P333.01 : montants qui changent d'un écran au suivant sans que rien n'ait été modifié — né de P333.01 | à faire |
 | 374 | Avis, e-mails et lignes d'historique d'un geste que deux parties peuvent faire (`takussan-api/app/Listeners`, `takussan-api/app/Notifications`, `takussan-api/lang/fr/notifications.php`), rédigés sans dire laquelle a agi ou en l'attribuant au destinataire, hors du préavis annulé de P334.01 et de l'effacement de P334.04 : visite, réservation, bail, devis ou intervention « annulé » sans auteur, « votre demande » pour celle d'un autre — né de P334.01 et P334.04 | à faire |
 | 375 | Demandes réécrites en place quand on les renvoie (`updateOrCreate` sur la personne ou l'objet, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`), hors de l'effacement de compte de P334.05 et des courses de l'angle 211 : échéance repoussée, motif, auteur ou décision d'un tiers remplacés par le second envoi — né de P334.05 | à faire |
+| 376 | Rôles tirés d'un bail ou d'une fiche (locataire, client) d'un compte dont le profil actif est agent, bailleur, administrateur ou prestataire (`takussan-web/src/lib/navigation/personas.ts` et `catalogue.ts`, `takussan-web/src/lib/access`, accueil de `/app`), hors des réglages de notification de P335.03 : page, geste ou avis de son propre bail que le menu ou l'accueil de l'espace actif ne lui montre pas — né de P335.03 | à faire |
+| 377 | États tenus agence par agence mais rendus à la personne en une seule valeur (dernière ligne, `->first()`, « au moins une »), quand elle est liée à plusieurs agences (ressources de `takussan-api/app/Http/Resources` et contrôleurs de `takussan-api/app/Http/Controllers/Api/Me` : fiches client, collaborations, consentements, pièces), hors de la vérification de compte de P335.02 — né de P335.02 | à faire |
 
 
 ---
@@ -11207,3 +11209,110 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, puis test temporaire (départ par le service, reste par HTTP).
 - Piste : quand l'espace existe déjà, le rendre sans toucher aux profils, ou passer par `ProfileMaterializer` avec un refus à code pour un profil parti. Tests : profil `inactive` → statut inchangé ; profil supprimé → jamais 500.
 - Mesure (2026-12-26, 5be629885, mesureur) : relu `HostIndividualOnboardingService::autoOnboard()` et ses deux créateurs de profil, `OwnerDepartureService`, l'ADR-0108 et les appelants d'`autoOnboard()` ; test PHP temporaire (retiré ; base de test, avis simulés, charge 7 à 9 sur 8 cœurs), départ par le service, profils retiré et `blocked` posés par le test, route réelle → profil parti : 200, `created: false`, `active`, sans évènement de retour au journal ; profil supprimé en douceur : 500, et la cause à vérifier est confirmée, `UniqueConstraintViolationException` sur `owner_profiles_user_id_agency_id_unique` ; profil `blocked` : 200 et `active` aussi. Le constat tient, et l'ADR-0108 § 9 l'interdit : « aucun geste ne rend `active` un profil `inactive` ». Fait que l'entrée ne dit pas : `autoOnboard()` sert aussi `RadarClaims::claim()` et `AdvertiserProvisioner::provision()`, donc le cas ne passe pas que par la route (lu, non rejoué). Classement : V7, la règle est écrite mais pas sa suite : laisser le profil parti suffit pour « Publier », alors que la réclamation du Radar range ensuite des biens au nom de ce compte dans cet espace, donc chez un bailleur parti, ce que l'ADR-0108 § 1 évite ; refuser, prévenir ou laisser passer est un choix. Recommandation : l'espace existant se rend sans toucher à un profil de bailleur présent, quel que soit son statut, supprimé compris ; le Radar refuse par un code avant toute écriture quand ce profil n'est pas actif.
+
+## Angle 335 — Écrans communs de `/app` ouverts par un prestataire, sans agence dans son profil
+
+*Exploré le 2026-12-26 sur `pre-dev` 8a2c9be4c, par l'explorateur. Tout a été relu par l'explorateur lui-même, sans sous-agent : `useProfiles`, les sélecteurs d'espace, le sommaire et les réglages du profil, les moyens de versement, les notifications, la messagerie, l'abonnement, les gardes d'accès, et leurs routes. Mesuré par deux fichiers de test temporaires, retirés avant le commit : les routes réelles sur la base de test PostgreSQL, et le rendu des composants sous Vitest. Limites : aucun parcours au navigateur ; les entrées qui ne sont que lues le disent.*
+
+### Le prestataire qui change d'espace lit « Espace basculé sur service_provider »
+- Réf : P335.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/hooks/useProfiles.ts:46-50,101`
+- Constat :
+  - `profileLabel` rend le nom de l'agence du profil, et `profile.type` sans agence. Ce repli est un code d'API (lu).
+  - Le message vaut pour toute bascule par `useSwitchProfile` : menu du compte, palette de commandes, écran de choix, « Moi » public (lu).
+  - Mesuré : test Vitest temporaire du hook, bascule vers un profil `service_provider` à `agency` nulle → toast `Espace basculé sur service_provider`.
+  - Les autres surfaces traduisent le type par `profileTypeLabel` (lu, `EspacesDuMenu.tsx:87,142`, `ChoixDEspace.tsx:57`, `PaletteDeCommandes.tsx:193`).
+  - Établi comment : lecture, puis rendu du hook avec la réponse de `GET /api/me/profiles` d'un prestataire.
+- Piste : passer par `profileTypeLabel` quand le profil n'a pas d'agence. Test : le toast de bascule d'un prestataire dit « Prestataire » ; garde possible, un test qui parcourt les types de profil et refuse un code brut.
+
+### Un compte bancaire vérifié par une seule agence s'affiche « Vérifiée » au prestataire que d'autres paient, et le bouton d'envoi du RIB disparaît
+- Réf : P335.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Resources/PayoutMethodResource.php:14-16,27-31,43-50`, `takussan-api/app/Services/Model/PayoutService.php:222,794,804,854`, `takussan-web/src/components/profile/PayoutMethodsSection.tsx:36,161-203`, `takussan-web/src/lib/profil/sommaire.ts:103-104,186`
+- Constat :
+  - La vérification appartient à une agence (ADR-0039 § 6), et le paiement exige celle de l'agence qui paie : sinon 422 `payout.unverified_destination` (lu).
+  - Au titulaire, la ressource rend la dernière vérification de n'importe quelle agence. Son commentaire le dit : c'est un choix écrit, mais aucun champ ne nomme l'agence ni celles qui restent (lu).
+  - Mesuré : prestataire en collaboration active avec A et B, un virement bancaire, vérifié par A (200). Le personnel de B lit `verified: false`, `to_confirm`, sans RIB. Le titulaire lit `verified: true`, `verified`.
+  - L'écran n'offre « Envoyer le RIB » qu'à l'état `to_confirm`, et « À régler » ne lit que cet état. Le prestataire n'a donc plus aucune invitation à envoyer la pièce que B attend (lu).
+  - Le cas vaut aussi pour un bailleur de plusieurs agences (lu : même ressource, même écran). Voir P293.07 pour le retrait d'une vérification.
+  - Établi comment : lecture, puis test temporaire par les routes réelles ; l'écran est lu, non rendu. Le 422 est lu, non mesuré.
+- Piste : rendre au titulaire l'état agence par agence (au moins « vérifiée par A, attendue par B »), et garder l'envoi du RIB tant qu'une agence qui le paie ne l'a pas vérifié. Test : deux agences, une vérification, le titulaire lit les deux états.
+
+### Un prestataire qui est aussi locataire ne peut pas régler les avis de loyer qu'il reçoit
+- Réf : P335.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/lib/profil/persona-du-profil.ts:11-24`, `takussan-web/src/app/(dashboard)/app/profile/notifications/page.tsx:17-25`, `takussan-web/src/lib/notification-preferences.ts:116-127`, `takussan-api/app/Domain/Notifications/PreferenceCatalog.php:34-54`
+- Constat :
+  - L'écran ne montre que les événements de la persona du profil actif (lu). Locataire et client sont des rôles dérivés, sans profil : aucun espace à choisir ne les montrerait (lu, et mesuré ci-dessous).
+  - Mesuré : prestataire avec un bail en cours. `GET /api/auth/me` → rôles `service_provider`, `customer`, `tenant`, profil actif `service_provider`. Catalogue du prestataire → `message_received`, `maintenance_status_changed`, `review_received`, `document_expiring`, `identity_verification` : aucun loyer.
+  - Mesuré, même compte : l'API rend pourtant les cellules `lease_payment_overdue` (e-mail actif, non verrouillé), et l'avis `lease_payment.overdue` lui est bien créé.
+  - Même mécanisme pour les autres rôles dérivés : recherches et favoris d'un client (lu). Pour un agent ou un bailleur, qui garde les lignes de loyer de sa gestion, seules les lignes propres au locataire manquent, comme `lease_payment_due` (lu).
+  - Établi comment : lecture, puis test temporaire par les routes réelles. La page est lue, non rendue.
+- Piste : montrer l'union des événements de la persona active et de ceux des rôles dérivés du compte. Test : un prestataire locataire voit « loyer en retard » ; un prestataire sans bail ne le voit pas.
+
+### L'écran des notifications promet au prestataire un avis de vérification d'identité « toujours envoyé », qu'aucun code ne lui envoie
+- Réf : P335.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Domain/Notifications/PreferenceCatalog.php:62-70`, `takussan-api/app/Services/Kyc/KycWorkflowService.php:403-458`, `takussan-api/app/Services/Kyc/KycExpiryService.php:153-192`, `takussan-web/src/messages/fr.json:23124`
+- Constat :
+  - Le catalogue impose `identity_verification` aux personas de gestion et au prestataire, avec le texte « Toujours envoyée : sécurité du compte. » (lu ; mesuré : la ligne est dans le catalogue rendu pour `prestataire`).
+  - Le verdict KYC s'arrête si le dossier n'est pas celui d'une agence, puis ne prévient que les administrateurs de cette agence qui ont `agency.update_kyc`. Le dépôt ne prévient que les super-administrateurs (lu, `notifyReviewed`, `notifySubmitted`).
+  - Le rappel d'expiration du dossier va de même aux administrateurs de l'agence (lu).
+  - Les pièces d'un prestataire n'ouvrent pas de dossier KYC, donc pas de verdict (lu, `PiecesDuProfil`). Même promesse vide pour le bailleur et l'agent sans ce droit (lu).
+  - Établi comment : lecture des appels ; l'absence d'envoi n'a pas été jouée.
+- Piste : ne garder la ligne que pour les personas qui reçoivent ce verdict, ou prévenir la personne du sort de sa pièce. Test : pour chaque ligne imposée et chaque persona, un émetteur existe.
+
+### Le prestataire ne voit nulle part dans `/app` les agences avec lesquelles il travaille, ni celle qui l'a mis en pause, et ne peut en quitter aucune
+- Réf : P335.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Me/ServiceProviderAgenciesController.php`, `takussan-api/routes/api/me.php:204,209`, `takussan-web/src/lib/service-provider-onboarding.ts:138`, `takussan-web/src/components/profile/MyProfilesSection.tsx`, `takussan-web/src/components/profile/sommaire/details-du-sommaire.ts:56-62`
+- Constat :
+  - Mesuré : prestataire actif chez A, en pause chez B. `GET /api/me/profiles` → une ligne, `agency_id` nul. `GET /api/me/service-provider/agencies` → A et B, avec nom et statut.
+  - Le front n'appelle cette seconde route que dans l'assistant d'entrée. `GET` et `PATCH /api/me/service-provider/collaborations` n'ont aucun appelant (lu, `grep`). Le commentaire du contrôleur dit pourtant qu'elle nourrit le menu de changement d'agence.
+  - « Mes espaces » annonce « Les agences et les rôles de votre compte » et n'affiche que « Prestataire » (lu).
+  - `docs/features.md:585` liste « quitter une agence (prestataire) » (lu). Voir P334.03, qui relève déjà les routes sans écran et la pause non annoncée ; le fait neuf est l'absence de toute lecture et la promesse de l'écran.
+  - Établi comment : lecture, `grep` des appelants, puis test temporaire des deux routes.
+- Piste : sous l'espace « Prestataire », lister les agences et leur statut, avec le geste « quitter ». Test : une collaboration en pause est nommée comme telle.
+
+### « Mes espaces » demande au prestataire des certifications qu'aucun écran ne reçoit, et tait la pièce d'identité que l'API attend
+- Réf : P335.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/profile/MyProfilesSection.tsx:41-44`, `takussan-api/app/Http/Requests/Api/Me/UploadKycServiceProviderProfileRequest.php:47-50`, `takussan-api/app/Models/Profiles/ServiceProviderProfile.php`
+- Constat :
+  - Mesuré (rendu Vitest temporaire) : la carte du prestataire affiche « Certifications — Liste des certifications métiers (PDF + champ libre). » et « Attestation d'assurance ». Pas de carte d'identité, pas de lien vers le dépôt.
+  - L'API ne reçoit que `cni` et `insurance` pour ce profil (lu). La colonne `certifications` n'est citée, côté API, que par le modèle et l'effacement du compte ; côté front, le mot n'apparaît que dans cette carte (lu, `grep`).
+  - Les vraies pièces se déposent dans « Vos pièces » (`/app/pieces`), qui lit l'API (lu).
+  - Établi comment : lecture et rendu du composant.
+- Piste : tirer la liste de celle des pièces servies par l'API, avec un lien vers `/app/pieces`, ou retirer le bloc. Test : les pièces nommées par la carte sont celles que la requête accepte. La même comparaison est à faire pour le bailleur et l'agent.
+
+### « Profil professionnel » reste une page blanche quand la lecture des réglages du prestataire échoue
+- Réf : P335.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/profile/ProfileServiceProviderSection.tsx:58`
+- Constat :
+  - `if (spId === null || !settings.data) return null;` : chargement, panne et absence de profil rendent tous rien (lu).
+  - Mesuré (rendu Vitest temporaire) : `GET /api/me/profiles/2` en 500 → contenu vide 1,5 s après l'appel, sans message ni bouton. L'état final, après d'éventuels nouveaux essais, est lu et non attendu : la condition ne lit pas l'erreur.
+  - Même famille que l'angle 269, qui ne cite pas ce composant (`grep`).
+  - Établi comment : lecture et rendu du composant.
+- Piste : squelette au chargement, message et « Réessayer » en erreur, comme les autres sections. Test : 500 → le message est rendu.
+
+### Petites améliorations : l'espace du prestataire se nomme mal, et ses avis manquent au menu
+- Réf : P335.08
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/profile/ChoixDEspace.tsx:57`, `takussan-web/src/components/profile/EspacesDuMenu.tsx:87,142`, `takussan-web/src/components/navigation-publique/EcranDuCompte.tsx:387`, `takussan-web/src/lib/navigation/catalogue.ts:300-306`, `takussan-web/src/lib/profil/faits-du-sommaire.ts`
+- Constat :
+  - L'écran de choix écrit deux fois le même mot : « Prestataire », puis « Prestataire » en sous-ligne, là où les autres espaces ont l'agence puis le rôle (mesuré : rendu Vitest temporaire de la carte). Le menu a le même calcul (lu).
+  - Le « Moi » public nomme ce même espace « Personnel », alors que `/app` le dit « Prestataire » (lu).
+  - L'entrée de menu des avis reçus est ouverte au client, au bailleur et au personnel, pas au prestataire. Il a pourtant la rangée « Mes avis » dans son profil, et l'avis `review_received` y mène (lu).
+  - « À régler » ne lit les pièces manquantes que pour un bailleur actif : la carte d'identité attendue du prestataire n'y paraît pas, seulement dans le menu « Démarrer » (lu).
+  - Établi comment : lecture ; rendu pour la carte de choix.
+- Piste : une seule fonction pour le nom et la sous-ligne d'un espace sans agence (la sous-ligne pourrait compter les agences, voir P335.05) ; ouvrir l'entrée des avis au prestataire ; lire ses pièces dans « À régler ».
