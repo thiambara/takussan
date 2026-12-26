@@ -97,7 +97,7 @@ import { publishPropertyAction } from '@/app/actions/publish-property';
 
 import { PropertyWizard } from '../PropertyWizard';
 
-function monter(tags: Tag[] = [], props: { readonly fraisDAgence?: boolean } = {}) {
+function monter(tags: Tag[] | null = [], props: { readonly fraisDAgence?: boolean } = {}) {
   return render(avecRequetes(withIntl(<PropertyWizard tags={tags} {...props} />)));
 }
 
@@ -403,6 +403,34 @@ describe('PropertyWizard — le brouillon', () => {
     await waitFor(() => expect(createPropertyAction).toHaveBeenCalledTimes(1));
     const payload = vi.mocked(createPropertyAction).mock.calls[0][0] as Record<string, unknown>;
     expect(JSON.stringify(payload)).not.toMatch(/"street"|"postal_code"|"quarter"/);
+  });
+
+  /**
+   * TCK-3962 (P344.02) — un équipement choisi puis refusé ou fusionné par la console n'est plus au catalogue : gardé, il
+   * faisait refuser toute la liste, et « Publier » échouait à chaque essai.
+   */
+  const REPRIS_AU_TITRE = { ...BROUILLON_TEL_QUE_RENDU, title: 'Villa à Mbour', price: 25000000, tag_ids: [7, 8, 999] };
+  const REFUSE: Tag = { ...WIFI, id: 8, name: 'Puits', slug: 'puits', status: 'rejected' };
+
+  it('à la reprise, un équipement que le catalogue ne sert plus, ou sert refusé, sort de l’envoi et du brouillon', async () => {
+    brouillon.etat.draft = { step: 5, data: REPRIS_AU_TITRE };
+    const { container } = monter([WIFI, REFUSE]);
+    await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
+    fireEvent.submit(container.querySelector('form')!);
+
+    await waitFor(() => expect(setPropertyTagsAction).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(setPropertyTagsAction).mock.calls[0]![1]).toEqual([7]);
+    expect(brouillon.etat.save).toHaveBeenLastCalledWith(5, expect.objectContaining({ tag_ids: [7] }));
+  });
+
+  it('catalogue illisible (`null`) : aucun équipement n’est oublié', async () => {
+    brouillon.etat.draft = { step: 5, data: REPRIS_AU_TITRE };
+    const { container } = monter(null);
+    await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });
+    fireEvent.submit(container.querySelector('form')!);
+
+    await waitFor(() => expect(setPropertyTagsAction).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(setPropertyTagsAction).mock.calls[0]![1]).toEqual([7, 8, 999]);
   });
 
   it('une erreur posée dans la section REPLIÉE du détail d’adresse la déplie — elle se voit', async () => {

@@ -789,6 +789,19 @@ export function AssistantDePublication({
     return () => abonnement.unsubscribe();
   }, [watch, sauverBrouillon, index]);
 
+  /**
+   * TCK-3962 (P344.02) — un équipement du brouillon que le catalogue lu ne sert plus (fusionné) ou sert refusé sort du
+   * formulaire à la reprise, quelle que soit l'étape : l'API refuserait la liste entière, et « Publier » échouerait à chaque
+   * essai. Catalogue illisible (`null`) : rien n'est oublié. Après l'abonnement ci-dessus, pour que le brouillon suive.
+   */
+  useEffect(() => {
+    if (etatBrouillon !== 'restaure' || tags === null) return;
+    const servis = new Set(tags.filter((tag) => tag.status !== 'rejected').map((tag) => tag.id));
+    const choisis = form.getValues('tag_ids') ?? [];
+    const gardes = choisis.filter((id) => servis.has(id));
+    if (gardes.length < choisis.length) form.setValue('tag_ids', gardes);
+  }, [etatBrouillon, tags, form]);
+
   // TCK-2600 — l'avancement de la barre de la coque suit l'étape (les pastilles « 3 sur 6 »).
   const surEtape = anonyme?.surEtape;
   useEffect(() => {
