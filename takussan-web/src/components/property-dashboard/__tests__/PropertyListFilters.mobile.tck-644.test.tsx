@@ -8,9 +8,9 @@
  * jsdom ne charge aucune CSS : la barre d'ordinateur y est rendue aussi (`hidden lg:contents`),
  * ce qui permet de comparer les deux chemins dans le même rendu.
  */
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PropertyListFilters } from '@/components/property-dashboard/PropertyListFilters';
 import { withIntl } from '@/test/intl';
@@ -29,6 +29,27 @@ const AGENTS = [
 
 function rendre(mode: 'gestion' | 'annonces' = 'annonces') {
   return render(withIntl(<PropertyListFilters currentUserId={1} agentOptions={AGENTS} mode={mode} />));
+}
+
+/** `lg` ou non pour `matchMedia` ; rend de quoi changer de largeur en cours de test. */
+function simulerLargeur(depart: boolean): (bureau: boolean) => void {
+  let bureau = depart;
+  const abonnes = new Set<() => void>();
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (media: string) =>
+      ({
+        get matches() {
+          return bureau;
+        },
+        media,
+        addEventListener: (_: string, f: () => void) => abonnes.add(f),
+        removeEventListener: (_: string, f: () => void) => abonnes.delete(f),
+      }) as unknown as MediaQueryList,
+  );
+  return (valeur) => {
+    bureau = valeur;
+    for (const f of abonnes) f();
+  };
 }
 
 /** La barre d'ordinateur : ce que la feuille remplace sous `lg`. */
@@ -70,6 +91,7 @@ describe('<PropertyListFilters> sur téléphone (TCK-644)', () => {
     nav.params = new URLSearchParams();
     nav.replace.mockClear();
   });
+  afterEach(() => vi.restoreAllMocks());
 
   it('garde la recherche visible et range le reste derrière « Filtres », caché sous lg', () => {
     rendre();
@@ -133,9 +155,12 @@ describe('<PropertyListFilters> sur téléphone (TCK-644)', () => {
 
   it('AC2 — chaque commande de la feuille produit la MÊME URL que sa jumelle d’ordinateur', async () => {
     const user = userEvent.setup();
-    // TCK-2638 (lot B2) — au bureau, le panneau de la Gestion porte les cases et les critères ; la barre,
-    // le tri. jsdom rend le panneau (ouvert dès `w1440`, CSS non chargée).
+    // TCK-3851 — au bureau, « Filtres » déplie le panneau, qui porte les cases et les critères ; la barre, le tri.
+    // Puis l'écran passe au téléphone : le panneau reste dans le DOM (caché par `lg:block`), et le bouton ouvre la feuille.
+    const largeur = simulerLargeur(true);
     rendre('gestion');
+    await user.click(screen.getByRole('button', { name: /^Filtres — / }));
+    act(() => largeur(false));
     const ordinateur = barreOrdinateur();
     const avances = screen.getByTestId('filtres-avances-ordinateur');
 

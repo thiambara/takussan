@@ -111,8 +111,9 @@ export function PropertyRowActions({ property, layout = 'row' }: PropertyRowActi
                 // TCK-1035 (P68.08) — une icône par ligne : le nom porte le bien visé.
                 aria-label={t('moreFor', { title: property.title })}
                 enAttente={pending}
-                // TCK-2638 — en `menu`, la cible de 44 px autour du rendu de 32 (`before:`, comme la puce).
-                className={layout === 'menu' ? 'relative before:absolute before:-inset-1.5' : undefined}
+                // TCK-2638 — en `menu`, la cible autour du rendu de 32 (`before:`, comme la puce) ; TCK-3851 — au doigt,
+                // le bouton lui-même fait 44 px à toute largeur (le `before:` seul en rendait 42, et 38 dès `lg`).
+                className={layout === 'menu' ? 'relative before:absolute before:-inset-1.5 pointer-coarse:size-controle' : undefined}
               >
                 {pending ? (
                   <Loader2 className="animate-spin" aria-hidden="true" />

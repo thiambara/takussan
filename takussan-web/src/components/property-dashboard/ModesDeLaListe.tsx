@@ -1,6 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -35,11 +34,11 @@ import type { ResumeDuPortefeuille } from '@/types/property';
 
 /**
  * TCK-2638 — le sélecteur « Gestion · Annonces » et les filtres comptés du mode Gestion : les
- * pastilles du téléphone et les quatre tuiles du bureau. Tous écrivent l'URL (un lien garde la vue)
+ * pastilles du téléphone et la bande du bureau. Tous écrivent l'URL (un lien garde la vue)
  * et lisent les comptes de `portfolio-summary`, reçus de la page en un seul appel (AC3).
  */
 
-/** Le contrôle segmenté : pleine largeur au téléphone, calé sur son contenu dès `lg`. */
+/** Le contrôle segmenté : pleine largeur au téléphone, à côté du titre dès `md` (TCK-3851). */
 export function SelecteurDeMode({ mode, className }: { readonly mode: ModeDeListe; readonly className?: string }) {
   const t = useTranslations('propertyDashboard.gestion.modes');
   const router = useRouter();
@@ -52,10 +51,15 @@ export function SelecteurDeMode({ mode, className }: { readonly mode: ModeDeList
     router.replace(`?${requeteDuMode(new URLSearchParams(searchParams.toString()), suivant)}`);
   };
   return (
-    <Tabs value={mode} onValueChange={choisir} className={cn('lg:items-start', className)}>
-      <TabsList aria-label={t('aria')} className="w-full lg:w-auto">
+    <Tabs value={mode} onValueChange={choisir} className={className}>
+      {/* `before:` — la cible de 44 px au doigt, autour du rendu de 32 à 36. */}
+      <TabsList aria-label={t('aria')} className="w-full">
         {MODES_DE_LISTE.map((m) => (
-          <TabsTrigger key={m} value={m}>
+          <TabsTrigger
+            key={m}
+            value={m}
+            className="before:absolute before:inset-x-0 before:top-1/2 before:h-controle before:-translate-y-1/2 before:content-['']"
+          >
             {t(m)}
           </TabsTrigger>
         ))}
@@ -99,93 +103,65 @@ export function PastillesGestion({ resume, className }: { readonly resume: Resum
 }
 
 /**
- * Les quatre tuiles du bureau (dès `lg`) : chacune est le lien de son filtre ; la tuile active
- * ramène à « Tous ». Le compte de chaque tuile est celui de la liste qu'elle ouvre (TCK-2637, AC3).
- * TCK-2638 — une cinquième, « À vendre », quand le portefeuille a des biens hors location : ils ne
- * sont ni occupés ni vacants, et sa liste est `filter[occupancy]=not_rental`.
+ * TCK-3851 (maquette « Assemblée ») — les tuiles d'occupation en une bande, en tête de la carte de la liste (dès `lg`) :
+ * « Tous », puis chaque état avec son compte et ce qui presse. Chaque entrée est le lien de son filtre ; l'active
+ * ramène à « Tous ». Le compte est celui de la liste qu'elle ouvre (TCK-2637, AC3).
+ * TCK-2638 — « À vendre » seulement quand le portefeuille a des biens hors location : ils ne sont ni occupés ni
+ * vacants, et leur liste est `filter[occupancy]=not_rental`.
  */
-export function TuilesGestion({ resume, className }: { readonly resume: ResumeDuPortefeuille; readonly className?: string }) {
+export function BandeOccupation({ resume, className }: { readonly resume: ResumeDuPortefeuille; readonly className?: string }) {
   const t = useTranslations('propertyDashboard.gestion.tuiles');
   const fmt = useFormatteurs();
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const active = pastilleGestionActive(params);
-  const lien = (cle: PastilleGestion) => `?${requeteDeLaPastille(params, active === cle ? 'tous' : cle)}`;
   // TCK-2638 — le taux d'occupation se lit sur les biens À LOUER (occupés + vacants) : une vente n'est ni
   // occupée ni vacante, et la compter au dénominateur ferait baisser le taux sans qu'aucun bien se vide.
   const aLouer = resume.occupied + resume.vacant;
-  const tuiles: readonly {
-    readonly cle: PastilleGestion;
-    readonly libelle: string;
-    readonly valeur: ReactNode;
-    readonly contexte: string;
-    readonly alerte: boolean;
-  }[] = [
-    {
-      cle: 'occupes',
-      libelle: t('occupes'),
-      valeur: (
-        <>
-          {fmt.nombre(resume.occupied)}{' '}
-          <span className="text-base font-normal text-muted-foreground">{t('surTotal', { total: fmt.nombre(aLouer) })}</span>
-        </>
-      ),
-      contexte: t('partALouer', { part: fmt.pourcentage(aLouer > 0 ? resume.occupied / aLouer : 0) }),
-      alerte: false,
-    },
-    {
-      cle: 'vacants',
-      libelle: t('vacants'),
-      valeur: fmt.nombre(resume.vacant),
-      contexte: t('vacantsLongs', { count: resume.vacant_over_60_days }),
-      alerte: resume.vacant_over_60_days > 0,
-    },
-    {
-      cle: 'retard',
-      libelle: t('retard'),
-      valeur: fmt.nombre(resume.rent_late),
-      contexte:
-        resume.rent_late > 0 ? t('aEncaisser', { montant: direLeChiffre(resume.rent_late_amount, montantsLus(resume, 'rent_late_amount'), fmt.montantCourt) }) : t('aJour'),
-      alerte: resume.rent_late > 0,
-    },
-    {
-      cle: 'preavis',
-      libelle: t('preavis'),
-      valeur: fmt.nombre(resume.notice),
-      contexte: t('sorties', { count: resume.notice }),
-      alerte: false,
-    },
-    ...(pastilleGestionProposee('aVendre', resume.for_sale, active)
-      ? [
-          {
-            cle: 'aVendre' as const,
-            libelle: t('aVendre'),
-            valeur: fmt.nombre(resume.for_sale),
-            contexte: t('horsLocation'),
-            alerte: false,
-          },
-        ]
-      : []),
-  ];
+  const contexte: Record<PastilleGestion, string> = {
+    tous: t('auPortefeuille'),
+    occupes: t('partALouer', { part: fmt.pourcentage(aLouer > 0 ? resume.occupied / aLouer : 0) }),
+    vacants: t('vacantsLongs', { count: resume.vacant_over_60_days }),
+    retard:
+      resume.rent_late > 0
+        ? t('aEncaisser', { montant: direLeChiffre(resume.rent_late_amount, montantsLus(resume, 'rent_late_amount'), fmt.montantCourt) })
+        : t('aJour'),
+    preavis: t('sorties', { count: resume.notice }),
+    aVendre: t('horsLocation'),
+  };
+  const alerte: Partial<Record<PastilleGestion, boolean>> = {
+    vacants: resume.vacant_over_60_days > 0,
+    retard: resume.rent_late > 0,
+  };
   return (
-    <nav aria-label={t('aria')} className={cn('grid gap-4', tuiles.length > 4 ? 'grid-cols-5' : 'grid-cols-4', className)}>
-      {tuiles.map((tuile) => {
-        const actif = tuile.cle === active;
+    <nav
+      aria-label={t('aria')}
+      className={cn('flex overflow-x-auto overflow-y-hidden border-b border-border px-1.5 [scrollbar-width:none]', className)}
+    >
+      {PASTILLES_GESTION.filter((p) => pastilleGestionProposee(p.cle, resume.for_sale, active)).map(({ cle, compte }) => {
+        const actif = cle === active;
         return (
           <Link
-            key={tuile.cle}
-            href={lien(tuile.cle)}
+            key={cle}
+            href={`?${requeteDeLaPastille(params, actif ? 'tous' : cle)}`}
             replace
             aria-current={actif ? 'true' : undefined}
             className={cn(
-              'rounded-xl border bg-card p-4 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring',
-              actif ? 'border-foreground' : 'border-border',
+              'relative flex-auto rounded-md px-2.5 py-2 whitespace-nowrap outline-none transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset',
+              actif && 'after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:bg-primary',
             )}
           >
-            <span className="block text-ui text-muted-foreground">{tuile.libelle}</span>
-            <span className="mt-1 block font-display text-2xl font-semibold tabular-nums tracking-tight">{tuile.valeur}</span>
-            <span className={cn('mt-1 block text-xs', tuile.alerte ? 'text-destructive' : 'text-muted-foreground')}>
-              {tuile.contexte}
+            <span className={cn('flex items-baseline gap-1.5 text-sm', actif ? 'font-medium' : 'text-muted-foreground')}>
+              {t(cle)}
+              <span className="font-display text-lg/tight font-semibold tracking-titre text-foreground tabular-nums">
+                {fmt.nombre(resume[compte])}
+              </span>{cle === 'occupes' ? ' ' : null}
+              {cle === 'occupes' ? (
+                <span className="text-ui text-muted-foreground tabular-nums">{t('surTotal', { total: fmt.nombre(aLouer) })}</span>
+              ) : null}
+            </span>
+            <span className={cn('block text-detail tabular-nums', alerte[cle] ? 'text-destructive' : 'text-muted-foreground')}>
+              {contexte[cle]}
             </span>
           </Link>
         );
@@ -238,7 +214,7 @@ export function OngletsAnnonces({ resume, className }: { readonly resume: Resume
   const active = pastilleAnnoncesActive(params);
   return (
     <nav aria-label={t('aria')} className={cn('min-w-0 overflow-x-auto [scrollbar-width:none]', className)}>
-      <ul className="flex gap-6 border-b border-border">
+      <ul className="flex gap-5 border-b border-border">
         {ONGLETS_ANNONCES.map((o) => {
           const actif = o.cle === active;
           return (
@@ -248,7 +224,7 @@ export function OngletsAnnonces({ resume, className }: { readonly resume: Resume
                 replace
                 aria-current={actif ? 'true' : undefined}
                 className={cn(
-                  'relative flex items-center gap-1.5 whitespace-nowrap pb-3 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring',
+                  'relative flex items-center gap-1.5 whitespace-nowrap pb-2.5 pointer-coarse:min-h-controle text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring',
                   actif
                     ? 'text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary'
                     : 'text-muted-foreground hover:text-foreground',
@@ -298,7 +274,7 @@ export function JaugeDuQuota({
       value={Math.min(used, limit)}
       max={Math.max(limit, 1)}
       ton={used >= limit ? 'warning' : 'primary'}
-      className={presentation === 'telephone' ? 'mt-2.5' : 'mt-1.5'}
+      className={presentation === 'telephone' ? 'mt-2.5' : 'mt-1'}
     />
   );
   if (presentation === 'telephone') {
@@ -314,7 +290,7 @@ export function JaugeDuQuota({
     );
   }
   return (
-    <section aria-label={t('aria')} data-testid="jauge-du-quota" title={definition} className={cn('w-60 flex-none pb-3', className)}>
+    <section aria-label={t('aria')} data-testid="jauge-du-quota" title={definition} className={cn('w-[calc(var(--spacing)*65.56)] flex-none pb-1', className)}>
       <p className="flex items-baseline gap-2 text-ui tabular-nums">
         <span className="min-w-0 flex-1">{texte}</span>
         {nomDeLOffre}

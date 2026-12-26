@@ -66,7 +66,7 @@ vi.mock('@/components/property-dashboard/PropertyPagination', () => ({
 vi.mock('@/components/property-dashboard/ModesDeLaListe', () => ({
   SelecteurDeMode: ({ mode }: { mode: string }) => <p data-testid="mode">{mode}</p>,
   PastillesGestion: () => null,
-  TuilesGestion: (props: unknown) => {
+  BandeOccupation: (props: unknown) => {
     recus.tuiles.push(props);
     return null;
   },

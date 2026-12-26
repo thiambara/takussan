@@ -2120,7 +2120,6 @@
     "properties": {
       "metaTitle": "My properties",
       "title": "My properties",
-      "subtitle": "Manage your property portfolio: publication, status, visibility.",
       "publish": "Publish a property",
       "titleAgency": "Properties"
     },
@@ -28763,6 +28762,7 @@
       "contractAll": "Sale & rent",
       "visibilityLabel": "Visibility",
       "visibilityAll": "All",
+      "visibilityAllCompact": "Visibility: all",
       "agentLabel": "Assigned agent",
       "agentAll": "All agents",
       "createdFrom": "Created after",
@@ -28794,16 +28794,8 @@
       },
       "panneau": {
         "aria": "List filters",
-        "titre": "Filters",
-        "replier": "Collapse the filters",
-        "reinitialiser": "Reset",
-        "occupation": "Occupancy",
-        "typeEtLieu": "Type and location",
-        "lieu": "Location",
-        "agentEtPortee": "Agent and scope",
-        "afficher": "Show",
-        "plus": "More criteria",
-        "bailleurEtAgent": "Landlord and agent"
+        "boutonAria": "Filters — {count, plural, =0 {no active filter} =1 {# active filter} other {# active filters}}",
+        "reinitialiser": "Reset"
       },
       "total": "{count, plural, one {# property} other {# properties}}",
       "ownerLabel": "Landlord",
@@ -28962,6 +28954,8 @@
       },
       "tuiles": {
         "aria": "Portfolio occupancy — filter the list",
+        "tous": "All",
+        "auPortefeuille": "in the portfolio",
         "occupes": "Occupied",
         "surTotal": "/ {total}",
         "partALouer": "{part} of properties for rent",
@@ -28978,7 +28972,6 @@
       "ligne": {
         "locataire": "{nom} · lease until {date}",
         "locataireSansFin": "{nom}",
-        "jusquAu": "until {date}",
         "occupe": "Occupied",
         "sansLocataire": "No tenant",
         "sansLocataireDe": "No tenant · {bailleur}",
@@ -29018,8 +29011,10 @@
       "publierPour": "Publish the listing — {title}",
       "colonnes": {
         "bien": "Property",
+        "reference": "Ref.",
         "bailleur": "Landlord",
-        "locataire": "Tenant and lease end",
+        "locataire": "Tenant",
+        "finDeBail": "Lease end",
         "loyer": "Rent / month",
         "ceMois": "This month",
         "agent": "Agent",
@@ -29195,7 +29190,6 @@
         "horsLigne": "Offline"
       },
       "caption": "Listings",
-      "sousTitre": "{total, plural, one {# property in the portfolio} other {# properties in the portfolio}} · {online, plural, =0 {none online} other {# online}}",
       "quota": {
         "texte": "{used, plural, one {# active listing} other {# active listings}} of {limit}",
         "aria": "Your agency’s listing quota",

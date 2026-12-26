@@ -27,12 +27,12 @@ import {
 } from '@/lib/queries/properties-server';
 import {
   AfficherLesSuivants,
+  BandeOccupation,
   JaugeDuQuota,
   OngletsAnnonces,
   PastillesAnnonces,
   PastillesGestion,
   SelecteurDeMode,
-  TuilesGestion,
 } from '@/components/property-dashboard/ModesDeLaListe';
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
 import { PropertyListFilters } from '@/components/property-dashboard/PropertyListFilters';
@@ -101,7 +101,6 @@ export default async function Page({
 }) {
   const t = await getTranslations('dashboard.properties');
   const tNav = await getTranslations('nav.sidebar');
-  const tAnnonces = await getTranslations('propertyDashboard.annonces');
   const user = await getMeAction();
   // TCK-426 — la garde de rôle est REMONTÉE dans le `layout.tsx` de ce segment : ici, sous le
   // `loading.tsx`, son `redirect()` rendait 200 + le squelette de la route interdite.
@@ -222,7 +221,6 @@ export default async function Page({
     resume,
     selecteur,
     titre: t(agence ? 'titleAgency' : 'title'),
-    sousTitre: t('subtitle'),
     // « Proposer un bien à mon agence » pour le bailleur, en-tête comme barre (TCK-587, TCK-2638).
     publier: proposeAuBailleur(user.roles) ? tNav('proposeProperty') : t('publish'),
     responsables,
@@ -232,8 +230,6 @@ export default async function Page({
   return pageAnnonces({
     ...contexte,
     bailleurs,
-    // Maquette a-1 : le portefeuille et ce qui en est en ligne, sous le titre (bureau).
-    sousTitre: tAnnonces('sousTitre', { total: resume.total, online: resume.online }),
     quota: quota && quota.limit !== null ? { used: quota.used, limit: quota.limit, offre } : null,
   });
 }
@@ -276,34 +272,6 @@ async function listeDansLesBornes(
   return reponse;
 }
 
-/** L'en-tête : sous `lg`, une rangée (titre, « Publier un bien ») ; dès `lg`, celui de la console. */
-function EnTeteDesBiens({
-  titre,
-  sousTitre,
-  publier,
-}: {
-  readonly titre: string;
-  readonly sousTitre: string;
-  readonly publier: string;
-}) {
-  return (
-    <PageHeader
-      title={titre}
-      description={<span className="hidden sm:inline">{sousTitre}</span>}
-      className="flex-row items-center justify-between lg:items-start"
-      actions={
-        <Link
-          href="/app/properties/new"
-          className={cn(buttonVariants({ size: 'lg' }), 'h-10 rounded-xl px-3.5 lg:h-9 lg:rounded-lg lg:px-2.5')}
-        >
-          <Plus className="size-4" aria-hidden="true" />
-          {publier}
-        </Link>
-      }
-    />
-  );
-}
-
 /** Ce que les deux modes de la page reçoivent, déjà résolu. */
 type ContexteDeLaPage = {
   readonly user: Utilisateur;
@@ -312,7 +280,6 @@ type ContexteDeLaPage = {
   /** Le sélecteur de mode est-il proposé (décision 4 a) ? */
   readonly selecteur: boolean;
   readonly titre: string;
-  readonly sousTitre: string;
   readonly publier: string;
   /**
    * TCK-616 — les choix de « Changer l'agent responsable » (barre du lot) : le personnel actif de
@@ -324,32 +291,38 @@ type ContexteDeLaPage = {
 
 /**
  * Au téléphone, la page est PLEINE LARGEUR (TCK-2691), dans les deux modes : chaque élément pose sa
- * marge, et la liste va bord à bord ; l'en-tête de la coque porte le titre et « + ». Sous `md`,
+ * marge, et la liste va bord à bord ; l'en-tête de la coque porte le titre et « + ». Dès `md`, une seule rangée : le
+ * titre, le mode, « Publier un bien » (TCK-3851). Sous `md`,
  * l'enveloppe perd son `py-6` : la page rend ses 24 px du bas (`max-md:pb-6`) ; dès `md`, l'enveloppe
  * et la réserve du lanceur les portent (TCK-2481, revue M2).
  */
 function CoqueDeLaListe({
   publier,
   titre,
-  sousTitre,
   selecteur,
   mode,
   user,
   resume,
   children,
-}: Pick<ContexteDeLaPage, 'publier' | 'titre' | 'sousTitre' | 'selecteur' | 'user' | 'resume'> & {
+}: Pick<ContexteDeLaPage, 'publier' | 'titre' | 'selecteur' | 'user' | 'resume'> & {
   readonly mode: ModeDeListe;
   readonly children: ReactNode;
 }) {
   return (
-    <PagePleineLargeur className={cn('space-y-3 pt-3 max-md:pb-6 md:pt-0 lg:space-y-6', RESERVE_SOUS_LANCEUR)}>
+    <PagePleineLargeur className={cn('space-y-2 pt-2 max-md:pb-6 md:space-y-3 md:pt-0 lg:space-y-3.5', RESERVE_SOUS_LANCEUR)}>
       <DeclarerEnTete
         action={<ActionDEnTete libelle={publier} icone={<Plus className="size-5" aria-hidden="true" />} href="/app/properties/new" primaire />}
       />
-      <div className="max-md:hidden">
-        <EnTeteDesBiens titre={titre} sousTitre={sousTitre} publier={publier} />
+      <div className="flex items-center gap-5 px-4 md:px-0">
+        <div className="max-md:hidden">
+          <PageHeader title={titre} />
+        </div>
+        {selecteur ? <SelecteurDeMode mode={mode} className="max-md:flex-1 md:w-[calc(var(--spacing)*55)] lg:-my-1" /> : null}
+        <Link href="/app/properties/new" className={cn(buttonVariants(), 'ml-auto max-md:hidden')}>
+          <Plus className="size-4" aria-hidden="true" />
+          {publier}
+        </Link>
       </div>
-      {selecteur ? <SelecteurDeMode mode={mode} className="px-4 md:px-0" /> : null}
       {/* TCK-633 (lot C, tour 2) — un numéro non vérifié n'est pas servi sur les annonces en ligne ; le
           compte « en ligne » est celui du résumé (`is_online`, ADR-0097). */}
       <div className="px-4 empty:hidden md:px-0">
@@ -366,22 +339,21 @@ function CoqueDeLaListe({
 
 /**
  * TCK-2638 — le mode Gestion : la liste avec l'occupation (`include=occupancy,online`) et les comptes
- * des pastilles et des tuiles en UN appel `portfolio-summary` — aucune liste `per_page=1` (AC3).
+ * des pastilles et de la bande en UN appel `portfolio-summary` — aucune liste `per_page=1` (AC3).
  */
 function pageGestion(contexte: ContexteDeLaPage & { readonly bailleurs: readonly BailleurDuFiltre[] | null }) {
   const { user, response, resume, bailleurs, responsables } = contexte;
   const agentOptions = buildAgentOptions(response.data, user);
-  // TCK-2638 (lot B2) — au bureau, le panneau de filtres et UNE carte : barre, table, pagination en pied.
+  // Au bureau, UNE carte : la bande d'occupation, la barre, la table, la pagination en pied.
   return (
     <CoqueDeLaListe {...contexte} mode="gestion">
-      <TuilesGestion resume={resume} className="hidden lg:grid" />
       <PropertyListFilters
         currentUserId={user.id}
         agentOptions={agentOptions}
         mode="gestion"
         basculeMesBiens={estDeLAgence(user.roles)}
         bailleurOptions={bailleurs ?? undefined}
-        resume={resume}
+        enTete={<BandeOccupation resume={resume} className="max-lg:hidden" />}
         total={response.meta.total}
         sousLaBarre={<PastillesGestion resume={resume} className="md:-mx-6 md:px-6 lg:hidden" />}
         pied={<Pagination meta={response.meta} dansLaCarte />}
@@ -409,7 +381,7 @@ function pageAnnonces(
   const agentOptions = buildAgentOptions(response.data, user);
   return (
     <CoqueDeLaListe {...contexte} mode="annonces">
-      <div className="hidden items-end gap-8 lg:flex">
+      <div className="hidden items-end gap-6 lg:flex">
         <OngletsAnnonces resume={resume} className="flex-1" />
         {quota ? <JaugeDuQuota used={quota.used} limit={quota.limit} offre={quota.offre} presentation="bureau" /> : null}
       </div>
@@ -419,6 +391,7 @@ function pageAnnonces(
         basculeMesBiens={estDeLAgence(user.roles)}
         // TCK-2908 — pas de liste en Annonces, mais la puce d'un bailleur venu de la Gestion le nomme.
         bailleurOptions={bailleurs ?? undefined}
+        total={response.meta.total}
         sousLaBarre={<PastillesAnnonces resume={resume} className="md:-mx-6 md:px-6 lg:hidden" />}
         pied={<Pagination meta={response.meta} />}
       >
@@ -447,9 +420,10 @@ function Pagination({
 }) {
   const suivants = suivantsProposes(meta);
   return (
-    <div className="px-4 md:px-0">
+    // Au doigt, les commandes partagées de la pagination prennent 44 px ici, à toute largeur (TCK-3851).
+    <div className="px-4 md:px-0 pointer-coarse:[&_button]:min-h-controle">
       {suivants ? <AfficherLesSuivants meta={meta} className="lg:hidden" /> : null}
-      <div className={cn(suivants && 'max-lg:hidden', dansLaCarte && 'empty:hidden lg:border-t lg:border-border lg:px-4')}>
+      <div className={cn(suivants && 'max-lg:hidden', dansLaCarte && 'empty:hidden lg:border-t lg:border-border lg:px-4 lg:py-1.5')}>
         <PropertyPagination meta={meta} />
       </div>
     </div>
