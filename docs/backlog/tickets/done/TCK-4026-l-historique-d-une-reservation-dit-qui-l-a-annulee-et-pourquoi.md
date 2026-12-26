@@ -15,7 +15,6 @@ spec_refs:
     - "docs/features.md#13-réservations-courte-durée--visites"
   models:
     - "docs/models-spec.md#5-booking"
-  adr:
   pistes:
     - "docs/plans/2026-10-15-pistes-d-amelioration.md#angle-348--ce-que-lécran-dit--journalisé--ou--enregistré--et-ce-que-le-journal-rend"
 tags: [back, front, reservations, notifications, pistes]
