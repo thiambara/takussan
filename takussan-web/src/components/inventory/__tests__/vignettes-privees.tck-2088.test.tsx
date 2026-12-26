@@ -28,13 +28,13 @@ vi.mock('@/lib/queries/inventory', () => ({
   }),
   useSubmitInventory: () => ({ mutate: vi.fn(), isPending: false }),
   useDisputeInventory: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false }),
-  useUploadInventoryRoomPhotos: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false }),
+  useUploadInventoryRoomPhotos: () => ({ mutateAsync: vi.fn(), relire: vi.fn(), isPending: false, isError: false }),
   useDeleteInventoryRoomPhoto: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false }),
   useSignInventory: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 vi.mock('@/lib/queries/maintenance', () => ({
-  useUploadMaintenancePhotos: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false, error: null }),
+  useUploadMaintenancePhotos: () => ({ mutateAsync: vi.fn(), relire: vi.fn(), isPending: false, isError: false, error: null }),
 }));
 
 import { InventoryDetail } from '../InventoryDetail';

@@ -379,8 +379,11 @@ export interface UploadMaintenancePhotosInput {
   readonly collection?: 'photos' | 'completion_photos' | 'before_photos';
 }
 
+/** TCK-3920 (P336.05) — comme `useUploadInventoryRoomPhotos` : l'appelant relit UNE fois, à la fin de son lot. */
 export function useUploadMaintenancePhotos() {
-  return useApiMutation<unknown, UploadMaintenancePhotosInput>(
+  const queryClient = useQueryClient();
+  const relire = () => queryClient.invalidateQueries({ queryKey: maintenanceKeys.all });
+  const envoi = useApiMutation<unknown, UploadMaintenancePhotosInput>(
     {
       path: ({ id }) => cheminApi`/api/maintenance-requests/${id}/photos`,
       method: 'POST',
@@ -392,10 +395,8 @@ export function useUploadMaintenancePhotos() {
         return fd;
       },
     },
-    {
-      invalidate: ({ variables }) => [maintenanceKeys.detail(variables.id), maintenanceKeys.all],
-    },
   );
+  return { ...envoi, relire };
 }
 
 export function useRequestMaintenanceQuote(id: number) {

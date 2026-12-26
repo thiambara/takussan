@@ -130,6 +130,11 @@ function Parcours({
   // (`UploadRoomPhotosInventoryRequest`) ; ceux ajoutés depuis le dernier `PATCH` s'enregistrent d'abord.
   const photos = useFileDePhotos(inventory.id, enregistrer);
 
+  // TCK-3920 — reçue par l'API, une photo reste à l'écran jusqu'à ce que la fiche la rende, jamais deux fois.
+  const dansLaFiche = new Set(inventory.room_photos?.flatMap((g) => g.photos.map((p) => p.id)));
+  const recues = photos.recues.filter((p) => p.jointe === undefined || !dansLaFiche.has(p.jointe));
+  const aMontrer = (r: InventoryRoom) => [...recues, ...photos.file].filter((p) => estLeMeme(p.piece, { id: r.id, nom: r.name }));
+
   // La file vit en mémoire : un rechargement, la fermeture de l'onglet ou un retour hors du site la
   // perdraient sans le dire. Le navigateur demande confirmation tant qu'une photo n'est pas partie (q2 de
   // la contre-vérification de 065941306). La navigation DANS l'application n'est pas gardée ici :
@@ -215,7 +220,7 @@ function Parcours({
       onChange={changer}
       onRetirerLaPiece={retirerLaPiece}
       onAjouterUnePiece={ajouterUnePiece}
-      attente={photos.file.filter((p) => estLeMeme(p.piece, { id: room.id, nom: room.name }))}
+      attente={aMontrer(room)}
       onPhotos={(fichiers, element) => void photos.ajouter(fichiers, { id: room.id, nom: room.name }, element && { id: element.id, nom: element.label })}
       onReessayer={() => void photos.reessayer()}
       bureau={bureau}
@@ -294,7 +299,7 @@ function Parcours({
               <ol>
                 {rooms.map((r, i) => {
                   const enCours = i === courant;
-                  const photosDeLaPiece = photosJointes(inventory, r).length;
+                  const photosDeLaPiece = photosJointes(inventory, r).length + aMontrer(r).filter((p) => p.statut === 'recue').length;
                   return (
                     <li key={`${r.name}-${i}`} className="border-b border-border last:border-b-0">
                       <button
