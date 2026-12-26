@@ -260,8 +260,11 @@ class EarlyTerminationService
             return 0.0;
         }
 
-        $end = $lease->end_date ? Carbon::parse($lease->end_date) : null;
-        if ($end === null || $effectiveDate->gte($end)) {
+        if (! $this->penaltyApplies($lease)) {
+            return 0.0;
+        }
+        $end = Carbon::parse($lease->end_date);
+        if ($effectiveDate->gte($end)) {
             return 0.0;
         }
 
@@ -293,6 +296,16 @@ class EarlyTerminationService
         }
 
         return self::DEFAULT_NOTICE_DAYS;
+    }
+
+    /**
+     * TCK-3863 (P333.02) — ce bail peut-il devoir une indemnité de départ ? Sans date de fin, il n'y a pas de mois
+     * restant à courir : seul le préavis s'applique. Le calcul, le contrat, la fiche et le dialogue lisent cette seule
+     * réponse. Les mois prévus ({@see self::penaltyMonthsFor()}) restent sur le bail : une fin ajoutée ensuite les rend dus.
+     */
+    public function penaltyApplies(Lease $lease): bool
+    {
+        return $lease->type !== LeaseType::Sale && $lease->end_date !== null;
     }
 
     /**

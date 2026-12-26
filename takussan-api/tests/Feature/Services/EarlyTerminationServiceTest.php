@@ -134,6 +134,26 @@ class EarlyTerminationServiceTest extends TestCase
         $this->assertSame(0.0, $service->computePenalty($lease, $effective));
     }
 
+    /** TCK-3863 (P333.02) — sans date de fin, seul le préavis : aucune indemnité, aucune facture. Une fin posée ensuite la rend. */
+    public function test_a_lease_without_an_end_date_carries_no_penalty_until_one_is_set(): void
+    {
+        [$service, $lease, $actor] = $this->scaffold();
+        $lease->forceFill(['end_date' => null, 'early_termination_penalty_months' => 2])->save();
+        $depart = now()->addDays(40);
+
+        $this->assertFalse($service->penaltyApplies($lease));
+        $this->assertSame(0.0, $service->computePenalty($lease, $depart));
+
+        $lease->forceFill(['end_date' => now()->addYear()])->save();
+        $this->assertTrue($service->penaltyApplies($lease));
+        $this->assertSame(800_000.0, $service->computePenalty($lease, $depart));
+
+        $lease->forceFill(['end_date' => null])->save();
+        $result = $service->request($lease, $actor, ['effective_date' => $depart->toDateString()]);
+        $this->assertSame(LeaseStatus::Terminating, $result->status);
+        $this->assertNull($result->early_termination_invoice_id);
+    }
+
     public function test_setting_overrides_default_penalty_months(): void
     {
         [$service, $lease, $actor] = $this->scaffold();
