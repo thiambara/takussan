@@ -1446,11 +1446,13 @@ return [
             'property_hidden' => [
                 'title' => 'Annonce retirée : :property',
                 'body' => 'Votre annonce « :property » a été retirée du site par la plateforme à la suite d\'un signalement. Motif : :reason_code. Seule la plateforme peut la remettre en ligne.',
+                'body_unnamed' => 'Votre annonce « :property » a été retirée du site par la plateforme. Seule la plateforme peut la remettre en ligne.',
                 'sms' => 'Takussan : annonce « :property » retirée par la plateforme.',
             ],
             'property_removed' => [
                 'title' => 'Annonce supprimée : :property',
                 'body' => 'Votre annonce « :property » a été supprimée par la plateforme à la suite d\'un signalement. Motif : :reason_code.',
+                'body_unnamed' => 'Votre annonce « :property » a été supprimée par la plateforme.',
                 'sms' => 'Takussan : annonce « :property » supprimée par la plateforme.',
             ],
             'report_upheld' => [

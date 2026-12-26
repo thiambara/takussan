@@ -959,6 +959,8 @@ enum NotificationCode: string
             self::LeaseRenewedLandlord => ['end_date'],
             // TCK-3853 — une demande que rien ne fait expirer.
             self::BookingDossierPieceRequested => ['deadline'],
+            // TCK-4020 — un retrait sans motif de la liste.
+            self::ModerationPropertyHidden, self::ModerationPropertyRemoved => ['reason_code'],
             default => [],
         };
     }

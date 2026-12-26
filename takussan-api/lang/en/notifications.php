@@ -1440,11 +1440,13 @@ return [
             'property_hidden' => [
                 'title' => 'Listing taken down: :property',
                 'body' => 'Your listing “:property” was taken down by the platform following a report. Reason: :reason_code. Only the platform can put it back online.',
+                'body_unnamed' => 'Your listing “:property” was taken down by the platform. Only the platform can put it back online.',
                 'sms' => 'Takussan: listing “:property” taken down by the platform.',
             ],
             'property_removed' => [
                 'title' => 'Listing removed: :property',
                 'body' => 'Your listing “:property” was removed by the platform following a report. Reason: :reason_code.',
+                'body_unnamed' => 'Your listing “:property” was removed by the platform.',
                 'sms' => 'Takussan: listing “:property” removed by the platform.',
             ],
             'report_upheld' => [

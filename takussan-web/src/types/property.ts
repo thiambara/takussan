@@ -3,6 +3,7 @@ import type { AptitudesDuBien } from '@/lib/biens/gestes-du-bien';
 import type { AgencyKind } from './agency';
 import type { ResumeDesInterventions } from './lease';
 import type { TagStatus } from './tag';
+import type { ModerationReasonCode } from '@/lib/moderation-reasons';
 
 export type PropertyType =
   | 'apartment' | 'house' | 'villa' | 'studio' | 'room'
@@ -393,6 +394,8 @@ export interface PropertyDetail extends PropertyListItem {
    * depuis une session : il continue de les recevoir.
    */
   rejection_reason?: string | null;
+  /** TCK-4020 — le bien retiré par la plateforme : le motif de la liste (`MODERATION_REASON_CODES`), nul sans motif. */
+  platform_hold?: { readonly reason_code: ModerationReasonCode | null } | null;
   submitted_at?: string | null;
   approved_at?: string | null;
   rejected_at?: string | null;

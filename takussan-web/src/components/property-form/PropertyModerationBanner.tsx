@@ -20,6 +20,7 @@ interface PropertyModerationBannerProps {
 
 export function PropertyModerationBanner({ property }: PropertyModerationBannerProps) {
   const t = useTranslations('propertyModeration');
+  const tMotifs = useTranslations('common.moderationReasons');
   const fmt = useFormatteurs();
   const { token } = useAuth();
   const perimer = usePerimer();
@@ -59,15 +60,20 @@ export function PropertyModerationBanner({ property }: PropertyModerationBannerP
   }
 
   if (status === 'rejected') {
+    // TCK-4020 — retiré par la plateforme : le motif de la liste, s'il y en a un, jamais la précision de l'opérateur.
+    // Un refus écrit après le verrou est écrit pour l'auteur : il se lit comme un refus.
+    const retrait = property.platform_hold && !property.rejection_reason ? property.platform_hold : null;
+    const codeDuRetrait = retrait?.reason_code;
+    const motif = codeDuRetrait && tMotifs.has(codeDuRetrait) ? t('heldReason', { motif: tMotifs(codeDuRetrait) }) : property.rejection_reason;
     return (
       <div className="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-4">
         <div className="flex items-start gap-3">
           <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />
           <div className="flex-1">
-            <p className="text-sm font-semibold text-destructive">{t('rejectedTitle')}</p>
-            {property.rejection_reason ? (
+            <p className="text-sm font-semibold text-destructive">{t(retrait ? 'heldTitle' : 'rejectedTitle')}</p>
+            {motif ? (
               <p className="mt-1 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                {property.rejection_reason}
+                {motif}
               </p>
             ) : null}
           </div>

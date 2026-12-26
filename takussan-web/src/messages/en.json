@@ -29873,7 +29873,9 @@
     "resubmitError": "Resubmission failed. Please try again.",
     "approvedTitle": "Property approved and published",
     "approvedOn": "Approved on {date}",
-    "approvedOfflineTitle": "Property approved, not online yet"
+    "approvedOfflineTitle": "Property approved, not online yet",
+    "heldTitle": "Listing taken down by the platform",
+    "heldReason": "Reason: {motif}"
   },
   "dictee": {
     "erreurs": {

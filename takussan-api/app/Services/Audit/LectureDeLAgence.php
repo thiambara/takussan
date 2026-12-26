@@ -7,6 +7,7 @@ use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\PlatformProfile;
+use App\Models\Property;
 use App\Models\User;
 use App\Support\Audit\PropertyRedactor;
 use Illuminate\Support\Collection;
@@ -105,6 +106,12 @@ final class LectureDeLAgence
         }
         if ($this->estUnGesteDeLaPlateforme($ligne)) {
             return array_intersect_key($contenu, array_flip($transmis)) + self::retirer($contenu, self::estUnTexteLibre(...));
+        }
+
+        // TCK-4020 (P348.01) — l'avant/après d'un bien, écrit par un membre (renvoi pour validation, copie), porte la
+        // précision d'un retrait. Le motif d'un refus se lit sur sa propre ligne, `property.rejected`.
+        if ($ligne->subject_type === (new Property)->getMorphClass() && (isset($contenu['attributes']) || isset($contenu['old']))) {
+            return self::retirer($contenu, fn (string $cle): bool => $cle === 'rejection_reason');
         }
 
         return $contenu;

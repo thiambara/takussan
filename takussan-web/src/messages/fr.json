@@ -29873,7 +29873,9 @@
     "resubmitError": "Erreur lors de la resoumission. Veuillez réessayer.",
     "approvedTitle": "Bien approuvé et publié",
     "approvedOn": "Approuvé le {date}",
-    "approvedOfflineTitle": "Bien approuvé, pas encore en ligne"
+    "approvedOfflineTitle": "Bien approuvé, pas encore en ligne",
+    "heldTitle": "Annonce retirée du site par la plateforme",
+    "heldReason": "Motif : {motif}"
   },
   "dictee": {
     "erreurs": {

@@ -29873,7 +29873,9 @@
     "resubmitError": "Njuumte ci yónneeaat bi. Jéemaatal su la neexee.",
     "approvedTitle": "Nangu nañu kër gi te génne ko",
     "approvedOn": "Nangu nañu ko ci {date}",
-    "approvedOfflineTitle": "Bien approuvé, pas encore en ligne"
+    "approvedOfflineTitle": "Bien approuvé, pas encore en ligne",
+    "heldTitle": "Annonce retirée du site par la plateforme",
+    "heldReason": "Motif : {motif}"
   },
   "dictee": {
     "erreurs": {
