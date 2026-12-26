@@ -13,10 +13,11 @@ import { StatusBadge } from '@/components/console/StatusBadge';
 import { EmptyState } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { LigneDeListe, MontantDeLigne } from '@/components/ui/ligne-de-liste';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { clesDesCredits, fetchPortefeuilleDeCredits, type LotDeLaConsole, type MouvementDeLaConsole } from '@/lib/queries/super-admin-credits';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 
 import { AjusterLeSolde } from './AjusterLeSolde';
@@ -40,7 +41,7 @@ export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
   const tPage = useTranslations('superAdmin.pages.credits');
   const tConsole = useTranslations('console.pageHeader');
   const fmt = useFormatteurs();
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const [page, setPage] = useState(1);
 
   const lecture = useQuery({

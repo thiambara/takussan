@@ -108,7 +108,7 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
 vi.mock('next/navigation', () => ({ useRouter: () => ROUTEUR }));
 // TCK-2912 — la largeur : l'aperçu n'est demandé qu'au bureau.
 const ECRAN = vi.hoisted(() => ({ bureau: false }));
-vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => ECRAN.bureau, useMatchesMaxWidth: () => false }));
+vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => ECRAN.bureau }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => AUTH }));
 vi.mock('@/lib/queries/leases', () => ({
   useCreateLease: () => CREATION,

@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LigneDeListe, MontantDeLigne } from '@/components/ui/ligne-de-liste';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { pageDeLUrl, useVueDansLUrl, valeurBornee } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
@@ -27,6 +27,7 @@ import {
   type TotauxDesCredits,
   type TriDesPortefeuilles,
 } from '@/lib/queries/super-admin-credits';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 
 import { Chiffre, CLASSES_DE_TABLE, useLigneDuMouvement } from './pieces';
@@ -49,7 +50,7 @@ export function Credits() {
   const t = useTranslations('superAdmin.credits');
   const tPage = useTranslations('superAdmin.pages.credits');
   const { params, remplacer } = useVueDansLUrl();
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const recherche = params.get('q') ?? '';
   const [saisie, setSaisie] = useState(recherche);
   const page = pageDeLUrl(params);

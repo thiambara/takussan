@@ -1,11 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { FournisseurDEnTete, useDeclarationDEnTete, type DeclarationDEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { ToastProvider } from '@/components/ui/toast';
 import type { PlatformAbilities } from '@/lib/platform-abilities';
 import { doublerLApi } from '@/test/api-simulee';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { SUPER_ADMIN } from '@/test/habilitations';
 import { navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
@@ -283,13 +284,13 @@ describe('AC6 — l’équipe en table', () => {
 });
 
 describe('AC7 — téléphone : la bande et son bouton, aucun geste d’abonnement', () => {
-  it('ni dans le menu « ⋯ », ni dans l’onglet Abonnement', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('max-width: 767px'),
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
+  // P338.04 (TCK-3930) — « sous `md` » se lit en rem : à police agrandie, une fenêtre moyenne y est encore.
+  it.each([
+    [390, 16],
+    [800, 20],
+    [1000, 24],
+  ])('%i px, police %i : ni dans le menu « ⋯ », ni dans l’onglet Abonnement', async (largeur, police) => {
+    onTestFinished(simulerLaFenetre(largeur, { police }));
     const user = userEvent.setup();
     monterAvecLaBarre(SUPER_ADMIN, 'onglet=abonnement');
     expect(await screen.findByTestId('bande-a-decider')).toBeInTheDocument();
@@ -310,12 +311,7 @@ describe('AC7 — téléphone : la bande et son bouton, aucun geste d’abonneme
 
 describe('Fidélité — téléphone : la carte d’identité compacte de la maquette', () => {
   const auTelephone = () =>
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('max-width: 767px'),
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
+    onTestFinished(simulerLaFenetre(390));
 
   it('monogramme, « Dakar · Pro · 3 % », pastilles, puis la carte « Admin » — sans l’en-tête du bureau', async () => {
     auTelephone();
@@ -543,9 +539,7 @@ describe('TCK-3871 — l’essai dit aussi la commission de la plateforme', () =
   });
 
   it.each([['3.00', /^Dakar · Essai · 3\s?%$/], [null, /^Dakar · Essai$/]])('au téléphone, commission %s', async (fee_pct_effective, ligne) => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('max-width: 767px'), media: query, addEventListener: () => {}, removeEventListener: () => {},
-    }));
+    onTestFinished(simulerLaFenetre(390));
     api.sur('GET', '/api/admin/agencies/1', { data: detail({ ...ESSAI, fee_pct_effective }) });
     monter(SUPPORT);
     expect(await screen.findByTestId('ligne-de-l-agence')).toHaveTextContent(ligne);

@@ -36,7 +36,7 @@ import {
 } from '@/components/billing/AdminAgencySubscriptionPanel';
 import type { AdminAgencyDecision, AdminAgencyDetail, AdminAgencyKyc, AdminPropertyRow } from '@/types/super-admin';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { ESPACES_DES_LIBELLES_DE_BIEN, libelleDeBien } from '@/lib/biens/libelles-de-bien';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
@@ -47,6 +47,7 @@ import { EtatDeLecture } from '@/components/admin/super/briques/PageDeConsole';
 import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
 import type { GesteDeConsole } from '@/lib/navigation/inventaire-console';
 import type { PlatformLevel } from '@/lib/platform-abilities';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 import { FILTRES_LISTE_AGENCES, retourALaListe } from './retour-de-liste';
 import { POINT, TON_DU_KYC, joursEntre } from './agences/ListeDesAgences';
@@ -150,7 +151,7 @@ export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
   const { level } = usePlatformAbilities();
   const litLesPersonnes = peut('platform.users.view');
   // Fidélité TCK-3084 — au téléphone, la carte d'identité compacte de la maquette (`TelApercu`), pas l'en-tête du bureau.
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
 
   // Les onglets du niveau, dans l'ordre ; Aperçu par défaut pour tous (2a). Un onglet demandé hors du niveau retombe
   // sur Aperçu, sans erreur.

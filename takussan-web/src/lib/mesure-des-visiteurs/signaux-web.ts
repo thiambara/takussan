@@ -1,6 +1,7 @@
 import { isLocale } from '@/i18n/config';
 import { urlApiPublique } from '@/lib/api';
 import { cheminMesurable } from '@/lib/mesure-audience/chemins';
+import { REQUETE_SOUS_LG } from '@/lib/seuils-d-ecran';
 
 /**
  * TCK-3025 (ADR-0141 § 6) — les Core Web Vitals des vrais visiteurs du site public, envoyés à l'API
@@ -26,9 +27,6 @@ export type Gabarit = (typeof GABARITS)[number];
 const METRIQUES = new Set(['LCP', 'INP', 'CLS', 'FCP', 'TTFB']);
 const NOTES = new Set(['good', 'needs-improvement', 'poor']);
 const CONNEXIONS = new Set(['slow-2g', '2g', '3g', '4g']);
-
-/** Sous `lg` (1024 px), le site public est servi en téléphone : c'est le seuil de sa `Navbar`. */
-export const REQUETE_TELEPHONE = '(max-width: 1023.98px)';
 
 /** La part d'une mesure que le navigateur rend, sans `web-vitals` à typer : la bibliothèque compilée de Next n'en publie aucun type. */
 export interface MesureRapportee {
@@ -80,8 +78,9 @@ function connexion(): string | null {
   return typeof type === 'string' && CONNEXIONS.has(type) ? type : null;
 }
 
+/** Sous `lg`, le site public est servi en téléphone : c'est le seuil de sa `Navbar`. */
 function appareil(): 'mobile' | 'desktop' {
-  return typeof window.matchMedia === 'function' && window.matchMedia(REQUETE_TELEPHONE).matches ? 'mobile' : 'desktop';
+  return typeof window.matchMedia === 'function' && window.matchMedia(REQUETE_SOUS_LG).matches ? 'mobile' : 'desktop';
 }
 
 /**

@@ -9,7 +9,7 @@
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { PrivacyRequestsConsole } from '@/components/admin/super/PrivacyRequestsConsole';
 import { ToastProvider } from '@/components/ui/toast';
@@ -19,6 +19,7 @@ import { FAMILLES_DE_CONSOLE } from '@/lib/navigation/inventaire-console';
 import { decalerJour, jourDeLApi } from '@/lib/jour-de-l-api';
 import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
 import { doublerLApi } from '@/test/api-simulee';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { rendre, rendreLeHook } from '@/test/rendu';
 import type { PrivacyRequest } from '@/types/privacy-request';
 
@@ -94,15 +95,7 @@ async function ouvrirLePanneau(nom: string, type: string) {
   return { user, panneau: await screen.findByTestId('panneau-demande') };
 }
 
-function auTelephone() {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: query.includes('767px'), media: query, onchange: null, addListener: () => {}, removeListener: () => {},
-        addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
-      }) as unknown as MediaQueryList,
-  );
-}
+const auTelephone = () => onTestFinished(simulerLaFenetre(390));
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -11,11 +11,12 @@ import { Geste, PageDeConsole } from '@/components/admin/super/briques';
 import { ONGLETS_DE_PAGE } from '@/components/console/PageHeader';
 import { Button } from '@/components/ui/button';
 import { useDemanderAvant } from '@/hooks/useDemanderAvant';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { requeteAvec, useVueDansLUrl, valeurBornee } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { fetchAdminPlans } from '@/lib/queries/super-admin';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 
 import { AbonnementsDesAgences, requeteDesAbonnements } from './AbonnementsDesAgences';
@@ -44,7 +45,7 @@ export function Abonnements() {
   const tPage = useTranslations('superAdmin.pages.plans');
   const fmt = useFormatteurs();
   const { params, remplacer } = useVueDansLUrl();
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   // TCK-3807 (P331.08, ADR-0154) — l'en-tête (« Nouveau plan… ») et la table remplacent tous deux le plan ouvert.
   const [modifies, setModifies] = useState(0);
   const { demander, ...sortie } = useDemanderAvant(modifies > 0);

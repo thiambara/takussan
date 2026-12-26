@@ -59,7 +59,7 @@ vi.mock('@/lib/queries/inventory', () => ({
   useUpdateInventory: () => patch,
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => routeur }));
-vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => etat.bureau, useMatchesMaxWidth: () => !etat.bureau }));
+vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => etat.bureau }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { full_name: 'Sokhna Sène' } }) }));
 
 import { RecapEtSignatures } from '../RecapEtSignatures';

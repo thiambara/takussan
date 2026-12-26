@@ -1,10 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { ToastProvider } from '@/components/ui/toast';
 import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
 import { doublerLApi } from '@/test/api-simulee';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
 import type { CohortRow, FunnelRow, MonthReport, RevenueRow } from '@/types/super-admin';
@@ -138,6 +139,21 @@ describe('Rapports — le rapport du mois (TCK-3047)', () => {
     expect(within(bandeau).getByText('pas encore en vente')).toBeInTheDocument();
     expect(within(bandeau).queryByText(/^0\sF/)).toBeNull();
     expect(within(bandeau).getAllByText('2 vérifiées · 1 en essai').length).toBeGreaterThan(0);
+  });
+
+  // P338.04 (TCK-3930) — la comparaison et « Exporter » sont `max-md:hidden` : sous 48 rem, la ligne du téléphone.
+  it.each([
+    [700, 16, true],
+    [800, 20, true],
+    [1000, 24, true],
+    [768, 16, false],
+    [1152, 24, false],
+  ])('%i px, police %i : forme du téléphone = %s', async (largeur, police, telephone) => {
+    onTestFinished(simulerLaFenetre(largeur, { police }));
+    monter();
+    await screen.findByTestId('bandeau-du-mois');
+    expect(screen.queryAllByTestId('rapports-ligne-du-mois')).toHaveLength(telephone ? 1 : 0);
+    expect(screen.queryAllByRole('switch')).toHaveLength(telephone ? 0 : 1);
   });
 
   it('« Comparer à » montre le mois précédent sous chaque bloc', async () => {

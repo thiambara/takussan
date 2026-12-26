@@ -33,6 +33,7 @@ import { DestructiveBanner } from '@/components/ui/destructive-banner';
 import { fieldDensityScope } from '@/components/ui/field-density';
 import { formaterTelephone, numeroComposable } from '@/lib/phone';
 import { useCreateBooking } from '@/lib/queries/bookings';
+import { REQUETE_DES_LG } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 import type { Booking } from '@/types/booking';
 import type { PropertyDetail } from '@/types/property';
@@ -93,7 +94,7 @@ export function BookingTunnel({ property, sejourInitial }: BookingTunnelProps) {
   const fmt = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const { user, isLoading: authLoading } = useAuth();
-  const bureau = useMatchesMedia('(min-width: 1024px)');
+  const bureau = useMatchesMedia(REQUETE_DES_LG);
 
   const [ecran, setEcran] = useState<Ecran>(() =>
     sejourInitial?.debut && sejourInitial.fin ? 'recap' : 'dates',

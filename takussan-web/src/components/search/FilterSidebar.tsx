@@ -16,6 +16,7 @@ import { ChoixDeQuartier, ChoixDeVille, ChoixDEquipements } from '@/components/s
 import { AttenteDePuce } from '@/components/search/AttenteDePuce';
 import { HistogrammeDesPrix } from '@/components/search/HistogrammeDesPrix';
 import { conditionValues, titleTypeValues } from '@/lib/enums/property';
+import { REQUETE_DES_LG } from '@/lib/seuils-d-ecran';
 import { filtersToParams } from '@/hooks/useSearch';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { periodesAProposer, usePeriodesCourtesOffertes } from '@/components/bookings/usePeriodesCourtesOffertes';
@@ -616,7 +617,7 @@ export function FilterSidebar({
   // panneau est VISIBLE : le tiroir n'est monté qu'ouvert ; le rail, lui, reste monté sous `lg`
   // (`hidden lg:block`) et demandait les trois listes à l'hydratation, panneau fermé (`geo/cities`
   // pèse 55 Kio). Même seuil que sa classe. Faux au rendu serveur, comme avant : rien n'y partait.
-  const railVisible = useMatchesMedia('(min-width: 1024px)') && !sansRail;
+  const railVisible = useMatchesMedia(REQUETE_DES_LG) && !sansRail;
 
   // TCK-2510 — « Journalier » et « Hebdo » seulement s'ils ont des biens à montrer (ou s'ils sont
   // choisis). La sonde attend, comme le référentiel, que le panneau se voie : rail dès `lg`, tiroir

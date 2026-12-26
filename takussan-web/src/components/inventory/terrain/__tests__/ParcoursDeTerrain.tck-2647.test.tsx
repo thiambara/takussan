@@ -43,7 +43,7 @@ vi.mock('@/lib/queries/inventory', () => ({
   useUploadInventoryRoomPhotos: () => upload,
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => routeur }));
-vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => etat.bureau, useMatchesMaxWidth: () => !etat.bureau }));
+vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => etat.bureau }));
 // La réduction sous 5 Mo a ses propres tests (TCK-596) : ici, on vérifie qu'elle est APPELÉE, avec le
 // plafond de l'API, et que c'est sa sortie qui part.
 vi.mock('@/lib/reduire-photo', () => ({ reduirePhotosSousPlafond: reduire }));

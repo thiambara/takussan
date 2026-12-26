@@ -9,7 +9,7 @@
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { GardeDePageDeConsole } from '@/components/admin/super/briques';
 import { GardeDoubleFacteur } from '@/components/auth/GardeDoubleFacteur';
@@ -18,6 +18,7 @@ import { ApiError } from '@/lib/api';
 import { decalerJour, jourDeLApi } from '@/lib/jour-de-l-api';
 import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
 import { doublerLApi } from '@/test/api-simulee';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { rendre } from '@/test/rendu';
 
 import { AgencesDansLAnnuaire } from '../AgencesDansLAnnuaire';
@@ -182,21 +183,7 @@ function monter(composant: React.ReactNode, chemin: string, url = '', gestes: Pl
   return rendre(<GardeDoubleFacteur>{composant}</GardeDoubleFacteur>, { compte: { utilisateur: { id: 1, roles: ['super_admin'] } }, gestes, url });
 }
 
-function auTelephone() {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: query.includes('767px'),
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      }) as unknown as MediaQueryList,
-  );
-}
+const auTelephone = () => onTestFinished(simulerLaFenetre(390));
 
 const recap = () => screen.findByTestId('recapitulatif-du-geste');
 

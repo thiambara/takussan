@@ -12,9 +12,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 
 import { CadreDeLaMiseEnAvant, CLASSES_DE_TABLE, useNomDeLOffre } from './pieces';
@@ -37,7 +38,7 @@ type Changement =
 export function OffresEtPrix() {
   const t = useTranslations('superAdmin.miseEnAvant.offresEtPrix');
   const fmt = useFormatteurs();
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const peut = usePeutAgir(GESTE_SUPER_ADMIN);
   const nomDeLOffre = useNomDeLOffre();
   const [changement, setChangement] = useState<Changement | null>(null);
