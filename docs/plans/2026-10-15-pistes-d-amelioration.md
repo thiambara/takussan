@@ -7581,7 +7581,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une tâche qu'un agent se donne naît sans assigné : ni rappel, ni « Aujourd'hui », ni tableau de bord, ni vue d'équipe
 - Réf : P332.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3884 — reste : les tâches déjà nées sans assigné, qui ne sont pas reprises
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/taches/NouvelleTache.tsx:100,111`, `takussan-web/src/lib/queries/taches.ts:151-178`, `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:283-290`, `takussan-web/src/components/visits/compte-rendu/SuiteDeLaVisite.tsx:310-314,349-356`, `takussan-web/src/components/crm/CustomerTasksPanel.tsx:57-80`, `takussan-web/src/components/customer-dashboard/fiche/FilDuClient.tsx:321-357`, `takussan-api/app/Http/Controllers/Api/TaskController.php:82-116`, `takussan-api/app/Jobs/SendTaskDueReminders.php:74,95`, `takussan-web/src/lib/queries/journee.ts:60-73`
 - Constat :
@@ -7596,6 +7596,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : test PHPUnit temporaire, mêmes étapes avec et sans `assigned_to_id` ; lecture des cinq écrans.
 - Piste : que `TaskController::store` assigne le créateur quand le corps ne nomme personne et que le créateur est du personnel de l'agence ; à décider : les tâches déjà nées sans assigné (reprise par migration, ou non). Garde : un test d'API qui crée la tâche avec le corps réel de l'écran et la cherche dans « Aujourd'hui », le tableau de bord et les rappels.
 - Mesure (2026-12-25, a6e1afff0, mesureur) : relu `NouvelleTache.tsx`, `taches.ts`, `EtMaintenant.tsx`, `SuiteDeLaVisite.tsx`, `CustomerTasksPanel.tsx`, `FilDuClient.tsx`, `TaskController::store`, `SendTaskDueReminders`, `AgentPortfolio` et TCK-083 (l. 87) ; test PHPUnit temporaire (retiré, charge 9,8 sur 8 cœurs) : deux tâches d'agent sur sa fiche, échues ce soir et dans 24 h, sans puis avec `assigned_to_id` → « Aujourd'hui » 0 contre 1, tableau de bord `open` 0 contre 2 et `today` 0 contre 1, vue d'équipe 0 contre 2, rappels 0 contre 1, liste nue 2 et 2. Le point « à vérifier » tient : le portefeuille à transmettre (`AgentPortfolio`) compte 0 contre 2. Tout le constat tient. Classement : A1, TCK-083 écrit « `assigned_to_id = creator par défaut` ». Correctif : dans `TaskController::store`, un corps sans assigné prend le créateur quand il est du personnel actif de l'agence du parent (la règle de `authorizeAssignee`) ; sinon l'assigné reste vide, comme aujourd'hui. Les tâches déjà nées sans assigné ne sont pas reprises : c'est un V4, à laisser en reste.
+- Mesure (2026-12-26, cd268d7e3, implementeur) : tâche créée par l'agent sans assigné → `data.assignee` nul avant correctif → `TaskAuthorizationTest` (10 cas, dont un neuf : « Aujourd'hui », tableau de bord, équipe, rappel) ; sans la branche ajoutée, le cas neuf est rouge ; 92 cas des huit classes voisines verts.
 
 ### « Nouvelle intervention » est impossible sur un bien sans bail en cours, et l'écran dit à l'agence de contacter son agence
 - Réf : P332.02
