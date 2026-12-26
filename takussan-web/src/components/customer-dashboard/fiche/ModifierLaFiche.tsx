@@ -7,9 +7,10 @@ import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 
 import { CustomerForm } from '@/components/customer-form';
+import { DialogueDeSortie } from '@/components/forms/DialogueDeSortie';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PanneauDroit } from '@/components/ui/panneau-droit';
+import { useDemanderAvant } from '@/hooks/useDemanderAvant';
 import { nomAffichable } from '@/lib/identite';
 import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
 import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
@@ -25,8 +26,7 @@ import type { CustomerDetail } from '@/types/customer';
  * siens. Enregistré : le panneau se ferme et la page se relit.
  *
  * GARDE DE SORTIE — fermer (croix, `Échap`, « Annuler ») une saisie modifiée demande d'abord
- * « Abandonner les modifications ? » ; « Continuer la saisie » garde le panneau ouvert, la saisie
- * intacte. Recharger ou fermer l'onglet : la boîte du navigateur (`useAvertissementDepart` du formulaire).
+ * (`DialogueDeSortie`, ADR-0154) ; « Rester » garde le panneau ouvert, la saisie intacte. Recharger ou fermer l'onglet : la boîte du navigateur (`useAvertissementDepart` du formulaire).
  */
 export interface ModifierLaFicheProps {
   readonly customer: CustomerDetail;
@@ -41,18 +41,15 @@ export function ModifierLaFiche({ customer, open, onOpenChange, peutReveler }: M
   const t = useTranslations('crm.fiche.modifier');
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [etat, setEtat] = useState({ enCours: false, modifie: false });
-  const [sortieDemandee, setSortieDemandee] = useState(false);
+  const [etat, setEtat] = useState({ enCours: false, modifies: 0 });
+  const { demander, ...sortie } = useDemanderAvant(etat.modifies > 0);
 
   const fermer = () => {
-    setSortieDemandee(false);
-    setEtat({ enCours: false, modifie: false });
+    setEtat({ enCours: false, modifies: 0 });
     onOpenChange(false);
   };
   const demanderLaFermeture = () => {
-    if (etat.enCours) return;
-    if (etat.modifie) setSortieDemandee(true);
-    else fermer();
+    if (!etat.enCours) demander(fermer);
   };
 
   const pied = (
@@ -97,22 +94,7 @@ export function ModifierLaFiche({ customer, open, onOpenChange, peutReveler }: M
           />
         ) : null}
       </PanneauDroit>
-      <Dialog open={sortieDemandee} onOpenChange={(o) => (o ? null : setSortieDemandee(false))}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('sortie.titre')}</DialogTitle>
-            <DialogDescription>{t('sortie.texte')}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={fermer}>
-              {t('sortie.abandonner')}
-            </Button>
-            <Button type="button" onClick={() => setSortieDemandee(false)}>
-              {t('sortie.rester')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DialogueDeSortie {...sortie} nombre={etat.modifies} />
     </>
   );
 }

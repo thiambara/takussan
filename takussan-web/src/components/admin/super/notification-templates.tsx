@@ -8,6 +8,7 @@ import { CircleCheckBig, Info, Lock, Mail, Mails, MessageSquareText, RotateCcw, 
 import { Geste, PageDeConsole } from '@/components/admin/super/briques';
 import { StatusBadge } from '@/components/console/StatusBadge';
 import { EmptyState } from '@/components/feedback';
+import { DialogueDeSortie } from '@/components/forms/DialogueDeSortie';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -16,6 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useDemanderAvant } from '@/hooks/useDemanderAvant';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import type { ApiError } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -35,7 +37,7 @@ import type {
  * l'éditeur, et l'APERÇU VIVANT de la saisie (la prévisualisation de l'API reçoit le sujet et le corps en cours
  * d'édition, anti-rebondie à 400 ms, annulée à la frappe suivante). La portée est dite (`meta` de la liste, en codes
  * de notification), le compteur de SMS compte les caractères étendus (`@/lib/sms-segments`), et rien ne se perd sans
- * « Abandonner vos modifications ? ».
+ * `DialogueDeSortie` (ADR-0154).
  *
  * Les gestes (Enregistrer, la bascule, « Revenir au texte par défaut ») sont ceux de `admin.notification-templates.*`,
  * route sans geste déclaré : `super_admin` seul (`<Geste geste="super_admin">`).
@@ -77,6 +79,11 @@ function languesModifiees(detail: NotificationTemplateDetail, textes: ChampsSais
   return LOCALES.filter((l) => Object.entries(textes[l] ?? {}).some(([champ, valeur]) => valeur !== (detail.templates[l]?.[champ as Champ] ?? '')));
 }
 
+/** Le nombre de champs saisis qui diffèrent de la dernière lecture, toutes langues comprises. */
+function champsModifies(detail: NotificationTemplateDetail, textes: ChampsSaisis): number {
+  return LOCALES.flatMap((l) => Object.entries(textes[l] ?? {}).filter(([champ, valeur]) => valeur !== (detail.templates[l]?.[champ as Champ] ?? ''))).length;
+}
+
 /** Les textes affichés : la dernière lecture, sous les champs saisis. */
 function textesAffiches(detail: NotificationTemplateDetail, textes: ChampsSaisis): Textes {
   return Object.fromEntries(LOCALES.map((l) => [l, { ...detail.templates[l], ...textes[l] }])) as Textes;
@@ -98,7 +105,6 @@ export function ModelesDeNotification() {
   const [choix, setChoix] = useState<Selection | null>(null);
   const [saisie, setSaisie] = useState<Saisie | null>(null);
   const [enregistreA, setEnregistreA] = useState<Date | null>(null);
-  const [enAttente, setEnAttente] = useState<Selection | null>(null);
 
   const premier = items[0];
   const event = choix?.event ?? premier?.event ?? '';
@@ -108,10 +114,11 @@ export function ModelesDeNotification() {
   const selection: Selection | null = detail ? { event: detail.event, channel: detail.channel, locale: choix?.locale ?? 'fr' } : null;
   const cle = detail ? cleDe(detail.event, detail.channel) : '';
   const saisieCourante = saisie && saisie.cle === cle ? saisie : null;
-  const modifie = Boolean(
-    detail && saisieCourante
-      && (languesModifiees(detail, saisieCourante.textes).length > 0 || (saisieCourante.isActive ?? detail.is_active) !== detail.is_active),
-  );
+  const modifies = detail && saisieCourante
+    ? champsModifies(detail, saisieCourante.textes) + Number((saisieCourante.isActive ?? detail.is_active) !== detail.is_active)
+    : 0;
+  const modifie = modifies > 0;
+  const { demander: demanderAvant, ...sortie } = useDemanderAvant(modifie);
 
   function appliquer(suivante: Selection) {
     setChoix(suivante);
@@ -122,8 +129,7 @@ export function ModelesDeNotification() {
   /** Changer d'événement, de canal ou de langue : sans saisie non enregistrée, tout de suite ; sinon, on demande. */
   function demander(suivante: Selection) {
     if (selection && suivante.event === selection.event && suivante.channel === selection.channel && suivante.locale === selection.locale) return;
-    if (modifie) setEnAttente(suivante);
-    else appliquer(suivante);
+    demanderAvant(() => appliquer(suivante));
   }
 
   function remplacerDansLaListe(nouveau: NotificationTemplateDetail) {
@@ -181,20 +187,7 @@ export function ModelesDeNotification() {
       ) : (
         <EmptyState icon={<Mails className="size-8" aria-hidden="true" />} title={t('empty_title')} description={t('empty_description')} />
       )}
-      {detail ? (
-        <DialogueDAbandon
-          ouvert={enAttente !== null}
-          nom={detail.name}
-          canal={t(`canaux.${detail.channel}`)}
-          codeCanal={detail.channel}
-          vers={enAttente && enAttente.event !== detail.event ? (items.find((i) => i.event === enAttente.event)?.name ?? null) : null}
-          onContinuer={() => setEnAttente(null)}
-          onAbandonner={() => {
-            if (enAttente) appliquer(enAttente);
-            setEnAttente(null);
-          }}
-        />
-      ) : null}
+      <DialogueDeSortie {...sortie} nombre={modifies} />
     </PageDeConsole>
   );
 }
@@ -698,40 +691,5 @@ function ChargementDesModeles() {
         <Skeleton className="h-56 rounded-lg" />
       </div>
     </div>
-  );
-}
-
-function DialogueDAbandon({
-  ouvert,
-  nom,
-  canal,
-  codeCanal,
-  vers,
-  onContinuer,
-  onAbandonner,
-}: {
-  readonly ouvert: boolean;
-  readonly nom: string;
-  readonly canal: string;
-  readonly codeCanal: NotificationTemplateChannel;
-  /** CONF-3 — l'événement qu'on s'apprête à ouvrir (maquette : « En ouvrant « Paiement reçu »… ») ; `null` pour un autre canal ou une autre langue du même événement. */
-  readonly vers: string | null;
-  readonly onContinuer: () => void;
-  readonly onAbandonner: () => void;
-}) {
-  const t = useTranslations('superAdmin.templates');
-  return (
-    <Dialog open={ouvert} onOpenChange={(o) => !o && onContinuer()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('abandonTitre')}</DialogTitle>
-          <DialogDescription>{vers ? t('abandonCorpsVers', { nom, canal: codeCanal, vers }) : t('abandonCorps', { nom, canal })}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onContinuer}>{t('resterSur', { nom })}</Button>
-          <Button type="button" variant="destructive" onClick={onAbandonner}>{t('abandonner')}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Pause, Radio } from 'lucide-react';
@@ -91,7 +91,8 @@ interface ComposeurDAnnonceProps {
  *  · une annonce neuve est un BROUILLON (`is_active: false`), début « dès la publication », fin proposée à 7 jours ;
  *  · « Publier maintenant… » et « Programmer » enregistrent le brouillon, puis ouvrent la confirmation (le public, et
  *    l'audience comptée POUR CETTE annonce) ; seul son verbe passe l'annonce en diffusion ;
- *  · une annonce en diffusion se corrige (« Enregistrer la correction ») ou s'arrête, sans republier.
+ *  · une annonce en diffusion se corrige (« Enregistrer la correction ») ou s'arrête, sans republier ; arrêtée avec une
+ *    correction en cours, le tiroir reste ouvert.
  */
 export function ComposeurDAnnonce({ ouverture, surFermer }: ComposeurDAnnonceProps) {
   const t = useTranslations('superAdmin.announcements');
@@ -102,7 +103,9 @@ export function ComposeurDAnnonce({ ouverture, surFermer }: ComposeurDAnnoncePro
   const agences = useAgencesCiblables();
 
   const enregistree = ouverture.mode === 'modifier' ? ouverture.annonce : null;
-  const etat: AnnouncementServerState = enregistree?.state ?? 'draft';
+  // TCK-3805 (P331.07) — arrêtée depuis ce tiroir, corrections en cours : l'état que l'API a rendu.
+  const [arretee, setArretee] = useState<AnnouncementServerState | null>(null);
+  const etat: AnnouncementServerState = arretee ?? enregistree?.state ?? 'draft';
   const [form, setForm] = useState<FormState>(() => formulaireInitial(ouverture));
   const [annonceId, setAnnonceId] = useState<number | null>(enregistree?.id ?? null);
   const [tente, setTente] = useState(false);
@@ -131,9 +134,15 @@ export function ComposeurDAnnonce({ ouverture, surFermer }: ComposeurDAnnoncePro
 
   const arret = useMutation({
     mutationFn: (id: number) => deactivateAdminAnnouncement(id),
-    onSuccess: () => {
+    onSuccess: (reponse) => {
       invalider();
-      surFermer();
+      if (JSON.stringify(form) === JSON.stringify(formulaireInitial(ouverture))) {
+        surFermer();
+        return;
+      }
+      setArretee(reponse.data.state ?? 'stopped');
+      // `is_active: true` lèverait l'arrêt : enregistrer la correction ne doit pas relancer l'annonce.
+      changer({ isActive: false });
     },
     onError: (e) => setErreur(messageErreur(e)),
   });
@@ -170,6 +179,12 @@ export function ComposeurDAnnonce({ ouverture, surFermer }: ComposeurDAnnoncePro
   const changerDebut = (startsAt: string) => {
     changer(form.finProposee ? { startsAt, endsAt: finProposeePour(startsAt) } : { startsAt });
   };
+
+  // Le bouton d'arrêt disparaît avec la diffusion : le focus va au geste qui reste.
+  const boutonEnregistrer = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (arretee && !arret.isPending) boutonEnregistrer.current?.focus();
+  }, [arretee, arret.isPending]);
 
   const part = partDe(form);
   const tous = form.audiences.length === 0 && form.roles.length === 0;
@@ -214,7 +229,7 @@ export function ComposeurDAnnonce({ ouverture, surFermer }: ComposeurDAnnoncePro
               {tc('arreterDiffusion')}
             </Button>
           ) : null}
-          <Button type="button" disabled={occupe} onClick={() => enregistrer(toPayload(form))}>
+          <Button ref={boutonEnregistrer} type="button" disabled={occupe} onClick={() => enregistrer(toPayload(form))}>
             {etat === 'live' ? tc('enregistrerCorrection') : tc('enregistrer')}
           </Button>
         </>

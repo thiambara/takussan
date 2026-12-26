@@ -5,6 +5,7 @@
 - **Amendé aussi le 2026-12-25** : la caution, le jour de paiement et la date de fin d'un brouillon se modifient (point 10) (cf. l'amendement)
 - **Amendé enfin le 2026-12-25** : une pièce demandée tient la demande trois jours (cf. le dernier amendement)
 - **Amendé encore le 2026-12-25** : la date choisie par l'acheteur l'emporte sur le seuil de l'agence (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-26** : un seul total à l'entrée, charges comprises (point 1) (cf. le dernier amendement)
 - **Date** : 2026-11-15
 - **Tickets** : TCK-2870 (conditions de la candidature et de l'offre), TCK-2892 (séjour : voyageurs, heures, types de paiement), TCK-2872 (dossier : pièces), TCK-2893 (garants, revenus), TCK-2873 (contre-offre), TCK-2874 (origine, refus transmis, acceptation et étape), TCK-2894 (fil, bail repris) ; les lisent : TCK-2875, TCK-2876, TCK-2877, TCK-2878, TCK-2879
 - **Complète** : [ADR-0102](0102-une-reservation-porte-sa-nature.md) § Conséquences (« ce qui reste hors modèle : la contre-offre, les pièces du dossier et le garant […] se décidera par un nouvel ADR ») — **sans remettre en cause la colonne `kind`** ni l'option « une page, un sélecteur de nature »
@@ -191,3 +192,17 @@ L'écran disait l'offre valable jusqu'à la date choisie, et le seuil de l'agenc
 (`offer_expires_at`) est désormais sa seule échéance, sans durée maximale, y compris après une contre-offre refusée ou échue. Une offre sans
 date garde le seuil de l'agence. L'agence peut toujours refuser à la main. L'amendement sur la pièce demandée ne change pas : la date
 choisie y reste un plafond.
+
+## Amendement du 2026-12-26 — un seul total à l'entrée
+
+*Décision du porteur du 2026-12-26 (« ok pour tout »), piste P333.01.*
+
+L'annonce et la candidature donnaient deux totaux pour le même bien : la première comptait zéro mois quand l'avance n'était pas renseignée,
+la seconde oubliait les charges. Le point 1 ci-dessus est remplacé sur ce calcul.
+
+1. Total à l'entrée = (loyer + charges) × max(1, mois d'avance) + loyer × mois de caution + loyer × mois de frais. La caution et les frais se
+   comptent sur le loyer seul. Une seule règle sert l'annonce, le comparateur, l'assistant, le bail et la candidature.
+2. Le bloc de l'annonce reste absent quand aucun des quatre champs du bien n'est renseigné. Une avance vide se lit « premier mois ».
+3. La candidature garde les charges du bien dans son instantané, par une colonne neuve et nullable. Une candidature d'avant garde le total
+   qu'elle a montré.
+4. Le revenu du candidat (point 4) se demande dans la saisie de l'agence, facultatif. Rien ne change à qui le lit (P332.05).

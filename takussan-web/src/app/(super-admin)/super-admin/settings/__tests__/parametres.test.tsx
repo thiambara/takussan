@@ -320,6 +320,12 @@ describe('AC3 — la garde de sortie', () => {
     await u.click(within(dialogue).getByRole('button', { name: 'Rester' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Quitter sans enregistrer ?' })).toBeNull());
     expect(champ('Durée maximale d’une session opérateur')).toHaveValue('600');
+
+    // « Abandonner » remet la valeur enregistrée, puis rejoue le clic : la garde ne le retient plus.
+    fireEvent.click(screen.getByRole('link', { name: 'Agences' }));
+    await u.click(await screen.findByRole('button', { name: 'Abandonner les modifications' }));
+    await waitFor(() => expect(champ('Durée maximale d’une session opérateur')).not.toHaveValue('600'));
+    expect(screen.queryByRole('dialog', { name: 'Quitter sans enregistrer ?' })).toBeNull();
   });
 
   it('sans modification, le lien passe', async () => {

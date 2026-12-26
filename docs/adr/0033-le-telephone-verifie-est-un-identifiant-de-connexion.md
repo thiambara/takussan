@@ -5,6 +5,7 @@
 - **Amendé aussi le 2026-12-25** : une adresse n'est vérifiée que si le fournisseur l'atteste, et les comptes Google et Facebook se détachent (cf. l'amendement daté de ce jour)
 - **Amendé aussi le 2026-12-25** : un code n'est consommé qu'une fois son geste réussi (§ 5) (cf. l'amendement daté de ce jour)
 - **Amendé aussi le 2026-12-25** : à qui et où le second facteur s'impose (cf. le dernier amendement)
+- **Amendé le 2026-12-26** : un numéro que les codes ne servent pas s'invite avec une adresse e-mail (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-589](../backlog/tickets/done/TCK-589-entree-telephone-2fa-sessions-onboarding.md)
 - **Amendé** : §6 par [TCK-622](../backlog/tickets/done/TCK-622-borne-sms-compte-les-envois.md) (2026-10-10) — la
@@ -429,3 +430,14 @@ Précise le § 8.
 2. **Seuls les profils actifs imposent le second facteur.** L'obligation revient à la réactivation.
 3. **Un second facteur à refaire ne ferme pas ce qu'un anonyme lit** : les lectures (GET) de `api/public/*` et l'état de la
    maintenance passent. Toute écriture reste refusée.
+
+## Amendement du 2026-12-26 — aucun compte ne naît sans voie d'entrée
+
+*Décision du porteur du 2026-12-26 (« ok pour tout »), piste P329.02.*
+
+Un invité dont l'indicatif n'est pas servi pouvait créer un compte par mot de passe, sans adresse, et ne plus jamais y entrer.
+
+1. Inviter un tel numéro exige une adresse e-mail, sur toutes les surfaces d'invitation.
+2. L'API refuse, à l'acceptation, qu'un compte naisse avec ce numéro et sans adresse. L'invitation reste ouverte, et la page demande une
+   adresse, qui se vérifie comme toute adresse saisie.
+3. Les comptes déjà nés ainsi sont comptés, pas modifiés.

@@ -20,6 +20,7 @@ import { EtatVideDeLaMessagerie } from './EtatVideDeLaMessagerie';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { ActionDEnTete } from '@/components/layout/EnTeteMobile';
 import { ChatView } from './ChatView';
+import { useBrouillonsParFil } from './composeur/brouillonsParFil';
 import { PropertyDraftChatView } from './PropertyDraftChatView';
 import { NouvelleConversation } from './NouvelleConversation';
 import { BrouillonDirect } from './BrouillonDirect';
@@ -185,6 +186,8 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
   /** TCK-2860 — le dialogue d'un geste du « ⋯ » (signaler, ajouter un participant à un fil direct). */
   const [dialogue, setDialogue] = useState<'signaler' | 'elargir' | null>(null);
   const { user, activeProfileId } = useAuth();
+  // TCK-3795 (P331.01) — un brouillon par conversation : tenus ici, ils survivent au retour à la liste.
+  const brouillons = useBrouillonsParFil();
   /**
    * TCK-2748 (AC2) — au bureau, la colonne de droite d'un fil de GROUPE est « Infos du groupe » ; celle
    * d'un fil direct reste la colonne de contexte. Le type se lit sur la conversation que `ChatView`
@@ -468,6 +471,7 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
               ) : conversationAffichee ? (
                 <ChatView
                   conversationId={conversationAffichee}
+                  brouillons={brouillons}
                   onBack={retourALaListe}
                   onQuitter={quitterLeFil}
                   contexte={bureau ? contexte : undefined}

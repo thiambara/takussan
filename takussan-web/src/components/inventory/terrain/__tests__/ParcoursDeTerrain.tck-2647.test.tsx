@@ -407,6 +407,27 @@ describe('TCK-2647 — les photos sur le terrain (AC4)', () => {
     expect(quitter()).toBe(false);
   });
 
+  // P331.10 (TCK-3811) — la saisie d'une pièce, non enregistrée, prévient comme une photo en file.
+  it('une saisie non enregistrée retient la fermeture, jusqu’à un enregistrement RÉUSSI', async () => {
+    const user = userEvent.setup();
+    ouvrir(brouillon());
+    const fermetureRetenue = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    expect(fermetureRetenue()).toBe(false);
+
+    await user.click(within(screen.getByRole('radiogroup', { name: 'État : Murs' })).getByRole('radio', { name: 'Abîmé' }));
+    await user.type(screen.getByLabelText(/Précisez/), 'Fissure au plafond');
+    expect(fermetureRetenue()).toBe(true);
+
+    patch.mutateAsync.mockRejectedValueOnce(new ApiError(500, {}));
+    await user.click(screen.getByRole('button', { name: /Cuisine/ }));
+    const reessayer = await screen.findByRole('button', { name: 'Réessayer' });
+    expect(fermetureRetenue()).toBe(true);
+
+    await user.click(reessayer);
+    await waitFor(() => expect(titreDeLaPiece()).toMatch(/Cuisine/));
+    expect(fermetureRetenue()).toBe(false);
+  });
+
   it('« Terminer les pièces » ne quitte pas le parcours tant qu’une photo attend le réseau', async () => {
     const user = userEvent.setup();
     upload.mutateAsync.mockRejectedValue(new Error('réseau'));
