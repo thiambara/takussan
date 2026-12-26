@@ -133,7 +133,7 @@ class BookingRecordedOnBehalfNotificationTest extends TestCase
     public function test_a_collaborating_agent_of_the_property_is_still_told_of_the_request(): void
     {
         $collaborator = User::factory()->withAgentProfile($this->agency)->create();
-        $this->monthly->collaborators()->create(['user_id' => $collaborator->id, 'role' => CollaboratorRole::Agent->value, 'accepted_at' => now()]);
+        $this->monthly->collaborators()->create(['user_id' => $collaborator->id, 'role' => CollaboratorRole::Agent->value]);
         $customer = Customer::factory()->create(['agency_id' => $this->agency->id, 'user_id' => null, 'phone' => '+221 77 123 45 67']);
 
         $this->recordFor($customer);

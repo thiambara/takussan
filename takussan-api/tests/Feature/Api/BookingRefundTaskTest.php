@@ -251,6 +251,18 @@ class BookingRefundTaskTest extends TestCase
     }
 
     /**
+     * TCK-3945 — prévenir l'agent désigné ne lui confie pas la tâche : elle ne revient qu'à un
+     * collaborateur accepté, et va sinon à l'administrateur, comme avant (décision du porteur).
+     */
+    public function test_an_agent_who_never_accepted_is_not_assigned_the_refund_task(): void
+    {
+        $this->property->collaborators()->update(['accepted_at' => null]);
+        $admin = $this->agencyAdmin($this->agency);
+
+        $this->assertSame($admin->id, app(BookingRefundTaskService::class)->assigneeFor($this->bookingOfClient())->id);
+    }
+
+    /**
      * TCK-3006 — la tâche est interne (acomptes et reversements du bailleur) : le client qui annule
      * une réservation hors agence n'en est pas le créateur, donc ne la lit ni ne la coche, en fiche
      * comme en liste. L'hôte, assigné, la garde.

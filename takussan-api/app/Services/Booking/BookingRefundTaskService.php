@@ -203,7 +203,7 @@ class BookingRefundTaskService
             return $author;
         }
 
-        $collaborator = $this->stakeholders->collaborators($booking, $agencyId)->first();
+        $collaborator = $this->stakeholders->collaborateursAcceptes($booking, $agencyId)->first();
         if ($collaborator !== null) {
             return $collaborator;
         }

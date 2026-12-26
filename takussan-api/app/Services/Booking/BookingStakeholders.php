@@ -9,6 +9,7 @@ use App\Models\PropertyCollaborator;
 use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Property\PrimaryPropertyContact;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -18,7 +19,8 @@ use Illuminate\Support\Collection;
  * - le client, s'il a un compte ;
  * - le bailleur (`properties.user_id`) ;
  * - l'auteur de la réservation, s'il est du personnel de l'agence de la réservation ;
- * - les collaborateurs ACCEPTÉS `manager` ou `agent` du bien.
+ * - les collaborateurs `manager` ou `agent` du bien, sans lire `accepted_at` : aucune route ne le
+ *   pose, et l'agent désigné n'était jamais prévenu (TCK-3945).
  *
  * ⚠ Un collaborateur d'un bien d'agence n'est retenu que s'il est encore du personnel de cette
  * agence (ADR-0031 §1) : un agent retiré ou suspendu garde sa ligne de collaboration, et c'est
@@ -49,26 +51,27 @@ final class BookingStakeholders
         }
 
         if ($booking->property !== null) {
-            $people = $people->merge($this->collaborators($booking, $agencyId));
+            $people = $people->merge($this->collaboratorsOf((int) $booking->property_id, $agencyId));
         }
 
         return $people->filter()->unique('id')->values();
     }
 
     /**
-     * Les collaborateurs acceptés `manager|agent`, dans l'ordre de la règle d'assignation de la
-     * tâche de remboursement : les `manager` d'abord, puis les `agent`, par ancienneté.
+     * Les collaborateurs ACCEPTÉS `manager|agent`, à qui peut revenir la tâche de remboursement : les
+     * `manager` d'abord, puis les `agent`, par ancienneté. Elle seule lit encore `accepted_at`
+     * (TCK-3945, décision du porteur) : prévenir quelqu'un ne lui confie pas l'argent.
      *
      * @return Collection<int, User>
      */
-    public function collaborators(Booking $booking, ?int $agencyId = null): Collection
+    public function collaborateursAcceptes(Booking $booking, ?int $agencyId = null): Collection
     {
-        return $this->collaboratorsOf((int) $booking->property_id, $agencyId ?? $this->agencyId($booking));
+        return $this->collaboratorsOf((int) $booking->property_id, $agencyId ?? $this->agencyId($booking), acceptes: true);
     }
 
     /**
      * TCK-596 §3B — l'équipe d'un bien, sans réservation : le bailleur et ses collaborateurs
-     * acceptés `manager|agent` encore personnel. Un conflit d'import iCal la prévient.
+     * `manager|agent` encore personnel. Un conflit d'import iCal la prévient.
      *
      * @return Collection<int, User>
      */
@@ -85,12 +88,12 @@ final class BookingStakeholders
     }
 
     /** @return Collection<int, User> */
-    private function collaboratorsOf(int $propertyId, ?int $agencyId): Collection
+    private function collaboratorsOf(int $propertyId, ?int $agencyId, bool $acceptes = false): Collection
     {
         return PropertyCollaborator::query()
             ->with('user')
             ->where('property_id', $propertyId)
-            ->whereNotNull('accepted_at')
+            ->when($acceptes, static fn (Builder $q): Builder => $q->whereNotNull('accepted_at'))
             ->whereIn('role', array_map(static fn (CollaboratorRole $r): string => $r->value, self::COLLABORATOR_ROLES))
             ->orderByRaw("CASE WHEN role = 'manager' THEN 0 ELSE 1 END")
             ->orderBy('id')

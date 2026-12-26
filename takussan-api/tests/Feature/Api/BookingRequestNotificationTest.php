@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Models\AppNotification;
+use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Enums\CollaboratorRole;
 use App\Models\Enums\ContractType;
@@ -104,25 +105,68 @@ class BookingRequestNotificationTest extends TestCase
     }
 
     /**
-     * Second chemin : la ligne de collaboration survit au retrait de l'agent. Un agent suspendu,
-     * un `viewer` et une invitation non acceptée ne reçoivent ni la référence ni les dates.
+     * Second chemin : la ligne de collaboration survit au retrait de l'agent. Un agent suspendu et
+     * un `viewer`, même du personnel, ne reçoivent ni la référence ni les dates.
      */
-    public function test_suspended_agent_viewer_and_pending_collaborator_are_not_notified(): void
+    public function test_suspended_agent_and_viewers_are_not_notified(): void
     {
         $this->buildStakeholders();
         $suspended = $this->agencyAgent($this->agency);
         AgentProfile::query()->where('user_id', $suspended->id)->update(['status' => 'suspended']);
         $this->collaborate($suspended, CollaboratorRole::Manager);
         $this->collaborate(User::factory()->create(), CollaboratorRole::Viewer);
-        $this->collaborate($this->agencyAgent($this->agency), CollaboratorRole::Agent, accepted: false);
-        Sanctum::actingAs($this->client);
+        $this->collaborate($this->agencyAgent($this->agency), CollaboratorRole::Viewer);
 
+        $this->demanderUnSejour();
+
+        $this->assertSame($this->ids($this->landlord, $this->agent), $this->recipientsOf('booking.created'));
+    }
+
+    /**
+     * TCK-3945 (P341.01) — l'agent désigné et le collaborateur ajouté PAR LEURS ROUTES, qui ne posent
+     * jamais `accepted_at`, sont prévenus de la demande, puis de l'annulation.
+     */
+    public function test_an_agent_designated_through_the_route_is_told_of_the_request_and_of_the_cancellation(): void
+    {
+        $this->buildStakeholders();
+        $this->property->collaborators()->delete();
+        $designe = $this->agencyAgent($this->agency);
+        $gestionnaire = $this->agencyAgent($this->agency);
+        Sanctum::actingAs($this->agencyAdmin($this->agency));
+        $this->postJson("/api/properties/{$this->property->id}/collaborators", ['user_id' => $gestionnaire->id, 'role' => 'manager'])->assertCreated();
+        $this->putJson("/api/properties/{$this->property->id}/assigned-agent", ['user_id' => $designe->id])->assertOk();
+        $this->assertSame(0, $this->property->collaborators()->whereNotNull('accepted_at')->count(), 'aucune route ne pose la date');
+
+        $this->demanderUnSejour();
+        $equipe = $this->ids($this->landlord, $designe, $gestionnaire);
+        $this->assertSame($equipe, $this->recipientsOf('booking.created'));
+
+        $this->postJson('/api/bookings/'.Booking::query()->sole()->id.'/cancel')->assertOk();
+        $this->assertSame($equipe, $this->recipientsOf('booking.cancelled'));
+    }
+
+    /** TCK-3945 — désigné par la route, puis parti de l'agence : plus rien. */
+    public function test_a_designated_agent_who_left_the_agency_is_not_told(): void
+    {
+        $this->buildStakeholders();
+        $this->property->collaborators()->delete();
+        $designe = $this->agencyAgent($this->agency);
+        Sanctum::actingAs($this->agencyAdmin($this->agency));
+        $this->putJson("/api/properties/{$this->property->id}/assigned-agent", ['user_id' => $designe->id])->assertOk();
+        AgentProfile::query()->where('user_id', $designe->id)->update(['status' => 'suspended']);
+
+        $this->demanderUnSejour();
+
+        $this->assertSame($this->ids($this->landlord), $this->recipientsOf('booking.created'));
+    }
+
+    private function demanderUnSejour(): void
+    {
+        Sanctum::actingAs($this->client);
         $this->postJson("/api/public/properties/{$this->property->slug}/booking-request", [
             'start_date' => now()->addDay()->toDateString(),
             'end_date' => now()->addDays(3)->toDateString(),
             'guests' => 1,
         ])->assertCreated();
-
-        $this->assertSame($this->ids($this->landlord, $this->agent), $this->recipientsOf('booking.created'));
     }
 }

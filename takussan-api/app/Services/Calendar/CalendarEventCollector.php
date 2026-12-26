@@ -160,7 +160,7 @@ class CalendarEventCollector
      *
      * TCK-1154 (P86.04) — la branche collaborateur ne vaut que pour un collaborateur `agent` ou
      * `manager` accepté, encore personnel de l'agence du bien (`$staffAgencyIds`), comme
-     * `BookingStakeholders::collaboratorsOf`. Sans condition de rôle, un `viewer` ou un `co_owner`
+     * `BookingStakeholders::collaborateursAcceptes`. Sans condition de rôle, un `viewer` ou un `co_owner`
      * accepté lisait l'agenda d'un bien que `PropertyPolicy` lui refuse.
      *
      * @param  list<int>  $staffAgencyIds  les agences où l'appelant est personnel
