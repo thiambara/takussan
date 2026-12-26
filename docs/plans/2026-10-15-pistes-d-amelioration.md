@@ -8986,7 +8986,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### L'API refuse de changer le seuil d'une alerte, ou de l'éteindre, tant qu'un ancien destinataire y figure
 - Réf : P343.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3963
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/ThresholdAlertController.php:111-129`, `takussan-api/app/Services/Dashboard/ThresholdAlertRecipients.php:74-84`
 - Constat :
@@ -8997,6 +8997,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture, test HTTP.
 - Piste : ne rejuger que si `metric` ou `recipient_ids` change vraiment. À corriger avec P343.03. Tests : seuil seul et extinction → 200, destinataires intacts ; changement de mesure → 422 toujours.
 - Mesure (2026-12-26, 246bd96a4, mesureur) : relu `update`, `assertChoosable` et `ThresholdAlertRecipientsChoiceTest` ; test HTTP temporaire (retiré ; base de test, charge 5 à 7 sur 8 cœurs), un destinataire choisi → seuil seul : 200 ; son profil d'administrateur `suspended`, seuil seul : 422 `threshold_alert.recipient_not_allowed`, `is_enabled: false` seul : 422, message « These recipients cannot receive this alert: 8. ». Le cas de l'écran dont la liste n'a pu être relue n'est pas joué. Le constat tient. Classement : A1, le commentaire de `update` ne motive ce jugement que par un changement de mesure ou de choix (TCK-2866), et `forAlert` écarte déjà à chaque déclenchement un choisi qui n'a plus le droit : ne pas le rejuger n'envoie rien à personne. Correctif attendu : n'appeler `assertChoosable` que si `metric` ou `recipient_ids` diffère de ce que l'alerte porte ; le choix enregistré reste intact, et le refus au changement de mesure demeure. Le message qui nomme des numéros de compte n'est pas confié.
+- Mesure (2026-12-26, 66e97ac20, implementeur) : destinataire choisi puis suspendu : seuil seul → 422 avant (rouge) ; après, seuil seul, extinction, même mesure ou même choix renvoyé → 200, choix intact, tandis qu'une autre mesure ou un autre choix qui le garde → 422 toujours. `ThresholdAlertRecipientsChoiceTest`, `ThresholdAlertTest` et `ThresholdAlertRecipientsVisibilityTest` : 27 verts.
 
 ### Un numéro de téléphone d'agence accepté à l'ouverture bloque toute la fiche de l'agence
 - Réf : P343.05
