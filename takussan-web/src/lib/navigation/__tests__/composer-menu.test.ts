@@ -188,6 +188,12 @@ describe('TCK-2478 — composerMenu (ADR-0089 §4)', () => {
     expect(avecTitres(menu.groupes)).toBe(false);
   });
 
+  it('TCK-3883 — le prestataire ouvre ses avis reçus depuis le menu', () => {
+    const roles: ContexteDeMenu['roles'] = ['customer', 'service_provider'];
+    const avis = entreesDuMenu(composerMenu({ roles, capacites: [] }, 'prestataire')).find((e) => e.id === 'avis');
+    expect(avis).toMatchObject({ href: '/app/profile/reviews', labelKey: 'receivedReviews' });
+  });
+
   it('un identifiant inconnu est ignoré', () => {
     const disposition: Disposition = { action: [], groupes: [{ id: 'tete', titre: null, entrees: ['disparue' as IdDestination] }], plus: [], priorites: [], onglets: [] };
     expect(() => composerMenu({ roles: ['customer'], capacites: null }, 'client', disposition)).not.toThrow();

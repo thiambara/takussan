@@ -23293,6 +23293,11 @@
           "detail": "Identity document and proofs your agency asks for.",
           "action": "Send"
         },
+        "pieces-du-prestataire": {
+          "titre": "Send your identity document.",
+          "detailCompte": "{envoyees} of {requises} sent.",
+          "action": "Send"
+        },
         "rib": {
           "titre": "Confirm your bank account",
           "detail": "A bank account statement (RIB) is expected.",
@@ -26780,8 +26785,7 @@
       "bonjourSansNom": "Hello",
       "espaces": {
         "titre": "Switch space",
-        "actif": "Current space",
-        "personnel": "Personal"
+        "actif": "Current space"
       },
       "ouvrirEspace": "Open my full space"
     },

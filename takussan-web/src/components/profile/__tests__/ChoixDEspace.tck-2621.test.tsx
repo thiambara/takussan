@@ -24,7 +24,7 @@ const ESPACES: Profile[] = [
 ];
 
 let corps: unknown[] = [];
-function monter(prenom = 'Khady') {
+function monter(prenom = 'Khady', espaces = ESPACES) {
   corps = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -38,7 +38,7 @@ function monter(prenom = 'Khady') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(withIntl(
     <QueryClientProvider client={queryClient}>
-      <ChoixDEspace espaces={ESPACES} prenom={prenom} userId={176} />
+      <ChoixDEspace espaces={espaces} prenom={prenom} userId={176} />
     </QueryClientProvider>,
   ));
   return userEvent.setup();
@@ -63,6 +63,12 @@ describe('TCK-2621 — Choisir un espace', () => {
     expect(screen.getByText('Propriétaire · Thiès')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/dakar-immo|thies-properties/);
     expect(screen.getByRole('group', { name: 'Vos espaces' })).toBeInTheDocument();
+  });
+
+  it('TCK-3883 — un espace sans agence dit son rôle une seule fois', () => {
+    monter('Khady', [ESPACES[0]!, { id: 'service_provider:2', type: 'service_provider', numeric_id: 2, agency_id: null, agency: null, status: 'active', created_at: null }]);
+    expect(screen.getByTestId('choix-d-espace-service_provider:2').textContent?.match(/Prestataire/g)).toHaveLength(1);
+    expect(screen.getByRole('radio', { name: /Prestataire/ })).toBeInTheDocument();
   });
 
   it('sans prénom, la phrase ne commence pas par une virgule', () => {

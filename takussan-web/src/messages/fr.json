@@ -23293,6 +23293,11 @@
           "detail": "Pièce d’identité et justificatifs demandés par votre agence.",
           "action": "Envoyer"
         },
+        "pieces-du-prestataire": {
+          "titre": "Envoyez votre pièce d’identité.",
+          "detailCompte": "{envoyees} sur {requises, plural, one {# envoyée} other {# envoyées}}.",
+          "action": "Envoyer"
+        },
         "rib": {
           "titre": "Confirmez votre compte bancaire",
           "detail": "Un relevé d’identité bancaire est attendu.",
@@ -26780,8 +26785,7 @@
       "bonjourSansNom": "Bonjour",
       "espaces": {
         "titre": "Changer d’espace",
-        "actif": "Espace actuel",
-        "personnel": "Personnel"
+        "actif": "Espace actuel"
       },
       "ouvrirEspace": "Ouvrir mon espace complet"
     },
