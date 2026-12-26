@@ -409,7 +409,7 @@ voie d'écriture (angle 13, puis 47).
 | 330 | Écritures d'API qui remplacent une liste ou un objet entier sans juger la version que l'auteur a lue (capacités d'un rôle, équipements d'un bien, chaîne de modèles IA, portée d'une fonction, membres d'une liste, sous `takussan-api/app/Http/Controllers/Api` et `takussan-api/app/Services`), hors des transitions de statut de l'angle 211, des colonnes JSON montrées en partie de l'angle 214 et des formulaires de P303.01 à P303.08 : ajout ou retrait d'un collègue défait par un second enregistrement, sans refus ni avis, alors que la publication d'un texte de lieu refuse déjà en 409 `place_text.changed` — né de P303.02 et P303.07 | fait |
 | 331 | Gestes offerts à côté d'un formulaire modifié et non enregistré, sur la même page (publier, dépublier, archiver, dupliquer, changer de statut, joindre une pièce, changer d'onglet ou de section, sous `takussan-web/src/components`), hors des textes de lieu de P303.05, du mandat de P303.06 et des navigations de l'angle 316 : saisie perdue par le démontage du formulaire, annonce mise en ligne avec le texte d'avant alors que la correction est à l'écran — né de P303.05 et P303.06 | fait |
 | 332 | Deux écrans qui créent le même objet par la même route, dont l'un envoie un corps plus court (panneau, feuille ou geste rapide face au formulaire complet : client, visite, intervention, facture, reversement, demande de réservation, sous `takussan-web/src/components` et `takussan-web/src/lib/queries`), hors du bail repris de P304.01 et des gestes à deux routes de l'angle 310 : champ que le formulaire préremplit et que le raccourci tait, objet né incomplet sans que l'écran le dise, test du raccourci doublé par une réponse réduite — né de P304.01 | fait |
-| 333 | Valeur de repli affichée ou imprimée (`?? '—'`, `?? 0`, ligne omise, sous `takussan-api/resources/views/pdf`, `takussan-api/app/Http/Resources` et les fiches de `takussan-web/src/components`) face à celle que le service exécute pour la même colonne vide, hors du bail de P304.06 et des PDF figés de l'angle 140 : document ou écran qui dit « aucun » quand une règle par défaut s'applique, ou l'inverse — né de P304.06 | à faire |
+| 333 | Valeur de repli affichée ou imprimée (`?? '—'`, `?? 0`, ligne omise, sous `takussan-api/resources/views/pdf`, `takussan-api/app/Http/Resources` et les fiches de `takussan-web/src/components`) face à celle que le service exécute pour la même colonne vide, hors du bail de P304.06 et des PDF figés de l'angle 140 : document ou écran qui dit « aucun » quand une règle par défaut s'applique, ou l'inverse — né de P304.06 | fait |
 | 334 | Écritures d'API qui reposent un état `active` ou ouvert sans lire celui qu'elles remplacent (`forceFill(['status' => …Active…])`, `materializeOrRestore`, `restore()`, réouvertures, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`, atteintes par une route que l'intéressé peut rejouer), hors des fins d'assistant de P305.01, de l'acceptation d'invitation de P208.02 et des courses de l'angle 211 : suspension, pause, retrait ou refus posé par un tiers défait sans son accord ni trace — né de P305.01 | à faire |
 | 335 | Écrans communs de `/app` ouverts par un prestataire, dont le profil n'a pas d'agence (`agency_id` et `agency` nuls dans `GET /api/me/profiles`) : sommaire du profil, sélecteur d'espace, réglages, notifications, messagerie, abonnement (`takussan-web/src/components/profile`, `takussan-web/src/components/layout`, `takussan-web/src/lib/profil`, `takussan-web/src/lib/access`), hors du statut tu de P305.02 et des écrans d'intervention : espace dit absent, agence jamais nommée, réglage ou lecture qui suppose une agence — né de P305.02 | à faire |
 | 336 | Gestes dont le succès n'est dit qu'après la relecture de toutes les listes qu'ils touchent (`useApiMutation` de `takussan-web/src/hooks/useApiQuery.ts`, qui attend `invalidateQueries` avant `onSuccess`, et les `await …invalidateQueries` de `takussan-web/src/components`), hors du focus de P306.02 et des relectures en panne de l'angle 284 : sur un réseau lent ou coupé juste après l'écriture, dialogue qui reste en attente alors que l'API a déjà écrit, personne qui recommence ou s'en va — né de P306.02 | à faire |
@@ -448,6 +448,8 @@ voie d'écriture (angle 13, puis 47).
 | 369 | Pages à plusieurs enregistrements indépendants (blocs qui ont chacun leur bouton « Enregistrer », sous `takussan-web/src/components`), quand l'un réussit et quitte la page, la recharge ou annonce un succès pour tout, hors des contacts sur place de P331.04 et des gestes en plusieurs requêtes de l'angle 350 : bloc voisin perdu ou cru enregistré — né de P331.04 | à faire |
 | 370 | Objets qui naissent sans responsable (agent, référent ou assigné vide : visite, demande de contact, intervention, client, conversation, créés par `takussan-api/app/Http/Controllers/Api` et `takussan-api/app/Services`), face aux lecteurs qui ne regardent que « les miens » (`whereNotNull`, `where('agent_id', …)`, `filter[…]=me`, travaux de rappel de `takussan-api/app/Jobs`), hors des tâches de P332.01 : objet que personne ne voit en attente, rappel jamais envoyé, portefeuille transmis incomplet — né de P332.01 | à faire |
 | 371 | Champs que l'API accepte à la création et remplit d'un défaut quand ils manquent, sans qu'aucun écran les envoie (règles de `takussan-api/app/Http/Requests` et constantes `DEFAULT_*` de `takussan-api/app/Services`, face aux corps composés par `takussan-web/src`), hors de la candidature de P332.05, des replis affichés de l'angle 333 et des valeurs envoyées d'office de l'angle 347 : règle décidée que personne ne peut choisir, défaut montré comme une réponse, colonne toujours vide — né de P332.05 | à faire |
+| 372 | Bail sans date de fin (`end_date` vide, accepté par `StoreLeaseRequest` et `UpdateLeaseRequest`) dans ce qui lit cette date sous `takussan-api/app/Services/Lease`, `takussan-api/app/Console/Commands`, `takussan-api/app/Http/Resources` et `takussan-web/src/components/leases` : préavis, renouvellement, révision du loyer, avis d'expiration, rapports et dialogues qui calculent, promettent ou filtrent comme si le terme existait, hors échéancier et indemnité de départ — né de P333.02 | à faire |
+| 373 | Même somme annoncée à la même personne par deux calculs écrits séparément aux étapes d'un parcours (annonce, candidature, bail, contrat, première facture, reversement ; services de `takussan-api/app/Services` et calculs de `takussan-web/src/lib`), hors du coût d'entrée de P333.01 : montants qui changent d'un écran au suivant sans que rien n'ait été modifié — né de P333.01 | à faire |
 
 
 ---
@@ -10984,3 +10986,93 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lu et `grep`.
 - Piste : retirer la fonction morte ; une seule mutation « créer une tâche » qui porte toutes les relectures, et la même règle pour le contact consigné.
 - Mesure (2026-12-25, acf30c4e4, mesureur) : relu les six endroits cités, `query-client.ts` (cinq minutes de fraîcheur par défaut), `journee.ts`, `EtMaintenant.tsx`, `SuiteDeLaVisite.tsx`, P298.03 ; `grep` de `createTask` dans `takussan-web` → sa seule définition ; `setTaskDone`, juste au-dessous (`agent-crm.ts:354`), est morte aussi. Test Vitest temporaire (retiré ; API simulée au niveau de `fetch`, vrais hooks, cache rempli pour le client 7), clés relues ou périmées après chaque geste : « Nouvelle tâche » → liste des tâches et agenda, ni le fil ni les tâches de la fiche ; panneau de la fiche et saisie du fil → fil, tâches de la fiche et activité, ni la liste ni l'agenda ; contact noté depuis une conversation → aucune ; le même depuis la fiche → le fil. Tout le constat tient. En plus, lu et non joué : cocher, reporter, modifier ou supprimer depuis « Tâches » et « Ma journée » ont le même oubli que la création, et la tâche créée au compte rendu d'une visite ne relit ni l'agenda, ni le fil, ni les tâches de la fiche. Classement : A1 (et A3 pour les deux fonctions mortes), l'en-tête de `taches.ts` écrit déjà qu'un geste sur une tâche relit « Ma journée » et la fiche client, et inversement, et TCK-3516 que le fil se relit après un contact ; seules des relectures manquent, sans texte ni comportement à choisir.
+
+## Angle 333 — Ce que l'écran ou le document dit d'une colonne vide, face à ce que le service applique
+
+*Exploré le 2026-12-26 sur `pre-dev` acf30c4e4, par l'explorateur. Tout a été lu par l'explorateur, sans sous-agent. Les valeurs « mesurées » viennent d'un test PHP temporaire, retiré depuis, joué sur la base de test ; l'écran, lui, n'a pas été ouvert dans un navigateur. La base de développement (lue par `SELECT`) ne porte presque aucun de ces vides : les seeders remplissent les colonnes, et sa fréquence ne dit rien d'une vraie agence.*
+
+### L'annonce et la candidature donnent deux totaux d'entrée différents pour le même bien
+- Réf : P333.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Property/CoutDEntree.php:49-80`, `takussan-api/app/Services/Booking/BookingConditions.php:104-125`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyEntryCost.tsx:29-108`, `takussan-web/src/components/compare/compare-rows.ts:116-118`, `takussan-web/src/components/bookings/BookingDetail.tsx:436-440`, `takussan-web/src/lib/cout-d-entree.ts:54-68`, `takussan-web/src/components/property-form/wizard/EncadreCoutDEntree.tsx:126-128`
+- Constat :
+  - « Total à l'entrée » de l'annonce : (loyer + charges) × avance, plus caution, plus frais. Une avance vide y vaut zéro mois (lu).
+  - « À verser à l'entrée » de la candidature : loyer × au moins un mois d'avance, plus caution, plus frais. Les charges n'y sont pas (lu).
+  - Loyer de 300 000 (mesuré : `GET /api/public/properties/{slug}`, puis `POST /api/bookings` sur le même bien) :
+    - avance vide, caution de 2 mois → annonce 600 000, candidature 900 000 ;
+    - avance de 1, caution de 2, charges de 20 000 → annonce 920 000, candidature 900 000 ;
+    - avance de 2, caution de 2, frais de 1, charges de 10 000 → annonce 1 520 000, candidature 1 500 000.
+  - Quand l'avance est vide, l'annonce omet la ligne « Avance » sans dire qu'elle n'est pas renseignée. Dans le formulaire du bien, le compteur à zéro écrit `undefined` : « zéro mois » et « non renseigné » se confondent (lu).
+  - Les deux règles sont écrites, chacune de son côté : `docs/features.md:84` pour l'annonce, `docs/features.md:195` et l'ADR-0110 (« au moins un mois ») pour la candidature. Le formulaire de bail suit la première (lu).
+  - Base de dev : aucune location avec une caution et sans avance, 153 avec une avance. L'écart des charges y est donc le seul visible.
+  - Établi comment : lu, et mesuré par les deux routes ci-dessus.
+- Piste : décider de la règle, puis une seule fonction pour les deux totaux. La fixture `takussan-api/tests/fixtures/cout-d-entree.json` couvre aussi `entryAmount`. L'annonce dit ce qui n'est pas renseigné au lieu de l'omettre.
+
+### Un bail sans date de fin annonce une indemnité de départ que le service ne facture pas
+- Réf : P333.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lease/EarlyTerminationService.php:259-262`, `takussan-api/resources/views/pdf/leases/contract.blade.php:11,170`, `takussan-api/app/Http/Resources/LeaseResource.php:152`, `takussan-web/src/components/leases/fiche/CartesDuBail.tsx:206-215`, `takussan-web/src/components/leases/LeaseDetail.tsx:829`, `takussan-web/src/components/leases/EarlyTerminationDialog.tsx:77-90,161-179`
+- Constat :
+  - `computePenalty()` rend 0 dès que `end_date` est vide (lu). Le contrat, la fiche et le geste de préavis lisent le nombre de mois sans regarder la fin.
+  - Bail actif sans fin, 400 000 par mois, 2 mois d'indemnité (mesuré) :
+    - contrat : « indéterminée » pour la fin, et « 2 mois de loyer au plus, dans la limite des mois restant à courir » ;
+    - fiche : `early_termination_penalty_months` vaut 2 ;
+    - départ demandé à quarante jours : bail `terminating`, pénalité 0,00, aucune facture ;
+    - témoin, même bail avec une fin à un an : 800 000.
+  - Le dialogue de préavis promet une estimation « en temps réel ». Sans date de fin, l'encart disparaît sans explication (lu).
+  - `end_date` est facultative à la création et à la modification (`StoreLeaseRequest.php:75`, `UpdateLeaseRequest.php:55`). Base de dev : 0 bail sur 344 sans date de fin.
+  - Établi comment : lu, et mesuré par rendu du contrat, lecture de la ressource et appel direct du service (la route rendait 403, la double authentification étant exigée de l'admin de test).
+- Piste : décider si l'indemnité est due sans terme. Ensuite, une seule fonction lue par le contrat, la ressource, le dialogue et le calcul, avec un test du bail sans fin. Voisin : P304.06, qui traite d'autres replis du bail.
+
+### La fiche du bailleur ne dit pas à l'agence le jour de versement que le bailleur, lui, voit
+- Réf : P333.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Payout/PayoutDay.php`, `takussan-api/app/Services/Owners/OwnerDirectory.php:580`, `takussan-api/app/Http/Controllers/Api/Me/PayoutMethodController.php:36-45`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:786`, `takussan-web/src/components/payments/bailleur/RevenusDuBailleur.tsx:249-259`
+- Constat :
+  - Un mandat sans jour de versement suit celui de l'agence (`PayoutDay`). Le bailleur le lit, avec sa provenance ; la fiche de l'agence rend la colonne brute et omet la ligne (lu).
+  - Agence réglée au 10, mandat vide (mesuré) : `GET /api/owners/{id}` → `mandate.payout_day` nul ; `GET /api/me/payout-methods` du même bailleur → `payout_day: 10`, `payout_day_source: "agency"`.
+  - Établi comment : lu, et mesuré par ces deux routes.
+- Piste : `OwnerDirectory` rend aussi le jour résolu et sa source ; la fiche écrit « le 10, réglage de l'agence » ; un test compare les deux réponses. Voisin : P283.07.
+
+### Une commission d'agence non réglée s'affiche « — », alors que 0 % s'applique et se fige sur chaque loyer
+- Réf : P333.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Payout/PayoutCalculator.php:433-438`, `takussan-api/app/Observers/PaymentPlatformFeeObserver.php:49-72`, `takussan-api/app/Services/Owners/OwnerDirectory.php:480`, `takussan-api/app/Services/Lease/LeaseDefaults.php:180-181`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:691-698`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1514`
+- Constat :
+  - Le calcul du reversement prend 0 % quand l'agence n'a pas de taux, et l'observateur fige ce 0 % sur le paiement (lu).
+  - La fiche du bailleur montre « — » et le récapitulatif du bail omet la ligne de gestion. Seule la configuration de l'agence dit que le vide vaut 0 % (lu).
+  - Agence sans taux : `GET /api/owners/{id}` rend `agency_commission_rate` nul (mesuré). L'application du 0 % n'a pas été jouée.
+  - Conséquence : les loyers déjà encaissés gardent 0 % après le réglage du taux (lu, à vérifier).
+  - Établi comment : lu, et mesuré pour la valeur servie.
+- Piste : écrire « 0 %, taux de l'agence non réglé » avec un lien vers le réglage, sur la fiche et dans le bail. Voisin : P283.02, sur le taux figé.
+
+### Une visite sans durée occupe l'agent trente minutes, mais l'agenda la montre finie à l'heure où elle commence
+- Réf : P333.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Visit/VisitSchedulingService.php:35,115,155,179,244`, `takussan-api/app/Services/Calendar/CalendarEventCollector.php:284-286,328`, `takussan-api/app/Http/Controllers/Api/PropertyVisitController.php:421,496`, `takussan-web/src/components/agenda/FicheDEvenement.tsx:39-69`, `takussan-web/src/components/visits/VisitsList.tsx:272-274`, `takussan-web/src/components/journee/Chronologie.tsx:171-174`
+- Constat :
+  - Aucun écran n'envoie `duration_minutes` à la création (`grep`) : la colonne reste vide pour toute visite créée par l'agence. Seule la demande publique écrit 30 (lu).
+  - Le service réserve alors 30 minutes. L'agenda, « Ma journée » et la liste des visites taisent cette durée, quand la fiche et le tableau des visites affichent 30 (lu).
+  - Mesuré : `POST /api/property-visits` à 10 h sans durée → 201, durée nulle ; `GET /api/calendar` → début 10:00, fin 10:00 ; seconde visite du même agent à 10:20 → 422, « The agent is already booked at this time ».
+  - Le 30 est recopié à la main dans au moins quatre endroits du front (`grep`).
+  - Base de dev : 1 415 visites, aucune sans durée. Les seeders la posent, donc le défaut ne se voit pas en local.
+  - Établi comment : lu, `grep`, et mesuré par les routes ci-dessus.
+- Piste : l'API sert la durée appliquée, et l'agenda en tire la fin ; le front ne recopie plus la constante. Test d'une visite sans durée dans l'agenda.
+
+### Petites améliorations
+- Réf : P333.06
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/messages/salle/DossierDuFil.tsx:235`, `takussan-web/src/components/messages/salle/BandeauDeLaSalle.tsx:167`, `takussan-api/resources/views/pdf/maintenance/quote.blade.php:23`, `takussan-api/app/Services/Maintenance/MaintenanceQuoteWorkflow.php:264`, `takussan-api/resources/views/pdf/invoices/default.blade.php:67-73`, `takussan-api/app/Services/Invoice/OverdueReminderService.php:137`, `takussan-web/src/components/payments/CreateInvoiceDialog.tsx:119,238`, `takussan-web/src/components/admin/super/agency-detail.tsx:384-391,469-471`
+- Constat :
+  - Messagerie : un bail sans fin s'y termine par « — », quand sa fiche dit « sans terme » (lu).
+  - Devis d'intervention : le PDF imprime « Valable jusqu'au — », alors qu'aucune limite ne s'applique ; l'écran, lui, se tait (lu).
+  - Facture sans échéance : le PDF et le détail disent « — », et aucune relance ne la visera. Le dialogue de création laisse l'échéance facultative sans prévenir (lu).
+  - Console : l'en-tête d'une agence à l'essai tait la commission de la plateforme, que `QuotaResolver` applique sans regarder le statut de l'abonnement (lu, à vérifier).
+  - Établi comment : lu seulement.
+- Piste : « sans terme » et « sans limite de validité » à la place du tiret ; une aide sous l'échéance de la facture ; la commission affichée aussi pendant l'essai.
