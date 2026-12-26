@@ -66,9 +66,10 @@ async function ouvrir(user: ReturnType<typeof userEvent.setup>, ligne: LeasePaym
   return screen.findByRole('dialog');
 }
 
+// Par libellé dans le calendrier : une recherche par rôle y calcule l'accessibilité de chaque jour (20 s dépassées sous charge).
 describe('la pénalité réglée', () => {
   it('ouvrir n’enregistre rien : le montant, le moyen et la date se lisent d’abord, puis partent', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null, pointerEventsCheck: 0 });
     api.sur('POST', MARQUER, { data: LIGNE });
     const feuille = await ouvrir(user, LIGNE, fr.lease.fiche.echeancier.marquerPenalite);
     expect(feuille).toHaveTextContent(/7.500/);
@@ -79,16 +80,16 @@ describe('la pénalité réglée', () => {
     const date = within(feuille).getByLabelText(/^Date du paiement/);
     expect(date).toHaveTextContent('20 mai 2026');
     await user.click(date);
-    expect(await screen.findByRole('button', { name: /21 mai 2026/ })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: /\b4 mai 2026/ }));
-    await user.click(screen.getByRole('button', { name: t.enregistrer }));
+    expect(await screen.findByLabelText(/21 mai 2026/)).toBeDisabled();
+    await user.click(screen.getByLabelText(/\b4 mai 2026/));
+    await user.click(within(feuille).getByText(t.enregistrer));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(api.appels(MARQUER).map((a) => a.corps)).toEqual([{ payment_method: 'bank_transfer', paid_at: '2026-05-04' }]);
   });
 
   it('un refus se lit dans la feuille, qui reste ouverte', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null, pointerEventsCheck: 0 });
     api.refuser('POST', MARQUER, 409, { code: 'lease_payment.late_fee_not_due', message: 'Cette pénalité est déjà réglée.' });
     const feuille = await ouvrir(user, LIGNE, fr.lease.fiche.echeancier.marquerPenalite);
     await user.click(within(feuille).getByRole('button', { name: t.enregistrer }));
@@ -96,7 +97,7 @@ describe('la pénalité réglée', () => {
   });
 
   it('s’annule seule, motif à l’appui, sur le droit que l’API rend', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null, pointerEventsCheck: 0 });
     api.sur('POST', ANNULER, { data: LIGNE });
     const reglee: LeasePayment = {
       ...LIGNE,
