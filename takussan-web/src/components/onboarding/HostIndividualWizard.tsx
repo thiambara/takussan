@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Building2, User } from 'lucide-react';
@@ -174,6 +174,12 @@ export function HostIndividualWizard() {
     [indicatifGeo, user],
   );
 
+  // P340.03 (TCK-3940) — l'API a refusé le numéro (ce n'est pas celui du compte) : une fois le compte relu, le
+  // récapitulatif reprend son numéro et son état. Rouvrir la saisie ne suffirait pas : si le numéro du compte est
+  // vérifié, demander un code pour un autre est refusé aussi (`phone.change_requires_proof`).
+  const [numeroAReprendre, setNumeroAReprendre] = useState(false);
+  const numeroRepris = useCallback(() => setNumeroAReprendre(false), []);
+
   const handleComplete = useCallback(
     async (data: HostWizardData) => {
       // Defensive: the gate is also enforced by `canAdvance` on the recap
@@ -208,6 +214,7 @@ export function HostIndividualWizard() {
           description: result.message,
           type: 'error',
         });
+        if (result.errors?.['phone_otp.phone'] && (await refreshUser()) === 'ouverte') setNumeroAReprendre(true);
         return;
       }
 
@@ -259,11 +266,11 @@ export function HostIndividualWizard() {
         subtitle: t('steps.recap.subtitle'),
         canAdvance: (d) => Boolean(d.cgu_accepted) && d.phone_otp?.verified === true,
         render: ({ data, setData }) => (
-          <RecapStep data={data} setData={setData} />
+          <RecapStep data={data} setData={setData} numeroAReprendre={numeroAReprendre} onNumeroRepris={numeroRepris} />
         ),
       },
     ],
-    [t],
+    [t, numeroAReprendre, numeroRepris],
   );
 
   // Wait one beat for the geo-IP lookup to settle before mounting the
@@ -422,7 +429,9 @@ function PhoneOtpField({ data, setData }: StepProps) {
   const { refreshUser } = useAuth();
   const [sendPending, startSend] = useTransition();
   const [verifyPending, startVerify] = useTransition();
-  const [otpSent, setOtpSent] = useState(false);
+  // P340.03 (TCK-3940) — le numéro qui a REÇU le code. L'API juge un code contre le numéro du compte, donc contre
+  // celui-là : dès que la saisie en diffère, le champ du code disparaît et un nouvel envoi est dû.
+  const [numeroDuCode, setNumeroDuCode] = useState<string | null>(null);
   // TCK-620 (ADR-0060) — le code que l'API rend hors production.
   const [otpApercu, setOtpApercu] = useState<string | null>(null);
   const { location } = useUserLocation();
@@ -434,7 +443,6 @@ function PhoneOtpField({ data, setData }: StepProps) {
    * retour sur l'assistant (P340.02).
    */
   const noterVerifie = async () => {
-    await refreshUser();
     setData({
       ...data,
       // TCK-1362 (P84.03) — le code vérifié quitte l'état : sinon le brouillon serveur, gardé
@@ -446,6 +454,7 @@ function PhoneOtpField({ data, setData }: StepProps) {
       description: t('otp.verifiedBody'),
       type: 'success',
     });
+    await refreshUser();
   };
 
   const handleSend = () => {
@@ -471,7 +480,7 @@ function PhoneOtpField({ data, setData }: StepProps) {
       // Pull the freshly-persisted phone (and reset verification state)
       // into the auth context so the rest of the app stays in sync.
       await refreshUser();
-      setOtpSent(true);
+      setNumeroDuCode(phone);
       setOtpApercu(res.data?.codeApercu ?? null);
       toast.add({
         title: t('otp.sentTitle'),
@@ -528,6 +537,7 @@ function PhoneOtpField({ data, setData }: StepProps) {
                   phone,
                   // Editing the phone invalidates a previous OTP — the
                   // user has to re-send and re-verify.
+                  code: '',
                   verified: false,
                 },
               })
@@ -551,7 +561,7 @@ function PhoneOtpField({ data, setData }: StepProps) {
         </div>
       </div>
 
-      {otpSent && !data.phone_otp.verified ? (
+      {numeroDuCode !== null && numeroDuCode === data.phone_otp.phone && !data.phone_otp.verified ? (
         <>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto]">
             <div className="flex flex-col gap-1">
@@ -597,11 +607,22 @@ function PhoneOtpField({ data, setData }: StepProps) {
   );
 }
 
-function RecapStep({ data, setData }: StepProps) {
+type RecapStepProps = StepProps & {
+  readonly numeroAReprendre: boolean;
+  readonly onNumeroRepris: () => void;
+};
+
+function RecapStep({ data, setData, numeroAReprendre, onNumeroRepris }: RecapStepProps) {
+  const { user } = useAuth();
   const t = useTranslations('onboarding.host.steps.recap');
   const tDevises = useTranslations('onboarding.host.steps.identity.currencies');
   const { location } = useUserLocation();
   const indicatif = normaliserIndicatif(location?.country_calling_code);
+  useEffect(() => {
+    if (!numeroAReprendre) return;
+    setData({ ...data, phone_otp: numeroDeLHote(user, indicatif) });
+    onNumeroRepris();
+  }, [numeroAReprendre, onNumeroRepris, data, setData, user, indicatif]);
   const telephone = data.phone_otp.phone
     ? formaterTelephone(recomposerTelephone(data.phone_otp.phone, indicatif))
     : '';
