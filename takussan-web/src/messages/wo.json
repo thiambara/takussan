@@ -13418,6 +13418,7 @@
       "typesTous": "Tous"
     },
     "detail": {
+      "bienParti": "Ce bien n’est plus disponible. Vous ne pouvez plus proposer un autre créneau, mais vous pouvez toujours annuler votre visite.",
       "error": "Mënuñu yeb seetlu bi.",
       "back": "← Seetlu yépp",
       "slot": "Waxtu",
@@ -28144,8 +28145,7 @@
         "aConfirmer": "En attente de confirmation",
         "voir": "Voir la visite",
         "deplacer": "Déplacer",
-        "itineraire": "Itinéraire",
-        "deplacerImpossible": "Impossible d’ouvrir les créneaux de cette visite. Réessayez depuis la visite."
+        "itineraire": "Itinéraire"
       },
       "recherches": {
         "titre": "Vos recherches",

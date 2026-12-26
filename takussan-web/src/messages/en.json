@@ -14011,6 +14011,7 @@
       "typesTous": "All"
     },
     "detail": {
+      "bienParti": "This property is no longer available. You can no longer suggest another time slot, but you can still cancel your visit.",
       "error": "This visit could not be loaded.",
       "back": "← All visits",
       "slot": "Slot",
@@ -28144,8 +28145,7 @@
         "aConfirmer": "Awaiting confirmation",
         "voir": "View the visit",
         "deplacer": "Reschedule",
-        "itineraire": "Directions",
-        "deplacerImpossible": "Could not load the time slots for this visit. Try again from the visit."
+        "itineraire": "Directions"
       },
       "recherches": {
         "titre": "Your searches",

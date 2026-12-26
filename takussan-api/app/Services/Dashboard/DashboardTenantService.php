@@ -14,10 +14,9 @@ use App\Models\MaintenanceRequest;
 use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Policies\DocumentPolicy;
-use App\Policies\PropertyVisitPolicy;
 use App\Services\Payments\AmountsByCurrency;
 use App\Services\Payments\TenantRentSummary;
-use App\Services\Visit\VisitSchedulingService;
+use App\Services\Visit\GestesDeLaVisite;
 use App\Support\Security\DroitsSousSuspension;
 
 /**
@@ -108,7 +107,7 @@ class DashboardTenantService
                 // TCK-2851 — la photo, le lieu et l'agent de chaque visite, chargés en groupe ; l'agence du
                 // bien (`agency_id` sélectionné) rend `requiresWatermark()` sans requête par bien.
                 ->with([
-                    'property:id,title,agency_id',
+                    'property:id,title,agency_id,status',
                     'property.agency',
                     'property.media',
                     'property.address',
@@ -181,8 +180,7 @@ class DashboardTenantService
      * TCK-2851 — une visite à venir de l'accueil du client : la photo et le lieu (quartier, ville) du
      * bien ; ses coordonnées seulement une fois la visite CONFIRMÉE (la règle de l'adresse de
      * `PropertyVisitResource::adresseLisible`, clé absente sinon) ; le nom de l'agent attribué, sans
-     * contact ; `can_reschedule`, la Policy du report ({@see PropertyVisitPolicy::reschedule()})
-     * sur une visite encore active ({@see VisitSchedulingService::ACTIVE_STATUSES}).
+     * contact ; `can_reschedule`, le verdict de la fiche ({@see GestesDeLaVisite::peutProposerUnCreneau()}).
      *
      * @return array<string, mixed>
      */
@@ -206,8 +204,7 @@ class DashboardTenantService
                     : null] : []),
             ] : null,
             'agent' => $v->agent ? ['name' => $v->agent->full_name] : null,
-            'can_reschedule' => app(DroitsSousSuspension::class)->rendu($v, in_array($v->status, VisitSchedulingService::ACTIVE_STATUSES, true)
-                && $user->can('reschedule', $v)),
+            'can_reschedule' => app(DroitsSousSuspension::class)->rendu($v, GestesDeLaVisite::peutProposerUnCreneau($user, $v)),
         ];
     }
 }

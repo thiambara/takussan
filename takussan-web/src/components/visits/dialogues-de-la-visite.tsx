@@ -32,16 +32,14 @@ import type { PropertyVisit } from '@/types/visit';
 
 /**
  * TCK-590 — le visiteur propose un autre créneau, choisi dans la grille que le serveur rend pour
- * ce bien (créneaux pris inclus, non choisissables). L'heure est construite à Dakar.
+ * sa visite (créneaux pris inclus, non choisissables). L'heure est construite à Dakar.
  */
 export function ProposerUnCreneau({
   visitId,
-  slug,
   onClose,
   onPropose,
 }: {
   visitId: number;
-  slug: string;
   onClose: () => void;
   /** TCK-2853 — la visite telle que l'API la rend après le report (nouvelle heure, de nouveau en attente). */
   onPropose?: (visite: PropertyVisit) => void;
@@ -55,7 +53,7 @@ export function ProposerUnCreneau({
   const [heure, setHeure] = useState<string | null>(null);
   // P287.05 (ADR-0133 § 14) — le refus se dit dans le dialogue, pas dans un toast.
   const [refus, setRefus] = useState<string | null>(null);
-  const creneaux = useCreneaux(slug, jour || null);
+  const creneaux = useCreneaux(visitId, jour || null);
   // La fenêtre que l'API accepte : du jour UTC à J+60. Hors d'elle, le jour rendait
   // « L'action n'a pas abouti. » (P230.01).
   const [premierJour] = useState(() => jourDeLApi());
@@ -130,7 +128,7 @@ export function ProposerUnCreneau({
             </fieldset>
           ) : creneaux.etat === 'erreur' ? (
             <p role="alert" className="text-sm text-destructive">
-              {t('actionError')}
+              {messageErreur(creneaux.erreur, t('actionError'))}
             </p>
           ) : null}
           <RefusDansLaSurface raisons={refus === null ? [] : [refus]} />

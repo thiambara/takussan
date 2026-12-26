@@ -42,10 +42,6 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ add: vi.fn() }) }));
-vi.mock('@/lib/api', async (orig) => ({
-  ...(await orig<typeof import('@/lib/api')>()),
-  apiFetch: () => Promise.resolve({ data: { slots: [] } }),
-}));
 vi.mock('@/lib/queries/visits', () => ({
   useVisit: () => ({ data: { data: avecLesGestesDeLApi(visite) }, isLoading: false, isError: false }),
   useCancelVisit: () => mutation,

@@ -159,6 +159,7 @@ class ImpersonationReadSweepTest extends TestCase
         'api/payouts/{payout}/notice/pdf' => self::SANS_FICHE,
         'api/properties/{property}/owner-transfer' => '422 : le bien appartient déjà à un bailleur de l\'agence',
         'api/property-visits/{visit}' => self::SANS_FICHE,
+        'api/property-visits/{visit}/slots' => self::SANS_FICHE,
         'api/radar/claims/{token}' => self::LIEN_PORTEUR,
         'api/report-exports/{reportExport}/download' => self::LIEN_PORTEUR,
         'api/reviews/{review}/reports' => self::SANS_FICHE,

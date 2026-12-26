@@ -1025,6 +1025,7 @@ return [
         'feedback_visitor_only' => 'Only the visitor can give the customer feedback.',
         'feedback_window_closed' => 'The time to give feedback on this visit has passed.',
         'not_scheduled_confirm' => 'Only a scheduled visit can be confirmed.',
+        'property_closed' => 'This property is no longer available: the visit can no longer change slot.',
         'property_unavailable' => 'This property is not open for visits.',
         'reassign_forbidden' => 'Changing the agent of an already assigned visit requires the assign right.',
         'report_exists' => 'This visit already has a report: edit it instead.',
