@@ -32,6 +32,8 @@ return [
         'instant' => 'The :attribute field must be a date (YYYY-MM-DD) or an ISO 8601 date-time (YYYY-MM-DDTHH:MM, seconds and offset optional), between 1970 and 2100.',
         // TCK-2768 — the shape of a received date that names a day (App\Rules\JourIso).
         'jour' => 'The :attribute field must be a date in YYYY-MM-DD format, between :min and :max.',
+        // TCK-4015 (ADR-0158, point 7) — la date d'un règlement saisi à la main.
+        'encaissement_futur' => 'The date a payment was received cannot be in the future.',
     ],
     'max_guarantors_reached' => 'A lease cannot have more than 3 guarantors.',
     'bounds_format' => 'The :attribute must be four comma-separated numbers: sw_lat,sw_lng,ne_lat,ne_lng.',

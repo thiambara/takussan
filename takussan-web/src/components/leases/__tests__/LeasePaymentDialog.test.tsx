@@ -231,4 +231,13 @@ describe('LeasePaymentDialog — la date de l’encaissement (P324.05, TCK-3760)
 
     await waitFor(() => expect(REGLER.mutateAsync).toHaveBeenCalledWith({ paymentId: 12, payment_method: 'cash', paid_at: '2026-05-08' }));
   });
+
+  it('un jour à venir ne se choisit pas, le jour même si (P349.02, TCK-4015)', async () => {
+    const user = userEvent.setup();
+    monter();
+    await choisir(user, /1 mai 2026/);
+    await user.click(screen.getByLabelText(/^Date effective/));
+    expect(await screen.findByRole('button', { name: /\b21 mai 2026/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /\b20 mai 2026/ })).toBeEnabled();
+  });
 });

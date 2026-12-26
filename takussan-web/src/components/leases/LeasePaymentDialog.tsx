@@ -141,7 +141,7 @@ export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitia
             options={methodOptions}
           />
           <div>
-            <FormDatePicker<LeasePaymentFormValues> control={form.control} name="paid_at" label={t('effectiveDate')} required />
+            <FormDatePicker<LeasePaymentFormValues> control={form.control} name="paid_at" label={t('effectiveDate')} max={aujourdhuiADakar()} required />
             {ancienne ? <p className="mt-1 text-xs text-muted-foreground">{t('oldInstallment')}</p> : null}
           </div>
           <FormInput<LeasePaymentFormValues>
