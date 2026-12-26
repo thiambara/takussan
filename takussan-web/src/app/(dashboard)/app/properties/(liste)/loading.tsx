@@ -1,36 +1,39 @@
 import { RESERVE_SOUS_LANCEUR } from '@/components/chat-widget/reserve';
 import { PropertyListSkeleton } from '@/components/property-dashboard/PropertyListSkeleton';
+import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
 /**
- * TCK-644 — le squelette suit la mise en page mobile de la page : en-tête sur une rangée, rangée
- * de pastilles, recherche + « Filtres ». Dès `lg`, la mise en page d'ordinateur d'origine.
+ * TCK-3851 — le squelette suit la page de la Gestion, le mode par défaut : le titre et le sélecteur sur une rangée,
+ * puis au bureau UNE carte (la bande, la barre, les rangées) et au téléphone la barre, les pastilles, les cartes.
  */
 export default function Loading() {
   return (
-    <div className={cn('space-y-4 lg:space-y-6', RESERVE_SOUS_LANCEUR)}>
-      <div className="flex items-center justify-between gap-3 lg:items-start">
-        <div className="space-y-2">
-          <div className="h-7 w-40 animate-pulse rounded bg-muted/70" />
-          <div className="hidden h-4 w-72 animate-pulse rounded bg-muted/50 sm:block" />
+    <PagePleineLargeur className={cn('space-y-2 pt-2 max-md:pb-6 md:space-y-3 md:pt-0 lg:space-y-3.5', RESERVE_SOUS_LANCEUR)}>
+      <div className="flex items-center gap-5 px-4 md:px-0">
+        <Skeleton className="h-7 w-20 max-md:hidden" />
+        <Skeleton className="h-11 max-md:flex-1 md:w-[calc(var(--spacing)*55)] lg:-my-1" />
+        <Skeleton className="ml-auto h-9 w-36 max-md:hidden" />
+      </div>
+      <div className="lg:rounded-xl lg:border lg:border-border lg:bg-card">
+        <div className="hidden gap-4 border-b border-border px-4 py-2 lg:flex">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-11 flex-1" />
+          ))}
         </div>
-        <div className="h-10 w-36 shrink-0 animate-pulse rounded-xl bg-muted/70 lg:h-9 lg:rounded-lg" />
+        <div className="flex gap-2 px-4 md:px-0 md:py-1 lg:px-4 lg:py-2">
+          <Skeleton className="h-11 w-28 shrink-0 max-lg:order-last lg:h-9 lg:w-24" />
+          <Skeleton className="h-11 min-w-0 flex-1 lg:h-9 lg:max-w-[calc(var(--spacing)*94.44)]" />
+          <Skeleton className="hidden h-9 w-[calc(var(--spacing)*50)] lg:block" />
+        </div>
+        <div className="flex gap-2 overflow-hidden px-4 py-2.5 md:px-0 lg:hidden">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-9 w-28 shrink-0 rounded-full" />
+          ))}
+        </div>
+        <PropertyListSkeleton />
       </div>
-      {/* TCK-2638 — le sélecteur « Gestion · Annonces », dans les deux modes. */}
-      <div className="h-11 w-full animate-pulse rounded-lg bg-muted/60 lg:w-56" />
-      <div className="-mx-4 flex gap-2 overflow-hidden px-4 md:-mx-6 md:px-6 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-3 lg:px-0">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-10 w-28 shrink-0 animate-pulse rounded-full bg-muted/40 lg:h-20 lg:w-auto lg:rounded-xl"
-          />
-        ))}
-      </div>
-      <div className="flex gap-2 lg:block">
-        <div className="h-11 min-w-0 flex-1 animate-pulse rounded-xl bg-muted/40 lg:h-32" />
-        <div className="h-11 w-28 shrink-0 animate-pulse rounded-xl bg-muted/40 lg:hidden" />
-      </div>
-      <PropertyListSkeleton />
-    </div>
+    </PagePleineLargeur>
   );
 }

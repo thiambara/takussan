@@ -12,7 +12,7 @@
 | Ticket | Écran | Gain mesuré sur la maquette |
 |---|---|---|
 | [TCK-3850](../backlog/tickets/todo/TCK-3850-fiche-d-un-bien-decision-au-premier-ecran.md) | Fiche publique d'un bien | Prix, coût d'entrée et « Demander une visite » se voient sans défiler |
-| [TCK-3851](../backlog/tickets/todo/TCK-3851-liste-des-biens-deux-fois-plus-de-lignes.md) | `/app/properties` | 18 biens entiers à 1280 × 900 en Gestion, au lieu de 9 |
+| [TCK-3851](../backlog/tickets/done/TCK-3851-liste-des-biens-deux-fois-plus-de-lignes.md) | `/app/properties` | 18 biens entiers à 1280 × 900 en Gestion, au lieu de 9 |
 | [TCK-3852](../backlog/tickets/todo/TCK-3852-accueil-de-l-agence-ce-qui-attend-sur-un-ecran.md) | `/app`, administration d'agence | Ce qui attend, impayés compris, tient sur un écran |
 
 Ordre : **3850 → 3851 → 3852**, une PR par écran vers `pre-dev`.

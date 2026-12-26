@@ -2,12 +2,10 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useMemo, useState, useTransition } from 'react';
+import { useMemo, useRef, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { Archive, Home, Loader2, X } from 'lucide-react';
 
-import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
-import { useFloatingDockSlot } from '@/components/floating-dock';
 import { BarreDeSelectionDeLaCoque } from '@/components/layout/BarreDeSelectionDeLaCoque';
 import { REQUETE_DE_LA_BARRE } from '@/components/layout/plein-ecran';
 import { useCan } from '@/hooks/useCan';
@@ -36,24 +34,16 @@ import {
 import type { BulkResult } from '@/types/agent-crm';
 
 import { CarteAnnonce } from './CarteAnnonce';
-import {
-  CarteGestion,
-  CelluleAgent,
-  CelluleOccupant,
-  MontantDuBien,
-  PuceEtatDuMois,
-  VignetteDuBien,
-  lieuDuBien,
-} from './GestionDuBien';
-import { SignalementLoueEncoreEnLigne } from './LoueEncoreEnLigne';
-import { PropertyRowActions } from './PropertyRowActions';
+import { DansLaBarre } from './emplacements-du-lot';
+import { CarteGestion } from './GestionDuBien';
+import { CaseDeSelection, TableauGestion } from './TableauGestion';
 import type { GesteAConfirmer } from './useGestesRapides';
 
 /**
  * La liste des biens du tableau de bord, en deux présentations (TCK-2638) : `gestion` (carte compacte au
- * téléphone, tableau Bien · Bailleur · Locataire · Loyer · Ce mois · Agent au bureau) et `annonces`
+ * téléphone, tableau d'une ligne par bien au bureau, `TableauGestion`) et `annonces`
  * (cartes à grande photo, une colonne au téléphone, deux dès `lg`, trois dès `xl`). La sélection, les
- * actions groupées (barre collée en bas) et les deux états vides sont les mêmes dans les deux.
+ * actions groupées (barre du lot, à la place de la barre d'outils — des onglets au téléphone) et les deux états vides sont les mêmes dans les deux.
  */
 
 interface PropertyListProps {
@@ -62,7 +52,7 @@ interface PropertyListProps {
   readonly agentOptions?: readonly { id: number; name: string }[];
   /**
    * TCK-2638 — `gestion` : l'occupation, le loyer et l'état du mois (carte compacte, tableau
-   * Bien · Bailleur · Locataire · Loyer · Ce mois · Agent). `annonces` (défaut) : les cartes à grande
+   * Bien · Réf. · Bailleur · Locataire · Fin de bail · Loyer · Ce mois · Agent). `annonces` (défaut) : les cartes à grande
    * photo du mode Annonces (lot B), « En ligne » lu sur `is_online`.
    */
   readonly presentation?: 'gestion' | 'annonces';
@@ -94,6 +84,8 @@ export function PropertyList({
   const [confirmationOuverte, setConfirmationOuverte] = useState(false);
   const [bulkFailures, setBulkFailures] = useState<BulkResult['failed']>([]);
   const tBulk = useTranslations('agentCrm.bulk');
+  const racine = useRef<HTMLDivElement>(null);
+  const refTout = useRef<HTMLInputElement>(null);
   const visibleIds = useMemo(
     () => properties?.map((property) => property.id) ?? [],
     [properties],
@@ -119,6 +111,8 @@ export function PropertyList({
 
   const allVisibleSelected =
     visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
+
+  const partiel = !allVisibleSelected && visibleIds.some((id) => selectedIds.includes(id));
 
   const toggleAll = () => {
     setSelectedIds(allVisibleSelected ? [] : visibleIds);
@@ -177,31 +171,10 @@ export function PropertyList({
 
   const selectedCount = selectedIds.length;
 
-  /**
-   * La colonne de sélection garde son en-tête à la case à cocher « tout sélectionner » : c'est un
-   * CONTRÔLE, pas un libellé, donc ni `headerSrOnly` ni titre inventé.
-   */
-  const colonneSelection: DataTableColumn<PropertyListItem> = {
-    id: 'select',
-    header: (
-      <input
-        type="checkbox"
-        aria-label={t('selectAll')}
-        checked={allVisibleSelected}
-        onChange={toggleAll}
-        className="size-4 rounded border-border"
-      />
-    ),
-    className: 'w-10 align-middle',
-    cell: (property) => (
-      <input
-        type="checkbox"
-        aria-label={t('selectOne', { title: property.title })}
-        checked={selectedIds.includes(property.id)}
-        onChange={() => toggleOne(property.id)}
-        className="size-4 rounded border-border"
-      />
-    ),
+  // « Tout désélectionner » disparaît avec sa barre : le focus va à la première case encore à l'écran.
+  const rendreLeFocus = () => {
+    const cases = [refTout.current, ...(racine.current?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ?? [])];
+    cases.find((c) => c !== null && c.getClientRects().length > 0)?.focus({ preventScroll: true });
   };
 
   const demanderConfirmation = (geste: GesteAConfirmer) => {
@@ -247,6 +220,7 @@ export function PropertyList({
           runBatch((ids, espace) => bulkAssignPropertiesAction(ids, Number(bulkAgentId), espace), 'assign')
         }
         onClear={() => {
+          rendreLeFocus();
           setSelectedIds([]);
           setBulkAgentId('');
           setBulkError(null);
@@ -256,94 +230,18 @@ export function PropertyList({
       />
     ) : null;
 
-  /**
-   * TCK-2638 — le tableau Gestion de la maquette : Bien · Bailleur · Locataire et fin de bail ·
-   * Loyer / mois · Ce mois · Agent · « ⋯ ». Les largeurs sont celles de la maquette sur l'échelle
-   * (la colonne « Bien » prend le reste et tronque) : à 1280, le « ⋯ » tient entier (AC6).
-   */
-  const colonnesGestion: readonly DataTableColumn<PropertyListItem>[] = [
-    colonneSelection,
-    {
-      id: 'property',
-      header: tGestion('colonnes.bien'),
-      className: 'w-full max-w-0 align-middle',
-      cell: (property) => {
-        const lieu = lieuDuBien(property);
-        return (
-          <span className="flex items-center gap-3">
-            <VignetteDuBien property={property} taille="ligne" />
-            <span className="min-w-0 leading-tight">
-              <Link
-                href={`/app/properties/${property.id}`}
-                className="block truncate font-medium text-foreground hover:text-primary"
-              >
-                {property.title}
-              </Link>
-              <span className="block truncate text-xs text-muted-foreground">
-                {[lieu, property.reference_number].filter(Boolean).join(' · ')}
-              </span>
-              <SignalementLoueEncoreEnLigne property={property} forme="ligne" />
-            </span>
-          </span>
-        );
-      },
-    },
-    {
-      id: 'landlord',
-      header: tGestion('colonnes.bailleur'),
-      className: 'w-33 max-w-33 align-middle',
-      cell: (property) => <span className="block truncate">{property.owner?.name ?? '—'}</span>,
-    },
-    {
-      id: 'tenant',
-      header: tGestion('colonnes.locataire'),
-      className: 'w-38 max-w-38 align-middle',
-      cell: (property) => <CelluleOccupant property={property} aujourdhui={aujourdhui} />,
-    },
-    {
-      id: 'rent',
-      header: tGestion('colonnes.loyer'),
-      align: 'end',
-      className: 'w-26 align-middle',
-      cell: (property) => <MontantDuBien property={property} periode="si-autre" className="font-medium" />,
-    },
-    {
-      id: 'month',
-      header: tGestion('colonnes.ceMois'),
-      className: 'w-32 align-middle',
-      cell: (property) => <PuceEtatDuMois property={property} aujourdhui={aujourdhui} court />,
-    },
-    {
-      id: 'agent',
-      header: tGestion('colonnes.agent'),
-      className: 'w-13 align-middle',
-      cell: (property) => <CelluleAgent property={property} />,
-    },
-    {
-      id: 'actions',
-      header: tGestion('colonnes.actions'),
-      headerSrOnly: true,
-      align: 'end',
-      className: 'w-11 align-middle',
-      cell: (property) => <PropertyRowActions property={property} layout="menu" />,
-    },
-  ];
-
   if (presentation === 'gestion') {
     return (
-      <div className="space-y-4">
-        <DataTable
-          // TCK-2638 (lot B2) — la table vit DANS la carte de la liste (barre, table, pied) : son propre cadre
-          // s'efface (bord, anneau, rayon), sans toucher à la primitive.
-          className="hidden rounded-none ring-0 portee-app:border-0 lg:block"
-          caption={tGestion('caption')}
-          columns={colonnesGestion}
-          rows={properties}
-          rowKey={(property) => property.id}
-          rowProps={(property) => ({
-            className: cn('transition-colors hover:bg-muted/30', selectedIds.includes(property.id) && 'bg-primary/5'),
-          })}
-          stickyHeader
+      <div ref={racine} className={SOUS_LA_BARRE}>
+        <TableauGestion
+          biens={properties}
+          aujourdhui={aujourdhui}
+          estSelectionne={(id) => selectedIds.includes(id)}
+          onBasculer={toggleOne}
+          toutSelectionne={allVisibleSelected}
+          partiel={partiel}
+          onToutBasculer={toggleAll}
+          refTout={refTout}
         />
         <ul
           aria-label={tGestion('caption')}
@@ -370,21 +268,14 @@ export function PropertyList({
    * TCK-2638 (lot B) — les cartes du mode Annonces (maquette a-1) : une colonne au téléphone, deux dès
    * `lg`, trois dès `xl`. `minmax(0, 1fr)` (`grid-cols-1`) borne la piste à la largeur disponible : la
    * piste implicite d'une grille se dimensionne au contenu maximal (TCK-644, carte élargie à 498 px).
-   * « Tout sélectionner » reste au bureau, au-dessus de la grille.
+   * « Tout sélectionner » est au bureau, à gauche de la barre d'outils (TCK-3851).
    */
   return (
-    <div className="space-y-4">
-      <label className="hidden items-center gap-2 text-sm text-muted-foreground lg:flex">
-        <input
-          type="checkbox"
-          aria-label={t('selectAll')}
-          checked={allVisibleSelected}
-          onChange={toggleAll}
-          className="size-4 rounded border-border"
-        />
-        {t('selectAll')}
-      </label>
-      <ul aria-label={tAnnonces('caption')} className="grid grid-cols-1 gap-3 px-4 md:px-0 lg:grid-cols-2 lg:gap-5 xl:grid-cols-3">
+    <div ref={racine} className={SOUS_LA_BARRE}>
+      <DansLaBarre place="toutSelectionner">
+        <CaseDeSelection ref={refTout} libelle={t('selectAll')} coche={allVisibleSelected} partiel={partiel} onBasculer={toggleAll} />
+      </DansLaBarre>
+      <ul aria-label={tAnnonces('caption')} className="grid grid-cols-1 gap-3 px-4 md:px-0 lg:grid-cols-2 lg:gap-3.5 xl:grid-cols-3">
         {properties.map((property) => (
           <CarteAnnonce
             key={property.id}
@@ -477,8 +368,11 @@ function ConfirmationDuLot({
   );
 }
 
-/** Hauteur d'une rangée de la barre d'actions groupées (`py-2.5` + boutons `h-9`). */
-const BULK_BAR_HEIGHT_PX = 56;
+/** Au clavier, l'élément visé s'arrête sous la barre et l'en-tête collés, jamais derrière. */
+const SOUS_LA_BARRE = '[&_:is(a,button,input)]:scroll-mt-28';
+
+const BOUTON_DU_LOT =
+  'border-card/30 bg-transparent text-primary-foreground hover:bg-card/10 hover:text-primary-foreground pointer-coarse:h-controle';
 
 function BulkActionBar({
   selectedCount,
@@ -513,19 +407,10 @@ function BulkActionBar({
   // TCK-587 — dépublier est un geste `properties.publish`, en lot comme à l'unité.
   // Le lot se juge sur la capacité du profil actif (`bulkPublish`), l'API jugeant ensuite bien par bien.
   const { can: canPublish } = useCan('properties.publish');
-  // TCK-644 — un créneau du FloatingDock, AU-DESSUS du lanceur de messagerie (priorité 0) : posée
-  // en `bottom-3` au même coin que lui, la barre passait dessous et sa croix devenait inatteignable.
-  // La hauteur déclarée ne sert qu'aux créneaux posés au-dessus d'elle (aucun aujourd'hui).
-  // TCK-2836 — au téléphone, la barre prend la place de la barre d'onglets (`BarreDeSelectionDeLaCoque`,
-  // en flux au bas de la coque) ; elle ne réclame alors aucun créneau du dock.
+  // TCK-2836 — au téléphone, la barre prend la place de la barre d'onglets (`BarreDeSelectionDeLaCoque`, en flux au
+  // bas de la coque). TCK-3851 — au-dessus, elle prend celle de la barre d'outils, à la même hauteur : elle ne couvre
+  // aucun bien, et le tableau ne bouge pas.
   const telephone = useMatchesMedia(REQUETE_DE_LA_BARRE);
-  const creneau = useFloatingDockSlot({
-    id: 'property-bulk-bar',
-    corner: 'bottom-right',
-    priority: 1,
-    height: BULK_BAR_HEIGHT_PX,
-    enabled: !telephone,
-  });
   const items = agentOptions.map((agent) => ({
     value: String(agent.id),
     label:
@@ -533,17 +418,28 @@ function BulkActionBar({
         ? t('agentSelf', { name: agent.name })
         : agent.name,
   }));
-  const contenu = (
+  // Un lot qui vide la sélection laisse son bilan : la barre ne dit pas « 0 bien ».
+  const compte =
+    selectedCount > 0 ? (
+      <span className="flex-none font-semibold whitespace-nowrap">{t('bulkSelected', { count: selectedCount })}</span>
+    ) : null;
+  const croix = (
+    <button
+      type="button"
+      onClick={onClear}
+      aria-label={t('bulkClear')}
+      className="-mr-2 ml-auto inline-flex size-8 flex-none items-center justify-center rounded-full text-primary-foreground/70 outline-none hover:bg-card/10 hover:text-primary-foreground focus-visible:ring-3 focus-visible:ring-card pointer-coarse:size-controle"
+    >
+      <X aria-hidden="true" className="size-4" />
+    </button>
+  );
+  const gestes = (
     <>
-      <span className="font-semibold">
-        {t('bulkSelected', { count: selectedCount })}
-      </span>
-      <span className="hidden h-4 w-px bg-card/20 md:inline-block" aria-hidden="true" />
       <Button
         type="button"
         size="sm"
         variant="outline"
-        className="border-card/30 bg-transparent text-primary-foreground hover:bg-card/10 hover:text-primary-foreground"
+        className={cn(BOUTON_DU_LOT, 'max-md:flex-1')}
         disabled={pending}
         onClick={onArchive}
       >
@@ -559,7 +455,7 @@ function BulkActionBar({
           type="button"
           size="sm"
           variant="outline"
-          className="border-card/30 bg-transparent text-primary-foreground hover:bg-card/10 hover:text-primary-foreground"
+          className={cn(BOUTON_DU_LOT, 'max-md:flex-1')}
           disabled={pending}
           onClick={onUnpublish}
         >
@@ -567,11 +463,9 @@ function BulkActionBar({
         </Button>
       ) : null}
       {agentOptions.length > 0 ? (
-        // TCK-2836 — au téléphone, le groupe s'efface (`contents`) : le choix de l'agent prend toute sa rangée
-        // (invite lue en entière à 360 et 390), « Changer l'agent responsable » et la croix la suivante. En
-        // pleine largeur, côte à côte, le bouton débordait l'écran et l'invite se coupait (relevé à 390 px).
-        <div className="flex items-center gap-2 max-md:contents">
-          <div className="min-w-[180px] max-md:min-w-0 max-md:basis-full">
+        <>
+          {/* TCK-2836 — au téléphone, le choix de l'agent prend toute sa rangée. */}
+          <div className="w-[calc(var(--spacing)*50)] min-w-0 max-md:basis-full">
             <Select
               value={bulkAgentId}
               onValueChange={(v) => setBulkAgentId((v ?? '') as string)}
@@ -579,7 +473,7 @@ function BulkActionBar({
             >
               <SelectTrigger
                 aria-label={t('bulkReassignPlaceholder')}
-                className="border-card/30 bg-card/10 text-primary-foreground max-md:w-full"
+                className="w-full border-card/30 bg-card/10 text-primary-foreground data-placeholder:text-primary-foreground/80"
               >
                 <SelectValue placeholder={t('bulkReassignPlaceholder')} />
               </SelectTrigger>
@@ -592,20 +486,25 @@ function BulkActionBar({
               </SelectContent>
             </Select>
           </div>
+          {/* Sans agent choisi, le geste est inactif : éteint dès `xl`, absent dessous, où la place manque. */}
           <Button
             type="button"
             size="sm"
             variant="outline"
-            className="border-card/30 bg-transparent text-primary-foreground hover:bg-card/10 hover:text-primary-foreground"
+            className={cn(BOUTON_DU_LOT, 'max-md:basis-full', !bulkAgentId && 'max-xl:hidden')}
             disabled={pending || !bulkAgentId}
             onClick={onAssign}
           >
             {t('bulkAssign')}
           </Button>
-        </div>
+        </>
       ) : null}
+    </>
+  );
+  const issue = (
+    <>
       {bulkError ? (
-        <span role="alert" className="rounded-md bg-background px-2 py-0.5 text-destructive">
+        <span role="alert" className="w-fit rounded-md bg-background px-2 py-0.5 text-destructive">
           {bulkError}
         </span>
       ) : null}
@@ -621,31 +520,36 @@ function BulkActionBar({
           ) : null}
         </span>
       ) : null}
-      <button
-        type="button"
-        onClick={onClear}
-        aria-label={t('bulkClear')}
-        className="ml-auto inline-flex size-8 items-center justify-center rounded-full text-primary-foreground/70 hover:bg-card/10 hover:text-primary-foreground"
-      >
-        <X aria-hidden="true" className="size-4" />
-      </button>
     </>
   );
   if (telephone) {
     return (
-      <BarreDeSelectionDeLaCoque aria-label={t('bulkAria')} className="bg-foreground text-sm text-primary-foreground">
-        {contenu}
+      <BarreDeSelectionDeLaCoque aria-label={t('bulkAria')} className="bg-foreground pt-1 text-sm text-primary-foreground">
+        <div className="flex basis-full items-center">
+          {compte}
+          {croix}
+        </div>
+        {issue}
+        {gestes}
       </BarreDeSelectionDeLaCoque>
     );
   }
   return (
-    <div
-      role="region"
-      aria-label={t('bulkAria')}
-      style={{ bottom: creneau.bottom }}
-      className="fixed inset-x-2 z-40 mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl bg-foreground/95 px-3 py-2.5 text-sm text-primary-foreground shadow-lg backdrop-blur md:inset-x-auto md:right-6"
-    >
-      {contenu}
-    </div>
+    <DansLaBarre place="barre">
+      <div
+        role="region"
+        aria-label={t('bulkAria')}
+        data-barre-du-lot=""
+        className="bg-foreground px-4 text-sm text-primary-foreground md:max-lg:rounded-lg"
+      >
+        <div className="flex min-h-(--barre-de-la-liste) items-center gap-2">
+          {compte}
+          <span className="mx-1 h-4 w-px flex-none bg-card/20" aria-hidden="true" />
+          {gestes}
+          {croix}
+        </div>
+        {bulkError || bulkMessage ? <div className="flex flex-wrap gap-2 pb-2.5">{issue}</div> : null}
+      </div>
+    </DansLaBarre>
   );
 }

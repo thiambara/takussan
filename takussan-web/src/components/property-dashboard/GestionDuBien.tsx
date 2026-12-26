@@ -1,7 +1,6 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -22,6 +21,7 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 import type { PropertyListItem } from '@/types/property';
 
+import { LienDuBien } from './LienDuBien';
 import { SignalementLoueEncoreEnLigne } from './LoueEncoreEnLigne';
 import { PropertyRowActions } from './PropertyRowActions';
 
@@ -48,6 +48,7 @@ export function PuceEtatDuMois({
   court = false,
   retardCourt = false,
   alerte = false,
+  prixDeVente = false,
 }: {
   readonly property: PropertyListItem;
   readonly aujourdhui: Date;
@@ -60,11 +61,17 @@ export function PuceEtatDuMois({
   readonly retardCourt?: boolean;
   /** TCK-2639 — la fiche (« Ce mois ») marque le retard d'un triangle ; la liste, non (maquette a-0). */
   readonly alerte?: boolean;
+  /** TCK-3851 — le tableau : un bien à vendre n'a pas d'état du mois ; la colonne dit alors que son montant est un prix. */
+  readonly prixDeVente?: boolean;
 }) {
   const tGestion = useTranslations('propertyDashboard.gestion');
   const fmt = useFormatteurs();
   const etat = etatDuMois(property, aujourdhui);
-  if (!etat) return null;
+  if (!etat) {
+    return prixDeVente && loyerDuBien(property)?.periode === null ? (
+      <span className="text-detail text-muted-foreground">{tGestion('loyer.prixDeVente')}</span>
+    ) : null;
+  }
   const forme = court || (retardCourt && etat.cle === 'enRetard') ? 'etatCourt' : 'etat';
   const t = (cle: string, valeurs?: Record<string, string | number>) => tGestion(`${forme}.${cle}`, valeurs);
   let libelle: string;
@@ -114,7 +121,8 @@ export function PuceEtatDuMois({
 
 /**
  * Le loyer et sa période (AC7). `periode="si-autre"` : la colonne « Loyer / mois » du tableau porte
- * déjà le mois, la cellule ne dit que les autres périodes ; un prix de vente se dit tel.
+ * déjà le mois, la cellule ne dit que les autres périodes ; un prix de vente se dit tel. `dessous` (TCK-3851) :
+ * l'autre période passe sous le montant, sans élargir la colonne ; le prix de vente se dit dans « Ce mois ».
  */
 export function MontantDuBien({
   property,
@@ -123,7 +131,7 @@ export function MontantDuBien({
   classePeriode,
 }: {
   readonly property: PropertyListItem;
-  readonly periode?: 'toujours' | 'si-autre';
+  readonly periode?: 'toujours' | 'si-autre' | 'dessous';
   readonly className?: string;
   /** TCK-2638 (lot B) — la carte Annonces écrit le prix en grand et sa période en petit (maquette a-1). */
   readonly classePeriode?: string;
@@ -139,7 +147,10 @@ export function MontantDuBien({
     <span className={cn('whitespace-nowrap font-semibold tabular-nums', className)}>
       {montant}
       {montrerPeriode ? (
-        <span className={cn('font-normal text-muted-foreground', classePeriode)}> / {tPeriodes(loyer.periode as string)}</span>
+        <span className={cn('font-normal text-muted-foreground', periode === 'dessous' && '-mt-0.5 block text-detail leading-tight', classePeriode)}>
+          {' '}
+          / {tPeriodes(loyer.periode as string)}
+        </span>
       ) : null}
       {/* Sous « Loyer / mois », un prix de vente se dit tel ; la carte le dit déjà (« À vendre »). */}
       {loyer.periode === null && periode === 'si-autre' ? (
@@ -170,32 +181,22 @@ function texteOccupant(
   }
 }
 
-/** La colonne « Locataire et fin de bail » du tableau : le nom, puis « jusqu'au … » en dessous. */
-export function CelluleOccupant({
-  property,
-  aujourdhui,
-}: {
-  readonly property: PropertyListItem;
-  readonly aujourdhui: Date;
-}) {
+/** La colonne « Locataire » du tableau : le nom, « Sans locataire » ou « À vendre ». */
+export function CelluleOccupant({ property, aujourdhui }: { readonly property: PropertyListItem; readonly aujourdhui: Date }) {
   const t = useTranslations('propertyDashboard.gestion.ligne');
-  const fmt = useFormatteurs();
   const ligne = ligneOccupant(property, aujourdhui);
   if (!ligne) return <span className="text-muted-foreground">—</span>;
-  if (ligne.cle !== 'locataire') return <span className="text-muted-foreground">{t(ligne.cle)}</span>;
-  return (
-    <span className="block leading-tight">
-      <span className="block truncate">{ligne.nom}</span>
-      {ligne.fin ? (
-        <span className="block truncate text-xs tabular-nums text-muted-foreground">
-          {t('jusquAu', { date: fmt.jourMois(ligne.fin, aujourdhui) })}
-        </span>
-      ) : null}
-    </span>
-  );
+  return ligne.cle === 'locataire' ? ligne.nom : <span className="text-muted-foreground">{t(ligne.cle)}</span>;
 }
 
-/** L'agent responsable en pastille d'initiales ; son nom en infobulle et pour l'assistance. */
+/** La colonne « Fin de bail » (TCK-3851) : la date, ou rien. */
+export function CelluleFinDeBail({ property, aujourdhui }: { readonly property: PropertyListItem; readonly aujourdhui: Date }) {
+  const fmt = useFormatteurs();
+  const ligne = ligneOccupant(property, aujourdhui);
+  return ligne?.cle === 'locataire' && ligne.fin ? fmt.jourMois(ligne.fin, aujourdhui) : null;
+}
+
+/** L'agent responsable en pastille d'initiales ; son nom dans l'infobulle de la rangée (`LienDuBien`) et pour l'assistance. */
 export function CelluleAgent({ property }: { readonly property: PropertyListItem }) {
   const t = useTranslations('propertyDashboard.gestion');
   const source = property.primary_contact_source;
@@ -203,14 +204,14 @@ export function CelluleAgent({ property }: { readonly property: PropertyListItem
     source === 'designated' || source === 'invitation_order' ? (property.primary_contact ?? null) : null;
   if (!agent) {
     return (
-      <span className="text-muted-foreground" title={t('agentAucun')}>
+      <span className="grid w-avatar-28 justify-items-center text-muted-foreground" data-coupe="" data-entier={t('agentAucun')}>
         <span aria-hidden="true">—</span>
         <span className="sr-only">{t('agentAucun')}</span>
       </span>
     );
   }
   return (
-    <Avatar size="28" title={agent.name}>
+    <Avatar size="28" data-coupe={t('colonnes.agent')} data-entier={agent.name}>
       {agent.avatar_url ? <AvatarImage src={agent.avatar_url} alt="" /> : null}
       <AvatarFallback className="text-xs">
         <span aria-hidden="true">{initialesDuNom(agent.name)}</span>
@@ -274,16 +275,22 @@ export function PublierLAnnonce({ property, className }: { readonly property: Pr
   );
 }
 
-/** La vignette : 72 px sur la carte, 40 dans le tableau. */
-export function VignetteDuBien({ property, taille }: { readonly property: PropertyListItem; readonly taille: 'carte' | 'ligne' }) {
+const VIGNETTE = {
+  carte: { classes: 'size-15 rounded-xl', sizes: '60px' },
+  ligne: { classes: 'size-10 rounded-lg', sizes: '40px' },
+  rangee: { classes: 'size-8 rounded-md', sizes: '32px' },
+} as const;
+
+/** La vignette : 60 px sur la carte, 40 dans la fiche du bailleur, 29 dans la rangée du tableau (TCK-3851). */
+export function VignetteDuBien({ property, taille }: { readonly property: PropertyListItem; readonly taille: keyof typeof VIGNETTE }) {
   const classes = cn(
     'relative block shrink-0 overflow-hidden bg-muted',
-    taille === 'carte' ? 'size-18 rounded-xl' : 'size-10 rounded-lg',
+    VIGNETTE[taille].classes,
   );
   if (!property.main_photo_url) return <span aria-hidden="true" className={classes} />;
   return (
     <span className={classes}>
-      <Image src={property.main_photo_url} alt="" fill sizes={taille === 'carte' ? '72px' : '40px'} className="object-cover" />
+      <Image src={property.main_photo_url} alt="" fill sizes={VIGNETTE[taille].sizes} className="object-cover" />
     </span>
   );
 }
@@ -294,7 +301,7 @@ export function lieuDuBien(property: PropertyListItem): string | null {
 }
 
 /**
- * La carte compacte du téléphone (sous `lg`) : vignette de 72 px, trois lignes — titre · quartier,
+ * La carte compacte du téléphone (sous `lg`) : vignette de 60 px, trois lignes — titre · quartier,
  * l'occupant, le loyer avec sa période et l'état du mois. La carte ENTIÈRE ouvre le bien (lien
  * étiré) ; à droite, le « ⋯ » et la case de sélection, chacun avec sa cible de 44 px, hors de la
  * photo.
@@ -319,26 +326,31 @@ export function CarteGestion({
   return (
     <li
       data-testid="carte-gestion"
-      className={cn('relative flex gap-3 px-4 py-3', selectionne && 'bg-primary/5')}
+      data-bien=""
+      className={cn('relative flex gap-2.5 py-2 pr-1 pl-4', selectionne && 'bg-primary/5')}
     >
-      <VignetteDuBien property={property} taille="carte" />
-      <div className="min-w-0 flex-1">
-        <Link
-          href={`/app/properties/${property.id}`}
-          className="block truncate text-corps font-semibold text-foreground outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring focus-visible:after:ring-inset"
-        >
-          {lieu ? `${property.title} · ${lieu}` : property.title}
-        </Link>
-        {occupant ? <p className="truncate text-ui text-muted-foreground">{occupant}</p> : null}
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span className="mt-1.5">
+        <VignetteDuBien property={property} taille="carte" />
+      </span>
+      <div className="min-w-0 flex-1 py-0.5">
+        <LienDuBien id={property.id} className="block text-corps leading-snug font-semibold text-foreground">
+          <span data-coupe="" className="flex">
+            <span data-morceau="" className="min-w-0 truncate">{property.title}</span>{' '}
+            {lieu ? <span data-morceau="" className="max-w-[48%] flex-none truncate pl-1">· {lieu}</span> : null}
+          </span>
+        </LienDuBien>
+        {occupant ? <p data-coupe="" className="truncate text-ui text-muted-foreground">{occupant}</p> : null}
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
           <MontantDuBien property={property} className="text-sm" />
           <PuceEtatDuMois property={property} aujourdhui={aujourdhui} retardCourt />
         </div>
         <PublierLAnnonce property={property} />
         <SignalementLoueEncoreEnLigne property={property} forme="ligne" />
       </div>
-      <div className="relative z-10 -my-1 -mr-2 flex shrink-0 flex-col items-center justify-between">
-        <PropertyRowActions property={property} layout="menu" />
+      <div className="relative z-10 -my-2 flex shrink-0 flex-col items-center justify-between">
+        <span className="grid size-11 place-items-center">
+          <PropertyRowActions property={property} layout="menu" />
+        </span>
         <label className="grid size-11 cursor-pointer place-items-center">
           <input
             type="checkbox"

@@ -16,7 +16,7 @@ const memoire = vi.hoisted(() => ({ mode: undefined as string | undefined }));
 const utilisateur = vi.hoisted(() => ({ roles: ['agent'] as string[] }));
 const recus = vi.hoisted(() => ({
   avertissement: [] as unknown[],
-  tuiles: [] as unknown[],
+  bandes: [] as unknown[],
   liste: [] as unknown[],
   filtres: [] as unknown[],
   pastillesAnnonces: [] as unknown[],
@@ -45,10 +45,11 @@ vi.mock('@/components/property-dashboard/PropertyList', () => ({
 }));
 vi.mock('@/components/property-dashboard/PropertyListFilters', () => ({
   // TCK-2638 (lot B2) — la barre ENVELOPPE la liste et sa pagination : le double les rend en place.
-  PropertyListFilters: (props: { sousLaBarre?: React.ReactNode; children?: React.ReactNode; pied?: React.ReactNode }) => {
+  PropertyListFilters: (props: { enTete?: React.ReactNode; sousLaBarre?: React.ReactNode; children?: React.ReactNode; pied?: React.ReactNode }) => {
     recus.filtres.push(props);
     return (
       <>
+        {props.enTete}
         {props.sousLaBarre}
         {props.children}
         {props.pied}
@@ -65,8 +66,8 @@ vi.mock('@/components/property-dashboard/PropertyPagination', () => ({
 vi.mock('@/components/property-dashboard/ModesDeLaListe', () => ({
   SelecteurDeMode: ({ mode }: { mode: string }) => <p data-testid="mode">{mode}</p>,
   PastillesGestion: () => null,
-  TuilesGestion: (props: unknown) => {
-    recus.tuiles.push(props);
+  BandeOccupation: (props: unknown) => {
+    recus.bandes.push(props);
     return null;
   },
   PastillesAnnonces: (props: unknown) => {
@@ -193,10 +194,10 @@ describe('/app/properties — mode Gestion (TCK-2638)', () => {
     expect(recus.jauges).toHaveLength(0);
   });
 
-  it('les tuiles et l’avertissement de numéro lisent le résumé (« en ligne » au sens du catalogue)', async () => {
+  it('la bande et l’avertissement de numéro lisent le résumé (« en ligne » au sens du catalogue)', async () => {
     await rendre({ mode: 'gestion' });
 
-    expect(recus.tuiles.at(-1)).toMatchObject({ resume: RESUME });
+    expect(recus.bandes.at(-1)).toMatchObject({ resume: RESUME });
     expect(recus.avertissement.at(-1)).toMatchObject({ annoncesEnLigne: 67 });
     expect(recus.liste.at(-1)).toMatchObject({ presentation: 'gestion' });
     expect(recus.filtres.at(-1)).toMatchObject({ mode: 'gestion' });
@@ -256,9 +257,12 @@ describe('/app/properties — mode Gestion (TCK-2638)', () => {
     expect(listes()[0]).toContain('sort=-created_at');
   });
 
-  it('TCK-2638 (lot B2) — la barre reçoit le mode, le résumé (occupation du panneau) et le total (« N biens ») ; elle enveloppe la liste et sa pagination', async () => {
+  it('TCK-2638 (lot B2) — la barre reçoit le mode, la bande d’occupation et le total (« N biens ») ; elle enveloppe la liste et sa pagination', async () => {
     await rendre({ mode: 'gestion' });
-    expect(recus.filtres.at(-1)).toMatchObject({ mode: 'gestion', resume: RESUME, total: expect.any(Number) });
+    expect(recus.filtres.at(-1)).toMatchObject({ mode: 'gestion', total: expect.any(Number) });
+    // TCK-3851 — la bande est en tête de la carte de la liste, avec les comptes du résumé.
+    expect(recus.filtres.at(-1)).toHaveProperty('enTete');
+    expect(recus.bandes.at(-1)).toMatchObject({ resume: RESUME });
     expect(recus.liste.at(-1)).toMatchObject({ presentation: 'gestion' });
     expect(recus.pagination).not.toHaveLength(0);
 
@@ -310,7 +314,7 @@ describe('/app/properties — mode Annonces (TCK-2638, lot B)', () => {
     expect(recus.pastillesAnnonces.at(-1)).toMatchObject({ resume: RESUME });
     expect(recus.onglets.at(-1)).toMatchObject({ resume: RESUME });
     expect(recus.avertissement.at(-1)).toMatchObject({ annoncesEnLigne: 67 });
-    expect(recus.tuiles).toHaveLength(0);
+    expect(recus.bandes).toHaveLength(0);
   });
 
   it('une pastille filtre par `filter[listing]` ; une valeur inconnue est ignorée ; les pastilles de Gestion ne filtrent pas', async () => {
