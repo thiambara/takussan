@@ -122,7 +122,7 @@ final class ConversationThreadContext
         $lease = $conversation->lease;
         $maintenance = $conversation->maintenanceRequest;
 
-        $agencyId = $lease?->agency_id ?? $conversation->property?->agency_id ?? $reader->staffAgencyId();
+        $agencyId = self::agence($reader, $conversation);
         $staffAgencyId = $reader->staffAgencyId();
         $customerShown = $agencyId !== null && $staffAgencyId !== null && $staffAgencyId === (int) $agencyId;
 
@@ -179,6 +179,17 @@ final class ConversationThreadContext
             firstContactAt: $facts['firstContactAt'] ?? null,
             origin: $facts['origin'] ?? null,
         );
+    }
+
+    /**
+     * L'agence du fil pour ce lecteur : celle du bail, sinon celle du bien, sinon celle de son espace actif.
+     * TCK-3894 — la même règle borne les biens de « Proposer un créneau » (`…/context/properties`).
+     */
+    public static function agence(User $reader, Conversation $conversation): ?int
+    {
+        $agencyId = $conversation->lease?->agency_id ?? $conversation->property?->agency_id ?? $reader->staffAgencyId();
+
+        return $agencyId === null ? null : (int) $agencyId;
     }
 
     /**

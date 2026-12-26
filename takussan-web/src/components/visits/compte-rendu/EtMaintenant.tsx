@@ -41,6 +41,7 @@ import { cheminApi } from '@/lib/chemin-api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomAffichable } from '@/lib/identite';
 import { AGENT_CRM_QUERY_KEY, fetchMatchingProperties } from '@/lib/queries/agent-crm';
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { ATTRIBUTS_CALCULES_DE_LA_FICHE } from '@/lib/queries/customers';
 import { useUpdateVisitReport } from '@/lib/queries/visits';
 import {
@@ -214,7 +215,10 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
     { path: cheminApi`/api/customers/${client?.id ?? 0}/pipeline-stage`, method: 'PATCH' },
     { invalidate: clesPerimees('client', client ? [client.id] : []) },
   );
-  const relance = useApiMutation<ApiResponse<{ readonly id: number }>, Record<string, unknown>>({ path: '/api/tasks', method: 'POST' }, { invalidate: [['tasks'], ['agent-crm']] });
+  const relance = useApiMutation<ApiResponse<{ readonly id: number }>, Record<string, unknown>>(
+    { path: '/api/tasks', method: 'POST' },
+    { invalidate: relecturesDUneTache(client?.id ?? null) },
+  );
   const plusTard = useApiMutation<unknown, { reason_event: string }>(
     { path: cheminApi`/api/customers/${client?.id ?? 0}/suggested-stage/dismiss`, method: 'POST' },
     { invalidate: clesPerimees('client', client ? [client.id] : []) },

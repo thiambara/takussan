@@ -12,7 +12,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api';
+import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
 import { withIntl } from '@/test/intl';
+import en from '@/messages/en.json';
+import fr from '@/messages/fr.json';
+import wo from '@/messages/wo.json';
 
 const apiRequest = vi.fn();
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -28,8 +32,8 @@ vi.mock('@/components/ui/date-time-picker', () => ({
 
 // Le sélecteur de bien (combobox base-ui, éprouvé par ses propres tests) : un bouton qui choisit le bien 12.
 vi.mock('../../GroupContextPicker', () => ({
-  GroupPropertyPicker: ({ inputId, onChange }: { inputId: string; onChange: (o: unknown) => void }) => (
-    <button type="button" id={inputId} onClick={() => onChange({ id: 12, label: 'Appartement Mermoz', detail: null })}>
+  GroupPropertyPicker: ({ inputId, onChange, conversationId }: { inputId: string; onChange: (o: unknown) => void; conversationId?: number }) => (
+    <button type="button" id={inputId} data-fil={conversationId} onClick={() => onChange({ id: 12, label: 'Appartement Mermoz', detail: null })}>
       choisir le bien
     </button>
   ),
@@ -101,7 +105,7 @@ describe('Proposer un créneau', () => {
 
     await waitFor(() => expect(ferme).toHaveBeenCalledWith(false));
     expect(ecritures()).toEqual([
-      { chemin: '/api/property-visits', corps: { property_id: 12, customer_id: 5, scheduled_at: new Date(moment).toISOString() } },
+      { chemin: '/api/property-visits', corps: { property_id: 12, customer_id: 5, scheduled_at: `${moment}:00Z` } },
       { chemin: '/api/conversations/7/cards', corps: { object: { type: 'property_visit', id: 99 } } },
     ]);
   });
@@ -147,6 +151,87 @@ describe('Proposer un créneau', () => {
 
     expect(await screen.findByText(/n’est pas géré par votre agence/)).toBeInTheDocument();
     expect(ecritures().map((e) => e.chemin)).toEqual(['/api/property-visits']);
+  });
+
+  /** La visite 99, créée pour la fiche 5, avec le sort de l'avis que rend l'API (TCK-2871). */
+  function visiteAvec(notification: unknown) {
+    contexte({ id: 5 });
+    const base = apiRequest.getMockImplementation()!;
+    apiRequest.mockImplementation(async (chemin: string, options?: { method?: string }) =>
+      chemin === '/api/property-visits' ? { data: { id: 99, status: 'confirmed', customer_id: 5 }, notification } : base(chemin, options),
+    );
+  }
+  async function proposer() {
+    fireEvent.click(await screen.findByRole('button', { name: 'Bien' }));
+    fireEvent.change(screen.getByLabelText('Moment de la visite'), { target: { value: DANS_UNE_HEURE() } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Proposer ce créneau' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Proposer ce créneau' }));
+  }
+  const PREVENEZ = 'Ni SMS ni e-mail n’est parti : prévenez Malick Seck par un autre moyen.';
+
+  it('TCK-3894 — la phrase est celle de l’écran de planification, dans les trois langues', () => {
+    for (const langue of [fr, en, wo]) expect(langue.messaging.poser.creneau.aucunAvis).toBe(langue.visitPlanning.plan.notified.aucun);
+  });
+
+  it('TCK-3894 — aucun avis parti : la carte est posée, la feuille reste et le dit, jusqu’à ce qu’on la ferme', async () => {
+    visiteAvec({ channels: [], sms: null });
+    const ferme = vi.fn();
+    monter(<ProposerUnCreneau conversationId={7} open onOpenChange={ferme} />);
+    await proposer();
+
+    expect(await screen.findByText(PREVENEZ)).toBeInTheDocument();
+    expect(ecritures().map((e) => e.chemin)).toEqual(['/api/property-visits', '/api/conversations/7/cards']);
+    expect(screen.queryByRole('button', { name: /Proposer ce créneau|Poser la carte/ })).toBeNull();
+    expect(ferme).not.toHaveBeenCalled();
+    const fermer = screen.getAllByRole('button', { name: 'Fermer' });
+    fireEvent.click(fermer[fermer.length - 1]!);
+    expect(ferme).toHaveBeenCalledWith(false);
+  });
+
+  it('TCK-3894 — un e-mail est parti, SMS retenu : la feuille se ferme', async () => {
+    visiteAvec({ channels: ['sms', 'email'], sms: null });
+    const ferme = vi.fn();
+    monter(<ProposerUnCreneau conversationId={7} open onOpenChange={ferme} />);
+    await proposer();
+
+    await waitFor(() => expect(ferme).toHaveBeenCalledWith(false));
+    expect(screen.queryByText(PREVENEZ)).toBeNull();
+  });
+
+  it('TCK-3894 — une carte reposée après un échec dit aussi qu’aucun avis n’est parti', async () => {
+    visiteAvec({ channels: [], sms: null });
+    let cartes = 0;
+    const base = apiRequest.getMockImplementation()!;
+    apiRequest.mockImplementation(async (chemin: string, options?: { method?: string }) => {
+      if (chemin === '/api/conversations/7/cards' && cartes++ === 0) throw new ApiError(500, { message: 'boom' });
+      return base(chemin, options);
+    });
+    monter(<ProposerUnCreneau conversationId={7} open onOpenChange={() => {}} />);
+    await proposer();
+    fireEvent.click(await screen.findByRole('button', { name: 'Poser la carte de la visite' }));
+
+    expect(await screen.findByText(PREVENEZ)).toBeInTheDocument();
+  });
+
+  it('TCK-3894 — la visite créée périme l’agenda et le fil du client', async () => {
+    visiteAvec({ channels: ['email'], sms: null });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const perimees = vi.spyOn(client, 'invalidateQueries');
+    render(withIntl(<QueryClientProvider client={client}><ProposerUnCreneau conversationId={7} open onOpenChange={() => {}} /></QueryClientProvider>));
+    await proposer();
+
+    await waitFor(() => expect(ecritures()).toHaveLength(2));
+    const cles = perimees.mock.calls.map(([filtre]) => JSON.stringify(filtre?.queryKey));
+    for (const cle of [['visits'], ['calendar'], FIL_QUERY_KEY.tousLesClients()]) expect(cles).toContain(JSON.stringify(cle));
+  });
+
+  it('TCK-3894 — seul le créneau borne la liste des biens à l’agence du fil', async () => {
+    contexte({ id: 5 });
+    const { unmount } = monter(<ProposerUnCreneau conversationId={7} open onOpenChange={() => {}} />);
+    expect(await screen.findByRole('button', { name: 'Bien' })).toHaveAttribute('data-fil', '7');
+    unmount();
+    monter(<PartagerUnBien conversationId={7} open onOpenChange={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Bien' })).not.toHaveAttribute('data-fil');
   });
 
   it('sans fiche client, le dit et ne propose rien', async () => {

@@ -20,6 +20,7 @@ import { initiales } from '@/lib/fiche-publique';
 import { fetchAgencyAgents } from '@/lib/queries/agent-crm';
 import { type CanalDeContactClient, useEnregistrerContactClient } from '@/lib/queries/customer-gestures';
 import { updateTask } from '@/lib/queries/pipeline';
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { jourADakar } from '@/lib/visites/par-le-temps';
 import { cn } from '@/lib/utils';
 import { estProfilPerdu } from '@/lib/profil-perdu';
@@ -157,7 +158,7 @@ export function PageDuPipeline({ lecteur, moi, agence, crmTags }: PageDuPipeline
     const demain = new Date(Date.parse(`${jourADakar(maintenant)}T09:00:00Z`) + 86_400_000).toISOString();
     try {
       await updateTask(token, x.next_action.id, { due_at: demain });
-      void queryClient.invalidateQueries({ queryKey: PIPELINE_QUERY_KEY.root() });
+      for (const queryKey of [PIPELINE_QUERY_KEY.root(), ...relecturesDUneTache(x.id)]) void queryClient.invalidateQueries({ queryKey });
     } catch (err) {
       dire(messageErreur(err, t('errors.moveFailed')));
     }

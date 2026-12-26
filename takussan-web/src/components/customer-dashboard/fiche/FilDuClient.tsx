@@ -42,6 +42,7 @@ import { cleDeLEntree, entreesDesPages, filtreDeLURL, FILTRES_DU_FIL, PARAMETRE_
 import { rendreFocalisable } from '@/lib/focus-de-ligne';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { createCustomerNote } from '@/lib/queries/customers';
 import { FIL_QUERY_KEY, fetchCustomerTimeline, type EntreeDuFil, type NoteDuFil, type ReservationDuFil, type VisiteDuFil } from '@/lib/queries/customer-timeline';
 import { createCustomerTask } from '@/lib/queries/pipeline';
@@ -327,13 +328,12 @@ function SaisieDuFil({ customer, demande }: { readonly customer: CustomerDetail;
     onSuccess: (m, { epinglee }) => {
       setTexte('');
       setEpingler(false);
-      // Le journal du tiroir du pipeline compte notes et tâches (TCK-2093) : il se relit aussi.
-      void queryClient.invalidateQueries({ queryKey: AGENT_CRM_QUERY_KEY.activity(customer.id) });
-      // La tâche créée entre au fil (d1 a) : il se relit dans les deux modes.
-      void queryClient.invalidateQueries({ queryKey: FIL_QUERY_KEY.tout(customer.id) });
       if (m === 'tache') {
-        void queryClient.invalidateQueries({ queryKey: PIPELINE_QUERY_KEY.customerTasks(customer.id) });
+        for (const queryKey of relecturesDUneTache(customer.id)) void queryClient.invalidateQueries({ queryKey });
       } else {
+        // Le journal du tiroir du pipeline compte les notes (TCK-2093) : il se relit avec le fil.
+        void queryClient.invalidateQueries({ queryKey: AGENT_CRM_QUERY_KEY.activity(customer.id) });
+        void queryClient.invalidateQueries({ queryKey: FIL_QUERY_KEY.tout(customer.id) });
         void queryClient.invalidateQueries({ queryKey: PIPELINE_QUERY_KEY.customerNotes(customer.id) });
         // Les épinglées sont lues par la page : elle se relit.
         if (epinglee) router.refresh();

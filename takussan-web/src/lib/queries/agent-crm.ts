@@ -332,34 +332,6 @@ export async function fetchMyTasks(
   return apiRequest<PaginatedResponse<AgentTask>>(cheminApi`/api/tasks?${qs}`, { token });
 }
 
-/** Le modèle Laravel attendu par `StoreTaskRequest::TASKABLE_TYPES`. */
-const TASKABLE_CLASS = { customer: 'App\\Models\\Customer', property: 'App\\Models\\Property' } as const;
-
-export async function createTask(
-  token: string,
-  payload: { title: string; due_at?: string; taskable: { type: 'customer' | 'property'; id: number } },
-): Promise<AgentTask> {
-  const res = await apiRequest<ApiResponse<AgentTask>>('/api/tasks', {
-    method: 'POST',
-    body: {
-      title: payload.title,
-      ...(payload.due_at ? { due_at: payload.due_at } : {}),
-      taskable_type: TASKABLE_CLASS[payload.taskable.type],
-      taskable_id: payload.taskable.id,
-    },
-    token,
-  });
-  return res.data;
-}
-
-export async function setTaskDone(token: string, taskId: number, done: boolean): Promise<void> {
-  await apiRequest<unknown>(cheminApi`/api/tasks/${taskId}`, {
-    method: 'PATCH',
-    body: { status: done ? 'done' : 'open' },
-    token,
-  });
-}
-
 /** Recherche d'un client ou d'un bien à qui rattacher une tâche (huit résultats, colonnes minimales). */
 export async function searchTaskables(
   token: string,

@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api';
 import type { EntreeDuFil } from '@/lib/queries/customer-timeline';
+import { relecturesDUneTache } from '@/lib/queries/relectures-des-taches';
 import { withIntl } from '@/test/intl';
 import type { CustomerDetail, CustomerNote } from '@/types/customer';
 
@@ -255,6 +256,15 @@ describe('TCK-2589 — le fil de la fiche client', () => {
     expect(champ).toHaveValue('Envoyer le bail');
     expect(api.note).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Épingler' })).toBeNull();
+  });
+
+  it('TCK-3900 — une tâche créée depuis le fil relit aussi « Tâches » et l’agenda', async () => {
+    const perimees = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    rendu();
+    await userEvent.click(screen.getByRole('button', { name: 'Tâche' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Une tâche pour Mouhamed…' }), 'Envoyer le bail');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await waitFor(() => expect(perimees.mock.calls.map(([f]) => f?.queryKey)).toEqual(expect.arrayContaining(relecturesDUneTache(7))));
   });
 
   it('une saisie vide n’envoie rien et le dit', async () => {

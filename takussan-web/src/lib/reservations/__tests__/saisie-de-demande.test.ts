@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '@/lib/api';
-import { corpsDeLaDemande, ecartAuPrix, erreursDeLaDemande, natureDuBien } from '../saisie-de-demande';
+import { corpsDeLaDemande, dureeAdmise, ecartAuPrix, erreursDeLaDemande, natureDuBien } from '../saisie-de-demande';
 
 describe('natureDuBien', () => {
   it.each([
@@ -43,8 +43,14 @@ describe('corpsDeLaDemande', () => {
       start_date: '2026-12-01',
     });
   });
-  it('offre : la validité, jamais la date d’entrée', () => {
-    expect(corpsDeLaDemande({ ...base, nature: 'offer', message: 'Ferme.' })).toEqual({
+  // TCK-3892 (P332.05) — les trois champs de `BookingConditions::APPLICATION_INPUT`, que `booking.field_not_for_kind` refuse à l'offre.
+  it('candidature : la durée, le renouvellement et le revenu partent ; un revenu vide n’envoie aucune clé', () => {
+    const saisie = { ...base, nature: 'application', dureeMois: 6, renouvelable: false } as const;
+    expect(corpsDeLaDemande({ ...saisie, revenuMensuel: 900000 })).toMatchObject({ term_months: 6, renewable: false, declared_monthly_income: 900000 });
+    expect(corpsDeLaDemande({ ...saisie, revenuMensuel: null })).not.toHaveProperty('declared_monthly_income');
+  });
+  it('offre : la validité, jamais la date d’entrée ni les conditions d’une candidature', () => {
+    expect(corpsDeLaDemande({ ...base, nature: 'offer', message: 'Ferme.', dureeMois: 6, renouvelable: false, revenuMensuel: 900000 })).toEqual({
       kind: 'offer',
       property_id: 40,
       customer_id: 269,
@@ -52,6 +58,12 @@ describe('corpsDeLaDemande', () => {
       offer_expires_at: '2026-12-15',
       notes: 'Ferme.',
     });
+  });
+});
+
+describe('dureeAdmise', () => {
+  it.each([[1, true], [120, true], [0, false], [121, false], [6.5, false], ['', false], ['six', false]])('%s → %s', (mois, admise) => {
+    expect(dureeAdmise(mois)).toBe(admise);
   });
 });
 
