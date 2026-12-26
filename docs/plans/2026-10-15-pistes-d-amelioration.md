@@ -9816,7 +9816,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Une annonce déjà créée se crée une seconde fois quand on reprend son brouillon
 - Réf : P350.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que fait la reprise quand le bien existe déjà, et l'avertissement avant de fermer
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyWizard.tsx:442,519-527,544,625-628,633-656,894-902`, `takussan-api/app/Http/Controllers/Api/PropertyController.php` (`store`)
 - Constat :
@@ -9828,10 +9828,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'annonce commencée sans compte garde de même son brouillon local jusqu'à la fin (lu, non joué).
   - Établi comment : lecture ; tests d'écran ; requêtes HTTP de test.
 - Piste : écrire l'identifiant du bien créé dans le brouillon dès la création ; à la reprise, continuer sur ce bien, ou mener à sa fiche. Avertir avant de fermer pendant l'envoi. À trancher : que faire si ce bien a été supprimé ou publié entre-temps. Tests : fermé pendant les photos, échec partiel puis « Enregistrer et quitter », publication refusée → à chaque reprise, une seule création.
+- Mesure (2026-12-26, f6aee28fe, mesureur) : relu `PropertyWizard.tsx` (`idCree` en état du composant, brouillon effacé par `terminer` seul) ; test Vitest temporaire (retiré ; vrai composant, actions ou `fetch` doublés ; charge 10 à 17 sur 8 cœurs) : photo en cours puis page démontée et brouillon repris → deux `createPropertyAction`, `beforeunload` non retenu ; photo refusée puis « Enregistrer et quitter » → « Le bien est créé et enregistré. En revanche, nous n’avons pas pu envoyer les photos. », retour à la liste, brouillon non effacé, deux créations à la reprise ; publication refusée (`agency.unverified_publication`) → « Le bien est enregistré en brouillon. », deux créations à la reprise ; aucune reprise ne dit que le bien existe, et le brouillon écrit ne porte pas son identifiant ; test PHPUnit temporaire (requêtes HTTP, base de test ; retiré) : deux envois identiques → 201 et 201, deux biens, deux avis `property.assigned_to_owner` au bailleur. Le constat tient ; le brouillon local de `/publish` et l'avis aux administrateurs n'ont pas été rejoués. Classement : V7, la piste laisse à trancher ce que fait la reprise, et ajoute un avertissement visible. Recommandation : l'identifiant du bien écrit au brouillon dès la création ; à la reprise, l'assistant continue sur ce bien s'il est encore un brouillon, mène à sa fiche s'il est publié, et repart sans lui, en le disant, s'il a été supprimé.
 
 ### Quand le réseau coupe pendant l'envoi des photos d'une annonce, réessayer renvoie en double celles qui étaient passées
 - Réf : P350.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyWizard.tsx:584-600`, `takussan-web/src/hooks/useApiForm.ts:262-300`
 - Constat :
@@ -9843,10 +9844,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Si la coupure tombe après la réception de la photo par le serveur, elle serait aussi en double (déduit, à vérifier).
   - Établi comment : lecture ; test d'écran, l'action doublée.
 - Piste : retenir chaque photo dès qu'elle passe ; traiter une action qui lève comme un échec de cette photo ; retirer le compteur dans tous les cas ; dire que le bien est créé, comme pour un refus. Test : deuxième photo qui lève → le réessai n'envoie pas la première.
+- Mesure (2026-12-26, f6aee28fe, mesureur) : relu `PropertyWizard.tsx` (`setPhotosEnvoyees` et `setEnvoiPhotos(null)` après la boucle, aucun `catch` autour de `uploadPropertyPhotosAction`) et `useApiForm.ts` (le `catch` commun rend le message générique) ; test Vitest temporaire (retiré ; vrai composant, actions ou `fetch` doublés ; charge 10 à 17 sur 8 cœurs) : trois photos, la deuxième qui lève, puis « Publier » de nouveau → envois a, b, a, b, c pour une seule création, message « Le serveur est injoignable pour le moment. Réessayez dans un instant. » et « Envoi des photos : 2 sur 3 » encore affiché. Le constat tient ; la coupure après réception par le serveur reste déduite et n'entre pas dans le correctif. Classement : A1, la règle est écrite dans le composant et gardée par le test de TCK-673 (une photo passée ne se renvoie jamais) : une action qui lève se traite comme le refus déjà traité, avec le message `partial.photos` existant, sans texte neuf.
 
 ### Une relance déjà posée après une visite se propose encore comme neuve, et le même geste en crée une seconde
 - Réf : P350.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que montre la ligne « Relancer » une fois la relance posée
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:232,284-304,398-437`, `takussan-api/app/Http/Controllers/Api/TaskController.php:82-120`
 - Constat :
@@ -9856,10 +9858,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - mesuré à l'API : deux tâches identiques → 201 et 201. Le lien avec la visite (`from_visit_id`) sert à l'autorisation et n'est pas gardé (lu).
   - Établi comment : lecture ; test d'écran ; requêtes HTTP de test.
 - Piste : à la réouverture, lire la relance ouverte du client et montrer sa date à la place du bouton, ou au moins le choix déjà fait. Une seule relance ouverte par visite demanderait de garder le lien avec elle. Test : relance créée, page rouverte → « Relance prévue », et pas de seconde tâche.
+- Mesure (2026-12-26, f6aee28fe, mesureur) : relu `EtMaintenant.tsx` (`relancePrevue` en état du composant, `follow_up` jamais lu pour cette ligne) et `TaskController::store` (`ClientCite::CHAMPS` retirés avant l'écriture : le lien avec la visite n'est pas gardé) ; test Vitest temporaire (retiré ; vrai composant, actions ou `fetch` doublés ; charge 10 à 17 sur 8 cœurs) : relance créée, écran rouvert → choix enregistré `remind`, mais la ligne dit encore « Relancer dans 2 jours · Tâche lun. 28 déc. · délai modifiable », et le même geste envoie une seconde tâche ; de même quand la seconde requête échoue, le choix restant vide ; test PHPUnit temporaire (requêtes HTTP, base de test ; retiré) : deux tâches identiques → 201 et 201. Le constat tient. Classement : V7, l'état affiché à la réouverture est à choisir ; garder le lien avec la visite serait en plus une colonne (V4). Recommandation : sans colonne neuve, lire la relance ouverte du client et montrer « Relance prévue » avec sa date à la place du bouton ; poser une autre relance reste possible depuis la fiche.
 
 ### « Annuler » la relance du lendemain peut retirer la tâche et laisser la visite dite « à relancer »
 - Réf : P350.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : l'ordre des deux requêtes et le retour d'« Annuler » après un échec
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/visits/compte-rendu/SuiteDeLaVisite.tsx:333-342,344-386`
 - Constat :
@@ -9869,10 +9872,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Dans l'autre sens, l'échec est voulu sans message (lu, commentaire) ; mesuré, un second « Passer » après cet échec pose une seconde tâche.
   - Établi comment : lecture ; tests d'écran, `fetch` doublé.
 - Piste : effacer le choix d'abord, puis la tâche, et garder « Annuler » disponible en cas d'échec ; ou un seul geste à l'API pour la tâche et le choix. Test : seconde requête en échec → « Annuler » se rejoue, et l'état final est cohérent.
+- Mesure (2026-12-26, f6aee28fe, mesureur) : relu `SuiteDeLaVisite.tsx` (`annuler` ferme le message, supprime la tâche, puis efface le choix ; `passer` s'arrête sur un choix présent) ; test Vitest temporaire (retiré ; vrai composant, actions ou `fetch` doublés ; charge 10 à 17 sur 8 cœurs) : effacement du choix en échec → une suppression de tâche, choix resté `remind`, « Le serveur a rencontré une erreur. Réessayez dans un instant. », plus aucun bouton « Annuler », et un second « Passer » ne pose aucune tâche ; choix en échec à la pose → un second « Passer » pose une seconde tâche. Le constat tient. Classement : V7, la piste propose deux voies, et « Annuler » qui reste offert après un échec est un comportement visible neuf. Recommandation : effacer le choix d'abord, puis la tâche, et reproposer « Annuler » dans le message d'erreur, qui ne rejoue que ce qui manque.
 
 ### Le locataire qui ferme la page pendant l'envoi de ses photos n'est pas averti, et refaire sa demande l'ouvre deux fois
 - Réf : P350.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : avertissement avant de fermer, et rappel d'une demande récente
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/maintenance/acteurs/SignalementDuLocataire.tsx:226-275`, `takussan-web/src/components/maintenance/MaintenanceForm.tsx:88-116`, `takussan-web/src/lib/queries/maintenance-signalement.ts:33,66`
 - Constat :
@@ -9883,10 +9887,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le formulaire de l'agence suit le même chemin (lu, non joué).
   - Établi comment : lecture ; test d'écran, `fetch` doublé.
 - Piste : pendant l'envoi, dire « Demande envoyée, photos 2 sur 3 » et avertir avant de fermer ; à l'ouverture du formulaire, signaler une demande ouverte par la même personne sur ce logement dans l'heure, avec son lien. Test : page fermée pendant les photos → avertissement ; retour → la demande se voit.
+- Mesure (2026-12-26, f6aee28fe, mesureur) : relu `SignalementDuLocataire.tsx` (la demande, puis les photos une à une ; seul libellé « Envoi… ») et `maintenance-signalement.ts` (`idempotence: true`, clé née avec le composant) ; test Vitest temporaire (retiré ; vrai composant, actions ou `fetch` doublés ; charge 10 à 17 sur 8 cœurs) : demande urgente à trois photos, page démontée pendant la deuxième → `beforeunload` non retenu, rien à l'écran ne dit la demande partie ; au retour, formulaire vide, seuls les baux sont relus, et refaire la demande en envoie une seconde. Le constat tient ; le formulaire de l'agence est lu, non joué sur ce point. Classement : V7, textes et comportements visibles neufs. Recommandation : le libellé « Demande envoyée, photos 2 sur 3 » et l'avertissement avant de fermer d'abord ; le rappel d'une demande ouverte par la même personne sur ce logement dans l'heure, avec son lien, sans bloquer l'envoi.
 
 ### Une seule photo refusée arrête l'envoi des suivantes, et le message dit qu'aucune n'est partie
 - Réf : P350.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : texte du message qui compte les photos manquantes
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/maintenance/acteurs/SignalementDuLocataire.tsx:255-268`, `takussan-web/src/components/maintenance/MaintenanceForm.tsx:92-112`, `takussan-web/src/messages/fr.json` (`maintenance.form.photos_failed_body`)
 - Constat :
@@ -9897,10 +9902,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le formulaire de l'agence a la même boucle (lu, non joué).
   - Établi comment : lecture ; test d'écran, `fetch` doublé.
 - Piste : tenter chaque photo, puis dire combien manquent (« 1 photo sur 3 n'est pas partie »). Test : deuxième refusée → trois envois, et le message compte juste.
+- Mesure (2026-12-26, f6aee28fe, mesureur) : relu les boucles de `SignalementDuLocataire.tsx` et de `MaintenanceForm.tsx` (un seul `try` autour de toute la boucle) ; test Vitest temporaire (retiré ; vrai composant, actions ou `fetch` doublés ; charge 10 à 17 sur 8 cœurs), sur les deux formulaires : trois photos, la deuxième refusée → deux envois, la troisième jamais tentée, et chez le locataire « La demande est créée, mais ses photos n'ont pas pu être envoyées. » alors que la première est passée. Le constat tient, et vaut aussi pour le formulaire de l'agence, que l'entrée disait non joué. Classement : V7, tenter chaque photo ne demande aucun choix, mais le message juste est un texte neuf, celui d'aujourd'hui venant d'une décision déléguée (P222.01, TCK-2146). Recommandation : tenter chaque photo sur les deux formulaires, puis « 1 photo sur 3 n'est pas partie », et garder le message actuel quand aucune n'est passée.
 
 ### Une réponse perdue à la création d'un bien ou d'un bail laisse le bouton actif, et l'API crée un second objet
 - Réf : P350.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/property-form/PropertyWizard.tsx:546-566`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:514-534`, `takussan-web/src/lib/queries/leases.ts:414-419`, `takussan-api/routes/api` (biens, baux)
 - Constat :
@@ -9910,10 +9916,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Les actions serveur ont un délai de 30 s (TCK-1215) : une création lente mais aboutie serait rendue comme un échec (déduit, à vérifier).
   - Établi comment : lecture ; test d'écran ; requêtes HTTP de test.
 - Piste : ajouter `idempotent` aux deux routes et envoyer la clé (`useCleIdempotence` pour le bien, `idempotence: true` pour le bail). Elle ne couvre que le réessai sur la même page ; la reprise du brouillon relève de P350.01. Test : même clé deux fois → un seul objet, la même réponse.
+- Mesure (2026-12-26, f6aee28fe, mesureur) : relu `routes/api/properties.php` et `routes/api/leases.php` (`properties.store` et `leases.store` sans `idempotent`), `IdempotentRoutesTest` (neuf routes, sans ces deux-là), `useCreateLease` (sans `idempotence`), `createPropertyAction` (aucune clé reçue) ; test PHPUnit temporaire (requêtes HTTP, base de test ; retiré ; charge 12 sur 8 cœurs) : même corps et même `Idempotency-Key` → deux biens (201, 201) et deux baux (201, 201, deux références) ; test Vitest temporaire (retiré ; vrai composant, actions ou `fetch` doublés ; charge 10 à 17 sur 8 cœurs) : création du bien qui lève → « Le serveur est injoignable pour le moment. Réessayez dans un instant. », « Publier l’annonce » actif, seconde création sans clé. Le constat tient ; le bail à l'écran et le délai de 30 s sont lus, non joués. Classement : A1, l'ADR-0072 (accepté) écrit le comportement attendu d'une écriture rejouée, l'intergiciel et les deux moyens d'envoyer la clé, et sa liste de routes « grandit à chaque lot » ; aucun montant n'est calculé ni changé.
 
 ### Petites améliorations sur les gestes en deux temps
 - Réf : P350.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : textes neufs disant ce qui a été fait et ce qui ne l'a pas été
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/onboarding/orientation/EtapeChercheur.tsx:128-132`, `takussan-web/src/components/property-dashboard/PasserLeBienDialog.tsx:77-91`, `takussan-web/src/components/admin/roles/AgencyRoleEditor.tsx:135-150`
 - Constat :
@@ -9922,3 +9929,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - **Rôle d'agence** : le nom part, puis les capacités. Si les secondes sont refusées, l'erreur s'affiche sans dire que le nom est enregistré (lu).
   - Établi comment : lecture ; aucun des trois n'a été joué.
 - Piste : dire dans chaque cas ce qui a été fait et ce qui ne l'a pas été. Test : seconde requête en échec → le message nomme les deux moitiés.
+- Mesure (2026-12-26, f6aee28fe, mesureur) : relu les trois écrans et `PreferenceResolver` (`saved_search_match` absent de `MOBILE_DEFAULT_EVENTS`) ; test Vitest temporaire (retiré ; vrai composant, actions ou `fetch` doublés ; charge 10 à 17 sur 8 cœurs), un cas par écran, que l'entrée disait non joués : réglage WhatsApp en échec → la liste s'ouvre sans aucun avertissement ; « Loué » refusé après une candidature cochée → son refus est parti (`/api/bookings/31/reject`), le dialogue ne montre que « Refusé par l’API » ; capacités du rôle refusées après le nom → le nom est envoyé, l'écran ne montre que « Capacité refusée ». Les trois points tiennent. Classement : V7, chaque correctif est un texte neuf. Recommandation : une phrase par cas (« Votre alerte est créée, mais pas sur WhatsApp », « Les demandes cochées sont closes ; le bien n'a pas changé de statut », « Le nom est enregistré ; les capacités ne le sont pas »), sans changer l'ordre des écritures.
