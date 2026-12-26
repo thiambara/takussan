@@ -7041,7 +7041,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Deux files de l'accueil de la console additionnent les devises et disent la somme en francs
 - Réf : P328.04
-- Statut : validé — les files « Paiements en échec » et « Reversements à approuver » de l'accueil de la console rendent une somme par devise, sans conversion : les francs dans `amount`, les autres dans `other_currencies` ; l'écran les dit à la suite, les francs d'abord ; `count`, l'âge et l'ordre des files ne changent pas ; tests : un par file avec 1 000 € et 50 000 F → deux montants, jamais 51 000 ; une seule devise → l'affichage d'aujourd'hui ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-3854
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Admin/PaymentSupervisionService.php:259-271`, `takussan-api/app/Services/Admin/ConsoleHome/Queues/PaymentsFailedQueue.php:28-36`, `takussan-api/app/Services/Admin/ConsoleHome/Queues/PayoutsToApproveQueue.php:26-37`, `takussan-web/src/components/admin/super/accueil/ATraiter.tsx:87-94`
 - Constat :
@@ -7053,6 +7053,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : grouper par devise, servir une liste de montants, les dire à la suite ; un test par file avec deux devises.
 - Mesure (2026-12-25, a811a43d5, mesureur) : relu `failedQueue()`, `metric()`, `PayoutsToApproveQueue`, `QueueMeasure` (un seul `amount`) et `ATraiter.tsx` ; test temporaire par HTTP (retiré ; pièces posées par fabrique, base de test, charge 3 à 6 sur 8 cœurs), un loyer de 1 000 € et un de 50 000 F en échec, un reversement de la plateforme de 1 000 € et un de 50 000 F → `payments_failed` et `payouts_to_approve` rendent chacune `count` 2, `amount` « 51000.00 » : la seconde, seulement lue par l'explorateur, est donc jouée ; rendu temporaire sous Vitest avec la réponse mesurée (retiré) → « 2 paiements · 51 000 F » et « août 2026 clos · 2 agences · 51 000 F ». `PlatformPayoutService` groupe pourtant ses totaux par statut et par devise (lu). Le constat tient en entier. Classement : V1, calcul de montants ; la décision de P268.06 vise « la console » sans nommer ces files. Recommandation : la leur étendre, une somme par devise, les francs d'abord, puis les autres dans `other_currencies`, sans conversion, et l'écran les dit à la suite ; `count`, l'âge et l'ordre des files ne changent pas ; un test par file avec deux devises.
 - Mesure (2026-12-26, f29f94bd9, humain) : décision 275 du porteur du 2026-12-26 (« ok pour tout »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : les montants de deux files de la console deviennent des totaux par devise ».
+- Mesure (2026-12-26, c95eef6cb, implementeur) : un paiement de 1 000 € et un de 50 000 F en échec, deux reversements de même → « 51000.00 » dans chaque file, et l'écran ne dit que le premier montant (rouges avant correctif). → francs dans `amount`, le reste dans `other_currencies`, dits à la suite ; `ConsoleHomeQueuesTest` et `ConsoleHomeTest`, 26 verts, `accueil.test.tsx` et `contrat-de-l-api.test.ts`, 21 verts ; ablation : devises de nouveau additionnées, 3 rouges sur « 51000.00 ».
 
 ### La colonne « Membres » de la liste des agences ne compte pas les administrateurs
 - Réf : P328.05
