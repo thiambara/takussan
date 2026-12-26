@@ -19720,10 +19720,10 @@
           "sansPlanification": "No scheduled erasure is linked to this request: it is started from the profile.",
           "depasse": "{planifie} is past the {echeance} deadline",
           "depasseConseil": "Tell them before {echeance} that the erasure is scheduled: answering within the deadline is enough, the erasure follows. Attach the proof of that answer here.",
-          "aucunBail": "No open lease",
-          "baux": "{n, plural, =1 {1 open lease} other {# open leases}}",
-          "aucunPaiement": "No pending payment",
-          "paiements": "{n, plural, =1 {1 pending payment} other {# pending payments}}",
+          "open_leases": "{n, plural, =1 {1 open lease} other {# open leases}}",
+          "payments_due": "{n, plural, =1 {1 amount owed by the person} other {# amounts owed by the person}}",
+          "payouts_due": "{n, plural, =1 {1 payout to make, to the person or a third party} other {# payouts to make, to the person or a third party}}",
+          "open_bookings": "{n, plural, =1 {1 open booking} other {# open bookings}}",
           "pieces": "Accounting records kept under legal obligation will be anonymised, not erased."
         },
         "fiche": {

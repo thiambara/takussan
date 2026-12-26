@@ -95,6 +95,14 @@ class AccountDeletionService
         'other',
     ];
 
+    /** TCK-3985 — la famille de chaque obligation au registre des droits ; `agency_admin_succession` n'y vient jamais (TCK-3725). */
+    private const FAMILLES_D_OBLIGATIONS = [
+        'open_leases' => ['lease'],
+        'payments_due' => ['lease_payment', 'invoice'],
+        'payouts_due' => ['payout', 'payout_due', 'third_party_payout_due', 'third_party_payout'],
+        'open_bookings' => ['booking'],
+    ];
+
     public function graceDays(): int
     {
         return max(1, (int) config('auth.account_deletion.grace_days', 30));
@@ -664,16 +672,16 @@ class AccountDeletionService
      * TCK-3081 — les obligations qui retiennent l'effacement, comptées pour le registre des demandes de droits :
      * la MÊME liste que le refus de la plateforme ({@see self::collectOpenObligations()}), une seule fonction.
      *
-     * @return array{open_leases: int, pending_payments: int}
+     * P345.07 (TCK-3985) — un compte par famille : baux, sommes dues par la personne, reversements qui lui sont dus ou que son
+     * agence doit à un tiers, réservations.
+     *
+     * @return array{open_leases: int, payments_due: int, payouts_due: int, open_bookings: int}
      */
     public function obligationCounts(User $user): array
     {
-        $types = collect($this->collectOpenObligations($user, parLaPlateforme: true))->countBy('type');
+        $types = array_column($this->collectOpenObligations($user, parLaPlateforme: true), 'type');
 
-        return [
-            'open_leases' => (int) ($types['lease'] ?? 0),
-            'pending_payments' => (int) $types->except(['lease'])->sum(),
-        ];
+        return array_map(static fn (array $famille): int => count(array_intersect($types, $famille)), self::FAMILLES_D_OBLIGATIONS);
     }
 
     /**

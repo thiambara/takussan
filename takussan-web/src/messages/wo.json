@@ -19129,10 +19129,10 @@
           "sansPlanification": "Aucun effacement planifié n'est lié à cette demande : il se lance depuis la fiche.",
           "depasse": "Le {planifie} dépasse l'échéance du {echeance}",
           "depasseConseil": "Répondez-lui avant le {echeance} que l'effacement est planifié : la réponse dans le délai suffit, l'effacement suit. La preuve de cette réponse se joint ici.",
-          "aucunBail": "Aucun bail ouvert",
-          "baux": "{n, plural, =1 {1 bail ouvert} other {# baux ouverts}}",
-          "aucunPaiement": "Aucun paiement en attente",
-          "paiements": "{n, plural, =1 {1 paiement en attente} other {# paiements en attente}}",
+          "open_leases": "{n, plural, =1 {1 bail ouvert} other {# baux ouverts}}",
+          "payments_due": "{n, plural, =1 {1 somme due par la personne} other {# sommes dues par la personne}}",
+          "payouts_due": "{n, plural, =1 {1 reversement à faire, à la personne ou à un tiers} other {# reversements à faire, à la personne ou à un tiers}}",
+          "open_bookings": "{n, plural, =1 {1 réservation ouverte} other {# réservations ouvertes}}",
           "pieces": "Les pièces comptables gardées par obligation légale seront anonymisées, pas effacées."
         },
         "fiche": {

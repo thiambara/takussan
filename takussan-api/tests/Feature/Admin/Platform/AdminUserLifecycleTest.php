@@ -175,7 +175,7 @@ class AdminUserLifecycleTest extends TestCase
         $this->postJson("/api/admin/users/{$admin->id}/block", ['reason' => self::MOTIF])->assertOk();
         $this->postJson("/api/admin/users/{$admin->id}/erase", ['reason' => self::MOTIF])->assertStatus(202);
 
-        $this->assertSame(['open_leases' => 0, 'pending_payments' => 0], $suppressions->obligationCounts($admin->fresh()), 'le registre de la console suit le refus');
+        $this->assertSame(['open_leases' => 0, 'payments_due' => 0, 'payouts_due' => 0, 'open_bookings' => 0], $suppressions->obligationCounts($admin->fresh()), 'le registre de la console suit le refus');
         $this->assertSame(AgencyStatus::Active, $agence->fresh()->status);
 
         $suppressions->executeDeletion(AccountDeletionRequest::query()->where('user_id', $admin->id)->sole());

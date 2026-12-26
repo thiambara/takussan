@@ -211,4 +211,29 @@ class ObligationsDEffacementTest extends ApiTestCase
         $bailleur->ownerProfiles()->update(['status' => OwnerProfileStatus::Inactive]);
         $this->assertSame([], $this->obligations($locataire));
     }
+
+    /** P345.07 (TCK-3985) — le registre des droits compte chaque obligation dans sa famille. */
+    public function test_le_registre_compte_les_obligations_par_famille(): void
+    {
+        $compter = fn (User $user): array => array_filter(app(AccountDeletionService::class)->obligationCounts($user->fresh()));
+        $agence = $this->agence();
+        $client = $this->client();
+        $this->reservation($agence, $client, $this->ficheClient($agence, $client));
+        $this->assertSame(['open_bookings' => 1], $compter($client));
+
+        [$agence, $locataire] = $this->locataireDUneAgenceFermee();
+        $this->assertSame([], $compter($locataire));
+        $agence->fresh()->forceFill(['status' => AgencyStatus::Active])->save();
+        $this->assertSame(['open_leases' => 1, 'payments_due' => 3], $compter($locataire));
+
+        // Ce que l'agence doit au compte, et ce qu'elle doit à un tiers : la même famille.
+        $agence = $this->agence();
+        $admin = $this->personnel($agence, 'agency_admin');
+        $bailleur = $this->bailleur($agence);
+        $bail = $this->leaseOf($agence, $bailleur);
+        $bail->forceFill(['status' => LeaseStatus::Terminated])->save();
+        $this->leasePayment($bail, 150_000);
+        $this->assertSame(['payouts_due' => 1], $compter($bailleur));
+        $this->assertSame(['payouts_due' => 1], $compter($admin));
+    }
 }
