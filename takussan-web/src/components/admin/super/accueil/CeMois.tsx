@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { useAutorisation } from '@/components/admin/super/briques/Geste';
+import { avecLesAutresDevises } from '@/components/reporting/autres-devises';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { AccueilConsole, ChiffreDuMois } from '@/lib/queries/accueil-console-cles';
@@ -57,7 +58,12 @@ function useChiffres() {
     return f.date(d, { dateStyle: undefined, month: 'long' });
   };
 
-  const valeur = (c: ChiffreDuMois) => (MONTANTS.has(c.key) ? f.montant(nombre(c.value)) : f.nombre(nombre(c.value)));
+  /** P328.02 — un montant en francs, puis dans chaque autre devise ; la variation et le taux restent ceux des francs. */
+  const montants = (c: ChiffreDuMois | undefined, dire: typeof f.montantAbrege) => {
+    const francs = nombre(c?.value);
+    return francs === null ? dire(null) : avecLesAutresDevises(francs, c?.other_currencies, 'value', dire);
+  };
+  const valeur = (c: ChiffreDuMois) => (MONTANTS.has(c.key) ? montants(c, f.montant) : f.nombre(nombre(c.value)));
 
   /** Le contexte d'un chiffre, et s'il monte (`success`). */
   const contexte = (c: ChiffreDuMois, periode: string): { readonly texte: string | null; readonly hausse: boolean } => {
@@ -83,7 +89,7 @@ function useChiffres() {
 
   const destination = (c: ChiffreDuMois) => lienPermis(DESTINATIONS[c.key], peut) ?? lienPermis(RAPPORTS, peut);
 
-  return { t, f, moisDe, valeur, contexte, destination };
+  return { t, f, moisDe, montants, valeur, contexte, destination };
 }
 
 interface CeMoisProps {
@@ -175,12 +181,12 @@ export function CeMois({ mois, chargement, deuxColonnes, className }: CeMoisProp
 
 /** Au téléphone : « Ce mois » en une ligne vers Rapports — l'encaissé et les agences. */
 export function CeMoisTelephone({ mois, className }: { readonly mois: Mois; readonly className?: string }) {
-  const { t, f } = useChiffres();
+  const { t, f, montants } = useChiffres();
   const rapports = useLienPermis(RAPPORTS);
-  const chiffre = (cle: ChiffreDuMois['key']) => nombre(mois.figures.find((c) => c.key === cle)?.value);
+  const figure = (cle: ChiffreDuMois['key']) => mois.figures.find((c) => c.key === cle);
   const ligne = (
     <span className="min-w-0 flex-1 truncate text-corps tabular-nums">
-      {t('telephone', { encaisse: f.montantAbrege(chiffre('collected')), agences: chiffre('agencies') ?? 0 })}
+      {t('telephone', { encaisse: montants(figure('collected'), f.montantAbrege), agences: nombre(figure('agencies')?.value) ?? 0 })}
     </span>
   );
   return (
