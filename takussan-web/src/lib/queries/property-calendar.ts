@@ -74,7 +74,10 @@ export function useCreateUnavailability(propertyId: number) {
 export function useDeleteUnavailability(propertyId: number) {
   return useApiMutation<unknown, { id: number }>(
     { path: ({ id }) => cheminApi`/api/property-unavailabilities/${id}`, method: 'DELETE', body: () => undefined },
-    { invalidate: [key(propertyId)] },
+    {
+      invalidate: [key(propertyId)],
+      retirer: ({ variables }) => [{ cle: [...key(propertyId), 'unavailabilities'], estElle: (u: PropertyUnavailability) => u.id === variables.id }],
+    },
   );
 }
 
@@ -104,7 +107,10 @@ export function useSyncCalendarFeed(propertyId: number) {
 export function useDeleteCalendarFeed(propertyId: number) {
   return useApiMutation<unknown, { id: number }>(
     { path: ({ id }) => cheminApi`/api/property-calendar-feeds/${id}`, method: 'DELETE', body: () => undefined },
-    { invalidate: [key(propertyId)] },
+    {
+      invalidate: [key(propertyId)],
+      retirer: ({ variables }) => [{ cle: [...key(propertyId), 'feeds'], estElle: (f: PropertyCalendarFeed) => f.id === variables.id }],
+    },
   );
 }
 

@@ -180,7 +180,11 @@ export function useSetDocumentVisibility() {
       method: 'PATCH',
       body: ({ is_internal }) => ({ is_internal }),
     },
-    { invalidate: [['documents']] },
+    {
+      // L'interrupteur montre la lecture : il reviendrait à l'ancien réglage.
+      attendreLaRelecture: true,
+      invalidate: [['documents']],
+    },
   );
 }
 
@@ -191,7 +195,14 @@ export function useDeleteDocument() {
       method: 'DELETE',
       body: () => undefined,
     },
-    { invalidate: [['documents']] },
+    {
+      invalidate: [['documents']],
+      retirer: ({ variables: { id } }) => [
+        { cle: ['documents', 'list'], estElle: (d: Document) => d.id === id },
+        { cle: ['documents', 'coffre', 'recherche'], estElle: (e: { readonly document_id: number | null }) => e.document_id === id },
+        { cle: ['documents', 'coffre'], dans: ['folders', 'entries'], estElle: (e: { readonly document_id: number | null }) => e.document_id === id },
+      ],
+    },
   );
 }
 
@@ -247,7 +258,10 @@ export function useRevokeShareLink() {
       method: 'DELETE',
       body: () => undefined,
     },
-    { invalidate: [['documents', 'share-links']] },
+    {
+      invalidate: [['documents', 'share-links']],
+      retirer: ({ variables }) => [{ cle: shareLinksQueryKeys.list(variables.document_id), estElle: (l: DocumentShareLink) => l.id === variables.link_id }],
+    },
   );
 }
 

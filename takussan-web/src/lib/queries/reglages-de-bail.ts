@@ -50,7 +50,11 @@ export function useEnregistrerReglageDeBail() {
       method: 'POST',
       body: (v) => ({ key: v.key, value: { value: v.value }, scope: 'agency' }),
     },
-    { invalidate: A_RELIRE },
+    {
+      // Un réglage enregistré quitte la saisie et montre la lecture : il remontrerait l'ancienne valeur.
+      attendreLaRelecture: true,
+      invalidate: A_RELIRE,
+    },
   );
 }
 
@@ -58,6 +62,10 @@ export function useEnregistrerReglageDeBail() {
 export function useRevenirALaPlateforme() {
   return useApiMutation<unknown, { readonly settingId: number }>(
     { path: (v) => cheminApi`/api/settings/${v.settingId}`, method: 'DELETE', body: () => undefined },
-    { invalidate: A_RELIRE },
+    {
+      // Le réglage montre la lecture : il remontrerait la valeur de l'agence.
+      attendreLaRelecture: true,
+      invalidate: A_RELIRE,
+    },
   );
 }

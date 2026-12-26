@@ -603,6 +603,7 @@ export function useAddParticipants(conversationId: number) {
 }
 
 export function useRemoveParticipant(conversationId: number) {
+  const { user } = useAuth();
   return useApiMutation<ApiResponse<{ removed_user_id: number }>, { user_id: number }>(
     {
       path: ({ user_id }) =>
@@ -610,6 +611,11 @@ export function useRemoveParticipant(conversationId: number) {
       method: 'DELETE',
     },
     {
+      retirer: ({ variables: { user_id } }) => [
+        { cle: ['conversations', 'detail', conversationId], dans: ['participants'], estElle: (p: ConversationParticipant) => p.user_id === user_id },
+        // Quitter le groupe : la conversation part aussi de la liste.
+        ...(user_id === user?.id ? [{ cle: ['conversations', 'list'], estElle: (c: Conversation) => c.id === conversationId }] : []),
+      ],
       invalidate: [
         ['conversations', 'detail', conversationId],
         ['conversations', conversationId, 'messages'],
@@ -638,6 +644,8 @@ export function useUpdateParticipantRole(conversationId: number) {
       body: ({ role }) => ({ role }),
     },
     {
+      // Le rôle montré est celui de la lecture : il reviendrait à l'ancien.
+      attendreLaRelecture: true,
       invalidate: [
         ['conversations', 'detail', conversationId],
         ['conversations', conversationId, 'messages'],
@@ -653,6 +661,8 @@ export function useRenameConversation(conversationId: number) {
       method: 'PATCH',
     },
     {
+      // Le champ du nom se remplit de la lecture : il remontrerait l'ancien.
+      attendreLaRelecture: true,
       invalidate: [
         ['conversations', 'detail', conversationId],
         ['conversations', 'list'],
@@ -766,6 +776,8 @@ export function useToggleMute(conversationId: number) {
       method: 'PUT',
     },
     {
+      // L'interrupteur montre la lecture : il reviendrait à l'ancien réglage.
+      attendreLaRelecture: true,
       invalidate: [
         ['conversations', 'detail', conversationId],
         ['conversations', 'list'],

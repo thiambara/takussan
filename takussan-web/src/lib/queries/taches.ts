@@ -139,13 +139,20 @@ export interface ModificationDeTache {
 export function useModifierTache() {
   return useApiMutation<{ data: TacheDeLaPage }, ModificationDeTache>(
     { path: ({ id }) => cheminApi`/api/tasks/${id}`, method: 'PATCH', body: ({ id: _id, ...corps }) => corps },
-    INVALIDER,
+    // Après une case cochée ou un report, le focus va à la ligne, ou à sa voisine si elle a quitté la liste relue (P306.04).
+    { ...INVALIDER, attendreLaRelecture: true },
   );
 }
 
 /** Supprimer une tâche : `abilities.delete`, le geste du créateur (`TaskPolicy::delete`). */
 export function useSupprimerTache() {
-  return useApiMutation<unknown, { id: number }>({ path: ({ id }) => cheminApi`/api/tasks/${id}`, method: 'DELETE' }, INVALIDER);
+  return useApiMutation<unknown, { id: number }>({ path: ({ id }) => cheminApi`/api/tasks/${id}`, method: 'DELETE' }, {
+    ...INVALIDER,
+    retirer: ({ variables: { id } }) => [
+      { cle: ['agent-crm', 'tasks', 'page'], estElle: (t: TacheDeLaPage) => t.id === id },
+      { cle: ['agent-crm', 'tasks', 'journee'], estElle: (t: AgentTask) => t.id === id },
+    ],
+  });
 }
 
 /** Le modèle Laravel attendu par `StoreTaskRequest::TASKABLE_TYPES`. */

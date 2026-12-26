@@ -123,7 +123,11 @@ export function useCreateInventory() {
 export function useSubmitInventory(id: number) {
   return useApiMutation<ApiResponse<Inventory>, void>(
     { path: cheminApi`/api/inventories/${id}/submit`, method: 'POST', body: () => ({}) },
-    { invalidate: [inventoryKeys.all, inventoryKeys.detail(id)] },
+    {
+      // Le parcours de signature lit le statut avant chaque geste : encore « brouillon », il soumettrait deux fois.
+      attendreLaRelecture: true,
+      invalidate: [inventoryKeys.all, inventoryKeys.detail(id)],
+    },
   );
 }
 
@@ -162,7 +166,11 @@ export function useSignInventory(id: number) {
       method: 'POST',
       body: (input) => ({ role: input.role, signature: input.signature, ...(input.code ? { code: input.code } : {}) }),
     },
-    { invalidate: [inventoryKeys.all, inventoryKeys.detail(id)] },
+    {
+      // L'écran passe d'une signature à la suivante sur la lecture : il reproposerait celle qui vient d'être faite.
+      attendreLaRelecture: true,
+      invalidate: [inventoryKeys.all, inventoryKeys.detail(id)],
+    },
   );
 }
 
@@ -241,7 +249,12 @@ export function useDeleteInventoryRoomPhoto(id: number) {
       method: 'DELETE',
       body: () => undefined,
     },
-    { invalidate: [inventoryKeys.detail(id)] },
+    {
+      invalidate: [inventoryKeys.detail(id)],
+      retirer: ({ variables: mediaId }) => [
+        { cle: inventoryKeys.detail(id), dans: ['room_photos', 'photos'], estElle: (p: { readonly id: number }) => p.id === mediaId },
+      ],
+    },
   );
 }
 

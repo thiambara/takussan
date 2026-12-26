@@ -135,11 +135,13 @@ function SpSettingsForm({ id, settings }: { readonly id: number; readonly settin
 
   const metiers = useApiMutation<unknown, TradesPatch>(
     { path: `/api/me/profiles/${id}/trades`, method: 'PATCH' },
-    { invalidate: [settingsKey(id)] },
+    // La saisie se compare aux réglages relus (`useSaisieRelue`) : elle paraîtrait encore à enregistrer.
+    { attendreLaRelecture: true, invalidate: [settingsKey(id)] },
   );
   const disponibilites = useApiMutation<unknown, { available_slots: AvailabilitySlot[] }>(
     { path: `/api/me/profiles/${id}/availability`, method: 'PATCH' },
-    { invalidate: [settingsKey(id)] },
+    // La saisie se compare aux réglages relus (`useSaisieRelue`) : elle paraîtrait encore à enregistrer.
+    { attendreLaRelecture: true, invalidate: [settingsKey(id)] },
   );
 
   const patch: TradesPatch = {};

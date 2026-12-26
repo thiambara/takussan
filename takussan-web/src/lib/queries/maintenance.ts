@@ -197,6 +197,8 @@ export function useUpdateMaintenanceRequest(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, Partial<MaintenanceUpdateInput>>(
     { path: cheminApi`/api/maintenance-requests/${id}`, method: 'PATCH' },
     {
+      // L'assignation et la priorité montrent la lecture : elles reviendraient aux anciennes.
+      attendreLaRelecture: true,
       invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)],
     },
   );

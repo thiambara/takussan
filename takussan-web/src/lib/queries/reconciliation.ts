@@ -139,7 +139,11 @@ export function useCsvMapping(agencyId: number) {
 export function useSaveCsvMapping(agencyId: number) {
   return useApiMutation<ApiResponse<CsvMapping>, CsvMapping>(
     { path: cheminApi`/api/agencies/${agencyId}/bank-statements/csv-mapping`, method: 'PUT' },
-    { invalidate: [reconciliationKeys.mapping(agencyId)] },
+    {
+      // Le formulaire se remplit de la lecture : rouvert, il remontrerait l'ancien format.
+      attendreLaRelecture: true,
+      invalidate: [reconciliationKeys.mapping(agencyId)],
+    },
   );
 }
 
@@ -373,7 +377,15 @@ export interface IgnorerPayload {
 export function useIgnorerPaiement(agencyId: number) {
   return useApiMutation<ApiResponse<PaiementIgnore>, IgnorerPayload>(
     { path: cheminApi`/api/agencies/${agencyId}/reconciliation/ignored-payments`, method: 'POST' },
-    { invalidate: INVALIDER_LE_RAPPROCHEMENT, relireSurErreur: true },
+    {
+      invalidate: INVALIDER_LE_RAPPROCHEMENT,
+      relireSurErreur: true,
+      retirer: ({ variables: v }) =>
+        [['reconciliation', 'pending', agencyId], ['reconciliation', 'pending-suggestions', agencyId]].map((cle) => ({
+          cle,
+          estElle: (p: PendingPayment) => p.type === v.payable_type && p.id === v.payable_id,
+        })),
+    },
   );
 }
 

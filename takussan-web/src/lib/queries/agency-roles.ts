@@ -122,7 +122,11 @@ export function useUpdateAgencyRole(agencyId: number, roleId: number) {
   return useApiMutation<ApiResponse<AgencyRole>, UpdateAgencyRoleInput>(
     { path: cheminApi`/api/agencies/${agencyId}/roles/${roleId}`, method: 'PATCH' },
     // TCK-1770 — la liste des membres porte le nom des rôles (`meta.role_assignments`).
-    { invalidate: [agencyRoleKeys.all, agencyRoleKeys.detail(agencyId, roleId), ['admin-users', 'list']] },
+    {
+      // L'éditeur garde la saisie d'après la lecture (`useSaisieRelue`) : il la dirait encore modifiée.
+      attendreLaRelecture: true,
+      invalidate: [agencyRoleKeys.all, agencyRoleKeys.detail(agencyId, roleId), ['admin-users', 'list']],
+    },
   );
 }
 
@@ -139,7 +143,10 @@ export function useDeleteAgencyRole(agencyId: number) {
       path: (roleId) => cheminApi`/api/agencies/${agencyId}/roles/${roleId}`,
       method: 'DELETE',
     },
-    { invalidate: [agencyRoleKeys.all] },
+    {
+      invalidate: [agencyRoleKeys.all],
+      retirer: ({ variables: roleId }) => [{ cle: agencyRoleKeys.list(agencyId), estElle: (r: AgencyRole) => r.id === roleId }],
+    },
   );
 }
 
@@ -155,6 +162,8 @@ export function useChangeRoleCapabilities(agencyId: number, roleId: number) {
       method: 'PUT',
     },
     {
+      // Les cases cochées se comptent contre la lecture : elles paraîtraient encore à enregistrer.
+      attendreLaRelecture: true,
       invalidate: [
         agencyRoleKeys.all,
         agencyRoleKeys.detail(agencyId, roleId),
@@ -175,7 +184,11 @@ export function useChangeRoleCapabilities(agencyId: number, roleId: number) {
 export function useAssignAgencyRole(profileId: number) {
   return useApiMutation<ApiResponse<unknown>, AssignAgencyRoleInput>(
     { path: cheminApi`/api/profiles/${profileId}/agency-role`, method: 'PATCH' },
-    { invalidate: [agencyRoleKeys.all, ['admin-users'], ME_CAPABILITY_KEY] },
+    {
+      // Le sélecteur compare son choix à la lecture : « Attribuer » resterait offert.
+      attendreLaRelecture: true,
+      invalidate: [agencyRoleKeys.all, ['admin-users'], ME_CAPABILITY_KEY],
+    },
   );
 }
 
@@ -187,6 +200,10 @@ export function useAssignAgencyRole(profileId: number) {
 export function useSetAgentCommissionRate(profileId: number) {
   return useApiMutation<ApiResponse<unknown>, SetAgentCommissionRateInput>(
     { path: cheminApi`/api/profiles/${profileId}/commission-rate`, method: 'PATCH' },
-    { invalidate: [agencyRoleKeys.all, ['admin-users']] },
+    {
+      // Le champ se referme sur le taux lu : il remontrerait l'ancien.
+      attendreLaRelecture: true,
+      invalidate: [agencyRoleKeys.all, ['admin-users']],
+    },
   );
 }
