@@ -79,6 +79,8 @@ const titre = () => screen.getByLabelText(/^titre/i, { selector: '[name="title"]
 const bouton = async (nom: string) => (await screen.findByText(nom, { selector: 'button' }));
 const corriger = (valeur = 'Studio rénové à Ouakam') => fireEvent.change(titre(), { target: { value: valeur } });
 const choisir = async (user: ReturnType<typeof userEvent.setup>, geste: string) => {
+  // Le « ⋯ » est inactif tant qu'un geste du bien est en vol.
+  await waitFor(() => expect(screen.getByLabelText('Plus d’actions')).not.toHaveAttribute('aria-disabled', 'true'));
   await user.click(screen.getByLabelText('Plus d’actions'));
   await user.click(await screen.findByText(geste, { selector: '[role="menuitem"]' }));
 };
