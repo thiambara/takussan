@@ -8936,7 +8936,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Le créneau d'une intervention ne se change plus depuis la fiche quand son prestataire est en pause ou son agent bloqué
 - Réf : P343.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/maintenance/MaintenanceAssignmentBlock.tsx:64-71`, `takussan-web/src/components/maintenance/MaintenanceAssignmentBlock.tsx:171-177`, `takussan-api/app/Http/Requests/Api/UpdateMaintenanceRequestRequest.php:114`, `takussan-api/app/Rules/AssignableProvider.php:32-56`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:156-165`, `takussan-api/app/Services/Profiles/ServiceProviderCollaborationService.php:93`
 - Constat :
@@ -8948,10 +8948,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - La liste garde exprès l'assigné absent du carnet, sous son nom, sans dire qu'il n'est plus assignable (lu). Le refus parle du compte, alors que la personne n'a touché que la date.
   - Établi comment : lecture, test HTTP, test Vitest du composant avec un assigné hors du carnet.
 - Piste : n'envoyer que ce qui change, comme les autres formulaires, et dire à côté du nom que l'assigné est en pause ou suspendu. Côté API, admettre l'assigné déjà porté, comme `TaskController::update` le fait pour une tâche. Tests : assigné en pause et créneau seul → 200 et corps sans `assigned_to` ; un autre prestataire en pause → 422 toujours.
+- Mesure (2026-12-26, 246bd96a4, mesureur) : relu les fichiers cités ; test HTTP temporaire (retiré ; base de test, charge 5 à 7 sur 8 cœurs), administrateur de l'agence → assigné inchangé et créneau : 200 collaboration active, 422 sur `assigned_to` collaboration `paused` ; créneau seul : 200 ; mêmes réponses pour un agent actif, puis `blocked`. Test Vitest temporaire (retiré, lectures et mutation doublées), assigné hors du carnet, rien de touché → `{"assigned_to":103,"scheduled_at":"…"}`, et l'écran nomme l'assigné sans autre mention. Le constat tient. Classement : A1, `MaintenanceRequestService::assign` écrit déjà la règle (« Sans changement de personne, rien n'est écrit ni émis »), et `TaskController::update` ne juge l'assigné d'une tâche que s'il change. Correctif attendu : le bloc n'envoie que ce que la personne a changé, et `PATCH` admet l'assigné que la demande porte déjà ; tout autre compte non assignable reste refusé. Non confié : dire à côté du nom que l'assigné est en pause ou suspendu, un texte neuf (V7).
 
 ### La fiche d'un client sans nom de famille ne s'enregistre plus sans en inventer un
 - Réf : P343.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que la fiche exige en édition (nom, e-mail ou téléphone) est une règle de saisie visible
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/schemas/customer.ts:58-65`, `takussan-web/src/lib/schemas/customer.ts:110-134`, `takussan-web/src/components/customer-form/CustomerForm.tsx:253-261`, `takussan-api/app/Services/Lead/ContactLeadService.php:376-386`, `takussan-api/app/Services/Lead/ContactLeadService.php:563-568`, `takussan-api/app/Services/Model/CustomerService.php:85-95`, `takussan-api/app/Http/Requests/Api/UpdateCustomerRequest.php:89`
 - Constat :
@@ -8960,10 +8961,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'application crée elle-même ces fiches. Une demande de contact signée d'un seul mot (« Fatou »), convertie en client, a un nom vide (lu : `name` est un champ unique du formulaire public, `splitName` rend `''`). La candidature d'un compte créé par téléphone donne une fiche sans aucun nom, choix assumé de P220.03 (mesuré : `findOrCreateFromUser` rend `["",""]`).
   - Établi comment : lecture, test HTTP, quatre rendus du vrai formulaire.
 - Piste : en édition, n'exiger le nom et le contact que s'ils étaient remplis à l'ouverture ou si la personne les modifie. Le nom reste exigé à la création. Tests : les quatre fiches ci-dessus ; et vider un nom rempli reste refusé. Voisins : P220.03 (la fiche sans nom), P195.09 (longueurs des mêmes champs).
+- Mesure (2026-12-26, 246bd96a4, mesureur) : relu les fichiers cités ; test Vitest temporaire (retiré, vrai formulaire, action doublée), seule la profession changée → fiche nommée : un envoi, `{"occupation":"Couturier"}` ; prénom seul, sans nom, ou sans e-mail ni téléphone : aucun envoi, une erreur sous le nom ou le contact. test HTTP temporaire (retiré ; base de test, charge 5 à 7 sur 8 cœurs) : `PATCH` de la profession → 200 sur une fiche sans nom, puis sans contact ; `last_name` vide envoyé → 422, donc l'API tient déjà « on ne vide pas un nom ». `splitName` relu : un nom d'un seul mot laisse `last_name` vide exprès ; la fiche sans nom est admise depuis TCK-2281. Le constat tient. Classement : V7, aucune spec ne dit si l'agent doit compléter une telle fiche avant de la modifier. Recommandation : en édition, n'exiger le nom et le contact que s'ils étaient remplis à l'ouverture ; la création ne change pas, et vider un nom rempli reste refusé.
 
 ### Modifier le seuil d'une alerte dont tous les destinataires sont partis la fait envoyer à tous les administrateurs
 - Réf : P343.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : dire que les destinataires choisis sont partis demande un texte neuf, et un test attend le retour à tous au changement de mesure
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/rapports/alertes/AlertList.tsx:435`, `takussan-web/src/components/rapports/alertes/AlertList.tsx:482-494`, `takussan-web/src/components/rapports/alertes/AlertList.tsx:583-594`, `takussan-api/app/Services/Dashboard/ThresholdAlertRecipients.php:57-65`
 - Constat :
@@ -8973,10 +8975,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le code du front dit pourquoi il retire ces choix : l'API les refuserait (voir P343.04).
   - Établi comment : lecture, test Vitest du vrai composant.
 - Piste : distinguer « aucun choisi » de « les choisis sont partis » : le dire dans le champ (« Personne : Oumy Samb ne peut plus recevoir cette alerte »), et demander un choix avant d'envoyer `null`. Tests : tous partis et seuil changé → pas de `recipient_ids: null` sans geste ; un seul parti sur deux → l'autre reste. Un test existant (`AlertList.destinataires.tck-2868`, changement de mesure) attend aujourd'hui ce retour à tous : à trancher avec lui.
+- Mesure (2026-12-26, 246bd96a4, mesureur) : relu `AlertList.tsx` et `ThresholdAlertRecipients` ; test Vitest temporaire (retiré, vrai composant, actions doublées), seuil passé de 80 à 70 → seul destinataire parti : le tableau dit « Personne », le champ « Tous les administrateurs », corps `{"threshold":70,"recipient_ids":null}` ; un parti sur deux : corps avec le seul restant ; aucun parti : `{"threshold":70}`. test HTTP temporaire (retiré ; base de test, charge 5 à 7 sur 8 cœurs) : l'API accepte ce `null` (200) et range « tous ». L'envoi réel aux administrateurs est lu (`forAlert`), non joué. Le constat tient. Classement : V7, le champ doit dire un état qu'il ne sait pas dire, et `AlertList.destinataires.tck-2868` fige le retour à tous quand la mesure change. Recommandation : une fois P343.04 faite, ne pas envoyer `recipient_ids` quand ni la mesure ni le choix n'ont été touchés ; dire dans le champ que les choisis ne peuvent plus recevoir l'alerte ; au changement de mesure, demander un choix au lieu de revenir à tous.
 
 ### L'API refuse de changer le seuil d'une alerte, ou de l'éteindre, tant qu'un ancien destinataire y figure
 - Réf : P343.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/ThresholdAlertController.php:111-129`, `takussan-api/app/Services/Dashboard/ThresholdAlertRecipients.php:74-84`
 - Constat :
@@ -8986,10 +8989,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - À l'écran, le refus est évité par le retrait silencieux de P343.03 ; il reste visible si la liste des possibles n'a pas pu être relue (lu, non rejoué).
   - Établi comment : lecture, test HTTP.
 - Piste : ne rejuger que si `metric` ou `recipient_ids` change vraiment. À corriger avec P343.03. Tests : seuil seul et extinction → 200, destinataires intacts ; changement de mesure → 422 toujours.
+- Mesure (2026-12-26, 246bd96a4, mesureur) : relu `update`, `assertChoosable` et `ThresholdAlertRecipientsChoiceTest` ; test HTTP temporaire (retiré ; base de test, charge 5 à 7 sur 8 cœurs), un destinataire choisi → seuil seul : 200 ; son profil d'administrateur `suspended`, seuil seul : 422 `threshold_alert.recipient_not_allowed`, `is_enabled: false` seul : 422, message « These recipients cannot receive this alert: 8. ». Le cas de l'écran dont la liste n'a pu être relue n'est pas joué. Le constat tient. Classement : A1, le commentaire de `update` ne motive ce jugement que par un changement de mesure ou de choix (TCK-2866), et `forAlert` écarte déjà à chaque déclenchement un choisi qui n'a plus le droit : ne pas le rejuger n'envoie rien à personne. Correctif attendu : n'appeler `assertChoosable` que si `metric` ou `recipient_ids` diffère de ce que l'alerte porte ; le choix enregistré reste intact, et le refus au changement de mesure demeure. Le message qui nomme des numéros de compte n'est pas confié.
 
 ### Un numéro de téléphone d'agence accepté à l'ouverture bloque toute la fiche de l'agence
 - Réf : P343.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : admettre un téléphone d'agence libre, ou le refuser dès l'ouverture, est un choix de saisie
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/schemas/agency.ts:19-45`, `takussan-web/src/components/admin-agency/fiche/FicheDeLAgence.tsx:216`, `takussan-api/app/Http/Requests/Api/Admin/StoreAgencyOnboardingRequest.php:40`, `takussan-api/app/Http/Requests/Api/AgencyUpdateRequest.php:84-104`
 - Constat :
@@ -9000,10 +9004,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le même fichier évite déjà ce piège pour le `slug` : « un contrôle ici bloquerait l'enregistrement du reste » (lu, l. 16-18).
   - Établi comment : lecture, tests. Aucune des 4 agences de la base de développement n'a un tel numéro (`SELECT`).
 - Piste : ne juger au front que les champs modifiés, et aligner les bornes sur l'API (voir P195.10, aucun test ne les compare). Dire à l'ouverture d'agence la même règle de téléphone. Test : les deux numéros ci-dessus.
+- Mesure (2026-12-26, 246bd96a4, mesureur) : relu les fichiers cités ; la requête est `app/Http/Requests/AgencyUpdateRequest.php`, et non sous `Api/`. Test Vitest temporaire (retiré, vraie fiche, action doublée), nom seul modifié → téléphone `+221338000000` : un envoi, `{"name":…}` ; « 33 800 00 00 / 77 123 45 67 », agrément de 200 caractères ou description de 3 000 : aucun envoi, une erreur sur le champ non touché. test HTTP temporaire (retiré ; base de test, charge 5 à 7 sur 8 cœurs) : l'API accepte les trois (200). Le constat tient, l'agrément et la description désormais mesurés. Classement : V7, la fiche publique de l'agence lit ce numéro, et aucune spec ne dit s'il peut en contenir deux. Recommandation : porter l'agrément à 255 au front, comme TCK-1905 pour la fiche client, et ne juger le téléphone et la description que s'ils sont modifiés ; la forme du téléphone à l'ouverture se tranche à part.
 
 ### Un bien supprimé qui reste dans la vitrine empêche d'en ajouter ou d'en réordonner d'autres
 - Réf : P343.06
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/Api/AgencyUpdateRequest.php:96-102`, `takussan-web/src/components/admin-agency/fiche/SectionFichePublique.tsx:232-245`, `takussan-api/app/Services/Public/AgencyShowcase.php:140-148`
 - Constat :
@@ -9013,10 +9018,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'écran dit de ce bien « N'est plus en ligne : la fiche ne le montre pas. », la même phrase que pour un bien dépublié, qui, lui, est admis (lu). Rien ne dit qu'il faut le retirer ; le refus parle d'un nom de champ.
   - Établi comment : lecture, test HTTP ; l'écran n'a pas été rejoué sur ce cas.
 - Piste : écarter à l'enregistrement les biens supprimés déjà portés par la sélection, ou les retirer à la suppression du bien. Garder le refus pour un bien d'une autre agence. Test : la séquence ci-dessus → 200, le bien neuf seul.
+- Mesure (2026-12-26, 246bd96a4, mesureur) : relu la règle (`app/Http/Requests/AgencyUpdateRequest.php`, et non sous `Api/`), `AgencyShowcase` et la section ; test HTTP temporaire (retiré ; base de test, charge 5 à 7 sur 8 cœurs) → bien supprimé par `DELETE /api/properties/{id}` (204) : il reste dans la sélection ; l'envoyer avec un bien neuf, ou réordonner : 422 sur `showcase_property_ids.N` ; le retirer : 200 ; un bien dépublié : 200 ; le nom seul : 200. Test Vitest temporaire (retiré, vraie fiche, API doublée), un bien ajouté à côté de l'absent → les deux partent, et l'écran affiche sous la sélection la phrase anglaise de l'API avec « N'est plus en ligne ». Le constat tient. Classement : A1, `docs/features.md:571` écrit qu'un bien sélectionné qui n'est plus en ligne est signalé, que l'API l'accepte dans la sélection et que la lecture publique le saute ; seul un bien qui n'est pas de l'agence est refusé. Correctif attendu : admettre un bien supprimé de l'agence s'il est déjà dans la sélection enregistrée ; il y reste, signalé, jusqu'à ce que la personne le retire, comme un bien dépublié. Ce n'est pas l'option de la `Piste` (l'écarter sans le dire), que la spec ne prévoit pas ; un bien supprimé jamais sélectionné et celui d'une autre agence restent refusés.
 
 ### Petites améliorations : le garant et le bien sont jugés plus sévèrement par le formulaire que par l'API
 - Réf : P343.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : admettre un prix à 0, un bien sans ville ou un téléphone libre change ce que les formulaires exigent
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/lib/schemas/lease.ts:210-252`, `takussan-api/app/Http/Requests/Concerns/BorneLesChampsDuGarant.php:13-20`, `takussan-web/src/lib/schemas/property.ts:95-133`, `takussan-web/src/lib/schemas/property.ts:233-236`, `takussan-api/app/Http/Requests/UpdatePropertyRequest.php:57-89`, `takussan-api/app/Services/Property/PropertyDuplicationService.php:52-73`
 - Constat :
@@ -9026,3 +9032,4 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - La duplication ajoute « (copie) » au titre sans juger sa longueur (lu) : un titre de 193 à 200 caractères donne une copie que le formulaire refuse (déduit, à vérifier).
   - Établi comment : lecture, appels directs aux deux schémas. Aucun cas sur la base de développement (582 biens, titre le plus long 46 caractères, `SELECT`).
 - Piste : aligner ces bornes sur l'API, ou ne juger en édition que les champs touchés, par une règle commune à `useApiForm` qui réglerait aussi P343.02 et P343.05. Test : un objet enregistré par l'API se réenregistre par son formulaire.
+- Mesure (2026-12-26, 246bd96a4, mesureur) : appels directs aux deux schémas (test Vitest temporaire, retiré) → garant : double numéro, notes de 1 500 caractères et prénom de 150 refusés ; bien : titre de 208 caractères, ville vide et prix 0 refusés ; témoins acceptés. test HTTP temporaire (retiré ; base de test, charge 5 à 7 sur 8 cœurs) : `PATCH` d'un bien avec un prix de 0, puis un titre de 208 caractères → 200. Le cas déduit est confirmé : dupliquer un bien au titre de 195 caractères → 201, copie au titre de 203, que le formulaire refuse. Hors du constat, et plus grave : dupliquer un bien au titre de 250 caractères → 500 (déduit : « (copie) » dépasse la colonne). Le constat tient. Classement : V7, le prix et la ville exigés sont un choix d'écran, pas une borne recopiée. Recommandation : élargir les seules longueurs à celles de l'API (titre 255 ; prénom, nom, profession, employeur et lien du garant 255), garder le prix et la ville exigés, et raccourcir le titre d'origine à la duplication pour que la copie tienne dans 255.
