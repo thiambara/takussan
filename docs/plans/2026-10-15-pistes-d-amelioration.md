@@ -8191,7 +8191,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Petites améliorations : la même fiche est lue deux fois après un geste
 - Réf : P336.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3922
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/lib/queries/maintenance.ts:197-485`, `takussan-web/src/lib/queries/inventory.ts:124-206`, `takussan-web/src/lib/queries/documents.ts:328-356`, `takussan-web/src/lib/queries/agency-roles.ts:122-154`
 - Constat :
@@ -8200,6 +8200,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Établi comment : lecture ; comptage ; test temporaire.
 - Piste : retirer la clé déjà couverte. Garde : dans une même liste, aucune clé n'est le début d'une autre.
 - Mesure (2026-12-26, bba59e6e7, mesureur) : compté par script : 24 listes à relire portent une clé déjà couverte par une autre (interventions 16, états des lieux 4, documents 2, rôles d’agence 2) ; tests Vitest temporaires (retirés ; vrais composants et crochets, `fetch` simulé, charge 7 à 9 sur 8 cœurs, aucun navigateur), fiche et liste d’interventions montées → une modification lance `GET` fiche, liste, fiche : trois lectures au lieu de deux ; un envoi de photo aussi. Le constat tient en entier. Classement : A2, la famille périme déjà la fiche, donc le retrait ne change aucun résultat ; correctif : retirer de ces 24 listes la clé couverte, et une garde (A5) qui refuse, dans une même liste, une clé dont une autre est le début.
+- Mesure (2026-12-26, ea6e9fc23, implementeur) : garde montée avant le correctif → 25 clés couvertes dans 24 listes → retirées, garde verte, 102 tests des écrans concernés verts.
 
 ## Angle 337 — Passer d'une page à l'autre de `/app` et de la console
 
