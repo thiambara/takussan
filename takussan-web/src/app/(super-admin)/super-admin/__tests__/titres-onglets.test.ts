@@ -27,4 +27,22 @@ describe('les titres d’onglet de la console', () => {
     const absentes = TITRES.flatMap((t) => t.cles).filter((cle) => typeof resous(DICTIONNAIRES[langue], cle) !== 'string');
     expect(absentes).toEqual([]);
   });
+
+  // P337.06 — neuf titres du Radar et celui des demandes de droits s'arrêtaient avant le nom de la console. Le wolof écrit
+  // avant la pause garde ses mots (« Konsol Takussan »), donc son tiret.
+  it.each([
+    ['fr', / · Console Takussan$/],
+    ['en', / · Takussan console$/i],
+    ['wo', /( · Console| — Konsol) Takussan$/],
+  ] as const)('chaque titre finit par le nom de la console en %s', (langue, fin) => {
+    // `onglets.…` : le nom d'un onglet, glissé dans le titre d'une page (« {onglet} · Mise en avant · … »).
+    const titres = TITRES.flatMap((t) => t.cles.filter((cle) => !cle.includes('.onglets.'))).map((cle) => resous(DICTIONNAIRES[langue], cle));
+    expect(titres.filter((titre) => !fin.test(String(titre)))).toEqual([]);
+  });
+
+  it('les alertes et leurs règles n’ont pas le même titre', () => {
+    const cleDe = (rel: string) => TITRES.find((t) => t.rel === rel)?.cles[0];
+    expect(cleDe('alerts/rules/page.tsx')).toBeDefined();
+    expect(resous(fr, cleDe('alerts/rules/page.tsx')!)).not.toBe(resous(fr, cleDe('alerts/page.tsx')!));
+  });
 });

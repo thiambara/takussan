@@ -50,7 +50,8 @@ import { jourDeLApiOuRien } from '@/lib/jour-de-l-api';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('dashboard.properties');
-  return { title: t('metaTitle') };
+  // Le mot du H1 : « Biens » pour l'agence, « Mes biens » pour le bailleur (P337.06).
+  return { title: estDeLAgence((await getMeAction()).roles) ? t('titleAgency') : t('title') };
 }
 
 /**

@@ -108,7 +108,7 @@ vi.mock('@/components/contact/AvertissementNumeroNonVerifie', () => ({
   },
 }));
 
-import Page from '../page';
+import Page, { generateMetadata } from '../page';
 
 const RESUME = {
   total: 84,
@@ -291,6 +291,13 @@ describe('/app/properties — le titre (TCK-2638)', () => {
     utilisateur.roles = ['owner', 'customer'];
     await rendre();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Mes biens');
+  });
+
+  // P337.06 — l'onglet disait « Mes biens » à l'agence, sous le H1 « Biens ».
+  it.each([['agent'], ['agency_admin'], ['owner']])('l’onglet dit le mot du H1 (%s)', async (role) => {
+    utilisateur.roles = [role, 'customer'];
+    await rendre();
+    expect((await generateMetadata()).title).toBe(screen.getByRole('heading', { level: 1 }).textContent);
   });
 });
 
