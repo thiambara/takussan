@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Building2, User } from 'lucide-react';
@@ -44,8 +44,10 @@ import {
   normaliserIndicatif,
   numeroComposable,
   recomposerTelephone,
-  relireTelephoneBrouillon,
 } from '@/lib/phone';
+import { numeroDejaVerifie } from '@/lib/numero-deja-verifie';
+
+import { numeroDuCompte, reprendreLeNumero } from './invite/numero-du-compte';
 
 type Intent = 'individual' | 'professional';
 
@@ -55,6 +57,12 @@ type HostWizardData = {
   phone_otp: { phone: string; code: string; verified: boolean };
   cgu_accepted: boolean;
 };
+
+/** Le bloc du numéro tel que le COMPTE le porte. */
+function numeroDeLHote(user: Parameters<typeof numeroDuCompte>[0], indicatif: string): HostWizardData['phone_otp'] {
+  const { number, code, verified } = numeroDuCompte(user, indicatif);
+  return { phone: number, code, verified };
+}
 
 const CURRENCIES = ['XOF', 'XAF', 'EUR', 'USD'] as const;
 type Currency = (typeof CURRENCIES)[number];
@@ -126,21 +134,16 @@ export function HostIndividualWizard() {
         primary_city: geoCity,
         currency: geoCurrency,
       },
-      phone_otp: {
-        // TCK-566 — le numéro connu, remis en E.164 ; sinon RIEN. L'indicatif
-        // géo était amorcé ici comme VALEUR (`+221`) : un clic en tête du champ
-        // et les chiffres passaient devant lui (`780143710+221`, relu tel quel
-        // au récapitulatif puis enregistré par l'envoi du code). Il est
-        // désormais le préfixe affiché de `<PhoneInput>`, jamais une valeur.
-        // `recomposerTelephone` remet aussi dans l'ordre la forme corrompue
-        // qu'un compte a pu garder de ce défaut.
-        phone: user?.phone?.trim() ? recomposerTelephone(user.phone, indicatif) : '',
-        code: '',
-        // Users who already verified their phone (registration, prior
-        // onboarding, profile flow) skip the OTP UI; the backend service
-        // mirrors this — `phone_verified_at !== null` ⇒ no fresh OTP check.
-        verified: Boolean(user?.phone_verified_at),
-      },
+      // TCK-566 — le numéro connu, remis en E.164 ; sinon RIEN. L'indicatif
+      // géo était amorcé ici comme VALEUR (`+221`) : un clic en tête du champ
+      // et les chiffres passaient devant lui (`780143710+221`, relu tel quel
+      // au récapitulatif puis enregistré par l'envoi du code). Il est
+      // désormais le préfixe affiché de `<PhoneInput>`, jamais une valeur.
+      //
+      // Users who already verified their phone (registration, prior
+      // onboarding, profile flow) skip the OTP UI; the backend service
+      // mirrors this — `phone_verified_at !== null` ⇒ no fresh OTP check.
+      phone_otp: numeroDeLHote(user, indicatif),
       cgu_accepted: false,
     };
   }, [user, t, location]);
@@ -160,16 +163,22 @@ export function HostIndividualWizard() {
   const relireBrouillon = useCallback(
     (data: HostWizardData): HostWizardData => {
       const { preferences: _retire, ...reste } = data as HostWizardData & { preferences?: unknown };
-      return {
-        ...reste,
-        phone_otp: {
-          ...reste.phone_otp,
-          phone: relireTelephoneBrouillon(reste.phone_otp?.phone, indicatifGeo),
-        },
-      };
+      // P340.02 (TCK-3938) — le brouillon garde la SAISIE, jamais la vérification : seul le compte la dit.
+      const { number, code, verified } = reprendreLeNumero(
+        { number: reste.phone_otp?.phone },
+        numeroDuCompte(user, indicatifGeo),
+        indicatifGeo,
+      );
+      return { ...reste, phone_otp: { phone: number, code, verified } };
     },
-    [indicatifGeo],
+    [indicatifGeo, user],
   );
+
+  // P340.03 (TCK-3940) — l'API a refusé le numéro (ce n'est pas celui du compte) : une fois le compte relu, le
+  // récapitulatif reprend son numéro et son état. Rouvrir la saisie ne suffirait pas : si le numéro du compte est
+  // vérifié, demander un code pour un autre est refusé aussi (`phone.change_requires_proof`).
+  const [numeroAReprendre, setNumeroAReprendre] = useState(false);
+  const numeroRepris = useCallback(() => setNumeroAReprendre(false), []);
 
   const handleComplete = useCallback(
     async (data: HostWizardData) => {
@@ -205,6 +214,7 @@ export function HostIndividualWizard() {
           description: result.message,
           type: 'error',
         });
+        if (result.errors?.['phone_otp.phone'] && (await refreshUser()) === 'ouverte') setNumeroAReprendre(true);
         return;
       }
 
@@ -256,11 +266,11 @@ export function HostIndividualWizard() {
         subtitle: t('steps.recap.subtitle'),
         canAdvance: (d) => Boolean(d.cgu_accepted) && d.phone_otp?.verified === true,
         render: ({ data, setData }) => (
-          <RecapStep data={data} setData={setData} />
+          <RecapStep data={data} setData={setData} numeroAReprendre={numeroAReprendre} onNumeroRepris={numeroRepris} />
         ),
       },
     ],
-    [t],
+    [t, numeroAReprendre, numeroRepris],
   );
 
   // Wait one beat for the geo-IP lookup to settle before mounting the
@@ -419,12 +429,33 @@ function PhoneOtpField({ data, setData }: StepProps) {
   const { refreshUser } = useAuth();
   const [sendPending, startSend] = useTransition();
   const [verifyPending, startVerify] = useTransition();
-  const [otpSent, setOtpSent] = useState(false);
+  // P340.03 (TCK-3940) — le numéro qui a REÇU le code. L'API juge un code contre le numéro du compte, donc contre
+  // celui-là : dès que la saisie en diffère, le champ du code disparaît et un nouvel envoi est dû.
+  const [numeroDuCode, setNumeroDuCode] = useState<string | null>(null);
   // TCK-620 (ADR-0060) — le code que l'API rend hors production.
   const [otpApercu, setOtpApercu] = useState<string | null>(null);
   const { location } = useUserLocation();
   const indicatif = normaliserIndicatif(location?.country_calling_code);
   const numeroPret = numeroComposable(data.phone_otp.phone);
+
+  /**
+   * Le numéro est vérifié : par ce code, ou déjà (`phone.already_verified`). Le compte est relu : lui seul fera foi au
+   * retour sur l'assistant (P340.02).
+   */
+  const noterVerifie = async () => {
+    setData({
+      ...data,
+      // TCK-1362 (P84.03) — le code vérifié quitte l'état : sinon le brouillon serveur, gardé
+      // jusqu'à 90 jours, en gardait la seule copie en clair (l'API le garde haché, 5 min).
+      phone_otp: { ...data.phone_otp, code: '', verified: true },
+    });
+    toast.add({
+      title: t('otp.verifiedTitle'),
+      description: t('otp.verifiedBody'),
+      type: 'success',
+    });
+    await refreshUser();
+  };
 
   const handleSend = () => {
     const phone = data.phone_otp.phone;
@@ -435,6 +466,10 @@ function PhoneOtpField({ data, setData }: StepProps) {
       // is empty until we forward it here.
       const res = await phoneSendOtpAction(phone);
       if (!res.ok) {
+        if (numeroDejaVerifie(res)) {
+          await noterVerifie();
+          return;
+        }
         toast.add({
           title: t('otp.errors.sendFailed'),
           description: res.message,
@@ -445,7 +480,7 @@ function PhoneOtpField({ data, setData }: StepProps) {
       // Pull the freshly-persisted phone (and reset verification state)
       // into the auth context so the rest of the app stays in sync.
       await refreshUser();
-      setOtpSent(true);
+      setNumeroDuCode(phone);
       setOtpApercu(res.data?.codeApercu ?? null);
       toast.add({
         title: t('otp.sentTitle'),
@@ -460,7 +495,7 @@ function PhoneOtpField({ data, setData }: StepProps) {
     if (data.phone_otp.code.length !== 6) return;
     startVerify(async () => {
       const res = await phoneVerifyOtpAction(data.phone_otp.code);
-      if (!res.ok) {
+      if (!res.ok && !numeroDejaVerifie(res)) {
         toast.add({
           title: t('otp.errors.verifyFailed'),
           description: res.message,
@@ -468,17 +503,7 @@ function PhoneOtpField({ data, setData }: StepProps) {
         });
         return;
       }
-      setData({
-        ...data,
-        // TCK-1362 (P84.03) — le code vérifié quitte l'état : sinon le brouillon serveur, gardé
-        // jusqu'à 90 jours, en gardait la seule copie en clair (l'API le garde haché, 5 min).
-        phone_otp: { ...data.phone_otp, code: '', verified: true },
-      });
-      toast.add({
-        title: t('otp.verifiedTitle'),
-        description: t('otp.verifiedBody'),
-        type: 'success',
-      });
+      await noterVerifie();
     });
   };
 
@@ -512,6 +537,7 @@ function PhoneOtpField({ data, setData }: StepProps) {
                   phone,
                   // Editing the phone invalidates a previous OTP — the
                   // user has to re-send and re-verify.
+                  code: '',
                   verified: false,
                 },
               })
@@ -535,7 +561,7 @@ function PhoneOtpField({ data, setData }: StepProps) {
         </div>
       </div>
 
-      {otpSent && !data.phone_otp.verified ? (
+      {numeroDuCode !== null && numeroDuCode === data.phone_otp.phone && !data.phone_otp.verified ? (
         <>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto]">
             <div className="flex flex-col gap-1">
@@ -581,11 +607,22 @@ function PhoneOtpField({ data, setData }: StepProps) {
   );
 }
 
-function RecapStep({ data, setData }: StepProps) {
+type RecapStepProps = StepProps & {
+  readonly numeroAReprendre: boolean;
+  readonly onNumeroRepris: () => void;
+};
+
+function RecapStep({ data, setData, numeroAReprendre, onNumeroRepris }: RecapStepProps) {
+  const { user } = useAuth();
   const t = useTranslations('onboarding.host.steps.recap');
   const tDevises = useTranslations('onboarding.host.steps.identity.currencies');
   const { location } = useUserLocation();
   const indicatif = normaliserIndicatif(location?.country_calling_code);
+  useEffect(() => {
+    if (!numeroAReprendre) return;
+    setData({ ...data, phone_otp: numeroDeLHote(user, indicatif) });
+    onNumeroRepris();
+  }, [numeroAReprendre, onNumeroRepris, data, setData, user, indicatif]);
   const telephone = data.phone_otp.phone
     ? formaterTelephone(recomposerTelephone(data.phone_otp.phone, indicatif))
     : '';

@@ -22,6 +22,7 @@ import { filtersToParams, useSearch, type GraineDeRecherche } from '@/hooks/useS
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { requeteAvecFixes } from '@/lib/recherche-publique';
 import { compteDe, compteDesChambres, elargissementsDeFiche } from '@/lib/fiche-publique';
+import { REQUETE_DES_LG } from '@/lib/seuils-d-ecran';
 import type { SearchFilters, SearchResult } from '@/types/search';
 
 const TRIS = ['relevance', 'created_desc', 'price_asc', 'price_desc'] as const;
@@ -74,7 +75,7 @@ export function RechercheDuPortefeuille({ graine, fixes, total, nom, agence = nu
   const tToolbar = useTranslations('search.toolbar');
   const tSort = useTranslations('search.sort');
   const pathname = usePathname();
-  const bureau = useMatchesMedia('(min-width: 1024px)');
+  const bureau = useMatchesMedia(REQUETE_DES_LG);
   const [feuilleOuverte, setFeuilleOuverte] = useState(false);
 
   const {

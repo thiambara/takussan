@@ -113,7 +113,7 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
         data-etat="incident"
       >
         <div className="relative flex min-h-[52px] max-md:bg-destructive/[0.07] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
-          <TriangleAlert className="size-[18px] flex-none text-destructive" strokeWidth={1.75} aria-hidden="true" />
+          <TriangleAlert className="size-[1.125rem] flex-none text-destructive" strokeWidth={1.75} aria-hidden="true" />
           <p className="min-w-0 flex-1 text-onglet">
             <strong className="font-semibold text-destructive">{titre}</strong>
             {aVoir > 0 ? <span className="text-encre-douce max-md:hidden"> · {t('alertes.aVoir', { count: aVoir })}</span> : null}
@@ -130,7 +130,7 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
         {/* Au téléphone, l'incident tient en une ligne et les alertes gardent la leur, sur la carte (maquette a-6). */}
         {aVoir > 0 ? <div className="bg-card md:hidden">{ligneAlertes}</div> : null}
         <div className="flex min-h-[44px] items-center gap-3 px-4 text-ui text-encre-douce max-md:hidden">
-          <span className="w-[18px] flex-none max-md:hidden" aria-hidden="true" />
+          <span className="w-[1.125rem] flex-none max-md:hidden" aria-hidden="true" />
           <span className="min-w-0 flex-1">{t('sante.detail', { ok: sante.services_total - enCause.length, total: sante.services_total })}</span>
         </div>
         {ligneMaintenance}

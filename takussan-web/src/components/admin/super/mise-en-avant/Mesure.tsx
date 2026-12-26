@@ -9,10 +9,11 @@ import { fetchBoostStats, type BoostStatsResponse, type BoostStatsRow } from '@/
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { DatePicker } from '@/components/ui/date-picker';
 import { PuceDeFiltre } from '@/components/ui/puce-de-filtre';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs, VALEUR_ABSENTE, type Formatteurs } from '@/lib/format/useFormatteurs';
 import { decalerJour, estUnJourDeLApi, jourDeLApi } from '@/lib/jour-de-l-api';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 
 import { CadreDeLaMiseEnAvant, Chiffre, CLASSES_DE_TABLE } from './pieces';
@@ -49,7 +50,7 @@ export function estUnJourAZero(ligne: BoostStatsRow, aujourdhui: string): boolea
 export function Mesure() {
   const t = useTranslations('superAdmin.miseEnAvant.mesure');
   const fmt = useFormatteurs();
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const { params, remplacer } = useVueDansLUrl();
   const [aujourdhui] = useState(() => jourDeLApi());
   const demain = decalerJour(aujourdhui, 1);

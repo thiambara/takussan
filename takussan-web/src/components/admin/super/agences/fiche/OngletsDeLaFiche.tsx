@@ -17,10 +17,11 @@ import {
   fetchAdminAgencyMoney,
   fetchAdminAgencyRecentHistory,
 } from '@/lib/queries/super-admin';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { direLeChiffre, montantsLus } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { gesteDeLaRoute, type Autorisation } from '@/lib/navigation/inventaire-console';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { DUREE_URL_SIGNEE_KYC_MS, rafraichirAvantExpiration } from '@/lib/url-signee';
 import { cn } from '@/lib/utils';
 import type {
@@ -88,7 +89,7 @@ export function OngletApercu({
   const fmt = useFormatteurs();
   // Fidélité TCK-3084 — au téléphone (`TelApercu`), « Derniers événements » est un libellé en capitales au-dessus
   // d'une carte liste de trois lignes (l'événement, puis sa date) ; « Tout l'historique » est l'onglet Historique.
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const derniers = useQuery({
     queryKey: ['super-admin', 'agency', agency.id, 'history', 'recent'],
     queryFn: () => fetchAdminAgencyRecentHistory(agency.id),

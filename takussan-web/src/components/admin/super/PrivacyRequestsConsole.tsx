@@ -18,7 +18,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
-import { useMatchesMaxWidth, useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { pageDeLUrl, requeteAvec, useVueDansLUrl, valeurBornee } from '@/hooks/useVueDansLUrl';
 import type { ApiError } from '@/lib/api';
@@ -31,6 +31,7 @@ import {
   privacyRequestKeys,
   type PrivacyRequestFilters,
 } from '@/lib/queries/privacy-requests';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 import {
   PRIVACY_REQUEST_STATUSES,
@@ -81,7 +82,7 @@ export function PrivacyRequestsConsole() {
   const toast = useToast();
   const garde = useGardeDoubleFacteur();
   const { params, remplacer } = useVueDansLUrl();
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const large = useMatchesMedia('(width >= 80rem)');
 
   const urgentes = params.get('echeance') === String(ECHEANCE_PROCHE_JOURS);

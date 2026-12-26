@@ -16227,6 +16227,7 @@
         "kyc": {
           "submitted": "{jours, plural, =0 {Submitted today} one {Submitted # d ago} other {Submitted # d ago}}",
           "verifiedUntil": "Verified until {date}",
+          "verifiedUntilShort": "Until {date}",
           "verified": "Verified",
           "expiring": "{jours, plural, =0 {Expires today} one {Expires in # d} other {Expires in # d}}",
           "missing": "To complete",

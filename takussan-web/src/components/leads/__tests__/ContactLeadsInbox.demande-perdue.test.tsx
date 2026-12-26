@@ -20,7 +20,7 @@ import { ContactLeadsInbox } from '../ContactLeadsInbox';
 
 const ecran = vi.hoisted(() => ({ large: true }));
 vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
-vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => ecran.large, useMatchesMaxWidth: () => !ecran.large }));
+vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => ecran.large }));
 
 const api = doublerLApi();
 const LISTE = '/api/contact-leads';

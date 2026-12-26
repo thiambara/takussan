@@ -144,7 +144,15 @@ export const POINT: Readonly<Record<Ton, string>> = {
 };
 
 /** La pastille KYC : la couleur de l'état, la phrase qui le date. */
-function PastilleKyc({ kyc, fmt, maintenant }: { readonly kyc: AdminAgencyKyc | undefined; readonly fmt: Formatteurs; readonly maintenant: number }) {
+interface PastilleKycProps {
+  readonly kyc: AdminAgencyKyc | undefined;
+  readonly fmt: Formatteurs;
+  readonly maintenant: number;
+  /** Dans la table : la date seule, l'en-tête « KYC » disant de quoi il s'agit ; la phrase entière reste dite. */
+  readonly courte?: boolean;
+}
+
+function PastilleKyc({ kyc, fmt, maintenant, courte = false }: PastilleKycProps) {
   const t = useTranslations('superAdmin.pages.agencies.kyc');
   if (!kyc) return <span className="text-muted-foreground">{VALEUR_ABSENTE}</span>;
   const instant = (v: string | null | undefined) => (v ? new Date(v).getTime() : null);
@@ -174,14 +182,29 @@ function PastilleKyc({ kyc, fmt, maintenant }: { readonly kyc: AdminAgencyKyc | 
       texte = t('notVerified');
   }
   const ton = TON_DU_KYC[kyc.state] ?? 'neutral';
-  return (
+  // Mois abrégé : « Jusqu'au 30 septembre 2027 » dépasse encore la colonne à 1280 px (189 px pour 149, relevé).
+  const abrege =
+    courte && kyc.state === 'verified' && kyc.expires_at
+      ? t('verifiedUntilShort', { date: fmt.date(kyc.expires_at, { day: 'numeric', month: 'short', year: 'numeric' }) })
+      : null;
+  const pastille = (
     <StatusBadge
       tone={ton}
-      label={texte}
+      label={
+        abrege === null ? (
+          texte
+        ) : (
+          <>
+            <span aria-hidden="true">{abrege}</span>
+            <span className="sr-only">{texte}</span>
+          </>
+        )
+      }
       data-testid="kyc-de-l-agence"
       icon={<span className={cn('inline-block size-1.5 flex-none rounded-full', POINT[ton])} aria-hidden="true" />}
     />
   );
+  return abrege === null ? pastille : <span title={texte}>{pastille}</span>;
 }
 
 function usePhrases(maintenant: number) {
@@ -289,7 +312,7 @@ export function ListeDesAgences() {
       header: t('colonnes.agence'),
       sortKey: 'name',
       sortLabel: t('tri.name'),
-      className: 'w-[18%] truncate',
+      className: 'w-[15.6%] truncate',
       cell: (a) => (
         <Link
           href={versLeDetail(`/super-admin/agencies/${a.id}`, requeteListe)}
@@ -300,15 +323,15 @@ export function ListeDesAgences() {
         </Link>
       ),
     },
-    { id: 'kyc', header: t('colonnes.kyc'), className: 'w-[16%]', cell: (a) => <PastilleKyc kyc={a.kyc} fmt={fmt} maintenant={maintenant} /> },
-    { id: 'plan', header: t('colonnes.plan'), className: 'w-[12%] truncate', cell: (a) => plan(a) },
+    { id: 'kyc', header: t('colonnes.kyc'), className: 'w-[18.1%]', cell: (a) => <PastilleKyc kyc={a.kyc} fmt={fmt} maintenant={maintenant} courte /> },
+    { id: 'plan', header: t('colonnes.plan'), className: 'w-[11.3%] truncate', cell: (a) => plan(a) },
     {
       id: 'biens', header: t('colonnes.biens'), kind: 'nombre', valeur: (a) => a.properties_count,
       sortKey: 'properties_count', sortLabel: t('tri.properties'), className: 'w-[6%]',
     },
     {
       id: 'membres', header: t('colonnes.membres'), kind: 'nombre', valeur: (a) => a.members_count,
-      sortKey: 'members_count', sortLabel: t('tri.members'), className: 'w-[8%]',
+      sortKey: 'members_count', sortLabel: t('tri.members'), className: 'w-[8.5%]',
     },
     {
       id: 'revenu', header: t('colonnes.revenu'), kind: 'montant', valeur: (a) => a.revenue_30d,
@@ -317,10 +340,10 @@ export function ListeDesAgences() {
     },
     {
       id: 'activite', header: t('colonnes.activite'), sortKey: 'last_activity_at', sortLabel: t('tri.activity'),
-      className: 'w-[9%] truncate text-muted-foreground', cell: (a) => activite(a.last_activity_at),
+      className: 'w-[9.7%] truncate text-muted-foreground', cell: (a) => activite(a.last_activity_at),
     },
     {
-      id: 'statut', header: t('colonnes.statut'), className: 'w-[9%]',
+      id: 'statut', header: t('colonnes.statut'), className: 'w-[8.7%]',
       cell: (a) => (
         <StatusBadge
           tone={a.status === 'active' ? 'success' : a.status === 'suspended' ? 'danger' : 'neutral'}
@@ -329,7 +352,7 @@ export function ListeDesAgences() {
       ),
     },
     {
-      id: 'action', header: t('colonnes.action'), headerSrOnly: true, align: 'end', className: 'w-[12%]',
+      id: 'action', header: t('colonnes.action'), headerSrOnly: true, align: 'end', className: 'w-[12.1%]',
       cell: (a) => {
         const action = actionDeLaLigne(a, peut, requeteListe);
         return (
@@ -500,8 +523,11 @@ export function ListeDesAgences() {
                 })}
                 sort={{ value: tri, onChange: (next) => remplacer({ sort: next, page: null }) }}
                 density="compact"
-                // Maquette : lignes de 40 px, en-tête de 36 px, colonnes à largeur fixe (neuf colonnes tiennent à 1280).
-                className="hidden md:block [&_table]:table-fixed [&_thead_tr]:h-[2.25rem]"
+                // Maquette : lignes de 40 px, en-tête de 36 px, colonnes à largeur fixe (neuf colonnes tiennent à 1280 :
+                // la table y a 940 px). En dessous de 58 rem, elle défile dans son conteneur (P338.06, ADR-0106 § 4).
+                // Un en-tête chiffré plus large que sa colonne déborde à GAUCHE (`float-right`), où la place est vide : à
+                // droite, « Properties » couvrait « Members » en anglais.
+                className="hidden md:block [&_table]:min-w-[58rem] [&_th.text-right_button]:float-right [&_table]:table-fixed [&_thead_tr]:h-[2.25rem]"
                 data-testid="table-des-agences"
               />
               <ul aria-label={t('caption')} className="-mx-4 border-t border-border bg-card md:hidden" data-testid="agences-telephone">

@@ -32,13 +32,14 @@ import { useToast } from '@/components/ui/toast';
 import { SubscriptionSummary } from './SubscriptionSummary';
 import { ConfirmActionDialog } from '@/components/admin/super/ConfirmActionDialog';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { RecapitulatifDuGeste, type ChangementDuGeste } from '@/components/admin/super/briques/RecapitulatifDuGeste';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { AgencySubscription, AdminSubscriptionPreviewSide } from '@/types/super-admin';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { avecGardeDoubleFacteur, codeDoubleFacteur } from '@/lib/double-facteur';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 
 /** La clé de l'abonnement d'une agence : le panneau, les deux dialogues et le menu « ⋯ » de la fiche la partagent. */
 export const cleAbonnement = (agencyId: number) => ['super-admin', 'agency', agencyId, 'subscription'] as const;
@@ -46,11 +47,11 @@ const cleDesDerogations = (agencyId: number) => [...cleAbonnement(agencyId), 'ov
 
 /**
  * TCK-3084 (audit 09, chantier E) — sous `md`, aucun des trois gestes d'abonnement n'est rendu (ni ici, ni dans le
- * menu « ⋯ ») : un geste d'argent ne se décide pas sur un téléphone. Le seuil est celui de `md:` (768 px).
+ * menu « ⋯ ») : un geste d'argent ne se décide pas sur un téléphone. Le seuil est celui de `md:`, en `rem`.
  */
 export function useGestesDAbonnementRendus(): boolean {
   const peutEcrire = usePeutAgir('super_admin');
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   return peutEcrire && !telephone;
 }
 

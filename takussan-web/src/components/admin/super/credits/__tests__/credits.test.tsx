@@ -8,7 +8,7 @@
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { GardeDePageDeConsole } from '@/components/admin/super/briques';
 import { GardeDoubleFacteur } from '@/components/auth/GardeDoubleFacteur';
@@ -16,6 +16,7 @@ import { ApiError } from '@/lib/api';
 import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
 import type { LotDeLaConsole, MouvementDeLaConsole, PortefeuilleDeCredits, TotauxDesCredits } from '@/lib/queries/super-admin-credits';
 import { doublerLApi } from '@/test/api-simulee';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
 
@@ -119,21 +120,7 @@ function monterLePortefeuille(gestes: PlatformAbilities = SUPER) {
   );
 }
 
-function auTelephone() {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: query.includes('767px'),
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      }) as unknown as MediaQueryList,
-  );
-}
+const auTelephone = () => onTestFinished(simulerLaFenetre(390));
 
 const lectures = (c: string) => api.appels().filter((a) => a.methode === 'GET' && a.chemin === c);
 
@@ -350,6 +337,22 @@ describe('Crédits — le portefeuille', () => {
     const { container } = monterLePortefeuille();
     await screen.findByTestId('portefeuille');
     expect(container.textContent).not.toMatch(/espace/i);
+  });
+
+  it('P338.03 (TCK-3932) — sous `xl`, le panneau passe sous les tables ; aucune table sous 36 rem', async () => {
+    const user = userEvent.setup();
+    monterLePortefeuille();
+    // jsdom ne mesure pas une colonne : le relevé au navigateur est dans le ticket, ce test tient les classes qui le portent.
+    const disposition = await screen.findByTestId('portefeuille');
+    expect(disposition).toHaveClass('xl:flex');
+    expect(disposition).not.toHaveClass('flex');
+    const panneau = screen.getByTestId('ajuster-le-solde');
+    expect(panneau).toHaveClass('xl:w-[20rem]');
+    expect(panneau).not.toHaveClass('w-[20rem]');
+    await user.click(screen.getByRole('button', { name: /Historique des lots/ }));
+    for (const table of ['lots-actifs', 'historique-des-lots-table', 'journal']) {
+      expect(screen.getByTestId(table)).toHaveClass('[&_table]:min-w-[36rem]');
+    }
   });
 
   it('AC6 — au téléphone : ni panneau d’ajustement, ni historique ; les lots actifs en lignes, rien de coupé', async () => {

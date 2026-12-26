@@ -247,7 +247,7 @@ describe('Les gestes de dépannage, niveau du lecteur × niveau de la cible', ()
     it.each(cas)('$lecteur.level sur une cible $cible : gestes offerts = $offerts', async ({ lecteur, cible, offerts }) => {
       if (ecran === 'téléphone') {
         vi.stubGlobal('matchMedia', (query: string) => ({
-          matches: query.includes('48rem') || query.includes('max-width: 767px'),
+          matches: query.includes('48rem'),
           media: query,
           addEventListener: () => {},
           removeEventListener: () => {},
@@ -495,7 +495,7 @@ describe('AC8 — non-régression de la fiche', () => {
 describe('Fidélité (clôture du 2026-12-04) — téléphone : la fiche de la maquette `console-f09-utilisateur`', () => {
   it('déclare l’en-tête de détail « ← Awa Ndiaye », pose la carte compacte et « Dépannage » en boutons pleine largeur', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('48rem') || query.includes('max-width: 767px'),
+      matches: query.includes('48rem'),
       media: query,
       addEventListener: () => {},
       removeEventListener: () => {},

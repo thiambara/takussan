@@ -40,7 +40,7 @@ export function AccueilDeConsole() {
   const [maintenant] = useState(() => new Date());
 
   return (
-    <div className="mx-auto max-w-[1280px] space-y-5 md:space-y-6" data-testid="accueil-console">
+    <div className="mx-auto max-w-[80rem] space-y-5 md:space-y-6" data-testid="accueil-console">
       <div className="flex flex-wrap items-end gap-x-4 gap-y-0.5 max-md:mb-2.5">
         <h1 className="font-display text-affiche-22 font-semibold leading-normal tracking-[-0.025em] md:text-affiche-26 md:leading-[1.15]">
           {prenom ? t('salut', { prenom }) : t('salutSansNom')}

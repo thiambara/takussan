@@ -26,12 +26,13 @@ import { Input } from '@/components/ui/input';
 import { LigneDeListe } from '@/components/ui/ligne-de-liste';
 import { PuceDeFiltre } from '@/components/ui/puce-de-filtre';
 import { Textarea } from '@/components/ui/textarea';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { pageDeLUrl, useVueDansLUrl, valeurBornee } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { useVillesDuReferentiel } from '@/lib/queries/referentiel-public';
 import { fetchPortefeuilleDeCredits } from '@/lib/queries/super-admin-credits';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 
 import { CadreDeLaMiseEnAvant, CLASSES_DE_TABLE } from './pieces';
@@ -81,7 +82,7 @@ function etatDe(place: AgencySpotlight, maintenant: number): Etat {
 export function AgencesDansLAnnuaire() {
   const t = useTranslations('superAdmin.miseEnAvant.annuaire');
   const fmt = useFormatteurs();
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const { params, remplacer } = useVueDansLUrl();
   const periode: Periode = valeurBornee(params, 'periode', PERIODES) ?? 'toutes';
   const page = pageDeLUrl(params);

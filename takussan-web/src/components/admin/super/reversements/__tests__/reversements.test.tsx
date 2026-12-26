@@ -11,7 +11,7 @@
  */
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { GardeDePageDeConsole } from '@/components/admin/super/briques';
 import { GardeDoubleFacteur } from '@/components/auth/GardeDoubleFacteur';
@@ -22,6 +22,7 @@ import { ApiError } from '@/lib/api';
 import { FAMILLES_DE_CONSOLE } from '@/lib/navigation/inventaire-console';
 import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
 import { doublerLApi } from '@/test/api-simulee';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { navigationDeTest } from '@/test/navigation-url';
 import { rendre, rendreLeHook } from '@/test/rendu';
 import type { PlatformPayout, PlatformPayoutClosePreview, PlatformPayoutsSummaryResponse } from '@/types/super-admin';
@@ -153,21 +154,7 @@ function monter(url = '', options: { utilisateur?: number; gestes?: PlatformAbil
   );
 }
 
-function auTelephone() {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: query.includes('767px'),
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      }) as unknown as MediaQueryList,
-  );
-}
+const auTelephone = () => onTestFinished(simulerLaFenetre(390));
 
 /** Un nom accessible où le format de la langue pose des espaces insécables (« 6 420 000 F CFA »). */
 const espaces = (texte: string) => new RegExp(`^${texte.replace(/[.*+?^${'$'}{}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s')}$`);

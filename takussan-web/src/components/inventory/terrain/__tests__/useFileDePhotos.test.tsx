@@ -10,7 +10,7 @@ import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
 
 vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
-vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => false, useMatchesMaxWidth: () => true }));
+vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => false }));
 // La réduction passe par un canvas, que jsdom n'a pas : les fichiers passent tels quels.
 vi.mock('@/lib/reduire-photo', () => ({ reduirePhotosSousPlafond: async (f: File[]) => f }));
 

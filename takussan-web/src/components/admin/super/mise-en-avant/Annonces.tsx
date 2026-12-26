@@ -19,10 +19,11 @@ import { Input } from '@/components/ui/input';
 import { LigneDeListe, MontantDeLigne } from '@/components/ui/ligne-de-liste';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { pageDeLUrl, useVueDansLUrl, valeurBornee } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs, VALEUR_ABSENTE } from '@/lib/format/useFormatteurs';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 
 import { OffrirUneVedette } from './OffrirUneVedette';
@@ -60,7 +61,7 @@ export function secondesRestantes(b: BoostDeLaConsole, maintenant: number): numb
 export function Annonces() {
   const t = useTranslations('superAdmin.miseEnAvant.annonces');
   const fmt = useFormatteurs();
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const { params, remplacer } = useVueDansLUrl();
   const statut: Statut = valeurBornee(params, 'statut', STATUTS) ?? 'live';
   const offre: Offre = valeurBornee(params, 'offre', OFFRES) ?? 'toutes';

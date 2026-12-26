@@ -12,9 +12,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { fetchAdminReportMonth } from '@/lib/queries/super-admin';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 
 import { BandeauDuMois } from './BandeauDuMois';
 import { CohortHeatmap } from './CohortHeatmap';
@@ -65,7 +66,7 @@ function isTab(value: string | undefined): value is Tab {
 export function ReportingShell({ initialTab }: { readonly initialTab?: string } = {}) {
   const t = useTranslations('reporting');
   const tPage = useTranslations('superAdmin.pages.reports');
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const fmt = useFormatteurs();
   const libelleDeMois = useLibelleDeMois();
   const { level } = usePlatformAbilities();

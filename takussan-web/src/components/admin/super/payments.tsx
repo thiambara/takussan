@@ -7,11 +7,12 @@ import { useTranslations } from 'next-intl';
 import { PageDeConsole } from '@/components/admin/super/briques';
 import { ONGLETS_DE_PAGE } from '@/components/console/PageHeader';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { requeteAvec, useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { aSuivreDuResume, CLE_RESUME_DES_PAIEMENTS, fetchResumeDesPaiements } from '@/lib/queries/super-admin-coque';
 import { QUEUE_STALE_TIME_MS } from '@/lib/queries/super-admin-queues';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 import type { PaymentWindow } from '@/types/super-admin';
 
@@ -49,7 +50,7 @@ export function PaymentsConsole() {
   const fmt = useFormatteurs();
   const { params, remplacer } = useVueDansLUrl();
   // Au téléphone, la file seule : les notifications (et leur rejeu) ne sont pas RENDUES, pas seulement cachées.
-  const telephone = useMatchesMaxWidth(767);
+  const telephone = useMatchesMedia(REQUETE_SOUS_MD);
   const jours: Jours = params.get('jours') === '7' ? 7 : 30;
   const onglet: Onglet = !telephone && params.get('onglet') === 'notifications' ? 'notifications' : 'a-suivre';
 

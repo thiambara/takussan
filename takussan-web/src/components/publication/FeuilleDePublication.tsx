@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { useAuth } from '@/context/AuthContext';
 import { ROUTES_LEGALES } from '@/lib/legal-routes';
+import { numeroDejaVerifie } from '@/lib/numero-deja-verifie';
 import { formaterTelephone, isE164 } from '@/lib/phone';
 
 import { CadreDeLaFeuille, usePanneauDeBureau } from './CadreDeLaFeuille';
@@ -93,13 +94,22 @@ export function FeuilleDePublication({ ouverte, onFermer, manques, autreContact,
   const pret = !autreContact && nomsPrets && numeroPret;
   const montrerCgu = !user?.terms_accepted_at;
 
+  /** Le numéro vérifié vit au compte : relu tout de suite, il fait foi pour la suite (`PublishReadiness`). */
+  async function noterVerifie() {
+    setCodeAccepte(true);
+    await refreshUser();
+    onCompteRelu?.();
+  }
+
   async function envoyerCode() {
     setErreur(null);
     setEnCours(true);
     try {
       const r = await phoneSendOtpAction(telephone);
       if (!r.ok) {
-        setErreur(r.message);
+        // P340.04 (TCK-3942) — déjà vérifié (réponse perdue, autre onglet) : aucun code n'est dû.
+        if (numeroDejaVerifie(r)) await noterVerifie();
+        else setErreur(r.message);
         return;
       }
       setCodeEnvoye(true);
@@ -116,14 +126,11 @@ export function FeuilleDePublication({ ouverte, onFermer, manques, autreContact,
     try {
       if (demandeNumero && !codeAccepte) {
         const v = await phoneVerifyOtpAction(code);
-        if (!v.ok) {
+        if (!v.ok && !numeroDejaVerifie(v)) {
           setErreur(v.message);
           return;
         }
-        setCodeAccepte(true);
-        // Le numéro vérifié vit au compte : relu tout de suite, il fait foi pour la suite (`PublishReadiness`).
-        await refreshUser();
-        onCompteRelu?.();
+        await noterVerifie();
       }
       const profil: PreferencesDeContact = {
         ...(demandePrenom ? { first_name: prenom.trim() } : {}),
@@ -193,25 +200,27 @@ export function FeuilleDePublication({ ouverte, onFermer, manques, autreContact,
             <p className="text-sm text-muted-foreground text-pretty">{t('numeroTexte')}</p>
             {codeEnvoye || codeAccepte ? (
               <div className="space-y-3">
-                <p className="text-sm text-foreground">
-                  {t.rich('codeEnvoyeAu', {
-                    phone: formaterTelephone(telephone),
-                    b: (morceau) => <span className="font-semibold tabular-nums">{morceau}</span>,
-                  })}{' '}
-                  ·{' '}
-                  <button
-                    type="button"
-                    disabled={occupe || codeAccepte}
-                    onClick={() => {
-                      setCodeEnvoye(false);
-                      setCode('');
-                      setApercu(null);
-                    }}
-                    className="font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary disabled:text-muted-foreground disabled:no-underline"
-                  >
-                    {t('modifier')}
-                  </button>
-                </p>
+                {codeEnvoye ? (
+                  <p className="text-sm text-foreground">
+                    {t.rich('codeEnvoyeAu', {
+                      phone: formaterTelephone(telephone),
+                      b: (morceau) => <span className="font-semibold tabular-nums">{morceau}</span>,
+                    })}{' '}
+                    ·{' '}
+                    <button
+                      type="button"
+                      disabled={occupe || codeAccepte}
+                      onClick={() => {
+                        setCodeEnvoye(false);
+                        setCode('');
+                        setApercu(null);
+                      }}
+                      className="font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary disabled:text-muted-foreground disabled:no-underline"
+                    >
+                      {t('modifier')}
+                    </button>
+                  </p>
+                ) : null}
                 {codeAccepte ? (
                   <p role="status" className="text-sm text-success">
                     {tContact('phoneVerified')}
