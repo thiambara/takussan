@@ -27143,6 +27143,9 @@
       "prixAffiche": "Listed price: {prix}"
     },
     "dateEntree": "Move-in date",
+    "duree": "Proposed term (months)",
+    "renouvelable": "Renewable",
+    "revenu": "Applicant’s income (optional)",
     "validite": "Valid until",
     "facultatif": "Optional",
     "message": "Message",
@@ -27162,7 +27165,8 @@
       "client": "Choose the client.",
       "bien": "Choose the property.",
       "montant": "Enter the amount.",
-      "dateEntree": "Enter the move-in date."
+      "dateEntree": "Enter the move-in date.",
+      "duree": "Enter a term of 1 to 120 months."
     },
     "codes": {
       "booking": {

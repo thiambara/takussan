@@ -27143,6 +27143,9 @@
       "prixAffiche": "Prix affiché : {prix}"
     },
     "dateEntree": "Date d’entrée",
+    "duree": "Durée proposée (mois)",
+    "renouvelable": "Renouvelable",
+    "revenu": "Revenu du candidat (facultatif)",
     "validite": "Valable jusqu’au",
     "facultatif": "Facultatif",
     "message": "Message",
@@ -27162,7 +27165,8 @@
       "client": "Choisissez le client.",
       "bien": "Choisissez le bien.",
       "montant": "Indiquez le montant.",
-      "dateEntree": "Indiquez la date d’entrée."
+      "dateEntree": "Indiquez la date d’entrée.",
+      "duree": "Indiquez une durée de 1 à 120 mois."
     },
     "codes": {
       "booking": {

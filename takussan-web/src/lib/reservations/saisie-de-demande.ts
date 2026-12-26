@@ -46,6 +46,10 @@ export interface ValeursDeLaDemande {
   readonly montant: number | null;
   /** Candidature : la date d'entrée, `YYYY-MM-DD`. */
   readonly dateEntree?: string | null;
+  /** Candidature (TCK-3892) : la durée proposée en mois, son renouvellement, et le revenu mensuel déclaré, facultatif. */
+  readonly dureeMois?: number | null;
+  readonly renouvelable?: boolean;
+  readonly revenuMensuel?: number | null;
   /** Offre : « Valable jusqu'au », `YYYY-MM-DD`, facultatif. */
   readonly validite?: string | null;
   readonly message?: string | null;
@@ -59,6 +63,9 @@ export interface CorpsDeLaDemande {
   readonly from_visit_id?: number;
   readonly total_amount?: number;
   readonly start_date?: string;
+  readonly term_months?: number;
+  readonly renewable?: boolean;
+  readonly declared_monthly_income?: number;
   readonly offer_expires_at?: string;
   readonly notes?: string;
 }
@@ -79,13 +86,25 @@ export function corpsDeLaDemande(v: ValeursDeLaDemande): CorpsDeLaDemande {
     ...(message ? { notes: message } : {}),
   };
   if (v.nature === 'application') {
-    return { ...commun, ...(v.dateEntree ? { start_date: v.dateEntree } : {}) };
+    return {
+      ...commun,
+      ...(v.dateEntree ? { start_date: v.dateEntree } : {}),
+      ...(typeof v.dureeMois === 'number' ? { term_months: v.dureeMois } : {}),
+      ...(v.renouvelable === undefined ? {} : { renewable: v.renouvelable }),
+      ...(typeof v.revenuMensuel === 'number' ? { declared_monthly_income: v.revenuMensuel } : {}),
+    };
   }
   return { ...commun, ...(v.validite ? { offer_expires_at: v.validite } : {}) };
 }
 
+/** ADR-0110 § 1 — la durée proposée d'une candidature : 12 mois par défaut, de 1 à 120 (`StoreBookingRequest`). */
+export const DUREE_PAR_DEFAUT = 12;
+export function dureeAdmise(mois: unknown): mois is number {
+  return typeof mois === 'number' && Number.isInteger(mois) && mois >= 1 && mois <= 120;
+}
+
 /** Les champs de la feuille, ceux sur lesquels une erreur se pose. */
-export type ChampDeLaDemande = 'client' | 'bien' | 'nature' | 'montant' | 'dateEntree' | 'validite' | 'message';
+export type ChampDeLaDemande = 'client' | 'bien' | 'nature' | 'montant' | 'dateEntree' | 'duree' | 'renouvelable' | 'revenu' | 'validite' | 'message';
 
 /**
  * Deux formes de 422, et c'est pourquoi cette table existe. Les erreurs de VALIDATION arrivent dans
@@ -99,6 +118,9 @@ const CHAMP_DE_L_API: Readonly<Record<string, ChampDeLaDemande>> = {
   kind: 'nature',
   total_amount: 'montant',
   start_date: 'dateEntree',
+  term_months: 'duree',
+  renewable: 'renouvelable',
+  declared_monthly_income: 'revenu',
   offer_expires_at: 'validite',
   notes: 'message',
 };

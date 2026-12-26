@@ -9,7 +9,7 @@ import { Radio as RadioPrimitive } from '@base-ui/react/radio';
 import { RadioGroup as RadioGroupPrimitive } from '@base-ui/react/radio-group';
 import { Building2, Info, Search } from 'lucide-react';
 
-import { FormAmountInput, FormTextarea } from '@/components/forms';
+import { FormAmountInput, FormCheckbox, FormInput, FormTextarea } from '@/components/forms';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -30,6 +30,8 @@ import { jourDeLApi } from '@/lib/jour-de-l-api';
 import { useRecordBookingForCustomer } from '@/lib/queries/bookings';
 import {
   corpsDeLaDemande,
+  dureeAdmise,
+  DUREE_PAR_DEFAUT,
   ecartAuPrix,
   erreursDeLaDemande,
   natureDuBien,
@@ -82,6 +84,10 @@ interface BienLu {
 interface ValeursDuFormulaire {
   montant: number | null;
   dateEntree: string;
+  /** Un nombre, ou le texte que `FormInput` n'a pas su lire (vide compris). */
+  duree: number | string;
+  renouvelable: boolean;
+  revenu: number | null;
   validite: string;
   message: string;
 }
@@ -134,7 +140,7 @@ function Session({ open, onOpenChange, client: clientDonne, bien: bienDonne, vis
   const agenceDuPersonnel = useAgenceDuPersonnelActif();
 
   const form = useForm<ValeursDuFormulaire>({
-    defaultValues: { montant: null, dateEntree: '', validite: '', message: '' },
+    defaultValues: { montant: null, dateEntree: '', duree: DUREE_PAR_DEFAUT, renouvelable: true, revenu: null, validite: '', message: '' },
   });
 
   const lecture = useApiQuery<ApiResponse<BienLu>>(
@@ -173,6 +179,9 @@ function Session({ open, onOpenChange, client: clientDonne, bien: bienDonne, vis
     if (!bien) manque.bien = t('requis.bien');
     if (nature === 'offer' && !valeurs.montant) manque.montant = t('requis.montant');
     if (nature === 'application' && !valeurs.dateEntree) manque.dateEntree = t('requis.dateEntree');
+    // TCK-3892 — une durée vide partirait sans clé, et l'API écrirait ses 12 mois sans que personne ne l'ait dit.
+    const dureeMois = dureeAdmise(valeurs.duree) ? valeurs.duree : null;
+    if (nature === 'application' && dureeMois === null) manque.duree = t('requis.duree');
     setErreurs(manque);
     if (Object.keys(manque).length > 0 || !client || !bien || !nature) return;
 
@@ -185,6 +194,9 @@ function Session({ open, onOpenChange, client: clientDonne, bien: bienDonne, vis
           visiteSource: client.id === clientDonne?.id ? visiteSource : undefined,
           montant: valeurs.montant,
           dateEntree: valeurs.dateEntree,
+          dureeMois,
+          renouvelable: valeurs.renouvelable,
+          revenuMensuel: valeurs.revenu,
           validite: valeurs.validite,
           message: valeurs.message,
         }),
@@ -385,6 +397,49 @@ function Session({ open, onOpenChange, client: clientDonne, bien: bienDonne, vis
               </p>
             ) : null}
           </div>
+          {nature === 'application' ? (
+            <>
+              <div>
+                <FormInput<ValeursDuFormulaire>
+                  name="duree"
+                  control={form.control}
+                  profil="entier"
+                  label={t('duree')}
+                  required
+                  aria-invalid={erreurs.duree ? true : undefined}
+                  aria-describedby={erreurs.duree ? `${formId}-duree-erreur` : undefined}
+                />
+                {erreurs.duree ? (
+                  <p id={`${formId}-duree-erreur`} role="alert" className="mt-1 text-xs text-destructive">
+                    {erreurs.duree}
+                  </p>
+                ) : null}
+              </div>
+              <div>
+                <FormAmountInput<ValeursDuFormulaire>
+                  name="revenu"
+                  control={form.control}
+                  label={t('revenu')}
+                  currency={details?.currency ?? 'XOF'}
+                  unite={t('montant.uniteMois')}
+                  aria-invalid={erreurs.revenu ? true : undefined}
+                />
+                {erreurs.revenu ? (
+                  <p role="alert" className="mt-1 text-xs text-destructive">
+                    {erreurs.revenu}
+                  </p>
+                ) : null}
+              </div>
+              <div className="col-span-2">
+                <FormCheckbox<ValeursDuFormulaire> name="renouvelable" control={form.control} label={t('renouvelable')} />
+                {erreurs.renouvelable ? (
+                  <p role="alert" className="mt-1 text-xs text-destructive">
+                    {erreurs.renouvelable}
+                  </p>
+                ) : null}
+              </div>
+            </>
+          ) : null}
           {ecart !== null && details?.price ? (
             <p data-slot="ecart-au-prix" className="col-span-2 -mt-1 text-xs text-muted-foreground tabular-nums">
               {t('montant.ecart', {
