@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Http\Filters\AsLandlordFilter;
 use App\Listeners\Lease\CreateTenantOnboardingChecklist;
 use App\Models\Bases\AbstractModel;
 use App\Models\Bases\Auditable;
@@ -253,6 +254,8 @@ class Lease extends AbstractModel implements HasMedia
                     LeaseSearch::apply($q, $term);
                 }
             })->delimiter(''),
+            // TCK-3958 (P342.09) — les seuls baux dont je suis le bailleur.
+            AllowedFilter::custom('as_landlord', new AsLandlordFilter('landlord_id')),
         ];
     }
 
