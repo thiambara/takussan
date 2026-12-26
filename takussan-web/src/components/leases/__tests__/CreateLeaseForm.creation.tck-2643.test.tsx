@@ -467,7 +467,7 @@ describe('CreateLeaseForm — création rapide du locataire (TCK-2643, décision
     await user.click(screen.getByRole('button', { name: 'Nouveau locataire' }));
     await user.type(screen.getByLabelText('Prénom'), 'Awa');
     await user.type(screen.getByLabelText('Nom'), 'Diop');
-    await user.type(screen.getByLabelText('E-mail'), 'awa.diop@exemple.sn');
+    await user.type(screen.getByLabelText(/^E-?mail/), 'awa.diop@exemple.sn');
     await user.click(screen.getByRole('button', { name: 'Créer le locataire' }));
 
     // Le récapitulatif ET le sélecteur le nomment.

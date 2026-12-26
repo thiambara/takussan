@@ -33,7 +33,7 @@ async function saisir(ecran: 'bail' | 'fiche', { telephone, email }: Saisie) {
   await user.type(screen.getByLabelText(/^Prénom/), 'Awa');
   await user.type(screen.getByLabelText(/^Nom/), 'Diop');
   if (telephone) await user.type(screen.getByLabelText('Téléphone'), telephone);
-  if (email) await user.type(screen.getByLabelText('E-mail'), email);
+  if (email) await user.type(screen.getByLabelText(/^E-?mail/), email);
   await user.click(screen.getByRole('button', { name: ecran === 'bail' ? 'Créer le locataire' : 'Créer le client' }));
   return onCree;
 }
@@ -49,7 +49,7 @@ describe('la création rapide du locataire et la fiche complète', () => {
       await saisir(ecran, {});
 
       expect(await screen.findByText(CONTACT_REQUIS)).toBeInTheDocument();
-      expect(screen.getByLabelText('E-mail')).toHaveAccessibleDescription(CONTACT_REQUIS);
+      expect(screen.getByLabelText(/^E-?mail/)).toHaveAccessibleDescription(CONTACT_REQUIS);
       expect(creer).not.toHaveBeenCalled();
     });
 
@@ -66,7 +66,7 @@ describe('la création rapide du locataire et la fiche complète', () => {
     it('un e-mail mal formé est refusé au champ', async () => {
       await saisir(ecran, { email: 'awa.diop' });
 
-      await waitFor(() => expect(screen.getByLabelText('E-mail')).toBeInvalid());
+      await waitFor(() => expect(screen.getByLabelText(/^E-?mail/)).toBeInvalid());
       expect(creer).not.toHaveBeenCalled();
     });
   });

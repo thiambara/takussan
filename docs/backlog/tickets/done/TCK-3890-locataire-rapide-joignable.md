@@ -50,4 +50,4 @@ Réf : **P332.04** du fichier de pistes. La création rapide n'exigeait que pré
 
 ## Notes d'implémentation
 
-- Aucune clé de texte neuve : les champs reprennent celles de `crm.form`.
+- Aucune clé de texte neuve : les champs reprennent celles du garant (`lease.guarantor`) ; `crm` n'est pas servi à la section des baux.

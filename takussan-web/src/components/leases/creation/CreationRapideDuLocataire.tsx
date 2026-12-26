@@ -44,7 +44,8 @@ export function CreationRapideDuLocataire({
 }) {
   const t = useTranslations('lease.form.creationRapide');
   const tDoublon = useTranslations('lease.form.creationRapide.doublon');
-  const tFiche = useTranslations('crm.form');
+  // Le libellé du garant, déjà servi à cette section : `crm` ne l'est pas (TCK-337).
+  const tContact = useTranslations('lease.guarantor');
   const tRacine = useTranslations();
   const id = useId();
   const [ouvert, setOuvert] = useState(false);
@@ -166,12 +167,12 @@ export function CreationRapideDuLocataire({
         </div>
         <div>
           <label htmlFor={`${id}-email`} className="mb-1.5 block text-sm font-medium">
-            {tFiche('email')}
+            {tContact('email')}
           </label>
           <Input
             id={`${id}-email`}
             profil="courriel"
-            placeholder={tFiche('emailPlaceholder')}
+            placeholder={tContact('emailExemple')}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="off"
