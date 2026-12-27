@@ -325,6 +325,7 @@ function TableDesAnnonces({
       rowKey={(b) => b.id}
       rowProps={(b) => ({ 'data-testid': `mise-en-avant-ligne-${b.id}`, className: 'h-[2.5rem] [&>td]:align-middle [&>td]:whitespace-nowrap' })}
       density="compact"
+      colonneLibre={9}
       className={CLASSES_DE_TABLE}
       data-testid="mise-en-avant-table"
     />

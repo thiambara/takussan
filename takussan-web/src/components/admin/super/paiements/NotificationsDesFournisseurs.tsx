@@ -261,6 +261,7 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
                 className: cn('h-[2.5rem] [&>td]:align-middle [&>td]:whitespace-nowrap', nonApparie(log) && 'bg-warning/[0.05]'),
               })}
               density="compact"
+              colonneLibre={11}
               className="[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_th]:leading-normal [&_tbody_td]:text-ui [&_td]:leading-normal [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4"
             />
             <Pagination page={journal.data.meta.current_page} lastPage={journal.data.meta.last_page} onChange={(next) => remplacer({ page: next })} />

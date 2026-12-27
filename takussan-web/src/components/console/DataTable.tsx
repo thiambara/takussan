@@ -17,6 +17,8 @@ import { direLesMontants, type MontantEnDevise } from '@/lib/format/par-devise';
 import { useFormatteurs, VALEUR_ABSENTE } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 
+import { largeurMinimaleDeTable } from './largeur-de-table';
+
 /**
  * Le contrat de TRI, calqué sur la chaîne de tri spatie déjà en circulation.
  *
@@ -170,6 +172,11 @@ interface DataTableProps<Row> {
    * dédoublerait. La liste est nommée par `caption`, et l'état vide y est rendu aussi.
    */
   readonly carteMobile?: (row: Row) => ReactNode;
+  /**
+   * TCK-4080 — table à colonnes fixes (`[&_table]:table-fixed`) : ce que garde au moins, en `rem`, la colonne sans largeur.
+   * La table en tire sa largeur minimale et défile dans son cadre quand la place manque, au lieu de réduire cette colonne à rien.
+   */
+  readonly colonneLibre?: number;
   /** Classes du cadre extérieur (marges, `col-span`, …). */
   readonly className?: string;
   readonly 'data-testid'?: string;
@@ -213,6 +220,7 @@ export function DataTable<Row>({
   density = 'default',
   stickyHeader = false,
   carteMobile,
+  colonneLibre,
   className,
   'data-testid': dataTestId,
   pied,
@@ -231,6 +239,8 @@ export function DataTable<Row>({
   const enteteConsole = cn(bordsConsole, 'portee-console:h-[2.25rem] portee-console:py-0');
   const celluleConsole = cn(bordsConsole, 'portee-console:py-0 portee-console:align-middle');
 
+  const largeurMinimale = colonneLibre === undefined ? null : largeurMinimaleDeTable(columns.map((c) => c.className), colonneLibre);
+
   const tableau = (
     <div
       className={cn(
@@ -242,7 +252,7 @@ export function DataTable<Row>({
       data-testid={carteMobile ? undefined : dataTestId}
     >
       {/* ADR-0142 (amendement du 2026-12-03) — `text-tableau` : le `text-sm` de `Table` hors de la console, 13 px sous elle. */}
-      <Table className="text-tableau">
+      <Table className="text-tableau" style={largeurMinimale ? { minWidth: largeurMinimale } : undefined}>
         <TableCaption className="sr-only">{caption}</TableCaption>
         <TableHeader
           className={cn(

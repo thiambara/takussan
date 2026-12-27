@@ -129,7 +129,8 @@ export function OffresEtPrix() {
             })}
             density="compact"
             pied={pied}
-            className={cn(CLASSES_DE_TABLE, '[&_table]:min-w-192')}
+            colonneLibre={10}
+            className={CLASSES_DE_TABLE}
             data-testid="offres-table"
           />
           <p className="text-detail text-muted-foreground">{telephone ? t('noteTelephone') : t('note')}</p>

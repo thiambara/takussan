@@ -219,6 +219,7 @@ function TableDesRegles({ regles, familles, onModifier, onSupprimer }: {
       rowKey={(r) => r.id}
       rowProps={(r) => ({ 'data-testid': `regle-${r.id}`, className: cn(!r.is_active && 'bg-muted/40') })}
       // `table-fixed`, comme la maquette : les largeurs des colonnes font foi, l'événement prend le reste.
+      colonneLibre={9}
       className="[&_table]:table-fixed"
       data-testid="table-des-regles"
     />

@@ -378,7 +378,7 @@ export function FileDesPassages() {
                 rowKey={(d) => d.id}
                 rowProps={(d) => ({ 'data-testid': `passage-${d.id}`, className: 'h-[2.5rem] [&>td]:align-middle [&>td]:whitespace-nowrap' })}
                 density="compact"
-                className="hidden md:block [&_table]:table-fixed [&_thead_tr]:h-[2.25rem]"
+                className="hidden md:block [&_table]:min-w-[58rem] [&_table]:table-fixed [&_thead_tr]:h-[2.25rem]"
                 data-testid="table-des-passages"
               />
               <ul aria-label={t('caption')} className="overflow-hidden rounded-xl bg-card ring-1 ring-border md:hidden" data-testid="passages-telephone">
