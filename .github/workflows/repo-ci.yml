@@ -464,6 +464,12 @@ jobs:
         # l'absence de quelque chose, et l'absence ne déclenche rien.
         run: node scripts/check-queues.mjs --report
 
+      - name: Tout transport de courriel configuré a son paquet installé
+        # TCK-352 : `resend` était configuré et choisi, son paquet absent. Aucune erreur au démarrage :
+        # 36 courriels morts dans la file de la préproduction. Lit `config/mail.php`, `composer.lock`,
+        # les gabarits d'environnement et `docs/infra/prod-drivers.json`, tous déjà couverts ci-dessus.
+        run: node scripts/check-mail-transport.mjs --report
+
       - name: Toute route cadenassée est gardée côté serveur
         # La règle « réservé aux agences standard » est écrite deux fois, en PHP et en
         # TypeScript — le docblock PHP se déclare lui-même « backend twin ». Rien ne
