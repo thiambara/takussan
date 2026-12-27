@@ -332,7 +332,8 @@
         },
         "epingler": "Glisser {libelle} vers les épingles (flèche haut)"
       },
-      "reports": "Rapports"
+      "reports": "Rapports",
+      "myPayments": "Mes paiements"
     },
     "admin": {
       "team": "Équipe",
@@ -2336,6 +2337,11 @@
         "forbidden_title": "Accès au bailleur refusé",
         "forbidden_message": "Votre profil actif ne permet pas d’ouvrir la fiche de ce bailleur.",
         "back_cta": "Revenir aux bailleurs"
+      },
+      "myPayments": {
+        "title": "Mes paiements",
+        "metaTitle": "Mes paiements",
+        "subtitle": "Ce que vous devez vous-même : votre loyer, vos factures et vos quittances."
       }
     },
     "empty": {

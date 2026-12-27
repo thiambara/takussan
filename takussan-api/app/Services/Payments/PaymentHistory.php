@@ -118,6 +118,13 @@ class PaymentHistory
             $bookingQuery->whereHas('booking', fn ($q) => $q->where('agency_id', $agencyId));
         }
 
+        // P376.01 (TCK-4076) — `filter[as_payer]=1` : ce que le lecteur paie lui-même, locataire ou client. Il ne fait que
+        // restreindre : le membre d'une agence qui loue un logement ne lit pas les encaissements de l'agence dans « Mon loyer ».
+        if (filter_var(ParametreUnique::valeur($filters['as_payer'] ?? null), FILTER_VALIDATE_BOOL)) {
+            $leaseQuery->whereHas('lease.tenant', fn ($c) => $c->where('user_id', $user->id));
+            $bookingQuery->whereHas('booking.customer', fn ($c) => $c->where('user_id', $user->id));
+        }
+
         // Entity-scoped filtering
         // P216.02 (TCK-2122) — un type en liste vaut un type absent (TCK-1407), et n'est plus casté.
         $entityType = ParametreUnique::valeur($filters['entity_type'] ?? null);

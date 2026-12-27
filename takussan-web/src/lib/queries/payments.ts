@@ -70,6 +70,8 @@ export type UsePaymentsHistoryParams = {
    */
   readonly include?: readonly ('payer' | 'property' | 'landlord' | 'reminders')[];
   readonly payer_id?: number;
+  /** P376.01 (TCK-4076) — `filter[as_payer]` : les seules lignes que la personne connectée paie elle-même. */
+  readonly as_payer?: boolean;
   readonly landlord_id?: number;
   readonly payment_method?: readonly string[];
   readonly search?: string;
@@ -137,6 +139,7 @@ export function filtresDeLHistorique(params: UsePaymentsHistoryParams): Record<s
   if (params.paid_from) filter.paid_from = params.paid_from;
   if (params.paid_to) filter.paid_to = params.paid_to;
   if (params.payer_id) filter.payer_id = params.payer_id;
+  if (params.as_payer) filter.as_payer = 1;
   if (params.landlord_id) filter.landlord_id = params.landlord_id;
   if (params.payment_method && params.payment_method.length > 0) filter.payment_method = params.payment_method.join(',');
   if (params.search && params.search.trim() !== '') filter.search = params.search.trim();
@@ -188,6 +191,8 @@ export type UseInvoicesParams = {
   /** Un statut, ou plusieurs (`filter[status]=sent,overdue`). */
   readonly status?: InvoiceStatus | readonly InvoiceStatus[];
   readonly customer_id?: number;
+  /** P376.01 — `filter[as_customer]` : les seules factures adressées à la personne connectée. */
+  readonly as_customer?: boolean;
   readonly page?: number;
   readonly per_page?: number;
 };
@@ -196,6 +201,7 @@ export function useInvoices(params: UseInvoicesParams = {}) {
   const filter: Record<string, string | number> = {};
   if (params.status) filter.status = typeof params.status === 'string' ? params.status : params.status.join(',');
   if (params.customer_id) filter.customer_id = params.customer_id;
+  if (params.as_customer) filter.as_customer = 1;
 
   const query: SpatieQueryParams = {
     fields: { invoices: INVOICE_LIST_FIELDS },

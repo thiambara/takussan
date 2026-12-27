@@ -9,6 +9,7 @@ import { isReachable, telHref } from '@/components/crm/contact';
 import { BoutonTelechargement } from '@/components/documents/BoutonTelechargement';
 import { Button, buttonVariants } from '@/components/ui/button';
 import type { PaiementVerifie } from '@/hooks/useInitiatePayment';
+import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { cheminApi } from '@/lib/chemin-api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
@@ -88,6 +89,7 @@ export function CarteDuRetour({
   partEnTropARembourser = false,
   dejaRegle = false,
 }: CarteDuRetourProps) {
+  const mesPaiements = useMesPaiements();
   const t = useTranslations('payments.retour');
   const tPasserelle = useTranslations('payments.gateway');
   const f = useFormatteurs();
@@ -240,7 +242,7 @@ export function CarteDuRetour({
               {t('actions.reessayer')}
             </Button>
             {loyer ? (
-              <Link href="/app/payments?moyen=agence" className={cn(LIEN_CONTOUR, grand)}>
+              <Link href={`${mesPaiements.href}?moyen=agence`} className={cn(LIEN_CONTOUR, grand)}>
                 {t('actions.payerALAgence')}
               </Link>
             ) : null}
@@ -259,7 +261,7 @@ export function CarteDuRetour({
         ) : null}
         {issue === 'echec' ? null : (
           <Link
-            href="/app/payments"
+            href={mesPaiements.href}
             className={cn(issue === 'invalide' ? LIEN_PRINCIPAL : issue === 'attente' ? LIEN_CONTOUR : LIEN_DISCRET, grand)}
           >
             {t(issue === 'invalide' ? 'actions.voirMesPaiements' : 'actions.retourAuxPaiements')}

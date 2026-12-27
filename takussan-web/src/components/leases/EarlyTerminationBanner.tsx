@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { Button } from '@/components/ui/button';
 
@@ -51,6 +52,7 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
   const t = useTranslations('lease.early_termination');
   const vente = lease.type === 'sale'; // TCK-3780 — une vente s'annule, et se maintient.
   const fmt = useFormatteurs();
+  const mesPaiements = useMesPaiements();
   const messageErreur = useMessageErreurApi();
   const cancel = useCancelEarlyTermination(lease.id);
   const toast = useToast();
@@ -58,7 +60,7 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
   // TCK-1365 (P131.03) — rien ne lit `?invoice=` : l'équipe va à l'onglet des factures, le client à
   // sa page de paiements (`CustomerPayments`, qui ignore `tab`), où la pénalité est une somme due.
   const lienFacture =
-    locataire ? '/app/payments' : '/app/payments?tab=invoices';
+    locataire ? mesPaiements.href : '/app/payments?tab=invoices';
 
   const remaining = useMemo(() => {
     if (!lease.early_termination_effective_date) return null;

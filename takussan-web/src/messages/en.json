@@ -332,7 +332,8 @@
         },
         "epingler": "Drag {libelle} to the pins (up arrow)"
       },
-      "reports": "Reports"
+      "reports": "Reports",
+      "myPayments": "My payments"
     },
     "admin": {
       "team": "Team",
@@ -2379,6 +2380,11 @@
         "forbidden_title": "Landlord access denied",
         "forbidden_message": "Your active profile cannot open this landlord profile.",
         "back_cta": "Back to landlords"
+      },
+      "myPayments": {
+        "title": "My payments",
+        "metaTitle": "My payments",
+        "subtitle": "What you owe yourself: your rent, your invoices and your receipts."
       }
     },
     "empty": {

@@ -8,6 +8,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { ErrorState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { HORIZON_DES_DUS_MOIS, useDusDuLocataire } from '@/lib/queries/dus-du-locataire';
 import { usePaymentsHistory, useResumeDuLoyer } from '@/lib/queries/payments';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -78,9 +79,10 @@ export function CustomerPayments() {
   const [agenceOuverte, setAgenceOuverte] = useState(() => parametres?.get('moyen') === 'agence');
   const aujourdHui = aujourdHuiADakar();
 
+  const { aPart } = useMesPaiements();
   const resumeQ = useResumeDuLoyer();
   const dus = useDusDuLocataire();
-  const historique = usePaymentsHistory({ sort: '-date', page, per_page: PAR_PAGE });
+  const historique = usePaymentsHistory({ ...(aPart ? { as_payer: true } : {}), sort: '-date', page, per_page: PAR_PAGE });
 
   const resume: ResumeDuLoyer | null = resumeQ.data?.data ?? null;
   const etat = resume?.schedule_state ?? null;

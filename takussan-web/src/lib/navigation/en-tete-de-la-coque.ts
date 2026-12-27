@@ -93,6 +93,7 @@ const HORS_MENU: Readonly<Record<string, PageHorsMenu>> = {
   // route garde le sien, celui de la section qui l'a absorbée. Les sous-routes le prennent de leur parent.
   '/app/overview': { titre: { espace: 'nav.sidebar', cle: 'reports' } },
   '/app/settings/agency/upgrade': { titre: { espace: PAGES, cle: 'upgrade.metaTitle' } },
+  '/app/payments/mine': { titre: { espace: PAGES, cle: 'myPayments.title' } },
   '/app/payments/return': { titre: { espace: PAGES, cle: 'paymentReturn.metaTitle' }, parent: '/app/payments' },
   // TCK-2675 — le titre se lit dans le dictionnaire de la COQUE (`nav`), pas dans `admin` : l'en-tête est
   // rendu au-dessus de la frontière `(dashboard)/app/agency`, et `admin.reconciliation.title` y levait

@@ -8,6 +8,7 @@ import { detailMontantDu } from '@/components/payments/montant-du';
 import { PayerUneEcheance } from '@/components/payments/locataire/PayerUneEcheance';
 import { aujourdHuiADakar, commenceParUneVoyelle } from '@/components/payments/locataire/resume';
 import { buttonVariants } from '@/components/ui/button';
+import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { carteDuLoyer } from '@/lib/accueil/carte-du-loyer';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useDusDuLocataire } from '@/lib/queries/dus-du-locataire';
@@ -151,6 +152,7 @@ function CarteDu({
   readonly moyens: readonly string[];
   readonly className?: string;
 }) {
+  const mesPaiements = useMesPaiements();
   const t = useTranslations('accueil.locataire.carte');
   const tTete = useTranslations('payments.locataire.tete');
   const f = useFormatteurs();
@@ -183,7 +185,7 @@ function CarteDu({
             <p className="text-sm text-muted-foreground">{t('avant', { date: f.date(cible.due_date, { day: 'numeric', month: 'long', dateStyle: undefined }) })}</p>
           ) : null}
           {carte.lignes > 1 ? (
-            <Link href="/app/payments" className="mt-1 inline-block rounded text-ui font-medium text-primary-deep underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
+            <Link href={mesPaiements.href} className="mt-1 inline-block rounded text-ui font-medium text-primary-deep underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
               {t('detail', { n: carte.lignes })}
             </Link>
           ) : null}
@@ -203,7 +205,7 @@ function CarteDu({
               <MoyensEnLigne moyens={moyens} />
             </>
           ) : (
-            <Link href="/app/payments?moyen=agence" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-12 w-full font-semibold md:h-10 md:w-auto')}>
+            <Link href={`${mesPaiements.href}?moyen=agence`} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-12 w-full font-semibold md:h-10 md:w-auto')}>
               {tTete('commentPayerALAgence')}
             </Link>
           )}

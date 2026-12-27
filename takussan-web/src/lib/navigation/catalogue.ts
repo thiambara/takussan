@@ -11,6 +11,7 @@ import {
   CreditCard,
   FileText,
   FolderOpen,
+  HandCoins,
   Handshake,
   Heart,
   Inbox,
@@ -38,6 +39,7 @@ import {
 } from '@/lib/roles';
 import type { UserRole } from '@/types/user';
 import { HREF_CREDITS, HREF_MES_BIENS, peutOuvrirMesBiens, voitLePortefeuille } from './acces-app';
+import { HREF_MES_PAIEMENTS, paieAPart } from './mes-paiements';
 import type { ContexteDeMenu, NavCounterKey } from './types';
 
 /**
@@ -294,6 +296,14 @@ const TABLE = [
     cle: (ctx) => (client(ctx) ? 'payments' : 'finances'),
     icone: CreditCard,
     accessible: (ctx) => client(ctx) || isOwner(ctx.roles),
+  },
+  // P376.01 (TCK-4076) — le loyer et les factures que paie lui-même un agent, un bailleur, un administrateur ou un prestataire.
+  {
+    id: 'mes-paiements',
+    href: HREF_MES_PAIEMENTS,
+    cle: 'myPayments',
+    icone: HandCoins,
+    accessible: ({ roles }) => isTenant(roles) && paieAPart(roles),
   },
   {
     // TCK-597 (A15) — « Mes avis » chez le client, la boîte des avis reçus ailleurs, prestataire compris (TCK-3883).
