@@ -1,6 +1,6 @@
 # ADR-0174 — L'argent d'une vente se suit par parts reçues, et se rend en entier si elle s'annule
 
-- **Statut** : Proposé le 2026-12-27 (écrit et appliqué par un agent, à confirmer par le porteur)
+- **Statut** : Accepté le 2026-12-27 par la session, sur délégation
 - **Date** : 2026-12-27
 - **Pistes** : P361.03, P362.01 à P362.05
 - **Voisins** : [ADR-0151](0151-une-vente-n-est-pas-une-location.md) (une vente n'est pas une location),
