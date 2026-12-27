@@ -79,6 +79,12 @@ const PARAMS_NOMMES: Readonly<Record<string, readonly string[]>> = {
   'visit.requested_window': ['contact'],
   // TCK-3753 — un bail renouvelé sans date de fin.
   'lease.renewed_landlord': ['end_date'],
+  // P355.03, P355.05, P355.07 — sans retenue, sans date de fin, sans date d'échéance.
+  'lease.deposit_refunded_landlord': ['reason'],
+  'lease.activated_landlord': ['end_date'],
+  'lease_payment.charges_added': ['due_date'],
+  'lease_payment.regularization_added': ['due_date'],
+  'lease_payment.penalty_added': ['due_date'],
   // TCK-3853 — une demande que rien ne fait expirer, et les avis d'avant la date limite.
   'booking.dossier_piece_requested': ['deadline'],
 };
@@ -106,7 +112,10 @@ function estMontant(valeur: NotificationParam | undefined): boolean {
   return typeof valeur === 'object' && valeur !== null;
 }
 
-export function varianteDe(code: string, params: AppNotification['params']): 'rent_charges' | 'charges' | null {
+export function varianteDe(code: string, params: AppNotification['params']): 'rent_charges' | 'charges' | 'late_fee' | 'sale' | null {
+  // P355.08 — la pénalité abandonnée avec l'échéance ; P355.05 — une vente, sans loyer.
+  if (code === 'lease_payment.written_off' || code === 'lease_payment.written_off_landlord') return estMontant(params?.late_fee) ? 'late_fee' : null;
+  if (code === 'lease.activated_landlord') return estMontant(params?.rent) ? null : 'sale';
   if (!CODES_A_VARIANTE.has(code) || !estMontant(params?.charges)) return null;
   return estMontant(params?.rent) ? 'rent_charges' : 'charges';
 }

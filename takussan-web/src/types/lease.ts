@@ -101,6 +101,8 @@ export type Lease = {
   early_termination_penalty_months?: number;
   /** TCK-3863 — faux sans date de fin : aucune indemnité, seul le préavis ; détail seul. */
   early_termination_penalty_applies?: boolean;
+  /** P355.02 — l'agence a renoncé à l'indemnité : elle n'est plus due. */
+  early_termination_penalty_waived_at?: string | null;
   early_termination_reason?: string | null;
   early_termination_invoice_id?: number | null;
   notice_period_days?: number | null;
@@ -223,6 +225,8 @@ export interface LeaseAbilities {
   readonly request_early_termination: boolean;
   /** TCK-3011 — annuler le préavis : en préavis, avant sa date d'effet, indemnité non payée. */
   readonly cancel_early_termination?: boolean;
+  /** P355.02 — renoncer à l'indemnité de départ encore due. */
+  readonly waive_exit_penalty?: boolean;
   /** TCK-3536 (P300.01) — le bail court, son bien est encore en ligne, et le lecteur peut le passer « Loué ». */
   readonly mark_property_rented?: boolean;
   /** TCK-3610 (P300.09) — la vente est signée, son bien n'est pas encore « Vendu », et le lecteur peut l'y passer. */

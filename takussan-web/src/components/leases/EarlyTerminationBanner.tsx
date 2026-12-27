@@ -11,6 +11,8 @@ import { useCancelEarlyTermination } from '@/lib/queries/leases';
 import type { Lease } from '@/types/lease';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
+import { RenoncerALIndemnite } from './fiche/RenoncerALIndemnite';
+
 interface EarlyTerminationBannerProps {
   readonly lease: Lease;
   /**
@@ -55,6 +57,7 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
   const cancel = useCancelEarlyTermination(lease.id);
   const toast = useToast();
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [renonce, setRenonce] = useState(false);
   // TCK-1365 (P131.03) — rien ne lit `?invoice=` : l'équipe va à l'onglet des factures, le client à
   // sa page de paiements (`CustomerPayments`, qui ignore `tab`), où la pénalité est une somme due.
   const lienFacture =
@@ -162,6 +165,16 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
             <dd className="mt-0.5 font-semibold">
               {fmt.nombre(lease.early_termination_penalty_amount)} {lease.currency}
             </dd>
+            {/* P355.02 — l'indemnité abandonnée, ou le geste qui l'abandonne (`abilities.waive_exit_penalty`). */}
+            {lease.early_termination_penalty_waived_at ? (
+              <dd className="mt-0.5 text-xs">{t('penalty_waived', { date: fmt.date(lease.early_termination_penalty_waived_at) })}</dd>
+            ) : lease.abilities?.waive_exit_penalty === true ? (
+              <dd className="mt-2">
+                <Button variant="outline" size="sm" type="button" onClick={() => setRenonce(true)}>
+                  {t('waive.cta')}
+                </Button>
+              </dd>
+            ) : null}
           </div>
         )}
 
@@ -190,6 +203,7 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
           </div>
         )}
       </dl>
+      {renonce ? <RenoncerALIndemnite lease={lease} onFermer={() => setRenonce(false)} /> : null}
     </section>
   );
 }

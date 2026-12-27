@@ -5406,7 +5406,10 @@
       "unverifyFailed": "The verification could not be withdrawn.",
       "verifyFailed": "Verification failed.",
       "notesExemple": "e.g. March rent payout, management fees deducted",
-      "clawbackOutstanding": "This landlord still owes {amount} to the agency, which this calculation does not withhold. It will be withheld from a later payout, or can be settled under “Outstanding clawbacks” if they repaid it another way."
+      "clawbackOutstanding": "This landlord still owes {amount} to the agency, which this calculation does not withhold. It will be withheld from a later payout, or can be settled under “Outstanding clawbacks” if they repaid it another way.",
+      "exitPenaltyLine": "Early-exit penalty — lease {reference}",
+      "depositRetentionLine": "Withheld part of the deposit — lease {reference}",
+      "leaseInvoiceLine": "Lease invoice — {reference}"
     },
     "payoutDetail": {
       "title": "Payout {reference}",
@@ -5505,7 +5508,11 @@
       "sentOn": "Statement sent on {date}",
       "rectificationTitle": "Correction as of {date}",
       "rectificationIntro": "Entries recorded since this statement was sent. The totals above are those of the statement as sent.",
-      "clawback": "Clawback"
+      "clawback": "Clawback",
+      "leaseInvoice": {
+        "exit_penalty": "Including early-exit penalty — lease {reference}",
+        "deposit_retention": "Including withheld part of the deposit — lease {reference}"
+      }
     },
     "serviceProviderBills": {
       "providerTitle": "My repair invoices",
@@ -5951,7 +5958,9 @@
         "refunded_summary": "{refunded} refunded out of {total} — {date}",
         "reason_prefix": "Retention reason",
         "cta": "Refund deposit",
-        "continue_cta": "Settle remaining refund"
+        "continue_cta": "Settle remaining refund",
+        "recorded_title": "Deposit refund recorded",
+        "recorded_summary": "{refunded} to return out of {total} — recorded on {date}, payment pending"
       },
       "modal": {
         "title": "Refund the deposit",
@@ -6068,6 +6077,18 @@
         "cancelled_toast_body": "The sale is active again.",
         "cancel_failed_title": "The sale could not be kept",
         "cancel": "Close"
+      },
+      "penalty_waived": "Waived on {date}",
+      "waive": {
+        "cta": "Waive the penalty",
+        "titre": "Waive the early-exit penalty",
+        "effet": "The {montant} penalty no longer has to be paid and its invoice is cancelled by a credit note. The lease ends on its effective date, and the deposit can be refunded. The tenant and the landlord are notified. This cannot be undone.",
+        "motif": "Reason",
+        "motifExemple": "E.g. agreement with the tenant",
+        "annuler": "Cancel",
+        "confirmer": "Waive",
+        "fait": "Penalty waived",
+        "echec": "The penalty could not be waived."
       }
     },
     "error_generic": "Action failed.",
@@ -11191,7 +11212,8 @@
         "lease_payment_annulled": "Payment cancelled",
         "late_fee_annulled": "Late fee payment cancelled",
         "invoice_reopened": "Invoice set back to unpaid",
-        "booking_payment_annulled": "Booking payment cancelled"
+        "booking_payment_annulled": "Booking payment cancelled",
+        "lease_exit_penalty_waived": "Early-exit penalty waived"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
@@ -25310,11 +25332,13 @@
         },
         "written_off": {
           "title": "Payment written off: {property}",
-          "body": "The agency has written off the payment due on {due_date} ({amount}) for {property}. You no longer have to pay it."
+          "body": "The agency has written off the payment due on {due_date} ({amount}) for {property}. You no longer have to pay it.",
+          "body_late_fee": "The agency has written off the payment due on {due_date} ({amount}) for {property}, and its late fee of {late_fee}. You no longer have to pay them."
         },
         "written_off_landlord": {
           "title": "Payment written off: {property}",
-          "body": "The agency has written off the payment due on {due_date} ({amount}) owed by {tenant} for {property}. Nothing was collected: it will not be part of any payout."
+          "body": "The agency has written off the payment due on {due_date} ({amount}) owed by {tenant} for {property}. Nothing was collected: it will not be part of any payout.",
+          "body_late_fee": "The agency has written off the payment due on {due_date} ({amount}) owed by {tenant} for {property}, and its late fee of {late_fee}. Nothing was collected: they will not be part of any payout."
         },
         "deposit_received_landlord": {
           "title": "Deposit received: {property}",
@@ -25327,6 +25351,29 @@
         "annulled_landlord": {
           "title": "Payment cancelled: {property}",
           "body": "The {amount} payment from {tenant} recorded on {paid_at} for {property} was entered by mistake: it has been cancelled and no longer counts in your income."
+        },
+        "charges_added": {
+          "title": "Charges to pay: {property}",
+          "body": "Charges of {amount} have been added to the payment schedule of your lease for {property}, due on {due_date}.",
+          "body_unnamed": "Charges of {amount} have been added to the payment schedule of your lease for {property}."
+        },
+        "regularization_added": {
+          "title": "Adjustment to pay: {property}",
+          "body": "An adjustment of {amount} has been added to the payment schedule of your lease for {property}, due on {due_date}.",
+          "body_unnamed": "An adjustment of {amount} has been added to the payment schedule of your lease for {property}."
+        },
+        "penalty_added": {
+          "title": "Penalty to pay: {property}",
+          "body": "A penalty of {amount} has been added to the payment schedule of your lease for {property}, due on {due_date}.",
+          "body_unnamed": "A penalty of {amount} has been added to the payment schedule of your lease for {property}."
+        },
+        "late_fee_recorded": {
+          "title": "Late fee paid: {property}",
+          "body": "Your {amount} payment for the late fee on {property} has been recorded."
+        },
+        "late_fee_received_landlord": {
+          "title": "Late fee received: {property}",
+          "body": "{tenant} has paid the {amount} late fee for {property}."
         }
       },
       "payment": {
@@ -25852,6 +25899,38 @@
           "title": "Lease renewed: {reference}",
           "body": "Your lease for {property} has been renewed under reference {reference}, from {start_date} to {end_date}, at a rent of {rent}.",
           "body_unnamed": "Your lease for {property} has been renewed under reference {reference} from {start_date}, with no end date, at a rent of {rent}."
+        },
+        "signature_requested_again": {
+          "title": "Lease to sign again: {reference}",
+          "body": "A new contract replaces the one you had signed for lease {reference}, {property}. Your signature no longer counts: read the contract again, then sign it again."
+        },
+        "activated_landlord": {
+          "title": "Lease active: {reference}",
+          "body": "Lease {reference} for {property}, signed on paper, has been recorded and is active from {start_date} to {end_date}, for a rent of {rent}.",
+          "body_unnamed": "Lease {reference} for {property}, signed on paper, has been recorded and is active from {start_date}, with no end date, for a rent of {rent}.",
+          "title_sale": "Sale contract active: {reference}",
+          "body_sale": "Sale contract {reference} for {property}, signed on paper, has been recorded and is active from {start_date}."
+        },
+        "draft_abandoned": {
+          "title": "Draft lease abandoned: {reference}",
+          "body": "The draft of lease {reference} that you had opened for {property} has been abandoned. It binds no one."
+        },
+        "exit_penalty_received_landlord": {
+          "title": "Early-exit penalty received: {property}",
+          "body": "The early-exit penalty of {amount} for lease {reference} ({property}) has been paid. It is yours: it has its own line in your statement."
+        },
+        "exit_penalty_waived": {
+          "title": "Early-exit penalty waived: {reference}",
+          "body": "The agency has waived the early-exit penalty of {amount} for lease {reference} ({property}). It no longer has to be paid."
+        },
+        "deposit_refunded_landlord": {
+          "title": "Deposit refund recorded: {reference}",
+          "body": "The deposit refund for lease {reference} ({property}) has been recorded: {amount} to return to the tenant, {retained} withheld. Reason: {reason}",
+          "body_unnamed": "The deposit refund for lease {reference} ({property}) has been recorded: {amount} to return to the tenant, nothing withheld."
+        },
+        "deposit_refund_reversed": {
+          "title": "Deposit refund cancelled: {reference}",
+          "body": "The recorded refund of {amount} on the deposit of lease {reference} ({property}) did not go through: it is cancelled. The amount was not paid and is still held."
         }
       },
       "impersonation": {
@@ -26218,7 +26297,8 @@
       "lease": {
         "signature_requested": "Sign",
         "schedule_gap": "Check",
-        "overlaps_confirmed_stays": "Resolve"
+        "overlaps_confirmed_stays": "Resolve",
+        "signature_requested_again": "Sign"
       },
       "payout": {
         "awaiting_approval": "Approve",

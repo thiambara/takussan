@@ -62,6 +62,23 @@ describe('OwnerStatementPanel — le relevé à côté des versements (TCK-594)'
     expect(PERIODES.at(-1)).toBe('2026');
   });
 
+  // P355.01, P355.04 (TCK-4053) — comprises dans l'encaissé, dites chacune sur sa ligne.
+  it('dit l’indemnité de départ et la part retenue sur la caution, chacune sur sa ligne', () => {
+    const avant = REPONSE.data.data;
+    const facture = { lease_id: 7, lease_reference: 'BAIL-7', currency: 'XOF' };
+    REPONSE.data.data = {
+      ...avant,
+      lines: { lease_invoices: [{ ...facture, id: 31, payment_type: 'exit_penalty', amount: 400000 }, { ...facture, id: 32, payment_type: 'deposit_retention', amount: 300000 }] },
+    } as unknown as typeof avant;
+    try {
+      render(withIntl(<OwnerStatementPanel />));
+      expect(sansEspaces(screen.getByText(/indemnité de départ/i).textContent)).toContain('400000FCFA');
+      expect(sansEspaces(screen.getByText(/part retenue sur la caution/i).textContent)).toContain('300000FCFA');
+    } finally {
+      REPONSE.data.data = avant;
+    }
+  });
+
   // P206.03 (ADR-0057, amendement du 2026-10-24) — les pénalités à recouvrer, à part de l'impayé.
   it('montre les pénalités à recouvrer de la période, et rien quand il n’y en a pas', () => {
     const { unmount } = render(withIntl(<OwnerStatementPanel />));

@@ -152,6 +152,12 @@ export function OwnerStatementPanel({ landlordId, initialMonth }: OwnerStatement
               <Total label={t('lateFeesOutstanding')} value={money(lateFees)} />
             ) : null}
           </dl>
+          {/* P355.01, P355.04 — comprises dans l'encaissé, dites chacune sur sa ligne. */}
+          {statement.lines?.lease_invoices?.map((l) => (
+            <p key={l.id} className="text-xs text-muted-foreground">
+              {t(`leaseInvoice.${l.payment_type}`, { reference: l.lease_reference ?? `#${l.lease_id}` })} : {dire(l.amount, l.currency)}
+            </p>
+          ))}
           {/* TCK-2321 (P177.05) — un mois envoyé se lit tel qu'il a été envoyé, et ce qui a été
               écrit depuis vient à part, en rectificatif. */}
           {statement.snapshot ? (
