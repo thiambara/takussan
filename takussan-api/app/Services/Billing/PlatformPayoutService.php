@@ -33,6 +33,7 @@ use App\Services\Model\NotificationService;
 use App\Services\Payments\DuplicatePayments;
 use App\Services\Payout\FacturesDuBailleur;
 use App\Support\SegregationOfDuties;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -910,6 +911,35 @@ class PlatformPayoutService
         }
 
         return $fees;
+    }
+
+    /**
+     * TCK-4099 (ADR-0057, amendement du 2026-12-27) — les factures d'agence payées en ligne à la plateforme sur la fenêtre :
+     * ce qu'il en reste après remboursement, et la commission. Le jeu et les montants de la clôture.
+     *
+     * @return Collection<int, array{currency: string, gmv: float, fees: float}>
+     */
+    public function platformSettledInvoiceFlows(?CarbonInterface $from, CarbonInterface $to): Collection
+    {
+        $invoices = Invoice::query()
+            ->where('kind', InvoiceKind::Invoice->value)
+            ->where('status', InvoiceStatus::Paid->value)
+            ->whereNotNull('agency_id')
+            ->when($from !== null, fn ($q) => $q->where('paid_at', '>=', $from))
+            ->where('paid_at', '<=', $to)
+            ->whereRaw("(metadata->'gateway'->>'settled_by') IS NOT NULL")
+            ->get(['id', 'total_amount', 'platform_fee_pct_at_payment', 'platform_fee_cap_at_payment', 'currency', 'metadata']);
+        $globalIntegrations = $this->globalIntegrationIds($invoices);
+
+        return $invoices
+            ->filter(fn (Invoice $i) => $this->settledBy($i, $globalIntegrations) !== null)
+            ->map(fn (Invoice $i): array => [
+                'currency' => $i->currency instanceof Currency ? $i->currency->value : (string) ($i->currency ?? 'XOF'),
+                'gmv' => $kept = FacturesDuBailleur::gardee($i),
+                'fees' => PlatformCommission::of($i, $kept, 0.0, $i->currency)['base'],
+            ])
+            ->values()
+            ->toBase();
     }
 
     /**

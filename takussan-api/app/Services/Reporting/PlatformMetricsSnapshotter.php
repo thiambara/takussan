@@ -37,7 +37,8 @@ class PlatformMetricsSnapshotter
     public function __construct(private readonly PlatformReportingService $reporting) {}
 
     /**
-     * Encaissé et frais plateforme sur `[from, to]`, en deux requêtes (loyers, réservations).
+     * Encaissé et frais plateforme sur `[from, to]`, loyers, réservations, pénalités réglées et factures
+     * payées en ligne à la plateforme.
      *
      * P268.06 — `gmv` et `fees` sont dans la devise de la plateforme ({@see Currency::default()}, celle des
      * instantanés et des abonnements) ; chaque autre suit dans `other_currencies`, absent sans autre devise.
@@ -80,6 +81,13 @@ class PlatformMetricsSnapshotter
             $flows[$code] ??= ['gmv' => 0.0, 'fees' => 0.0];
             $flows[$code]['gmv'] += max(0.0, (float) $payment->late_fee_amount - (float) ($payment->late_fee_refund_amount ?? 0));
             $flows[$code]['fees'] += $feesOnLateFees[(int) $payment->id] ?? 0.0;
+        }
+
+        // TCK-4099 (ADR-0057, amendement du 2026-12-27) — les factures d'agence payées en ligne à la plateforme.
+        foreach (app(PlatformPayoutService::class)->platformSettledInvoiceFlows($from, $to) as $invoice) {
+            $flows[$invoice['currency']] ??= ['gmv' => 0.0, 'fees' => 0.0];
+            $flows[$invoice['currency']]['gmv'] += $invoice['gmv'];
+            $flows[$invoice['currency']]['fees'] += $invoice['fees'];
         }
 
         $platform = Currency::default()->value;

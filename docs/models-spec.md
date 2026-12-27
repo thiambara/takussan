@@ -5059,7 +5059,7 @@ de `GET /api/admin/system/metrics` se lit dans la ligne de J-30, et nulle part a
 |---------|------|----------|--------|-------------|
 | id | bigint PK | | auto | |
 | date | date | | | Unique (`platform_metrics_daily_date_uq`) |
-| gmv_amount / platform_fees_amount | decimal(16,2) | | 0 | Flux du jour (`paid_at`), rattrapables |
+| gmv_amount / platform_fees_amount | decimal(16,2) | | 0 | Flux du jour (`paid_at`), rattrapables ; factures payées en ligne à la plateforme comprises (TCK-4099) |
 | collected_total_amount | decimal(16,2) | | 0 | *Encaissé* cumulé à la fin du jour, rattrapable |
 | mrr_amount / mrr_trialing_amount | decimal(16,2) | oui | null | Stock, hors essais / essais seuls ; jamais rattrapé |
 | active_subscriptions | integer | oui | null | Abonnements actifs — stock ; jamais rattrapé |
