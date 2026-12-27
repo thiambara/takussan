@@ -4635,7 +4635,9 @@
         "finDePeriode": "Fin de période",
         "sansTerme": "Sans terme",
         "sortie": "Sortie",
-        "revision": "Révision {date}"
+        "revision": "Révision {date}",
+        "enRetardEtPenalites": "{n, plural, one {# échéance en retard} other {# échéances en retard}}, pénalités comprises",
+        "penalites": "Pénalités de retard à régler"
       },
       "reservation": {
         "statut": {
@@ -27566,7 +27568,8 @@
         "retardTitre": "Loyer en retard",
         "retardDetail": "{count, plural, one {# échéance} other {# échéances}} · {montant}",
         "action": "Payer",
-        "retardLigne": "{montant} en retard"
+        "retardLigne": "{montant} en retard",
+        "detailSansDate": "{montant} à régler"
       },
       "visite": {
         "titre": "Visite le {date}",

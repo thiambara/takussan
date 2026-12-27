@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { coutDEntreeTotal, totalALEntreeDuBail } from '../cout-d-entree';
+import { coutDEntreeTotal, moisDeLaPremiereEcheance, totalALEntreeDuBail } from '../cout-d-entree';
 
 /**
  * TCK-2643 — le total à l'entrée d'un bail en saisie suit la formule de `CoutDEntree` (une seule
@@ -28,6 +28,14 @@ describe('totalALEntreeDuBail (TCK-2643)', () => {
     expect(totalALEntreeDuBail({ loyer: 300_000, charges: 20_000, caution: 600_000, moisDAvance, moisDeFrais: null, devise: 'XOF' })).toMatchObject({
       total: 920_000, loyer: 300_000, charges: 20_000, moisDAvance: 1,
     });
+  });
+
+  it('un bail au trimestre compte les trois mois de sa première échéance, un bail plus court les siens (TCK-4073)', () => {
+    const base = { loyer: 300_000, charges: 20_000, caution: 600_000, moisDAvance: 1, moisDeFrais: null, devise: 'XOF' };
+    expect(totalALEntreeDuBail({ ...base, moisParEcheance: moisDeLaPremiereEcheance('quarterly') })).toMatchObject({ total: 1_560_000, loyer: 900_000, charges: 60_000 });
+    expect(totalALEntreeDuBail({ ...base, moisDAvance: 4, moisParEcheance: 3 })).toMatchObject({ loyer: 1_200_000 });
+    expect(moisDeLaPremiereEcheance('yearly', '2026-11-15', '2027-03-14')).toBe(5);
+    expect(moisDeLaPremiereEcheance('monthly', '2026-11-15', '2027-03-14')).toBe(1);
   });
 
   it('ne rend rien sans loyer (une vente)', () => {

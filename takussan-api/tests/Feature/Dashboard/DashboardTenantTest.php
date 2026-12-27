@@ -82,6 +82,21 @@ class DashboardTenantTest extends ApiTestCase
         $this->assertGreaterThanOrEqual(1, count($data['payments']['upcoming_30d']));
     }
 
+    /** TCK-4073 — le prochain loyer dit le même montant que la page « Paiements » : ce qu'il en reste. */
+    public function test_le_prochain_loyer_regle_en_partie_dit_son_reste(): void
+    {
+        $user = $this->apiActingAsRole('customer');
+        $fiche = Customer::factory()->create(['user_id' => $user->id]);
+        LeasePayment::factory()->create([
+            'lease_id' => Lease::factory()->active()->create(['tenant_id' => $fiche->id])->id, 'payer_id' => $fiche->id, 'payment_type' => 'rent',
+            'amount' => 250_000, 'metadata' => ['paid_amount' => 100_000], 'status' => PaymentStatus::PartiallyPaid, 'due_date' => now()->addDays(5)->toDateString(),
+        ]);
+
+        $paiements = $this->apiGet('/api/dashboard/tenant')->assertOk()->json('data.payments');
+        $resume = $this->apiGet('/api/me/rent-summary')->assertOk()->json('data');
+        $this->assertEquals([150_000, 150_000, 150_000], [$paiements['next_due']['amount'], $paiements['upcoming_30d'][0]['amount'], $resume['next_rent']['amount']]);
+    }
+
     /**
      * TCK-1001 (P48.04) — un bail en préavis (`terminating`) est encore en cours pour le
      * locataire (`Lease::scopeLocationsEnCours()`) : l'accueil le compte. Un bail

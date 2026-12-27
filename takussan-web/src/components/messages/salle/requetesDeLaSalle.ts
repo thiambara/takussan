@@ -27,9 +27,11 @@ export const CHAMPS_DU_LOCATAIRE_DE_LA_SALLE = ['id', 'user_id'];
 /** Le bail tel que la salle le lit : la fiche, plus le résumé d'échéance (`include=due_summary`, TCK-2642). */
 export type BailDeLaSalle = Lease & {
   readonly tenant?: { readonly id: number; readonly user_id?: number | null } | null;
-  readonly next_due?: { readonly due_date: string; readonly amount: number; readonly status?: string } | null;
+  readonly next_due?: { readonly due_date: string; readonly amount: number; readonly status?: string; readonly payment_type?: string | null } | null;
   readonly overdue_count?: number;
   readonly overdue_amount?: number;
+  /** TCK-4073 — les pénalités de retard restant dues, à part des échéances. */
+  readonly late_fees_outstanding_amount?: number;
   readonly next_due_notice_date?: string | null;
 };
 

@@ -81,7 +81,10 @@ export function coutDEntreeTotal(e: EntreeCoutDEntree): number | null {
  * un nombre de mois n'en est que le raccourci) —, l'avance et les frais d'agence venant du bien
  * (le bail n'a pas ces colonnes).
  *
- *     total = (loyer + charges) × max(1, mois d'avance) + caution + loyer × mois de frais
+ *     total = (loyer + charges) × max(1, mois d'avance, mois de la première échéance) + caution + loyer × mois de frais
+ *
+ * TCK-4073 — un bail payé au trimestre ou à l'année appelle trois ou douze mois d'un coup : le total qui n'en comptait qu'un
+ * annonçait moins que l'échéancier (`EcheanceDuMois::moisParPeriode`).
  *
  * Chaque part est rendue pour le détail (« Loyer … + charges … + caution … »). `null` sans loyer
  * (une vente, ou un loyer pas encore saisi).
@@ -93,6 +96,19 @@ export interface EntreeDuBail {
   readonly moisDAvance: number | null | undefined;
   readonly moisDeFrais: number | null | undefined;
   readonly devise: string | null | undefined;
+  /** Les mois de la première échéance ({@link moisDeLaPremiereEcheance}) ; absent : un. */
+  readonly moisParEcheance?: number;
+}
+
+const MOIS_PAR_FREQUENCE: Readonly<Record<string, number>> = { monthly: 1, quarterly: 3, yearly: 12 };
+
+/** Les mois que couvre la première échéance : ceux de la fréquence, sans passer le mois de fin du bail, comme l'échéancier. */
+export function moisDeLaPremiereEcheance(frequence: string | null | undefined, debut?: string | null, fin?: string | null): number {
+  const periode = MOIS_PAR_FREQUENCE[frequence ?? 'monthly'] ?? 1;
+  if (!debut || !fin) return periode;
+  const rang = (jour: string) => Number(jour.slice(0, 4)) * 12 + Number(jour.slice(5, 7));
+  const duree = rang(fin) - rang(debut) + 1;
+  return Number.isFinite(duree) && duree >= 1 ? Math.min(periode, duree) : periode;
 }
 
 export interface TotalALEntree {
@@ -111,7 +127,9 @@ export function totalALEntreeDuBail(e: EntreeDuBail): TotalALEntree | null {
   // Des dix-millièmes, arrondis à l'unité de la devise (la moitié vers le haut), rendus en unités.
   const arrondir = (dixMilliemes: bigint) => Number(((DEUX * dixMilliemes + pas) / (DEUX * pas)) * (pas / CENT)) / 100;
 
-  const avance = moisDAvanceComptes(e.moisDAvance);
+  const saisie = moisDAvanceComptes(e.moisDAvance);
+  const echeance = BigInt(e.moisParEcheance ?? 1);
+  const avance = saisie > echeance ? saisie : echeance;
   const loyer = centiemes(e.loyer) * avance * CENT;
   const charges = centiemes(e.charges) * avance * CENT;
   const caution = centiemes(e.caution) * CENT;

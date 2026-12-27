@@ -88,6 +88,26 @@ describe('<BandeauDeLaSalle> — relu pour son lecteur', () => {
     expect(within(solde).getByText('2 échéances en retard')).toBeInTheDocument();
   });
 
+  it('TCK-4073 — une pénalité due sur un loyer payé n’est pas « à jour », et s’ajoute à un retard', async () => {
+    lecteur = LOCATAIRE;
+    reponseDuBail = bail({ late_fees_outstanding_amount: 67750 });
+    const { unmount } = monter(<BandeauDeLaSalle conversation={salleDuBail()} onDossier={() => undefined} />);
+    const solde = await screen.findByTestId('chiffre-solde');
+    expect(within(solde).getByText(/67\s750/)).toBeInTheDocument();
+    expect(within(solde).queryByText('Rien à régler')).toBeNull();
+    unmount();
+    reponseDuBail = bail({ overdue_count: 1, overdue_amount: 470000, late_fees_outstanding_amount: 23500 });
+    monter(<BandeauDeLaSalle conversation={salleDuBail()} onDossier={() => undefined} />);
+    expect(within(await screen.findByTestId('chiffre-solde')).getByText(/493\s500/)).toBeInTheDocument();
+  });
+
+  it('TCK-4073 — une caution à venir n’est pas « Prochain loyer »', async () => {
+    lecteur = LOCATAIRE;
+    reponseDuBail = bail({ next_due: { due_date: '2026-12-05', amount: 940000, status: 'pending', payment_type: 'deposit' } });
+    monter(<BandeauDeLaSalle conversation={salleDuBail()} onDossier={() => undefined} />);
+    expect(within(await screen.findByTestId('chiffre-echeance')).getByText('Prochaine échéance')).toBeInTheDocument();
+  });
+
   it('en préavis, la sortie remplace la fin de période', async () => {
     reponseDuBail = bail({ status: 'terminating', early_termination_effective_date: '2027-05-31' });
     monter(<BandeauDeLaSalle conversation={salleDuBail()} onDossier={() => undefined} />);

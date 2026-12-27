@@ -4678,7 +4678,9 @@
         "finDePeriode": "End of term",
         "sansTerme": "No end date",
         "sortie": "Move-out",
-        "revision": "Rent review {date}"
+        "revision": "Rent review {date}",
+        "enRetardEtPenalites": "{n, plural, one {# overdue payment} other {# overdue payments}}, late fees included",
+        "penalites": "Late fees to pay"
       },
       "reservation": {
         "statut": {
@@ -27566,7 +27568,8 @@
         "retardTitre": "Rent overdue",
         "retardDetail": "{count, plural, one {# instalment} other {# instalments}} · {montant}",
         "action": "Pay",
-        "retardLigne": "{montant} overdue"
+        "retardLigne": "{montant} overdue",
+        "detailSansDate": "{montant} to pay"
       },
       "visite": {
         "titre": "Visit on {date}",
