@@ -555,6 +555,10 @@ return [
         'rent_required' => 'Enter a monthly rent above 0.',
         'sale_price_required' => 'Enter a sale price above 0.',
         // TCK-3772 (P326.02, ADR-0151 § 2)
+        // TCK-4092 (P392.01, P392.03)
+        'seasonal_end_required' => 'Enter the end date: a seasonal rental always has one.',
+        'tenant_is_landlord' => 'The tenant and the landlord of this lease are the same person.',
+        'guarantor_is_tenant' => 'The tenant cannot be their own guarantor.',
         'sale_without_end_date' => 'A sale has no end date.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
         // TCK-3697 (P309.04)
@@ -576,6 +580,7 @@ return [
         // TCK-3255 (P267.05, décision du porteur)
         'property_deleted' => 'This lease\'s property has been deleted: the lease can no longer be sent for signature. Create a new lease on one of the agency\'s properties.',
         'resend_too_soon' => 'A code was just sent: wait a minute before asking for another one.',
+        'seasonal_without_end' => 'This seasonal lease has no end date: add it before sending it for signature.',
         'terms_changed' => 'The lease changed while the contract was being prepared: nothing was frozen. Request the signature again.',
         'sms_not_sent' => 'The code could not be sent by SMS: try again in a minute, or contact support.',
         'sms_limit_reached' => 'Too many codes requested by SMS within an hour: request a new one in :minutes min.',

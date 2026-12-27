@@ -110,6 +110,11 @@ class LeaseRenewalService
                 ])->status(422);
             }
 
+            // TCK-4092 (P392.01) — une location saisonnière renouvelée garde un terme ; un loyer, un montant (la règle de la création).
+            if (CoherenceDuContrat::saisonnierSansFin($parent->type, $endDate)) {
+                throw ValidationException::withMessages(['end_date' => [__('errors.lease.seasonal_end_required')]]);
+            }
+
             $child = new Lease([
                 'property_id' => $parent->property_id,
                 'landlord_id' => $parent->landlord_id,

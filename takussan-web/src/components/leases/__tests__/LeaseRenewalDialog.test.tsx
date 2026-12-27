@@ -118,6 +118,15 @@ describe('<LeaseRenewalDialog>', () => {
     expect(screen.getByRole('button', { name: /Confirmer/i })).toBeInTheDocument();
   });
 
+  // P392.01 (TCK-4092) — l'API refuse un renouvellement saisonnier sans fin : la première étape le retient.
+  it('location saisonnière : pas d’étape suivante sans date de fin', () => {
+    render(withProviders(<LeaseRenewalDialog open onOpenChange={() => {}} parent={{ ...parent, type: 'seasonal_rent' }} />));
+    const suivant = screen.getByRole('button', { name: /Suivant/i });
+    expect(suivant).toBeEnabled();
+    fireEvent.change(document.getElementById('renew-end') as HTMLInputElement, { target: { value: '' } });
+    expect(suivant).toBeDisabled();
+  });
+
   it('exposes the tenant_immutable hint on step 1', () => {
     render(withProviders(<LeaseRenewalDialog open onOpenChange={() => {}} parent={parent} />));
     expect(

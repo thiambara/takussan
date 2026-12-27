@@ -103,7 +103,7 @@
 
     <h2>Conditions financières</h2>
     <table class="kv">
-        @if ($lease->sale_price !== null)
+        @if ($vente && $lease->sale_price !== null)
         <tr>
             <th>Prix de vente</th>
             <td class="amount"><strong>@currency($lease->sale_price, $currency)</strong></td>

@@ -439,7 +439,7 @@ export function LeaseRenewalDialog({
             <Button
               type="button"
               onClick={() => setStep((step + 1) as Step)}
-              disabled={!form.start_date}
+              disabled={!form.start_date || (parent.type === 'seasonal_rent' && !form.end_date)}
             >
               {t('next')}
             </Button>

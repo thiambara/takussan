@@ -24070,7 +24070,8 @@
       "noticePeriodInvalid": "Préavis invalide (1 à 365 jours).",
       "rentReviewCapInvalid": "Plafond de révision invalide (0 à 100 %).",
       "commissionRequired": "Saisissez la commission de l’agence, ou 0.",
-      "commissionNonNegative": "La commission doit être ≥ 0."
+      "commissionNonNegative": "La commission doit être ≥ 0.",
+      "seasonalEndRequired": "Une location saisonnière a toujours une date de fin."
     },
     "maintenance": {
       "propertyRequired": "Sélectionnez un bien.",

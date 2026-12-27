@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Policies\DocumentPolicy;
 use App\Services\Audit\AuditScope;
 use App\Services\Documents\DocumentVault;
+use App\Services\Lease\CoherenceDuContrat;
 use App\Services\Lease\DeviseDuBail;
 use App\Services\Lease\LeaseAttention;
 use App\Services\Lease\LeaseDueSummary;
@@ -360,6 +361,13 @@ class LeaseController extends Controller
                 $pivotRows->count() >= 3,
                 422,
                 'lease.max_guarantors'
+            );
+
+            // TCK-4092 (P392.03) — personne ne se porte garant de soi-même.
+            abort_code_if(
+                CoherenceDuContrat::garantEstLeLocataire($guarantor ?? new Guarantor(array_intersect_key($data, array_flip(['first_name', 'last_name', 'phone', 'email']))), $locked->tenant),
+                422,
+                'lease.guarantor_is_tenant'
             );
 
             $guarantor ??= Guarantor::create([

@@ -555,6 +555,10 @@ return [
         'rent_required' => 'Indiquez un loyer mensuel supérieur à 0.',
         'sale_price_required' => 'Indiquez un prix de vente supérieur à 0.',
         // TCK-3772 (P326.02, ADR-0151 § 2)
+        // TCK-4092 (P392.01, P392.03)
+        'seasonal_end_required' => 'Indiquez la date de fin : une location saisonnière en a toujours une.',
+        'tenant_is_landlord' => 'Le locataire et le bailleur de ce bail sont la même personne.',
+        'guarantor_is_tenant' => 'Le locataire ne peut pas être son propre garant.',
         'sale_without_end_date' => 'Une vente n\'a pas de date de fin.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
         // TCK-3697 (P309.04)
@@ -576,6 +580,7 @@ return [
         // TCK-3255 (P267.05, décision du porteur)
         'property_deleted' => 'Le bien de ce bail a été supprimé : le bail ne peut plus être envoyé en signature. Créez un nouveau bail sur un bien de l\'agence.',
         'resend_too_soon' => 'Un code vient d\'être envoyé : patientez une minute avant d\'en demander un autre.',
+        'seasonal_without_end' => "Ce bail saisonnier n'a pas de date de fin : ajoutez-la avant de l'envoyer en signature.",
         'terms_changed' => 'Le bail a été modifié pendant la préparation du contrat : rien n\'a été figé. Relancez la demande de signature.',
         'sms_not_sent' => 'Le code n\'a pas pu partir par SMS : réessayez dans une minute, ou contactez le support.',
         'sms_limit_reached' => 'Trop de codes demandés par SMS en une heure : redemandez-en un dans :minutes min.',

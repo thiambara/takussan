@@ -28,6 +28,7 @@ use App\Rules\PersonnelDeLAgence;
 use App\Services\Booking\BookingNotificationParams;
 use App\Services\Lease\AvisDEcheancierTardif;
 use App\Services\Lease\BauxEnCours;
+use App\Services\Lease\CoherenceDuContrat;
 use App\Services\Lease\DeviseDuBail;
 use App\Services\Lease\EcheanceDuMois;
 use App\Services\Lease\GestesDuBail;
@@ -172,6 +173,7 @@ class LeaseService
             && ($user->can('view', $tenant) || ClientCite::parLaReservation($user, $tenant, $reservation)
                 || ClientCite::duBailleur($user, $property)->whereKey($tenant->getKey())->exists())
             && ContactDeLAgenceDuBien::client($tenant, $property->agency_id), 403, 'lease.tenant_unavailable');
+        abort_code_if(CoherenceDuContrat::locataireEstLeBailleur($tenant, $property->user_id), 422, 'lease.tenant_is_landlord');
         if (! empty($data['guarantor_id'])) {
             $guarantor = Guarantor::query()->find($data['guarantor_id']);
             abort_unless($guarantor !== null && $user->can('view', $guarantor)
@@ -224,6 +226,14 @@ class LeaseService
         $this->assertMaySetCommissionTerms($user, $property->agency_id, $data);
 
         self::assertUnPrixPositif($data);
+        // TCK-4092 (P392.02) — le formulaire garde le prix d'une vente quand le type change : une location n'en a pas, et le
+        // contrat l'imprimait au-dessus du loyer.
+        if (($data['type'] ?? null) !== LeaseType::Sale->value) {
+            $data['sale_price'] = null;
+        }
+        if (CoherenceDuContrat::saisonnierSansFin($data['type'] ?? null, $data['end_date'] ?? null)) {
+            throw ValidationException::withMessages(['end_date' => [__('errors.lease.seasonal_end_required')]]);
+        }
 
         // TCK-595 (ADR-0049 §1) — sans négociateur saisi, le créateur s'il est personnel de l'agence du
         // bien. Un bailleur qui crée son propre bail ne se désigne pas.

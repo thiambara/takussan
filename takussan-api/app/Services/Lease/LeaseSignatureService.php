@@ -72,6 +72,8 @@ class LeaseSignatureService
             'lease_signature.tenant_without_name'
         );
 
+        CoherenceDuContrat::exiger($lease);
+
         // VERIF-596 passe 2 (N1) — les termes exécutés hors colonne sont figés AVANT le rendu : le
         // PDF imprime exactement ce que le bail enregistre, et exécutera.
         // Sur une copie : le modèle de l'appelant ne garde pas d'attributs sales.
@@ -262,6 +264,7 @@ class LeaseSignatureService
                 'lease.not_activatable'
             );
             abort_code_unless(GestesDuBail::signableSurPapier($locked), 422, 'lease_signature.property_deleted');
+            CoherenceDuContrat::exiger($locked);
 
             // TCK-2734 (décision 7 du porteur, 2026-11-12) — la voie papier accepte un brouillon, qui
             // n'est jamais passé par l'envoi en signature : elle clôt les candidatures au même moment

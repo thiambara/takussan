@@ -220,6 +220,17 @@ class InventoryRetourEnBrouillonTest extends ApiTestCase
     }
 
     /** P367.01 — remis en brouillon et renvoyé SANS changement, ou signé par l'autre partie : c'est le même texte. */
+    /** P392.04 — le document signé disait « réalisé le 30 » et « signé le 27 ». */
+    public function test_un_etat_des_lieux_prevu_pour_plus_tard_se_date_de_son_envoi(): void
+    {
+        foreach ([[now()->addDays(3), now()], [now()->subDays(2), now()->subDays(2)]] as [$prevu, $attendu]) {
+            Inventory::query()->whereKey($this->etat->id)->update(['status' => InventoryStatus::Draft, 'conducted_at' => $prevu]);
+            Sanctum::actingAs($this->scene['agent']);
+            $this->postJson("/api/inventories/{$this->etat->id}/submit")->assertOk();
+            $this->assertSame($attendu->toDateString(), $this->etat->fresh()->conducted_at->toDateString());
+        }
+    }
+
     public function test_la_version_tient_tant_que_le_contenu_ne_change_pas(): void
     {
         $lue = $this->lireLaVersion($this->scene['tenant']);
