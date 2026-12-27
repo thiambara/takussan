@@ -1,20 +1,52 @@
 ---
 id: TCK-345
 title: "Recherche PostgreSQL (pg_trgm / FTS) : faut-il retirer Meilisearch ?"
-status: todo
+status: done
 phase: P3
 family: technique
 estimate: XL
 wave: 44
 created: 2026-08-21
-updated: 2026-11-16
-depends_on: [TCK-344]
+updated: 2026-12-27
+depends_on: []
 blocks: []
 spec_refs:
   features:
     - docs/features.md#12-recherche--découverte-publique
 tags: [back, postgresql, recherche, adr]
 ---
+
+## Tranché le 2026-12-27 : on garde Meilisearch
+
+La mesure demandée a été faite en local, sur les deux moteurs et les mêmes documents. **Aucun démontage.** La décision et
+ses limites sont dans l'[amendement du 2026-12-27 d'ADR-0008](../../../adr/0008-meilisearch-sur-tous-les-environnements.md) ;
+aucun ADR ne le remplace.
+
+**La dépendance à TCK-344 est levée** : elle existait parce que l'argument hybride supposait `pg_trgm` et `vector`, tous
+deux installés depuis. Le chatbot ne changerait pas ce que mesure ce banc, la recherche par mots.
+
+**Banc.** 967 biens semés indexables, le document de `Property::toSearchableArray()` chargé tel quel des deux côtés, avec
+les réglages réels de `config/scout.php` et le repli réel (`all`, puis `last` si vide et au moins deux mots). 116 couples
+« type + quartier », six écritures. Chaque case : biens justes parmi les 20 premiers / biens justes en tête
+(autant de places que de biens justes) / recherches sans réponse.
+
+| Écriture | Meilisearch | `LIKE` par mot | Plein texte français | Plein texte + trigrammes (0,4) |
+|---|---|---|---|---|
+| exacte | 99,8 / 96,9 / 0 % | 95,7 / 84,3 / 0 % | 98,3 / 90,7 / 0 % | 98,3 / 92,7 / 0 % |
+| sans accents | 99,8 / 96,9 / 0 % | 95,7 / 84,3 / 0 % | 98,3 / 90,7 / 0 % | 98,3 / 92,7 / 0 % |
+| ordre inversé | 99,8 / 92,3 / 0 % | 96,6 / 93,5 / 0 % | 98,3 / 90,7 / 0 % | 98,3 / 92,7 / 0 % |
+| phrase | 99,8 / 93,5 / 0 % | 0,3 / 0,3 / 98,3 % | 0 / 0 / 100 % | 96,6 / 86,1 / 0 % |
+| une faute | 99,8 / 96,0 / 0 % | 1,7 / 1,3 / 98,3 % | 1,7 / 1,3 / 98,3 % | 94,4 / 84,0 / 3,4 % |
+| en cours de frappe | 99,8 / 95,5 / 0 % | 87,4 / 71,5 / 0 % | 36,2 / 34,5 / 62,9 % | 82,9 / 72,2 / 0 % |
+
+- **PostgreSQL a été avantagé** : quatre seuils essayés et le meilleur retenu (0,5 tombe à 86 % avec une faute, 0,7 à
+  37 %), accents retirés par `unaccent`, « cherche » écarté à la main de ses mots, index GIN sur les deux colonnes.
+- **Temps à 45 233 biens** (base gonflée, seul le temps y est lisible : les copies n'ont pas d'adresse) : Meilisearch 4 à
+  9 ms en médiane, 14 ms au plus au 95ᵉ centile ; plein texte + trigrammes 50 à 159 ms, et de 272 à 930 ms.
+- **À la main, douze écritures entendues** : « sikap », « vila ngor », « appartement meublé almadi » ne sont bien servies
+  que par Meilisearch ; « wakam » que par les trigrammes ; « mermose » et « gorr » par aucun des deux.
+- **Ce qui n'a pas été mesuré** : des saisies réelles, il n'y en a pas avant la mise en service. L'écart sur une seule
+  faute est assez grand pour ne pas en dépendre.
 
 ## Re-vérification du 2026-11-16 (sur dev @ 9112194ec)
 

@@ -1,13 +1,13 @@
 ---
 id: TCK-948
 title: "Une route du front qui joint l'API (`/api/sante`) : la preuve d'`images.yml` et `smoke-web.sh` la lisent, le HEALTHCHECK n'en dépend pas"
-status: doing
+status: done
 phase: P2
 family: technique
 estimate: S
 wave: null
 created: 2026-10-18
-updated: 2026-10-18
+updated: 2026-12-27
 depends_on: []
 blocks: []
 spec_refs:
@@ -80,12 +80,10 @@ n'arrête pas le front.
       session le 2026-10-18 (`./dev.sh api`, puis le script, sortie 0 en 115 s) : « ✓ /api/sante à
       200 quand l'API répond, avec X-Build-Sha » et « ✓ API injoignable : conteneur sain,
       /api/sante à 503 ».*
-- [ ] **AC6** — Sur la préproduction, la preuve d'`images.yml` lit `/api/sante` à 200. *Au premier
-      déploiement de `preview` qui porte ce ticket.*
-
-## Reste
-
-- Relever le job « Prouver ce qui est servi » d'`images.yml` au premier déploiement de `preview`.
+- [x] **AC6** — Sur la préproduction, la preuve d'`images.yml` lit `/api/sante` à 200. *Relevé dans le
+      journal du premier déploiement qui porte ce ticket, run 39300579745 (2026-10-19, `90c77243a`) :
+      « ✓ https://preview.takussan.com/api/sante sert 90c77243a… », imprimé seulement sur un 200 du bon arbre ;
+      et du dernier, run 50065786684 (2026-12-17, `521783ef2`).*
 
 ## Hors périmètre
 

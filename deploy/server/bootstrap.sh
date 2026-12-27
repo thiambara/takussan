@@ -214,11 +214,12 @@ cat > /etc/systemd/system/sauvegarde-seau-prive.service <<'UNIT'
 [Unit]
 Description=Copie du seau privé des médias vers vps-sauvegardes (TCK-541)
 ConditionPathExists=/usr/local/sbin/sauvegarde-seau-prive
-After=docker.service network-online.target time-sync.target
+After=docker.service network-online.target time-sync.target sauvegarde-seau-prive-prod.service
 Wants=network-online.target time-sync.target
 
 [Service]
 Type=oneshot
+Environment=UNITE=%N
 ExecStart=/usr/local/sbin/sauvegarde-seau-prive
 UNIT
 cat > /etc/systemd/system/sauvegarde-seau-prive.timer <<'UNIT'
@@ -233,10 +234,41 @@ RandomizedDelaySec=5min
 [Install]
 WantedBy=timers.target
 UNIT
+# La production (TCK-2458) : le MÊME script, avec son couple SOURCE/CIBLE lu dans
+# /etc/default/sauvegarde-seau-prive-prod. Ce fichier ne se pose qu'en F1, étape 6, avec le seau :
+# tant qu'il manque, la condition saute l'unité, sans échec ni alerte. 01:30 : avant le dump de
+# production (02:00) et la copie de préproduction (02:30), dont l'unité attend la fin de celle-ci
+# (After=) : les deux ne se chevauchent pas, même rattrapées ensemble au démarrage.
+cat > /etc/systemd/system/sauvegarde-seau-prive-prod.service <<'UNIT'
+[Unit]
+Description=Copie du seau privé des médias de production vers vps-sauvegardes (TCK-2458)
+ConditionPathExists=/usr/local/sbin/sauvegarde-seau-prive
+ConditionPathExists=/etc/default/sauvegarde-seau-prive-prod
+After=docker.service network-online.target time-sync.target
+Wants=network-online.target time-sync.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/default/sauvegarde-seau-prive-prod
+Environment=UNITE=%N
+ExecStart=/usr/local/sbin/sauvegarde-seau-prive
+UNIT
+cat > /etc/systemd/system/sauvegarde-seau-prive-prod.timer <<'UNIT'
+[Unit]
+Description=Copie du seau privé des médias de production, chaque nuit (TCK-2458)
+
+[Timer]
+OnCalendar=*-*-* 01:30:00
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target
+UNIT
 systemctl daemon-reload
 systemctl enable systemd-time-wait-sync.service \
   || echo "⚠ systemd-time-wait-sync absent (pas de systemd-timesyncd ?) : la copie du seau privé n'attend pas la synchronisation de l'horloge"
-systemctl enable --now sauvegarde-seau-prive.timer
+systemctl enable --now sauvegarde-seau-prive.timer sauvegarde-seau-prive-prod.timer
 [ -x /usr/local/sbin/sauvegarde-seau-prive ] || echo "⚠ /usr/local/sbin/sauvegarde-seau-prive absent : copier deploy/server/sauvegarde-seau-prive.sh (runbook), le timer attend."
 
 # ── 9. Plages Cloudflare de traefik.yml et de TRUSTED_PROXIES, chaque jour (P37.05) ──────

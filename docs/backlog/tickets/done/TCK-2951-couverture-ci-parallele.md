@@ -1,13 +1,13 @@
 ---
 id: TCK-2951
 title: "CI — le job `couverture` de l'API en `--parallel` : même `Total:`, 77 → ~42 min"
-status: doing
+status: done
 phase: P2
 family: technique
 estimate: S
 wave: null
 created: 2026-11-16
-updated: 2026-11-18
+updated: 2026-12-27
 depends_on: []
 blocks: []
 spec_refs:
@@ -25,7 +25,7 @@ tags: [infra, github, ci, couverture, adr-0063]
 ## Contrat de données
 
 Aucune donnée applicative. Fait suite à
-[TCK-637](../done/TCK-637-ci-parallele-couverture-decouplee.md) (done), qui a sorti la couverture
+[TCK-637](TCK-637-ci-parallele-couverture-decouplee.md) (done), qui a sorti la couverture
 dans le job `couverture` mais l'y a gardée en **un seul processus**, parce que « PCOV agrège mal entre
 processus » ([J-12](../../../journal-des-corrections.md#j-12), ardoise D-30,
 [ADR-0063](../../../adr/0063-attestation-de-ci-par-arbre.md) § 4). Cette affirmation **n'avait jamais
@@ -92,7 +92,7 @@ runner `ubuntu-latest` à `nproc` 4, une seule variable — la commande du step 
 - [x] AC3 — Le cliquet rougit toujours : sur le `couverture-api-clover` **téléchargé de la PR**,
       `php bin/coverage-gate.php clover.xml --min=<Total + 0,1>` sort en 1 et `--min=92` en 0 (un
       clover vide ou absent le ferait aussi sortir en 1 : les deux appels sont requis).
-- [ ] AC4 — *(réécrit le 2026-11-18, décision du porteur — voir « Relevé des nuits du 17 et 18 novembre »)*
+- [x] AC4 — *(réécrit le 2026-11-18, décision du porteur — voir « Relevé des nuits du 17 et 18 novembre »)*
       La nuit (ou par `workflow_dispatch` sur `dev`) après la fusion, `cov.php` est produit par
       le step séquentiel « Produire cov.php » (et non plus par la forme parallèle), le step « Régénérer la carte d'impact » passe et pousse
       `tests/impact-map.json`, **et** la carte ne perd aucune classe de test par fichier face à la
@@ -166,10 +166,25 @@ exécution de la suite, la nuit seulement. ADR-0063 §4 amendé.
 port 7701`** — le step n'avait pas l'`env:` de « Run tests », la suite visait le Meilisearch du poste.
 Pas la mémoire : la suite séquentielle est allée au bout (3 748 s). Corrigé en recopiant l'`env:`.
 
-## Reste sur dev
+## Clôture — AC4 (2026-12-27)
 
-Le code est fusionné (#1689, `1575eea77`) ; AC1, AC2, AC3 et AC5 sont relevés. **Reste l'AC4**, réécrit :
-la première nuit après la fusion du step séquentiel (ou un `workflow_dispatch` d'`api-ci.yml` sur `dev`),
-vérifier que « Produire cov.php » passe, que « Régénérer la carte d'impact » pousse un
-`tests/impact-map.json`, et qu'il ne perd aucune classe de test inexpliquée face à la carte du 16 novembre.
-Puis passer le ticket à `done`.
+Nuit du 19 novembre, run 44507057848 (`4e355973e`) : « Produire cov.php (séquentiel…) » **success**
+(11:18:43 → 13:11:06), « Régénérer la carte d'impact » **success**, carte poussée par `ad9d757d2`. Les nuits
+suivantes tiennent aussi (dernière carte poussée : `bb19c5098`, 2026-12-23, run 51292112569, dans le job
+`carte-d-impact` depuis TCK-3096).
+
+Comparaison fichier par fichier de la carte du 16 novembre (`9112194ec`, 2 000 fichiers, 2 005 classes) et de
+celle du 19 (`ad9d757d2`, 2 135 fichiers, 2 125 classes), confrontée au diff `fbe35cdd2..4e355973e` :
+**aucune perte inexpliquée**. 10 fichiers et 375 couples fichier → classe ont disparu :
+
+- les 10 fichiers sont supprimés d'`app/` (CDN de TCK-105, `NewNotification`, `CountBoostImpressions`) ;
+- 7 classes de test supprimées : `SignMediaEndpointTest`, `PurgeCdnCacheJobTest`, `NotificationBroadcastTest`,
+  `BunnyCdnDriverTest`, `CloudflareCdnDriverTest`, `CdnHealthGuardTest`, `MediaUrlResolverTest` ;
+- `ThrottleRequestsByNetwork` (19 classes de paiement et de webhook) : ces routes sont passées à un limiteur
+  nommé (TCK-606), qui n'appelle plus cette méthode ;
+- `BoostStatsRecorder`, `AppKeyHmac`, `RobotUserAgent`, `VisitorFingerprint`, et `RobotImpressionsTest` : les
+  impressions ne se comptent plus au service des pages (TCK-2569) ;
+- `SearchRelevanceSort` (2 classes) : la recherche des consoles passe par la base (TCK-578) ;
+- `BaseResource` (3 classes) : les `*_label` d'un bien ne sont plus émis (TCK-351) ;
+- les SMS de `CustomerSuggestedStageTest` (10 fichiers) : un SMS sans événement déclaré ne part plus (TCK-2464) ;
+- `SystemMessageFactory` (14 classes) : les avis d'intervention n'y passent plus (TCK-2958).

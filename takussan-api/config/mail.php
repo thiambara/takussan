@@ -33,6 +33,9 @@ return [
     |            "postmark", "resend", "log", "array",
     |            "failover", "roundrobin"
     |
+    | Ne déclarer ici qu'un mailer dont le paquet est installé : `postmark` et
+    | `roundrobin` sont partis avec TCK-352 (scripts/check-mail-transport.mjs).
+    |
     */
 
     'mailers' => [
@@ -51,14 +54,6 @@ return [
 
         'ses' => [
             'transport' => 'ses',
-        ],
-
-        'postmark' => [
-            'transport' => 'postmark',
-            // 'message_stream_id' => env('POSTMARK_MESSAGE_STREAM_ID'),
-            // 'client' => [
-            //     'timeout' => 5,
-            // ],
         ],
 
         'resend' => [
@@ -84,15 +79,6 @@ return [
             'mailers' => [
                 'smtp',
                 'log',
-            ],
-            'retry_after' => 60,
-        ],
-
-        'roundrobin' => [
-            'transport' => 'roundrobin',
-            'mailers' => [
-                'ses',
-                'postmark',
             ],
             'retry_after' => 60,
         ],

@@ -171,6 +171,8 @@ Les tables `lemon_squeezy_*` viennent d'un paquet, voir [`lemonsqueezy/laravel`]
 >   **tronque** avec un simple `NOTICE`. L'index existe alors sous un nom que Laravel ne calculera
 >   jamais, et c'est le `dropIndex()` d'une migration future qui échouera sur un index
 >   « introuvable » qui est pourtant là. C'est pourquoi ce document nomme ses index explicitement.
+> - **Une clé étrangère n'est pas indexée par PostgreSQL.** Celles qu'une lecture chaude filtre le sont explicitement
+>   (`HotForeignKeysAreIndexedTest`, TCK-349) ; les autres sont nues par décision, raison dans ce ticket.
 >
 > **Une colonne `date` ne reçoit qu'un jour `AAAA-MM-JJ` strict** (TCK-2768) : chaque champ que l'API valide pour
 > une colonne `date` de ce document (`start_date`, `end_date`, `period_start`, `period_end`, `due_date`, `issue_date`,

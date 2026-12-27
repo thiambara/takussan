@@ -1,13 +1,13 @@
 ---
 id: TCK-352
 title: "Le transport `resend` : SDK ajouté (TCK-515) ; reste le domaine d'envoi et la garde config ↔ lock"
-status: todo
+status: doing
 phase: P1
 family: bug
 estimate: S
 wave: null
 created: 2026-08-24
-updated: 2026-11-16
+updated: 2026-12-27
 depends_on: []
 blocks: [TCK-288]
 spec_refs:
@@ -16,6 +16,19 @@ spec_refs:
   models: []
 tags: [infra, mail, notifications, dependances, dette]
 ---
+
+## Au 2026-12-27 : la part code est finie, il reste l'envoi réel
+
+- **Garde** `scripts/check-mail-transport.mjs`, jouée par Repo CI : les mailers sont lus dans `config/mail.php`, leurs
+  paquets cherchés dans `composer.lock` hors `packages-dev`, et `MAIL_MAILER` de chaque gabarit et de
+  `prod-drivers.json` doit nommer un mailer déclaré. Quatre ablations, toutes rouges : paquet `resend` retiré du
+  verrou, passé en `packages-dev`, `postmark` choisi en production, transport inconnu.
+- **Elle a trouvé un second cas** : `postmark` était déclaré sans `symfony/postmark-mailer`, et `roundrobin` s'appuyait
+  dessus. Personne ne les choisit : les deux sont retirés de `config/mail.php`, sans nouvelle dépendance.
+- **Test** `MailTransportResolvableTest` : chaque mailer déclaré construit son transport (2 échecs avant le retrait).
+- **Reste, hors du dépôt** : vérifier le domaine `takussan.com` chez Resend (SPF, DKIM), poser `RESEND_API_KEY` dans
+  l'environnement de production, voir arriver un vrai courriel. Question toujours ouverte : prouver l'arrivée en
+  production, ou en basculant un moment la préproduction sur `resend` ?
 
 ## Re-vérification du 2026-11-16 (sur dev @ 9112194ec)
 
@@ -96,10 +109,10 @@ regarde `failed_jobs`.
       `MAIL_FROM_ADDRESS` ~~/ `MAIL_CONTACT_ADDRESS` des secrets `ENV_FILE_PREVIEW` et `ENV_FILE`~~
       de l'onglet Environment Dokploy de la production (phase F, TCK-517) — les secrets `ENV_FILE*`
       et `MAIL_CONTACT_ADDRESS` ont disparu (ADR-0028)
-- [ ] Garde `scripts/check-mail-transport.mjs` : tout transport nommé dans `config/mail.php` dont
+- [x] Garde `scripts/check-mail-transport.mjs` : tout transport nommé dans `config/mail.php` dont
       l'implémentation vit dans un paquet doit avoir ce paquet dans `composer.lock`. **La liste des
       transports est dérivée du fichier de configuration, jamais écrite à la main.**
-- [ ] Test : `MailTransportResolvableTest` — le mailer par défaut de chaque `.env` livré se résout
+- [x] Test : `MailTransportResolvableTest` — le mailer par défaut de chaque `.env` livré se résout
       sans lever *(en partie tenu, pour `resend` seul, par `ResendMailerTest`)*
 - [x] Vider `failed_jobs` de la préproduction **après** correction, pas avant : les 22 lignes sont
       la preuve (tenu : `queue:flush` 36 → 0 après le SDK, `docs/infra/hebergement.md`, relevé 2026-11-16)
@@ -111,7 +124,7 @@ regarde `failed_jobs`.
       sur `resend` vers une boîte de test, sur décision du porteur, puisqu'elle est en `log` par
       décision —, une notification de test **arrive** dans une boîte réelle — pas
       « le job ne lève plus », mais un courriel reçu
-- [ ] `scripts/check-mail-transport.mjs` **échoue** si l'on retire le paquet du `composer.json`
+- [x] `scripts/check-mail-transport.mjs` **échoue** si l'on retire le paquet du `composer.json`
       (vérification par ablation — un vert qui resterait vert ne prouverait rien)
 - [ ] L'adresse d'expédition ne porte plus le domaine d'un autre projet *(vrai pour le gabarit de
       production, `contact@takussan.com`, relevé 2026-11-16 ; à revérifier dans Dokploy production
