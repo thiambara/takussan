@@ -8206,7 +8206,9 @@
       "bedroomsShort": "{count} ch",
       "alsoAlert": "Me prévenir chaque jour des nouveaux biens correspondants",
       "alsoAlertHint": "Facultatif. Vous pourrez couper l'alerte ou changer sa fréquence dans vos recherches sauvegardées.",
-      "savedWithAlert": "Recherche sauvegardée, avec une alerte quotidienne : {channels}."
+      "savedWithAlert": "Recherche sauvegardée, avec une alerte quotidienne : {channels}.",
+      "sessionFermee": "Votre session est fermée.",
+      "seReconnecter": "Se reconnecter"
     },
     "alertChannels": {
       "inapp": "dans l'application",

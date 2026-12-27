@@ -8206,7 +8206,9 @@
       "bedroomsShort": "{count} bd",
       "alsoAlert": "Notify me daily of new matching properties",
       "alsoAlertHint": "Optional. You can turn the alert off or change its frequency in your saved searches.",
-      "savedWithAlert": "Search saved, with a daily alert: {channels}."
+      "savedWithAlert": "Search saved, with a daily alert: {channels}.",
+      "sessionFermee": "Your session has ended.",
+      "seReconnecter": "Sign in again"
     },
     "alertChannels": {
       "inapp": "in the app",

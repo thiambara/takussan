@@ -7,6 +7,7 @@ import { messagesPour } from '@/i18n/messages';
 import { CompareProvider } from '@/context/CompareContext';
 import { CompareFloatingBar } from '@/components/compare/CompareFloatingBar';
 import { BarreDOngletsPublique } from '@/components/navigation-publique/BarreDOngletsPublique';
+import { RepriseDeLAlerte } from '@/components/favorites/RepriseDeLAlerte';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { RetenirArrivee } from '@/components/shared/RetenirArrivee';
 import { EnregistrerServiceWorker } from '@/components/shared/EnregistrerServiceWorker';
@@ -120,6 +121,8 @@ export default async function PublicLayout({
           {/* TCK-2493 (ADR-0091) — la barre d'onglets du téléphone, sur toutes les pages du groupe
               qui ne portent pas déjà une couche d'action en bas (`porteLaBarrePublique`). */}
           <BarreDOngletsPublique />
+          {/* TCK-4083 — l'alerte commencée avant la connexion se rouvre au retour. */}
+          <RepriseDeLAlerte />
           <Toaster />
         </CompareProvider>
       </ToastProvider>

@@ -6900,7 +6900,9 @@
       "bedroomsShort": "{count} neeg",
       "alsoAlert": "Xamal ma bés bu nekk kër yu bees yu ko méngoo",
       "alsoAlertHint": "Doo ko war. Mën nga ko fay walla soppi ni muy faral di ñëw ci say seet yu ñu denc.",
-      "savedWithAlert": "Denc nañu seet gi, ak ab xamle bés bu nekk : {channels}."
+      "savedWithAlert": "Denc nañu seet gi, ak ab xamle bés bu nekk : {channels}.",
+      "sessionFermee": "Votre session est fermée.",
+      "seReconnecter": "Se reconnecter"
     },
     "alertChannels": {
       "inapp": "ci appli bi",
