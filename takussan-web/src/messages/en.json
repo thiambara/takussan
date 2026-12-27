@@ -5641,7 +5641,7 @@
         },
         "lieu": {
           "agence": "payable at the agency",
-          "agenceNommee": "payable at {agence}",
+          "agenceNommee": "{n, plural, one {payable at {agence}} other {payable at {agence}}}",
           "enLigne": "payable online",
           "mixte": "{enLigne} online and {aLAgence} at the agency"
         },

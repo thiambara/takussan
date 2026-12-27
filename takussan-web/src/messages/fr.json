@@ -5598,7 +5598,7 @@
         },
         "lieu": {
           "agence": "à régler à l’agence",
-          "agenceNommee": "à régler à l’agence {agence}",
+          "agenceNommee": "{n, plural, one {à régler à l’agence {agence}} other {à régler aux agences {agence}}}",
           "enLigne": "à régler en ligne",
           "mixte": "dont {enLigne} en ligne et {aLAgence} à l’agence"
         },
