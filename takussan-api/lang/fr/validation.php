@@ -190,6 +190,8 @@ return [
         'jour' => 'Le champ :attribute doit être une date au format AAAA-MM-JJ, entre :min et :max.',
         // TCK-4015 (ADR-0158, point 7) — la date d'un règlement saisi à la main.
         'encaissement_futur' => 'La date de l’encaissement ne peut pas être dans le futur.',
+        // TCK-4095 — la date d'un fait accompli (virement, clôture, état des lieux, facture émise).
+        'fait_futur' => 'La date ne peut pas être dans le futur.',
     ],
     'max_guarantors_reached' => 'Un bail ne peut pas avoir plus de 3 garants.',
     'bounds_format' => 'Le champ :attribute doit contenir quatre nombres séparés par des virgules : sw_lat,sw_lng,ne_lat,ne_lng.',

@@ -17,13 +17,20 @@ class MarkPlatformPayoutPaidRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'processed_at' => ['required', 'date', new InstantIso],
+            // TCK-4095 (P395.01) — un virement fait ne se date pas dans l'avenir ; aucune borne basse (ADR-0158, point 7).
+            'processed_at' => ['required', 'date', new InstantIso, 'before_or_equal:now'],
             // TCK-594 (ADR-0039 §4) — l'argent parti se prouve : la référence du virement.
             'payment_reference' => ['required', 'string', 'max:255'],
             'metadata' => ['nullable', 'array'],
             'metadata.bank_ref' => ['nullable', 'string', 'max:255'],
             'metadata.batch_id' => ['nullable', 'string', 'max:255'],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['processed_at.before_or_equal' => __('validation.rules.fait_futur')];
     }
 
     /**

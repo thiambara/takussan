@@ -251,7 +251,7 @@ function Formulaire({
               <label htmlFor="edl-quand" className="mb-1.5 block text-sm font-medium text-foreground">
                 {t('demarrer.dateHeure')}
               </label>
-              <DateTimePicker id="edl-quand" value={quand} onValueChange={setQuand} buttonClassName="h-12 w-full" />
+              <DateTimePicker id="edl-quand" value={quand} onValueChange={setQuand} max={maintenantLocal()} buttonClassName="h-12 w-full" />
             </div>
           </div>
         </section>
