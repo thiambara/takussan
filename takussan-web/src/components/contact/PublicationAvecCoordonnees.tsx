@@ -32,8 +32,11 @@ import { CoordonneesPublication } from './CoordonneesPublication';
 export type GesteDeMiseEnLigne = { readonly type: 'publier' } | { readonly type: 'statut'; readonly statut: string };
 
 interface Rappels {
-  /** Le geste a abouti, la page se relit déjà : le statut rendu (`pending_review` quand l'agence modère) et le geste. */
-  readonly onPublie: (statut: string | null, geste: GesteDeMiseEnLigne) => void;
+  /**
+   * Le geste a abouti, la page se relit déjà : le statut rendu (`pending_review` quand l'agence modère), le geste, et
+   * TCK-4063 — si le bien est en ligne après un changement de statut (`is_online`, jugé par l'API ; absent sinon).
+   */
+  readonly onPublie: (statut: string | null, geste: GesteDeMiseEnLigne, enLigne?: boolean) => void;
   /** Un refus qui n'est PAS un manque de coordonnées (quota, droits) : à dire par l'appelant. */
   readonly onEchec: (message: string) => void;
 }
@@ -94,7 +97,7 @@ export function usePublicationAvecCoordonnees(
       if (r.ok) {
         setOuvert(false);
         setManquants(null);
-        onPublie(r.data?.status ?? null, g);
+        onPublie(r.data?.status ?? null, g, r.data?.is_online);
         return;
       }
       if (r.missing) {

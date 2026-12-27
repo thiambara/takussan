@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Events\Maintenance\MaintenanceStatusChanged;
+use App\Jobs\SyncPropertyCalendarFeedJob;
 use App\Models\Agency;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\PropertyStatus;
@@ -275,7 +276,26 @@ class PropertyObserver
             app(PropertyModerationNotifier::class)->submitted($property, $this->actor());
         }
 
+        $this->relireLesCalendriersAuRetour($property);
+
         app(SimilarPropertiesService::class)->invalidateForProperty($property);
+    }
+
+    /**
+     * TCK-4063 (P363.03) — archivé ou vendu, le bien n'importe plus ses calendriers : les nuits prises ailleurs entre-temps
+     * lui manquent. À son retour ils se relisent tout de suite, sans attendre le passage de l'heure.
+     */
+    private function relireLesCalendriersAuRetour(Property $property): void
+    {
+        if (! $property->wasChanged('status')
+            || ! in_array($property->getOriginal('status'), Property::HOST_CALENDAR_CLOSED_STATUSES, true)
+            || ! $property->hasHostCalendar()) {
+            return;
+        }
+
+        foreach ($property->calendarFeeds()->pluck('id') as $feedId) {
+            SyncPropertyCalendarFeedJob::dispatch((int) $feedId)->afterCommit();
+        }
     }
 
     public function created(Property $property): void

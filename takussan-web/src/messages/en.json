@@ -29222,7 +29222,8 @@
       "sentForReview": "Sent for approval to the agency administrator: the listing goes online once approved.",
       "sentForReviewStatus": "Sent for approval to the agency administrator.",
       "deletePending": "{count, plural, one {# pending request concerns this property. It can no longer be accepted: decline it to let the client know.} other {# pending requests concern this property. They can no longer be accepted: decline them to let the clients know.}}",
-      "deletePendingUnread": "The number of pending requests for this property could not be read."
+      "deletePendingUnread": "The number of pending requests for this property could not be read.",
+      "statusUpdatedOffline": "Status updated. The property is still offline: publish it to show it."
     },
     "calendar": {
       "title": "Property calendar",
@@ -29583,12 +29584,12 @@
         "status_draft": "Draft — publish the listing when it is ready.",
         "status_sold": "Sold — the listing is no longer offered.",
         "status_rented": "Rented — set it back to “Available” once it is vacant.",
-        "status_archived": "Archived — unarchive it to put it back online.",
+        "status_archived": "Archived — publish it to put it back online.",
         "status_under_maintenance": "Under maintenance — back online once available.",
         "status_unavailable": "Unavailable — back online once available.",
         "status_pending_review": "Awaiting approval by the agency.",
         "status_rejected": "Rejected at review — fix the listing, then submit it again.",
-        "not_published": "Never published — publish the listing to put it online.",
+        "not_published": "Not published — publish the listing to put it online.",
         "private": "Private — make it public to put it online.",
         "test": "Test property — never visible to the public.",
         "inconnu": "Offline."

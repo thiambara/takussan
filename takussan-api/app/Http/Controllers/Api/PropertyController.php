@@ -455,7 +455,8 @@ class PropertyController extends Controller
             $readiness->ensureForProperty($property, $request->user(), $accepte);
         }
         $property->update([
-            'status' => PropertyStatus::Available,
+            // TCK-4063 (P363.01) — publier un bien archivé l'en sort : `archived_at` s'efface comme par `PUT …/status`.
+            ...app(PropertyPublication::class)->statusAttributes($property, PropertyStatus::Available),
             'visibility' => PropertyVisibility::Public,
             'published_at' => now(),
         ]);
@@ -510,9 +511,10 @@ class PropertyController extends Controller
             $readiness->recordTerms($request->user(), $accepte);
         }
 
-        return $this->json([
-            'data' => PropertyResource::make($property->refresh()->load('address'))->resolve($request),
-        ]);
+        // TCK-4063 (P363.02) — un bien sorti d'archive est « Disponible » mais privé : la réponse dit s'il est en ligne.
+        $property->refresh()->load('address')->markOnline($property->isOnline());
+
+        return $this->json(['data' => PropertyResource::make($property)->resolve($request)]);
     }
 
     /** TCK-3771 (P327.02) — le verrou du bien, que l'activation d'un bail prend aussi, puis le refus. */
