@@ -448,6 +448,12 @@ jobs:
         # finit par une ablation par garde, qui doit chacune rougir.
         run: ./scripts/test-sauvegarde-seau-prive.sh
 
+      - name: Le journal d'accès de Traefik ne garde pas le chemin des requêtes (TCK-3001)
+        # Le chemin porte des jetons de webhook et des signatures de média. Le harnais joue le VRAI
+        # `deploy/server/journaux-traefik.sh` sur un `traefik.yml` jetable : serveur neuf, bloc déjà posé,
+        # forme inconnue refusée sans rien écrire. Il finit par une ablation par garde.
+        run: ./scripts/test-journaux-traefik.sh
+
       - name: Le banc d'essai tourne sur le moteur de base de la production
         # `docker-compose.yml` et le job `migrations-mysql` tournaient sur `mariadb:11.4`, sur la
         # foi d'un `apt install mariadb-server` que personne n'avait exécuté. Mesuré le

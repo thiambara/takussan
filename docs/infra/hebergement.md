@@ -51,7 +51,7 @@ de `@vercel/analytics`, plus d'origine `*.vercel.app` admise par le CORS de l'AP
 | `deploy/server/wal-g.sh` | sauvegarde de base WAL-G le dimanche, élagage au-delà de 14 jours, veille de l'archivage toutes les 15 minutes (`bootstrap.sh` § 11) |
 | `deploy/server/bootstrap.sh` | la préparation d'un Ubuntu 24.04 vierge |
 | `.github/workflows/images.yml` | construit, pousse sur GHCR (`sha-<commit>`, `tree-<arbre>`, `<environnement>`), réétiquette au lieu de reconstruire un arbre déjà construit, déclenche Dokploy, **prouve** par `X-Build-Sha` (ADR-0069 § 3) |
-| `deploy/server/journaux-traefik.sh` | ajoute l'`accessLog` JSON à `traefik.yml` (hors dépôt, réécrit par l'installation de Dokploy) et redémarre Traefik ; idempotent, se rejoue après toute réinstallation (TCK-518) |
+| `deploy/server/journaux-traefik.sh` | ajoute l'`accessLog` JSON à `traefik.yml` (hors dépôt, réécrit par l'installation de Dokploy), **sans le chemin des requêtes** (il porte des jetons, TCK-3001), le retire d'un bloc déjà posé, et redémarre Traefik ; idempotent, se rejoue après toute réinstallation (TCK-518). ⚠ La version sans chemin n'est pas encore jouée sur le serveur au 2026-12-27 |
 | `.github/workflows/certificats.yml`, `deploy/server/certificats.sh` | chaque jour, l'échéance des certificats d'**origine**, lus sur le serveur par SNI : rouge — et courriel de GitHub — sous 14 jours, sur un nom non couvert ou un certificat illisible |
 | `deploy/takussan/smoke-api.sh`, `deploy/takussan/smoke-web.sh` | les tests de fumée locaux des images ; `pile` déploie avec la commande de Dokploy et joue un `release` en échec (TCK-522) |
 
