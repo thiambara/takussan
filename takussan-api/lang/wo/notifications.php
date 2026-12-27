@@ -866,6 +866,11 @@ return [
             ],
         ],
         'lead' => [
+            'converted_twice' => [
+                'title' => 'Client en double : :customer',
+                'body' => ':owner a créé la fiche de :customer depuis une demande. L’agence a déjà une fiche au même numéro ou au même e-mail.',
+                'sms' => 'Takussan : la fiche de :customer existe en double.',
+            ],
             'received' => [
                 'title' => 'Laaj bu bees bu :name — :contact',
                 'body' => ':name (:contact) : :message',

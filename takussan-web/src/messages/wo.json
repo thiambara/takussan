@@ -25530,6 +25530,10 @@
         "acknowledged": {
           "title": "Sa laaj agsi na",
           "body": "Sa laaj ci « {about} » yónne nañu ko. Dinañu la tontu ci lu gaaw, ci telefon walla ci e-mail."
+        },
+        "converted_twice": {
+          "title": "Client en double : {customer}",
+          "body": "{owner} a créé la fiche de {customer} depuis une demande. L’agence a déjà une fiche au même numéro ou au même e-mail."
         }
       },
       "governance": {
@@ -26142,7 +26146,8 @@
           "received": "Nouveaux messages"
         },
         "lead": {
-          "received": "Nouvelles demandes"
+          "received": "Nouvelles demandes",
+          "converted_twice": "Clients en double"
         },
         "maintenance_quote": {
           "requested": "Demandes de devis",
@@ -26181,7 +26186,8 @@
         "rescheduled_by_visitor": "Confirmer"
       },
       "lead": {
-        "received": "Répondre"
+        "received": "Répondre",
+        "converted_twice": "Vérifier"
       },
       "kyc": {
         "submitted": "Examiner",

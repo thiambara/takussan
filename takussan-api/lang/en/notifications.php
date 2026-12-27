@@ -865,6 +865,11 @@ return [
             ],
         ],
         'lead' => [
+            'converted_twice' => [
+                'title' => 'Duplicate customer: :customer',
+                'body' => ':owner created a record for :customer from a request. The agency already has one with the same number or e-mail.',
+                'sms' => 'Takussan: :customer has a duplicate record.',
+            ],
             'received' => [
                 'title' => 'New request from :name — :contact',
                 'body' => ':name (:contact): :message',

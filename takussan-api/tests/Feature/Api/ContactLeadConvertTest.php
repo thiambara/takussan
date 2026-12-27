@@ -2,10 +2,14 @@
 
 namespace Tests\Feature\Api;
 
+use App\Domain\Notifications\NotificationCode;
 use App\Models\Customer;
 use App\Models\Enums\ContactLeadChannel;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\PropertyContactLead;
+use App\Notifications\CodedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Tests\ApiTestCase;
 use Tests\Support\FabriqueDemandesEtVisites;
@@ -175,5 +179,62 @@ class ContactLeadConvertTest extends ApiTestCase
 
         $this->assertSame($agent->id, Customer::query()->findOrFail($deLAgent)->relationships()->where('is_primary', true)->sole()->user_id);
         $this->assertSame($admin->id, Customer::query()->findOrFail($dePersonne)->relationships()->where('is_primary', true)->sole()->user_id);
+    }
+
+    /**
+     * P385.01 (TCK-4085) — la fiche que le bailleur fait naître est suivie par quelqu'un de l'agence : le référent de son
+     * mandat, sinon l'agent principal du bien, sinon personne (« sans référent »).
+     */
+    public function test_la_fiche_convertie_par_le_bailleur_est_suivie_par_l_agence(): void
+    {
+        $x = $this->agence();
+        $bailleur = $this->bailleur($x);
+        $bien = $this->bienDe($x, $bailleur);
+        $referents = function () use ($x, $bailleur, $bien): array {
+            $lead = PropertyContactLead::factory()->create(['property_id' => $bien->id, 'agency_id' => $x->id, 'recipient_user_id' => $bailleur->id]);
+            Sanctum::actingAs($bailleur);
+            $fiche = $this->postJson("/api/contact-leads/{$lead->id}/convert")->assertCreated()->json('customer.id');
+
+            return Customer::query()->findOrFail($fiche)->relationships()->where('is_primary', true)->pluck('user_id')->all();
+        };
+
+        $this->assertSame([], $referents());
+
+        $agent = $this->personnel($x);
+        $this->collaborateur($bien, $agent);
+        $this->assertSame([$agent->id], $referents());
+
+        $duMandat = $this->personnel($x);
+        OwnerProfile::query()->where('user_id', $bailleur->id)->update(['referent_agent_id' => $duMandat->id]);
+        $this->assertSame([$duMandat->id], $referents());
+    }
+
+    /** P385.02 (TCK-4085) — le double que le bailleur crée sans le savoir : l'agence en est prévenue, lui n'apprend rien. */
+    public function test_le_doublon_cree_par_le_bailleur_se_dit_a_l_agence_seule(): void
+    {
+        Notification::fake();
+        $x = $this->agence();
+        $admin = $this->personnel($x, 'agency_admin');
+        $bailleur = $this->bailleur($x);
+        $this->ficheClient($x, null, ['phone' => '+221771234567']);
+        $convertir = function (string $telephone) use ($x, $bailleur): array {
+            $lead = PropertyContactLead::factory()->create([
+                'property_id' => $this->bienDe($x, $bailleur)->id, 'agency_id' => $x->id, 'recipient_user_id' => $bailleur->id,
+                'name' => 'Awa Diop', 'phone' => $telephone, 'email' => null,
+            ]);
+            Sanctum::actingAs($bailleur);
+
+            return $this->postJson("/api/contact-leads/{$lead->id}/convert")->assertCreated()->json();
+        };
+        $duDouble = fn (CodedNotification $n): bool => $n->code === NotificationCode::LeadConvertedTwice;
+
+        $neuve = $convertir('+221770000001');
+        Notification::assertNotSentTo($admin, CodedNotification::class, $duDouble);
+
+        $double = $convertir('+221771234567');
+        Notification::assertSentTo($admin, CodedNotification::class, $duDouble);
+        Notification::assertNotSentTo($bailleur, CodedNotification::class, $duDouble);
+        $this->assertSame(array_keys($neuve['customer']), array_keys($double['customer']));
+        $this->assertArrayNotHasKey('existing', $double);
     }
 }

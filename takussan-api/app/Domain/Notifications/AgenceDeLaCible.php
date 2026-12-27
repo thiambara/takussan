@@ -54,6 +54,7 @@ final class AgenceDeLaCible
         'invoice' => ['invoices', 'agency_id', true],
         'property' => ['properties', 'agency_id', true],
         'lead' => ['property_contact_leads', 'agency_id', false],
+        'customer' => ['customers', 'agency_id', true],
         'visit' => ['property_visits', null, false],
         'maintenance' => ['maintenance_requests', null, true],
         // TCK-2913 — l'état des lieux signé : l'agence de son bien.
