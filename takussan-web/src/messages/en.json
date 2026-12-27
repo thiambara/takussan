@@ -7140,7 +7140,14 @@
         "reason_placeholder": "Unavailable that day, outside my area…",
         "confirm_decline": "Confirm decline",
         "back": "Back",
-        "failed": "Your answer was not saved. Please try again."
+        "failed": "Your answer was not saved. Please try again.",
+        "propose": "Suggest a time",
+        "slot": {
+          "label": "Visit date and time",
+          "hint": "Dakar time. The agency and the tenant will see it.",
+          "send": "Accept with this time",
+          "required": "Choose a date and a time."
+        }
       },
       "access": {
         "title": "Access to the property",
@@ -7244,6 +7251,14 @@
       },
       "list": {
         "agency": "Agency {name}"
+      },
+      "tenantSlots": {
+        "title": "The tenant suggests",
+        "note": "Their note: “{note}”",
+        "past": "{date} (already past)",
+        "pick": "Set this time",
+        "pickFor": "Set this time: {date}",
+        "failed": "The time could not be set. Please try again."
       }
     },
     "files": {
@@ -9239,6 +9254,21 @@
       "creneauxDepasses": "{count, plural, one {# missed time slot} other {# missed time slots}}",
       "menu": {
         "ouvrir": "More actions for {nom}"
+      },
+      "pause": {
+        "action": "Pause",
+        "titre": "Pause {nom}?",
+        "texte": "You will no longer be able to assign them jobs, and their current ones will be closed to them. You can resume later, with the “Paused” filter.",
+        "passages": "{count, plural, one {# visit is planned with this provider. Assign it to someone else before pausing:} other {# visits are planned with this provider. Assign them to someone else before pausing:}}",
+        "autres": "{count, plural, one {and # more visit} other {and # more visits}}",
+        "lectureEchouee": "The planned visits could not be loaded.",
+        "confirmer": "Pause",
+        "faite": "{nom} is paused.",
+        "echec": "The pause was not saved. Please try again.",
+        "reprendre": "Resume",
+        "reprise": "{nom} can receive jobs again.",
+        "repriseEchec": "Resuming was not saved. Please try again.",
+        "enPause": "Paused"
       }
     }
   },

@@ -339,3 +339,59 @@ describe('<MaintenanceDetail> — le message vocal (TCK-2902)', () => {
     expect(screen.queryByRole('button', { name: 'Écouter le message vocal' })).toBeNull();
   });
 });
+
+describe('<MaintenanceDetail> — le créneau, lu et proposé (TCK-4052)', () => {
+  const CRENEAUX = { id: 3, proposed_slots: ['2026-12-01T09:00:00Z', '2099-01-05T09:30:00Z', '2099-01-06T15:00:00Z'], note: 'Je travaille le matin.', requested_at: '2026-11-30T10:00:00Z' };
+  const bloc = () => document.querySelector<HTMLElement>('[data-slot="le-locataire-propose"]');
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-27T10:00:00Z'));
+    updateMutation.mutate.mockClear();
+    mutation.mutate.mockClear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const monter = (abilities: Partial<MaintenanceAbilities>, extra: Partial<MaintenanceRequest> = {}) => {
+    maintenanceQuery.data = { data: makeRequest({ status: 'assigned', pending_reschedule_request: CRENEAUX, abilities: { ...NO_ABILITIES, ...abilities }, ...extra }) };
+    render(wrap(<MaintenanceDetail id={7} />));
+  };
+
+  it('qui peut poser l’heure lit les dates et le mot, et fixe un créneau à venir', () => {
+    monter({ can_set_schedule: true });
+    const b = within(bloc()!);
+    expect(b.getByText(/Je travaille le matin\./)).toBeInTheDocument();
+    expect(b.getByText(/lundi 5 janvier 2099.*09:30/)).toBeInTheDocument();
+    expect(b.getByText(/mardi 6 janvier 2099.*15:00/)).toBeInTheDocument();
+    expect(b.getByText(/1 décembre 2026.*\(déjà passé\)/)).toBeInTheDocument();
+    const boutons = b.getAllByRole('button', { name: /^Fixer ce créneau/ });
+    expect(boutons).toHaveLength(2);
+    fireEvent.click(boutons[1]!);
+    expect(updateMutation.mutate).toHaveBeenCalledExactlyOnceWith({ scheduled_at: '2099-01-06T15:00:00Z' });
+  });
+
+  it('le prestataire qui n’a pas accepté lit les dates sans bouton', () => {
+    monter({ can_accept: true, can_decline: true });
+    expect(within(bloc()!).getByText(/lundi 5 janvier 2099/)).toBeInTheDocument();
+    expect(within(bloc()!).queryByRole('button')).toBeNull();
+  });
+
+  it('sans demande, ou pour le locataire qui l’a faite : aucun bloc', () => {
+    monter({ can_set_schedule: true }, { pending_reschedule_request: null });
+    expect(bloc()).toBeNull();
+    monter({ can_request_reschedule: true }, { requester_id: 99 });
+    expect(bloc()).toBeNull();
+  });
+
+  it('la fiche propose un créneau avec l’acceptation, et « J’accepte » dit la date lue', () => {
+    monter({ can_accept: true, can_decline: true }, { pending_reschedule_request: null });
+    fireEvent.click(screen.getByRole('button', { name: /^J.accepte$/ }));
+    expect(mutation.mutate).toHaveBeenLastCalledWith({ expected_scheduled_at: '2026-05-08T09:00:00.000Z' });
+    fireEvent.click(screen.getByRole('button', { name: 'Proposer un créneau' }));
+    fireEvent.change(screen.getByLabelText('Date et heure de passage'), { target: { value: '2026-12-29T09:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Accepter avec ce créneau' }));
+    expect(mutation.mutate).toHaveBeenLastCalledWith({ scheduled_at: '2026-12-29T09:00:00Z', expected_scheduled_at: '2026-05-08T09:00:00.000Z' });
+  });
+});

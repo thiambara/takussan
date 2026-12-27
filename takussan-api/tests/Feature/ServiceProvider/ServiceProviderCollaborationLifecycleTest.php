@@ -9,6 +9,7 @@ use App\Models\Enums\AgencyKind;
 use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\InvitationStatus;
 use App\Models\Enums\MaintenanceStatus;
+use App\Models\Enums\ServiceProviderProfileStatus;
 use App\Models\Invitation;
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\AgencyAdminProfile;
@@ -159,6 +160,23 @@ class ServiceProviderCollaborationLifecycleTest extends TestCase
         $this->getJson($url)->assertForbidden();
         Sanctum::actingAs($this->agencyWithAdmin()[1]);
         $this->getJson($url)->assertForbidden();
+    }
+
+    /** TCK-4052 — en pause, il quitte le carnet par défaut, qui dit combien le sont ; le filtre le rend, sans les invitations. */
+    public function test_le_carnet_compte_les_prestataires_en_pause(): void
+    {
+        [$agency, $admin] = $this->agencyWithAdmin();
+        $sp = $this->providerFor($agency)->serviceProviderProfile;
+        $this->providerFor($agency, CollaborationStatus::Paused, ServiceProviderProfileStatus::Draft);
+        $this->providerFor(Agency::factory()->create(), CollaborationStatus::Paused);
+        Sanctum::actingAs($admin);
+        $url = "/api/agencies/{$agency->id}/service-providers";
+        $this->getJson($url)->assertOk()->assertJsonPath('meta.paused_count', 0);
+
+        $this->patchJson("{$url}/{$sp->id}/collaboration", ['status' => 'paused'])->assertOk();
+
+        $this->assertNotContains($sp->id, $this->getJson($url)->assertOk()->assertJsonPath('meta.paused_count', 1)->json('data.*.id'));
+        $this->assertSame([$sp->id], $this->getJson("{$url}?filter[collaboration_status]=paused&filter[status]=active")->assertOk()->json('data.*.id'));
     }
 
     /** La pause et la reprise sont des gestes de l'agence, pas du prestataire. */

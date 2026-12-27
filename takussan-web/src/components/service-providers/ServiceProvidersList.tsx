@@ -14,7 +14,7 @@
 
 import { Fragment, useState, type ComponentProps } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, Mail, MoreHorizontal, Phone, Plus, Star, UserPlus } from 'lucide-react';
+import { Ban, Mail, MoreHorizontal, Pause, Phone, Play, Plus, Star, UserPlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { PageHeader } from '@/components/console';
@@ -46,7 +46,9 @@ import {
   type ServiceProviderProfileStatus,
   type ServiceProvidersPage,
 } from '@/lib/queries/service-providers';
+import { useChangerLaCollaboration } from '@/lib/queries/collaboration-du-prestataire';
 import { InviteServiceProviderSheet } from './InviteServiceProviderSheet';
+import { MettreEnPause } from './MettreEnPause';
 import { useListeAmorcee } from '@/hooks/useListeAmorcee';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
@@ -82,6 +84,11 @@ export function ServiceProvidersList({ agencyId, canInvite, initialData, lueA }:
   // TCK-2772 — la recherche (nom, téléphone, quartier) et la zone, passées au serveur comme le métier.
   const [recherche, setRecherche] = useState('');
   const [zone, setZone] = useState<string | null>(null);
+  // TCK-4052 — mis en pause, un prestataire quitte le carnet par défaut : ce filtre le montre, et permet de le reprendre.
+  const [enPauseDemande, setEnPause] = useState(false);
+  const [aMettreEnPause, setAMettreEnPause] = useState<{ readonly id: number; readonly nom: string } | null>(null);
+  const reprendre = useChangerLaCollaboration(agencyId);
+  const tPause = useTranslations('serviceProviders.carnet.pause');
 
   // Le carnet entier (les comptes du sous-titre, les métiers et les zones des filtres) ; puis, sous un
   // filtre, la lecture filtrée PAR LE SERVEUR (`filter[specialty]`, `filter[status]`, `filter[search]`,
@@ -96,9 +103,12 @@ export function ServiceProvidersList({ agencyId, canInvite, initialData, lueA }:
     lueA,
     enabled: !!token,
   });
-  const filtre = metier !== null || statut !== null || recherche !== '' || zone !== null;
+  const nbEnPause = providersQuery.data?.meta?.paused_count ?? 0;
+  // Le dernier repris, le filtre n'a plus rien à montrer : le carnet revient.
+  const enPause = enPauseDemande && nbEnPause > 0;
+  const filtre = enPause || metier !== null || statut !== null || recherche !== '' || zone !== null;
   const filtreeQuery = useQuery({
-    queryKey: ['service-providers', agencyId, 'filtre', metier, statut, recherche, zone],
+    queryKey: ['service-providers', agencyId, 'filtre', metier, statut, recherche, zone, enPause],
     queryFn: () => {
       if (!token) throw new ApiError(401, { message: tErr('missingToken') });
       return fetchServiceProviders(token, {
@@ -108,17 +118,19 @@ export function ServiceProvidersList({ agencyId, canInvite, initialData, lueA }:
         status: statut ?? undefined,
         search: recherche || undefined,
         zone: zone ?? undefined,
+        enPause,
       });
     },
     enabled: !!token && filtre,
     // D'un filtre au suivant, la liste précédente reste le temps de la lecture.
-    placeholderData: keepPreviousData,
+    // TCK-4052 — sauf entre « En pause » et le reste : les lignes d'avant y porteraient le mauvais geste.
+    placeholderData: (avant, requete) => (requete?.queryKey.at(-1) === enPause ? keepPreviousData(avant) : undefined),
   });
 
   const tous = providersQuery.data?.data ?? [];
   const zonesDuCarnet = providersQuery.data?.meta?.zones ?? [];
   // TCK-2772 — avant la première réponse filtrée, la liste reçue reste (pas d'état vide qui clignote).
-  const providers = filtre ? (filtreeQuery.data?.data ?? tous) : tous;
+  const providers = filtre ? (filtreeQuery.data?.data ?? (enPause ? [] : tous)) : tous;
 
   const resendMutation = useMutation<unknown, ApiError, ServiceProviderProfileSummary>({
     mutationFn: async (sp) => {
@@ -306,8 +318,38 @@ export function ServiceProvidersList({ agencyId, canInvite, initialData, lueA }:
           ) : (
             <DropdownMenuItem disabled>{tCarnet('sansTelephone')}</DropdownMenuItem>
           )}
+          {gesteDePause(sp)}
         </DropdownMenuContent>
       </DropdownMenu>
+    );
+  };
+
+  /** TCK-4052 — « Mettre en pause » un prestataire du carnet ; « Reprendre » sous le filtre « En pause ». */
+  const gesteDePause = (sp: ServiceProviderProfileSummary) => {
+    const { id } = sp;
+    if (!canInvite || id === null || sp.status !== 'active') return null;
+    const nom = nomDe(sp);
+    return enPause ? (
+      <DropdownMenuItem
+        disabled={reprendre.isPending}
+        onClick={() =>
+          reprendre.mutate(
+            { profilId: id, status: 'active' },
+            {
+              onSuccess: () => toast.add({ title: tPause('reprise', { nom }), type: 'success' }),
+              onError: (erreur) => toast.add({ title: messageErreur(erreur, tPause('repriseEchec')), type: 'error' }),
+            },
+          )
+        }
+      >
+        <Play aria-hidden="true" />
+        {tPause('reprendre')}
+      </DropdownMenuItem>
+    ) : (
+      <DropdownMenuItem onClick={() => setAMettreEnPause({ id, nom })}>
+        <Pause aria-hidden="true" />
+        {tPause('action')}
+      </DropdownMenuItem>
     );
   };
 
@@ -346,7 +388,7 @@ export function ServiceProvidersList({ agencyId, canInvite, initialData, lueA }:
   const statutDe = (sp: ServiceProviderProfileSummary) => {
     return (
       <span className="flex flex-col items-start gap-1">
-        <StatusBadge label={libelleDuStatut(sp.status)} tone={TON_DU_STATUT[sp.status]} />
+        {enPause ? <StatusBadge label={tPause('enPause')} tone="attention" /> : <StatusBadge label={libelleDuStatut(sp.status)} tone={TON_DU_STATUT[sp.status]} />}
         {/* TCK-2834 — un prestataire déjà inscrit ailleurs a un compte : ni « pas encore de compte », ni rien de lui. */}
         {sp.status === 'draft' && sp.created_at ? <span className="text-xs text-muted-foreground">{tCarnet(sp.pending_invitation_only ? 'inviteLeDejaInscrit' : 'inviteLe', { date: f.jourMois(sp.created_at) })}</span> : null}
       </span>
@@ -401,7 +443,11 @@ export function ServiceProvidersList({ agencyId, canInvite, initialData, lueA }:
         </p>
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
           <span className="min-w-0 text-base tabular-nums">{telephone ? formaterTelephone(telephone) : tCarnet('sansTelephone')}</span>
-          {gestes(sp)}
+          <span className="inline-flex items-center gap-2">
+            {gestes(sp)}
+            {/* TCK-4052 — au téléphone, « ⋯ » porte la pause et la reprise. */}
+            {canInvite && sp.status === 'active' ? menuDeLigne(sp) : null}
+          </span>
         </div>
       </article>
     );
@@ -432,7 +478,7 @@ export function ServiceProvidersList({ agencyId, canInvite, initialData, lueA }:
         }
       />
 
-      {tous.length > 0 ? (
+      {tous.length > 0 || nbEnPause > 0 ? (
         <div data-slot="filtres-du-carnet" className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-2">
           {/* TCK-2772 — un seul champ : pleine largeur au téléphone, en tête de la rangée au bureau. */}
           <DebouncedSearchInput
@@ -461,6 +507,17 @@ export function ServiceProvidersList({ agencyId, canInvite, initialData, lueA }:
                 ) : null}
               </button>
             ))}
+            {nbEnPause > 0 ? (
+              <button
+                type="button"
+                aria-pressed={enPause}
+                onClick={() => setEnPause(!enPause)}
+                className={cn('inline-flex h-11 flex-none items-center gap-1.5 rounded-full border px-4 text-base font-medium whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring', enPause ? 'border-foreground bg-foreground text-background' : 'border-border bg-card')}
+              >
+                {tPause('enPause')}
+                <span className="opacity-70 tabular-nums">{nbEnPause}</span>
+              </button>
+            ) : null}
           </div>
           <div className="hidden md:contents">
             <Select
@@ -500,9 +557,16 @@ export function ServiceProvidersList({ agencyId, canInvite, initialData, lueA }:
               </Select>
             ) : null}
             <Select
-              value={statut ?? TOUS}
-              onValueChange={(v) => setStatut(v === TOUS || !v ? null : (v as ServiceProviderProfileStatus))}
-              items={[{ value: TOUS, label: tCarnet('filtres.tousLesStatuts') }, ...STATUTS.map((st) => ({ value: st, label: libelleDuStatut(st) }))]}
+              value={enPause ? EN_PAUSE : (statut ?? TOUS)}
+              onValueChange={(v) => {
+                setEnPause(v === EN_PAUSE);
+                setStatut(v === TOUS || v === EN_PAUSE || !v ? null : (v as ServiceProviderProfileStatus));
+              }}
+              items={[
+                { value: TOUS, label: tCarnet('filtres.tousLesStatuts') },
+                ...STATUTS.map((st) => ({ value: st, label: libelleDuStatut(st) })),
+                ...(nbEnPause > 0 ? [{ value: EN_PAUSE, label: tPause('enPause') }] : []),
+              ]}
             >
               <SelectTrigger aria-label={tCarnet('filtres.statut')} className="w-auto min-w-48">
                 <SelectValue />
@@ -514,13 +578,14 @@ export function ServiceProvidersList({ agencyId, canInvite, initialData, lueA }:
                     {libelleDuStatut(st)}
                   </SelectItem>
                 ))}
+                {nbEnPause > 0 ? <SelectItem value={EN_PAUSE}>{tPause('enPause')}</SelectItem> : null}
               </SelectContent>
             </Select>
           </div>
         </div>
       ) : null}
 
-      {tous.length === 0 ? (
+      {tous.length === 0 && nbEnPause === 0 ? (
         <div className="rounded-xl border border-dashed border-muted bg-card p-10 text-center">
           <h2 className="text-base font-semibold text-foreground">
             {tList('empty_title')}
@@ -546,6 +611,10 @@ export function ServiceProvidersList({ agencyId, canInvite, initialData, lueA }:
         />
       )}
 
+      {aMettreEnPause ? (
+        <MettreEnPause agencyId={agencyId} profilId={aMettreEnPause.id} nom={aMettreEnPause.nom} onFermer={() => setAMettreEnPause(null)} />
+      ) : null}
+
       {canInvite ? (
         <InviteServiceProviderSheet
           open={sheetOpen}
@@ -559,6 +628,9 @@ export function ServiceProvidersList({ agencyId, canInvite, initialData, lueA }:
 
 /** La valeur « tous » des listes de filtre (base-ui n'a pas d'option vide). */
 const TOUS = '__tous__';
+
+/** TCK-4052 — la pause est un statut de la COLLABORATION, pas du profil : une valeur à part dans la même liste. */
+const EN_PAUSE = '__en_pause__';
 
 const STATUTS: readonly ServiceProviderProfileStatus[] = ['active', 'draft', 'inactive', 'suspended'];
 

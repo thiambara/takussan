@@ -125,13 +125,19 @@ class ServiceProviderProfileController extends Controller
             ksort($tradeCounts);
         }
 
+        // TCK-4052 — les prestataires que l'agence a mis en pause, hors du carnet par défaut : le filtre qui permet de les
+        // reprendre n'existe que s'il y en a. Le brouillon `paused` est une invitation, pas une pause.
+        $enPause = $this->scopeForAgency($agency, [CollaborationStatus::Paused->value])
+            ->where('service_provider_profiles.status', ServiceProviderProfileStatus::Active->value)
+            ->count();
+
         return $this->paginated(
             $paginator,
             [
                 ...$invitationsDeLaPage->all(),
                 ...ServiceProviderDirectoryResource::collection($modeles)->toArray($request),
             ],
-            ['zones' => $zones, 'trade_counts' => (object) $tradeCounts],
+            ['zones' => $zones, 'trade_counts' => (object) $tradeCounts, 'paused_count' => $enPause],
         );
     }
 

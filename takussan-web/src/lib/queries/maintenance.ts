@@ -249,9 +249,18 @@ export function useCompleteMaintenanceRequest(id: number) {
   );
 }
 
+/**
+ * TCK-4052 — `scheduled_at` : le créneau que le prestataire propose en acceptant (TCK-2680) ; `expected_scheduled_at` : le
+ * passage que l'écran montrait, l'API refuse (409) s'il a changé entre-temps.
+ */
+export interface AcceptationInput {
+  readonly scheduled_at?: string;
+  readonly expected_scheduled_at: string | null;
+}
+
 /** TCK-592 — le prestataire assigné accepte l'intervention. */
 export function useAcceptMaintenance(id: number) {
-  return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
+  return useApiMutation<ApiResponse<MaintenanceRequest>, AcceptationInput>(
     { path: cheminApi`/api/maintenance-requests/${id}/accept`, method: 'POST' },
     { relireSurErreur: true, invalidate: [maintenanceKeys.all] },
   );
