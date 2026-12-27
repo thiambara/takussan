@@ -2358,7 +2358,7 @@ La facture du prestataire est une ligne de [ServiceProviderBill](#77-serviceprov
 | name | string | | | Nom affiché du document |
 | type | DocumentType | | | Catégorie (id_card, passport, lease_contract, receipt, invoice, insurance, inventory_report, photo, rib, ninea, management_mandate, other — cf. [Enums](#nouveaux-enums)) |
 | description | text | oui | null | Description / contexte |
-| is_verified | boolean | | false | Document vérifié par un admin/agent |
+| is_verified | boolean | | false | Document vérifié. Aucun geste ne l'écrit aujourd'hui (ADR-0144 § 5) : les écrans ne réclament donc aucune vérification (TCK-4084) |
 | is_internal | boolean | | false | ➕ **Document interne d'une fiche client** (TCK-2759, [ADR-0099](adr/0099-le-coffre-de-documents-la-liste-suit-la-lecture.md), amendement du 2026-11-12) : lu par le personnel actif de l'agence de la fiche et le super-admin, **jamais par le sujet de la fiche** (`customers.user_id`), même auteur ou membre du personnel. Refusé (422 `document.internal_customer_only`) sur tout autre porteur, et (422 `document.internal_own_upload`) sur une pièce téléversée par le sujet. Posé par le personnel seul (`POST /api/documents`, puis `PATCH /api/documents/{id}/visibility`, journalisé) ; **vaut `true` par défaut quand le personnel téléverse sur une fiche client sans le dire**, `false` partout ailleurs et pour les lignes antérieures |
 | verified_by | FK users | oui | null | Vérificateur |
 | verified_at | datetime | oui | null | Date de vérification |
@@ -3008,7 +3008,7 @@ seulement tant que le profil est `inactive`.
 | languages | jsonb | oui | null | Langues parlées : codes ISO 639-1 (`fr`, `wo`, `en`, `ar`…), sans doublon, pris à la liste fermée `config('directory.languages')` ; émis filtrés sur cette liste, en codes seuls (le libellé est au front) (TCK-2518) |
 | neighborhood_ids | jsonb | oui | null | Quartiers couverts : cinq identifiants distincts de `geo_neighborhoods` au plus ; émis en `neighborhood_ids` ET en `neighborhoods: [{id, name}]` (un nom de quartier est une donnée du référentiel). Écrits par l'agent sur son profil, avec `languages`, par `PATCH /api/me/agent-profiles/{agent_profile}/directory` (`ownsProfile`) : clé absente inchangée, `null` ou `[]` vide la liste (rangée `null`) (TCK-2518) ; relus par l'agent dans `GET /api/me/profiles` (`ProfileResource`), avec `languages`, dans l'ordre choisi — un quartier disparu n'y est ni nommé ni émis en id —, et avec `public_slug`, celui de sa fiche pour l'appelant seul, `null` quand `/agents/{slug}` ne la servirait pas (TCK-2524) |
 | median_response_minutes | integer | oui | null | Même calcul que l'agence ([§2](#2-agency)), sur les premières réponses de cet agent aux fils des biens de l'agence de son profil ; un fil sans réponse de plus de 24 h ne compte contre lui que s'il en est encore participant (`conversation_participants.left_at` nul) et qu'aucun membre de l'agence n'y a répondu (TCK-2518) |
-| hire_date | date | oui | null | Date d'embauche |
+| hire_date | date | oui | null | Date d'embauche. Aucun écran ne l'écrit : la fiche publique n'en tire plus d'ancienneté (TCK-4084) |
 | active_until | date | oui | null | Date de fin de contrat (si applicable) |
 | metadata | jsonb | oui | null | Données flexibles |
 | deleted_at | datetime | oui | null | Soft delete |

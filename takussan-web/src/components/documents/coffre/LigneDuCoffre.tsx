@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * TCK-2656 — une entrée du coffre : sa tuile, son nom, sa ligne de détail et ses marques
- * (« Généré par Takussan », « Vérifié », « Vérification en cours », « expire dans 42 jours »).
+ * (« Généré par Takussan », « Vérifié », « expire dans 42 jours »).
  *
  * Maquette : `LigneDoc` (téléphone) et `LigneDocBureau` (bureau) de `app-documents-pieces.tsx`.
  * Écarts tenus par les règles de l'app : la marque « Généré » prend le ton `info` de `StatusBadge`
@@ -59,9 +59,6 @@ export function useMarques() {
     }
     if (e.kind === 'uploaded' && e.is_verified === true) {
       morceaux.push(<StatusBadge key="v" tone="success" icon={<BadgeCheck aria-hidden="true" />} label={t('verifie')} className="text-legende" />);
-    }
-    if (e.kind === 'uploaded' && e.is_verified === false) {
-      morceaux.push(<StatusBadge key="a" tone="neutral" label={t('attente')} className="text-legende" />);
     }
     const ech = vue.echeance;
     if (ech?.etat === 'bientot' || ech?.etat === 'aujourdhui') {

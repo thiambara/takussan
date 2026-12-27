@@ -117,23 +117,19 @@ export function rangeDansLeDossier(cle: CleDeDossierDAgence, categorie: string):
 /* ─────────────────────────────────────────── Alerte et résumé ─────────────────────────────────────────── */
 
 /**
- * L'alerte d'un dossier ou d'un nœud : « 1 expire dans 42 jours · 1 à vérifier ». Le jour d'échéance
- * n'est dit que pour une seule pièce (« 2 expirent bientôt » sinon) ; `null` sans rien à signaler.
+ * L'alerte d'un dossier ou d'un nœud : « 1 expire dans 42 jours ». Le jour d'échéance n'est dit que pour
+ * une seule pièce (« 2 expirent bientôt » sinon) ; `null` sans rien à signaler. P384.01 (TCK-4084) — « à vérifier »
+ * n'y est plus : personne ne vérifie un document (`POST /api/documents/{id}/verify` refuse toujours, ADR-0144 § 5).
  */
 export interface AlerteDuDossier {
-  readonly expire: { readonly n: number; readonly jours: number | null } | null;
-  readonly aVerifier: number;
+  readonly expire: { readonly n: number; readonly jours: number | null };
 }
 
 export function alerteDuDossier(c: ComptesDuCoffre, aujourdhui: string): AlerteDuDossier | null {
-  if (c.expiring_soon === 0 && c.unverified === 0) return null;
-  let expire: AlerteDuDossier['expire'] = null;
-  if (c.expiring_soon > 0) {
-    const echeance = c.expiring_soon === 1 ? echeanceDe(c.next_expiry_date, aujourdhui) : null;
-    const jours = echeance?.etat === 'bientot' ? echeance.jours : echeance?.etat === 'aujourdhui' ? 0 : null;
-    expire = { n: c.expiring_soon, jours };
-  }
-  return { expire, aVerifier: c.unverified };
+  if (c.expiring_soon === 0) return null;
+  const echeance = c.expiring_soon === 1 ? echeanceDe(c.next_expiry_date, aujourdhui) : null;
+  const jours = echeance?.etat === 'bientot' ? echeance.jours : echeance?.etat === 'aujourdhui' ? 0 : null;
+  return { expire: { n: c.expiring_soon, jours } };
 }
 
 /** Le résumé d'un bien replié : « Bail Mamadou Seck · 12 documents », « 3 baux · 31 documents », « 5 documents ». */

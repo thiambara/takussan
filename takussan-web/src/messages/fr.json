@@ -9012,7 +9012,6 @@
       "metaTitle": "{name} — Agent immobilier",
       "metaSummary": "{count, plural, one {# bien} other {# biens}}",
       "metaSummaryInCity": "{count, plural, one {# bien} other {# biens}} à {city}",
-      "experience": "{count, plural, one {# an} other {# ans}} d'expérience",
       "contactSubject": "Contact via Takussan — {name}",
       "notFoundTitle": "Agent introuvable",
       "notFoundBody": "Cet agent n'est plus référencé ou a été retiré. Parcourez le catalogue pour trouver un autre interlocuteur.",
@@ -13114,7 +13113,6 @@
       "back": "Documents",
       "expiry": "Expiration: {date}",
       "verified": "Vérifié",
-      "not_verified": "Non vérifié",
       "active_version": "Version active",
       "comment_quoted": "“{comment}”",
       "forbidden": "Votre profil actif ne permet pas d'ouvrir ce document."
@@ -13274,7 +13272,6 @@
         "genere": "Généré par Takussan",
         "genereCourt": "Généré",
         "verifie": "Vérifié",
-        "attente": "Vérification en cours",
         "expireDans": "{jours, plural, one {expire demain} other {expire dans # jours}}",
         "expireAujourdhui": "expire aujourd’hui",
         "expireLe": "expire le {date}",
@@ -13537,8 +13534,7 @@
       "titre": "Documents",
       "compte": {
         "documents": "{n, plural, =0 {Aucun document} one {# document} other {# documents}}",
-        "expirent": "{n, plural, one {# expire bientôt} other {# expirent bientôt}}",
-        "aVerifier": "{n} à vérifier"
+        "expirent": "{n, plural, one {# expire bientôt} other {# expirent bientôt}}"
       },
       "recherche": "Chercher un document, un locataire, un bien",
       "ajouter": "Ajouter un document",
@@ -13547,7 +13543,6 @@
         "tous": "Tous",
         "tout": "Tout",
         "expire": "Expire bientôt",
-        "nonVerifies": "Non vérifiés",
         "generes": "Générés"
       },
       "arbre": "Dossiers de l’agence",
@@ -13571,8 +13566,7 @@
       "alerte": {
         "uneExpireDans": "1 expire dans {jours, plural, one {# jour} other {# jours}}",
         "uneExpireAujourdhui": "1 expire aujourd’hui",
-        "expirent": "{n, plural, one {# expire bientôt} other {# expirent bientôt}}",
-        "aVerifier": "{n} à vérifier"
+        "expirent": "{n, plural, one {# expire bientôt} other {# expirent bientôt}}"
       },
       "memeBail": "Dans le même bail",
       "tuileGeneres": "{n, plural, one {# · généré} other {# · générés}}",

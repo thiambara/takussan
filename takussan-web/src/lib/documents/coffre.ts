@@ -279,7 +279,6 @@ export interface CoffreVu {
   /** La pièce qui expire le plus tôt dans la fenêtre, s'il y en a une. */
   readonly alerte: AlerteDExpiration | null;
   readonly expireBientot: number;
-  readonly nonVerifies: number;
   /** TCK-2729 — au moins un dossier en lecture seule (listé ou vide) : le coffre le dit. */
   readonly lectureSeule: boolean;
 }
@@ -395,7 +394,6 @@ export function voirLeCoffre(coffre: CoffreDeDocuments, aujourdhui: string): Cof
     total: dossiers.reduce((somme, d) => somme + d.entrees.length, 0),
     alerte,
     expireBientot: coffre.counts.expiring_soon,
-    nonVerifies: coffre.counts.unverified,
     lectureSeule: coffre.folders.some((d) => d.read_only),
   };
 }
