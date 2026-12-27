@@ -86,6 +86,7 @@ final class IgnoredPaymentService
                 'reason' => $reason,
                 'note' => $note,
                 'ignored_by_id' => $caller->id,
+                'released_lines' => BankStatementLine::propositionsSur($payment) ?: null,
             ]);
 
             // TCK-3198 (P258.08) — la ligne de banque qui lui était proposée redevient libre : elle restait
@@ -106,8 +107,16 @@ final class IgnoredPaymentService
     public function unignore(ReconciliationIgnoredPayment $row, User $caller): void
     {
         DB::transaction(function () use ($row, $caller): void {
-            $payment = $row->payable;
-            $row->delete();
+            // Le paiement d'abord, comme `ignore()` et `ReconciliationManager` ; puis le geste, défait une seule fois.
+            $payment = $row->payable()->lockForUpdate()->first();
+            if (ReconciliationIgnoredPayment::query()->whereKey($row->id)->delete() === 0) {
+                return;
+            }
+
+            // TCK-4096 — la ligne de banque qui lui était proposée lui revient, si rien n'a changé entre-temps.
+            if ($payment !== null && $row->released_lines !== null && $this->isToReconcile($payment)) {
+                BankStatementLine::rendreLesPropositions($payment, $row->released_lines);
+            }
 
             if ($payment !== null) {
                 activity($this->logName($payment))

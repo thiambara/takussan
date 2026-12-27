@@ -24973,7 +24973,8 @@
       "assigned": "Demande attribuée.",
       "error": "L’action n’a pas abouti.",
       "handledShort": "Demande traitée.",
-      "undo": "Annuler"
+      "undo": "Annuler",
+      "handledByColleague": "Un collègue avait déjà traité cette demande."
     },
     "shortTitle": "Demandes",
     "inbox": {

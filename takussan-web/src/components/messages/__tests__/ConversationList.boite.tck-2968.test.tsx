@@ -142,6 +142,19 @@ describe('<ConversationList> — la boîte de pilotage (TCK-2968)', () => {
     expect(screen.queryByTestId('toast-traite')).not.toBeInTheDocument();
   });
 
+  it('P396.03 — « Annuler » refusé : l’erreur porte de nouveau « Annuler », qui rejoue le geste', () => {
+    traiter.mockImplementation((_v, o: { onSuccess: () => void }) => o.onSuccess());
+    annulerTraite.mockImplementationOnce((_v, o: { onError: (e: unknown) => void }) => o.onError(new Error('coupure')));
+    render(withIntl(<AvecLaBoite />));
+    fireEvent.click(screen.getByRole('button', { name: 'Traité' }));
+    fireEvent.click(within(screen.getByTestId('toast-traite')).getByRole('button', { name: 'Annuler' }));
+
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Annuler' }));
+    expect(annulerTraite).toHaveBeenCalledTimes(2);
+    expect(annulerTraite).toHaveBeenLastCalledWith({ id: 1 }, expect.anything());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('le toast de « Traité » s’efface seul', () => {
     vi.useFakeTimers();
     traiter.mockImplementation((_v, o: { onSuccess: () => void }) => o.onSuccess());

@@ -137,6 +137,25 @@ class ReconciliationIgnorePaymentTest extends ApiTestCase
     }
 
     /** TCK-3198 — un paiement ignoré ne se confirme ni seul, ni par lot, ni ne se repropose ; repris, il se confirme. */
+    /** TCK-4096 (P396.04) — l'appariement ne se rejoue qu'à l'import : sans cela, la proposition était perdue. */
+    public function test_annuler_rend_la_ligne_proposee_au_paiement(): void
+    {
+        $payment = $this->leasePayment();
+        [$line, $prise] = [$this->suggestedLine($payment, 95), $this->suggestedLine($payment, 70)];
+
+        $id = $this->ignore(['payable_type' => 'lease_payment', 'payable_id' => $payment->id, 'reason' => 'cash_kept'])->assertCreated()->json('data.id');
+        $this->assertSame(BankStatementLineMatchStatus::Unmatched, $line->fresh()->match_status);
+        // Entre-temps, l'autre ligne a été écartée à la main : elle n'est plus libre.
+        $prise->fresh()->update(['match_status' => BankStatementLineMatchStatus::Ignored]);
+
+        $this->deleteJson($this->url("/{$id}"))->assertNoContent();
+
+        $line->refresh();
+        $this->assertSame(BankStatementLineMatchStatus::Suggested, $line->match_status);
+        $this->assertSame([LeasePayment::class, $payment->id, 95], [$line->matched_payment_type, (int) $line->matched_payment_id, (int) $line->match_confidence]);
+        $this->assertSame(BankStatementLineMatchStatus::Ignored, $prise->fresh()->match_status);
+    }
+
     public function test_un_paiement_ignore_ne_se_rapproche_plus(): void
     {
         $payment = $this->leasePayment();

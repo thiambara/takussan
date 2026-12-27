@@ -24973,7 +24973,8 @@
       "assigned": "Request assigned.",
       "error": "The action did not go through.",
       "handledShort": "Request handled.",
-      "undo": "Undo"
+      "undo": "Undo",
+      "handledByColleague": "A colleague had already handled this request."
     },
     "shortTitle": "Requests",
     "inbox": {

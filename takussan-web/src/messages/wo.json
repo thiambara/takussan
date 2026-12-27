@@ -24973,7 +24973,8 @@
       "assigned": "Laaj bi jox nañu ko.",
       "error": "Jëf ji antuwul.",
       "handledShort": "Demande traitée.",
-      "undo": "Annuler"
+      "undo": "Annuler",
+      "handledByColleague": "Un collègue avait déjà traité cette demande."
     },
     "shortTitle": "Demandes",
     "inbox": {

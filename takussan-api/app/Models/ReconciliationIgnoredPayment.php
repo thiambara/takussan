@@ -22,10 +22,12 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  */
 class ReconciliationIgnoredPayment extends AbstractModel
 {
-    protected $fillable = ['agency_id', 'payable_type', 'payable_id', 'reason', 'note', 'ignored_by_id'];
+    protected $fillable = ['agency_id', 'payable_type', 'payable_id', 'reason', 'note', 'ignored_by_id', 'released_lines'];
 
     protected $casts = [
         'reason' => IgnoredPaymentReason::class,
+        // TCK-4096 — les lignes de banque que le geste a libérées : `[{id, confidence}]`.
+        'released_lines' => 'array',
     ];
 
     public function agency(): BelongsTo
