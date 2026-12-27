@@ -17,6 +17,7 @@ import { attendreLaRelecture } from '@/lib/attendre-la-relecture';
 import { lireNombre } from '@/lib/clavier';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/context/AuthContext';
 import { useResolveurValidation } from '@/hooks/useApiForm';
@@ -43,6 +44,8 @@ interface DepositRefundModalProps {
   readonly leaseId: number;
   readonly depositRemaining: number;
   readonly currency: string;
+  /** TCK-4061 — une vente annulée : on rend à l'acheteur ce qu'il a versé, pas une caution. */
+  readonly vente?: boolean;
 }
 
 /**
@@ -56,12 +59,15 @@ interface DepositRefundModalProps {
  * `lib/schemas/lease.ts`) — l'idée n'est pas de remplacer la validation
  * Laravel mais d'éviter un round-trip pour les erreurs triviales.
  */
-export function DepositRefundModal({
+export const DepositRefundModal = neufAChaqueOuverture(DepositRefundModalContenu);
+
+function DepositRefundModalContenu({
   open,
   onOpenChange,
   leaseId,
   depositRemaining,
   currency,
+  vente = false,
 }: DepositRefundModalProps) {
   const t = useTranslations('lease.deposit');
   const fmt = useFormatteurs();
@@ -88,7 +94,6 @@ export function DepositRefundModal({
     register,
     handleSubmit,
     control,
-    reset,
     setError,
     formState: { errors },
   } = useForm<DepositRefundFormValues>({
@@ -125,10 +130,8 @@ export function DepositRefundModal({
       );
       marquerUneEcriture();
 
-      // Le montant proposé vient de la lecture : rouvert, le dialogue proposerait de rendre deux fois la même caution.
+      // Le montant proposé vient de la lecture : rouvert avant elle, le dialogue proposerait de rendre deux fois la même caution.
       await attendreLaRelecture(queryClient, ['leases', 'detail', leaseId], ['leases', 'deposit-refund', leaseId]);
-      reset();
-      resetFiles();
       onOpenChange(false);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -173,28 +176,20 @@ export function DepositRefundModal({
     setSelectedFiles(tooMany || tooHeavy ? [] : accepted);
   }
 
-  function resetFiles(): void {
-    setSelectedFiles([]);
-    setTooLargeFiles([]);
-    setTooManyFiles(false);
-    setTotalTooLarge(false);
+  // P287.09 — fermé pendant l'envoi, le dialogue rouvert laisserait rendre la même caution deux fois.
+  function changerOuverture(suivant: boolean): void {
+    if (submitting) return;
+    onOpenChange(suivant);
   }
 
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          reset();
-          resetFiles();
-          setGlobalError(null);
-        }
-        onOpenChange(next);
-      }}
+      onOpenChange={changerOuverture}
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t('modal.title')}</DialogTitle>
+          <DialogTitle>{t(vente ? 'vente.cta' : 'modal.title')}</DialogTitle>
           <DialogDescription>{t('modal.subtitle')}</DialogDescription>
         </DialogHeader>
         <form
@@ -221,7 +216,7 @@ export function DepositRefundModal({
               })}
             />
             <p className="text-xs text-muted-foreground">
-              {t('modal.remaining', {
+              {t(vente ? 'vente.remaining' : 'modal.remaining', {
                 amount: fmt.nombre(depositRemaining),
                 currency,
               })}
@@ -306,7 +301,7 @@ export function DepositRefundModal({
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="ghost" onClick={() => changerOuverture(false)} disabled={submitting}>
               {t('modal.cancel')}
             </Button>
             <Button type="submit" disabled={submitting}>

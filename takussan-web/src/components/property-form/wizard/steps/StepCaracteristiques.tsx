@@ -85,7 +85,7 @@ export function StepCaracteristiques({
         « Meublé » en case dans la dernière cellule. La composition reste celle de la matrice : chaque
         cellule interroge `pertinent()`, aucune condition sur le type n'est écrite ici.
       */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 min-[18rem]:grid-cols-2">
         {pertinent('area') ? (
           <FormInput
             control={control}

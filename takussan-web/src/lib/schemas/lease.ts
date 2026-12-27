@@ -115,6 +115,10 @@ export const createLeaseSchema = z
         });
       }
     }
+    // TCK-4092 (P392.01) — « location saisonnière » et « fin indéterminée » ne se disent pas dans le même contrat.
+    if (data.type === 'seasonal_rent' && !data.end_date) {
+      ctx.addIssue({ code: 'custom', path: ['end_date'], message: msgValidation('lease.seasonalEndRequired') });
+    }
     // Une vente n'a pas de fin : une date gardée d'une saisie de location ne la bloque pas, et ne part pas (ADR-0151 § 2).
     if (data.type !== 'sale' && data.start_date && data.end_date) {
       const s = new Date(data.start_date);
@@ -188,6 +192,16 @@ export function schemaDesTermes(depart: TermesDuBail, debut: string): z.ZodType<
   });
 }
 
+/** P351.07 (ADR-0049) — la commission et l'agent d'un bail que le bailleur a activé ; 0 si l'agence ne perçoit rien. */
+export const schemaDeLaCommission = z.object({
+  commission_amount: z
+    .number({ error: msgValidation('lease.commissionRequired') })
+    .min(0, msgValidation('lease.commissionNonNegative')),
+  agent_id: z.string(),
+});
+
+export type CommissionDuBail = z.infer<typeof schemaDeLaCommission>;
+
 /**
  * TCK-681 (P13.01) — le loyer reçu règle une échéance EXISTANTE (`mark-paid`) : on choisit
  * l'échéance, pas un montant ni une période. La référence part en `transaction_id`.
@@ -206,6 +220,17 @@ export const leasePaymentSchema = z.object({
 });
 
 export type LeasePaymentFormValues = z.infer<typeof leasePaymentSchema>;
+
+/** TCK-4062 — une part du prix d'une vente, saisie reçue ; `recevable` est ce que l'API accepte encore (`sale_settlement`). */
+export const partDuPrixSchema = (recevable: number) =>
+  leasePaymentSchema.omit({ payment_id: true }).extend({
+    amount: z
+      .number({ error: msgValidation('common.amountPositive') })
+      .positive(msgValidation('common.amountPositive'))
+      .max(recevable, msgValidation('lease.exceedsSalePrice')),
+  });
+
+export type PartDuPrixFormValues = z.infer<ReturnType<typeof partDuPrixSchema>>;
 
 // TCK-3973 — les longueurs de l'API (`BorneLesChampsDuGarant`) ; le téléphone et les notes restent plus étroits.
 export const guarantorSchema = z.object({

@@ -84,6 +84,17 @@ class InvitationJugeeParTeamInviteTest extends ApiTestCase
         $this->assertSame(InvitationStatus::Sent->value, $this->invitation->refresh()->status->value);
     }
 
+    /** TCK-4090 (P116.03) — il invitait encore, sans pouvoir ni voir ni retirer ce qu'il envoyait. L'annuaire, lui, reste à lui. */
+    public function test_un_admin_sans_team_invite_n_invite_pas_et_lit_encore_son_carnet(): void
+    {
+        $this->actingAsApi($this->adminWithout($this->agency, Capability::TeamInvite));
+
+        foreach (['agents', 'owners', 'service-providers'] as $role) {
+            $this->postJson("/api/agencies/{$this->agency->id}/{$role}/invite", self::INVITE)->assertForbidden();
+        }
+        $this->getJson("/api/agencies/{$this->agency->id}/service-providers")->assertOk();
+    }
+
     public function test_un_agent_du_role_systeme_ne_liste_pas(): void
     {
         $agent = $this->agencyAgent($this->agency);

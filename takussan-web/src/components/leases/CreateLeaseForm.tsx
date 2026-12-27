@@ -49,7 +49,7 @@ import { createLeaseSchema, createLeaseSchemaDuPersonnel, type CreateLeaseFormVa
 import { messageErreurApi } from '@/lib/api';
 import { lectureManquante, natureDeLErreur } from '@/lib/nature-de-l-erreur';
 import { commissionDeVente } from '@/lib/commission-de-vente';
-import { totalALEntreeDuBail } from '@/lib/cout-d-entree';
+import { moisDeLaPremiereEcheance, totalALEntreeDuBail } from '@/lib/cout-d-entree';
 import { formatCurrency } from '@/lib/format';
 import type { FormatDateOptions } from '@/lib/format';
 import type { Locale } from '@/i18n/config';
@@ -128,10 +128,10 @@ const ETAPE_VERIFIER = 3;
 /** Les termes qu'une vente n'a pas : ni loyer, ni charges, ni pénalité de loyer, ni indemnité de départ, ni préavis (TCK-2912), ni fin (ADR-0151 § 2). */
 const TERMES_DE_LOCATION = ['monthly_rent', 'monthly_charges', 'late_fee_percent', 'late_fee_grace_days', 'early_termination_penalty_months', 'notice_period_days', 'end_date'] as const;
 
-/** Le bail tel que la création l'envoie — et que l'aperçu du contrat le reçoit (TCK-2912) : une vente sans terme de location. */
+/** Le bail tel que la création l'envoie — et que l'aperçu du contrat le reçoit (TCK-2912) : une vente sans terme de location, une location sans prix de vente (TCK-4092). */
 function corpsDuBail(values: CreateLeaseFormValues): CreateLeaseFormValues & { readonly commission_amount?: number } {
   const corps = { ...values, commission_amount: values.commission_amount ?? undefined };
-  return values.type === 'sale' ? { ...corps, ...Object.fromEntries(TERMES_DE_LOCATION.map((nom) => [nom, undefined])) } : corps;
+  return values.type === 'sale' ? { ...corps, ...Object.fromEntries(TERMES_DE_LOCATION.map((nom) => [nom, undefined])) } : { ...corps, sale_price: undefined };
 }
 
 /** TCK-2912 — ce que le brouillon garde : les seuls champs SAISIS (jamais un préremplissage, TCK-566), et l'étape. */
@@ -362,6 +362,8 @@ function valeursDeLaReservation(reservation: Booking): Partial<CreateLeaseFormVa
     start_date: reservation.start_date?.slice(0, 10) ?? '',
     end_date: reservation.end_date?.slice(0, 10) ?? '',
     ...(bien?.contract_type === 'rent' && typeof bien.price === 'number' ? { monthly_rent: bien.price } : {}),
+    // TCK-4089 — une offre d'achat ne mène qu'à une vente.
+    ...(reservation.kind === 'offer' ? { type: 'sale' as const } : {}),
     ...termes,
   };
 }
@@ -626,6 +628,7 @@ function SaisieDuBail({
     ],
   });
   const isSale = type === 'sale';
+  const saisonnier = type === 'seasonal_rent';
   const questionDeReprise = questionALaCreation({ debut, fin, caution, vente: isSale, aujourdhui: aujourdhuiADakar() });
   const reprise = useDeclarationDeReprise(questionDeReprise, SANS_REPONSE);
 
@@ -917,6 +920,7 @@ function SaisieDuBail({
         moisDAvance: defauts?.advance_months?.value,
         moisDeFrais: defauts?.agency_fee_months?.value,
         devise,
+        moisParEcheance: moisDeLaPremiereEcheance(toutesLesValeurs.payment_frequency, toutesLesValeurs.start_date, toutesLesValeurs.end_date),
       });
 
   // Le taux des reversements : une information sur les loyers, donc sur une location seulement (TCK-3626).
@@ -1320,8 +1324,8 @@ function SaisieDuBail({
                 <FormDatePicker<CreateLeaseFormValues> control={form.control} name="start_date" label={t('debut')} formatAffiche="d MMM yyyy" required />
                 {isSale ? null : (
                   <div>
-                    <FormDatePicker<CreateLeaseFormValues> control={form.control} name="end_date" label={t('fin')} formatAffiche="d MMM yyyy" />
-                    <p className="mt-1 text-xs text-muted-foreground">{t('finAide')}</p>
+                    <FormDatePicker<CreateLeaseFormValues> control={form.control} name="end_date" label={t('fin')} formatAffiche="d MMM yyyy" required={saisonnier} />
+                    {saisonnier ? null : <p className="mt-1 text-xs text-muted-foreground">{t('finAide')}</p>}
                   </div>
                 )}
               </div>

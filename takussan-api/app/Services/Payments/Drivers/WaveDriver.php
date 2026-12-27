@@ -135,6 +135,28 @@ class WaveDriver implements PaymentDriverContract
         return new PaymentStatus($status, $externalId, is_array($data) ? $data : [], $providerAt);
     }
 
+    /** `POST /v1/checkout/sessions/:id/expire` (docs.wave.com/checkout) : refusé pour une session déjà payée. */
+    public function expire(string $externalId): bool
+    {
+        try {
+            $response = Http::withToken($this->credential('api_key'))
+                ->acceptJson()
+                ->connectTimeout(5)
+                ->timeout(15)
+                ->post($this->baseUrl().'/v1/checkout/sessions/'.rawurlencode($externalId).'/expire');
+        } catch (ConnectionException $e) {
+            Log::warning('[wave] expire unreachable', SafeExceptionContext::of($e));
+
+            return false;
+        }
+
+        if (! $response->successful()) {
+            Log::warning('[wave] expire refused', ProviderResponseContext::of($response));
+        }
+
+        return $response->successful();
+    }
+
     public function handleWebhook(Request $request): PaymentEvent
     {
         $secret = $this->credential('webhook_secret');

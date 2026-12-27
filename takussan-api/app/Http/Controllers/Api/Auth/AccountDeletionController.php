@@ -13,6 +13,7 @@ use App\Services\Account\AccountDeletionService;
 use App\Services\Account\DeletionStepUpService;
 use App\Services\Account\ErasedAgencyAdmin;
 use App\Services\Account\NaturesDesObligations;
+use App\Services\Account\SommesDuesAuCompte;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -65,6 +66,16 @@ class AccountDeletionController extends Controller
                 'kind' => $agency->kind?->value,
             ]),
         ]);
+    }
+
+    /**
+     * GET /api/auth/me/deletion-request/sums-due
+     *
+     * P352.06 — ce qui doit encore être rendu à la personne, annoncé avant qu'elle confirme : rien n'y est retenu.
+     */
+    public function sumsDue(Request $request, SommesDuesAuCompte $sommes): JsonResponse
+    {
+        return $this->json(['data' => $sommes->de($request->user())]);
     }
 
     /**

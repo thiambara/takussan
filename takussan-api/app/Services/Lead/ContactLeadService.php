@@ -17,10 +17,12 @@ use App\Models\Enums\CustomerNoteKind;
 use App\Models\Enums\CustomerPipelineStage;
 use App\Models\Enums\RentPeriod;
 use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\PropertyContactLead;
 use App\Models\RoleDelegation;
 use App\Models\User;
+use App\Rules\PersonnelDeLAgence;
 use App\Services\Crm\CustomerDuplicateDetector;
 use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Membership\MembershipCapabilityResolver;
@@ -372,6 +374,7 @@ class ContactLeadService
             if (! $allowDuplicate) {
                 $this->refuseDuplicate($fresh, $actor);
             }
+            $enDouble = $this->bailleurCreeUnDoublon($fresh, $actor);
 
             [$first, $last] = self::splitName($fresh->name);
 
@@ -382,10 +385,57 @@ class ContactLeadService
                 'email' => $fresh->email,
                 'phone' => $fresh->phone,
                 'pipeline_stage' => CustomerPipelineStage::Lead->value,
-            ], $actor);
+            ], $actor, $referent = $this->referentDeLaConversion($fresh, $actor));
+            if ($enDouble) {
+                DB::afterCommit(fn () => $this->signalerLeDoublon($fresh, $customer, $actor, $referent));
+            }
 
             return $this->linkLead($fresh, $customer, $actor);
         });
+    }
+
+    /**
+     * P370.02 (TCK-4070) — qui suit la fiche née d'une demande : son destinataire s'il est du personnel, sinon le membre qui
+     * la convertit. P385.01 (TCK-4085) — convertie par le bailleur : le référent de son mandat, sinon l'agent principal du bien.
+     */
+    private function referentDeLaConversion(PropertyContactLead $lead, User $actor): ?User
+    {
+        $personnel = fn (?User $u): bool => PersonnelDeLAgence::estPersonnel($u, $lead->agency_id);
+        $membre = collect([$lead->recipient, $actor])->first($personnel);
+        if ($membre !== null || $actor->agitEnConsole()) {
+            return $membre;
+        }
+
+        $mandat = OwnerProfile::query()->where('user_id', $actor->id)->where('agency_id', $lead->agency_id)->first();
+        $referent = $mandat?->referent_agent_id !== null ? User::query()->find($mandat->referent_agent_id) : null;
+        $bien = Property::query()->with(PrimaryPropertyContact::eagerLoads())->find($lead->property_id);
+
+        return $personnel($referent) ? $referent : ($bien !== null ? PrimaryPropertyContact::collaborateurPrincipal($bien)?->user : null);
+    }
+
+    /**
+     * P385.02 (TCK-4085) — le détecteur se tait pour le bailleur, qui en ferait un oracle ({@see self::refuseDuplicate()}) :
+     * son double naissait sans que personne le sache. L'agence l'apprend, lui non.
+     */
+    private function bailleurCreeUnDoublon(PropertyContactLead $lead, User $actor): bool
+    {
+        return ! $actor->agitEnConsole()
+            && ! app(MembershipCapabilityResolver::class)->isStaffAt($actor, (int) $lead->agency_id)
+            && app(CustomerDuplicateDetector::class)->find($lead->agency_id, $lead->phone, $lead->email, $actor) !== [];
+    }
+
+    private function signalerLeDoublon(PropertyContactLead $lead, Customer $customer, User $bailleur, ?User $referent): void
+    {
+        foreach ($referent !== null ? [$referent] : AdminsDeLAgence::destinataires($lead->agency_id) as $membre) {
+            try {
+                $this->notifications->send($membre, NotificationCode::LeadConvertedTwice, [
+                    'customer' => trim($customer->first_name.' '.$customer->last_name) ?: (string) $customer->phone,
+                    'owner' => $bailleur->full_name,
+                ], NotificationTarget::of('customer', $customer->id));
+            } catch (\Throwable $e) {
+                $this->logFailure('duplicate notification failed', $lead, $e);
+            }
+        }
     }
 
     /**

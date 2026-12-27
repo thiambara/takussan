@@ -157,6 +157,9 @@ class PropertyResource extends BaseResource
             // contrôleur (`include=online`, `include=occupancy`) : rien sinon.
             ...($this->resource instanceof Property && $this->resource->onlineFlag() !== null
                 ? ['is_online' => $this->resource->onlineFlag()] : []),
+            // TCK-4064 (P364.02) — la page publique s'ouvre-t-elle ? Posé pour les écrans qui y mènent (`EtatPublicDuBien::marquer()`).
+            ...($this->resource instanceof Property && $this->resource->publicPageFlag() !== null
+                ? ['has_public_page' => $this->resource->publicPageFlag()] : []),
             // TCK-2678 (ADR-0097 § 5) — les codes de motif d'un bien hors ligne (`include=offlineReasons`),
             // posés par le seul `PropertyController` : ni une route publique ni un lecteur imbriqué ne les pose.
             ...($this->resource instanceof Property && $this->resource->offlineReasonsFlag() !== null
@@ -430,6 +433,7 @@ class PropertyResource extends BaseResource
         if (is_array($block['lease'] ?? null)) {
             $block['lease']['start_date'] = $this->calendarDate($block['lease']['start_date']);
             $block['lease']['end_date'] = $this->calendarDate($block['lease']['end_date']);
+            $block['lease']['effective_end_date'] = $this->calendarDate($block['lease']['effective_end_date']);
         }
         if (is_array($block['current_month'] ?? null)) {
             $block['current_month']['due_date'] = $this->calendarDate($block['current_month']['due_date']);

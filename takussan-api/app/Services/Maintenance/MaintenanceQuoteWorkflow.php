@@ -8,6 +8,7 @@ use App\Models\Enums\MaintenanceStatus;
 use App\Models\MaintenanceRequest;
 use App\Models\User;
 use App\Services\Model\MaintenanceRequestService;
+use App\Support\VersionLue;
 use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -125,7 +126,7 @@ class MaintenanceQuoteWorkflow
             );
             $from = $this->assertTransition($fresh, MaintenanceStatus::QuoteSubmitted);
 
-            $currency = $this->resolveCurrency($fresh);
+            $currency = CurrencyUnit::sansDevis($fresh)->value;
             [$lines, $amount] = $this->priceLines($data['lines'] ?? [], $currency);
 
             $fresh->status = MaintenanceStatus::QuoteSubmitted;
@@ -210,10 +211,12 @@ class MaintenanceQuoteWorkflow
      * Le bailleur qui approuve lui-même approuve directement. Un devis dont la validité est
      * passée ne s'approuve plus (422).
      */
-    public function approveQuote(MaintenanceRequest $mr, int $approvedById, ?User $actor = null): MaintenanceRequest
+    public function approveQuote(MaintenanceRequest $mr, int $approvedById, ?User $actor = null, ?string $versionLue = null): MaintenanceRequest
     {
         $seen = $mr;
-        $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use ($seen, $approvedById): array {
+        $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use ($seen, $approvedById, $versionLue): array {
+            // P367.02 — un devis refusé puis renvoyé à un autre montant n'est pas celui qui a été lu.
+            VersionLue::exiger($versionLue, $fresh->versionDuDevis());
             // P211.04 (TCK-2193) — validité, seuil du bailleur et table jugés sur la ligne fraîche.
             $this->assertNotExpired($fresh);
             $this->assertStillDecidable($seen, $fresh, MaintenanceStatus::Approved);
@@ -260,11 +263,13 @@ class MaintenanceQuoteWorkflow
 
     private function assertNotExpired(MaintenanceRequest $mr): void
     {
-        abort_code_if(
-            $mr->quote_valid_until !== null && $mr->quote_valid_until->endOfDay()->isPast(),
-            422,
-            'maintenance.quote_expired',
-        );
+        abort_code_if(self::expired($mr), 422, 'maintenance.quote_expired');
+    }
+
+    /** Le devis n'est plus valable ; `abilities.can_approve_quote` le lit aussi (TCK-4059). */
+    public static function expired(MaintenanceRequest $mr): bool
+    {
+        return $mr->quote_valid_until !== null && $mr->quote_valid_until->endOfDay()->isPast();
     }
 
     private function isLandlord(MaintenanceRequest $mr, int $userId): bool
@@ -280,10 +285,11 @@ class MaintenanceQuoteWorkflow
         return $this->threshold->exceeds($mr, $mr->quote_amount);
     }
 
-    public function rejectQuote(MaintenanceRequest $mr, string $reason, int $rejectedById, ?User $actor = null): MaintenanceRequest
+    public function rejectQuote(MaintenanceRequest $mr, string $reason, int $rejectedById, ?User $actor = null, ?string $versionLue = null): MaintenanceRequest
     {
         $seen = $mr;
-        $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use ($seen, $reason, $rejectedById): array {
+        $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use ($seen, $reason, $rejectedById, $versionLue): array {
+            VersionLue::exiger($versionLue, $fresh->versionDuDevis());
             $this->assertStillDecidable($seen, $fresh, MaintenanceStatus::Rejected);
             $from = $this->assertTransition($fresh, MaintenanceStatus::Rejected);
 
@@ -367,18 +373,5 @@ class MaintenanceQuoteWorkflow
             ->log('Maintenance started');
 
         return $mr;
-    }
-
-    protected function resolveCurrency(MaintenanceRequest $mr): string
-    {
-        if ($mr->lease?->currency) {
-            return $mr->lease->currency->value;
-        }
-
-        if ($mr->bienSuivi()?->agency?->currency) {
-            return $mr->property->agency->currency->value;
-        }
-
-        return 'XOF';
     }
 }

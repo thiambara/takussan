@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\BookingPayment;
 use App\Models\Enums\Currency;
 use App\Models\Enums\PayeeRole;
+use App\Models\Invoice;
 use App\Models\LeasePayment;
 use App\Models\PayoutMethod;
 use App\Models\User;
@@ -24,6 +25,8 @@ final class PayoutPreparationService
         private readonly PayoutCalculator $calculator,
         private readonly PayoutApprovalRule $approvalRule,
         private readonly PayoutClawbacks $clawbacks,
+        private readonly PayoutCredits $credits,
+        private readonly EncaissementDuBailleur $duBailleur,
     ) {}
 
     /**
@@ -50,6 +53,9 @@ final class PayoutPreparationService
             $agency,
         );
 
+        // P355.01, P355.04 — l'indemnité de départ et la part retenue sur la caution, réglées dans la période.
+        $invoices = $this->calculator->exceptInvoicesAwaitingPlatform($this->calculator->leaseInvoices((int) $agency->id, (int) $landlord->id, $start, $end), $agency)->get();
+
         // P268.01 — la préparation est une lecture : les pièces d'une autre devise que celle de l'agence n'y
         // entrent pas dans les lignes (un reversement les refuse), et leurs totaux suivent à part.
         $own = PayoutCalculator::agencyCurrency($agency)->value;
@@ -60,13 +66,19 @@ final class PayoutPreparationService
             $this->calculator->rechargeableBills((int) $agency->id, (int) $landlord->id)->get(),
             [],
             $lateFees,
+            [],
+            $invoices,
         );
         $computation = $this->withPlatformFee($computations[$own], $leasePayments, $bookingPayments);
 
         // P281.01 (TCK-3473 ; ADR-0039, amendement du 2026-12-24) — la reprise due s'impute ici comme à la création :
         // `net` est celui qui sera enregistré, et c'est sur lui que se juge l'approbation.
+        // P351.03 (ADR-0159, point 5) — ce que l'agence lui doit s'ajoute, sur sa propre ligne, avant la reprise.
+        $credits = $this->credits->outstanding((int) $agency->id, (int) $landlord->id);
+        $credited = round((float) $credits->sum('amount'), 2);
         $outstanding = $this->clawbacks->outstanding((int) $agency->id, (int) $landlord->id);
-        $afterClawback = $this->clawbacks->applyTo($outstanding, (float) $computation['totals']['net'], $own);
+        $afterClawback = $this->clawbacks->applyTo($outstanding, round((float) $computation['totals']['net'] + $credited, 2), $own);
+        $computation['totals']['credit'] = $credited;
         $computation['totals']['clawback'] = $afterClawback['clawback'];
         $computation['totals']['net'] = $afterClawback['net'];
 
@@ -79,11 +91,14 @@ final class PayoutPreparationService
             'period_end' => $end->toDateString(),
             // TCK-4012 (point 2.9) — tout ce que le bailleur doit encore, imputé ici ou non.
             'clawback_outstanding' => round((float) $outstanding->sum('remaining'), 2),
+            'credits' => PayoutCredits::lignes($credits),
+            // P351.04 (ADR-0159, point 6) — ce que le bailleur a reçu lui-même : dit, jamais compté.
+            'received_by_landlord' => $this->duBailleur->lignes($agency, (int) $landlord->id, $start, $end),
             // VERIF-594 M-1 — la même règle que la création : le cumul non approuvé compte.
             'requires_approval' => $this->approvalRule->requiresApproval($agency, (float) $computation['totals']['net'], $own, PayeeRole::Landlord, (int) $landlord->id),
             'approval_threshold' => $threshold !== null ? (float) $threshold : null,
             'approval_window_days' => PayoutApprovalRule::WINDOW_DAYS,
-            'awaiting_platform' => $this->awaitingPlatform($agency, $landlord, $start, $end, $leasePayments, $bookingPayments, $lateFees),
+            'awaiting_platform' => $this->awaitingPlatform($agency, $landlord, $start, $end, $leasePayments, $bookingPayments, $lateFees, $invoices),
             // TCK-2154 (P200.02) — les acomptes d'une réservation close dont le remboursement est à
             // traiter : écartés du calcul, et dits ici pour que l'agence sache pourquoi.
             'held_for_refund' => $this->calculator->bookingPaymentsHeldForRefund((int) $agency->id, (int) $landlord->id, $start, $end)
@@ -126,9 +141,10 @@ final class PayoutPreparationService
      * @param  Collection<int, LeasePayment>  $leasePayments  les loyers gardés
      * @param  Collection<int, BookingPayment>  $bookingPayments  les acomptes gardés
      * @param  Collection<int, LeasePayment>  $lateFees  les pénalités gardées
-     * @return list<array{kind: string, id: int, reference: ?string, amount: float, currency: string, paid_at: ?string}>
+     * @param  Collection<int, Invoice>  $invoices  les factures gardées
+     * @return list<array{kind: string, id: int, payment_type: ?string, reference: ?string, amount: float, currency: string, paid_at: ?string}>
      */
-    private function awaitingPlatform(Agency $agency, User $landlord, CarbonInterface $start, CarbonInterface $end, Collection $leasePayments, Collection $bookingPayments, Collection $lateFees): array
+    private function awaitingPlatform(Agency $agency, User $landlord, CarbonInterface $start, CarbonInterface $end, Collection $leasePayments, Collection $bookingPayments, Collection $lateFees, Collection $invoices): array
     {
         $scope = [(int) $agency->id, (int) $landlord->id, $start, $end];
 
@@ -140,15 +156,19 @@ final class PayoutPreparationService
             collect(),
             [],
             $this->calculator->lateFees(...$scope)->whereKeyNot($lateFees->modelKeys())->get(),
+            [],
+            $this->calculator->leaseInvoices(...$scope)->whereKeyNot($invoices->modelKeys())->get(),
         );
 
         $waiting = [];
-        foreach (['lease_payments' => 'lease_payment', 'booking_payments' => 'booking_payment', 'late_fees' => 'late_fee'] as $lines => $kind) {
+        foreach (['lease_payments' => 'lease_payment', 'booking_payments' => 'booking_payment', 'late_fees' => 'late_fee', 'lease_invoices' => 'lease_invoice'] as $lines => $kind) {
             foreach ($computations as $currency => $computation) {
                 foreach ($computation['lines'][$lines] as $line) {
                     $waiting[] = [
                         'kind' => $kind,
                         'id' => (int) $line['id'],
+                        // TCK-4058 — des charges ou une pénalité ne se disent pas « Loyer ».
+                        'payment_type' => $line['payment_type'] ?? null,
                         'reference' => $line['lease_reference'] ?? $line['booking_reference'] ?? null,
                         'amount' => (float) $line['amount'],
                         'currency' => $currency,

@@ -60,6 +60,9 @@ class InvoiceResource extends BaseResource
             'notes' => $this->notes,
             // TCK-3742 (P320.02) — un encaissement en ligne n'a rien soldé et attend d'être rendu.
             'duplicate_refund_pending' => $this->whenHas('metadata', fn (): bool => DuplicatePayments::anyRefundPending($this->metadata)),
+            // ADR-0159, points 7 et 9 — la plateforme a encaissé : l'agence n'a pas de geste ; et ce qui reste à rendre.
+            'duplicate_refund_by_platform' => $this->whenHas('metadata', fn (): bool => DuplicatePayments::resteALaPlateformeSeule($this->metadata)),
+            'duplicate_refund_amount' => $this->whenHas('metadata', fn (): ?float => DuplicatePayments::totalARendre($this->metadata)),
             // TCK-3746 (P320.04) — ce que le fournisseur a rendu du règlement, statut inchangé.
             'refund' => $this->whenHas('metadata', fn (): ?array => InvoiceRefundNote::of($this->metadata)),
             'created_at' => $this->iso($this->created_at),

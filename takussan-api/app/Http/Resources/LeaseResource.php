@@ -18,6 +18,7 @@ use App\Services\Lease\LeaseDefaults;
 use App\Services\Lease\LeaseSignatureService;
 use App\Services\Lease\LoyersManquants;
 use App\Services\Lease\PartieDeLaRupture;
+use App\Services\Lease\PrixDeVente;
 use App\Services\Lease\RentReviewSchedule;
 use App\Services\Lease\RentReviewService;
 use App\Services\Lease\RepriseDuBail;
@@ -109,6 +110,7 @@ class LeaseResource extends BaseResource
             'currency' => $this->currency?->value,
             'deposit_amount' => $this->deposit_amount !== null ? (float) $this->deposit_amount : null,
             'deposit_refunded_amount' => $this->deposit_refunded_amount !== null ? (float) $this->deposit_refunded_amount : null,
+            'deposit_retained_amount' => $this->deposit_retained_amount !== null ? (float) $this->deposit_retained_amount : null,
             'deposit_refunded_at' => $this->iso($this->deposit_refunded_at),
             'deposit_refund_reason' => $this->deposit_refund_reason,
             'commission_rate' => $this->commission_rate !== null ? (float) $this->commission_rate : null,
@@ -145,6 +147,7 @@ class LeaseResource extends BaseResource
             'early_termination_penalty_amount' => $this->early_termination_penalty_amount !== null
                 ? (float) $this->early_termination_penalty_amount
                 : null,
+            'early_termination_penalty_waived_at' => $this->iso($this->early_termination_penalty_waived_at),
             'early_termination_reason' => $this->early_termination_reason,
             'early_termination_invoice_id' => $this->early_termination_invoice_id,
             'notice_period_days' => $this->ditCeQuIlExecute()
@@ -242,6 +245,8 @@ class LeaseResource extends BaseResource
                 Arr::has($this->resource->getAttributes(), ['start_date', 'signed_at', 'rent_settled_until']),
                 fn (): bool => RepriseDuBail::dejaDansLesLieux($this->resource),
             ),
+            // TCK-4062 (ADR-0174) — le prix d'une vente, ce qui en est versé, ce qui reste ; `null` pour une location.
+            'sale_settlement' => $this->when($this->viewer !== null, fn (): ?array => PrixDeVente::etat($this->resource)),
             // ADR-0152 § 5 (TCK-3758) — les mois signalés sans loyer, à qui peut les émettre.
             'missing_rent_months' => $this->when($this->viewer !== null && $this->viewer->can('recordPayment', $this->resource),
                 fn (): array => LoyersManquants::mois($this->resource)),
@@ -303,6 +308,7 @@ class LeaseResource extends BaseResource
                 : ['due_date' => $this->calendarDate($due['next_due']['due_date'])] + $due['next_due'];
             $out['overdue_count'] = $due['overdue_count'];
             $out['overdue_amount'] = $due['overdue_amount'];
+            $out['late_fees_outstanding_amount'] = $due['late_fees_outstanding_amount'];
             // TCK-2915 — la date du prochain avis d'échéance (le rappel J-3), `null` sans avis à venir.
             $out['next_due_notice_date'] = isset($due['next_due_notice_date']) ? $this->calendarDate($due['next_due_notice_date']) : null;
         }

@@ -12,6 +12,7 @@ const cancelAccountDeletionActionMock = vi.fn();
 const requestAccountDeletionActionMock = vi.fn();
 const sendAccountDeletionStepUpCodeActionMock = vi.fn();
 const getAgencesQuiFermentActionMock = vi.fn();
+const getSommesDuesAuCompteActionMock = vi.fn();
 const getVoieDuCodeDeSuppressionActionMock = vi.fn();
 const refreshMock = vi.fn();
 
@@ -21,6 +22,7 @@ vi.mock('@/app/actions/account-deletion', () => ({
   requestAccountDeletionAction: (...args: unknown[]) => requestAccountDeletionActionMock(...args),
   sendAccountDeletionStepUpCodeAction: () => sendAccountDeletionStepUpCodeActionMock(),
   getAgencesQuiFermentAction: () => getAgencesQuiFermentActionMock(),
+  getSommesDuesAuCompteAction: () => getSommesDuesAuCompteActionMock(),
   getVoieDuCodeDeSuppressionAction: () => getVoieDuCodeDeSuppressionActionMock(),
 }));
 
@@ -31,6 +33,8 @@ vi.mock('next/navigation', () => ({
 beforeEach(() => {
   getAgencesQuiFermentActionMock.mockReset();
   getAgencesQuiFermentActionMock.mockResolvedValue({ ok: true, data: [] });
+  getSommesDuesAuCompteActionMock.mockReset();
+  getSommesDuesAuCompteActionMock.mockResolvedValue({ ok: true, data: [] });
   getVoieDuCodeDeSuppressionActionMock.mockReset();
   getVoieDuCodeDeSuppressionActionMock.mockResolvedValue({ ok: true, data: { channel: 'mail', destination: 'a•••@example.com' } });
 });
@@ -333,5 +337,36 @@ describe('agences que la suppression fermera (TCK-3680)', () => {
     expect(screen.queryByText(/fermera avec votre compte/)).not.toBeInTheDocument();
     expect(screen.queryByText('Lecture impossible.')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Mot de passe')).toBeInTheDocument();
+  });
+});
+
+/** P352.06 — ce qui reste dû à la personne est annoncé avant qu'elle confirme, sans la retenir. */
+describe('sommes dues au titulaire du compte (P352.06)', () => {
+  beforeEach(() => {
+    getAccountDeletionRequestActionMock.mockResolvedValue({ ok: true, data: null });
+  });
+
+  it('nomme chaque somme et son bail, et laisse le parcours ouvert', async () => {
+    const user = userEvent.setup();
+    getSommesDuesAuCompteActionMock.mockResolvedValue({
+      ok: true,
+      data: [{ kind: 'duplicate', context: 'lease', reference: 'BAIL-352', amount: 150000, currency: 'XOF' }],
+    });
+    renderSection('fr');
+
+    await user.click(await screen.findByRole('button', { name: 'Supprimer mon compte' }));
+    expect(await screen.findByText(/^150\s000\sF doivent encore vous être remboursés \(bail BAIL-352\)\.$/)).toBeInTheDocument();
+    expect(screen.getByText('Supprimer votre compte n’annule pas cette somme, mais vous ne pourrez plus la suivre ici.')).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Préoccupations de vie privée'));
+    expect(screen.getByRole('button', { name: 'Continuer' })).toBeEnabled();
+  });
+
+  it('n’affiche rien quand la lecture échoue', async () => {
+    const user = userEvent.setup();
+    getSommesDuesAuCompteActionMock.mockResolvedValue({ ok: false, message: 'Lecture impossible.' });
+    renderSection('fr');
+    await openStepTwo(user);
+    expect(getSommesDuesAuCompteActionMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('sommes-dues')).not.toBeInTheDocument();
   });
 });

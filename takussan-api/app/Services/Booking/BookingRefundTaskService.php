@@ -55,7 +55,10 @@ class BookingRefundTaskService
                 return null;
             }
 
-            return $this->taskFor($booking) ?? $this->ouvrir($booking, $paidIds, $authorId);
+            $existing = $this->taskFor($booking);
+
+            // Une part en trop (ADR-0160) a pu l'ouvrir et la clore pendant le séjour : la fermeture la rouvre.
+            return $existing !== null ? $this->rouvrir($existing, $paidIds) : $this->ouvrir($booking, $paidIds, $authorId);
         });
     }
 
@@ -78,22 +81,28 @@ class BookingRefundTaskService
                 return $this->ouvrir($booking, $ids, null);
             }
 
-            $metadata = is_array($existing->metadata) ? $existing->metadata : [];
-            $existing->update([
-                'status' => TaskStatus::Open,
-                'completed_at' => null,
-                'metadata' => [...$metadata, 'booking_payment_ids' => array_values(array_unique([...($metadata['booking_payment_ids'] ?? []), ...$ids]))],
-            ]);
-
-            return $existing;
+            return $this->rouvrir($existing, $ids);
         });
     }
 
-    /** @return list<int> les paiements dont un encaissement en double attend d'être rendu */
+    /** @param  list<int>  $ids */
+    private function rouvrir(Task $task, array $ids): Task
+    {
+        $metadata = is_array($task->metadata) ? $task->metadata : [];
+        $task->update([
+            'status' => TaskStatus::Open,
+            'completed_at' => null,
+            'metadata' => [...$metadata, 'booking_payment_ids' => array_values(array_unique([...($metadata['booking_payment_ids'] ?? []), ...$ids]))],
+        ]);
+
+        return $task;
+    }
+
+    /** @return list<int> les paiements dont l'agence doit encore rendre un encaissement en double (ADR-0159, point 7) */
     private function encaissesARendre(Booking $booking): array
     {
         return $booking->payments()->whereNotNull('metadata')->orderBy('id')->get(['id', 'metadata'])
-            ->filter(fn (BookingPayment $payment): bool => DuplicatePayments::anyRefundPending($payment->metadata))
+            ->filter(fn (BookingPayment $payment): bool => DuplicatePayments::anyRefundPending($payment->metadata, false))
             ->map(fn (BookingPayment $payment): int => (int) $payment->id)
             ->values()
             ->all();
@@ -159,14 +168,15 @@ class BookingRefundTaskService
 
     /**
      * Clôt la tâche (`done`) quand plus aucun paiement de la réservation n'est `paid` sans remboursement,
-     * ni aucun encaissement en double à rendre (TCK-3742).
+     * ni aucun encaissement en double à rendre (TCK-3742). ADR-0160, point 5 — sur une réservation qui tient, un
+     * acompte payé est normal : seul le trop-perçu compte.
      */
     public function closeIfSettled(Booking $booking): void
     {
         // TCK-1214 (P76.02) — un acompte remboursé en partie reste `paid` : il est traité.
-        if ($booking->payments()->where('status', PaymentStatus::Paid->value)
+        if (($booking->closeSansAvoirEuLieu() && $booking->payments()->where('status', PaymentStatus::Paid->value)
             ->where(fn ($q) => $q->whereNull('refund_amount')->orWhere('refund_amount', 0))
-            ->exists() || $this->encaissesARendre($booking) !== []) {
+            ->exists()) || $this->encaissesARendre($booking) !== []) {
             return;
         }
 

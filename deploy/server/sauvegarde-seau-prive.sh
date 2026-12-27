@@ -34,13 +34,17 @@
 #
 # Secrets dans /etc/default/sauvegarde-seau-prive (mode 600), jamais dans le dépôt :
 #   R2_ACCOUNT_ID, R2_BACKUP_ACCESS_KEY_ID, R2_BACKUP_SECRET_ACCESS_KEY
-# Facultatifs, au même endroit : SOURCE, CIBLE, RETENTION_JOURS.
+# Facultatifs, au même endroit : SOURCE, CIBLE, RETENTION_JOURS. Une valeur déjà dans
+# l'environnement l'emporte sur ce fichier : la seconde unité, `sauvegarde-seau-prive-prod`
+# (TCK-2458), reçoit SOURCE et CIBLE de production (et son propre jeton, s'il y en a un) de son
+# EnvironmentFile, et ce que porte ce fichier ne peut pas envoyer sa copie en préproduction. Une
+# autre unité que celle de la préproduction qui n'a pas reçu les DEUX est refusée, sans rien copier.
 # Tout échec (configuration, copie, marqueur, rotation, retrait) est signalé sur Telegram par les
 # secrets de /etc/default/seuils, s'ils existent. Un RETENTION_JOURS invalide est alerté, et le passage
 # se fait quand même avec 14 : une faute de frappe n'arrête pas les sauvegardes en silence.
 #
-# Installé par bootstrap.sh § 8 (unités sauvegarde-seau-prive.service et .timer, qui attendent
-# /usr/local/sbin/sauvegarde-seau-prive). Éprouvé par scripts/test-sauvegarde-seau-prive.sh.
+# Installé par bootstrap.sh § 8 (unités sauvegarde-seau-prive et sauvegarde-seau-prive-prod, .service
+# et .timer, qui attendent /usr/local/sbin/sauvegarde-seau-prive). Éprouvé par scripts/test-sauvegarde-seau-prive.sh.
 #
 # Usage :  sauvegarde-seau-prive                         # un passage (ce que fait le timer)
 #          sauvegarde-seau-prive --essai                 # ce qui serait copié et retiré, sans rien écrire
@@ -50,7 +54,20 @@
 #                                                        # après le premier passage en instantanés
 set -uo pipefail
 
-[ -f /etc/default/sauvegarde-seau-prive ] && . /etc/default/sauvegarde-seau-prive
+# L'unité en cours, nommée par l'alerte (`Environment=UNITE=%N`, bootstrap.sh § 8).
+UNITE=${UNITE:-sauvegarde-seau-prive}
+# Le chemin ne se change qu'à l'épreuve (harnais).
+DEFAUTS=${DEFAUTS_SEAU_PRIVE:-/etc/default/sauvegarde-seau-prive}
+source_recue=${SOURCE:-} cible_recue=${CIBLE:-}
+if [ -f "$DEFAUTS" ]; then
+  reglages=(SOURCE CIBLE RETENTION_JOURS R2_ACCOUNT_ID R2_BACKUP_ACCESS_KEY_ID R2_BACKUP_SECRET_ACCESS_KEY)
+  recus=()
+  for v in "${reglages[@]}"; do recus+=("${!v:-}"); done
+  # shellcheck source=/dev/null
+  . "$DEFAUTS"
+  # Ce que l'unité a reçu l'emporte sur le fichier.
+  for i in "${!reglages[@]}"; do [ -z "${recus[i]}" ] || printf -v "${reglages[i]}" '%s' "${recus[i]}"; done
+fi
 SOURCE=${SOURCE:-takussan-preview-private}
 CIBLE=${CIBLE:-vps-sauvegardes/takussan-preview-private}
 CIBLE=${CIBLE%/}
@@ -66,7 +83,7 @@ alerter() {
   if [ -n "${TELEGRAM_BOT_TOKEN:-}" ] && [ -n "${TELEGRAM_CHAT_ID:-}" ]; then
     curl -fsS -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
       --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-      --data-urlencode "text=✗ $(hostname -s) : la sauvegarde du seau $SOURCE a échoué ($1) — journalctl -u sauvegarde-seau-prive" \
+      --data-urlencode "text=✗ $(hostname -s) : la sauvegarde du seau $SOURCE a échoué ($1) — journalctl -u $UNITE" \
       || echo "⚠ alerte Telegram non envoyée" >&2
   fi
 }
@@ -77,6 +94,9 @@ echouer() {
   exit "$2"
 }
 
+if [ "$UNITE" != sauvegarde-seau-prive ] && { [ -z "$source_recue" ] || [ -z "$cible_recue" ]; }; then
+  echouer "$UNITE n'a pas reçu SOURCE et CIBLE : rien n'est copié, son couple par défaut serait celui de la préproduction" 2
+fi
 for v in R2_ACCOUNT_ID R2_BACKUP_ACCESS_KEY_ID R2_BACKUP_SECRET_ACCESS_KEY; do
   [ -n "${!v:-}" ] || echouer "$v absente de /etc/default/sauvegarde-seau-prive" 2
 done

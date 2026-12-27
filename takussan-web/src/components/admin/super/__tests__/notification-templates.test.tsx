@@ -330,3 +330,50 @@ describe('Modèles de notification — TCK-3058', () => {
     await api.auRepos();
   });
 });
+
+describe('TCK-4078 (P378.06) — un texte retapé pendant l’envoi', () => {
+  /** Le PATCH reste en route jusqu'à la réponse rendue ici. */
+  async function enregistrerEnRoute(user: ReturnType<typeof userEvent.setup>) {
+    let repondre = () => {};
+    const attente = new Promise<void>((r) => (repondre = r));
+    api.sur('PATCH', `${LISTE}/booking_confirmed/email`, async (appel: AppelSimule) => {
+      await attente;
+      return { data: { ...MODELES[0], templates: { ...MODELES[0].templates, ...(appel.corps as { templates: object }).templates } } };
+    });
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(api.appels(`${LISTE}/booking_confirmed/email`)).toHaveLength(1));
+    return () => act(async () => repondre());
+  }
+
+  it('reste à l’écran, encore « Modifié »', async () => {
+    servir();
+    const user = userEvent.setup();
+    rendre(<ModelesDeNotification />, { compte: COMPTE, gestes: SUPER_ADMIN });
+    await screen.findByText('Bonjuor Awa');
+    await user.type(corpsDe(), ' un');
+    const repondre = await enregistrerEnRoute(user);
+    await user.type(corpsDe(), ' deux');
+    await repondre();
+    expect(await screen.findByRole('button', { name: 'Enregistrer' })).toBeEnabled();
+    expect(corpsDe()).toHaveValue('Bonjuor {{ user.first_name }} un deux');
+    expect(screen.getByTestId('etat-du-modele')).toHaveTextContent('Modifié · non enregistré');
+    await api.auRepos();
+  });
+
+  it('un autre modèle ouvert entre-temps garde sa saisie', async () => {
+    servir();
+    const user = userEvent.setup();
+    rendre(<ModelesDeNotification />, { compte: COMPTE, gestes: SUPER_ADMIN });
+    await screen.findByText('Bonjuor Awa');
+    await user.type(corpsDe(), ' un');
+    const repondre = await enregistrerEnRoute(user);
+    await user.click(within(screen.getByRole('navigation', { name: 'Événements' })).getByRole('button', { name: /Paiement reçu/ }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Abandonner les modifications' }));
+    await screen.findByRole('heading', { name: 'Paiement reçu' });
+    await user.type(corpsDe(), ' merci');
+    await repondre();
+    await api.auRepos();
+    expect(corpsDe()).toHaveValue('Paiement reçu merci');
+    expect(screen.queryByText(/^Enregistré à/)).toBeNull();
+  });
+});

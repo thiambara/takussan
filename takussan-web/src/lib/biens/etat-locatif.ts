@@ -1,5 +1,5 @@
 import { nomAffichable } from '@/lib/identite';
-import type { PropertyListItem } from '@/types/property';
+import type { OccupationDuBien, PropertyListItem } from '@/types/property';
 
 /**
  * TCK-2638 — ce que la ligne du mode Gestion dit d'un bien, lu du bloc `occupancy` de TCK-2637 :
@@ -36,6 +36,11 @@ function joursDepuis(date: string, aujourdhui: Date): number {
   return Math.max(0, Math.round((jour - debut) / UN_JOUR));
 }
 
+/** TCK-4072 (P372.04) — le jour où le locataire sort : la date du congé d'un bail en préavis, sinon le terme ; `null` sans elle. */
+export function finDeLOccupation(occupation: OccupationDuBien | null | undefined): string | null {
+  return occupation?.lease?.effective_end_date ?? occupation?.lease?.end_date ?? null;
+}
+
 /** Une vente, lue du contrat ou de l'état que l'API rend (`not_rental`, TCK-2638) : l'un suffit. */
 function estAVendre(p: PropertyListItem): boolean {
   return p.contract_type === 'sale' || p.occupancy?.state === 'not_rental';
@@ -52,7 +57,7 @@ export function ligneOccupant(p: PropertyListItem, _aujourdhui: Date): LigneOccu
   return {
     cle: 'locataire',
     nom: nomAffichable(occupation.tenant),
-    fin: occupation.lease?.end_date ?? null,
+    fin: finDeLOccupation(occupation),
   };
 }
 
@@ -69,7 +74,7 @@ export function etatDuMois(p: PropertyListItem, aujourdhui: Date): EtatDuMois | 
       : { ton: 'avertissement', cle: 'vacant' };
   }
   if (occupation.state === 'notice') {
-    return { ton: 'info', cle: 'preavis', date: occupation.lease?.end_date ?? null };
+    return { ton: 'info', cle: 'preavis', date: finDeLOccupation(occupation) };
   }
   const mois = occupation.current_month;
   switch (mois?.status) {

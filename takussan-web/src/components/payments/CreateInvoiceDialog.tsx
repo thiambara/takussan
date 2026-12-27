@@ -27,6 +27,7 @@ import {
   createInvoiceSchema,
   type CreateInvoiceFormValues,
 } from '@/lib/schemas/payment';
+import { aujourdhuiADakar } from '@/lib/finances/date-d-encaissement';
 import { formatCurrency } from '@/lib/format';
 import { CURRENCY_METADATA, type CurrencyCode } from '@/lib/format/currency';
 import { useAgencyInvoiceDefaults } from '@/hooks/useAgencyInvoiceDefaults';
@@ -231,6 +232,7 @@ export function CreateInvoiceDialog({
               control={form.control}
               name="issue_date"
               label={t('issueDate')}
+              max={aujourdhuiADakar()}
               required
             />
             <FormDatePicker<CreateInvoiceFormValues>

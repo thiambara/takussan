@@ -4,12 +4,12 @@ namespace App\Services\Lease;
 
 use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
-use App\Models\Activity;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseType;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
+use App\Models\LeaseRentReview;
 use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Model\NotificationService;
 use App\Services\Property\PrimaryPropertyContact;
@@ -141,17 +141,17 @@ class ProlongationDeLEcheancier
 
     /**
      * Le loyer du bail, sauf pour une période antérieure à la date d'effet d'une révision déjà enregistrée : la règle de
-     * `RentReviewService::rewriteUpcomingRentPayments`, relue dans la trace de la révision.
+     * `RentReviewService::rewriteUpcomingRentPayments`, relue dans `lease_rent_reviews`.
      */
     public static function loyerEnVigueurLe(Lease $bail, CarbonImmutable $debutDePeriode): float
     {
         $loyer = (float) $bail->monthly_rent;
-        $revisions = Activity::query()->forSubject($bail)->where('event', 'lease_rent_reviewed')->orderByDesc('id')->get(['id', 'properties']);
+        $revisions = LeaseRentReview::query()->where('lease_id', $bail->id)->orderByDesc('id')->get(['id', 'effective_date', 'old_rent']);
         foreach ($revisions as $revision) {
-            if ($revision->properties['effective_date'] <= $debutDePeriode->toDateString()) {
+            if ($revision->effective_date->toDateString() <= $debutDePeriode->toDateString()) {
                 break;
             }
-            $loyer = (float) $revision->properties['old_rent'];
+            $loyer = (float) $revision->old_rent;
         }
 
         return $loyer;
@@ -174,10 +174,11 @@ class ProlongationDeLEcheancier
         $regleJusquA = RepriseDuBail::dernierMoisRegle($bail);
         $passes = array_values(array_filter($passes, fn (string $jour): bool => $regleJusquA === null || $jour > $regleJusquA->toDateString()));
         $manquants = array_map(fn (string $jour): string => substr($jour, 0, 7), array_values(array_diff($passes, $couverts)));
-        $dejaDits = Activity::query()->forSubject($bail)->where('event', self::TRACE_DU_TROU)->get(['id', 'properties'])
-            ->flatMap(fn (Activity $trace): array => $trace->properties['months'] ?? [])->all();
+        $dejaDits = $bail->unbilled_months ?? [];
         $neufs = array_values(array_diff($manquants, $dejaDits));
         if ($neufs !== []) {
+            // TCK-4093 (P393.02, ADR-0175) — sur le bail, sans événement : la ligne du journal, purgée, ne sert plus que d'historique.
+            $bail->forceFill(['unbilled_months' => [...$dejaDits, ...$neufs]])->saveQuietly();
             activity('Lease')->performedOn($bail)->withProperties(['months' => $neufs])->event(self::TRACE_DU_TROU)->log(self::TRACE_DU_TROU);
         }
 

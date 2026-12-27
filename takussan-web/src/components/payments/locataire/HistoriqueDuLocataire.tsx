@@ -31,13 +31,17 @@ function moisCapitalise(f: Formatteurs, iso: string): string {
   return mois.charAt(0).toLocaleUpperCase(f.locale) + mois.slice(1);
 }
 
-export type NatureDeLigne = 'caution' | 'cautionRendue' | 'charges' | 'loyer' | 'reservation';
+export type NatureDeLigne = 'caution' | 'cautionRendue' | 'charges' | 'loyer' | 'penalite' | 'prix' | 'regularisation' | 'reservation';
 
 export function natureDe(row: Pick<PaymentHistoryRow, 'source' | 'payment_type'>): NatureDeLigne {
   if (row.source !== 'lease') return 'reservation';
   if (row.payment_type === 'deposit') return 'caution';
   if (row.payment_type === 'deposit_refund') return 'cautionRendue';
   if (row.payment_type === 'charges') return 'charges';
+  if (row.payment_type === 'sale_price') return 'prix';
+  // TCK-4058 — posées à la main par l'agence, elles se lisaient sous le mois, comme un loyer.
+  if (row.payment_type === 'regularization') return 'regularisation';
+  if (row.payment_type === 'penalty') return 'penalite';
   return 'loyer';
 }
 
@@ -59,8 +63,8 @@ function useLigne() {
         ? t('caution')
         : nature === 'cautionRendue'
           ? t('cautionRendue')
-          : nature === 'reservation'
-            ? t('reservation')
+          : nature === 'reservation' || nature === 'prix' || nature === 'regularisation' || nature === 'penalite'
+            ? t(nature)
             : row.period_start
               ? nature === 'charges'
                 ? chargesDe(row.period_start)

@@ -6,6 +6,7 @@ use App\Domain\Notifications\NotificationCode;
 use App\Events\Accounting\BankStatementFinalized;
 use App\Events\Booking\BookingClosed;
 use App\Events\Booking\BookingRequested;
+use App\Events\Lease\LeaseRenewed;
 use App\Events\Maintenance\MaintenanceScheduleChanged;
 use App\Events\Maintenance\MaintenanceStatusChanged;
 use App\Events\Permissions\RoleDelegationActivated;
@@ -52,6 +53,7 @@ use App\Models\RoleDelegation;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\Account\AccountDeletionService;
+use App\Services\Booking\AnnulationDUnAcompte;
 use App\Services\Booking\BookingCounterOfferService;
 use App\Services\Booking\BookingDossierService;
 use App\Services\Booking\PropertyCalendarSyncService;
@@ -61,17 +63,21 @@ use App\Services\Lease\AbandonDEcheance;
 use App\Services\Lease\AnnulationDEncaissement;
 use App\Services\Lease\FinDeBailParLaConsole;
 use App\Services\Lease\LeaseRenewalService;
+use App\Services\Lease\LeaseSignatureService;
 use App\Services\Lease\RentReviewService;
 use App\Services\Messaging\AvisDEngagement;
 use App\Services\Model\BookingService;
+use App\Services\Model\LeasePaymentService;
 use App\Services\Model\LeaseService;
 use App\Services\Model\MaintenanceRequestService;
 use App\Services\Visit\VisitNotifier;
 use App\Support\Http\DnsResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\BuildsBookingStakeholders;
 use Tests\Support\OperateursPlateforme;
 use Tests\Support\SessionsDImpersonation;
@@ -153,6 +159,11 @@ class FormeDesDatesDeNotificationTest extends TestCase
         // P345.04 — l'échéance abandonnée, au locataire et au bailleur.
         NotificationCode::LeasePaymentWrittenOff,
         NotificationCode::LeasePaymentWrittenOffLandlord,
+        // P355.05, P355.07 — le bail activé sur papier, au bailleur ; la ligne ajoutée à la main, au locataire.
+        NotificationCode::LeaseActivatedLandlord,
+        NotificationCode::LeasePaymentChargesAdded,
+        NotificationCode::LeasePaymentRegularizationAdded,
+        NotificationCode::LeasePaymentPenaltyAdded,
         // P349.01 — l'encaissement annulé, au locataire et au bailleur.
         NotificationCode::LeasePaymentAnnulled,
         NotificationCode::LeasePaymentAnnulledLandlord,
@@ -160,6 +171,10 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::CommitmentRescheduled,
         // TCK-3853 — la pièce demandée au client, et sa date limite.
         NotificationCode::BookingDossierPieceRequested,
+        // P351.06 et P351.09 — les gestes du bailleur, à l'agence ; sa saisie annulée, à lui.
+        NotificationCode::LeaseRentReviewedAgency,
+        NotificationCode::LeaseRenewedAgency,
+        NotificationCode::BookingPaymentAnnulledLandlord,
     ];
 
     protected function setUp(): void
@@ -570,6 +585,26 @@ class FormeDesDatesDeNotificationTest extends TestCase
         $this->assertFormes(NotificationCode::LeasePaymentAnnulledLandlord);
     }
 
+    /** P355.05, P355.07 — les dates du bail activé sur papier, et l'échéance d'une ligne ajoutée à la main, sont des jours. */
+    public function test_le_bail_active_sur_papier_et_la_ligne_ajoutee(): void
+    {
+        Storage::fake(config('media-library.disk_name'));
+        $bail = Lease::factory()->create([
+            'landlord_id' => User::factory()->create()->id,
+            'agency_id' => $this->agent->agency_id,
+            'tenant_id' => Customer::factory()->create(['user_id' => User::factory()->create()->id])->id,
+        ]);
+        $actif = app(LeaseSignatureService::class)->signOnPaper($bail, UploadedFile::fake()->create('bail.pdf', 20, 'application/pdf'), $this->agent);
+        $this->assertFormes(NotificationCode::LeaseActivatedLandlord);
+
+        foreach (['charges' => NotificationCode::LeasePaymentChargesAdded, 'regularization' => NotificationCode::LeasePaymentRegularizationAdded, 'penalty' => NotificationCode::LeasePaymentPenaltyAdded] as $type => $code) {
+            app(LeasePaymentService::class)->create($actif, $this->agent, [
+                'amount' => 10_000, 'payment_type' => $type, 'period_start' => '2026-10-01', 'period_end' => '2026-10-31', 'due_date' => '2026-10-31',
+            ]);
+            $this->assertFormes($code);
+        }
+    }
+
     /** TCK-3755 — l'engagement reporté : `due_at` est un instant. */
     public function test_l_engagement_reporte_au_beneficiaire(): void
     {
@@ -594,6 +629,24 @@ class FormeDesDatesDeNotificationTest extends TestCase
         app(BookingDossierService::class)->request($candidature, DossierPiece::Payslips, $this->agent);
 
         $this->assertFormes(NotificationCode::BookingDossierPieceRequested);
+    }
+
+    /** P351.06, P351.09 — des jours, au bail révisé ou renouvelé par le bailleur, et à son acompte annulé. */
+    public function test_les_gestes_du_bailleur(): void
+    {
+        $lease = Lease::factory()->active()->create([
+            'property_id' => $this->property->id, 'agency_id' => $this->agency->id, 'landlord_id' => $this->landlord->id, 'agent_id' => $this->agent->id,
+            'monthly_rent' => 200_000, 'start_date' => now()->subMonths(13)->toDateString(), 'end_date' => now()->addMonths(11)->toDateString(),
+        ]);
+        app(RentReviewService::class)->review($lease, $this->landlord, ['new_rent' => 205_000, 'reason' => 'Révision annuelle', 'effective_date' => now()->addMonth()->toDateString()]);
+        $this->assertFormes(NotificationCode::LeaseRentReviewedAgency);
+        event(new LeaseRenewed($lease, $lease->fresh(), [], $this->landlord));
+        $this->assertFormes(NotificationCode::LeaseRenewedAgency);
+
+        $acompte = $this->paidDeposit($this->bookingOfClient(['status' => BookingStatus::Confirmed]));
+        $acompte->forceFill(['collector_id' => $this->landlord->id])->saveQuietly();
+        app(AnnulationDUnAcompte::class)->annuler($acompte, $this->agencyAdmin($this->agency), 'Mauvaise ligne.');
+        $this->assertFormes(NotificationCode::BookingPaymentAnnulledLandlord);
     }
 
     public function test_chaque_code_date_du_catalogue_est_eprouve_ici(): void

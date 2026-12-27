@@ -87,13 +87,16 @@ class LeaseEarlyTerminationNotification extends Notification implements ShouldQu
         return $message->salutation(__('notifications.salutation'));
     }
 
-    /** TCK-3902 (P334.01) — l'annulation dit qui l'a faite : l'autre partie l'apprend par cet avis. */
+    /**
+     * TCK-3902 (P334.01) — l'annulation dit qui l'a faite : l'autre partie l'apprend par cet avis.
+     * P374.04 (TCK-4074) — la demande aussi.
+     */
     private function intro(string $reference, ?string $effective): string
     {
         $partie = $this->partie ?? null;
 
-        return $this->transition === self::TRANSITION_CANCELLED && $partie !== null
-            ? __($this->key('intro_by'), ['reference' => $reference, 'author' => __($this->key("author.{$partie}"))])
+        return $this->transition !== self::TRANSITION_CONFIRMED && $partie !== null
+            ? __($this->key('intro_by'), ['reference' => $reference, 'date' => $effective, 'author' => __($this->key("author.{$partie}"))])
             : __($this->key('intro'), ['reference' => $reference, 'date' => $effective]);
     }
 
@@ -123,8 +126,11 @@ class LeaseEarlyTerminationNotification extends Notification implements ShouldQu
             'title' => __($this->key('subject'), [
                 'reference' => $this->lease->reference_number ?? '#'.$this->lease->id,
             ]),
-            ...($this->transition === self::TRANSITION_CANCELLED
-                ? ['body' => $this->intro($this->lease->reference_number ?? '#'.$this->lease->id, null)]
+            ...($this->transition !== self::TRANSITION_CONFIRMED
+                ? ['body' => $this->intro(
+                    $this->lease->reference_number ?? '#'.$this->lease->id,
+                    app(NotificationRenderer::class)->formatDate($this->lease->early_termination_effective_date, app()->getLocale()),
+                )]
                 : []),
         ];
     }

@@ -4,6 +4,8 @@
  * TCK-594 (ADR-0039) — money going out: payouts, four eyes, destinations, invoices.
  */
 return [
+    // P352.07 — titre de la tâche ouverte par LeaseDuplicateRefundTaskService.
+    'duplicate_refund_task' => ['title' => 'Refund to process — instalment :reference'],
     // Les messages de validation (422 `errors`) : les refus passent par `abort_code` (errors.php).
     'payout' => [
         'no_items' => 'Cite at least one collected payment or maintenance bill.',
@@ -43,11 +45,17 @@ return [
         'rectification_removed' => 'Removed',
         'rectification_line' => 'Line',
         'gross' => 'Collected',
+        'exit_penalty' => 'Including early-exit penalty, lease :reference',
+        'deposit_retention' => 'Including withheld part of the deposit, lease :reference',
         'clawback' => 'Clawback',
         // TCK-4010 (P346.03) — les colonnes d'une reprise au relevé PDF.
         'clawback_refund' => 'Refund',
         'clawback_commission' => 'Commission returned',
         'clawback_net' => 'Net clawed back',
+        // P351.01, P351.03 (ADR-0159) — ce que le bailleur a reçu lui-même, et ce que l'agence lui doit hors d'une pièce.
+        'landlord_commission' => 'Commission on a sum you received',
+        'credit' => 'Owed by the agency',
+        'received_by_landlord' => 'Received by you',
     ],
 
     'legal' => [

@@ -33,6 +33,12 @@ interface PaymentDriverContract
     public function verify(string $externalId): PaymentStatus;
 
     /**
+     * ADR-0160, point 7 — ferme chez le fournisseur une session encore ouverte. Vrai seulement si elle ne peut plus être
+     * payée ; faux si le fournisseur refuse, ne répond pas, ou n'offre pas ce geste.
+     */
+    public function expire(string $externalId): bool;
+
+    /**
      * Translate a webhook HTTP request into a normalised `PaymentEvent`.
      * Implementations MUST verify the provider signature here (or rely on
      * the underlying SDK to do so) and throw a 401 `HttpException` on

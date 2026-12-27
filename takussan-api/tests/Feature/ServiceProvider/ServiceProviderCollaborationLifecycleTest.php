@@ -9,6 +9,7 @@ use App\Models\Enums\AgencyKind;
 use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\InvitationStatus;
 use App\Models\Enums\MaintenanceStatus;
+use App\Models\Enums\ServiceProviderProfileStatus;
 use App\Models\Invitation;
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\AgencyAdminProfile;
@@ -123,6 +124,59 @@ class ServiceProviderCollaborationLifecycleTest extends TestCase
         Sanctum::actingAs($suivant);
         $this->putJson("/api/maintenance-requests/{$mr->id}/status", ['status' => 'in_progress'])->assertOk();
         $this->assertEquals(now(), $mr->refresh()->started_at);
+    }
+
+    /** TCK-4052 (P354.07) — avant la pause : les passages à venir du prestataire dans CETTE agence, et eux seuls. */
+    public function test_les_passages_a_venir_se_lisent_avant_la_pause(): void
+    {
+        [$agency, $admin] = $this->agencyWithAdmin();
+        ['mr' => $second, 'provider' => $provider, 'property' => $property] = $this->scenarioIn($agency, MaintenanceStatus::InProgress);
+        $second->forceFill(['scheduled_at' => now()->addDays(3)])->save();
+        $passage = fn (array $champs) => MaintenanceRequest::factory()->create([
+            'property_id' => $property->id, 'assigned_to' => $provider->id, 'status' => MaintenanceStatus::Assigned, 'scheduled_at' => now()->addDay(), ...$champs,
+        ]);
+        $premier = $passage([]);
+        $passage(['scheduled_at' => now()->subHour()]);
+        $passage(['scheduled_at' => null]);
+        $passage(['status' => MaintenanceStatus::Completed]);
+        $passage(['status' => MaintenanceStatus::Cancelled]);
+        $passage(['assigned_to' => $this->providerFor($agency)->id]);
+        $ailleurs = Agency::factory()->create();
+        $passage(['property_id' => Property::factory()->create(['agency_id' => $ailleurs->id])->id]);
+
+        $url = "/api/agencies/{$agency->id}/service-providers/{$provider->serviceProviderProfile->id}/upcoming-visits";
+        Sanctum::actingAs($admin);
+        $this->getJson($url)->assertOk()->assertExactJson([
+            'data' => array_map(fn (MaintenanceRequest $mr): array => [
+                'id' => $mr->id, 'title' => $mr->title, 'scheduled_at' => $mr->refresh()->scheduled_at->utc()->format(DATE_ATOM), 'property_title' => $property->title,
+            ], [$premier, $second]),
+            'meta' => ['total' => 2],
+        ]);
+        $this->assertSame($provider->id, $premier->refresh()->assigned_to);
+
+        // Un prestataire sans collaboration avec l'agence n'y existe pas ; ni lui ni une autre agence ne lisent cette liste.
+        $this->getJson("/api/agencies/{$agency->id}/service-providers/{$this->providerFor($ailleurs)->serviceProviderProfile->id}/upcoming-visits")->assertNotFound();
+        Sanctum::actingAs($provider);
+        $this->getJson($url)->assertForbidden();
+        Sanctum::actingAs($this->agencyWithAdmin()[1]);
+        $this->getJson($url)->assertForbidden();
+    }
+
+    /** TCK-4052 — en pause, il quitte le carnet par défaut, qui dit combien le sont ; le filtre le rend, sans les invitations. */
+    public function test_le_carnet_compte_les_prestataires_en_pause(): void
+    {
+        [$agency, $admin] = $this->agencyWithAdmin();
+        $sp = $this->providerFor($agency)->serviceProviderProfile;
+        $this->providerFor($agency, CollaborationStatus::Paused, ServiceProviderProfileStatus::Draft);
+        $this->providerFor(Agency::factory()->create(), CollaborationStatus::Paused);
+        Sanctum::actingAs($admin);
+        $url = "/api/agencies/{$agency->id}/service-providers";
+        $this->getJson($url)->assertOk()->assertJsonPath('meta.paused_count', 0);
+
+        $this->patchJson("{$url}/{$sp->id}/collaboration", ['status' => 'paused'])->assertOk();
+
+        $this->assertNotContains($sp->id, $this->getJson($url)->assertOk()->assertJsonPath('meta.paused_count', 1)->json('data.*.id'));
+        $this->assertSame([$sp->id], $this->getJson("{$url}?filter[collaboration_status]=paused&filter[status]=active")->assertOk()->json('data.*.id'));
     }
 
     /** La pause et la reprise sont des gestes de l'agence, pas du prestataire. */

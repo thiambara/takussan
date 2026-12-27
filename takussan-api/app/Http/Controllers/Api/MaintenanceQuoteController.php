@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
+use App\Http\Requests\Maintenance\ApproveQuoteRequest;
 use App\Http\Requests\Maintenance\RejectQuoteRequest;
 use App\Http\Requests\Maintenance\SubmitQuoteRequest;
 use App\Http\Resources\MaintenanceRequestResource;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\MaintenanceRequest;
+use App\Services\Maintenance\CurrencyUnit;
 use App\Services\Maintenance\MaintenanceQuoteWorkflow;
 use App\Services\Pdf\DocumentPdfService;
 use Illuminate\Http\JsonResponse;
@@ -53,12 +55,12 @@ class MaintenanceQuoteController extends Controller
         ]);
     }
 
-    public function approveQuote(Request $request, MaintenanceRequest $maintenanceRequest): JsonResponse
+    public function approveQuote(ApproveQuoteRequest $request, MaintenanceRequest $maintenanceRequest): JsonResponse
     {
         // TCK-592 — ADR-0037 : en `awaiting_owner`, le bailleur du bien seul.
         $this->authorize('decideQuote', $maintenanceRequest);
 
-        $mr = $this->workflow->approveQuote($maintenanceRequest, $request->user()->id, $request->user());
+        $mr = $this->workflow->approveQuote($maintenanceRequest, $request->user()->id, $request->user(), $request->validated('expected_version'));
 
         return $this->json([
             'data' => MaintenanceRequestResource::make($mr)->resolve($request),
@@ -70,7 +72,7 @@ class MaintenanceQuoteController extends Controller
         $this->authorize('decideQuote', $maintenanceRequest);
 
         $data = $request->validated();
-        $mr = $this->workflow->rejectQuote($maintenanceRequest, $data['reason'], $request->user()->id, $request->user());
+        $mr = $this->workflow->rejectQuote($maintenanceRequest, $data['reason'], $request->user()->id, $request->user(), $data['expected_version'] ?? null);
 
         return $this->json([
             'data' => MaintenanceRequestResource::make($mr)->resolve($request),
@@ -105,7 +107,7 @@ class MaintenanceQuoteController extends Controller
             'mr' => $maintenanceRequest,
             'lines' => $maintenanceRequest->quote_lines ?? [],
             'amount' => (float) $maintenanceRequest->quote_amount,
-            'currency' => $maintenanceRequest->quote_currency ?? 'XOF',
+            'currency' => CurrencyUnit::of($maintenanceRequest)->value,
             'property' => $maintenanceRequest->property,
             'provider' => $maintenanceRequest->assignee,
             'agency' => $maintenanceRequest->property?->agency,

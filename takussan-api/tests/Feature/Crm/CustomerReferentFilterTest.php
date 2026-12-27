@@ -9,6 +9,7 @@ use App\Models\Enums\RelationshipStatus;
 use App\Models\Profiles\AgentProfile;
 use App\Models\User;
 use App\Models\UserCustomerRelationship;
+use App\Services\Agency\AgentPortfolio;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -201,5 +202,45 @@ class CustomerReferentFilterTest extends ApiTestCase
         $qualifiees = fn (string $tri) => $lire($tri)->where('pipeline_stage', 'qualified')->pluck('id')->values()->all();
         $this->assertSame([$fiches['qualified']->id, $seconde->id], $qualifiees('pipeline_stage'));
         $this->assertSame([$seconde->id, $fiches['qualified']->id], $qualifiees('-pipeline_stage'));
+    }
+
+    /**
+     * P370.01 (TCK-4070) — une fiche créée par un membre de l'agence naît avec lui pour référent : elle entre dans
+     * « Mes clients » et dans son portefeuille, donc dans sa passation.
+     */
+    public function test_une_fiche_creee_par_un_membre_nait_avec_lui_pour_referent(): void
+    {
+        Sanctum::actingAs($this->agent);
+        $id = $this->postJson('/api/customers', ['first_name' => 'Fatou', 'last_name' => 'Fall', 'phone' => '+221771112233'])
+            ->assertCreated()->json('data.id');
+
+        $this->assertContains($id, $this->ids('filter[referent]=me'));
+        $this->assertNotContains($id, $this->ids('filter[referent]=none'));
+        $this->assertContains($id, app(AgentPortfolio::class)->query('customers', $this->agence, $this->agent)->pluck('customer_id')->all());
+        $this->assertSame(now()->toDateString(), UserCustomerRelationship::query()->where('customer_id', $id)->sole()->started_at?->toDateString());
+    }
+
+    /** P370.01 — la reprise : une fiche déjà en base sans référent revient à qui l'a créée, s'il est encore du personnel. */
+    public function test_la_reprise_rend_un_referent_aux_fiches_deja_la(): void
+    {
+        $creee = $this->ficheClient($this->agence, null, ['added_by_id' => $this->agent->id]);
+        $parLeClient = $this->client();
+        $desonFait = $this->ficheClient($this->agence, $parLeClient, ['added_by_id' => $parLeClient->id]);
+        $parti = $this->personnel($this->agence);
+        AgentProfile::query()->where('user_id', $parti->id)->update(['status' => 'suspended']);
+        $dUnParti = $this->ficheClient($this->agence, null, ['added_by_id' => $parti->id]);
+        $this->sienne->update(['added_by_id' => $this->agent->id]);
+
+        $migration = require database_path('migrations/2026_12_27_370010_give_a_referent_to_customers_added_by_staff.php');
+        $migration->up();
+
+        $this->assertSame($this->agent->id, $creee->fresh()->relationships()->sole()->user_id);
+        $this->assertSame(0, $desonFait->relationships()->count());
+        $this->assertSame(0, $dUnParti->relationships()->count());
+        $this->assertSame([$this->sienne->id], $this->ids('filter[referent]='.$this->collegue->id));
+
+        $migration->down();
+        $this->assertSame(0, $creee->relationships()->count());
+        $this->assertSame(1, $this->sienne->relationships()->count());
     }
 }

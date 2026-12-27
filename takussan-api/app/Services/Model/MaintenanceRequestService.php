@@ -9,10 +9,12 @@ use App\Models\MaintenanceRequest;
 use App\Models\MaintenanceRescheduleRequest;
 use App\Models\User;
 use App\Services\Maintenance\CurrencyUnit;
+use App\Services\Maintenance\MaintenanceQueue;
 use App\Services\Maintenance\MaintenanceStateMachine;
 use App\Services\Maintenance\OwnerApprovalThreshold;
 use App\Services\Media\PrivateMediaAccess;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -151,7 +153,8 @@ class MaintenanceRequestService
      * redemande pas. Tout le reste du chemin (acceptation remise à nul, événement, fil) s'applique.
      *
      * TCK-3749 (P321.05) — sans remplaçant, le passage prévu tombe ({@see self::dropSchedule()}), sauf `$keepSchedule` :
-     * la date vient d'être fixée dans le même envoi. D'un prestataire à l'autre, elle reste.
+     * la date vient d'être fixée dans le même envoi. D'un prestataire à l'autre, elle reste si elle est à venir ;
+     * dépassée, elle tombe aussi (TCK-4052, P354.03) : le suivant héritait du retard d'un autre.
      */
     public function assign(MaintenanceRequest $mr, ?User $assignee, ?User $actor, bool $keepQuote = false, bool $keepSchedule = false): MaintenanceRequest
     {
@@ -175,7 +178,7 @@ class MaintenanceRequestService
         if ($previous !== null && ! $keepQuote) {
             $this->resetQuoteOfPreviousProvider($mr, $previous);
         }
-        $dropped = $assignee === null && ! $keepSchedule ? self::dropSchedule($mr) : [];
+        $dropped = ! $keepSchedule && ($assignee === null || $mr->scheduled_at?->isPast()) ? self::dropSchedule($mr) : [];
         $mr->save();
 
         $status = $mr->status ?? MaintenanceStatus::Open;
@@ -295,6 +298,8 @@ class MaintenanceRequestService
                 409,
                 'maintenance.schedule_changed_since_read',
             );
+            // TCK-4059 (P359.01) — un passage prévu un jour déjà passé ne s'accepte qu'avec un nouveau créneau.
+            abort_code_if($scheduledAt === null && MaintenanceQueue::slotPast($fresh->scheduled_at), 422, 'maintenance.slot_passed');
 
             $fresh->accepted_at = now();
             // TCK-2680 — le créneau proposé est posé dans la MÊME écriture que l'acceptation : les
@@ -409,6 +414,23 @@ class MaintenanceRequestService
         }
 
         return $requests->count();
+    }
+
+    /**
+     * TCK-4052 (P354.07) — les passages encore À VENIR d'un prestataire dans une agence, du plus proche au plus lointain :
+     * ce que l'agence lit avant de le mettre en pause. Mêmes états que {@see self::unassignProviderFromAgency()}.
+     *
+     * @return Builder<MaintenanceRequest>
+     */
+    public function passagesAVenir(int $providerId, int $agencyId): Builder
+    {
+        return MaintenanceRequest::query()
+            ->where('assigned_to', $providerId)
+            ->whereIn('status', [...self::UNSTARTED, MaintenanceStatus::InProgress->value])
+            ->where('scheduled_at', '>', now())
+            ->whereHas('property', fn ($q) => $q->where('agency_id', $agencyId))
+            ->orderBy('scheduled_at')
+            ->orderBy('id');
     }
 
     /**

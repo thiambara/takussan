@@ -64,6 +64,8 @@ class ServiceProviderBillResource extends BaseResource
             // facture antérieure ; la pièce du prestataire, au détail seulement (médias chargés), en
             // URL d'API signée — la seule sortie d'un fichier privé.
             'submitted_at' => $this->iso($this->submitted_at),
+            // P367.03 — ce que renvoie qui valide ou rejette (`expected_version`).
+            'version' => $this->resource->versionLue(),
             'invoice' => $this->whenLoaded('media', fn (): ?array => $this->invoiceBlock()),
             // TCK-2654 — « Mes factures » du prestataire nomme l'intervention et le bien. Servis
             // seulement quand `include=` les charge, et réduits à leur titre : la ligne n'en dit pas

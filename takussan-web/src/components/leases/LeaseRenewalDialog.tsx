@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { DestructiveBanner } from '@/components/ui/destructive-banner';
 import { lireNombre } from '@/lib/clavier';
 import { Input } from '@/components/ui/input';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Textarea } from '@/components/ui/textarea';
 import { WarningBanner } from '@/components/ui/warning-banner';
@@ -55,8 +56,10 @@ function defaultStartDate(parent: Lease): string {
   return decalerJour(parent.end_date.slice(0, 10), 1);
 }
 
-function defaultEndDate(start: string): string {
-  if (!start) return '';
+// P372.03 (TCK-4072) — un bail sans date de fin se renouvelle sans date de fin : un an proposé d'office en faisait, sans le
+// dire, un bail à durée fixe. Seule une location saisonnière exige une fin (TCK-4092).
+function defaultEndDate(start: string, parent: Lease): string {
+  if (!start || (!parent.end_date && parent.type !== 'seasonal_rent')) return '';
   return decalerAnnees(start.slice(0, 10), 1);
 }
 
@@ -107,7 +110,9 @@ function echeancesEnCause(err: ApiError): readonly EcheanceEnCause[] {
  * `tenant_id` / `property_id` ne sont pas exposés — l'API les rejette
  * avec 422 (`prohibited`) pour préserver l'intégrité de la chaîne.
  */
-export function LeaseRenewalDialog({
+export const LeaseRenewalDialog = neufAChaqueOuverture(LeaseRenewalDialogContenu);
+
+function LeaseRenewalDialogContenu({
   open,
   onOpenChange,
   parent,
@@ -130,7 +135,7 @@ export function LeaseRenewalDialog({
   const initialStart = useMemo(() => defaultStartDate(parent), [parent]);
   const [form, setForm] = useState<FormState>({
     start_date: initialStart,
-    end_date: defaultEndDate(initialStart),
+    end_date: defaultEndDate(initialStart, parent),
     monthly_rent: parent.monthly_rent !== null ? String(parent.monthly_rent) : '',
     deposit_amount: parent.deposit_amount !== null ? String(parent.deposit_amount) : '',
     late_fee_percent: texteOuVide(parent.late_fee_percent),
@@ -168,19 +173,10 @@ export function LeaseRenewalDialog({
     setEnCause([]);
   }
 
-  function reset() {
-    setStep(1);
-    effacerLeRefus();
-    const start = defaultStartDate(parent);
-    setForm({
-      start_date: start,
-      end_date: defaultEndDate(start),
-      monthly_rent: parent.monthly_rent !== null ? String(parent.monthly_rent) : '',
-      deposit_amount: parent.deposit_amount !== null ? String(parent.deposit_amount) : '',
-      late_fee_percent: texteOuVide(parent.late_fee_percent),
-      late_fee_grace_days: texteOuVide(parent.late_fee_grace_days),
-      terms: parent.terms ?? '',
-    });
+  // P287.09 — fermé pendant l'envoi, le dialogue rouvert ne saurait plus qu'un renouvellement est parti.
+  function changerOuverture(suivant: boolean) {
+    if (renew.isPending) return;
+    onOpenChange(suivant);
   }
 
   async function submit() {
@@ -206,7 +202,6 @@ export function LeaseRenewalDialog({
       const response = await renew.mutateAsync(payload);
       onRenewed?.(response.data.id);
       onOpenChange(false);
-      reset();
     } catch (err) {
       if (err instanceof ApiError) {
         setError(messageErreur(err));
@@ -224,10 +219,7 @@ export function LeaseRenewalDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => {
-        if (!next) reset();
-        onOpenChange(next);
-      }}
+      onOpenChange={changerOuverture}
     >
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
@@ -280,7 +272,8 @@ export function LeaseRenewalDialog({
                     setForm((s) => ({
                       ...s,
                       start_date: value,
-                      end_date: defaultEndDate(value),
+                      // Rien n'est proposé pour un bail sans fin : la date saisie à la main reste.
+                      end_date: defaultEndDate(value, parent) || s.end_date,
                     }));
                   }}
                 />
@@ -431,7 +424,8 @@ export function LeaseRenewalDialog({
           <Button
             type="button"
             variant="ghost"
-            onClick={() => (step === 1 ? onOpenChange(false) : setStep((step - 1) as Step))}
+            disabled={renew.isPending}
+            onClick={() => (step === 1 ? changerOuverture(false) : setStep((step - 1) as Step))}
           >
             {step === 1 ? t('cancel') : t('back')}
           </Button>
@@ -439,7 +433,7 @@ export function LeaseRenewalDialog({
             <Button
               type="button"
               onClick={() => setStep((step + 1) as Step)}
-              disabled={!form.start_date}
+              disabled={!form.start_date || (parent.type === 'seasonal_rent' && !form.end_date)}
             >
               {t('next')}
             </Button>

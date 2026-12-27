@@ -15,6 +15,7 @@ use App\Models\Enums\RentPeriod;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Payout;
+use App\Services\Payout\FacturesDuBailleur;
 use App\Services\Payout\PayoutClawbacks;
 use App\Services\Payout\PiecesGardees;
 use Carbon\CarbonImmutable;
@@ -311,14 +312,17 @@ class PortfolioMetrics
             ->whereNull('leases.deleted_at')
             ->where(fn (Builder $q) => $scope->leases($q));
 
-        $rents = $ofScope(CollectedPayments::leaseIncome())
+        // P351.01 (ADR-0159, point 2) — l'agence ne compte pas ce que le bailleur a reçu ; lui, si.
+        $deLAgence = fn (Builder $q, string $colonne = 'received_by_landlord'): Builder => $scope->deBailleur() ? $q : CollectedPayments::recuesParLAgence($q, $colonne);
+
+        $rents = $deLAgence($ofScope(CollectedPayments::leaseIncome()))
             ->whereBetween('lease_payments.paid_at', [$start->startOfDay(), $end->endOfDay()])
             ->selectRaw("to_char(date_trunc('month', lease_payments.paid_at), 'YYYY-MM') AS m, lease_payments.currency, ".CollectedPayments::LEASE_NET_SQL.' AS v')
             ->toBase();
 
         // P206.02 (ADR-0057, amendement du 2026-10-24) — la pénalité réglée, au mois de son règlement,
         // dans la même requête : le budget de requêtes de l'accueil ne bouge pas.
-        $lateFees = $ofScope(CollectedPayments::lateFeeIncome())
+        $lateFees = $deLAgence($ofScope(CollectedPayments::lateFeeIncome()), 'late_fee_received_by_landlord')
             ->whereBetween('lease_payments.late_fee_paid_at', [$start->startOfDay(), $end->endOfDay()])
             ->selectRaw("to_char(date_trunc('month', lease_payments.late_fee_paid_at), 'YYYY-MM') AS m, lease_payments.currency, ".CollectedPayments::LATE_FEE_NET_SQL.' AS v')
             ->toBase();
@@ -346,6 +350,7 @@ class PortfolioMetrics
             ->join('properties', 'properties.id', '=', 'bookings.property_id')
             ->whereNull('bookings.deleted_at')
             ->where(fn (Builder $q) => $scope->properties($q))
+            ->unless($scope->deBailleur(), fn (Builder $q) => CollectedPayments::recuesParLAgence($q))
             ->whereBetween('booking_payments.paid_at', [$start->startOfDay(), $end->endOfDay()])
             ->selectRaw("to_char(date_trunc('month', booking_payments.paid_at), 'YYYY-MM') AS m, booking_payments.currency, SUM(".CollectedPayments::BOOKING_NET_SQL.') AS total')
             ->groupBy('m', 'booking_payments.currency')
@@ -390,7 +395,7 @@ class PortfolioMetrics
     }
 
     /**
-     * TCK-3192 (P258.03) — cautions détenues, par devise : dépôts payés − restitutions payées, sur tous les
+     * TCK-3192 (P258.03) — cautions détenues, par devise : dépôts payés − restitutions payées − retenues réglées, sur tous les
      * baux du périmètre.
      *
      * @return array<string, float>
@@ -409,10 +414,19 @@ class PortfolioMetrics
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
             ->whereNull('leases.deleted_at')
             ->where(fn (Builder $q) => $scope->leases($q))
-            ->paidDepositMovements()
+            ->heldDepositMovements()
+            // P351.02 (ADR-0159, point 4) — la caution que le bailleur a reçue est détenue par lui.
+            ->unless($scope->deBailleur(), fn (Builder $q) => CollectedPayments::recuesParLAgence($q))
             ->toBase()
-            ->selectRaw('lease_payments.currency, CASE WHEN lease_payments.payment_type = ? THEN lease_payments.amount ELSE -lease_payments.amount END AS held', [LeasePaymentType::Deposit->value])
-            ->unionAll($reprises);
+            ->selectRaw('lease_payments.currency, CASE WHEN lease_payments.payment_type = ? THEN -lease_payments.amount ELSE lease_payments.amount END AS held', [LeasePaymentType::DepositRefund->value])
+            ->unionAll($reprises)
+            // P355.04 — la part retenue, sa facture réglée, revient au bailleur : elle n'est plus détenue.
+            ->unionAll(FacturesDuBailleur::reglees(FacturesDuBailleur::RETENUE)
+                ->whereNull('leases.deleted_at')
+                ->where(fn (Builder $q) => $scope->leases($q))
+                ->toBase()
+                ->select('invoices.currency')
+                ->selectRaw('-invoices.total_amount AS held'));
 
         return DB::query()->fromSub($mouvements, 'cautions')
             ->selectRaw('currency, SUM(held) AS held')

@@ -136,10 +136,11 @@ export function ProfileContactSection({ user }: ProfileContactSectionProps) {
       return;
     }
     setSavedPhone(result.user.phone ?? '');
-    setPhone(result.user.phone ?? '');
+    // P378.08 (TCK-4078) — un numéro ou une adresse retapés pendant l'envoi restent à enregistrer.
+    setPhone((courant) => (courant === phone ? (result.user.phone ?? '') : courant));
     setPhoneVerified(Boolean(result.user.phone_verified_at));
     setSavedEmail(result.user.email ?? '');
-    setEmail(result.user.email ?? '');
+    setEmail((courante) => (courante === email ? (result.user.email ?? '') : courante));
     setEmailVerified(Boolean(result.user.email_verified_at));
     setEmailFeedback(null);
     setOtpSent(false);

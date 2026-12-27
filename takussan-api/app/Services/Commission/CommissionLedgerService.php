@@ -166,6 +166,26 @@ class CommissionLedgerService
         ]);
     }
 
+    /**
+     * TCK-4061 (P361.01) — une vente annulée ne rapporte pas de commission : ses lignes encore dues s'annulent avec elle, dans
+     * la transaction de l'appelant. Une ligne déjà payée reste au grand livre : l'agence décide de ce qu'elle reprend.
+     */
+    public function cancelForCancelledSale(Lease $vente, ?User $by): void
+    {
+        CommissionEntry::query()
+            ->where('lease_id', $vente->id)
+            ->where('status', CommissionEntryStatus::Due->value)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->each(fn (CommissionEntry $ligne) => $ligne->update([
+                'status' => CommissionEntryStatus::Cancelled,
+                'cancelled_at' => now(),
+                'cancelled_by_id' => $by?->id,
+                'cancel_reason_code' => CommissionCancelReason::SaleCancelled,
+            ]));
+    }
+
     public const REOPENED_EVENT = 'commission.reopened';
 
     /**

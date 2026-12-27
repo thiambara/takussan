@@ -5,6 +5,7 @@ namespace Tests\Feature\Maintenance;
 use App\Models\AppNotification;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\User;
+use App\Services\Agency\AgentHandoverService;
 use App\Services\Model\MaintenanceRequestService;
 use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -178,6 +179,66 @@ class MaintenanceScheduleChangedNotificationTest extends ApiTestCase
         $this->assertSame(0, AppNotification::query()->where('code', self::DROPPED)->count());
     }
 
+    /** TCK-4052 (P354.03) — un passage dépassé ne se transmet pas : vidé, gardé au journal, et jamais annoncé au locataire. */
+    #[TestWith(['patch'])]
+    #[TestWith(['fiche'])]
+    #[TestWith(['passation'])]
+    public function test_changer_de_prestataire_vide_un_passage_depasse(string $voie): void
+    {
+        $s = $this->passagePrevu(now()->subDays(4)->startOfMinute());
+        $ancienne = $s['mr']->scheduled_at->toIso8601String();
+        $suivant = $this->providerFor($s['agency']);
+
+        $this->remplacer($voie, $s, $suivant);
+
+        $this->assertSame($suivant->id, $s['mr']->refresh()->assigned_to);
+        $this->assertNull($s['mr']->scheduled_at);
+        $this->assertSame(
+            ['maintenance.step_assigned'],
+            AppNotification::query()->where('user_id', $s['tenant']->id)->pluck('code')->map(fn ($c) => $c instanceof \BackedEnum ? $c->value : $c)->all(),
+        );
+        Sanctum::actingAs($s['agent']);
+        $entree = collect($this->getJson("/api/maintenance-requests/{$s['mr']->id}/journal")->assertOk()->json('data'))->last();
+        $this->assertSame($ancienne, $entree['previous_scheduled_at']);
+        $this->assertNull($this->getJson("/api/maintenance-requests/{$s['mr']->id}")->assertOk()->json('data.slot_overdue_days'));
+    }
+
+    #[TestWith(['patch'])]
+    #[TestWith(['fiche'])]
+    #[TestWith(['passation'])]
+    public function test_changer_de_prestataire_garde_et_date_un_passage_a_venir(string $voie): void
+    {
+        $date = now()->addDays(2)->startOfMinute();
+        $s = $this->passagePrevu($date);
+
+        $this->remplacer($voie, $s, $this->providerFor($s['agency']));
+
+        $this->assertTrue($date->equalTo($s['mr']->refresh()->scheduled_at));
+        $avis = AppNotification::query()->where('user_id', $s['tenant']->id)->where('code', 'maintenance.step_assigned_scheduled')->sole();
+        $this->assertSame($date->toIso8601String(), $avis->params['scheduled_at']);
+    }
+
+    public function test_le_meme_prestataire_garde_son_passage_depasse(): void
+    {
+        $date = now()->subDays(4)->startOfMinute();
+        $s = $this->passagePrevu($date);
+
+        Sanctum::actingAs($s['agent']);
+        $this->patchJson("/api/maintenance-requests/{$s['mr']->id}", ['assigned_to' => $s['provider']->id])->assertOk();
+
+        $this->assertTrue($date->equalTo($s['mr']->refresh()->scheduled_at));
+    }
+
+    /** L'avis d'étape au locataire ne date qu'un passage à venir : les travaux qui commencent après l'heure prévue. */
+    public function test_l_avis_d_etape_ne_date_pas_un_passage_depasse(): void
+    {
+        $s = $this->passagePrevu(now()->subHour());
+
+        app(MaintenanceRequestService::class)->transition($s['mr'], MaintenanceStatus::InProgress, $s['provider']);
+
+        $this->assertSame(1, AppNotification::query()->where('user_id', $s['tenant']->id)->where('code', 'maintenance.step_in_progress')->count());
+    }
+
     /** Le retrait qui fixe une AUTRE date dans le même envoi garde celle-ci ; l'ancienne renvoyée telle quelle, non. */
     public function test_le_retrait_garde_la_date_neuve_du_meme_envoi(): void
     {
@@ -197,6 +258,20 @@ class MaintenanceScheduleChangedNotificationTest extends ApiTestCase
         $s = $this->maintenanceScenario(MaintenanceStatus::Assigned, ['scheduled_at' => $date]);
 
         return [...$s, 'agent' => $this->agentOf($s['agency'])];
+    }
+
+    /** @param array<string, mixed> $s */
+    private function remplacer(string $voie, array $s, User $suivant): void
+    {
+        if ($voie === 'passation') {
+            app(AgentHandoverService::class)->transfer($s['agency'], $s['provider'], ['maintenance' => $suivant], $s['agent']);
+
+            return;
+        }
+        Sanctum::actingAs($s['agent']);
+        // Le bloc d'assignation peut renvoyer l'heure lue avec le remplaçant : ce n'est pas une date neuve.
+        $heure = $voie === 'fiche' ? ['scheduled_at' => $s['mr']->scheduled_at->toIso8601String()] : [];
+        $this->patchJson("/api/maintenance-requests/{$s['mr']->id}", ['assigned_to' => $suivant->id, ...$heure])->assertOk();
     }
 
     /** @param array<string, mixed> $s */

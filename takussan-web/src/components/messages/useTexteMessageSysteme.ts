@@ -122,7 +122,9 @@ export function useTexteMessageSysteme(): (meta: MessageMetadata | null | undefi
     const partie = texte(meta.data?.party) ?? 'other';
     // TCK-2972 — le motif d'une annulation d'engagement, un CODE ; inconnu ou absent : la branche `other`.
     const motif = texte(meta.data?.reason) ?? 'other';
-    return tObjet(meta.code, { date, jours, partie, motif });
+    // TCK-4058 — ce qu'est l'échéance quand elle n'est pas un loyer, un CODE ; absent : la branche `other`, le loyer.
+    const nature = texte(meta.data?.kind) ?? 'other';
+    return tObjet(meta.code, { date, jours, partie, motif, nature });
   };
 
   const avisDIntervention = (meta: MessageMetadata): string | null => {

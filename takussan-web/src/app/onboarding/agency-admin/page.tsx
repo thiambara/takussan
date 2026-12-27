@@ -1,4 +1,6 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 
 import { getMeAction } from '@/app/actions/auth';
 import { fetchAgencyAction } from '@/app/actions/admin-agency';
@@ -18,6 +20,11 @@ import { isAgencyAdmin } from '@/lib/roles';
  * is bounced to /app where the role-aware shell takes over.
  */
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('meta.onboarding');
+  return { title: t('agencyAdmin') };
+}
 
 export default async function AgencyAdminOnboardingPage() {
   const user = await getMeAction();

@@ -3,6 +3,7 @@
 - **Statut** : Accepté le 2026-12-25 par la session, sur la délégation du porteur du 2026-12-23
 - **Date** : 2026-12-25
 - **Amendé le 2026-12-26** : l'écriture par différence vaut aussi pour l'état des lieux, les contacts d'une annonce et les droits d'un rôle (cf. l'amendement)
+- **Amendé le 2026-12-27** : un accord dit la version que la personne a lue (cf. le second amendement)
 - **Pistes** : P330.08 ; appliqué par P330.02, P330.04, P330.05 et P330.06
 - **Précise** : [ADR-0141](0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md) (publier signe la version lue) et la règle de P303.09 (TCK-3579)
 
@@ -42,3 +43,17 @@ test à deux lecteurs pour chacune, ou une exception nommée.
 La règle 1 s'applique à trois listes de plus : les pièces d'un état des lieux, retenues comprises, les contacts sur place d'une annonce, et
 les capacités d'un rôle. La même pièce ou le même contact changés des deux côtés gardent le dernier enregistrement, avec la ligne de P303.09.
 Une capacité retirée par un autre ne revient que si la personne la coche elle-même.
+
+## Amendement du 2026-12-27 — un accord dit la version lue
+
+*Décision de la session sur délégation, angle 367 (P367.01 à P367.06, TCK-4067).*
+
+Une signature, un accord ou un refus engage sur ce que la personne avait sous les yeux. Six gestes partaient sans le dire : signer un état des
+lieux, répondre à un devis, valider ou refuser la facture d'un prestataire, signer un bail, confirmer une visite, accepter une intervention.
+
+1. L'API sert avec l'objet une empreinte de ce qui est accepté (`content_version`, `quote_version`, `version`, ou l'empreinte déjà figée du
+   contrat). L'écran la renvoie en `expected_version` ; pour une heure, il renvoie l'heure lue en `expected_scheduled_at`.
+2. Le serveur compare **sous le verrou de l'écriture**. Une différence rend 409 (`common.changed_since_read`,
+   `visit.schedule_changed_since_read`) et rien n'est écrit ; l'écran relit et la personne décide de nouveau.
+3. Le champ est facultatif : une page ouverte avant la livraison garde son geste. Un écran neuf l'envoie toujours.
+4. L'écran garde la version **lue en arrivant** : une relecture en fond ne la remplace pas sans le dire (`useVersionLue`).

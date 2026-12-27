@@ -76,7 +76,7 @@ final class AuditFamilies
             'agency_upgrade_subscription_assigned', 'commission.reopened', 'deposit_refund_reversed', 'deposit_refunded',
             'duplicate_refunded', 'invoice_reminder_sent', 'late_fee_applied', 'late_fee_paid',
             'lease_payment_annulled', 'late_fee_annulled', 'invoice_reopened', 'booking_payment_annulled', // P349.01, P349.04 à P349.06
-            'lease_payment_link_issued', 'lease_payment_link_revoked', 'lease_payment_written_off', 'open_checkout_overridden', 'payment_ignored',
+            'lease_exit_penalty_waived', 'lease_payment_link_issued', 'lease_payment_link_revoked', 'lease_payment_written_off', 'open_checkout_overridden', 'payment_ignored',
             'payment_unignored', 'payout_clawback_settled', 'payout_method_unverified',
             'service_provider_bill.recharge_changed', 'service_provider_bill.resubmitted', // TCK-3704, TCK-3706
             'service_provider_bill.rejected', 'service_provider_bill.validated', // TCK-3708
@@ -142,7 +142,7 @@ final class AuditFamilies
             'super_admin_job_bulk_retried', 'super_admin_job_deleted', 'super_admin_job_retried',
             'super_admin_report_exported', 'super_admin_webhook_replayed', 'tenant_checklist_completed',
             'tenant_checklist_created', 'tenant_checklist_item_completed', 'tenant_checklist_item_reopened',
-            'tenant_welcomed', 'visit.confirmed_by_owner', 'webhook_processing_failed',
+            'tenant_welcomed', 'visit.confirmed_by_owner', 'visit.report_changed', 'webhook_processing_failed',
         ],
     ];
 

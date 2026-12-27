@@ -433,47 +433,47 @@ voie d'écriture (angle 13, puis 47).
 | 354 | Créneau d'une intervention (`maintenance_requests.scheduled_at`) gardé quand le prestataire qui l'avait refuse, est retiré ou remplacé (`MaintenanceRequestService::assign`, `decline`, fin de collaboration), face à ce qui le relit : agenda, tournée, rappels, message de relance, avis daté au demandeur, acceptation par le suivant (`takussan-api/app/Services/Maintenance`, `takussan-web/src/components/maintenance`), hors de l'avis au demandeur de P321.05 : date promise au locataire que personne ne tient, ou imposée au prestataire suivant sans qu'il l'ait choisie — né de P321.05 | fait |
 | 355 | Actes faits par l'agence sur le bail au nom du bailleur, dont seul le locataire est averti (`NotifyTenantOf*` de `takussan-api/app/Listeners/Lease` : caution restituée, pénalité, et leurs pareils pour la modification du bail et la remise d'une dette), hors du renouvellement de P321.07, de la résiliation par `terminate`, déjà relevée, et des gestes inverses de l'angle 351 : bailleur engagé ou privé d'une somme sans l'apprendre — né de P321.07 | fait |
 | 356 | Dialogues et feuilles montés en permanence (`open={…}`) dont la valeur de départ n'arrive qu'au clic, par une propriété que `useApiForm` ou `useState` ne lisent qu'au premier rendu (`takussan-web/src/components`, `takussan-web/src/hooks/useApiForm.ts`), hors de l'encaissement du bail de P322.06 : choix de la ligne cliquée perdu, valeur de la ligne précédente gardée, dialogue doublé dans chaque test qui l'ouvre — né de P322.06 | fait |
-| 357 | Avis, e-mails et refus de l'API qui disent quoi faire (« saisissez », « ajoutez », « corrigez », « demandez à », « vérifiez », dans `takussan-api/lang/fr/notifications.php`, `takussan-api/lang/fr/errors.php` et `takussan-web/src/messages/fr.json`) face aux routes et aux écrans qui portent ce geste, hors des mois sans loyer de P324.02 et des consignes sans session de l'angle 329 : geste qu'aucun écran n'offre, que l'API refuse, ou fermé au rôle qui lit l'avis — né de P324.02 | à faire |
-| 358 | Échéances d'un bail autres que le loyer (`LeasePaymentType::Deposit`, `Charges`, `Penalty`, `Regularization`) passées à un texte, un compte ou une carte écrits pour le loyer (`takussan-api/app/Services/Payments`, `takussan-api/app/Services/Dashboard`, `takussan-api/app/Services/Messaging`, `takussan-api/resources/views/pdf`, `takussan-web/src/components/payments` et `takussan-web/src/components/accueil`), hors de l'avis au bailleur et du résumé du lundi de P324.07 : quittance de loyer pour une caution, charge ou régularisation nommée loyer, compte de « loyers » qui mêle les types — né de P324.07 | à faire |
-| 359 | Gestes encore offerts et acceptés sur un objet dont la date est passée (intervention acceptée à un créneau passé, invitation, tâche, état des lieux d'entrée ou de sortie, devis, sous `takussan-api/app/Services` et les `abilities` de `takussan-api/app/Http/Resources`), hors du séjour de P325.04, de la visite de P325.05 et des baux repris de l'angle 324 : écriture sans objet, avis « confirmé » pour un jour écoulé, compteur ou note faussés — né de P325.04 et P325.05 | à faire |
-| 360 | Dates brutes d'une ligne affichées par le front alors que l'API sert, ou calcule sans la servir, l'échéance qui s'applique (`expires_at`, `due_date`, `end_date`, `trial_ends_at`, `valid_until` lus par `takussan-web/src/components`, face aux délais calculés de `takussan-api/app/Services` : maintenance, suspension, grâce, préavis), hors de la réservation de P325.01 et P325.02 : deux écrans, ou l'écran et la tâche, qui donnent deux dates pour la même fin — né de P325.01 et P325.02 | à faire |
-| 361 | Vente signée puis annulée (`EarlyTerminationService::confirm` sur `LeaseType::Sale`) : ce qui reste derrière elle — lignes de commission nées à l'activation (`takussan-api/app/Services/Commission`), acompte encaissé, bien passé « Vendu », offres et visites closes, avis envoyés —, hors des gestes de location de P326.03 et P326.06 : négociateur payé pour une vente défaite, acompte que rien ne propose de rendre, bien qui ne revient pas en ligne — né de P326.06 | à faire |
-| 362 | Argent d'une vente (`leases.sale_price`, `LeasePaymentType` sans type pour un prix ou un solde, `POST /api/leases/{id}/payments`, `takussan-api/app/Services/Payout`, `takussan-api/app/Services/Dashboard`, `takussan-web/src/components/payments`), hors des loyers à 0 F de P326.01 et de la commission de P304.04 : prix que rien ne permet d'encaisser ni de suivre, acompte rangé en caution détenue, relevé du bailleur muet sur la vente — né de P326.01 et P326.02 | à faire |
-| 363 | Bien rouvert après une archive, une maintenance ou une indisponibilité (`PropertyPublication::statusAttributes`, `PropertyObserver`, `BoostLifecycle::reconcile`, `takussan-web/src/components/property-dashboard`) : ce que le retrait a coupé et ce que le retour rend ou non — visibilité, date de publication, Vedette en pause, flux de calendrier, engagements annulés, favoris —, hors de la mise en file de modération déjà relevée et du retrait lui-même de l'angle 327 : bien « Disponible » mais hors ligne sans que l'écran le dise, reprise partielle — né de P327.03 et P327.08 | à faire |
-| 364 | Liens vers la page publique d'un bien posés dans les écrans, avis et e-mails de qui a déjà un dossier (client, visiteur, locataire, auteur d'un avis : `/properties/${slug}` sous `takussan-web/src/components`, cibles de `takussan-api/app/Domain/Notifications`), quand le bien est privé, archivé ou retiré, hors de la fiche de visite et de la fiche de réservation de P327.07 : page introuvable depuis son propre dossier, photos et adresse perdues pour qui occupe le logement — né de P327.07 | à faire |
-| 365 | Sommes d'argent encore écrites sans lire `currency` hors des tableaux de bord relevés par l'angle 268 (files de l'accueil de la console, `PaymentHistoryTotals`, `OwnerMaintenanceSummaryController`, `ServiceProviderBillStatementController`, `FinanceSummaryService`, `PayoutApprovalRule`, exports et PDF, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`) : devises mêlées dans un total, un seuil ou un relevé — né de P328.04 | à faire |
-| 366 | Numéro hors de `+221` accepté à la saisie par un parcours dont une étape suivante exige un code SMS que l'API n'envoie qu'aux indicatifs de `sms.otp_allowed_country_codes` (`TelephoneJoignable`, `countryAllowed`, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services/Auth` et `takussan-web/src/components`), hors de l'invitation de P329.01 et P329.02 : numéro du profil, téléphone de contact exigé pour publier, assistants d'accueil, numéro secondaire, demande de réservation, compte à créer pour un locataire ou un bailleur de la diaspora ; étape sans issue, ou compte sans moyen d'entrer — né de P329.01 | à faire |
-| 367 | Gestes d'accord qui ne disent pas quelle version la personne a lue (signer un état des lieux remis en brouillon puis renvoyé, approuver un devis ou une facture de prestataire renvoyés après un refus, `InventorySignatureService::sign`, `MaintenanceQuoteWorkflow::approveQuote`, `ServiceProviderBillController`, et les écrans qui les portent), alors que la clôture de la plateforme et le net d'un reversement refusent en 409, hors des listes remplacées de l'angle 330 et des courses de l'angle 211 : montant ou contenu accepté sans avoir été vu, preuve de signature sur un texte que le signataire n'a pas eu à l'écran — né de P330.08 | à faire |
-| 368 | État local d'un écran qui sert plusieurs objets sans être remonté de l'un à l'autre (composant rendu sans `key` quand l'identifiant change, un seul `useState` partagé par toutes les lignes d'une liste, erreur, choix ou case gardés, sous `takussan-web/src/components`), hors du composeur de P331.01, du motif de P331.02 et des dialogues de l'angle 356 : saisie, refus ou choix faits pour un objet et appliqués à un autre — né de P331.01 et P331.02 | à faire |
-| 369 | Pages à plusieurs enregistrements indépendants (blocs qui ont chacun leur bouton « Enregistrer », sous `takussan-web/src/components`), quand l'un réussit et quitte la page, la recharge ou annonce un succès pour tout, hors des contacts sur place de P331.04 et des gestes en plusieurs requêtes de l'angle 350 : bloc voisin perdu ou cru enregistré — né de P331.04 | à faire |
-| 370 | Objets qui naissent sans responsable (agent, référent ou assigné vide : visite, demande de contact, intervention, client, conversation, créés par `takussan-api/app/Http/Controllers/Api` et `takussan-api/app/Services`), face aux lecteurs qui ne regardent que « les miens » (`whereNotNull`, `where('agent_id', …)`, `filter[…]=me`, travaux de rappel de `takussan-api/app/Jobs`), hors des tâches de P332.01 : objet que personne ne voit en attente, rappel jamais envoyé, portefeuille transmis incomplet — né de P332.01 | à faire |
-| 371 | Champs que l'API accepte à la création et remplit d'un défaut quand ils manquent, sans qu'aucun écran les envoie (règles de `takussan-api/app/Http/Requests` et constantes `DEFAULT_*` de `takussan-api/app/Services`, face aux corps composés par `takussan-web/src`), hors de la candidature de P332.05, des replis affichés de l'angle 333 et des valeurs envoyées d'office de l'angle 347 : règle décidée que personne ne peut choisir, défaut montré comme une réponse, colonne toujours vide — né de P332.05 | à faire |
-| 372 | Bail sans date de fin (`end_date` vide, accepté par `StoreLeaseRequest` et `UpdateLeaseRequest`) dans ce qui lit cette date sous `takussan-api/app/Services/Lease`, `takussan-api/app/Console/Commands`, `takussan-api/app/Http/Resources` et `takussan-web/src/components/leases` : préavis, renouvellement, révision du loyer, avis d'expiration, rapports et dialogues qui calculent, promettent ou filtrent comme si le terme existait, hors échéancier et indemnité de départ — né de P333.02 | à faire |
-| 373 | Même somme annoncée à la même personne par deux calculs écrits séparément aux étapes d'un parcours (annonce, candidature, bail, contrat, première facture, reversement ; services de `takussan-api/app/Services` et calculs de `takussan-web/src/lib`), hors du coût d'entrée de P333.01 : montants qui changent d'un écran au suivant sans que rien n'ait été modifié — né de P333.01 | à faire |
-| 374 | Avis, e-mails et lignes d'historique d'un geste que deux parties peuvent faire (`takussan-api/app/Listeners`, `takussan-api/app/Notifications`, `takussan-api/lang/fr/notifications.php`), rédigés sans dire laquelle a agi ou en l'attribuant au destinataire, hors du préavis annulé de P334.01 et de l'effacement de P334.04 : visite, réservation, bail, devis ou intervention « annulé » sans auteur, « votre demande » pour celle d'un autre — né de P334.01 et P334.04 | à faire |
-| 375 | Demandes réécrites en place quand on les renvoie (`updateOrCreate` sur la personne ou l'objet, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`), hors de l'effacement de compte de P334.05 et des courses de l'angle 211 : échéance repoussée, motif, auteur ou décision d'un tiers remplacés par le second envoi — né de P334.05 | à faire |
-| 376 | Rôles tirés d'un bail ou d'une fiche (locataire, client) d'un compte dont le profil actif est agent, bailleur, administrateur ou prestataire (`takussan-web/src/lib/navigation/personas.ts` et `catalogue.ts`, `takussan-web/src/lib/access`, accueil de `/app`), hors des réglages de notification de P335.03 : page, geste ou avis de son propre bail que le menu ou l'accueil de l'espace actif ne lui montre pas — né de P335.03 | à faire |
-| 377 | États tenus agence par agence mais rendus à la personne en une seule valeur (dernière ligne, `->first()`, « au moins une »), quand elle est liée à plusieurs agences (ressources de `takussan-api/app/Http/Resources` et contrôleurs de `takussan-api/app/Http/Controllers/Api/Me` : fiches client, collaborations, consentements, pièces), hors de la vérification de compte de P335.02 — né de P335.02 | à faire |
-| 378 | Champs laissés modifiables pendant que leur envoi est en cours, puis vidés, refermés ou remis à la valeur envoyée au succès (`setQuestion('')`, `setEditing(false)`, `form.reset()` sous `takussan-web/src/components`), hors du composeur de messages de P336.02 et des dialogues de l'angle 356 : texte tapé pendant l'attente effacé ou jeté sans un mot — né de P336.02 | à faire |
-| 379 | Passage d'une page à l'autre sans rechargement hors de `/app` et de `/super-admin` (site public sous `takussan-web/src/app/[locale]/(public)`, `/auth`, `/onboarding`, `/publish` : liens de la barre, filtres et pagination de la liste des biens, changement de langue, étapes d'un parcours), hors de P337.01 à P337.06 : page neuve annoncée sous le nom de l'ancienne ou pas du tout, titre d'onglet en retard ou vide, focus rendu à la page — né de P337.02 | à faire |
-| 380 | Tables à largeurs fixes de la console (`table-fixed`, une seule colonne sans largeur) posées à côté d'un panneau de largeur fixe, de 768 à 1279 px à police normale (`takussan-web/src/components/admin/super`, `takussan-web/src/components/admin/finances`), hors du portefeuille de crédits de P338.03 : colonne sans largeur réduite à rien, en-têtes superposés, donnée qu'aucun défilement ne rend — né de P338.03 | à faire |
-| 381 | Étapes de l'assistant de publication, pages ouvertes par un lien (`takussan-web/src/components/lien-public`, `takussan-web/src/components/radar-claim`) et graphiques des rapports avec des données, à 20 et 24 px de police, que le banc de l'angle 338 n'a pas pu ouvrir (`takussan-web/src/components/property-form/wizard`, `takussan-web/src/components/charts`) : colonne ou feuille en pixels trop étroite pour son texte, geste sous la barre du bas, seuils `max-[389px]` face aux classes en `rem` — né des limites de l'angle 338 | à faire |
-| 382 | Bornes et refus écrits, traduits et testés que rien n'appelle hors des tests (`assert*` de `takussan-api/app/Services`, codes de `takussan-api/lang/fr/errors.php`), à commencer par le quota d'agents de l'offre (`QuotaResolver::assertCanAddAgent`, `quota.agents_exceeded`) : limite affichée au client et jamais appliquée, refus promis par un commentaire — né de l'angle 339 | à faire |
-| 383 | Saisie déjà faite quand un bouton envoie se connecter (appelants de `hrefConnexionPour` et de `useSeReconnecter` : `PropertyReservationDialog`, `SaveSearchDialog`, `PrevenirDeLaSelection`, `FavoriteButton`, sous `takussan-web/src/components` et `takussan-web/src/app/[locale]/(public)`), hors du tunnel de réservation de P340.06, des liens d'invitation et de la session coupée de P316.02 : message, critères, cases et choix absents au retour de la connexion, geste à refaire de zéro — né de P340.06 | à faire |
-| 384 | Colonnes et lignes que seuls les seeders remplissent, hors statuts de l'angle 115 (`takussan-api/database/seeders`, face aux écrivains de `takussan-api/app` : dates, rattachements, préférences, objets liés), hors de `accepted_at` de P341.01 : écran ou avis juste sur la base de démonstration et vide ou muet pour toute personne réelle — né de P341.01 | à faire |
-| 385 | Fiche client née de la conversion d'une demande par le bailleur (`ContactLeadService::convert`, `refuseDuplicate` qui ne juge que le personnel, `ClientsLisibles` branche de l'auteur), hors du choix du locataire de P341.03 : doublon créé sans avertissement dans le CRM de l'agence, fiche sans référent que personne ne suit, fiche que le bailleur perd ou garde à son départ — né de P341.02 et P341.03 | à faire |
-| 386 | Membre du personnel qui est aussi locataire, candidat ou acheteur d'un bien de sa propre agence (`leases.tenant_id`, `customers.user_id`, `bookings.customer_id` face aux gestes du personnel : loyer noté payé, pénalité remise, caution restituée, candidature acceptée, état des lieux signé, sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors des menus de l'angle 376 et des sorties d'argent déjà tenues par `SegregationOfDuties` : geste qui décide de son propre dossier, signature des deux côtés, avis envoyé à soi seul — né de l'angle 342 | à faire |
-| 387 | Listes d'identifiants rangées dans une colonne JSON, donc sans clé étrangère (`threshold_alerts.recipient_ids`, `alert_rules.recipients_json`, `announcements.segment`, `agent_profiles.neighborhood_ids`, réglages d'agence, sous `takussan-api/app/Models`), quand la personne ou l'objet cité est suspendu, retiré ou supprimé : ce que chaque lecteur sous `takussan-api/app/Services` fait d'une liste devenue vide (tous, personne, erreur) et si un écran le dit, hors des destinataires de seuil de P343.03 et P343.04 et de la vitrine de P343.06 — né de P343.03 | à faire |
-| 388 | Choix d'un formulaire tenus dans un `useState` à côté de `useForm` (fichier joint, bailleur, contact, case, sous `takussan-web/src/components`), que ne voient ni les champs modifiés, ni l'avertissement de départ (`useAvertissementDepart`), ni la remise à zéro, hors du brouillon de publication de P344.01 et P344.06, des gestes voisins de l'angle 331 et de l'état partagé entre objets de l'angle 368 : choix perdu sans avertissement en quittant, ou gardé pour l'objet suivant — né de P344.01 | à faire |
-| 389 | Candidature ou offre `confirmed` qui n'aboutit à aucun bail (`CompleteEndedBookingsJob` ne vise que les séjours, `takussan-api/app/Services/Booking`, `takussan-api/app/Services/Model/LeaseService.php`, `takussan-web/src/components/bookings`), hors du retrait du bien de l'angle 327 et de l'effacement de P345.01 : dossier ouvert pour toujours, candidat ou acheteur retenu sans suite, compteurs et portefeuille de l'agent qui la gardent — né de P345.01 | à faire |
-| 390 | « Restes » écrits au statut d'une entrée close et que ni un ticket ni une entrée ouverte ne reprend (`node scripts/check-pistes.mjs --restes`), pour l'argent et les droits seulement (reversements, encaissements, cautions, profils et capacités, sous `takussan-api/app/Services` et `takussan-api/app/Policies`), hors de la reprise au bailleur de P346.01 à P346.06 : règle livrée à moitié qui rend un résultat faux et pas seulement incomplet — né de P346.01 | à faire |
-| 391 | Conditions qu'un écran pose seul et que l'API n'applique pas (bouton éteint, option grisée ou bloc masqué sous `takussan-web/src/components` : adresse ou téléphone vérifié, pièce jointe, délai, étape précédente), face aux règles de `takussan-api/app/Http/Requests`, aux politiques et aux autres écrans qui font le même geste, hors de l'alerte de recherche de P347.01 et des gardes jamais appelées de l'angle 382 : règle décidée que l'autre chemin contourne, ou refus affiché pour ce que l'API accepte — né de P347.01 | à faire |
-| 392 | Pièces signées ou figées dont deux champs saisis séparément se contredisent sans que rien ne le relève (synthèse contre détail, total contre lignes, dates contre durée, dans les vues de `takussan-api/resources/views/pdf` et les contrôles faits avant l'envoi en signature), hors de l'état des lieux de P347.04, des replis de l'angle 333 et des sommes de deux calculs de l'angle 373 : document opposable qui dit deux choses — né de P347.04 | à faire |
-| 393 | Calculs et règles qui relisent le journal d'activité comme une donnée (`ProlongationDeLEcheancier::loyerEnVigueurLe`, `LoyersManquants`, `OwnerDepartureService::departedAt`, `TempsDeSuspension`, `PipelineStatsService`, `CustomerTimeline`, `AgencyResponseTime`, sous `takussan-api/app/Services`), face à la purge de 12 mois de `PruneActivityLog` et à l'effacement des diffs d'un compte supprimé : ancien loyer, date de départ ou mesure perdus une fois la ligne purgée — né de P348.06 | à faire |
-| 394 | Champs de décision que l'API enregistre et sert mais qu'aucun écran ne lit (motif, auteur, commentaire, date, rendus par `takussan-api/app/Http/Resources`, face à `takussan-web/src/types` et `takussan-web/src/components`), hors du motif d'annulation d'une réservation de P348.02 et du journal de P348.03 : raison d'un refus ou d'une annulation saisie, gardée, et introuvable pour qui doit agir — né de P348.02 | à faire |
-| 395 | Dates d'un fait accompli reçues sans borne (`'date'` sans `before_or_equal` : `processed_at` d'un virement de la plateforme, `conducted_at` d'un état des lieux, `issue_date` d'une facture, sous `takussan-api/app/Http/Requests`, et les `DatePicker` sans `max` qui les nourrissent), hors de l'encaissement de P349.02 et des bornes déjà posées de l'angle 230 : fait daté d'un jour à venir ou d'une autre décennie, rangé dans le mauvais mois ou fermant un délai trop tôt — né de P349.02 | à faire |
-| 396 | « Annuler » offert juste après un geste réussi (action d'un toast, `ActionDuToast`, et liens « Annuler » d'une ligne sous `takussan-web/src/components`), face à tout ce que le geste a écrit et envoyé (`takussan-api/app/Services`, `takussan-api/app/Listeners`), hors de la relance de visite de P350.04 et des encaissements de l'angle 349 : avis déjà parti, seconde écriture gardée, annulation qui échoue sans pouvoir être rejouée — né de P350.04 | à faire |
-| 397 | Créations par `POST` qui ne portent pas `idempotent` et que l'ADR-0072 n'a pas rangées (état des lieux, visite planifiée, client, dépense, devis et facture de prestataire, document, reversement, sous `takussan-api/routes/api`), hors du bien, du bail et de la tâche de P350.03 et P350.07 : envoi refait après une réponse perdue, donc objet, pièce ou avis en double, sans rapprochement ni signe à l'écran — né de P350.07 | à faire |
+| 357 | Avis, e-mails et refus de l'API qui disent quoi faire (« saisissez », « ajoutez », « corrigez », « demandez à », « vérifiez », dans `takussan-api/lang/fr/notifications.php`, `takussan-api/lang/fr/errors.php` et `takussan-web/src/messages/fr.json`) face aux routes et aux écrans qui portent ce geste, hors des mois sans loyer de P324.02 et des consignes sans session de l'angle 329 : geste qu'aucun écran n'offre, que l'API refuse, ou fermé au rôle qui lit l'avis — né de P324.02 | fait |
+| 358 | Échéances d'un bail autres que le loyer (`LeasePaymentType::Deposit`, `Charges`, `Penalty`, `Regularization`) passées à un texte, un compte ou une carte écrits pour le loyer (`takussan-api/app/Services/Payments`, `takussan-api/app/Services/Dashboard`, `takussan-api/app/Services/Messaging`, `takussan-api/resources/views/pdf`, `takussan-web/src/components/payments` et `takussan-web/src/components/accueil`), hors de l'avis au bailleur et du résumé du lundi de P324.07 : quittance de loyer pour une caution, charge ou régularisation nommée loyer, compte de « loyers » qui mêle les types — né de P324.07 | fait |
+| 359 | Gestes encore offerts et acceptés sur un objet dont la date est passée (intervention acceptée à un créneau passé, invitation, tâche, état des lieux d'entrée ou de sortie, devis, sous `takussan-api/app/Services` et les `abilities` de `takussan-api/app/Http/Resources`), hors du séjour de P325.04, de la visite de P325.05 et des baux repris de l'angle 324 : écriture sans objet, avis « confirmé » pour un jour écoulé, compteur ou note faussés — né de P325.04 et P325.05 | fait |
+| 360 | Dates brutes d'une ligne affichées par le front alors que l'API sert, ou calcule sans la servir, l'échéance qui s'applique (`expires_at`, `due_date`, `end_date`, `trial_ends_at`, `valid_until` lus par `takussan-web/src/components`, face aux délais calculés de `takussan-api/app/Services` : maintenance, suspension, grâce, préavis), hors de la réservation de P325.01 et P325.02 : deux écrans, ou l'écran et la tâche, qui donnent deux dates pour la même fin — né de P325.01 et P325.02 | fait |
+| 361 | Vente signée puis annulée (`EarlyTerminationService::confirm` sur `LeaseType::Sale`) : ce qui reste derrière elle — lignes de commission nées à l'activation (`takussan-api/app/Services/Commission`), acompte encaissé, bien passé « Vendu », offres et visites closes, avis envoyés —, hors des gestes de location de P326.03 et P326.06 : négociateur payé pour une vente défaite, acompte que rien ne propose de rendre, bien qui ne revient pas en ligne — né de P326.06 | fait |
+| 362 | Argent d'une vente (`leases.sale_price`, `LeasePaymentType` sans type pour un prix ou un solde, `POST /api/leases/{id}/payments`, `takussan-api/app/Services/Payout`, `takussan-api/app/Services/Dashboard`, `takussan-web/src/components/payments`), hors des loyers à 0 F de P326.01 et de la commission de P304.04 : prix que rien ne permet d'encaisser ni de suivre, acompte rangé en caution détenue, relevé du bailleur muet sur la vente — né de P326.01 et P326.02 | fait |
+| 363 | Bien rouvert après une archive, une maintenance ou une indisponibilité (`PropertyPublication::statusAttributes`, `PropertyObserver`, `BoostLifecycle::reconcile`, `takussan-web/src/components/property-dashboard`) : ce que le retrait a coupé et ce que le retour rend ou non — visibilité, date de publication, Vedette en pause, flux de calendrier, engagements annulés, favoris —, hors de la mise en file de modération déjà relevée et du retrait lui-même de l'angle 327 : bien « Disponible » mais hors ligne sans que l'écran le dise, reprise partielle — né de P327.03 et P327.08 | fait |
+| 364 | Liens vers la page publique d'un bien posés dans les écrans, avis et e-mails de qui a déjà un dossier (client, visiteur, locataire, auteur d'un avis : `/properties/${slug}` sous `takussan-web/src/components`, cibles de `takussan-api/app/Domain/Notifications`), quand le bien est privé, archivé ou retiré, hors de la fiche de visite et de la fiche de réservation de P327.07 : page introuvable depuis son propre dossier, photos et adresse perdues pour qui occupe le logement — né de P327.07 | fait |
+| 365 | Sommes d'argent encore écrites sans lire `currency` hors des tableaux de bord relevés par l'angle 268 (files de l'accueil de la console, `PaymentHistoryTotals`, `OwnerMaintenanceSummaryController`, `ServiceProviderBillStatementController`, `FinanceSummaryService`, `PayoutApprovalRule`, exports et PDF, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`) : devises mêlées dans un total, un seuil ou un relevé — né de P328.04 | fait |
+| 366 | Numéro hors de `+221` accepté à la saisie par un parcours dont une étape suivante exige un code SMS que l'API n'envoie qu'aux indicatifs de `sms.otp_allowed_country_codes` (`TelephoneJoignable`, `countryAllowed`, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services/Auth` et `takussan-web/src/components`), hors de l'invitation de P329.01 et P329.02 : numéro du profil, téléphone de contact exigé pour publier, assistants d'accueil, numéro secondaire, demande de réservation, compte à créer pour un locataire ou un bailleur de la diaspora ; étape sans issue, ou compte sans moyen d'entrer — né de P329.01 | fait |
+| 367 | Gestes d'accord qui ne disent pas quelle version la personne a lue (signer un état des lieux remis en brouillon puis renvoyé, approuver un devis ou une facture de prestataire renvoyés après un refus, `InventorySignatureService::sign`, `MaintenanceQuoteWorkflow::approveQuote`, `ServiceProviderBillController`, et les écrans qui les portent), alors que la clôture de la plateforme et le net d'un reversement refusent en 409, hors des listes remplacées de l'angle 330 et des courses de l'angle 211 : montant ou contenu accepté sans avoir été vu, preuve de signature sur un texte que le signataire n'a pas eu à l'écran — né de P330.08 | fait |
+| 368 | État local d'un écran qui sert plusieurs objets sans être remonté de l'un à l'autre (composant rendu sans `key` quand l'identifiant change, un seul `useState` partagé par toutes les lignes d'une liste, erreur, choix ou case gardés, sous `takussan-web/src/components`), hors du composeur de P331.01, du motif de P331.02 et des dialogues de l'angle 356 : saisie, refus ou choix faits pour un objet et appliqués à un autre — né de P331.01 et P331.02 | fait |
+| 369 | Pages à plusieurs enregistrements indépendants (blocs qui ont chacun leur bouton « Enregistrer », sous `takussan-web/src/components`), quand l'un réussit et quitte la page, la recharge ou annonce un succès pour tout, hors des contacts sur place de P331.04 et des gestes en plusieurs requêtes de l'angle 350 : bloc voisin perdu ou cru enregistré — né de P331.04 | fait |
+| 370 | Objets qui naissent sans responsable (agent, référent ou assigné vide : visite, demande de contact, intervention, client, conversation, créés par `takussan-api/app/Http/Controllers/Api` et `takussan-api/app/Services`), face aux lecteurs qui ne regardent que « les miens » (`whereNotNull`, `where('agent_id', …)`, `filter[…]=me`, travaux de rappel de `takussan-api/app/Jobs`), hors des tâches de P332.01 : objet que personne ne voit en attente, rappel jamais envoyé, portefeuille transmis incomplet — né de P332.01 | fait |
+| 371 | Champs que l'API accepte à la création et remplit d'un défaut quand ils manquent, sans qu'aucun écran les envoie (règles de `takussan-api/app/Http/Requests` et constantes `DEFAULT_*` de `takussan-api/app/Services`, face aux corps composés par `takussan-web/src`), hors de la candidature de P332.05, des replis affichés de l'angle 333 et des valeurs envoyées d'office de l'angle 347 : règle décidée que personne ne peut choisir, défaut montré comme une réponse, colonne toujours vide — né de P332.05 | fait |
+| 372 | Bail sans date de fin (`end_date` vide, accepté par `StoreLeaseRequest` et `UpdateLeaseRequest`) dans ce qui lit cette date sous `takussan-api/app/Services/Lease`, `takussan-api/app/Console/Commands`, `takussan-api/app/Http/Resources` et `takussan-web/src/components/leases` : préavis, renouvellement, révision du loyer, avis d'expiration, rapports et dialogues qui calculent, promettent ou filtrent comme si le terme existait, hors échéancier et indemnité de départ — né de P333.02 | fait |
+| 373 | Même somme annoncée à la même personne par deux calculs écrits séparément aux étapes d'un parcours (annonce, candidature, bail, contrat, première facture, reversement ; services de `takussan-api/app/Services` et calculs de `takussan-web/src/lib`), hors du coût d'entrée de P333.01 : montants qui changent d'un écran au suivant sans que rien n'ait été modifié — né de P333.01 | fait |
+| 374 | Avis, e-mails et lignes d'historique d'un geste que deux parties peuvent faire (`takussan-api/app/Listeners`, `takussan-api/app/Notifications`, `takussan-api/lang/fr/notifications.php`), rédigés sans dire laquelle a agi ou en l'attribuant au destinataire, hors du préavis annulé de P334.01 et de l'effacement de P334.04 : visite, réservation, bail, devis ou intervention « annulé » sans auteur, « votre demande » pour celle d'un autre — né de P334.01 et P334.04 | fait |
+| 375 | Demandes réécrites en place quand on les renvoie (`updateOrCreate` sur la personne ou l'objet, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`), hors de l'effacement de compte de P334.05 et des courses de l'angle 211 : échéance repoussée, motif, auteur ou décision d'un tiers remplacés par le second envoi — né de P334.05 | fait |
+| 376 | Rôles tirés d'un bail ou d'une fiche (locataire, client) d'un compte dont le profil actif est agent, bailleur, administrateur ou prestataire (`takussan-web/src/lib/navigation/personas.ts` et `catalogue.ts`, `takussan-web/src/lib/access`, accueil de `/app`), hors des réglages de notification de P335.03 : page, geste ou avis de son propre bail que le menu ou l'accueil de l'espace actif ne lui montre pas — né de P335.03 | fait |
+| 377 | États tenus agence par agence mais rendus à la personne en une seule valeur (dernière ligne, `->first()`, « au moins une »), quand elle est liée à plusieurs agences (ressources de `takussan-api/app/Http/Resources` et contrôleurs de `takussan-api/app/Http/Controllers/Api/Me` : fiches client, collaborations, consentements, pièces), hors de la vérification de compte de P335.02 — né de P335.02 | fait |
+| 378 | Champs laissés modifiables pendant que leur envoi est en cours, puis vidés, refermés ou remis à la valeur envoyée au succès (`setQuestion('')`, `setEditing(false)`, `form.reset()` sous `takussan-web/src/components`), hors du composeur de messages de P336.02 et des dialogues de l'angle 356 : texte tapé pendant l'attente effacé ou jeté sans un mot — né de P336.02 | fait |
+| 379 | Passage d'une page à l'autre sans rechargement hors de `/app` et de `/super-admin` (site public sous `takussan-web/src/app/[locale]/(public)`, `/auth`, `/onboarding`, `/publish` : liens de la barre, filtres et pagination de la liste des biens, changement de langue, étapes d'un parcours), hors de P337.01 à P337.06 : page neuve annoncée sous le nom de l'ancienne ou pas du tout, titre d'onglet en retard ou vide, focus rendu à la page — né de P337.02 | fait |
+| 380 | Tables à largeurs fixes de la console (`table-fixed`, une seule colonne sans largeur) posées à côté d'un panneau de largeur fixe, de 768 à 1279 px à police normale (`takussan-web/src/components/admin/super`, `takussan-web/src/components/admin/finances`), hors du portefeuille de crédits de P338.03 : colonne sans largeur réduite à rien, en-têtes superposés, donnée qu'aucun défilement ne rend — né de P338.03 | fait |
+| 381 | Étapes de l'assistant de publication, pages ouvertes par un lien (`takussan-web/src/components/lien-public`, `takussan-web/src/components/radar-claim`) et graphiques des rapports avec des données, à 20 et 24 px de police, que le banc de l'angle 338 n'a pas pu ouvrir (`takussan-web/src/components/property-form/wizard`, `takussan-web/src/components/charts`) : colonne ou feuille en pixels trop étroite pour son texte, geste sous la barre du bas, seuils `max-[389px]` face aux classes en `rem` — né des limites de l'angle 338 | fait |
+| 382 | Bornes et refus écrits, traduits et testés que rien n'appelle hors des tests (`assert*` de `takussan-api/app/Services`, codes de `takussan-api/lang/fr/errors.php`), à commencer par le quota d'agents de l'offre (`QuotaResolver::assertCanAddAgent`, `quota.agents_exceeded`) : limite affichée au client et jamais appliquée, refus promis par un commentaire — né de l'angle 339 | fait |
+| 383 | Saisie déjà faite quand un bouton envoie se connecter (appelants de `hrefConnexionPour` et de `useSeReconnecter` : `PropertyReservationDialog`, `SaveSearchDialog`, `PrevenirDeLaSelection`, `FavoriteButton`, sous `takussan-web/src/components` et `takussan-web/src/app/[locale]/(public)`), hors du tunnel de réservation de P340.06, des liens d'invitation et de la session coupée de P316.02 : message, critères, cases et choix absents au retour de la connexion, geste à refaire de zéro — né de P340.06 | fait |
+| 384 | Colonnes et lignes que seuls les seeders remplissent, hors statuts de l'angle 115 (`takussan-api/database/seeders`, face aux écrivains de `takussan-api/app` : dates, rattachements, préférences, objets liés), hors de `accepted_at` de P341.01 : écran ou avis juste sur la base de démonstration et vide ou muet pour toute personne réelle — né de P341.01 | fait |
+| 385 | Fiche client née de la conversion d'une demande par le bailleur (`ContactLeadService::convert`, `refuseDuplicate` qui ne juge que le personnel, `ClientsLisibles` branche de l'auteur), hors du choix du locataire de P341.03 : doublon créé sans avertissement dans le CRM de l'agence, fiche sans référent que personne ne suit, fiche que le bailleur perd ou garde à son départ — né de P341.02 et P341.03 | fait |
+| 386 | Membre du personnel qui est aussi locataire, candidat ou acheteur d'un bien de sa propre agence (`leases.tenant_id`, `customers.user_id`, `bookings.customer_id` face aux gestes du personnel : loyer noté payé, pénalité remise, caution restituée, candidature acceptée, état des lieux signé, sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors des menus de l'angle 376 et des sorties d'argent déjà tenues par `SegregationOfDuties` : geste qui décide de son propre dossier, signature des deux côtés, avis envoyé à soi seul — né de l'angle 342 | fait |
+| 387 | Listes d'identifiants rangées dans une colonne JSON, donc sans clé étrangère (`threshold_alerts.recipient_ids`, `alert_rules.recipients_json`, `announcements.segment`, `agent_profiles.neighborhood_ids`, réglages d'agence, sous `takussan-api/app/Models`), quand la personne ou l'objet cité est suspendu, retiré ou supprimé : ce que chaque lecteur sous `takussan-api/app/Services` fait d'une liste devenue vide (tous, personne, erreur) et si un écran le dit, hors des destinataires de seuil de P343.03 et P343.04 et de la vitrine de P343.06 — né de P343.03 | fait |
+| 388 | Choix d'un formulaire tenus dans un `useState` à côté de `useForm` (fichier joint, bailleur, contact, case, sous `takussan-web/src/components`), que ne voient ni les champs modifiés, ni l'avertissement de départ (`useAvertissementDepart`), ni la remise à zéro, hors du brouillon de publication de P344.01 et P344.06, des gestes voisins de l'angle 331 et de l'état partagé entre objets de l'angle 368 : choix perdu sans avertissement en quittant, ou gardé pour l'objet suivant — né de P344.01 | fait |
+| 389 | Candidature ou offre `confirmed` qui n'aboutit à aucun bail (`CompleteEndedBookingsJob` ne vise que les séjours, `takussan-api/app/Services/Booking`, `takussan-api/app/Services/Model/LeaseService.php`, `takussan-web/src/components/bookings`), hors du retrait du bien de l'angle 327 et de l'effacement de P345.01 : dossier ouvert pour toujours, candidat ou acheteur retenu sans suite, compteurs et portefeuille de l'agent qui la gardent — né de P345.01 | fait |
+| 390 | « Restes » écrits au statut d'une entrée close et que ni un ticket ni une entrée ouverte ne reprend (`node scripts/check-pistes.mjs --restes`), pour l'argent et les droits seulement (reversements, encaissements, cautions, profils et capacités, sous `takussan-api/app/Services` et `takussan-api/app/Policies`), hors de la reprise au bailleur de P346.01 à P346.06 : règle livrée à moitié qui rend un résultat faux et pas seulement incomplet — né de P346.01 | fait |
+| 391 | Conditions qu'un écran pose seul et que l'API n'applique pas (bouton éteint, option grisée ou bloc masqué sous `takussan-web/src/components` : adresse ou téléphone vérifié, pièce jointe, délai, étape précédente), face aux règles de `takussan-api/app/Http/Requests`, aux politiques et aux autres écrans qui font le même geste, hors de l'alerte de recherche de P347.01 et des gardes jamais appelées de l'angle 382 : règle décidée que l'autre chemin contourne, ou refus affiché pour ce que l'API accepte — né de P347.01 | fait |
+| 392 | Pièces signées ou figées dont deux champs saisis séparément se contredisent sans que rien ne le relève (synthèse contre détail, total contre lignes, dates contre durée, dans les vues de `takussan-api/resources/views/pdf` et les contrôles faits avant l'envoi en signature), hors de l'état des lieux de P347.04, des replis de l'angle 333 et des sommes de deux calculs de l'angle 373 : document opposable qui dit deux choses — né de P347.04 | fait |
+| 393 | Calculs et règles qui relisent le journal d'activité comme une donnée (`ProlongationDeLEcheancier::loyerEnVigueurLe`, `LoyersManquants`, `OwnerDepartureService::departedAt`, `TempsDeSuspension`, `PipelineStatsService`, `CustomerTimeline`, `AgencyResponseTime`, sous `takussan-api/app/Services`), face à la purge de 12 mois de `PruneActivityLog` et à l'effacement des diffs d'un compte supprimé : ancien loyer, date de départ ou mesure perdus une fois la ligne purgée — né de P348.06 | fait |
+| 394 | Champs de décision que l'API enregistre et sert mais qu'aucun écran ne lit (motif, auteur, commentaire, date, rendus par `takussan-api/app/Http/Resources`, face à `takussan-web/src/types` et `takussan-web/src/components`), hors du motif d'annulation d'une réservation de P348.02 et du journal de P348.03 : raison d'un refus ou d'une annulation saisie, gardée, et introuvable pour qui doit agir — né de P348.02 | fait |
+| 395 | Dates d'un fait accompli reçues sans borne (`'date'` sans `before_or_equal` : `processed_at` d'un virement de la plateforme, `conducted_at` d'un état des lieux, `issue_date` d'une facture, sous `takussan-api/app/Http/Requests`, et les `DatePicker` sans `max` qui les nourrissent), hors de l'encaissement de P349.02 et des bornes déjà posées de l'angle 230 : fait daté d'un jour à venir ou d'une autre décennie, rangé dans le mauvais mois ou fermant un délai trop tôt — né de P349.02 | fait |
+| 396 | « Annuler » offert juste après un geste réussi (action d'un toast, `ActionDuToast`, et liens « Annuler » d'une ligne sous `takussan-web/src/components`), face à tout ce que le geste a écrit et envoyé (`takussan-api/app/Services`, `takussan-api/app/Listeners`), hors de la relance de visite de P350.04 et des encaissements de l'angle 349 : avis déjà parti, seconde écriture gardée, annulation qui échoue sans pouvoir être rejouée — né de P350.04 | fait |
+| 397 | Créations par `POST` qui ne portent pas `idempotent` et que l'ADR-0072 n'a pas rangées (état des lieux, visite planifiée, client, dépense, devis et facture de prestataire, document, reversement, sous `takussan-api/routes/api`), hors du bien, du bail et de la tâche de P350.03 et P350.07 : envoi refait après une réponse perdue, donc objet, pièce ou avis en double, sans rapprochement ni signe à l'écran — né de P350.07 | fait |
 
 
 ---
@@ -9857,7 +9857,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Une annonce déjà créée se crée une seconde fois quand on reprend son brouillon
 - Réf : P350.01
-- Statut : validé — le brouillon retient l'identifiant du bien dès sa création ; à la reprise, l'assistant dit « Cette annonce est déjà créée » avec deux gestes, ouvrir sa fiche ou commencer une autre annonce ; bien supprimé depuis → le dire et repartir du brouillon ; fermer pendant l'envoi avertit (`useAvertissementDepart`) ; annonce commencée sans compte → les photos restent dans le navigateur jusqu'à l'ouverture de la fiche ou au début d'une autre annonce ; tests : fermé pendant les photos, échec partiel puis « Enregistrer et quitter », publication refusée → une seule création à chaque fois ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4054
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyWizard.tsx:442,519-527,544,625-628,633-656,894-902`, `takussan-api/app/Http/Controllers/Api/PropertyController.php` (`store`)
 - Constat :
@@ -9872,6 +9872,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, f6aee28fe, mesureur) : relu `PropertyWizard.tsx` (`idCree` en état du composant, brouillon effacé par `terminer` seul) ; test Vitest temporaire (retiré ; vrai composant, actions ou `fetch` doublés ; charge 10 à 17 sur 8 cœurs) : photo en cours puis page démontée et brouillon repris → deux `createPropertyAction`, `beforeunload` non retenu ; photo refusée puis « Enregistrer et quitter » → « Le bien est créé et enregistré. En revanche, nous n’avons pas pu envoyer les photos. », retour à la liste, brouillon non effacé, deux créations à la reprise ; publication refusée (`agency.unverified_publication`) → « Le bien est enregistré en brouillon. », deux créations à la reprise ; aucune reprise ne dit que le bien existe, et le brouillon écrit ne porte pas son identifiant ; test PHPUnit temporaire (requêtes HTTP, base de test ; retiré) : deux envois identiques → 201 et 201, deux biens, deux avis `property.assigned_to_owner` au bailleur. Le constat tient ; le brouillon local de `/publish` et l'avis aux administrateurs n'ont pas été rejoués. Classement : V7, la piste laisse à trancher ce que fait la reprise, et ajoute un avertissement visible. Recommandation : l'identifiant du bien écrit au brouillon dès la création ; à la reprise, l'assistant continue sur ce bien s'il est encore un brouillon, mène à sa fiche s'il est publié, et repart sans lui, en le disant, s'il a été supprimé.
 - Mesure (2026-12-26, a056a25c3, delegue) : relu l'entrée et la `Mesure` du mesureur, `PropertyWizard.tsx` (`idCree`, `onSubmit`, `onSuccess`, `terminer`), TCK-673, P344.01 et P344.08 ; cherché `porteur (` sur la reprise d'une annonce, archive comprise; aucun test lancé, code cité inchangé depuis f6aee28fe (`git log` vide) → le constat tient à la lecture. Deux points que la `Mesure` ne dit pas. Dès que le bien existe, `onSubmit` rend son identifiant sans rien envoyer d'autre : un prix ou un bailleur changé après la création n'est pas écrit, et la reprise que propose le mesureur publierait l'annonce avec les anciennes valeurs, sans le dire. Et les photos déjà passées ne sont retenues qu'en mémoire : les ajouter de nouveau à la reprise les mettrait en double. Recommandation : V7, et V1 parce que le bailleur désigné décide à qui vont les loyers (TCK-997, P344.01) ; garder au brouillon l'identifiant du bien dès sa création ; à la reprise, ne pas rouvrir l'assistant sur ce bien, mais dire « Cette annonce est déjà créée » avec deux gestes, ouvrir sa fiche, où ses valeurs, ses photos et sa publication se reprennent, ou commencer une autre annonce ; bien supprimé → le dire et repartir du brouillon sans lui ; avertir avant de fermer pendant l'envoi, par `useAvertissementDepart`. Manque pour trancher : l'accord du porteur sur cette sortie vers la fiche, et le sort des photos encore gardées dans le navigateur pour une annonce venue de `/publish`. La PR #2352, ouverte, modifie le même fichier : à prendre après elle.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 331 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : ce que fait la reprise quand le bien existe déjà, et l'avertissement avant de fermer ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; les 7 cas de `PropertyWizard.bien-deja-cree.tck-4054.test.tsx` rougissent avec l'ancien assistant.
 
 ### Quand le réseau coupe pendant l'envoi des photos d'une annonce, réessayer renvoie en double celles qui étaient passées
 - Réf : P350.02
@@ -9993,7 +9994,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Le loyer que le bailleur a reçu lui-même est ensuite dû par l'agence, qui le lui verse une seconde fois
 - Réf : P351.01
-- Statut : validé — ADR-0159, points 1 à 3, à livrer avant P351.02 à P351.04 : le règlement d'un loyer, de charges, d'une pénalité ou d'un acompte écrit qui a reçu la somme, l'agence par défaut, le bailleur quand c'est lui qui saisit et qu'il n'est pas du personnel de l'agence ; reçue par le bailleur, elle solde le payeur, reste au relevé sur une ligne « reçu par vous », n'entre dans aucune préparation ni aucun reversement, ne retient plus son compte par `payout_due`, ne compte pas dans l'encaissé de l'agence et n'attend aucun crédit bancaire ; la commission devient une reprise de son montant, part `commission`, imputée au reversement suivant par `PayoutClawbacks` ; encaissement annulé (ADR-0158) → la commission tombe, ou est rendue si elle était déjà retenue ; lignes déjà payées inchangées ; tests, par la route : loyer de 200 000 marqué payé par le bailleur → 0 à reverser, `POST /api/payouts` sans cette ligne, reprise de 20 000 au reversement suivant ; par l'agent → 180 000 comme aujourd'hui ; pénalité et acompte de même ; annulation avant et après la retenue ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4051 — reste : Le résumé du lundi, l'instantané de la plateforme et l'accueil du bailleur comptent encore les sommes reçues par lui. La fiche du bail ne marque pas ligne à ligne les échéances qu'il a reçues. Une reprise de commission soldée à la main n'est pas rendue si l'encaissement est ensuite annulé. Dans une autre devise que celle de l'agence, la commission se solde à la main.
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/LeasePolicy.php:142-153`, `takussan-api/app/Services/Model/LeasePaymentService.php:60-125`, `takussan-api/app/Services/Lease/LateFeeSettlement.php:24-90`, `takussan-api/app/Services/Booking/BookingMoneyAccess.php:71-76`, `takussan-api/app/Services/Payout/PayoutCalculator.php:70-93,102-122,247-270`
 - Constat :
@@ -10010,10 +10011,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : à trancher (argent). Écrire au règlement qui a reçu la somme, l'agence ou le bailleur. Reçue par le bailleur : elle solde le locataire, reste au relevé sur une ligne « reçu par vous », n'est jamais reversée, et la commission de l'agence devient due par le bailleur. Autre voie : réserver l'encaissement au personnel dès que le bien a une agence. `collector_id`, que P349.08 fait écrire, dit qui a saisi, pas qui détient. Test : loyer marqué payé par le bailleur → 0 F à reverser, ou 403 selon la décision.
 - Mesure (2026-12-26, e4466e9b7, mesureur) : relu `LeasePolicy::recordPayment`, `LeasePaymentService::markPaid`, `LateFeeSettlement::markPaid`, `BookingMoneyAccess` et `PayoutCalculator` (aucun ne lit ni n'écrit qui a reçu la somme) ; test PHPUnit temporaire (requêtes HTTP, base de test, avis simulés, horloge au 20 septembre 2026 ; retiré ; charge 5 à 6 sur 8 cœurs) → loyer de 200 000 F marqué payé par le bailleur : 200, `collector_id` nul, relevé à 180 000 F « reste à verser », `payout_due` parmi ce qui retient son compte, préparation à 180 000 F net sans signe de l'encaisseur, `POST /api/payouts` par l'agent → 201, 180 000 F ; pénalité de 10 000 F → 9 000 F net à la préparation ; acompte de 30 000 F → 27 600 F net. Le constat tient ; l'encaissé du mois et le rapprochement bancaire n'ont pas été rejoués. Classement : V1, le correctif change ce qui se reverse et à qui la commission est due. Recommandation : écrire au règlement qui a reçu la somme (agence par défaut, bailleur quand c'est lui qui saisit), écarter du reversement ce que le bailleur a reçu, et décider en premier du sort de la commission sur cette part ; un ADR, qui amende l'ADR-0039, le précède.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 332 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : qui détient un loyer encaissé par le bailleur ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### La caution que le bailleur a reçue lui-même est dite détenue, et l'agence doit la rendre au locataire
 - Réf : P351.02
-- Statut : validé — ADR-0159, point 4, après P351.01 : une caution marquée reçue par le bailleur est détenue par lui ; elle sort des cautions détenues par l'agence, au tableau de bord comme aux rapports ; lui seul en constate la restitution, avec la part retenue et son motif, sans `Payout` ni reprise, et le personnel de l'agence reçoit 422 ; l'avis au bailleur dit « vous la détenez », celui du locataire ne change pas ; son compte n'est plus retenu par un versement ; tests : caution de 400 000 reçue puis restituée par le bailleur → 0 détenu par l'agence, aucun `Payout` ; reçue par l'agence → inchangé ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4051
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/LeasePolicy.php:142-153,161-174`, `takussan-api/app/Models/Lease.php:716-731`, `takussan-api/app/Services/Lease/DepositRefundService.php:145-175`, `takussan-api/app/Policies/PayoutPolicy.php:62-64`
 - Constat :
@@ -10026,10 +10028,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : à trancher avec P351.01 : la caution porte aussi qui la détient. Détenue par le bailleur, elle sort des cautions de l'agence, sa restitution est un geste constaté par lui, sans versement de l'agence, et l'avis dit « vous la détenez ». Test : caution reçue par le bailleur, puis restituée → aucun versement à faire par l'agence.
 - Mesure (2026-12-26, e4466e9b7, mesureur) : relu `LeasePolicy::refundDeposit`, `Lease::collectedDeposit`, `DepositRefundService`, `PortfolioMetrics::depositsHeldByCurrency`, `PayoutPolicy::update` ; test PHPUnit temporaire (requêtes HTTP, base de test, avis simulés, horloge au 20 septembre 2026 ; retiré ; charge 5 à 6 sur 8 cœurs) → caution de 400 000 F marquée payée par le bailleur : 200, tableau de bord de l'agence à 400 000 F de cautions détenues, avis au bailleur « Elle est détenue jusqu'à la fin du bail […] et ne vous est pas reversée » ; bail fini, restitution par lui : 201, versement `pending` de 400 000 F au nom de l'agence, avis au locataire seul ; `mark-processed` par le bailleur → 403, `update` vrai pour l'agent ; `payout` retient ensuite le compte du bailleur. Le constat tient en entier. Classement : V1, le correctif change qui doit rendre la caution et si un versement naît. Recommandation : trancher avec P351.01, par la même donnée ; caution détenue par le bailleur : hors des cautions de l'agence, restitution constatée sans versement à faire, avis « vous la détenez ».
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 333 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : qui détient une caution reçue par le bailleur ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### L'acompte que le bailleur rend lui-même au client lui est repris une seconde fois sur son prochain reversement
 - Réf : P351.03
-- Statut : validé — ADR-0159, point 5, après P351.01 : quand le bailleur enregistre le remboursement d'un acompte, la feuille demande qui rend l'argent ; lui → ni `Payout` constaté, ni reprise, et l'agence lui doit ce qu'elle a gardé, sur une ligne à elle du reversement suivant : l'acompte entier s'il n'était pas reversé, la commission seule s'il l'était, rien s'il l'avait reçu lui-même ; l'agence → comme aujourd'hui ; le personnel de l'agence est averti quand le bailleur rend la somme ; tests : 30 000 encaissés, 27 600 reversés, rendus par le bailleur → aucune reprise, 2 400 au reversement suivant ; non reversés → 30 000 dus ; rendus par l'agence → constaté et reprise de 27 600 ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4051 — reste : Les frais, la caution de séjour et les paiements « autre » saisis par un bailleur restent comptés chez l'agence.
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Booking/BookingMoneyAccess.php:57-62`, `takussan-api/app/Services/Model/BookingPaymentService.php:168-235`, `takussan-api/app/Services/Payout/ObservedRefundPayout.php:39-130`, `takussan-web/src/components/bookings/BookingRefundPanel.tsx:232`
 - Constat :
@@ -10043,10 +10046,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : à trancher (argent). Dire qui a rendu la somme. Rendue par le bailleur : ni versement constaté de l'agence, ni reprise de ce qu'il a déjà payé ; si l'agence détient encore l'acompte, elle le lui doit. Sinon, réserver ce geste à qui détient l'argent. Test : la séquence ci-dessus → aucune reprise.
 - Mesure (2026-12-26, e4466e9b7, mesureur) : relu `BookingMoneyAccess::canRefund`, `BookingPaymentService::refund`, `ObservedRefundPayout` et `BookingRefundPanel` (avertit de la reprise, ne demande pas qui rend l'argent) ; test PHPUnit temporaire (requêtes HTTP, base de test, avis simulés, horloge au 20 septembre 2026 ; retiré ; charge 5 à 6 sur 8 cœurs), reversement passé `completed` en base → acompte de 30 000 F encaissé par l'agent, 27 600 F reversés, annulation, remboursement par le bailleur « Rendu en main propre » : 200, reprise de 27 600 F contre lui, versement `completed` de 30 000 F au nom de l'agence, tâche de l'agent `done`, avis au client et au bailleur seuls ; `abilities.refund` vrai pour le bailleur, faux pour l'agent. Le constat tient ; l'absence du débit au relevé bancaire reste déduite. Classement : V1, le correctif change une reprise et un versement écrits. La reprise suit la règle de l'ADR-0039 (amendement du 2026-10-24), qui ne prévoit pas que le bailleur rende l'argent lui-même : il faut l'amender. Recommandation : demander au bailleur qui rend la somme ; si c'est lui, ni versement constaté ni reprise, et décider ce que l'agence lui doit sur l'acompte qu'elle garde.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 334 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : la reprise après un acompte rendu par le bailleur ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### L'agence n'apprend pas qu'un loyer, une caution, une pénalité ou un acompte a été encaissé par le bailleur
 - Réf : P351.04
-- Statut : validé — ADR-0159, point 6, après P351.01 : quand le bailleur marque reçu un loyer, une caution, une pénalité ou un acompte, un avis par cloche et e-mail, sans SMS, part à l'agent du bail, à défaut aux administrateurs actifs (`AdminsDeLAgence::membreSinonDestinataires`), et pour l'acompte aux personnes de `SuiveursDuPaiement`, moins l'auteur ; il dit la somme, le bien et « reçu par le bailleur » ; la ligne de la préparation le dit aussi ; rien quand le personnel encaisse, ce qui garde la décision de P320.01 ; tests : les quatre sommes par le bailleur → un avis à l'agent ; par l'agent → aucun ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4051
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/LeasePaymentService.php:130-170`, `takussan-api/app/Services/Lease/LateFeeSettlement.php:24-90`, `takussan-api/app/Services/Model/BookingPaymentService.php:83-120`
 - Constat :
@@ -10059,10 +10063,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, e4466e9b7, mesureur) : relu `LeasePaymentService::markPaid` (locataire et bailleur seuls), `LateFeeSettlement::markPaid` et `BookingPaymentService::write` (aucun avis) ; test PHPUnit temporaire (requêtes HTTP, base de test, avis simulés, horloge au 20 septembre 2026 ; retiré ; charge 5 à 6 sur 8 cœurs), chaque somme marquée reçue par le bailleur → loyer et caution : un avis au locataire et un au bailleur ; pénalité et acompte : aucun avis ; ni l'agent du bail ni l'administrateur dans les quatre cas ; `collector_id` du loyer nul. Le constat tient ; l'avis du paiement en ligne n'a pas été relu. Classement : V7, un avis neuf, son texte et ses destinataires sont à choisir, et il perd son objet si P351.01 retire le geste. Recommandation : après P351.01, prévenir l'agent du bail, à défaut les administrateurs actifs (la règle de TCK-3747), seulement quand l'auteur est le bailleur.
 - Mesure (2026-12-26, 07519bda6, delegue) : relu `LeasePaymentService::markPaid`, `LateFeeSettlement::markPaid`, `BookingPaymentService::write`, `SuiveursDuPaiement` et TCK-3740 → le constat tient à la lecture (test non rejoué) ; pour l'acompte, la décision du porteur recopiée dans TCK-3740 (P320.01) écrit « aucun avis pour un encaissement saisi à la main », que cette piste rouvrirait en partie ; l'acompte écrit déjà `collector_id`. Recommandation : trancher après P351.01, car l'avis perd son objet si le bailleur ne peut plus encaisser ; si le geste reste, pour les quatre sommes et seulement quand l'auteur est le bailleur, un avis par cloche et e-mail, sans SMS, à l'agent du bail, à défaut aux administrateurs actifs (`AdminsDeLAgence::membreSinonDestinataires`), et pour l'acompte aux personnes de `SuiveursDuPaiement`, moins l'auteur ; il dit la somme, le bien et « reçu par le bailleur » ; rien quand le personnel encaisse, ce qui garde la règle de P320.01 pour l'agence ; pourquoi : l'agence prépare aujourd'hui un reversement sans signe que l'argent n'est pas chez elle ; il manque la décision de P351.01 (V1) et l'accord du porteur pour cette exception à P320.01.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 335 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : un avis neuf à l'agence, lié à P351.01 ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### Le bailleur accepte ou refuse une réservation sans que l'agent du bien en soit averti, alors que son annulation l'avertit
 - Réf : P351.05
-- Statut : validé — à l'acceptation et au refus d'une réservation, un avis par cloche et e-mail, sans SMS, aux personnes de `BookingStakeholders::for`, moins l'auteur et moins le client, dans les deux sens, bailleur vers agent et agent vers bailleur ; deux codes neufs, avec la référence, le bien et le motif codé du refus ; l'avis part du geste et non de `BookingClosed` ; rien de plus quand le client accepte une contre-offre, ni pour une candidature écartée par un bail ; aucun repli vers les administrateurs, comme l'annulation ; tests : bailleur qui confirme ou refuse → l'agent averti, lui non ; agent qui confirme ou refuse → le bailleur averti ; contre-offre et candidature écartée → aucun avis neuf ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4051
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/BookingService.php:311-430`, `takussan-api/app/Listeners/Booking/NotifyOnBookingCancelled.php:28-45`
 - Constat :
@@ -10075,10 +10080,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, e4466e9b7, mesureur) : relu `BookingService::confirm` et `reject` (client seul), `NotifyOnBookingCancelled` (écarte le refus, son commentaire dit qu'il « prévient déjà le client »), `BookingStakeholders` ; test PHPUnit temporaire (requêtes HTTP, base de test, avis simulés, horloge au 20 septembre 2026 ; retiré ; charge 5 à 6 sur 8 cœurs), agent collaborateur accepté du bien → le bailleur confirme (200) ou refuse (200) : le client seul ; le bailleur annule (200) : le client et l'agent ; l'agent confirme ou refuse (200) : le client seul, pas le bailleur. Le constat tient, et vaut aussi pour le refus fait par l'agent. Classement : V7, deux avis neufs dont aucune spec n'écrit les destinataires. Recommandation : `BookingStakeholders::for` moins l'auteur et moins le client, déjà averti, dans les deux sens (bailleur vers agent, agent vers bailleur).
 - Mesure (2026-12-26, 07519bda6, delegue) : relu `BookingService::confirm` et `reject`, `BookingStakeholders`, `NotifyOnBookingCancelled`, `BookingCounterOfferService::accept`, `LeaseService` (l. 440-461) et les textes `booking.confirmed` et `booking.rejected` → le constat tient à la lecture (test non rejoué) ; ces deux textes disent « Votre réservation » et ne conviennent pas à l'équipe : il faut deux codes neufs ; `confirm()` ne reçoit pas l'auteur ; une contre-offre acceptée par le client passe par `confirm()` et prévient déjà l'équipe (`booking.counter_offer_answered`) ; une candidature écartée à la création d'un bail émet aussi `BookingClosed` avec le motif `rejected`. Recommandation : à l'acceptation et au refus, un avis par cloche et e-mail, sans SMS, aux personnes de `BookingStakeholders::for`, moins l'auteur et moins le client, dans les deux sens (bailleur vers agent, agent vers bailleur), avec la référence, le bien, et le motif codé du refus ; rien de plus quand le client accepte une contre-offre, ni pour les candidatures écartées par un bail (l'avis part du geste, pas de `BookingClosed`) ; sans repli vers les administrateurs, comme l'annulation ; pourquoi : la demande et l'annulation préviennent déjà ces personnes (TCK-596, TCK-3945). Non validé : deux avis neufs avec leur texte dépassent un V7 mineur, et rien d'écrit ne les prévoit ; il manque l'accord du porteur, surtout sur l'avis au bailleur à chaque décision de l'agent.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 336 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : qui est averti d'une réservation acceptée ou refusée ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### Le bailleur révise le loyer ou renouvelle le bail, et l'agence qui le gère n'en sait rien
 - Réf : P351.06
-- Statut : validé — la règle de TCK-3747 vaut pour la révision du loyer et le renouvellement : l'agent du bail, à défaut les administrateurs actifs, jamais l'auteur, par cloche et e-mail, sous les réglages `lease_rent_reviewed` et `lease_renewed`, après la validation de la transaction ; révision : ancien loyer, nouveau loyer et date d'effet ; renouvellement : nouveau bail, dates, ancien et nouveau loyer ; renouvellement à signer → l'avis part à l'activation seulement ; tests : geste du bailleur → un avis à l'agent, et aux administrateurs sans agent ; geste de l'agent → aucun pour lui ; renouvellement `pending_signature` → rien avant l'activation ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4051
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/LeasePolicy.php:213-226,316-329`, `takussan-api/app/Listeners/Lease/NotifyLandlordOfRentReview.php:23-41`, `takussan-api/app/Listeners/Lease/NotifyTenantOfRenewal.php:17-33`, `takussan-api/app/Services/Lease/RentReviewService.php`
 - Constat :
@@ -10091,10 +10097,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, e4466e9b7, mesureur) : relu `LeasePolicy::reviewRent` et `renew`, `NotifyLandlordOfRentReview`, `NotifyTenantOfRenewal`, `NotifyOnEarlyTermination` ; test PHPUnit temporaire (requêtes HTTP, base de test, avis simulés, horloge au 20 septembre 2026 ; retiré ; charge 5 à 6 sur 8 cœurs), bail avec un agent, locataire avec compte → révision à 190 000 F par le bailleur : 200, avis au locataire seul ; la même par l'agent : le bailleur et le locataire ; renouvellement à 180 000 F par le bailleur : 201, `active`, avis au locataire seul ; témoin, rupture demandée par le bailleur : l'agent du bail est averti. Le constat tient en entier. Classement : V7, TCK-3747 n'a décidé que de la rupture : deux avis neufs et leur texte. Recommandation : la même règle, l'agent du bail, à défaut les administrateurs actifs, jamais l'auteur, avec l'ancien et le nouveau loyer.
 - Mesure (2026-12-26, 07519bda6, delegue) : relu `NotifyLandlordOfRentReview`, `NotifyLandlordOfRenewal`, `NotifyOnEarlyTermination`, `AdminsDeLAgence::membreSinonDestinataires`, `LeaseRenewalService::renew`, TCK-3747 et TCK-3753 → le constat tient à la lecture (test non rejoué) ; les deux événements portent déjà l'auteur ; le texte `lease.rent_reviewed_landlord` est neutre (« Le loyer du bail … passe de … à … ») et servirait tel quel à l'agent, celui du renouvellement dit « Votre bail » et demande un texte neuf ; un renouvellement peut naître `pending_signature`, et la signature ne prévient que les parties. Recommandation : la règle de TCK-3747 pour les deux gestes, l'agent du bail, à défaut les administrateurs actifs, jamais l'auteur, par cloche et e-mail, sous les interrupteurs `lease_rent_reviewed` et `lease_renewed`, envoyés après la validation de la transaction ; révision : ancien loyer, nouveau loyer et date d'effet ; renouvellement : nouveau bail, dates, ancien et nouveau loyer, quand il naît `active` ; quand une signature est exigée, prévenir aussi l'agent, à l'activation seulement ; pourquoi : la révision réécrit les échéances que l'agence réclame, et la rupture du même bail la prévient déjà. Non validé : TCK-3747 ne décide que de la rupture, et valider la seule révision ferait passer l'entrée à « fait » avec le renouvellement en reste ; il manque l'accord du porteur pour étendre la règle, et son choix pour le renouvellement à signer.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 337 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : un avis neuf à l'agence sur la révision et le renouvellement ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### Le bailleur ouvre et active seul un bail de l'agence : personne n'y est averti, et aucune commission ne naît
 - Réf : P351.07
-- Statut : validé — ADR-0049, amendement du 2026-12-26 : quand le bailleur crée un bail sur un bien de l'agence, les administrateurs actifs reçoivent un avis, le brouillon encore ouvert à la saisie de l'agent et de la commission ; après une activation par le bailleur, l'administrateur complète une seule fois `agent_id` et `commission_amount` quand les deux sont vides, et les lignes du grand livre naissent à ce moment ; une seconde saisie, ou un bail activé par le personnel → 422 `lease.commission_locked` ; tests : bail créé par le bailleur → un avis ; activé par lui puis complété → lignes écrites une fois ; complété deux fois → 422 ; agent ou bailleur → 403 ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4051 — reste : L'avis « bail créé par le bailleur » ouvre la fiche, pas la feuille « Compléter la commission ».
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/LeasePolicy.php:63-80`, `takussan-api/app/Services/Model/LeaseService.php` (`COMMISSION_TERMS`, `create`), `takussan-api/app/Services/Lease/LeaseSignatureService.php:244-290`, `takussan-api/app/Services/Commission/CommissionLedgerService.php:48-57`
 - Constat :
@@ -10106,10 +10113,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : prévenir l'agence à l'activation par le bailleur, et lui laisser compléter agent et commission, avec les lignes du grand livre écrites à ce moment. Test : bail activé par le bailleur → un avis à l'agence ; commission complétée → les lignes naissent une fois.
 - Mesure (2026-12-26, e4466e9b7, mesureur) : relu `LeasePolicy::createOn`, `LeaseService::COMMISSION_TERMS`, `LeaseSignatureService::signOnPaper`, `CommissionLedgerService::generateFor` et son seul appelant, l'écouteur de l'activation ; test PHPUnit temporaire (requêtes HTTP, base de test, avis simulés, horloge au 20 septembre 2026 ; retiré ; charge 5 à 6 sur 8 cœurs) → le bailleur crée le bail depuis une réservation (201 ; agence écrite, `agent_id`, montant et taux nuls, aucun avis), puis l'active sur papier (200, `active`, avis au locataire seul, 0 ligne de commission) ; l'administrateur complète ensuite : `commission_rate` → 200, `commission_amount` ou `agent_id` → 422 `lease.commission_locked`. Le constat tient, et la partie « à vérifier » est plus fermée qu'écrit : après l'activation, l'agence ne peut plus saisir ni le montant ni l'agent. Classement : V1, laisser compléter ces termes crée des lignes de commission, et l'ADR-0049 fige le montant dès la sortie du brouillon ; l'avis relève de V7. Recommandation : prévenir les administrateurs dès la création du brouillon par le bailleur, quand la commission se saisit encore, et trancher à part une saisie unique après activation, qui amenderait l'ADR-0049.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 338 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : la commission d'un bail activé par le bailleur ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### Le bailleur confie une intervention à un prestataire, le retire ou approuve son devis, et l'agence n'en est pas avertie
 - Réf : P351.08
-- Statut : validé — seulement quand l'auteur est le bailleur du bien, un avis par cloche et e-mail, sans SMS, aux personnes de `MaintenanceParticipants::principals`, moins l'auteur, sous le réglage `maintenance_status_changed` : « Le bailleur a confié l'intervention « … » à … » à l'assignation et au remplacement, « Le bailleur a retiré l'intervention « … » au prestataire » au retrait ; un seul avis par geste ; rien de neuf quand l'équipe assigne ou retire ; le devis reste tel que décidé dans TCK-3751 ; tests : les trois gestes du bailleur → un avis à l'équipe ; de l'équipe → aucun ; devis approuvé par le bailleur → aucun avis neuf ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4051
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Listeners/Maintenance/NotifyMaintenanceParticipants.php:109-131`, `takussan-api/app/Policies/MaintenanceRequestPolicy.php:194-201,413-424`
 - Constat :
@@ -10122,10 +10130,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, e4466e9b7, mesureur) : relu `NotifyMaintenanceParticipants::plan`, `MaintenanceRequestPolicy::decideQuote`, TCK-3751 ; test PHPUnit temporaire (requêtes HTTP, base de test, avis simulés, horloge au 20 septembre 2026 ; retiré ; charge 5 à 6 sur 8 cœurs), prestataire collaborateur de l'agence → le bailleur assigne (200) : prestataire et demandeur ; retire (200) : prestataire ; approuve (200) ou refuse (200) un devis de 90 000 F `quote_submitted` : prestataire seul, alors que l'agent et l'administrateur avaient reçu l'avis du devis soumis ; les mêmes gestes par l'agent ne préviennent pas non plus l'administrateur. Les faits tiennent. Mais la partie devis est voulue : la décision du porteur recopiée dans TCK-3751 (P321.06) dit « rien de neuf […] ni quand le bailleur approuve depuis `quote_submitted` ». Classement : V7, des avis neufs aux destinataires à choisir ; pour le devis, seul le porteur peut revenir sur sa décision. Recommandation : prévenir l'équipe (`MaintenanceParticipants::principals`, moins l'auteur) de l'assignation et du retrait faits par le bailleur, et laisser le devis tel que décidé.
 - Mesure (2026-12-26, 07519bda6, delegue) : relu `NotifyMaintenanceParticipants::plan`, `MaintenanceParticipants::principals`, `MaintenanceRequestService::assign` et la décision recopiée dans TCK-3751 (P321.06) → le constat tient à la lecture (test non rejoué) ; la partie devis est bien écartée par le porteur (« ni quand le bailleur approuve depuis `quote_submitted` ») ; les textes `maintenance.assigned` et `maintenance.unassigned` s'adressent au prestataire (« vous est confiée », « ne vous est plus confiée ») : il faut des textes neufs ; un remplacement passe par la cause `assigned`, avec l'ancien prestataire en contexte. Recommandation : seulement quand l'auteur est le bailleur du bien, un avis par cloche et e-mail, sans SMS, aux personnes de `MaintenanceParticipants::principals`, moins l'auteur, sous l'interrupteur `maintenance_status_changed` ; « Le bailleur a confié l'intervention « … » à … » à l'assignation et au remplacement, « Le bailleur a retiré l'intervention « … » au prestataire » au retrait, un seul avis par geste ; rien de neuf quand l'équipe assigne ou retire ; le devis reste tel que décidé dans TCK-3751 ; pourquoi : deux personnes peuvent aujourd'hui chercher un prestataire pour la même panne. Non validé : deux avis neufs avec leur texte, envoyés à toute l'équipe, dépassent un V7 mineur, et la décision voisine du porteur a limité ces avis ; il manque son accord sur l'assignation et le retrait.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 339 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : les avis à l'équipe quand le bailleur assigne ou retire ; le devis soumis rouvre une décision du porteur ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### Petites améliorations sur les avis que le bailleur reçoit de ses propres gestes
 - Réf : P351.09
-- Statut : validé — ADR-0158, amendement du 2026-12-26 : le bailleur ne reçoit plus l'avis du loyer ou de la caution qu'il marque payés, ni celui de l'acompte qu'il rembourse, `BookingPaymentRefunded` portant l'auteur, nul par le fournisseur, où l'avis part ; les avis du locataire et du client ne changent pas ; l'avis rectificatif d'un encaissement annulé va aussi au bailleur auteur de la saisie quand un autre l'annule ; tests : geste du bailleur → aucun avis pour lui ; de l'agent ou du fournisseur → l'avis part ; saisie du bailleur annulée par l'administrateur → un rectificatif au bailleur ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4051
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Model/LeasePaymentService.php:159-166`, `takussan-api/app/Listeners/Payments/NotifyPartiesOfBookingRefund.php:38-43`
 - Constat :
@@ -10137,6 +10146,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, 07519bda6, mesureur) : relu `LeasePaymentService::markPaid` (reçoit l'auteur, `$by`, mais avise le bailleur sans le comparer), `NotifyPartiesOfBookingRefund` et l'événement `BookingPaymentRefunded` (qui ne porte pas l'auteur), `NotifyLandlordOfRentReview`, `NotifyLandlordOfRenewal`, TCK-3744, TCK-3747 et TCK-3753 ; test PHPUnit temporaire (requêtes HTTP, base de test, avis simulés ; retiré ; charge 6 à 8 sur 8 cœurs) → le bailleur marque un loyer payé (200) : `lease_payment.received_landlord` pour lui, cloche et envoi ; il enregistre le remboursement d'un acompte (200) : `booking_payment.refunded_landlord` pour lui, de même ; par l'administrateur, les mêmes avis partent, à raison. Le constat tient, à une nuance près : le montant du loyer est celui de l'échéance, le bailleur ne le saisit pas. En plus : la caution qu'il marque payée l'avise aussi (`lease_payment.deposit_received_landlord`). Classement : V7, retirer un avis visible est un choix de produit, et aucune règle générale ne l'écrit : TCK-3753 écarte l'auteur, mais TCK-3747 garde au bailleur l'avis de son propre geste. Recommandation : écarter l'auteur pour le loyer, la caution et le remboursement, l'événement du remboursement portant l'auteur (nul par le fournisseur, où l'avis part) ; sans objet pour les gestes que P351.01 à P351.03 retireraient au bailleur.
 - Mesure (2026-12-26, 8c8f413b6, delegue) : relu `LeasePaymentService::markPaid`, `BookingPaymentService::refund`, `NotifyPartiesOfBookingRefund`, `NotifyLandlordOfRentReview`, `NotifyLandlordOfRenewal`, TCK-3744, TCK-3747, TCK-3753, P349.01 et l'ADR-0158 ; aucun test lancé, code cité inchangé depuis 07519bda6 (`git log` vide) → le constat tient à la lecture. Les décisions écrites penchent pour écarter l'auteur : le porteur l'a dit du renouvellement (TCK-3753), et « jamais l'auteur du geste » de l'avis à l'agence sur un congé (TCK-3747). Mais un point manque à la `Mesure` du mesureur : l'ADR-0158 (point 4) et P349.01, validé et pas encore livré, envoient l'avis rectificatif à « ceux qui avaient reçu l'avis de l'encaissement » ; sans l'avis de son propre geste, le bailleur n'apprendrait plus que l'administrateur a annulé le loyer qu'il avait noté payé. Recommandation : écarter le bailleur quand il est l'auteur, pour l'échéance marquée payée (caution comprise, dont le texte « ne vous est pas reversée » est faux s'il la détient) et pour l'acompte remboursé à la main, `BookingPaymentRefunded` portant l'auteur (nul par le fournisseur, où l'avis part) ; les avis du locataire et du client ne changent pas ; et préciser dans l'ADR-0158 que le rectificatif va aussi au bailleur auteur de la saisie annulée par un autre ; pourquoi : il n'apprend rien d'un geste qu'il vient de faire, mais doit savoir qu'on l'a défait. Non validé : cela précise une décision du porteur (ADR-0158, point 4), TCK-3744 dit le bailleur prévenu sans excepter l'auteur, et P351.01 à P351.03 (V1) peuvent retirer ces gestes au bailleur ou réécrire l'avis de la caution ; il manque son accord sur le rectificatif, et de préférence sa décision sur P351.01.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 340 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : retirer au bailleur l'avis de son propre geste ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ## Angle 352 — Doublons d'encaissement en ligne face à ce qui compte l'argent
 
@@ -10144,7 +10154,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Un doublon encaissé par la plateforme est réclamé à l'agence, qui n'a jamais reçu l'argent
 - Réf : P352.01
-- Statut : validé — ADR-0159, point 7, à livrer avant les autres pistes de l'angle : l'encaisseur d'un doublon se lit sur l'intégration de sa transaction, supprimées comprises ; encaissé par la plateforme → l'avis et la tâche vont à la console, l'agence lit « Le remboursement passe par Takussan », son constat manuel est refusé 422 sur l'échéance, l'acompte et la facture, et la console seule le constate ; encaissé par l'agence → comme aujourd'hui ; tests, pour les trois pièces : même doublon par l'une et l'autre intégration → deux destinataires, deux réponses du geste ; console → 200 ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4050
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:1848-1886`, `takussan-api/app/Services/Billing/PlatformPayoutService.php:671-795`, `takussan-api/app/Http/Controllers/Api/LeasePaymentDuplicateRefundController.php:29-56`, `takussan-api/app/Services/Payments/ConstatDuDoublonRembourse.php`, `takussan-api/lang/fr/notifications.php:536-540`
 - Constat :
@@ -10158,10 +10168,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : lire l'encaisseur du doublon par l'intégration de sa transaction. Encaissé par la plateforme, l'avis va à la plateforme, l'agence lit que le remboursement passe par elle, et le constat manuel de l'agence est refusé comme pour l'acompte. Test : même doublon par l'intégration de la plateforme et par celle de l'agence → deux destinataires, deux réponses du geste.
 - Mesure (2026-12-26, 88afac590, mesureur) : relu `resolveIntegration`, `notifyDuplicatePayment`, `planForAgency`, les trois gestes de doublon, `LeasePolicy::refundDuplicate` et `BookingPaymentService::refund` ; test PHPUnit temporaire (webhook Wave signé, base de test, avis simulés ; retiré ; charge 4 à 8 sur 8 cœurs), même loyer noté payé en espèces puis réglé en ligne → par l'intégration de la plateforme comme par celle de l'agence : doublon de 150 000 inscrit, `settled_by` à `manual`, `planClose` vide, un seul avis de doublon, à l'administrateur de l'agence, rien au super-admin ; le geste « Doublon remboursé » de l'agence rend 200, et la clôture reste vide. Le code ne distingue donc pas qui détient l'argent : le constat tient. Lu et non joué : l'acompte et la facture, dont le geste commun (`ConstatDuDoublonRembourse`) ne regarde pas non plus l'encaisseur. Classement : V1, le correctif décide qui rembourse, et retire à l'agence un geste accepté aujourd'hui (V2). Recommandation : suivre la `Piste`, le geste refusé à l'agence restant ouvert à la console de la plateforme, que `refundDuplicate` admet déjà.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 341 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : à qui l'agence doit une somme que la plateforme détient ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : 6 cas (3 pièces × 2 encaisseurs), rouges sans le correctif..
 
 ### La pénalité payée deux fois, une fois rendue par le fournisseur, est comptée comme remise : le bailleur la perd, et le doublon reste à rembourser
 - Réf : P352.02
-- Statut : validé — ADR-0159, points 8 et 9 : quand la transaction remboursée porte un doublon non rendu, la somme s'impute d'abord à ce doublon, puis à la pénalité, puis au loyer ; un doublon de pénalité rendu reçoit `refunded_at`, et ni `late_fee_refund_amount` ni la part du bailleur ne bougent ; les avis disent le trop-payé rendu, pas le loyer remboursé ; tests : 7 500 rendus → doublon éteint, part du bailleur inchangée, second constat refusé ; 157 500 rendus → doublon éteint, loyer remboursé, pénalité payée en espèces gardée ; pénalité payée une seule fois → inchangé ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4050
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:938-976`, `:1667-1712`, `:1806-1840`, `takussan-api/app/Services/Payout/PayoutCalculator.php:501-509`, `takussan-api/app/Services/Payments/DuplicatePayments.php`
 - Constat :
@@ -10176,10 +10187,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : quand la transaction remboursée porte un doublon de pénalité non rendu, imputer d'abord la somme à ce doublon (`refunded_at`), et seulement l'excédent à la pénalité puis au loyer. Tests : 7 500 rendus → doublon éteint, part du bailleur inchangée ; 157 500 rendus → doublon éteint, loyer remboursé, pénalité en espèces gardée ; témoin, pénalité payée une fois → inchangé.
 - Mesure (2026-12-26, 88afac590, mesureur) : relu `applyRefund`, `checkoutLateFee`, `isMarkedDuplicate`, `markDuplicateRefunded`, `PayoutCalculator` et l'ADR-0039 (amendement du 2026-10-24, point 7) ; test PHPUnit temporaire (webhook Wave signé, base de test, avis simulés ; retiré ; charge 4 à 8 sur 8 cœurs), pénalité de 7 500 réglée en espèces puis checkout de 157 500 payé → 7 500 rendus par le fournisseur : `late_fee_refund_amount` à 7 500, ligne de pénalité du bailleur de 7 500 à 0, brut de 157 500 à 150 000, doublon sans `refunded_at`, et « Doublon remboursé » encore accepté (200) ; locataire et bailleur avisés par `lease_payment.refunded` et `refunded_landlord`. 157 500 rendus : loyer `refunded`, pénalité à 0 aussi, alors que celle payée en espèces est gardée. Témoin, pénalité payée une seule fois : 7 500 remis, à raison. Le constat tient. Classement : V1, le correctif change l'écriture d'un remboursement et la part du bailleur, et le point 7 de l'ADR, qui impute d'abord à la pénalité, ne prévoit pas celle payée deux fois. Recommandation : suivre la `Piste`, et préciser le point 7 dans l'ADR.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 342 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : imputation d'un remboursement entre doublon, pénalité et loyer ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : 157 500 encaissés, 7 500 rendus : loyer payé, 0 à rendre ; rouge sans le correctif..
 
 ### Le crédit d'un doublon est proposé, dans le relevé bancaire, comme le règlement du loyer payé autrement
 - Réf : P352.03
-- Statut : validé — ADR-0159, point 10, après P352.01 : un doublon d'une transaction entière, loyer, pénalité payée seule, acompte ou facture, encaissé par l'intégration de l'agence, est un candidat à part au rapprochement, à son montant et à sa date, avec son propre état « rapproché », et reste à rembourser après ; l'écran l'affiche « payé en trop, à rembourser » ; deux candidats à égalité → aucune proposition, les deux nommés ; un doublon encaissé par la plateforme n'est jamais attendu ; tests : loyer par virement et doublon en ligne → chaque crédit se rapproche du sien ; doublon rapproché → loyer intact, doublon toujours à rendre ; doublon de la plateforme → aucun candidat ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4050
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Accounting/ReconciliationMatcher.php:72-125`, `:239-281`, `takussan-api/app/Models/LeasePayment.php` (`scopeAwaitingBankCredit`), `takussan-api/app/Services/Accounting/ReconciliationManager.php:64-255`
 - Constat :
@@ -10193,10 +10205,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, 88afac590, mesureur) : relu `ReconciliationMatcher` (montant, fenêtre, paliers), `scopeAwaitingBankCredit` et `PaymentSearchService` ; test PHPUnit temporaire (webhook Wave signé, base de test, avis simulés ; retiré ; charge 4 à 8 sur 8 cœurs), loyer de 150 000 noté payé par virement puis réglé en ligne par l'intégration de l'agence → crédit en ligne proposé sur ce loyer à 70 ; confirmé par la route : 200, `bank_reconciled_at` posé ; le crédit du vrai virement n'a alors ni proposition ni résultat de recherche ; synthèse du mois : 1 rapproché à la main, 0 à rapprocher. Le constat tient. Une nuance à la borne : 70 vaut pour une ligne sans nom ni référence ; une ligne qui cite la référence du loyer vaut 95 (lu) et entrerait dans « Confirmer les N ». Classement : V7, le doublon devient un candidat visible et rapprochable à part, et l'état « rapproché » du doublon demande un emplacement neuf (V4 si c'est une colonne). Recommandation : suivre la `Piste`, borné aux doublons encaissés par l'agence.
 - Mesure (2026-12-26, 78404683e, delegue) : relu l'entrée, `ReconciliationMatcher`, `ReconciliationManager::confirmMatch`, `LeasePayment::scopeAwaitingBankCredit` et `scopeLateFeeAwaitingBankCredit`, l'écriture des doublons (`PaymentGatewayService:829-891`, `LateFeeAloneCheckout:320-328`) et l'ADR-0039 (amendement du 2026-11-14, point 5) ; aucun test lancé, `app/` inchangé depuis 88afac590 (`git log` vide) → le constat tient à la lecture. Le précédent que cite la `Piste`, la pénalité payée seule, a demandé un amendement d'ADR, deux colonnes sur l'échéance et un type neuf à l'API ; rien d'écrit ne dit la même chose d'un doublon. Un point manque à la `Piste` : la pénalité payée deux fois dans un checkout qui porte aussi le loyer n'a pas de crédit à elle, elle arrive dans celui du loyer ; seul le doublon d'une transaction entière est un crédit attendu. Recommandation : suivre la `Piste` par un amendement de l'ADR-0039, un candidat par transaction entière en double (loyer, pénalité payée seule, acompte, facture), encaissée par l'intégration de l'agence, au montant et à la date de l'entrée, avec son propre état « rapproché », le doublon restant à rembourser après le rapprochement ; pourquoi : le crédit cesse d'éteindre le loyer payé autrement, et la somme en trop se voit. Non validé : l'option demande un ADR (V6) et un emplacement neuf (V4), et dépend de P352.01 (V1), qui dit comment se lit l'encaisseur d'un doublon ; il manque l'accord du porteur sur l'amendement, à prendre avec P352.01 et le crédit de P352.04.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 343 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : un candidat neuf au rapprochement ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : deux crédits de 100 000, deux pendants distincts ; rouge sans le correctif..
 
 ### Le crédit d'un doublon sur une échéance annulée, et le débit de son remboursement, n'ont rien à quoi se rapprocher
 - Réf : P352.04
-- Statut : validé — ADR-0159, points 10 et 11, après P352.01 et P352.03 : le crédit d'un doublon sur une échéance annulée se rapproche du doublon, et l'échéance annulée ne se propose ni ne se confirme plus ; un doublon rendu par l'agence ou par son intégration écrit un `Payout` constaté du montant rendu, que le débit du relevé retrouve ; rien pour un doublon encaissé par la plateforme ; aucun constaté pour les doublons déjà rendus ; tests : doublon crédité puis rendu → relevé `reconciled` sans ligne ignorée ; échéance annulée confirmée → 422 ; doublon de la plateforme rendu → aucun `Payout` ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4050
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Accounting/ReconciliationMatcher.php:106-108`, `:156-176`, `takussan-api/app/Services/Accounting/PaymentSearchService.php:92-120`, `takussan-api/app/Services/Payout/ObservedRefundPayout.php`, `takussan-api/app/Http/Controllers/Api/LeasePaymentDuplicateRefundController.php`
 - Constat :
@@ -10209,10 +10222,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : le candidat de P352.03, à la date du doublon, couvre le crédit. Pour le débit, un `Payout` constaté par doublon rendu, au montant de l'entrée, quand l'agence est l'encaisseur : à trancher, puisque le geste ne fait aujourd'hui que constater. Test : doublon crédité puis rendu → relevé `reconciled` sans ligne ignorée.
 - Mesure (2026-12-26, 88afac590, mesureur) : relu `ReconciliationMatcher`, `PaymentSearchService`, `ObservedRefundPayout`, `LeasePaymentDuplicateRefundController` ; test PHPUnit temporaire (webhook Wave signé, base de test, avis simulés ; retiré ; charge 4 à 8 sur 8 cœurs), échéance annulée puis payée en ligne → crédit de 150 000 : aucune proposition, mais la recherche manuelle rend l'échéance `cancelled`, et la confirmer passe (200) : `bank_reconciled_at` posé, doublon inchangé ; « Doublon remboursé » (200) : 0 `Payout` ; débit de 150 000 : ni proposition ni résultat, et le relevé se clôt `partially_reconciled`. Le constat tient. Classement : V1, écrire un `Payout` constaté est une écriture d'argent, et TCK-608 comme TCK-3742 disent que le geste n'en écrit aucune. Recommandation : traiter le crédit avec P352.03 ; pour le débit, un constaté au montant de l'entrée, seulement si l'agence a encaissé (P352.01) et si le doublon est rendu par l'agence ou par son intégration.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 344 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : un reversement constaté pour un doublon rendu ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : relevé `reconciled`, 0 ligne ignorée ; rouge sans le correctif..
 
 ### Le dernier administrateur efface son compte alors que l'agence doit encore un doublon à un locataire
 - Réf : P352.05
-- Statut : validé — ADR-0048, dernier amendement du 2026-12-26, points 1 et 2, après P352.01 : un doublon non rendu que l'agence a encaissé, sur une échéance, un acompte ou une facture, retient l'effacement qui fermerait l'agence, le payeur et la somme nommés, à la demande de la personne comme à celle de la plateforme, agence `individual` comprise ; un doublon encaissé par la plateforme ne retient pas ; sans personnel actif, l'avis d'un doublon va à la plateforme ; tests : doublon en attente → obligation nommée ; rendu, ou encaissé par la plateforme → aucune ; il reste un autre administrateur → aucune ; agence fermée puis paiement → avis à la console ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4050
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:900-942`, `takussan-api/app/Services/Payout/PiecesNonReversees.php:59-76`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:1848-1886`, `docs/adr/0048-effet-d-une-suspension-d-agence.md:420`
 - Constat :
@@ -10225,10 +10239,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, 88afac590, mesureur) : relu `argentDuAuxTiers`, `PiecesNonReversees::creanciers`, `notifyDuplicatePayment`, `LeasePolicy::refundDuplicate` et l'ADR-0048 (amendement du 2026-12-25, point 3) ; test PHPUnit temporaire (webhook Wave signé, base de test, avis simulés ; retiré ; charge 4 à 8 sur 8 cœurs), administrateur seul personnel, `collectOpenObligations` et `anonymize` appelés par le service → doublon de 150 000 en attente : aucune obligation ; après l'effacement, agence `inactive`, doublon toujours sans `refunded_at`. Ordre inverse, agence déjà fermée : webhook 200, doublon inscrit, aucun avis à personne. Le constat tient, à une nuance près : le geste reste permis au bailleur du bail et à la console de la plateforme (lu), mais aucun n'est prévenu. Classement : V7, libellé neuf, demande d'effacement retenue dans un cas neuf, et destinataire neuf d'un avis ; le point 3 de l'ADR appuie la retenue (« l'argent dû à un tiers »), mais ne nomme ni le doublon ni l'avis à la plateforme. Recommandation : suivre la `Piste`, sans retenir pour un doublon que la plateforme a encaissé (P352.01).
 - Mesure (2026-12-26, 78404683e, delegue) : relu l'entrée, `AccountDeletionService::argentDuAuxTiers`, `ErasedAgencyAdmin::closing`, `notifyDuplicatePayment`, `LeasePolicy::refundDuplicate` et l'ADR-0048 (amendements du 2026-12-25, point 3, et du 2026-12-26, point 4) ; aucun test lancé, `app/` inchangé depuis 88afac590 (`git log` vide) → le constat tient à la lecture. Le principe écrit par le porteur (« l'argent dû à un tiers retient la demande, et ce tiers est nommé ») appuie la retenue, mais son point 4 l'étend à l'effacement par la plateforme : ajouter les doublons à cette liste retiendrait aussi le super-admin. Une agence `individual` est écartée de cette règle parce que son hôte n'a aucun geste pour solder ; pour un doublon il en a un, « Doublon remboursé » (lu). Recommandation : suivre la `Piste`, en retenant pour tout doublon non rendu que l'agence a encaissé, agence `individual` comprise, le payeur nommé, à la demande de la personne comme à celle de la plateforme ; et adresser l'avis de doublon à la plateforme quand l'agence n'a plus de personnel actif ; pourquoi : après la fermeture, plus personne de l'agence ne peut rendre la somme ni la constater rendue. Non validé : retenir l'effacement d'un compte dans un cas neuf touche au droit à l'effacement (V3), que le porteur a tranché lui-même pour P318.02 et P345.06, et la borne « encaissé par l'agence » dépend de P352.01 (V1) ; il manque son accord sur la retenue et sur le cas `individual`.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 345 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : nouvelle retenue à l'effacement et nouvel avis à la plateforme ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : obligation nommée dans les deux natures d'agence ; rouge sans le correctif..
 
 ### Un locataire efface son compte sans savoir qu'une somme lui est due
 - Réf : P352.06
-- Statut : validé — ADR-0048, dernier amendement du 2026-12-26, point 3 : le dialogue d'effacement annonce, au même endroit que les agences qui ferment, chaque somme encore à rendre au compte, doublons de loyer, de pénalité, d'acompte et de facture, et caution à rendre : « 150 000 F doivent encore vous être remboursés (bail X). Supprimer votre compte n'annule pas cette somme, mais vous ne pourrez plus la suivre ici. » ; aucune retenue, et le texte ne nomme pas qui doit ; tests : doublon ou caution en attente → la somme annoncée et la demande acceptée ; rendus → rien ; somme due à un autre → rien ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4050
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:714-868`, `:442`
 - Constat :
@@ -10241,10 +10256,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, 88afac590, mesureur) : relu `relever()`, `obligationCounts` et `AccountDeletionDialog.tsx`, qui n'affiche que les obligations rendues par l'API ; test PHPUnit temporaire (webhook Wave signé, base de test, avis simulés ; retiré ; charge 4 à 8 sur 8 cœurs), bail résilié et doublon de 150 000 en attente, `collectOpenObligations` et `anonymize` appelés par le service → aucune obligation ; après l'effacement, la fiche client n'a plus de compte, garde téléphone et e-mail, et le doublon attend toujours ; aucun avis n'en a parlé au locataire. Le constat tient ; l'écran a été lu, non joué. Classement : V7, une annonce neuve à l'écran, et le choix de ne pas retenir. Recommandation : suivre la `Piste`, l'annonce sans retenue, comme la caution à rendre (TCK-595).
 - Mesure (2026-12-26, 78404683e, delegue) : relu l'entrée, `AccountDeletionService::relever`, `AccountDeletionController` (la lecture d'avant la demande, qui rend les agences à fermer), `AccountDeletionDialog.tsx` (qui les annonce au-dessus de l'étape 1) et `DuplicatePayments` ; aucun test lancé, `app/` et `src/` inchangés depuis 88afac590 (`git log` vide) → le constat tient à la lecture. Ne pas retenir suit une décision écrite (TCK-595 : une caution à rendre est due au locataire et ne bloque pas), et l'annonce a sa place à l'écran. Deux points restent ouverts : la caution à rendre n'est pas annoncée non plus, et « l'agence vous doit » serait faux pour un doublon que la plateforme a encaissé. Recommandation : ne pas retenir, et annoncer dans le dialogue, au même endroit que les agences qui ferment, chaque somme encore à rendre au compte : doublons de loyer, de pénalité, d'acompte et de facture, et caution à rendre ; un texte qui ne nomme pas de débiteur, par exemple « 150 000 F doivent encore vous être remboursés (bail X). Supprimer votre compte n'annule pas cette somme, mais vous ne pourrez plus la suivre ici. » ; pourquoi : la personne décide en le sachant, et le texte reste juste quelle que soit la réponse à P352.01. Non validé : une annonce neuve dans le parcours d'effacement n'est pas un choix mineur (V7), elle promet une somme due (V1) et le porteur a tranché lui-même ce que ce parcours retient (V3) ; il manque son accord sur le texte et sur la caution.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 346 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : texte neuf avant la confirmation d'effacement ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : trois sommes annoncées (bail, facture, caution), 0 retenue ; rouge sans le correctif..
 
 ### Petites améliorations sur les doublons d'encaissement
 - Réf : P352.07
-- Statut : validé — ADR-0159, points 9 et 12 : 1) l'entrée du doublon garde la somme rendue et ne s'éteint qu'au montant entier, le reste à rendre étant affiché ; 2) la clôture de la plateforme ne prend pas de commission sur la part à rendre ; 3) un loyer payé deux fois ouvre une tâche, comme l'acompte et la facture, à la console s'il est encaissé par la plateforme (après P352.01), et le doublon rendu la ferme ; tests : 50 000 rendus sur 150 000 → 100 000 restants, puis éteint à 150 000 ; pénalité payée deux fois, taux à 2 % → commission de 3 000 et non 3 150 ; doublon de loyer → une tâche, une seule au webhook rejoué ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4050
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:1026-1029`, `:1824-1840`, `takussan-api/app/Services/Billing/PlatformPayoutService.php:1018-1030`
 - Constat :
@@ -10255,6 +10271,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : garder la somme rendue sur l'entrée du doublon et ne l'éteindre qu'au montant entier ; exclure de la commission la part à rendre ; ouvrir pour le loyer la même tâche que pour la facture. Un test par point.
 - Mesure (2026-12-26, 88afac590, mesureur) : relu `markDuplicateRefunded`, `lateFeeSettledWith`, `planForAgency`, `DuplicatePaymentReceived` et son écouteur ; test PHPUnit temporaire (webhook Wave signé, base de test, avis simulés ; retiré ; charge 4 à 8 sur 8 cœurs) → remboursement partiel : 50 000 rendus sur un doublon de 150 000, l'entrée reçoit `refunded_at` et garde 150 000, sans la somme rendue ; commission : pénalité payée deux fois, encaissée par la plateforme, taux posé à 2 % : brut 157 500, commission 3 150 dont 150 sur la pénalité, net 154 350 ; loyer : 0 tâche ouverte après un doublon, l'événement n'acceptant que l'acompte et la facture. Les trois points tiennent. Classement : V1, les deux premiers touchent une somme due et une commission ; le troisième, une tâche neuve, relève de V7. Recommandation : suivre la `Piste` ; le point de la commission dépend de P352.01, qui dit qui rend la part en trop.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 347 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : somme rendue et commission de la plateforme ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : 100 000 restants après 50 000 rendus ; commission 3 000 au lieu de 3 150 ; rouge sans le correctif..
 
 ## Angle 353 — Échec ou expiration d'un paiement en ligne d'acompte
 
@@ -10262,7 +10279,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### L'échec d'un ancien essai marque l'acompte « Échec » pendant que le nouveau paiement est en cours, et la page de retour dit que rien n'a été débité
 - Réf : P353.01
-- Statut : validé — ADR-0160, point 1 et « Reprise des données », à livrer en premier : l'échec d'un acompte s'écrit sur son checkout (`last_failed_at`), et la ligne reste `pending`, comme un loyer (TCK-593) ; `verify` et la page de retour suivent le checkout courant ; migration : un acompte `failed` d'une réservation fermée passe `cancelled`, celui dont une autre ligne de même nature est payée ou en attente aussi, les autres reviennent à `pending`, sans toucher une ligne payée ; tests : échec d'un ancien checkout → ligne `pending`, `verify` rend `pending` ; nouvel essai après échec → la page ne dit pas « Paiement non abouti » ; échec du checkout courant → dit, et « Réessayer » offert ; chaque cas de la migration ; `PaymentSupervisionTest` suit la règle ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4049
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:907-937`, `:1180-1234`, `takussan-web/src/components/payments/retour/issue-du-retour.ts:72`, `takussan-web/src/components/bookings/BookingDetail.tsx:1087-1089`, `:1169-1173`
 - Constat :
@@ -10275,10 +10292,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : traiter l'échec d'un acompte comme celui d'un loyer : le tracer sur son checkout, garder la ligne `pending`. À défaut, n'écrire `failed` que pour le checkout courant et revenir à `pending` à l'initiation. Les lignes déjà `failed` sont à prévoir. Tests : échec d'un ancien checkout → ligne inchangée ; nouvel essai après échec → `verify` ne rend pas `failed`.
 - Mesure (2026-12-26, 045c3af06, mesureur) : relu `applyStatusToPayment`, `recordInitiation` et `issue-du-retour.ts:72`, inchangés depuis 457786c22 ; test PHPUnit temporaire (routes, `FakeWave`, webhooks Wave signés, base de test ; retiré ; charge 4 à 5 sur 8 cœurs) → deux checkouts à 31 min d'écart, `verify` rend `pending`, puis `failed` avec `provider_status: pending` après l'échec du premier ; échec puis nouvel essai : `verify` rend encore `failed`. Le constat tient, l'écran est lu, non joué. En plus, la documentation de Wave (docs.wave.com/webhook, lue ce jour) dit de `checkout.session.payment_failed` : « You may receive multiple failures before a success » : un échec n'est donc pas définitif, même sur le checkout courant. `PaymentSupervisionTest:92` attend aujourd'hui `failed` et serait à changer. Classement : V1, la correction change le statut écrit sur un paiement, et les lignes déjà `failed` appellent une reprise de données (V4). Recommandation : la première option de la `Piste`, comme le loyer (TCK-593), l'échec tracé sur son checkout et la ligne laissée `pending` ; elle éteint aussi la cause de P353.05 et l'entrée de P353.02.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 348 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : statut d'un paiement en ligne, et reprise des lignes déjà en échec ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### Après un échec, « Payer l'acompte » crée une seconde ligne sans fermer la première : l'acompte peut être payé deux fois sans être signalé
 - Réf : P353.02
-- Statut : validé — ADR-0160, point 2, après P353.01 : la demande d'acompte ou de solde du client reprend, sous le verrou de la réservation, la ligne ouverte de même nature au lieu d'en créer une ; tests : échec puis « Payer l'acompte » → la même ligne ; deux demandes, à la suite et en même temps → une seule ligne ; ligne déjà payée et solde dû → une ligne neuve ; caution → à part ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4049
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/BookingPaymentService.php:33-37`, `:145-163`, `takussan-api/app/Http/Controllers/Api/BookingPaymentController.php:33-70`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:818-858`, `takussan-web/src/components/bookings/BookingDetail.tsx:1165-1169`
 - Constat :
@@ -10291,10 +10309,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : à la demande du client, sous le verrou de la réservation, reprendre la ligne encore ouverte de même nature au lieu d'en créer une. Au règlement, juger aussi le reste dû de la réservation (voir P353.03). Tests : échec puis « Payer l'acompte » → une seule ligne ; deux demandes → une ligne.
 - Mesure (2026-12-26, 045c3af06, mesureur) : relu `BookingPaymentService::create`, le contrôleur et `CustomerPayCta` (`BookingDetail.tsx:1174-1178`, lignes décalées) ; test PHPUnit temporaire (routes, `FakeWave`, webhooks Wave signés, base de test ; retiré ; charge 4 à 5 sur 8 cœurs) → après un échec, la demande du client rend 201 et une seconde ligne de 30 000 F ; les deux checkouts payés donnent deux lignes `paid`, aucun doublon, 0 tâche, 60 000 F reversables, et 40 000 F encore demandés au client ; deux demandes sans échec rendent 201 et 201, trois lignes `pending` payables. Le point « à vérifier » est établi : acompte égal au total de 100 000 F → 200 000 F `paid` et reversables, aucun doublon, 0 tâche. Le constat tient. Classement : V1, création et règlement d'un paiement. Recommandation : suivre la `Piste` et reprendre sous verrou la ligne ouverte de même nature ; le reste dû au règlement se tranche avec P353.03.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 349 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : deux acomptes encaissés pour un seul dû ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (deux lignes ouvertes) puis corrigé ; l'ordre des verrous rend deux demandes simultanées successives, la concurrence réelle n'a pas été jouée.
 
 ### Le personnel encaisse un séjour pendant que le client le paie en ligne : rien ne le prévient, et le trop-perçu n'est pas signalé
 - Réf : P353.03
-- Statut : validé — ADR-0160, points 4 et 5 : enregistrer un paiement à la main pendant qu'un checkout est ouvert sur la réservation rend 409, avec le passage outre motivé et journalisé du loyer ; au règlement en ligne, si rien n'est plus dû, la somme entière est inscrite en doublon ; s'il reste moins que la somme, la ligne est soldée et la seule part en trop est inscrite en doublon ; dans les deux cas, une tâche s'ouvre, et la part en trop n'est pas reversée ; tests : checkout ouvert → 409, puis 201 avec motif ; séjour de 100 000 soldé puis 30 000 payés en ligne → doublon de 30 000, 100 000 reversables ; 80 000 encaissés puis 30 000 → doublon de 10 000 ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4049
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/BookingPaymentService.php:33-82`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:818-858`, `:1541-1547`, `:2108-2137`, `takussan-api/app/Services/Model/LeasePaymentService.php:85-96`
 - Constat :
@@ -10305,10 +10324,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : à l'encaissement, chercher un checkout ouvert sur les autres lignes de la réservation et refuser en 409, avec le passage outre du loyer. Au règlement en ligne, si le reste dû est déjà nul, inscrire un doublon. Un excédent partiel est à trancher. Tests : checkout ouvert → 409 ; total déjà réglé puis webhook → doublon et tâche.
 - Mesure (2026-12-26, 045c3af06, mesureur) : `grep -rn assertNoOpenCheckout takussan-api/app` → `LeasePaymentService:94` et `AbandonDEcheance:33`, rien pour une réservation ; test PHPUnit temporaire (routes, `FakeWave`, webhooks Wave signés, base de test ; retiré ; charge 4 à 5 sur 8 cœurs) → checkout d'acompte ouvert, le personnel enregistre 100 000 F en espèces : 201 sans avertissement ; le checkout payé ensuite : 130 000 F `paid` pour 100 000 F, aucun doublon, 0 tâche, 130 000 F reversables. Le constat tient. Classement : V1, refus d'un encaissement et traitement d'un trop-perçu, dont l'excédent partiel n'est tranché nulle part. Recommandation : le 409 avec passage outre motivé, comme le loyer (TCK-593), et un doublon quand le reste dû est déjà nul ; pour un excédent partiel, solder la ligne et inscrire en doublon la seule part en trop.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 350 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : trop-perçu encaissé et reversé ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### Un séjour entièrement payé laisse sa ligne d'acompte en attente payable en ligne
 - Réf : P353.04
-- Statut : validé — ADR-0160, point 3 : `isPayable` exige un reste dû sur la réservation pour un acompte et un solde, donc l'aptitude de la ligne, le bouton et « Réessayer » se ferment, et l'initiation rend 409 ; une caution attendue reste payable ; tests : séjour soldé → ligne non payable, initiation refusée, bouton absent ; reste dû → payable ; caution attendue sur un séjour soldé → payable ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4049
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:2108-2137`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:224-238`, `takussan-web/src/components/bookings/BookingDetail.tsx:1087-1105`
 - Constat :
@@ -10320,10 +10340,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : pour un acompte ou un solde, `isPayable` exige un reste dû. Annuler les lignes ouvertes devenues sans objet quand le séjour est soldé. Tests : séjour soldé → ligne non payable, initiation en 409 ; caution attendue → toujours payable.
 - Mesure (2026-12-26, 045c3af06, mesureur) : relu `isPayable` et `peutPayerEnLigne`, qui ne lisent jamais le reste dû ; test PHPUnit temporaire (routes, `FakeWave`, webhooks Wave signés, base de test ; retiré ; charge 4 à 5 sur 8 cœurs) → séjour de 100 000 F soldé en espèces : `abilities.pay` de la réservation est faux, celui de la ligne d'acompte `pending` est vrai, et l'initiation rend 200 avec un checkout de 30 000 F ; une caution en attente reste payable, comme elle le doit. Le constat tient ; l'écran est lu, non joué. Une ligne `failed` se rouvre de même (200, checkout neuf) une fois l'acompte payé sur une autre ligne, séjour non soldé. Classement : V1, la correction décide de ce qui s'encaisse et annule des lignes. Recommandation : suivre la `Piste` pour l'acompte et le solde seulement ; juger le reste dû dans `isPayable` suffit à fermer le défaut, l'annulation des lignes peut venir ensuite.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 351 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : ce qui reste payable en ligne, et annulation de lignes de paiement ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### Une ligne en échec survit à l'annulation de la réservation : payée ensuite, elle est encaissée sans tâche de remboursement et part au bailleur
 - Réf : P353.05
-- Statut : validé — ADR-0160, point 6 : l'annulation, le refus et l'expiration d'une réservation annulent ses lignes `failed` comme ses lignes `pending`, et un paiement qui arrive ensuite est inscrit en doublon, avec sa tâche, sans entrer au reversement ; les lignes existantes suivent la migration de P353.01 ; tests : les trois fermetures de `ClosedBookingPendingPaymentTest` avec une ligne `failed` puis un paiement tardif → doublon, une tâche, 0 reversable ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4049
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Models/Booking.php:322-330`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:829`, `takussan-api/app/Services/Booking/BookingRefundTaskService.php:41-60`
 - Constat :
@@ -10335,10 +10356,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : annuler aussi les lignes `failed` à la fermeture (la matrice des statuts le permet, lu), avec une reprise des lignes déjà dans ce cas. Test : les trois fermetures de `ClosedBookingPendingPaymentTest`, avec une ligne `failed`.
 - Mesure (2026-12-26, 045c3af06, mesureur) : relu `Booking::cancelPendingPayments` ; test PHPUnit temporaire (routes, `FakeWave`, webhooks Wave signés, base de test ; retiré ; charge 4 à 5 sur 8 cœurs) → pour l'annulation, le refus et l'expiration, une ligne `failed` reste `failed`, puis le second checkout payé l'écrit `paid` : aucun doublon, 0 tâche, 30 000 F reversables à chaque fois, et la fiche dit `refund_status: pending`. Le constat tient, y compris pour le refus et l'expiration, que l'entrée n'avait pas joués. TCK-2152 a laissé les `failed` de côté exprès (ses « Hypothèses » : seules les `pending`, « comme le dit la décision »). Classement : V1, l'élargissement d'une décision du porteur sur l'argent d'une réservation close ; la reprise des lignes existantes relève de V4. Recommandation : annuler aussi les lignes `failed` aux trois fermetures, sans attendre P353.01, qui ne corrige pas les lignes déjà en échec.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 352 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : encaissement sur une réservation close, reversé au bailleur ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### Après un échec, « Réessayer » rend le même checkout échoué pendant 30 minutes et refuse un autre moyen de paiement
 - Réf : P353.06
-- Statut : validé — ADR-0160, point 7, après P353.01, pour le loyer, l'acompte et la facture : après un échec, le même fournisseur garde sa session ; un autre fournisseur fait d'abord expirer la session Wave (`POST /v1/checkout/sessions/:id/expire`), puis ouvre la sienne ; expiration refusée, sans réponse ou non offerte par le fournisseur → le 409 reste, avec un texte qui dit qu'un paiement est peut-être encore en cours et quand réessayer ; tests, par pièce : échec puis autre fournisseur → session expirée puis nouveau checkout ; expiration refusée → 409, aucun second checkout ; même fournisseur → même session ; session déjà payée → aucun second checkout ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4049
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:907-937`, `:1444-1467`, `:287-299`, `takussan-web/src/components/payments/useLancerLePaiement.ts:60-74`
 - Constat :
@@ -10352,10 +10374,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : poser l'échec sur le checkout pour les trois payables, comme pour le loyer (la même correction que P353.01). Test par payable : échec du checkout courant → le nouvel essai en ouvre un neuf, et un autre fournisseur est accepté.
 - Mesure (2026-12-26, 045c3af06, mesureur) : relu `liveCheckout` et `reserveInitiation` ; test PHPUnit temporaire (routes, `FakeWave`, webhooks Wave signés, base de test ; retiré ; charge 4 à 5 sur 8 cœurs) → après l'échec, un nouvel essai Wave rend 200 et le même `cs_1`, Orange Money rend 409 `payment.checkout_in_progress`, et un nouveau checkout s'ouvre à 31 min ; même résultat pour une facture, restée `sent`. Le point « à vérifier » est établi par lecture : la documentation de Wave (docs.wave.com/webhook, lue ce jour) dit de `checkout.session.payment_failed` : « You may receive multiple failures before a success », et la session expire par défaut après 30 minutes ; non joué chez Wave. Le constat tient en partie : rendre la même session Wave est donc un nouvel essai valable, le défaut est le refus d'un autre moyen de paiement et son message. Classement : V1, la `Piste` telle quelle ouvrirait un second checkout alors que le premier se laisse encore payer, risque que le loyer porte déjà. Recommandation : même fournisseur, garder la session ; autre fournisseur après un échec, fermer d'abord la session Wave (`POST /v1/checkout/sessions/:id/expire`, documenté), puis ouvrir la nouvelle, et de même pour le loyer.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 353 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : ouvrir un second checkout expose à un double encaissement ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, pour l'acompte et la facture par les routes, pour le loyer dans `PaymentCheckoutReuseTest` ; la route d'expiration de Wave est simulée, jamais appelée en vrai.
 
 ### Petites améliorations sur les acomptes en échec
 - Réf : P353.07
-- Statut : validé — ADR-0160, point 8, après P353.01 : la file de la console lit `last_failed_at` pour un acompte comme pour un loyer, et n'y garde pas un acompte payé depuis, sur la même ligne ou sur une autre de même nature ; aucun avis au client à chaque échec ; tests : échec puis paiement sur une autre ligne → absent de la file ; note écrite après l'échec → date inchangée ; même scénario pour un loyer et un acompte → même compte ; échec par webhook → aucun avis
+- Statut : fait · TCK-4049
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Admin/PaymentSupervisionService.php:308-313`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:907-937`
 - Constat :
@@ -10366,6 +10389,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : lire `last_failed_at` pour les acomptes comme pour les loyers, une fois posé (P353.01, P353.06). Prévenir le client d'un échec est à trancher. Test : même scénario pour un loyer et un acompte → même compte.
 - Mesure (2026-12-26, 045c3af06, mesureur) : relu `failedBookingPayments` (`bp.status = 'failed'`, `bp.updated_at`) et `failedLeasePayments` (`last_failed_at`) ; test PHPUnit temporaire (routes, `FakeWave`, webhooks Wave signés, base de test ; retiré ; charge 4 à 5 sur 8 cœurs) → acompte en échec puis payé sur une seconde ligne : la file compte encore 1 et 30 000 F ; une note écrite deux heures après déplace `oldest_at` de deux heures ; payé ensuite sur la même ligne : 0 ; échec par webhook : aucun avis. Les trois points tiennent. Classement : V7, un avis neuf au client ; la file ne peut lire `last_failed_at` qu'une fois P353.01 tranchée (V1). Recommandation : corriger la file avec P353.01, et ne pas envoyer d'avis à chaque échec, puisque Wave peut en émettre plusieurs avant un succès.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 354 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : prévenir le client d'un échec ; le reste dépend de P353.01 ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ## Angle 354 — Créneau d'une intervention quand son prestataire refuse, est retiré ou remplacé
 
@@ -10373,7 +10397,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Le locataire propose d'autres créneaux, et aucun écran ne les montre à l'agence ni au prestataire
 - Réf : P354.01
-- Statut : validé — ADR-0118, amendement du 2026-12-26, point 1 : en tête de la fiche de l'agence, du bailleur et du prestataire, un bloc « Le locataire propose » montre les créneaux, sa note et, pour chaque créneau encore à venir, « Fixer ce créneau », qui envoie le `PATCH` existant ; un prestataire qui n'a pas encore accepté lit les créneaux sans bouton ; un créneau passé se lit sans bouton ; tests : deux créneaux → deux dates lisibles sur les trois fiches, le clic envoie l'instant choisi et le bloc disparaît ; prestataire non accepté → aucun bouton ; sans demande → aucun bloc ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4052
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/maintenance/acteurs/GestesDeLaDemandeEnCours.tsx:44-54`, `takussan-web/src/components/maintenance/fiche/FicheDIntervention.tsx`, `takussan-web/src/components/maintenance/MaintenanceDetail.tsx`, `takussan-web/src/components/messages/cartes/CarteIntervention.tsx:83-105`, `takussan-api/app/Http/Resources/MaintenanceRequestResource.php:167-169`
 - Constat :
@@ -10386,6 +10410,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, a313f4701, mesureur) : `grep` de `pending_reschedule_request` et `proposed_slots` dans `takussan-web/src`, hors tests → un seul lecteur, `GestesDeLaDemandeEnCours`, qui n'en montre que le nombre et la date d'envoi ; le reste est types et envoi. test PHPUnit temporaire (retiré ; base de test, charge 5 à 6 sur 8 cœurs) → le prestataire assigné reçoit les deux créneaux et la note par `GET`. L'avis `maintenance.reschedule_requested` donne le nombre (`:slots`), pas les dates (lu). Le constat tient. Classement : V7, ADR-0118 § 3 sert la demande à l'agence et au prestataire, et la clôt quand un créneau est posé, mais ni lui ni TCK-2918 ne décrivent l'écran qui la montre ; il faut des textes et un geste neufs. Recommandation : la `Piste` telle quelle, sur la fiche des trois lecteurs, un bouton par créneau encore à venir.
 - Mesure (2026-12-26, 6a30f0db4, delegue) : relu `GestesDeLaDemandeEnCours`, `MaintenanceProviderResponse`, `CodesDuFil`, ADR-0118 § 3 et TCK-2918 → l'API sert les créneaux et clôt la demande quand un créneau est posé, mais aucune maquette ni aucun ticket ne décrit où l'agence, le bailleur et le prestataire les lisent. Recommandation : la `Piste` telle quelle, un bloc « Le locataire propose » en tête des trois fiches, avec sa note et un bouton « Fixer ce créneau » par créneau encore à venir, qui envoie le `PATCH` existant ; un prestataire qui n'a pas encore accepté lit les créneaux sans bouton, le `PATCH` lui étant fermé jusque-là. C'est un écran neuf : il manque l'accord du porteur sur sa place et ses textes.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 355 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : montrer les créneaux proposés et y répondre est un écran neuf ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé : deux créneaux lisibles et fixables sur les fiches.
 
 ### Accepter par le lien remet l'ancienne date quand l'agence a déplacé le passage entre-temps
 - Réf : P354.02
@@ -10405,7 +10430,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Remplacer le prestataire d'un passage dépassé annonce au locataire une date passée, et met le remplaçant en retard avant qu'il réponde
 - Réf : P354.03
-- Statut : validé — ADR-0118, amendement du 2026-12-26, point 3 : dans `assign`, changer de prestataire vide un passage dépassé, l'ancienne date au journal, et garde un passage à venir, par la fiche, le `PATCH` et la passation du portefeuille ; l'avis d'étape au locataire ne date qu'un passage à venir ; tests : passage vieux de quatre jours, par chaque voie → date vide, avis sans date, remplaçant sans créneau dépassé ; passage à venir → gardé et daté ; même prestataire → inchangé ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4052
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/MaintenanceRequestService.php:156-192`, `takussan-api/app/Listeners/Maintenance/NotifyMaintenanceParticipants.php:260-268`, `takussan-api/app/Services/Agency/AgentHandoverService.php:320-328`, `takussan-web/src/components/maintenance/MaintenanceAssignmentBlock.tsx:66-73`, `takussan-api/app/Models/Profiles/ServiceProviderProfile.php:249-270`
 - Constat :
@@ -10418,10 +10443,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : dans `assign`, vider un passage dépassé quand le prestataire change et garder l'ancienne date au journal, comme au retrait. L'avis d'étape ne date que l'avenir. La décision de TCK-3749 (« une réassignation directe garde la date ») ne distingue pas le passage dépassé : à vérifier. Tests : passage passé et passage à venir, par `PATCH` et par passation.
 - Mesure (2026-12-26, a313f4701, mesureur) : relu `assign`, `stepCode`, `passageTombe`, `AgentHandoverService` ; test PHPUnit temporaire (retiré ; base de test, charge 5 à 6 sur 8 cœurs), passage vieux de quatre jours → `PATCH` du seul `assigned_to` : date gardée, `step_assigned_scheduled` au locataire avec la date passée, file `en_retard`, `slot_overdue_days` 4, `accepted_at` nul et 1 créneau dépassé au carnet du remplaçant ; `assign(…, keepQuote: true)`, l'appel de la passation, joué au service : même avis, même date. Le constat tient. Classement : V7, le porteur a écrit dans TCK-3749 qu'« une réassignation directe à un autre prestataire garde la date », sans distinguer le passage dépassé. Recommandation : le vider dans `assign`, comme la fiche de l'agence le fait déjà (TCK-3995), l'ancienne date au journal, et ne dater l'avis d'étape que d'un passage à venir.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 356 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : vider un passage dépassé à la réassignation précise une décision du porteur (TCK-3749) ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, par la fiche, le `PATCH` et la passation du portefeuille.
 
 ### Après un refus, la demande de créneau du locataire s'éteint dans le fil, mais lui lit toujours qu'elle attend une réponse
 - Réf : P354.04
-- Statut : validé — ADR-0118, amendement du 2026-12-26, point 2 : le refus et le retrait du prestataire n'éteignent plus `maintenance.slot_requested`, qui attend l'agence jusqu'à ce qu'un créneau soit posé ; ils éteignent toujours les devis ; ceci revient sur l'extinction décidée dans TCK-2967 ; le prestataire suivant lit la demande par l'écran de P354.01 ; tests : demande puis refus, ou retrait → l'agent reste attendu ; créneau posé → il ne l'est plus ; demande terminée → il ne l'est plus ; devis en attente → éteint
+- Statut : fait · TCK-4052
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Messaging/CodesDuFil.php:42,76-78`, `takussan-api/app/Services/Messaging/NonLus.php:103-125`, `takussan-api/app/Services/Maintenance/RescheduleRequests.php:75-135`, `takussan-web/src/components/maintenance/acteurs/GestesDeLaDemandeEnCours.tsx:50-56`
 - Constat :
@@ -10434,6 +10460,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : ne plus éteindre `slot_requested` au refus ni au retrait, puisque l'agence doit toujours répondre. À l'assignation suivante, dire au nouveau prestataire qu'une demande est en attente (texte à trancher). Test : demande, refus → l'agent reste attendu ; créneau posé → il ne l'est plus.
 - Mesure (2026-12-26, a313f4701, mesureur) : relu `CodesDuFil`, `NonLus` et `RescheduleRequests` ; test PHPUnit temporaire (retiré ; base de test, charge 5 à 6 sur 8 cœurs) → avant le refus, l'agent et le prestataire sont attendus sur `maintenance.slot_requested` ; après, plus rien n'est attendu de l'agent, la demande reste `pending` et le locataire la lit toujours en attente ; le prestataire suivant ne reçoit que `maintenance.assigned` et l'invitation au fil, et rien n'est attendu de lui. La réassignation directe n'a pas été rejouée sur ce point. Le constat tient, mais l'extinction n'est pas un oubli : `CodesDuFil` la note « décision du porteur » (TCK-2967, « un prestataire retiré, ou qui refuse, n'a plus de créneau à poser »). Classement : V7, la corriger revient sur cette décision. Recommandation : garder l'extinction pour les devis et la retirer pour `slot_requested`, que l'agence peut encore satisfaire ; prévenir le suivant se fait par l'écran de P354.01.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 357 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : éteindre la demande au refus est une décision du porteur (TCK-2967) ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; un devis soumis après la demande l'éteignait aussi.
 
 ### Le locataire lit « Untel passe demain à 9 h » avant que le remplaçant ait accepté, et l'avis envoyé au remplaçant ne lui dit pas la date
 - Réf : P354.05
@@ -10453,7 +10480,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Dans l'application, le prestataire ne peut que prendre la date héritée ou refuser l'intervention : proposer la sienne n'existe que dans l'assistant d'entrée
 - Réf : P354.06
-- Statut : validé — ADR-0118, amendement du 2026-12-26, point 4 : sur la carte « À accepter » et sur la fiche, un troisième bouton, « Proposer un créneau », entre « J'accepte » et « Je refuse », ouvre sur place le champ et les textes de l'assistant d'entrée et envoie `scheduled_at` avec l'acceptation ; un 422 s'écrit sous le champ ; tests : acceptation avec et sans créneau, sur les deux écrans ; date passée → erreur sous le champ, rien d'accepté ; reste : déplacer un passage déjà accepté ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4052 — reste : déplacer, depuis l'écran du prestataire, un passage déjà accepté
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/queries/maintenance.ts:253-258`, `takussan-web/src/components/maintenance/acteurs/InterventionsDuPrestataire.tsx:201,267`, `takussan-web/src/components/maintenance/MaintenanceProviderResponse.tsx:22,76`, `takussan-web/src/components/onboarding/invite/InterventionDuPrestataire.tsx:95-118`, `docs/features.md:379`
 - Constat :
@@ -10466,10 +10493,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, a313f4701, mesureur) : relu `useAcceptMaintenance` (mutation sans variable ni corps), `CarteAAccepter` et `MaintenanceProviderResponse` (accepter ou refuser, rien d'autre), `InterventionDuPrestataire` (seul à envoyer un créneau) ; `grep` de `useUpdateMaintenanceRequest`, hors tests → `MaintenanceAssignmentBlock`, `ChoixDuPrestataire` et la priorité d'`AutreAction`. L'API permet au prestataire qui a accepté d'écrire `scheduled_at` (lu, `SCHEDULING_FIELDS`). Le constat tient. Classement : V7, `docs/features.md` § 1.8 promet le geste, mais TCK-2680 ne le destinait qu'à l'assistant d'entrée ; sa place et ses textes dans l'application restent à choisir. Recommandation : la `Piste`, en reprenant le champ et les textes de l'assistant ; déplacer un passage déjà accepté est une seconde décision.
 - Mesure (2026-12-26, 6a30f0db4, delegue) : relu `useAcceptMaintenance`, `CarteAAccepter`, `MaintenanceProviderResponse`, `InterventionDuPrestataire`, `AcceptMaintenanceRequestRequest`, TCK-2680 et `docs/features.md` § 1.8 → la spec promet « accepter en proposant son créneau, d'un seul geste », l'API l'accepte, mais TCK-2680 ne destine le geste qu'à l'assistant d'entrée, et aucune maquette ne le place sur la carte ni sur la fiche. Recommandation : un troisième bouton, « Proposer un créneau », entre « J'accepte » et « Je refuse », qui ouvre sur place le champ et les textes de l'assistant et envoie `scheduled_at` avec l'acceptation, un 422 s'écrivant sous le champ ; déplacer un passage déjà accepté resterait à part. C'est un geste neuf sur deux écrans : il manque l'accord du porteur sur sa place.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 358 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : un geste neuf sur la carte et la fiche du prestataire ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, sur la carte et sur la fiche.
 
 ### Mettre un prestataire en pause lui ferme ses interventions, mais leurs passages restent annoncés et personne n'est prévenu
 - Réf : P354.07
-- Statut : validé — ADR-0118, amendement du 2026-12-26, point 5 : avant la pause d'une collaboration, le dialogue dit combien de passages à venir ce prestataire a dans l'agence, les liste avec leur date et leur bien, et mène à chacun pour le confier à quelqu'un d'autre ; la pause reste possible sans le faire et garde ses effets ; tests : passages à venir → comptés et listés ; passés, terminés ou d'une autre agence → non ; aucun → le dialogue actuel ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4052
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Profiles/ServiceProviderCollaborationService.php:93-122`, `takussan-api/app/Services/Lecture/InterventionsLisibles.php:117-122`, `takussan-api/app/Services/Maintenance/MaintenanceQueue.php:60-85`
 - Constat :
@@ -10482,6 +10510,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : à trancher : laisser le prestataire en pause finir ce qu'il a accepté, ou rendre à l'agence ses passages à venir, comme à la fin. Au minimum, dire à l'agence, au moment de la pause, combien de passages sont prévus. Test : pause avec un passage accepté à venir → l'issue retenue.
 - Mesure (2026-12-26, a313f4701, mesureur) : test PHPUnit temporaire (retiré ; base de test, charge 5 à 6 sur 8 cœurs), passage accepté demain, pause jouée au service → la fiche passe de 200 à 403 pour le prestataire et son agenda de 1 à 0 intervention ; aucun avis à personne ; la demande garde son assigné, son acceptation et la file `en_cours`, et la liste rend toujours la date et le nom au locataire. Le constat tient, à une précision près : TCK-592 a voulu la perte d'accès (AC26 pour le fil, AC44 pour l'agenda) et noté que `assigned_to` reste en place ; il ne dit rien des passages annoncés. Classement : V7, finir, rendre à l'agence ou seulement avertir est un choix de produit ; laisser finir toucherait aussi à l'accès (V2). Recommandation : dire à l'agence, avant la pause, combien de passages sont prévus, et la laisser les réassigner.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 359 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : le sort des interventions acceptées pendant une pause est à trancher ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : prémisse inexacte sur un point : aucun écran n'appelait la route de pause, il n'y avait donc pas de dialogue à compléter ; geste, dialogue et reprise construits au carnet.
 
 ### Petites améliorations sur le créneau d'une intervention
 - Réf : P354.08
@@ -10504,7 +10533,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### L'indemnité de départ anticipé payée par le locataire n'entre ni au relevé du bailleur ni à son reversement
 - Réf : P355.01
-- Statut : validé — ADR-0039, dernier amendement du 2026-12-26, points 1 et 2 : la facture d'indemnité de départ anticipé payée entre au brut du bailleur, une seule fois, sur une ligne à elle du relevé, de la préparation et du reversement, au taux de commission du bail ; le bailleur est averti du règlement ; seules les factures payées après la mise en service y entrent, et une commande en lecture seule liste celles déjà payées pour que le porteur décide ; tests : 400 000 payés à 10 % → 360 000 net au relevé et à la préparation ; reversée → plus proposée ; reversement annulé → proposée de nouveau ; payée avant la mise en service → listée, pas reversée ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4053 — reste : Une indemnité payée en ligne par l'intégration de la plateforme attend sans fin : `PlatformPayoutService` ne traite aucune facture. Elle se dit « en attente » à la préparation.
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Lease/EarlyTerminationService.php:96,382-418`, `takussan-api/app/Services/Payout/PayoutCalculator.php:30-36,55`, `docs/adr/0039-les-sorties-d-argent.md:90,564`
 - Constat :
@@ -10518,10 +10547,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : faire entrer la facture d'indemnité payée au calcul du bailleur, une seule fois, et à son relevé ; à trancher : porte-t-elle commission, et que fait-on des indemnités déjà payées. Prévenir le bailleur du règlement. Test : indemnité payée → une ligne au relevé et à la préparation ; reversée → plus proposée.
 - Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `EarlyTerminationService::createPenaltyInvoice`, `PayoutCalculator` et ADR-0039 § 3 ; `grep` de `LeasePaymentType::Penalty` dans `app` → plus aucun code n'écrit une échéance de ce type pour une indemnité (seul `EncaissementDejaVerse` l'emploie, pour une pénalité de retard) ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs) → congé du locataire, indemnité de 400 000 F payée : relevé de 2026 à 0 brut et 0 net, préparation de décembre sans ligne, aucun avis à personne, et le bailleur qui ouvre la facture reçoit 403 ; témoin, la même somme en échéance `penalty` : 400 000 brut, 40 000 de commission, 360 000 net. Le constat tient en entier. Classement : V1, le correctif change ce qui est reversé au bailleur. Recommandation : suivre ADR-0039 § 3, qui met ce type au brut avec commission, par une ligne propre du reversement ; lister d'abord les indemnités déjà payées, sans les reprendre d'office.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 360 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : l'indemnité entre-t-elle au reversement du bailleur, avec commission ou non, et que faire de celles déjà payées ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par test puis corrigé ; sur 26 tests d'API nouveaux, 22 rougissent sans le code, les 4 autres sont des cas négatifs.
 
 ### Quand l'agence annule la facture d'indemnité, le bail reste en préavis pour toujours, et personne n'en est averti
 - Réf : P355.02
-- Statut : validé — ADR-0039, dernier amendement du 2026-12-26, point 3 : tant que le préavis n'est pas clos, la facture d'indemnité ne s'annule plus par la voie ordinaire, 422 qui nomme le geste à faire ; « Renoncer à l'indemnité », pour l'administrateur de l'agence, avec motif obligatoire et journal, annule la facture, tient l'indemnité pour remise et avertit le bailleur et le locataire ; la clôture passe alors à la date d'effet, et la caution se rend ; le geste débloque aussi un bail dont la facture était déjà annulée ; tests : renoncée, date passée → `terminated`, caution restituable ; encore due → `terminating` ; annulation ordinaire → 422 ; facture payée → 422 ; déjà annulée → débloquée ; agent, bailleur → 403 ; sans motif → 422 ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4053
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Lease/EarlyTerminationService.php:208-235,420-429`, `takussan-api/app/Services/Invoice/GestesDeLaFacture.php:68-71`, `takussan-api/app/Services/Model/InvoiceService.php:242-265`, `takussan-api/app/Jobs/Lease/ConfirmEarlyTerminationsJob.php:62-85`, `takussan-web/src/components/payments/InvoiceDetailDialog.tsx:293-300`
 - Constat :
@@ -10534,10 +10564,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : tenir l'indemnité annulée pour remise : la clôture passe, le journal garde qui a renoncé, et le bailleur et le locataire en sont avertis. À trancher : l'agence peut-elle y renoncer seule, l'argent étant celui du bailleur (P355.01). Test : facture annulée, date passée → bail `terminated` ; facture encore due → toujours `terminating`.
 - Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `isPenaltyPaid`, `confirm`, `cancel`, `GestesDeLaFacture::annulable` et `ExpireEndedLeasesJob` (ne prend que les baux `active` : un bail `terminating` n'expire pas non plus à sa fin) ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs) → facture annulée par l'administrateur : 200, aucun avis ; le 20 février 2027, la tâche laisse `terminating`, confirmer rend 422 à l'administrateur et au bailleur ; annuler le préavis : 403 pour eux, 422 pour le locataire, la date étant passée ; facture à payer, à rouvrir, à envoyer, nouvelle résiliation, caution : 422 chacun. Le constat tient, à une précision près : avant la date d'effet, le locataire peut encore annuler son congé (200, mesuré) ; après elle, aucune des voies essayées n'ouvre. Classement : V1, tenir la facture annulée pour remise efface une somme due. Recommandation : la `Piste`, par un geste de remise avec motif et avis aux deux parties, et le refus d'annuler cette facture par la voie ordinaire tant que le préavis court.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 361 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : annuler la facture d'indemnité vaut-il remise, et l'agence peut-elle y renoncer seule ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; l'écran est éprouvé, refus compris.
 
 ### L'agence rend la caution et en retient une part, sans que le bailleur l'apprenne
 - Réf : P355.03
-- Statut : validé — à l'enregistrement d'une restitution de caution, un avis au bailleur par cloche et e-mail, sans SMS, sauf s'il en est l'auteur : montant rendu, montant retenu, motif et lien vers le bail, sans rien bloquer ; les textes du bailleur et du locataire disent « restitution enregistrée » tant que le versement n'est pas effectué ; versement annulé ou échoué → un avis rectificatif aux deux ; tests : restitution par l'agence → bailleur averti ; par lui → locataire seul ; annulée, échouée → les deux ; versement `awaiting_approval` → « enregistrée » ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4053
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Listeners/Lease/NotifyTenantOfDepositRefund.php`, `takussan-api/app/Services/Lease/DepositRefundService.php:206`, `takussan-api/app/Services/Model/PayoutService.php:973-1007`, `takussan-web/src/components/leases/DepositRefundBanner.tsx`
 - Constat :
@@ -10551,10 +10582,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `NotifyTenantOfDepositRefund` (locataire seul, unique écouteur d'avis de la restitution) et `PayoutService::releaseDeposit` (journal, aucun avis) ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs) → 100 000 F rendus sur 400 000 F avec motif : 201, un avis au locataire, aucun au bailleur ; versement annulé : 200, aucun avis à personne ; le bailleur lit pourtant le montant rendu et le motif sur `deposit-refund`. Le constat tient en entier. Classement : V7, deux avis neufs et leurs textes, et le moment de l'avis au bailleur. Recommandation : avertir après le geste, sans rien bloquer, montant rendu, montant retenu et motif, sauf s'il en est l'auteur ; un avis rectificatif aux deux parties quand la restitution est annulée ou échoue, comme pour un encaissement annulé (ADR-0158).
 - Mesure (2026-12-26, f18f8913a, delegue) : relu `NotifyTenantOfDepositRefund`, `LeaseDepositRefundNotification`, `DepositRefundService::refund`, `PayoutService::markFailed`, `cancel` et `releaseDeposit`, ADR-0039 et ADR-0158 ; aucun test lancé → le constat tient par lecture. Un point en plus : l'événement part à la création du versement, qui peut naître `awaiting_approval` ; le locataire lit alors « a été remboursée » avant l'accord et avant l'argent. Recommandation : V7, un avis au bailleur par cloche et e-mail, sans SMS, sauf s'il est l'auteur : montant rendu, montant retenu, motif, lien vers le bail, envoyé à l'enregistrement et sans rien bloquer, avec « restitution enregistrée » et non « remboursée » ; quand le versement est annulé ou échoue, un avis rectificatif au bailleur et au locataire, sur le modèle de l'ADR-0158 (point 4). Ce qui manque pour trancher : aucun écrit ne dit que le bailleur est averti d'une caution rendue (P321.07 a laissé les autres actes de l'agence à cet angle), ni si le texte du locataire doit attendre l'accord ou le versement.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 362 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : textes neufs au bailleur et au locataire, et avant ou après le versement ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### La part retenue sur la caution reste « détenue » au tableau de bord du bailleur, et n'entre dans aucun de ses comptes
 - Réf : P355.04
-- Statut : validé — ADR-0039, dernier amendement du 2026-12-26, point 4 : la part retenue sur une caution détenue par l'agence revient au bailleur ; sa facture réglée, elle quitte les cautions détenues, au tableau de bord et aux rapports, et entre au relevé et au reversement sur une ligne à elle, une seule fois, sans commission ; les travaux payés par l'agence restent des frais refacturés ; tests : caution de 400 000, 100 000 rendus, 300 000 retenus et réglés → cautions détenues à 0, 300 000 au relevé et à la préparation ; reversée → plus proposée ; facture non réglée → encore détenue ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4053
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/DepositRefundService.php:110-135`, `takussan-api/app/Services/Dashboard/PortfolioMetrics.php:391-425`, `takussan-api/app/Services/Payout/PayoutCalculator.php:30-36`, `docs/adr/0039-les-sorties-d-argent.md:134-162`
 - Constat :
@@ -10567,10 +10599,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : à trancher : la retenue revient-elle au bailleur, à l'agence qui paie les travaux, ou selon le cas. Ensuite, la sortir des cautions détenues une fois réglée, et la porter au relevé si elle lui revient. Test : retenue réglée → cautions détenues à 0.
 - Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `DepositRefundService::refund`, `PortfolioMetrics::depositsHeldByCurrency` (dépôts payés moins restitutions payées) et `PayoutCalculator` ; cherché « retenue » dans ADR-0039, `docs/features.md`, TCK-088 et TCK-594 → son calcul y est réglé, son bénéficiaire ne l'est nulle part (le point laissé « à vérifier ») ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs), versement de 100 000 F passé par son service, la route demandant un second facteur, puis facture de retenue de 300 000 F payée → `deposits_held` du bailleur toujours à 300 000, reste à rendre du bail à 0, relevé à 0 ; facture : 403, sa liste de factures vide. Le constat tient en entier. Classement : V1, le bénéficiaire de la retenue change un reversement. Recommandation : retenue au bailleur, sur une ligne propre du relevé, les travaux payés par l'agence restant des frais refacturés ; la sortie des cautions détenues au règlement de la facture ne dépend pas de ce choix et peut se décider à part.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 363 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : à qui revient la retenue sur la caution, et quand elle quitte les cautions détenues ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### Un bail activé par un contrat papier entre en vigueur sans que le bailleur en soit averti
 - Réf : P355.05
-- Statut : validé — à l'activation d'un bail par un contrat papier, un avis au bailleur par cloche et e-mail, sans SMS, sur le modèle de `lease.renewed_landlord` : référence, bien, dates, loyer et lien vers la fiche où se lit le contrat ; posé sur la seule voie papier, après le COMMIT ; rien s'il est l'auteur, rien par la voie en ligne, qui a déjà le sien ; tests : activé par l'agent → bailleur averti une fois ; par lui → locataire seul ; en ligne → aucun second avis ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4053
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:244-290`, `takussan-api/app/Services/Model/LeaseService.php:580-620`, `takussan-api/app/Listeners/Lease/SendTenantWelcomeNotification.php`
 - Constat :
@@ -10585,10 +10618,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `LeaseSignatureService::signOnPaper` et `LeaseService::completeActivation` ; `ls app/Listeners/Lease` → aucun écouteur n'avertit le bailleur d'une activation ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs) → l'agent dépose le contrat d'un brouillon : 200, bail `active`, preuve `paper` écrite pour le bailleur et le locataire, un avis de bienvenue au locataire, rien au bailleur. Le constat tient ; l'usage réel de la voie papier n'a pas été re-mesuré. Classement : V7, avis et texte neufs. Recommandation : la `Piste`, sur le modèle de `renewed_landlord` (TCK-3753), qui dit déjà bien, dates et loyer au bailleur dans le cas voisin.
 - Mesure (2026-12-26, f18f8913a, delegue) : relu `LeaseSignatureService::signOnPaper`, `LeaseService::completeActivation`, `NotifyLandlordOfRenewal`, ADR-0042 § 6, P321.07 et TCK-3753 ; aucun test lancé → le constat tient par lecture. `LeaseActivated` part de toute activation : l'avis doit se poser sur la seule voie papier, après le COMMIT, avec l'auteur que `signOnPaper` reçoit déjà. Recommandation : V7, un avis au bailleur par cloche et e-mail, sans SMS, sur le modèle de `lease.renewed_landlord` : référence, bien, dates, loyer, et lien vers la fiche où se lit le contrat déposé ; rien s'il est l'auteur, rien par la voie en ligne, qui a déjà le sien. Ce qui manque pour trancher : c'est un avis neuf qu'aucune spec n'écrit, et la validation de P321.07 dit « cet avis seul est retenu ; les autres actes de l'agence restent à l'angle 355 » ; une seule réponse du porteur peut couvrir P355.03 et P355.05.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 364 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : un avis neuf au bailleur et son texte ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : les 9 cas de front nouveaux rougissent sans le code.
 
 ### Un terme ou un garant changé pendant la signature annule la signature du bailleur sans le lui dire
 - Réf : P355.06
-- Statut : validé (délégué) — au nouvel envoi en signature d'un bail, la partie dont le compte avait signé une version précédente du contrat de ce bail reçoit une variante de l'avis, `lease.signature_requested_again`, à la place de `lease.signature_requested` ; mêmes canaux, même classement, mêmes réglages et même lien que lui ; titre « Bail à signer de nouveau : {référence} », corps « Un nouveau contrat remplace celui que vous aviez signé pour le bail {référence}, {bien}. Votre signature ne compte plus : relisez le contrat, puis signez-le de nouveau. », SMS « Takussan : le contrat du bail {référence} a été remplacé, il est à signer de nouveau. » ; l'autre partie, et le bailleur pour qui le personnel de l'agence avait signé, gardent l'avis actuel ; rien ne part au moment où le terme ou le garant change ; textes en `fr` et `en`, texte français en `wo` là où la parité le demande ; tests : signé, garant ajouté, renvoyé → la variante au signataire, l'avis actuel à l'autre ; premier envoi → l'avis actuel aux deux ; personne n'avait signé, renvoyé → l'avis actuel aux deux ; reste : la liste des termes modifiés dans l'avis, et un avis distinct au bailleur pour qui le personnel avait signé
+- Statut : fait · TCK-4053 — reste : La liste des termes modifiés dans l'avis, et un avis distinct au bailleur pour qui le personnel de l'agence avait signé.
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Models/Lease.php:573-578,662-677`, `takussan-api/app/Http/Controllers/Api/LeaseController.php:197-250,386,412`, `takussan-api/app/Services/Lease/LeaseSignatureService.php:115-117`, `takussan-api/lang/fr/notifications.php:1208-1212`, `takussan-web/src/components/leases/LeaseSignaturePanel.tsx:60,111`
 - Constat :
@@ -10601,10 +10635,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Piste : au nouvel envoi, un avis propre à qui avait signé (« le contrat a changé, votre signature est à refaire »), et la liste des termes modifiés. Test : signé, garant ajouté, renvoyé → avis distinct au signataire, avis ordinaire à l'autre.
 - Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `Lease::unfreezeContract`, la garde `updating`, `LeaseController::update` et `attachGuarantor`, `peutModifierLesTermes` (brouillon seul) ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs), bail en signature et signature du bailleur posés par le test → charges, pénalité et plafond de révision écrits par l'agent : 200, empreinte vidée, aucun avis ; code demandé par le bailleur : 409 `lease_signature.not_requested` ; garant ajouté sur le contrat figé de nouveau : 201, empreinte vidée, aucun avis ; nouvel envoi : le bailleur reçoit `lease.signature_requested`, « Le bail … est prêt. Lisez le contrat, puis signez-le », sans rien sur sa signature tombée. Le constat tient en entier. Classement : V7, texte neuf, et la liste des termes changés est un contenu à choisir. Recommandation : au nouvel envoi, l'avis distinct au signataire d'avant ; la liste des termes modifiés peut attendre, l'écran ne permettant de changer que les garants.
 - Mesure (2026-12-26, f18f8913a, delegue) : relu `LeaseSignatureService::request`, `parties` et `sign`, `LeaseSignature`, `GestesDuBail::signatureDemandable` et `rolesSignes`, `NotificationCode`, `NotificationClassification`, `lang/fr/notifications.php` et ADR-0042 § 1 ; aucun test lancé → le constat tient par lecture. La signature tombée reste en base avec son ancienne empreinte : qui avait signé se retrouve sans colonne neuve. Un renvoi refait le contrat même si aucun terme n'a bougé (lu : `request` accepte un bail en attente déjà figé) : le texte dit donc que le contrat est remplacé, pas qu'un terme a changé. Délégation : V7, mineur et réversible en un commit : même moment, mêmes destinataires et mêmes réglages que l'avis d'aujourd'hui, seul son texte change pour qui avait signé ; il dit la règle déjà écrite à l'ADR-0042 § 1 (les signatures posées cessent de compter), et suit le modèle des variantes d'avis déjà retenues (P354.05).
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### Une ligne ajoutée à l'échéancier par l'agence n'est annoncée à personne
 - Réf : P355.07
-- Statut : validé — à chaque ligne ajoutée à la main à l'échéancier, charges, régularisation ou pénalité, un avis au locataire qui a un compte, par cloche et e-mail, sans SMS : type de la ligne, montant, bien, et date si elle est donnée ; la note de l'agence n'est pas recopiée ; le bailleur reste au relevé ; tests : régularisation ajoutée par l'administrateur ou le bailleur → un avis au locataire, sans la note ; sans date → le texte ne l'annonce pas ; échéancier émis → l'avis actuel seul ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4053
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/LeasePaymentService.php:34-60`, `takussan-api/app/Services/Lease/AvisDEcheancierTardif.php:29-56`, `takussan-api/app/Services/Lease/LoyersManquants.php:36-60`
 - Constat :
@@ -10616,10 +10651,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `LeasePaymentService::create` (écrit la ligne, n'envoie rien) et `AvisDEcheancierTardif` (locataire seul) ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs) → régularisation de 50 000 F ajoutée par l'administrateur, due le 20 décembre : 201, aucun avis à personne ; échéancier émis à la main : un avis `lease_payment.schedule_issued` au locataire, aucun au bailleur. Le constat tient en entier ; les loyers manquants n'ont pas été rejoués. Classement : V7, avis et texte neufs. Recommandation : avertir le locataire, montant, motif et date ; laisser le bailleur au relevé, une ligne ajoutée n'étant pas encore encaissée.
 - Mesure (2026-12-26, f18f8913a, delegue) : relu `LeasePaymentController::store`, `StoreLeasePaymentRequest`, `LeasePaymentService::create`, `AvisDEcheancierTardif`, `LeasePaymentResource` et TCK-3535 ; aucun test lancé → le constat tient par lecture. Trois précisions : la route n'ajoute que des charges, des régularisations et des pénalités ; la date d'échéance y est facultative ; le bailleur du bail peut aussi ajouter la ligne. Recommandation : V7, un avis au locataire qui a un compte, par cloche et e-mail, sans SMS, à chaque ligne ajoutée à la main : type de la ligne, montant, bien, et date si elle est donnée ; le bailleur reste au relevé, la ligne n'étant pas encore encaissée. Ce qui manque pour trancher : l'avis est neuf et réclame une somme, ce qu'aucun écrit ne prévoit hors de l'échéancier (TCK-3535) ; et le porteur doit dire si la note de l'agence, texte libre, est recopiée dans l'avis comme motif, ou si le type suffit.
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 365 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : un avis neuf au locataire, et le bailleur averti ou non ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ### Petites améliorations sur la pénalité de retard et le brouillon abandonné
 - Réf : P355.08
-- Statut : validé — quatre points : 1) l'avis d'un loyer abandonné dit aussi la pénalité abandonnée, au bailleur et au locataire ; 2) une pénalité réglée seule envoie aux deux un avis sur le modèle du loyer reçu, moins l'auteur ; 3) une pénalité appliquée reste sans avis au bailleur ; 4) un brouillon de bail abandonné par un autre prévient le bailleur s'il l'avait ouvert, l'auteur étant lu au journal ; tests : loyer de 200 000 et pénalité de 10 000 abandonnés → les deux sommes dites ; sans pénalité → l'avis actuel ; pénalité réglée par l'agent → les deux avertis ; brouillon du bailleur abandonné par l'agent → averti, ouvert par l'agent → non ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-4053 — reste : Annuler le règlement d'une pénalité, ou remettre à payer une facture d'indemnité, n'envoie aucun rectificatif, alors que le règlement envoie désormais un avis.
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Listeners/Lease/NotifyTenantOfLateFee.php`, `takussan-api/app/Services/Lease/LateFeeSettlement.php:24-87`, `takussan-api/app/Services/Lease/AnnulationDeLaPenalite.php:19-22`, `takussan-api/app/Services/Model/LeaseService.php` (`abandonDraft`)
 - Constat :
@@ -10632,6 +10668,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 - Mesure (2026-12-26, 2a0c27b43, mesureur) : relu `NotifyTenantOfLateFee`, `LateFeeSettlement`, `AbandonDEcheance` (la pénalité va au journal, l'avis ne porte que `amount`) et `LeaseService::abandonDraft` (journal seul) ; test PHPUnit temporaire (retiré ; requêtes HTTP, base de test, horloge au 10 décembre 2026, charge 3 à 5 sur 8 cœurs) → pénalité de 10 000 F appliquée, événement émis par le test : avis au locataire seul ; réglée par l'agent : aucun avis, 9 000 F nets de plus au relevé, quand un loyer encaissé prévient le bailleur et le locataire ; loyer de 200 000 F et pénalité de 10 000 F abandonnés : l'avis au bailleur dit 200 000 F ; brouillon abandonné par l'agent : aucun avis. Les quatre points tiennent. Classement : V7, les avis changent de contenu et un avis naît. Recommandation : la `Piste`, la pénalité dite dans les avis existants d'encaissement et d'abandon ; pour une pénalité réglée seule, reprendre l'avis d'encaissement plutôt que la taire.
 - Mesure (2026-12-26, f18f8913a, delegue) : relu `NotifyTenantOfLateFee`, `LateFeeSettlement::markPaid`, `AbandonDEcheance::abandonner`, `LeaseService::abandonDraft`, `LeasePolicy::abandon`, les textes `lease_payment.written_off` et `received_landlord`, et TCK-2764 ; aucun test lancé → les quatre points tiennent par lecture. L'avis d'abandon au locataire tait lui aussi la pénalité : il ne sait pas qu'elle tombe avec le loyer. Recommandation : V7, la `Piste` en trois gestes : l'avis d'abandon dit la pénalité au bailleur et au locataire quand il y en avait une ; une pénalité réglée seule envoie aux deux un avis sur le modèle du loyer reçu, moins l'auteur ; la pénalité appliquée reste sans avis au bailleur, qui l'apprend quand elle est réglée. Pour le brouillon abandonné, un avis au bailleur seulement si c'est lui qui l'avait ouvert. Ce qui manque pour trancher : deux de ces avis sont neufs, aucun écrit ne les prévoit, et la fiche du bail ne dit pas dans une colonne qui a ouvert le brouillon (à chercher au journal).
 - Mesure (2026-12-26, 85b0f2319, humain) : décision 366 du porteur du 2026-12-26 (« ok pour tout », points 331 à 366), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : ce que disent les avis au bailleur, et un avis à l'auteur d'un brouillon ».
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
 
 ## Angle 356 — Dialogues montés en permanence, valeur de départ lue une seule fois
 
@@ -10639,7 +10676,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 ### Loyer révisé puis « Renouveler » sur la même fiche : le nouveau bail repart à l'ancien loyer
 - Réf : P356.01
-- Statut : à mesurer
+- Statut : fait · TCK-4055
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:130-139,171-184,226-230`, `takussan-web/src/components/leases/LeaseDetail.tsx:662-669,686`, `takussan-api/app/Services/Lease/RentReviewService.php:125`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:133`
 - Constat :
@@ -10651,10 +10688,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Les tests de la fiche remplacent ce dialogue par un faux (lu, `LeaseDetail.fiche.tck-2645.test.tsx:96`, `LeaseDetail.dossier.tck-2912.test.tsx:84`).
   - Établi comment : lecture ; test Vitest temporaire.
 - Piste : ne monter le dialogue qu'ouvert, ou le remonter à chaque ouverture, comme TCK-3858 l'a fait pour « Encaisser ». Test : vrai dialogue, bail relu entre le montage et l'ouverture → le loyer révisé est proposé.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : bail relu à 165 000 F, le dialogue proposait 150 000 F ; corrigé.
 
 ### Deux nouvelles versions d'un document à la suite : la seconde remet l'échéance de l'ancien fichier
 - Réf : P356.02
-- Statut : à mesurer
+- Statut : fait · TCK-4055
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/documents/fiche/VersionsDuDocument.tsx:159,204-205,219-228,235-242`, `takussan-web/src/components/documents/DocumentDetailClient.tsx:342-349`, `takussan-api/app/Services/Document/DocumentVersionService.php:224-236`
 - Constat :
@@ -10666,10 +10704,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Voir P231.03 (TCK-2300), close : elle a donné sa propre échéance à la nouvelle version ; ici, c'est l'écran qui en propose une périmée.
   - Établi comment : lecture ; test Vitest temporaire.
 - Piste : monter le formulaire à l'ouverture. Test : deux envois de suite avec relecture entre les deux → la seconde ouverture propose l'échéance courante.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : l'échéance d'avant revenait à la seconde version ; corrigé.
 
 ### Séjour : après un acompte, « Enregistrer un paiement » propose encore le total comme « solde restant »
 - Réf : P356.03
-- Statut : à mesurer
+- Statut : fait · TCK-4055
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/bookings/BookingPaymentDialog.tsx:53-72`, `takussan-web/src/components/bookings/BookingDetail.tsx:165-166,326,695-704`, `takussan-web/src/hooks/useDejaOuvert.ts`, `takussan-api/app/Services/Model/BookingPaymentService.php:49-59`
 - Constat :
@@ -10679,10 +10718,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Aucun test ne rouvre ce dialogue avec un autre reste (lu : recherche de `rerender` dans les deux fichiers de test qui le montent).
   - Établi comment : lecture ; test Vitest temporaire.
 - Piste : remonter le dialogue à chaque ouverture (`key` d'ouverture, comme `LeaseDetail` pour l'encaissement). Test : acompte puis réouverture → reste et type « Solde » à jour.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : reste et type d'avant l'acompte ; corrigé.
 
 ### Restitution de caution : le montant proposé peut dépasser la « caution restante » écrite juste à côté
 - Réf : P356.04
-- Statut : à mesurer
+- Statut : fait · TCK-4055
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/leases/DepositRefundModal.tsx:94-100,128-132,184-191`, `takussan-web/src/components/leases/DepositRefundBanner.tsx:91-99`
 - Constat :
@@ -10693,10 +10733,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le parcours réel qui change ce reste sans quitter la fiche (restitution refusée, retenue annulée, caution encaissée) n'a pas été joué (à vérifier).
   - Établi comment : lecture ; test Vitest temporaire.
 - Piste : monter la fenêtre à l'ouverture. Test : reste relu entre le montage et l'ouverture → le montant proposé est le reste.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : 300 000 F proposés pour 120 000 F restants ; corrigé.
 
 ### Console : après une première suppression de règle d'alerte, la suivante s'ouvre avec « SUPPRIMER » déjà tapé
 - Réf : P356.05
-- Statut : à mesurer
+- Statut : fait · TCK-4055
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/ConfirmActionDialog.tsx:76-95`, `takussan-web/src/components/admin/super/alertes/ReglesDesAlertes.tsx:274-282,354-371`, `takussan-web/src/components/billing/AdminAgencySubscriptionPanel.tsx:380-436`, `takussan-web/src/components/admin/super/agency-detail.tsx:700`
 - Constat :
@@ -10707,10 +10748,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - L'écran des règles entier n'a pas été joué ; sa fermeture au succès est lue.
   - Établi comment : lecture ; tests Vitest temporaires.
 - Piste : la brique se vide à chaque ouverture, quel que soit celui qui ferme. Test : confirmer une règle, ouvrir la suivante → champ vide, bouton inactif.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : « SUPPRIMER » déjà tapé à la seconde ouverture ; corrigé dans la brique de confirmation.
 
 ### Fermer sans enregistrer ne vide pas cinq dialogues : la saisie abandonnée et le refus reviennent à l'ouverture suivante
 - Réf : P356.06
-- Statut : à mesurer
+- Statut : fait · TCK-4055
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/bookings/BookingPaymentDialog.tsx:90`, `takussan-web/src/components/leases/LeasePaymentDialog.tsx:120`, `takussan-web/src/components/property-dashboard/fiche/OngletLocation.tsx:154-170`, `takussan-web/src/components/owners/InviteOwnerSheet.tsx:174-181`, `takussan-web/src/components/service-providers/InviteServiceProviderSheet.tsx:234-241`, `takussan-web/src/components/maintenance/QuoteRejectionModal.tsx:51-66`
 - Constat :
@@ -10721,10 +10763,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - mesuré, refus d'un devis envoyé, puis dialogue rouvert pour un autre montant → l'ancien motif est déjà écrit, prêt à partir. Le chemin existe : la décision se reprend (`can_reopen_quote`), puis se refuse à nouveau (lu, `QuoteActions.tsx:128`).
   - Établi comment : lecture ; tests Vitest temporaires.
 - Piste : même règle partout, par le montage à l'ouverture plutôt que par une remise à zéro de plus dans chaque fichier. Test : saisir, fermer, rouvrir → champs vides, aucune alerte.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit sur les cinq dialogues, saisie et refus revenaient ; corrigé.
 
 ### Paiement en ligne : le moyen retenu du dernier paiement est coché même quand l'agence ne l'accepte pas
 - Réf : P356.07
-- Statut : à mesurer
+- Statut : fait · TCK-4055
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/payments/PaymentProviderPicker.tsx:73-87,188`, `takussan-web/src/components/payments/PayOnlineButton.tsx:67-76`
 - Constat :
@@ -10733,10 +10776,11 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Le commentaire affirme que l'appelant monte et démonte la fenêtre à chaque ouverture ; `PayOnlineButton` la garde montée (lu). Le choix ne se refait donc pas non plus à la réouverture.
   - Établi comment : lecture ; test Vitest temporaire.
 - Piste : ne retenir le moyen gardé que s'il est accepté, sinon le premier accepté ; corriger le commentaire. Test : moyen retenu absent de la liste → le premier accepté est coché.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : moyen refusé par l'agence resté coché ; corrigé.
 
 ### Aucune brique ne remonte un dialogue à l'ouverture : chaque fichier a sa façon, et aucune garde ne voit l'oubli
 - Réf : P356.08
-- Statut : à mesurer
+- Statut : fait · TCK-4055
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/hooks/useApiForm.ts:241-254`, `takussan-web/src/hooks/useDejaOuvert.ts`, `takussan-web/src/components/bookings/SaisirUneDemande.tsx:115-125`, `takussan-web/src/components/admin/roles/CreateRoleDialog.tsx:81-111`, `takussan-web/src/components/leases/LeaseDetail.tsx:673-674`
 - Constat :
@@ -10746,3 +10790,1977 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
   - Les tests des fiches doublent ces dialogues, ou les montent déjà ouverts : ni l'un ni l'autre ne peut rougir (lu, pour P356.01 à P356.03).
   - Établi comment : lecture ; tests des entrées citées.
 - Piste : une seule brique, sur le modèle de `SaisirUneDemande` (état neuf à chaque ouverture, gardé pendant l'animation de fermeture), prise par les dialogues cités. Garde : un test commun qui monte chacun fermé, change ses propriétés, l'ouvre, puis compare au même dialogue monté ouvert.
+- Mesure (2026-12-27, bf2d02ff1, humain) : une brique et un test commun ; sans le correctif, 22 des 32 tests rougissent.
+
+## Angle 357 — consignes qui demandent un geste impossible
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : les pages publiques et les e-mails écrits à la main hors du catalogue des avis n'ont pas été relus un par un ; l'état des lieux du code est celui de la branche, aucun environnement déployé n'a été touché.*
+
+### L'avis d'approbation demande au bailleur de publier un bien que seule l'agence publie
+- Réf : P357.01
+- Statut : fait · TCK-4057
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Notifications/PropertyApprovedNotification.php`, `takussan-api/app/Services/Property/PropertyModerationService.php`, `takussan-api/app/Policies/PropertyPolicy.php`
+- Constat :
+  - « Il n'est pas encore en ligne : il reste à le publier depuis sa fiche » part au propriétaire du bien, bailleur compris (lu)
+  - le rôle de bailleur n'a pas `properties.publish` : `POST /api/properties/{id}/publish` lui rend 403 (mesuré)
+- Piste : fait. Un destinataire qui ne peut pas publier reçoit `property.approved_offline_owner` : « c'est votre agence qui le publie ». Test : `PropertyModerationTest::test_un_bailleur_n_est_pas_invite_a_publier_ce_que_seule_l_agence_publie`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : publier rend 403 au bailleur à qui l'avis demandait de publier ; puis corrigé.
+
+### Le refus d'un renouvellement demande de rembourser un loyer, ce qu'aucun geste ne fait
+- Réf : P357.02
+- Statut : fait · TCK-4057
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/lang/fr/errors.php` (`lease.renewal_overlaps_paid_schedule`), `takussan-api/app/Services/Lease/LeaseRenewalService.php`
+- Constat :
+  - le refus disait « Remboursez-la, ou faites commencer le renouvellement après elle » (lu)
+  - aucune route ne rembourse une échéance de loyer réglée : il n'existe que l'annulation d'un encaissement saisi à la main et le remboursement d'un doublon (lu, liste des routes)
+- Piste : fait. Le refus propose de décaler le début, ou d'annuler l'encaissement saisi par erreur. Test : `LeaseRenewalOverlapTest::test_a_settled_due_in_the_overlap_refuses_the_renewal`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : le refus contenait « Remboursez-la » ; puis corrigé.
+
+### Un locataire sans compte est dit devoir signer « depuis son compte »
+- Réf : P357.03
+- Statut : fait · TCK-4057
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Inventory/InventorySignatureService.php` (`sendOnsiteCode`, `checkOnsiteCode`)
+- Constat :
+  - le refus `inventory_signature.tenant_without_phone` (« il signe depuis son compte ») sortait aussi quand la fiche du locataire n'a aucun compte (mesuré)
+- Piste : fait. Code distinct `inventory_signature.tenant_without_account` : « invitez-le depuis sa fiche, il pourra ensuite signer ». Test : `InventoryOnsiteSignatureTest::test_un_locataire_sans_compte_est_a_inviter`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : 422 `tenant_without_phone` pour une fiche sans compte, à l'envoi et à la signature ; puis corrigé.
+
+## Angle 358 — les échéances qui ne sont pas des loyers
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : les PDF ont été lus sans défaut retenu ; la caution non versée reste hors du total du locataire, comme décidé ; les avis « Votre quittance » n'ont pas été changés.*
+
+### Une régularisation est relancée comme un loyer, et s'y additionne
+- Réf : P358.01
+- Statut : fait · TCK-4058
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Jobs/SendLeasePaymentReminders.php:414`
+- Constat :
+  - une régularisation ou une pénalité partait « Votre loyer de… » au locataire, « Loyer impayé » au bailleur (mesuré)
+  - due le même jour qu'un loyer, elle entrait dans « votre loyer », avec le seul lien du loyer (mesuré)
+- Piste : fait. Le loyer et ses charges partent ensemble, chaque autre échéance seule et nommée. Test : `EcheancesQuiNeSontPasDesLoyersTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Relance d'une régularisation dite « votre loyer » reproduite par test, puis corrigée ; ablation rouge..
+
+### Le bailleur lit « Loyer reçu » pour des charges, et « Loyer remboursé » pour une caution
+- Réf : P358.02
+- Statut : fait · TCK-4058
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/LeasePaymentService.php:205`, `takussan-api/app/Listeners/Payments/SendRentReceiptAfterOnlinePayment.php:67`, `takussan-api/app/Listeners/Payments/NotifyPartiesOfRentRefund.php:39`
+- Constat :
+  - l'avis d'encaissement et celui de remboursement ne lisaient pas la nature de la ligne (mesuré)
+- Piste : fait. L'avis dit la nature de l'échéance. Test : `EcheancesQuiNeSontPasDesLoyersTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Avis « Loyer reçu » pour des charges et « Loyer remboursé » pour une caution reproduits, puis corrigés..
+
+### Le fil du bail annonce « Le loyer a été payé » pour toute échéance
+- Réf : P358.03
+- Statut : fait · TCK-4058
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Messaging/CodesDuFil.php:102`, `takussan-api/app/Http/Controllers/Api/LeasePaymentReminderController.php:68`, `takussan-web/src/components/messages/useTexteMessageSysteme.ts:42`
+- Constat :
+  - le message système ne recevait pas la nature : caution et pénalité se lisaient « loyer » (mesuré)
+- Piste : fait. Le message porte la nature et le front choisit le texte ; un ancien message garde le sien. Test : `EcheancesQuiNeSontPasDesLoyersTest`, `useTexteMessageSysteme.tck-2967`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Message du fil « Le loyer a été payé » pour une caution reproduit côté API et front, puis corrigé..
+
+### Le locataire lit « Vous êtes à jour » alors qu'une régularisation est due
+- Réf : P358.04
+- Statut : fait · TCK-4058
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payments/TenantRentSummary.php:53`, `takussan-web/src/lib/accueil/carte-du-loyer.ts:32`, `takussan-web/src/components/payments/locataire/TeteDesPaiements.tsx:15`
+- Constat :
+  - le résumé omettait la régularisation et la pénalité posée à la main (mesuré)
+  - les relances, elles, les réclamaient (lu)
+- Piste : fait. Elles entrent dans le total et dans les lignes à payer, chacune sous son nom. Test : `EcheancesQuiNeSontPasDesLoyersTest`, `CustomerPayments.tck-2650`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Résumé à zéro avec une régularisation due reproduit par test, puis corrigé ; ablation rouge..
+
+### Les listes du locataire nomment « Loyer » une pénalité ou une caution
+- Réf : P358.05
+- Statut : fait · TCK-4058
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/payments/locataire/HistoriqueDuLocataire.tsx:36`, `takussan-web/src/components/accueil/locataire/DerniersPaiements.tsx:79`, `takussan-web/src/components/payments/retour/CarteDuRetour.tsx:103`
+- Constat :
+  - l'historique, l'accueil et la page de retour du paiement écrivaient un libellé fixe (mesuré)
+- Piste : fait. Le libellé suit `payment_type`. Test : `CarteDuRetour.test`, `CustomerPayments.tck-2650`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Libellé « Loyer » d'une régularisation reproduit dans les écrans du locataire, puis corrigé..
+
+### Le dialogue de reversement présente toute ligne de bail comme un loyer
+- Réf : P358.06
+- Statut : fait · TCK-4058
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/payments/CreatePayoutDialog.tsx:206`, `takussan-api/app/Services/Payout/PayoutPreparationService.php:145`
+- Constat :
+  - une régularisation à reverser s'y lisait « Loyer — bail … » (mesuré)
+- Piste : fait. La ligne dit sa nature. Test : `CreatePayoutDialog.test`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Ligne « Loyer — bail » d'une régularisation reproduite dans le dialogue, puis corrigée..
+
+## Angle 359 — Gestes acceptés sur un objet dont la date est passée
+
+*Exploré le 2026-12-27, par lecture et par tests, par un sous-agent, à la demande du porteur. Limites : hors du séjour (P325.04), de la visite (P325.05), des baux repris (angle 324) et de l'affectation d'une intervention (P354.03) ; rien n'a été joué dans un navigateur réel. Relus sans défaut : invitations, tâches, contre-propositions, annonces, préavis, demandes de créneau. Consigner un passage déjà fait par la mise à jour d'une intervention reste voulu.*
+
+### Le prestataire accepte une intervention dont le passage est déjà passé
+- Réf : P359.01
+- Statut : fait · TCK-4059
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/MaintenanceRequestService.php:269`, `takussan-api/app/Services/Pont/GestesParLien.php:172`, `takussan-web/src/components/lien-d-action/PageDuLienDAction.tsx:188`
+- Constat :
+  - Passage prévu quatre jours plus tôt, « J'accepte » → 200, sans nouvelle date (mesuré, route de l'application).
+  - Par le lien, la page s'ouvre comme si de rien n'était (mesuré).
+- Piste : sans nouveau créneau, refus `maintenance.slot_passed` quand le jour du passage est passé ; le jour même reste accepté. Le lien dit « Le jour du passage est passé » et ressert si l'agence le déplace. Tests : `MaintenanceAcceptWithSlotTest`, `LienDActionTest`, `PageDuLienDAction.tck-2983.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par la route et par le lien puis corrigé ; rouge avec l'ancien code.
+
+### « Approuver » reste offert sur un devis expiré, que l'API refuse
+- Réf : P359.02
+- Statut : fait · TCK-4059
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Resources/MaintenanceRequestResource.php:300`, `takussan-web/src/components/maintenance/QuoteActions.tsx`, `takussan-web/src/components/maintenance/acteurs/DecisionDuDevis.tsx`, `takussan-web/src/components/messages/cartes/CarteIntervention.tsx`
+- Constat :
+  - Devis expiré la veille : l'API refuse l'approbation (`maintenance.quote_expired`), et la fiche ne servait rien qui le dise avant le clic (mesuré).
+- Piste : `abilities.can_approve_quote`, faux sur un devis expiré ; les trois écrans retirent « Approuver » et disent de le refuser pour en recevoir un nouveau. Tests : `MaintenanceStructuredQuoteTest`, et un test par écran.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; API et trois écrans testés.
+
+### Un bail dont la fin est passée s'envoie en signature et se signe par code
+- Réf : P359.03
+- Statut : fait · TCK-4059
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:51`, `takussan-api/app/Services/Lease/GestesDuBail.php`
+- Constat :
+  - Bail fini la veille → la demande de signature n'est pas refusée pour ce motif (mesuré).
+  - Contrat dont le terme passe entre les deux signatures → la seconde l'activerait ; il serait dit échu la nuit suivante, après les avis de bienvenue (lu).
+- Piste : refus `lease_signature.term_over` à la demande, au code et à la signature ; le contrat déjà signé sur papier s'enregistre toujours, une vente n'est pas concernée. Tests : `LeaseSignatureTest`, deux cas.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par la route puis corrigé ; rouge avec l'ancien code.
+
+### « Je confirme » est offert sur une promesse dont l'échéance est passée
+- Réf : P359.04
+- Statut : fait · TCK-4059
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/messages/engagements/CarteEngagement.tsx`
+- Constat :
+  - L'API refuse la confirmation sans nouvelle date (`commitment.due_in_past`) ; la carte l'offrait en premier (mesuré, test d'écran).
+- Piste : le geste principal devient « Proposer une autre date ». Test : `CarteEngagement.tck-2972.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit à l'écran puis corrigé ; test ciblé rouge sans la correction, vert avec elle.
+
+### Une délégation de rôle ou une mise en avant se crée pour une période déjà finie
+- Réf : P359.05
+- Statut : fait · TCK-4059
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Requests/Permissions/StoreRoleDelegationRequest.php`, `takussan-api/app/Http/Requests/Api/Admin/StoreAgencySpotlightRequest.php`
+- Constat :
+  - Délégation du 1er au 19 octobre, créée le 20 → 201, avec l'avis « vous avez reçu le rôle » (mesuré pour la création, lu pour l'avis).
+  - Place de mise en avant finie depuis deux jours → 201 (mesuré).
+- Piste : la fin d'une délégation est aujourd'hui au plus tôt, celle d'une place après maintenant. Tests : `RoleDelegationFinInclusiveTest`, `AgencySpotlightTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par les routes puis corrigé ; rouge avec l'ancien code.
+
+## Angle 360 — Dates brutes face à l'échéance qui s'applique
+
+*Exploré le 2026-12-27, par lecture et par tests, par un sous-agent, à la demande du porteur. Limites : hors de la réservation (P325.01, P325.02) ; rien n'a été joué dans un navigateur réel. Relus sans défaut : invitations, suppression de compte, lien de paiement public, crédits, essai, engagements. La durée du contrat sur la fiche du bail et les exports gardent le terme écrit : la fiche dit la date de sortie dans son bandeau.*
+
+### La fiche du bien et la liste donnent le terme du contrat à un bail en préavis
+- Réf : P360.01
+- Statut : fait · TCK-4060
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Property/PropertyOccupancy.php:126`, `takussan-web/src/lib/biens/etat-locatif.ts:72`
+- Constat :
+  - La pastille « Préavis » lit `occupancy.lease.end_date` (lu).
+  - Contrat au 31 août 2027, sortie au 31 décembre 2026 → l'API rend le 31 août 2027 (mesuré).
+- Piste : l'API sert la fin effective (`BauxEnCours::finEffective`). Test : `PropertyOccupancyTest::test_un_bail_en_preavis_rend_sa_date_de_sortie`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par la route puis corrigé ; rouge avec l'ancien code.
+
+### Le locataire en préavis lit que son bail court jusqu'au terme
+- Réf : P360.02
+- Statut : fait · TCK-4060
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payments/TenantRentSummary.php:111`, `takussan-web/src/components/accueil/locataire/CarteDuLogement.tsx:49`
+- Constat :
+  - Sortie au 31 janvier 2027, contrat au 31 août 2027 → `rent-summary` rend le 31 août (mesuré).
+- Piste : la fin servie est celle de la sortie. Test : `TenantRentSummaryLeaseCardTest::test_en_preavis_la_fin_du_bail_est_la_date_de_sortie`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par la route puis corrigé ; rouge avec l'ancien code.
+
+### L'agenda pose la fin d'un bail en préavis au terme, et tait la sortie
+- Réf : P360.03
+- Statut : fait · TCK-4060
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Calendar/CalendarEventCollector.php:441`
+- Constat :
+  - Sortie dans la fenêtre, terme au-delà → aucun événement ; les deux dans la fenêtre → l'événement est au terme (mesuré).
+- Piste : la recherche et la date lisent la fin effective. Test : `CalendarNewTypesTest::test_a_lease_under_notice_ends_on_its_effective_date`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par la route (événement absent ou au mauvais jour) puis corrigé ; rouge avec l'ancien code.
+
+### Les listes de baux, la fiche du client et le fil montrent le terme d'un bail en préavis ou résilié
+- Réf : P360.04
+- Statut : fait · TCK-4060
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/leases/liste/PiecesDesBaux.tsx:186`, `takussan-web/src/components/messages/salle/DossierDuFil.tsx:235`, `takussan-web/src/components/messages/cartes/CarteBail.tsx:49`, `takussan-web/src/lib/queries/agent-crm.ts:84`, `takussan-api/app/Services/Messaging/SujetsDuFil.php:78`
+- Constat :
+  - Sur la même ligne, le motif « préavis » dit la sortie et la colonne « Fin » le terme (lu).
+  - Dans le fil, le bandeau dit la sortie et le dossier le terme (lu).
+  - Un bail résilié garde dans la liste une fin à venir (mesuré, test d'écran).
+- Piste : une seule règle d'écran, `finDuBail` : sortie en préavis, jour de la résiliation, sinon le terme. Tests : listes, dossier, carte du fil, fiche du client, et `ConversationCardTest` pour la colonne servie.
+- Mesure (2026-12-27, bf2d02ff1, humain) : corrigé et vérifié par tests d'écran ; la colonne servie au fil est rouge avec l'ancien code.
+
+## Angle 361 — vente signée puis annulée
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : les avis envoyés à la signature n'ont pas été rejoués un par un ; aucune donnée d'un environnement déployé n'a été lue ; les offres et les visites closes à la main au passage « Vendu » ne se rouvrent pas, ce qui est voulu.*
+
+### Le négociateur garde une commission à payer sur une vente annulée
+- Réf : P361.01
+- Statut : fait · TCK-4061 — reste : Une commission déjà payée reste à corriger à la main par l'agence (« remettre à payer », puis annuler).
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lease/EarlyTerminationService.php:249`, `takussan-api/app/Services/Commission/CommissionLedgerService.php:173`
+- Constat :
+  - les lignes de commission naissent à la signature ; annuler la vente n'y touchait pas, elles restaient « à payer » (mesuré)
+- Piste : fait. Les lignes encore dues sont annulées avec le motif « vente annulée » ; les lignes déjà payées ne bougent pas, l'agence les corrige par le geste existant. Test : `UneVenteAnnuleeTest::test_la_commission_encore_due_s_annule_avec_la_vente_et_la_payee_reste`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; rouge sans le correctif.
+
+### Le bien reste « Vendu », hors ligne, sans que rien ne le dise
+- Réf : P361.02
+- Statut : fait · TCK-4061
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lease/GestesDuBail.php:264`, `takussan-web/src/components/leases/BienResteVendu.tsx`
+- Constat :
+  - après l'annulation, le bien garde le statut « Vendu » et la fiche du contrat n'en dit rien (mesuré)
+  - un bien « Vendu » ne se publie pas directement : il repasse d'abord « Disponible » (lu)
+- Piste : fait. La fiche du contrat annulé le signale à qui gère le bien et mène à sa fiche ; rien ne change tout seul. Pas de signal si une autre vente l'a repris. Tests : `UneVenteAnnuleeTest::test_le_bien_reste_vendu_d_une_vente_annulee_se_signale_a_qui_le_gere`, `LeaseDetail.argent-de-la-vente.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; rouge sans le correctif.
+
+### L'argent de l'acheteur s'appelle « caution » au moment de le rendre
+- Réf : P361.03
+- Statut : fait · TCK-4061 — reste : Dans la file « À traiter » des baux, le motif d'une vente annulée dit encore « Caution à restituer ».
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/leases/DepositRefundBanner.tsx`, `DepositRefundModal.tsx`, `LeaseDetail.tsx`
+- Constat :
+  - la fiche d'une vente annulée proposait « Rembourser la caution » (lu)
+  - le bandeau s'affichait dès qu'un acompte était convenu, même jamais versé (lu)
+- Piste : fait. « Somme à rendre à l'acheteur », « Rendre la somme à l'acheteur » ; rien n'est dit quand rien n'a été versé. Test : `LeaseDetail.argent-de-la-vente.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : lu puis corrigé, test de l'écran ; test ciblé rouge sans la correction, vert avec elle.
+
+## Angle 362 — argent d'une vente
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : le paiement en ligne et un échéancier du prix ne sont pas proposés ; le reversement au vendeur a été lu, pas corrigé, car d'autres travaux touchent le même calcul au même moment.*
+
+### Le prix d'une vente ne s'encaisse ni ne se suit
+- Réf : P362.01
+- Statut : fait · TCK-4062
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Models/Enums/LeasePaymentType.php`, `takussan-api/app/Services/Lease/PrixDeVente.php`, `takussan-web/src/components/leases/PartDuPrixDialog.tsx`
+- Constat :
+  - aucun type de paiement ne nommait le prix ou le solde ; la fiche affichait le prix sans rien du versé ni du reste (lu)
+- Piste : fait. « Encaisser une part du prix » enregistre une somme reçue (`POST /api/leases/{id}/sale-payments`), jamais au-delà du prix ; la fiche dit « Versé » et « Reste » (ADR-0174). Test : `ArgentDUneVenteTest::test_une_part_du_prix_se_saisit_recue_et_la_fiche_dit_ce_qui_reste`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : lu puis corrigé ; test rouge sans le correctif.
+
+### L'acompte reste « caution détenue » une fois la vente conclue
+- Réf : P362.02
+- Statut : fait · TCK-4062 — reste : Après la conclusion, l'argent n'entre ni au relevé du bailleur ni aux reversements : l'agence paie le vendeur hors de Takussan. À reprendre dans `PayoutCalculator`, que d'autres tickets modifient.
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Models/LeasePayment.php:470`, `takussan-api/app/Services/Dashboard/PortfolioMetrics.php`, `takussan-api/app/Services/Reporting/AgingBalanceService.php`, `takussan-api/app/Services/Export/ExportDataService.php`
+- Constat :
+  - le tableau de bord comptait l'acompte d'un bien « Vendu » parmi les cautions détenues (mesuré)
+- Piste : fait. L'argent d'une vente conclue sort des sommes détenues, sans devenir un loyer. Test : `ArgentDUneVenteTest::test_les_cautions_detenues_quittent_une_vente_conclue`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; test ciblé rouge sans la correction, vert avec elle.
+
+### Une vente annulée ne rendait que l'acompte
+- Réf : P362.03
+- Statut : fait · TCK-4062
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lease/DepositRefundService.php`, `takussan-api/app/Services/Lease/DepositRemaining.php`, `takussan-api/app/Models/Lease.php:730`
+- Constat :
+  - la somme à rendre se bornait aux échéances de caution : une part du prix versée n'y serait pas entrée (lu)
+- Piste : fait. La restitution porte sur tout ce que l'acheteur a versé. Test : `ArgentDUneVenteTest::test_une_vente_annulee_rend_tout_ce_que_l_acheteur_a_verse`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : lu puis corrigé ; test rouge sans le correctif.
+
+### L'avis au vendeur et le reçu de l'acheteur parlent de caution et de locataire
+- Réf : P362.04
+- Statut : fait · TCK-4062
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Domain/Notifications/NotificationCode.php:507`, `takussan-api/app/Http/Controllers/Api/DocumentPdfController.php:104`, `takussan-api/resources/views/pdf/receipts/rent.blade.php`
+- Constat :
+  - l'acompte encaissé envoyait au vendeur « Caution reçue… détenue jusqu'à la fin du bail » (mesuré)
+  - le reçu nommait un locataire, un bail et une période (mesuré)
+- Piste : fait. Avis `lease_payment.sale_received_landlord`, reçu au nom de l'acheteur et de la vente. Test : `ArgentDUneVenteTest::test_ni_l_avis_ni_le_recu_d_une_vente_ne_parlent_de_caution`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; test ciblé rouge sans la correction, vert avec elle.
+
+### « Encaisser » ne mène à rien sur une vente
+- Réf : P362.05
+- Statut : fait · TCK-4062
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/leases/fiche/gestes.ts:151`
+- Constat :
+  - une vente signée sans acompte attendu offrait « Encaisser », dont le dialogue disait « Aucune échéance en attente » (lu)
+- Piste : fait. Le bouton disparaît au profit de « Encaisser une part du prix ». Test : `LeaseDetail.argent-de-la-vente.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : lu puis corrigé, test de l'écran ; test ciblé rouge sans la correction, vert avec elle.
+
+## Angle 363 — bien rouvert après archive ou maintenance
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : les environnements déployés n'ont pas été touchés, le nombre de biens réels concernés n'est donc pas connu. Lus sans défaut trouvé : boost « En vedette », favoris, engagements annulés à l'archivage, validation par l'agence, sortie de maintenance.*
+
+### Publier un bien archivé garde sa date d'archivage
+- Réf : P363.01
+- Statut : fait · TCK-4063
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/PropertyController.php:437`, `takussan-api/app/Services/Owners/OwnerDirectory.php:119`
+- Constat :
+  - `POST …/publish` remettait le bien en ligne sans effacer `archived_at` (mesuré)
+  - l'annuaire des bailleurs ne compte que les biens dont `archived_at` est vide : le bien en ligne n'y figurait plus (lu)
+- Piste : fait. « Publier » passe par `PropertyPublication::statusAttributes()`, comme le changement de statut ; la migration `2026_12_27_363010` répare les lignes déjà touchées. Tests : `PropertyArchivageParPatchTest::test_publier_un_bien_archive_efface_sa_date_d_archivage` et `test_la_migration_efface_la_date_des_seuls_biens_rouverts`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (le test rougit sans la correction) puis corrigé.
+
+### Un bien sorti d'archive est « Disponible » mais reste hors ligne, sans que rien ne le dise
+- Réf : P363.02
+- Statut : fait · TCK-4063
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/property-dashboard/useGestesRapides.tsx:134`, `takussan-api/app/Http/Controllers/Api/PropertyController.php`
+- Constat :
+  - l'archivage rend le bien privé ; « Disponible » ne le republie pas, c'est voulu (lu)
+  - l'écran disait seulement « Statut mis à jour. » (mesuré)
+- Piste : fait. `PUT …/status` rend `is_online`, et le message dit « Le bien reste hors ligne : publiez-le pour le montrer ». Tests : `PropertyArchivageParPatchTest::test_le_changement_de_statut_dit_si_le_bien_est_en_ligne`, `PropertyActions.statut.tck-633.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (le test rougit sans la correction) puis corrigé.
+
+### Les calendriers importés ne se relisent pas au retour du bien
+- Réf : P363.03
+- Statut : fait · TCK-4063
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Observers/PropertyObserver.php`, `takussan-api/app/Jobs/SyncPropertyCalendarFeedsJob.php`
+- Constat :
+  - archivé ou vendu, le bien n'importe plus ses calendriers Airbnb ou Booking.com (lu)
+  - à son retour, rien ne partait avant le passage de l'heure : les nuits prises ailleurs entre-temps paraissaient libres (mesuré : aucune tâche mise en file)
+- Piste : fait. Quand le statut quitte « archivé » ou « vendu », chaque calendrier se relit aussitôt. Test : `SyncPropertyCalendarFeedsTest::test_a_property_back_from_archive_reads_its_calendars_at_once`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (le test rougit sans la correction) puis corrigé.
+
+### Le motif « hors ligne » conseille un geste qui n'existe pas
+- Réf : P363.04
+- Statut : fait · TCK-4063
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/messages/fr.json (`propertyDashboard.horsLigne.phrase`)`
+- Constat :
+  - « désarchivez-le pour le remettre en ligne » : aucun bouton ne porte ce nom, et changer le statut ne remet pas en ligne (lu)
+  - « Jamais publié » s'affichait aussi pour un bien déjà publié puis archivé, dont la date de publication est effacée (lu)
+- Piste : fait. « Archivé — publiez-le pour le remettre en ligne » et « Pas publié — publiez l'annonce pour la mettre en ligne ». Textes seuls : pas de test propre.
+- Mesure (2026-12-27, bf2d02ff1, humain) : lu puis corrigé ; textes seuls, sans test propre.
+
+## Angle 364 — liens vers la page publique d'un bien retiré
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : la page publique d'un bien loué ou vendu s'ouvre encore et le dit, celle d'un bien privé ou archivé est introuvable. Les e-mails déjà envoyés ne sont pas corrigés. Lus sans défaut trouvé : avis de visite, favoris, cartes de bien, fiches de visite et de réservation, recherches enregistrées.*
+
+### « Laisser un avis » mène à une page sans formulaire, ou introuvable
+- Réf : P364.01
+- Statut : fait · TCK-4064
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/reviews/LeaveReviewCta.tsx`, `takussan-web/src/components/leases/LeaseDetail.tsx:554`, `takussan-web/src/components/bookings/BookingDetail.tsx:610`
+- Constat :
+  - le bouton du bail et de la réservation ouvrait la page publique du bien (mesuré)
+  - un bien loué y affiche « loué » sans formulaire ; un bien privé ou archivé, une page introuvable (lu)
+- Piste : fait. Le bouton ouvre « Mes avis », onglet « À laisser », où le formulaire ne dépend pas de l'état du bien. Test : `LeaveReviewCta.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (le test rougit sans la correction) puis corrigé.
+
+### La messagerie mène à la page introuvable d'un bien retiré
+- Réf : P364.02
+- Statut : fait · TCK-4064
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/messages/EnTeteDuFil.tsx:252`, `takussan-web/src/components/messages/ChatView.tsx:668`, `takussan-web/src/components/messages/ColonneDeContexte.tsx:171`, `takussan-web/src/components/messages/FeuilleDuFil.tsx:132`, `takussan-web/src/components/messages/InfosDuGroupe.tsx:269`
+- Constat :
+  - cinq liens vers la page publique, sans regarder si elle s'ouvre (mesuré pour quatre ; celui de la fenêtre de discussion, lu)
+- Piste : fait. L'API sert `has_public_page`, en une requête par page de fils (`EtatPublicDuBien::marquer()`) ; le titre et la photo restent, sans lien. Tests : `PagePubliqueDuBienTest`, et les tests des quatre composants. La fenêtre de discussion n'a pas de test propre.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (le test rougit sans la correction) puis corrigé ; la fenêtre de discussion est corrigée sans test propre.
+
+### Un avis publié mène à la page introuvable du bien noté
+- Réf : P364.03
+- Statut : fait · TCK-4064
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/profile/ProfileReviewsList.tsx:506`, `takussan-api/app/Http/Resources/ReviewResource.php`
+- Constat :
+  - le titre du bien était toujours un lien vers `#avis` (mesuré)
+- Piste : fait. `target.has_public_page` est servi à l'auteur ; faux, le titre reste sans lien. Tests : `PagePubliqueDuBienTest`, `ProfileReviewsList.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (le test rougit sans la correction) puis corrigé.
+
+### L'état des lieux propose « Voir le bien » quand la page n'existe plus
+- Réf : P364.04
+- Statut : fait · TCK-4064
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/inventory/InventoryDetail.tsx:155`, `takussan-api/app/Http/Resources/InventoryResource.php:114`
+- Constat :
+  - le locataire d'un bien privé ou archivé tombait sur une page introuvable (mesuré)
+- Piste : fait. Le lien disparaît quand la page ne s'ouvre pas. Tests : `PagePubliqueDuBienTest`, `InventoryDetail.pieces.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (le test rougit sans la correction) puis corrigé.
+
+### La boîte des demandes mène à la page introuvable du bien demandé
+- Réf : P364.05
+- Statut : fait · TCK-4064
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/leads/boite/DemandeOuverte.tsx:401`
+- Constat :
+  - la carte du bien ouvrait toujours la page publique, même pour un bien archivé (mesuré)
+- Piste : fait. Sans page publique, la carte ouvre la fiche de gestion du bien. Tests : `PagePubliqueDuBienTest`, `ContactLeadsInbox.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (le test rougit sans la correction) puis corrigé.
+
+## Angle 365 — les sommes écrites sans leur devise
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : les files de la console, `PaymentHistoryTotals`, `OwnerMaintenanceSummaryController`, `ServiceProviderBillStatementController`, `FinanceSummaryService`, `PayoutApprovalRule` et les exports ont été lus : déjà justes. Un bien est toujours en XOF, donc les seuils sur son prix ne mêlent rien.*
+
+### Le récapitulatif de l'agent additionne euros et francs
+- Réf : P365.01
+- Statut : fait · TCK-4065
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Jobs/SendLeasePaymentReminders.php:194`
+- Constat :
+  - 900 € et 300 000 F en retard se lisaient « 300 900 » dans la devise de la première échéance (mesuré)
+- Piste : fait. Le total se dit par devise. Test : `DevisesQuiNeSAdditionnentPasTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Total « 300 900 » pour 900 € et 300 000 F reproduit par test, puis corrigé ; ablation rouge..
+
+### Un locataire de deux agences lit un seul total pour deux devises
+- Réf : P365.02
+- Statut : fait · TCK-4065
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payments/TenantRentSummary.php:41`, `takussan-web/src/components/payments/locataire/resume.ts:24`
+- Constat :
+  - le dû de deux baux, en francs et en euros, était additionné dans la devise d'un seul (mesuré)
+- Piste : fait. Le résumé et ses écrans disent chaque devise, y compris pour ce qui se paie à l'agence. Test : `DevisesQuiNeSAdditionnentPasTest`, `CustomerPayments.tck-2650`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Somme de deux baux XOF et EUR reproduite sur le résumé et la page Paiements, puis corrigée..
+
+### Un coût de travaux saisi en euros devient des francs
+- Réf : P365.03
+- Statut : fait · TCK-4065
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Maintenance/CurrencyUnit.php:31`, `takussan-api/app/Observers/MaintenanceRequestObserver.php`, `takussan-api/app/Http/Controllers/Api/MaintenanceQuoteAlternativeController.php`
+- Constat :
+  - sans devis, 120,50 € devenait 121 XOF, arrondi, puis une facture du prestataire en francs (mesuré)
+  - le devis concurrent et les PDF du devis et de fin de travaux suivaient (lu)
+- Piste : fait. Sans devis, la devise est celle de l'agence, par une seule règle. Test : `DevisesQuiNeSAdditionnentPasTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Coût de 120,50 € devenu 121 XOF reproduit dans une agence en euros, puis corrigé..
+
+### Le plafond de travaux du bailleur compare des euros à des francs
+- Réf : P365.04
+- Statut : fait · TCK-4065
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Maintenance/OwnerApprovalThreshold.php:64`, `takussan-api/app/Http/Resources/MaintenanceRequestResource.php:156`
+- Constat :
+  - 9 000 € passaient sous un plafond de 50 000 F, sans accord du bailleur (mesuré)
+- Piste : fait. Dans une autre devise que le plafond, l'accord est demandé et le plafond n'est pas affiché. Test : `DevisesQuiNeSAdditionnentPasTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Devis de 9 000 € accepté sous un plafond de 50 000 F reproduit par test, puis corrigé..
+
+## Angle 366 — un numéro qu'aucun code SMS n'atteint
+
+*Exploré le 2026-12-27 (lecture des parcours, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : la connexion par numéro, le tunnel de réservation, la création d'une agence, les fiches client et l'alerte de recherche ont été lus sans défaut ; aucun SMS réel n'a été envoyé.*
+
+### Un invité qui vit à l'étranger reste bloqué à la première étape de son accueil
+- Réf : P366.01
+- Statut : fait · TCK-4066
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Auth/PhoneVerificationService.php:114`, `takussan-api/app/Services/Onboarding/OwnerOnboardingService.php`, `takussan-api/app/Services/Onboarding/AgentOnboardingService.php`, `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php`, `takussan-web/src/components/onboarding/invite/EtapeDuNumero.tsx:72`
+- Constat :
+  - l'étape exige un code, et l'API refuse d'en envoyer un hors des indicatifs servis (mesuré)
+  - l'invitation par e-mail est pourtant la voie prévue pour ces personnes ; leur profil restait en brouillon, sans issue (mesuré)
+- Piste : fait. Avec un e-mail au compte, l'invité continue sans code ; son numéro est gardé et reste non vérifié. Tests : `CodeDeLAssistantTest`, `EtapeDuNumero.tck-2613`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit pour les trois accueils (422, profil en brouillon) puis corrigé.
+
+### Le refus ne dit ni quels pays sont servis ni quoi faire
+- Réf : P366.02
+- Statut : fait · TCK-4066
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Auth/PhoneVerificationController.php:166`, `takussan-api/app/Http/Controllers/Api/Auth/SecondaryPhoneController.php:36`
+- Constat :
+  - au profil et pour le numéro secondaire, le message disait seulement que le pays n'est pas servi (lu, puis mesuré)
+- Piste : fait. Le message nomme les indicatifs servis et la suite possible. Test : `SmsOtpRelayTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : message relu par test ; test ciblé rouge sans la correction, vert avec elle.
+
+### Le profil réclame sans fin la vérification d'un numéro qu'aucun code n'atteint
+- Réf : P366.03
+- Statut : fait · TCK-4066
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Resources/UserResource.php:106`, `takussan-web/src/lib/profil/sommaire.ts:181`
+- Constat :
+  - la ligne « À régler » mène à un envoi toujours refusé (mesuré)
+- Piste : fait. L'API dit si un code peut partir (`phone_code_available`) ; sinon la ligne disparaît. Test : `sommaire.test.ts`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; test ciblé rouge sans la correction, vert avec elle.
+
+## Angle 367 — un accord donné sans dire quelle version a été lue
+
+*Exploré le 2026-12-27 (lecture des gestes d'accord, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : les listes remplacées (330) et les courses (211) sont hors de l'angle ; un appel sans version lue passe encore, pour les applications déjà ouvertes.*
+
+### On signait un état des lieux modifié depuis sa lecture
+- Réf : P367.01
+- Statut : fait · TCK-4067
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Inventory/InventorySignatureService.php:105`, `takussan-api/app/Services/Signature/SignatureOtpService.php:149`, `takussan-web/src/components/inventory/InventorySignatures.tsx`
+- Constat :
+  - remis en brouillon, corrigé et renvoyé, il se signait depuis l'ancien écran : dans l'application, sur place et par lien (mesuré)
+- Piste : fait. L'écran renvoie l'empreinte du texte lu, comparée sous le verrou ; différente, la signature est refusée (409) et l'écran relit. Test : `InventoryRetourEnBrouillonTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : signature de l'ancien texte reproduite, puis refusée par la version lue.
+
+### On approuvait ou refusait un devis renvoyé avec un autre montant
+- Réf : P367.02
+- Statut : fait · TCK-4067
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Maintenance/MaintenanceQuoteWorkflow.php:219`, `takussan-api/app/Models/MaintenanceRequest.php:464`, `takussan-web/src/components/maintenance/QuoteActions.tsx`
+- Constat :
+  - l'approbation portait sur le devis en base, pas sur celui affiché (mesuré)
+- Piste : fait. Le devis rend sa version, renvoyée avec la décision. Test : `MaintenanceStructuredQuoteTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : approbation d'un devis renvoyé plus cher reproduite, puis refusée.
+
+### On validait une facture de prestataire corrigée entre-temps
+- Réf : P367.03
+- Statut : fait · TCK-4067
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/ServiceProviderBillController.php:218`, `takussan-api/app/Models/ServiceProviderBill.php:187`, `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx`
+- Constat :
+  - retirée, corrigée puis soumise à nouveau, elle se validait depuis l'ancienne ligne (mesuré)
+- Piste : fait. Même règle que le devis, pour valider et pour refuser. Test : `ServiceProviderBillDraftSubmitTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : validation d'une facture corrigée reproduite, puis refusée.
+
+### Le code de signature d'un bail valait pour un contrat régénéré depuis la lecture
+- Réf : P367.04
+- Statut : fait · TCK-4067
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:133`, `takussan-api/app/Services/Lease/LeaseSignatureService.php:193`, `takussan-web/src/components/leases/LeaseSignaturePanel.tsx`
+- Constat :
+  - ni la demande du code ni la signature ne disaient quel contrat était à l'écran (lu, puis mesuré)
+- Piste : fait. L'empreinte du contrat affiché part avec les deux gestes.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
+
+### On confirmait une visite dont l'heure venait de changer
+- Réf : P367.05
+- Statut : fait · TCK-4067
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Visit/GestesDeLaVisite.php:399`, `takussan-api/app/Http/Requests/Api/BulkConfirmPropertyVisitsRequest.php:34`, `takussan-web/src/components/visits/par-le-temps/VisitesParLeTemps.tsx`
+- Constat :
+  - seule, en lot ou par lien, la confirmation valait pour la nouvelle heure, jamais vue (mesuré)
+- Piste : fait. Le geste porte l'heure lue ; en lot, seule la visite déplacée est refusée. Test : `PropertyVisitBulkConfirmTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : confirmation d'une heure jamais lue reproduite, puis refusée, seule et en lot.
+
+### Le prestataire acceptait une intervention dont la date de passage avait changé
+- Réf : P367.06
+- Statut : fait · TCK-4067
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/MaintenanceRequestController.php:428`, `takussan-api/app/Http/Requests/Api/AcceptMaintenanceRequestRequest.php`, `takussan-web/src/components/maintenance/MaintenanceProviderResponse.tsx`
+- Constat :
+  - « J'accepte » n'envoyait rien de ce qui était affiché (lu, puis mesuré)
+- Piste : fait. L'acceptation porte la date lue ; changée, elle est refusée (409) et l'écran relit. Referme le reste de P354.02.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
+
+## Angle 368 — État local d'un écran qui passe d'un objet à l'autre sans être remonté
+
+*Exploré le 2026-12-27 par lecture du code puis par tests, par un sous-agent, à la demande du porteur. Limites : aucun navigateur ni API réelle ; le composeur de P331.01, le patron de P331.02 et les dialogues de l'angle 356 ne sont pas repris.*
+
+### Un message écrit pour un bien restait dans la conversation du bien suivant
+- Réf : P368.01
+- Statut : fait · TCK-4068
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/chat-widget/CorpsDuWidget.tsx:265`, `takussan-web/src/components/messages/MessagesPage.tsx:465`
+- Constat :
+  - (mesuré) Le widget ouvert sur un premier bien, puis « Contacter » sur un second : le texte tapé pour le premier est toujours dans le champ du second.
+  - (lu) L'envoi vise le bien affiché : le texte serait parti à l'agent du second bien. L'erreur et la clé d'envoi restaient aussi.
+- Piste : le brouillon porte la clé de son bien. Test dans `ChatWidget.test.tsx` ; la même clé sur `MessagesPage` n'a pas de test à elle.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par un test rouge dans le widget, puis corrigé ; la même clé sur la page Messages n'a pas de test à elle.
+
+### Le résultat du test de connexion d'une intégration restait affiché sous une autre
+- Réf : P368.02
+- Statut : fait · TCK-4068
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/integrations.tsx:499`
+- Constat :
+  - (mesuré) Panneau ouvert sur une intégration, test lancé, puis une autre choisie : le résultat de la première se lit sous la seconde.
+- Piste : clé par intégration, test dans la page des intégrations de la console.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par un test rouge, puis corrigé.
+
+### L'échec de « Marquer faite » restait sous la tâche suivante
+- Réf : P368.03
+- Statut : fait · TCK-4068
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/taches/PageDesTaches.tsx:428`
+- Constat :
+  - (mesuré) L'alerte d'échec d'une tâche reste visible sur la fiche de la tâche ouverte ensuite.
+- Piste : clé par tâche sur le pied de la fiche, test dans `PageDesTaches.tck-2596.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : corrigé, puis le test vérifié rouge sans la correction.
+
+### Un bien coché puis sorti de la liste partait encore avec le lot
+- Réf : P368.04
+- Statut : fait · TCK-4068
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-dashboard/PropertyList.tsx:101`
+- Constat :
+  - (mesuré) Un bien coché, puis un filtre ou une autre page : il n'est plus à l'écran, mais l'archivage ou la dépublication en lot l'emporte.
+- Piste : le lot ne garde que les biens affichés, test dans `PropertyList.bulk.tck-591.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par un test rouge, puis corrigé.
+
+### La réponse commencée sur une intervention passait à une autre
+- Réf : P368.05
+- Statut : fait · TCK-4068
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/maintenance/acteurs/MesDemandesDuLocataire.tsx:122`
+- Constat :
+  - (mesuré) Le locataire ouvre le formulaire de contestation d'une demande et y écrit, puis choisit une autre demande déjà lue : formulaire ouvert et texte y sont encore.
+- Piste : clé par demande, test dans `mes-demandes-du-locataire.tck-2654.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par un test rouge, puis corrigé.
+
+## Angle 369 — Pages à plusieurs enregistrements indépendants
+
+*Exploré le 2026-12-27 par lecture du code puis par tests, par un sous-agent, à la demande du porteur. Limites : aucun navigateur ni API réelle ; les contacts sur place de P331.04 et les gestes à plusieurs requêtes de l'angle 350 ne sont pas repris ; les états des lieux, la gestion des intégrations, les moyens de reversement, les gabarits de notification, les usages IA et la fiche d'un bail n'ont été que parcourus, et le panneau d'abonnement d'une agence n'a pas été lu en entier.*
+
+### Changer de langue faisait perdre le texte d'un lieu pas encore enregistré
+- Réf : P369.01
+- Statut : fait · TCK-4069
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/TextesDuLieu.tsx:97`
+- Constat :
+  - (mesuré) Un texte français modifié, un passage par « Anglais », retour : le champ rend l'ancien texte, sans avertissement.
+- Piste : une langue déjà ouverte reste montée, test dans `TextesDuLieu.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par un test rouge, puis corrigé.
+
+### Envoyer le dossier de vérification perdait la pièce choisie et pas encore envoyée
+- Réf : P369.02
+- Statut : fait · TCK-4069
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/kyc/VerificationDeLAgence.tsx:380`
+- Constat :
+  - (mesuré) Chaque pièce a son bouton, le dossier a le sien. Une pièce choisie, puis le dossier envoyé : la soumission part sans elle, et sans un mot.
+  - (lu) Le dossier passe alors en examen, et l'écran n'offre plus de changer les pièces.
+- Piste : l'envoi du dossier est retenu et nomme les pièces en attente ; « Retirer » libère un fichier choisi. Test dans `VerificationDeLAgence.tck-2671.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par un test rouge, puis corrigé.
+
+## Angle 370 — objets qui naissent sans responsable
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : les baux, les interventions et les conversations naissent déjà avec quelqu'un, ou préviennent les administrateurs (lu) ; les rappels d'une visite que personne ne tient gardent leur règle (décision du porteur, TCK-1314).*
+
+### Une fiche client créée par un membre de l'agence n'est suivie par personne
+- Réf : P370.01
+- Statut : fait · TCK-4070
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/CustomerController.php`, `takussan-api/app/Services/Model/CustomerService.php`
+- Constat :
+  - la création n'écrit que l'auteur de la fiche, jamais le référent (mesuré)
+  - la fiche manque à « Mes clients » et au portefeuille transmis quand la personne part (mesuré)
+- Piste : fait. Qui crée la fiche en devient le référent, s'il est du personnel de l'agence. Une migration le fait pour les fiches déjà là. Tests : `CustomerReferentFilterTest::test_une_fiche_creee_par_un_membre_nait_avec_lui_pour_referent`, `test_la_reprise_rend_un_referent_aux_fiches_deja_la`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (fiche absente de « Mes clients » et du portefeuille) puis corrigé ; reprise jouée dans les deux sens.
+
+### La fiche née d'une demande n'est pas confiée à la personne qui avait reçu la demande
+- Réf : P370.02
+- Statut : fait · TCK-4070
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lead/ContactLeadService.php`
+- Constat :
+  - la conversion crée une fiche sans référent, même quand la demande avait un destinataire (mesuré)
+- Piste : fait. Le référent est le destinataire de la demande, sinon le membre qui la convertit. Test : `ContactLeadConvertTest::test_la_fiche_convertie_a_pour_referent_le_destinataire_de_la_demande`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; test ciblé rouge sans la correction, vert avec elle.
+
+### Une visite confirmée par un agent peut n'être tenue par personne
+- Réf : P370.03
+- Statut : fait · TCK-4070
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Visit/GestesDeLaVisite.php`
+- Constat :
+  - confirmer une visite sans agent la laisse sans agent (mesuré)
+  - les listes « mes visites » filtrent sur l'agent de la visite (lu)
+- Piste : fait. Confirmer une visite seule la prend en charge, si l'on est libre à cette heure ; la confirmation en lot n'attribue rien, comme décidé en TCK-2585. Test : `GestesDeLaVisiteTest::test_confirmer_une_visite_sans_agent_la_confie_a_qui_confirme`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, cas de l'agent déjà pris compris.
+
+### Les demandes reçues par WhatsApp ne suivent pas le départ d'un membre
+- Réf : P370.04
+- Statut : fait · TCK-4070
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Agency/AgentPortfolio.php`, `takussan-api/app/Services/Account/ErasedMemberPortfolio.php`
+- Constat :
+  - l'inventaire et l'effacement ne lisent que les demandes du formulaire ; une demande WhatsApp confiée au partant lui restait (mesuré)
+- Piste : fait. Les deux lisent toutes les demandes à traiter, jamais les simples clics. Test : `AgentHandoverTest::test_un_prospect_whatsapp_suit_la_passation_et_l_effacement`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; test ciblé rouge sans la correction, vert avec elle.
+
+## Angle 371 — champs acceptés avec un défaut qu'aucun écran n'envoie
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : recherche par lecture des règles de validation et des écrans, pas par un relevé automatique complet. Écartés : le contact d'urgence (aucun usage, donnée personnelle à ne pas demander sans but), la priorité d'une tâche (jamais affichée). L'ajout d'un collaborateur, les devis concurrents et les biens rattachés à un autre n'ont pas d'écran du tout : ce sont des fonctions entières, pas des champs oubliés.*
+
+### Les consignes d'accès sont montrées au prestataire, et personne ne peut les écrire
+- Réf : P371.01
+- Statut : fait · TCK-4071
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Requests/Api/UpdateMaintenanceRequestRequest.php:117`, `takussan-web/src/components/maintenance/MaintenanceAccessKit.tsx:36`, `takussan-web/src/components/maintenance/fiche/FicheDIntervention.tsx`
+- Constat :
+  - l'API accepte `access_instructions`, trois écrans du prestataire l'affichent, aucun écran ne l'envoie (lu)
+  - `docs/features.md` promet ces consignes (lu)
+- Piste : fait. Un bloc « Consignes d'accès » sur la fiche de l'intervention, pour qui peut assigner un prestataire. Test : `ConsignesDAcces.tck-4071.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : lu (aucun écran ne l'envoyait) puis corrigé, avec tests.
+
+### La part de commission d'un collaborateur compte au grand livre, et aucun écran ne la fixe
+- Réf : P371.02
+- Statut : fait · TCK-4071
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Requests/Api/UpdatePropertyCollaboratorRequest.php`, `takussan-api/app/Services/Commission/CommissionLedgerService.php:63`, `takussan-web/src/components/property-dashboard/PropertyCollaboratorsPanel.tsx`
+- Constat :
+  - le grand livre lit `commission_share`, l'API l'accepte, aucun écran ne l'envoie ni ne la montre (lu)
+  - `docs/models-spec.md` disait la somme non contrôlée à l'écriture, alors que l'API refuse au-delà de 100 % (lu)
+- Piste : fait. Un champ « Part de commission (%) » sur la ligne de chaque agent, visible de qui a le droit de la fixer ; le refus au-delà de 100 % se lit sous le champ. La spec est corrigée. Test : `PropertyCollaboratorsPanel.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (le test rougit sans la correction) puis corrigé.
+
+## Angle 372 — un bail sans date de fin mal lu
+
+*Exploré le 2026-12-27 (lecture de ce qui lit la date de fin, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : hors échéancier et indemnité de départ ; expiration, file d'attention, obligations d'un compte, calendrier, dialogue de départ, cartes et exports ont été lus sans défaut.*
+
+### L'e-mail du renouvellement disait « du 1 janvier au . »
+- Réf : P372.01
+- Statut : fait · TCK-4072
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Notifications/LeaseRenewedNotification.php:62`
+- Constat :
+  - sans date de fin, la phrase envoyée au locataire restait coupée (mesuré)
+- Piste : fait. Une phrase dit « sans date de fin ». Test : `LeaseRenewedNotificationTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : phrase coupée reproduite puis corrigée ; test ciblé rouge sans la correction, vert avec elle.
+
+### Un bail sans fin, une fois renouvelé, ne s'arrêtait jamais
+- Réf : P372.02
+- Statut : fait · TCK-4072
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lease/LeaseRenewalService.php:306`, `takussan-api/database/migrations/2026_12_27_372010_end_open_ended_leases_already_renewed.php`
+- Constat :
+  - l'ancien bail passait « renouvelé » sans recevoir de fin (mesuré)
+  - les rapports, qui comptent les jours couverts, tiennent alors le bien pour occupé même après le départ du locataire (lu)
+- Piste : fait. Il s'arrête la veille du nouveau ; une migration corrige les baux déjà renouvelés. Tests : `LeaseRenewalServiceTest`, `FinDesBauxRenouvelesMigrationTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : bail renouvelé resté sans fin, reproduit puis corrigé ; l'effet sur le rapport d'occupation a été lu, pas rejoué.
+
+### Le renouvellement proposait un an d'office, et changeait la nature du bail
+- Réf : P372.03
+- Statut : fait · TCK-4072
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:60`
+- Constat :
+  - un bail sans fin devenait un bail d'un an si personne n'effaçait la date (mesuré)
+- Piste : fait. Aucune fin n'est proposée pour un bail qui n'en a pas, sauf une location saisonnière. Test : `LeaseRenewalDialog.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : un an proposé d'office, reproduit puis corrigé.
+
+### Un bien en préavis affichait la fin du bail au lieu de la date de sortie, ou aucune date
+- Réf : P372.04
+- Statut : fait · TCK-4072
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Property/PropertyOccupancy.php:129`, `takussan-web/src/lib/biens/etat-locatif.ts:40`, `takussan-web/src/components/property-dashboard/fiche/useLocationDuBien.ts`
+- Constat :
+  - la carte du bien et sa fiche lisaient le terme du bail, vide pour un bail sans fin (mesuré)
+  - un « prochain loyer » s'annonçait après la sortie (mesuré)
+- Piste : fait. L'API rend la fin effective, date du congé comprise, et l'écran la lit. Tests : `PropertyOccupancyTest`, `etat-locatif.test.ts`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : terme du bail affiché comme sortie, reproduit puis corrigé.
+
+## Angle 373 — la même somme calculée deux fois sur un parcours
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : le devis de réservation, la note d'entrée, la commission de vente, l'indemnité de départ, le contrat PDF et le total d'un devis de travaux ont été comparés : concordants. L'échéancier et le formulaire gardent chacun leur calcul, faute d'aperçu servi par l'API.*
+
+### Un bail au trimestre annonce un mois à l'entrée, puis en réclame trois
+- Réf : P373.01
+- Statut : fait · TCK-4073
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/lib/cout-d-entree.ts:106`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:52`, `takussan-api/app/Services/Lease/EcheanceDuMois.php:19`
+- Constat :
+  - le « Total à l'entrée » du formulaire comptait toujours un mois (mesuré)
+  - l'échéancier appelle 3 ou 12 mois d'un coup, ou la durée du bail si elle est plus courte (lu)
+- Piste : fait. Le total compte la première échéance entière. Test : `cout-d-entree.du-bail.tck-2643`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Total d'un bail trimestriel à un seul mois reproduit par test, puis corrigé ; ablation rouge..
+
+### « Mon espace » et la page « Paiements » disent deux dus différents
+- Réf : P373.02
+- Statut : fait · TCK-4073
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/navigation-publique/useRappelDuPersona.ts:9`, `takussan-web/src/components/navigation-publique/CarteDeRappel.tsx:27`, `takussan-api/app/Services/Dashboard/DashboardTenantService.php:49`
+- Constat :
+  - le rappel du site public omettait les pénalités (mesuré)
+  - une échéance réglée en partie y était dite entière (mesuré)
+- Piste : fait. Les deux lisent le même résumé, et le tableau de bord rend le reste dû. Test : `useRappelDuPersona.test`, `DashboardTenantTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Pénalité omise et 250 000 F dits pour 150 000 F restants reproduits par test, puis corrigés..
+
+### La salle du bail dit « Rien à régler » avec une pénalité due
+- Réf : P373.03
+- Statut : fait · TCK-4073
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/messages/salle/BandeauDeLaSalle.tsx:148`, `takussan-api/app/Services/Lease/LeaseDueSummary.php:21`
+- Constat :
+  - une pénalité restée due sur un loyer payé n'y paraissait pas, alors que « Paiements » la réclame (mesuré)
+  - une caution à venir s'y lisait « Prochain loyer » (mesuré)
+- Piste : fait. Le bandeau ajoute les pénalités au solde et nomme l'échéance. Test : `salle.tck-2963`, `LeaseIndexQueryCountTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : « Rien à régler » avec 67 750 F de pénalité reproduit par test, puis corrigé ; ablation rouge..
+
+## Angle 374 — avis d'un geste à plusieurs parties, sans dire laquelle a agi
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : les avis de reversement et de facture n'ont qu'un auteur possible et n'ont pas été repris.*
+
+### L'annulation d'une réservation ne dit pas si c'est le client, le bailleur ou l'agence
+- Réf : P374.01
+- Statut : fait · TCK-4074
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Listeners/Booking/NotifyOnBookingCancelled.php`, `takussan-api/lang/fr/notifications.php`
+- Constat :
+  - « La réservation … a été annulée. », alors que `bookings.cancellation_by` est déjà écrit (mesuré)
+  - dans la cloche, le motif partagé avec le client n'apparaissait pas : l'écran n'avait pas le texte qui le porte (mesuré)
+- Piste : fait. Paramètre facultatif `by` et texte `body_by` ; la cloche rend aussi le motif partagé. Tests : `BookingCancellationNotificationTest::test_l_avis_d_annulation_dit_qui_a_annule`, `NotificationRow.auteur-du-geste.tck-4074.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit pour les trois auteurs, puis corrigé.
+
+### L'annulation d'une intervention ne dit pas si c'est l'agence ou le bailleur
+- Réf : P374.02
+- Statut : fait · TCK-4074
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Listeners/Maintenance/NotifyMaintenanceParticipants.php`
+- Constat :
+  - les quatre avis d'annulation (avec et sans motif, au demandeur et aux autres) ne nomment pas de partie (mesuré)
+- Piste : fait. Même paramètre `by`. Test : `MaintenanceNotificationsTest::test_l_annulation_dit_qui_a_annule`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit pour l'agence et le bailleur, puis corrigé.
+
+### Une intervention terminée ou confirmée par l'agence est annoncée comme le fait du prestataire ou du demandeur
+- Réf : P374.03
+- Statut : fait · TCK-4074
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Listeners/Maintenance/NotifyMaintenanceParticipants.php`, `takussan-api/lang/fr/notifications.php`
+- Constat :
+  - « Le prestataire a terminé l'intervention » part aussi quand l'agence ou le bailleur la termine (mesuré)
+  - « Le demandeur a confirmé la réparation » part aussi quand l'agence ou le bailleur confirme (mesuré)
+  - la contestation ne dit pas de qui elle vient (mesuré)
+- Piste : fait. L'avis nomme la partie quand ce n'est pas celle du texte d'origine. Tests : `MaintenanceNotificationsTest::test_une_fin_ou_une_confirmation_n_est_pas_attribuee_a_qui_ne_l_a_pas_faite`, `test_la_contestation_dit_qui_conteste`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : « Le prestataire a terminé » pour un geste de l'agence, puis corrigé.
+
+### La demande de résiliation anticipée ne dit pas qui la fait
+- Réf : P374.04
+- Statut : fait · TCK-4074
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Notifications/LeaseEarlyTerminationNotification.php`
+- Constat :
+  - « Une demande de résiliation anticipée a été initiée », sans auteur, alors que l'avis d'annulation le dit déjà ; la cloche n'avait que le titre (mesuré)
+- Piste : fait. E-mail et cloche disent la partie, pour un bail comme pour une vente. Test : `LeaseEarlyTerminationDeliveryTest::test_la_demande_puis_l_annulation_vont_au_locataire_et_au_bailleur`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : corps vide dans la cloche et e-mail sans auteur, puis corrigé.
+
+### Un état des lieux contesté ne dit pas si c'est par le locataire ou par le bailleur
+- Réf : P374.05
+- Statut : fait · TCK-4074
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/InventoryService.php` (`dispute`)
+- Constat :
+  - l'autre partie et l'agence lisaient « a été contesté » ; seules les deux parties peuvent le faire (mesuré)
+- Piste : fait. Test : `InventoryNoticesTest::test_l_avis_de_contestation_dit_qui_conteste`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit pour le locataire et le bailleur, puis corrigé.
+
+### Un engagement reporté ou annulé ne dit pas à son bénéficiaire qui l'a fait
+- Réf : P374.06
+- Statut : fait · TCK-4074
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Messaging/AvisDEngagement.php`
+- Constat :
+  - « L'engagement … est annulé », que ce soit par la personne qui s'était engagée ou par l'agence (mesuré)
+- Piste : fait. Test : `ReporterUnEngagementTest::test_le_beneficiaire_lit_qui_a_reporte_ou_annule`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit pour le porteur et l'agence, puis corrigé.
+
+## Angle 375 — demandes réécrites en place au renvoi
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : les autres renvois lus gardent l'ancien motif au journal, créent une ligne neuve ou refusent (demande de passage d'agence, créneau d'intervention, pièces du dossier, devis, facture de prestataire, annonce refusée) ; la réponse d'une agence à un avis se remplace sans trace, mais ce n'est pas une demande.*
+
+### Soumettre deux fois le dossier de l'agence le renvoie en fin de file
+- Réf : P375.01
+- Statut : fait · TCK-4075
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Kyc/KycWorkflowService.php`
+- Constat :
+  - un second envoi d'un dossier déjà soumis remet la date à maintenant ; la file de la plateforme est rangée par cette date (mesuré)
+  - la plateforme est prévenue une seconde fois (mesuré)
+- Piste : fait. Un dossier déjà soumis est rendu tel quel : même date, aucun avis. Test : `KycWorkflowTest::test_un_second_envoi_ne_change_ni_la_date_ni_les_avis`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (date déplacée, second avis) puis corrigé.
+
+### Un collègue devient l'auteur du compte rendu d'un autre sans rien y écrire
+- Réf : P375.02
+- Statut : fait · TCK-4075
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Visit/VisitReportService.php`
+- Constat :
+  - choisir seulement la suite de la visite remplace l'auteur et la date du compte rendu, et l'auteur de la note de la fiche (mesuré)
+  - un verdict réécrit ne laisse aucune trace du premier (mesuré)
+- Piste : fait. L'auteur ne change que si le contenu change ; le journal garde alors l'auteur, la date et le verdict d'avant, jamais la note. Test : `PropertyVisitReportTest::test_le_compte_rendu_d_un_collegue_ne_se_remplace_pas_sans_trace`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (auteur remplacé par un simple choix de suite) puis corrigé.
+
+## Angle 376 — qui tient un profil et loue aussi un logement
+
+*Exploré le 2026-12-27 (lecture du menu, de l'accueil et des liens de paiement, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : les liens des notifications de facture pour un membre du personnel qui est aussi client n'ont pas été vérifiés ; la fiche « Mon bail » marche pour tous (lu).*
+
+### Un agent, un bailleur ou un prestataire qui loue un logement ne trouve pas où payer son loyer
+- Réf : P376.01
+- Statut : fait · TCK-4076
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/lib/navigation/catalogue.ts`, `takussan-web/src/lib/navigation/mes-paiements.ts`, `takussan-web/src/components/accueil/locataire/CarteDuLoyer.tsx`, `takussan-web/src/components/leases/EarlyTerminationBanner.tsx`, `takussan-api/app/Services/Payments/PaymentHistory.php:121`
+- Constat :
+  - son menu n'a aucune entrée pour ses propres paiements (mesuré)
+  - « Payer » menait à `/app/payments`, qui montre l'argent de l'agence (mesuré)
+- Piste : fait. Page « Mes paiements » (`/app/payments/mine`), entrée au menu, liens « Payer » qui y mènent, et historique borné à ce que la personne paie. Tests : `payments/mine/page.test.tsx`, `catalogue.test.ts`, `PaymentHistoryAgencyFilterTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (menu sans entrée, historique mêlé) puis corrigé.
+
+### Son accueil ne dit pas qu'il doit un loyer
+- Réf : P376.02
+- Statut : fait · TCK-4076
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/accueil/locataire/LoyerDuLocataireAussi.tsx`, `takussan-web/src/app/(dashboard)/app/(accueil)/page.tsx`
+- Constat :
+  - un loyer en retard n'apparaissait pas à l'accueil du profil actif (mesuré)
+  - un agent locataire perdait aussi la liste d'entrée dans son logement (mesuré)
+- Piste : fait. La carte du loyer paraît quand quelque chose est dû ; la liste d'entrée revient à l'agent. Tests : `socle.tck-2622`, `journee-de-l-agent.tck-2596`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; test ciblé rouge sans la correction, vert avec elle.
+
+## Angle 377 — des baux chez plusieurs agences rendus en une seule valeur
+
+*Exploré le 2026-12-27 (lecture des ressources et des contrôleurs de `Me`, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : les collaborations du prestataire, les pièces d'un profil, les compteurs de l'accueil et la fiche ouverte depuis la messagerie se jugent bien agence par agence (lu) ; aucun consentement n'est tenu par agence (lu) ; un dû dans plusieurs devises n'a pas été éprouvé.*
+
+### Le locataire de deux agences lit le total des deux avec le numéro Wave d'une seule
+- Réf : P377.01
+- Statut : fait · TCK-4077
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payments/TenantRentSummary.php:159`, `takussan-web/src/components/payments/locataire/CommentPayerALAgence.tsx:37`, `takussan-web/src/components/payments/locataire/TeteDesPaiements.tsx`
+- Constat :
+  - le résumé additionne les loyers de tous ses baux mais ne rend les moyens de paiement que du bail le plus récent (mesuré)
+  - la page disait « à régler à l'agence A » pour un montant dû en partie à l'agence B : il pouvait payer la mauvaise (mesuré)
+- Piste : fait. Le résumé rend chaque agence avec son montant et ses moyens ; la feuille en fait un bloc chacune, la tête les nomme, chaque ligne dit son logement. Tests : `TenantRentSummaryTest::test_deux_agences_rendent_chacune_leur_montant_et_leurs_moyens`, `CustomerPayments.tck-2650`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (total des deux agences, un seul numéro Wave) puis corrigé.
+
+### « Contacter l'agence » appelle l'agence d'un autre bail
+- Réf : P377.02
+- Statut : fait · TCK-4077
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/(dashboard)/app/payments/return/PaymentReturnClient.tsx:112`, `takussan-web/src/components/maintenance/acteurs/DemandeEnvoyee.tsx:73`
+- Constat :
+  - après un paiement à rembourser, le numéro était celui du bail le plus récent, pas du bail payé (mesuré)
+  - après une demande d'intervention pour l'autre logement, le bouton d'appel manquait (lu)
+- Piste : fait. Le numéro est celui de l'agence du bail concerné. Tests : `PaymentReturnClient.test.tsx`, `telephone-du-bail.test.ts`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit au retour de paiement puis corrigé.
+
+### « Premier loyer pas encore programmé » nomme le mauvais bail
+- Réf : P377.03
+- Statut : fait · TCK-4077
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Payments/TenantRentSummary.php`, `takussan-web/src/components/payments/CustomerPayments.tsx`
+- Constat :
+  - l'état vient du bail sans échéancier, le nom et le téléphone du bail le plus récent (mesuré)
+  - les moyens en ligne de l'accueil venaient eux aussi du bail le plus récent, pas de l'échéance à payer (mesuré)
+- Piste : fait. Le bail nommé est celui sans échéancier ; les moyens en ligne sont ceux de l'échéance à payer ; les échéances de l'autre bail restent montrées. Tests : deux cas de `TenantRentSummaryTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; test ciblé rouge sans la correction, vert avec elle.
+
+### « Mon bail » et « Mon logement » mêlent les données de deux baux
+- Réf : P377.04
+- Statut : fait · TCK-4077
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/payments/locataire/MonBail.tsx:42`, `takussan-web/src/components/accueil/locataire/MonLogement.tsx:56`
+- Constat :
+  - le jour d'échéance et la caution pouvaient être ceux de l'autre bail (mesuré)
+  - la dernière quittance aussi (lu)
+- Piste : fait. Chaque valeur vient du bail montré. Test : `CustomerPayments.tck-2650` pour le jour et la caution ; la quittance n'a pas de test propre.
+- Mesure (2026-12-27, bf2d02ff1, humain) : jour et caution reproduits puis corrigés ; quittance corrigée à la lecture.
+
+## Angle 378 — champs modifiables pendant l'envoi puis vidés
+
+*Exploré le 2026-12-27 (lecture des champs vidés, refermés ou remis au succès, puis un test par défaut, réponse retenue), par un sous-agent, à la demande du porteur. Limites : la messagerie (P336.02) et les dialogues (angle 356) sont exclus ; tests Vitest, aucun navigateur réel ni réseau lent.*
+
+### Fiche du bien : ce qui est tapé pendant l'enregistrement passe pour enregistré, ou part avec la page
+- Réf : P378.01
+- Statut : fait · TCK-4078
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-form/PropertyForm.tsx:352`
+- Constat :
+  - au succès, `form.reset(form.getValues())` prenait la saisie courante pour la base (lu)
+  - titre retapé pendant l'envoi : la page partait vers la liste, le second titre n'était jamais envoyé (mesuré)
+- Piste : fait. La saisie partie est gardée ; un champ retapé reste modifié et la page reste. Test : `PropertyDetailTabs.edition-montee.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : le titre retapé partait avec la page ; corrigé.
+
+### Fiche de l'agence : un champ retapé revient à la valeur envoyée
+- Réf : P378.02
+- Statut : fait · TCK-4078
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin-agency/fiche/FicheDeLAgence.tsx:241`
+- Constat :
+  - la réponse remplaçait tout le formulaire (lu)
+  - adresse retapée pendant l'envoi : effacée (mesuré)
+- Piste : fait. Test : `FicheDeLAgence.decisions.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : l'adresse retapée revenait à la valeur envoyée ; corrigé.
+
+### Fiche client : la note suivante, commencée pendant l'envoi, est effacée
+- Réf : P378.03
+- Statut : fait · TCK-4078
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/customer-dashboard/fiche/FilDuClient.tsx:329`
+- Constat :
+  - `setTexte('')` au succès, quel que soit le texte (lu)
+  - seconde note commencée pendant l'envoi : champ vidé (mesuré)
+- Piste : fait. Le champ ne se vide que s'il porte encore la note partie. Test : `FilDuClient.tck-2589.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : la note suivante était effacée ; corrigé.
+
+### Tâche d'un client, nuits bloquées, calendrier importé : la saisie suivante est effacée
+- Réf : P378.04
+- Statut : fait · TCK-4078
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/crm/CustomerTasksPanel.tsx:56`, `takussan-web/src/components/property-dashboard/PropertyCalendarPanel.tsx:170`, `takussan-web/src/components/property-dashboard/PropertyCalendarPanel.tsx:288`
+- Constat :
+  - les trois formulaires se vidaient sans regarder ce qu'ils portaient (lu)
+  - chacun rejoué avec une réponse retenue : saisie suivante perdue (mesuré)
+- Piste : fait. Test : `src/components/ui/__tests__/saisie-pendant-l-envoi.p378.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit sur les trois formulaires ; corrigé.
+
+### Réglages de bail : un réglage retapé revient à la valeur envoyée
+- Réf : P378.05
+- Statut : fait · TCK-4078
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin-agency/reglages-de-bail/ReglagesDeBail.tsx:152`
+- Constat :
+  - la saisie d'avant l'envoi était remise à la fin (lu)
+  - pénalité à 6, retapée à 8 pendant l'envoi : 8 perdu, comme un second réglage saisi entre-temps (mesuré)
+- Piste : fait. Test : `ReglagesDeBail.tck-2832.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : le réglage retapé revenait à la valeur enregistrée ; corrigé.
+
+### Modèles de notification : le texte retapé est effacé, même sur un autre modèle
+- Réf : P378.06
+- Statut : fait · TCK-4078
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/notification-templates.tsx:96`
+- Constat :
+  - toute réponse vidait la saisie en cours, sans regarder à quel modèle elle appartenait (lu)
+  - texte retapé, puis autre modèle ouvert pendant l'envoi : saisie effacée dans les deux cas (mesuré)
+- Piste : fait. Ne restent que les champs qui diffèrent de ce qui est parti. Test : `notification-templates.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit, y compris sur un autre modèle ouvert entre-temps ; corrigé.
+
+### Formulaires qui se ferment avec la réponse : les champs restaient modifiables
+- Réf : P378.07
+- Statut : fait · TCK-4078
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/taches/FicheDeTache.tsx`, `takussan-web/src/components/admin-tags/TagsManager.tsx`, `takussan-web/src/components/maintenance/MaintenanceForm.tsx`, `takussan-web/src/components/maintenance/MaintenanceCompleteForm.tsx`, `takussan-web/src/components/maintenance/MaintenanceResolutionResponse.tsx`, `takussan-web/src/components/maintenance/QuoteSubmitForm.tsx`, `takussan-web/src/components/maintenance/acteurs/SignalementDuLocataire.tsx`, `takussan-web/src/components/inventory/InventoryDetail.tsx`, `takussan-web/src/components/contact/ContactsSurPlaceDuBien.tsx`
+- Constat :
+  - le bouton d'envoi était inactif, les champs et les fichiers non (lu)
+  - texte et fichiers encore modifiables pendant l'envoi (mesuré)
+  - étiquette renommée : une seconde Entrée pendant l'envoi le relançait (lu)
+- Piste : fait. Lecture seule ou inactifs pendant l'envoi. Tests : `src/components/ui/__tests__/saisie-pendant-l-envoi.p378.test.tsx`, `referentiels-equipements.test.tsx`, `ContactsSurPlaceDuBien.test.tsx`, `signalement-du-locataire.tck-2654.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : les champs restaient modifiables sur les huit formulaires et les contacts ; corrigé.
+
+### Coordonnées du profil et mandat du bailleur : le champ retapé est perdu
+- Réf : P378.08
+- Statut : fait · TCK-4078
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/profile/ProfileContactSection.tsx:139`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:777`
+- Constat :
+  - le numéro et l'adresse étaient remplacés par la réponse ; le mandat se refermait (lu)
+  - adresse retapée effacée, jour de versement retapé perdu avec le formulaire (mesuré)
+- Piste : fait. Tests : `ProfileContactSection.test.tsx`, `FicheDuBailleur.mandat.tck-2910.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : l'adresse retapée était effacée et le mandat se fermait ; corrigé.
+
+## Angle 379 — Passer d'une page à l'autre sur le site public
+
+*Exploré le 2026-12-27, au navigateur (Chromium, `next dev`, base de démonstration), par un sous-agent, à la demande du porteur. Limites : sans préchargement (mode développement), un seul navigateur, aucun lecteur d'écran réel ; les parcours d'`/onboarding` ont été lus, pas ouverts. Sains : langue, Louer → Acheter, retour du navigateur, liens du pied de page, étapes de l'assistant.*
+
+### Sur le site public, la page ouverte par un lien n'est pas annoncée, ou l'est sous un autre nom
+- Réf : P379.01
+- Statut : fait · TCK-4079
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/layout.tsx:198`, `takussan-web/src/components/layout/changement-de-page/AnnonceDeLaPage.tsx`
+- Constat :
+  - Mesuré : la liste des biens, ouverte d'une autre page, n'est jamais annoncée (2 essais sur 2) ; Next lit un titre vide pendant le squelette.
+  - Mesuré : la connexion s'annonçait « Avec votre e-mail » (un H1 caché) ; guides, accueil et fiches s'annonçaient par leur seul H1.
+- Piste : l'annonce de `/app` est montée une fois pour tout le site et dit le titre de la page (« Biens immobiliers à vendre — Takussan »). ADR-0156 amendé. Tests `ChangementDePage.test.tsx`, `coques.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : La liste des biens n'était jamais annoncée (2 sur 2) ; elle l'est une fois, par son titre..
+
+### L'assistant de publication et trois parcours d'arrivée portent le titre de l'accueil
+- Réf : P379.02
+- Statut : fait · TCK-4079
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/publish/layout.tsx:16`, `takussan-web/src/app/onboarding/layout.tsx:12`
+- Constat :
+  - Mesuré : sur `/publish`, l'onglet garde « Takussan — Immobilier au Sénégal » et rien n'est annoncé.
+  - Lu : trois parcours d'`/onboarding` n'ont pas de titre, les autres ne finissent pas par « — Takussan ».
+- Piste : « Publier votre bien — Takussan », un titre par parcours d'arrivée. Test `titres-des-passages.test.ts`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : `/publish` portait le titre de l'accueil ; il a le sien..
+
+### Au clavier, « Voir N biens de plus » perd l'endroit où l'on était
+- Réf : P379.03
+- Statut : fait · TCK-4079
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/property/PropertiesDiscoveryPage.tsx:327`, `takussan-web/src/components/public/fiche/RechercheDuPortefeuille.tsx:102`
+- Constat :
+  - Mesuré : de 42 à 70 biens, le bouton disparaît et le focus retombe sur `<body>` ; quand il reste, le focus est sous les biens ajoutés.
+- Piste : le focus va au premier bien ajouté (`useFocusSurLaSuite`). Test `PropertiesDiscoveryPage.densite.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Le focus tombait sur `<body>` à 70 biens ; il va au 43e..
+
+## Angle 380 — Les tables de la console à côté d'un panneau
+
+*Exploré le 2026-12-27, au navigateur (Chromium, `next dev`, base de démonstration), par un sous-agent, à la demande du porteur. Limites : données de démonstration complétées à la main ; le planificateur, les files Radar autres que « À contacter » et un dossier d'impayé ouvert n'ont pas été vus (les files Radar sont couvertes par le calcul). Sains de 768 à 1 279 px : agences, crédits, abonnements, plans, intégrations, tâches en échec, usages de l'IA, rapports, finances d'une agence.*
+
+### Dans les listes d'argent de la console, la colonne qui dit de quoi il s'agit disparaît
+- Réf : P380.01
+- Statut : fait · TCK-4080
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/paiements/FileASuivre.tsx:463`, `takussan-web/src/components/admin/super/paiements/NotificationsDesFournisseurs.tsx:264`, `takussan-web/src/components/admin/super/reversements/Reversements.tsx:383`
+- Constat :
+  - Mesuré à 768 et 1 024 px : « Bien · locataire » 0 et 0 px ; « Détail » d'une notification 10 et 32 px ; « Agence » d'un reversement 54 et 76 px.
+- Piste : `DataTable` reçoit `colonneLibre` : la table garde la somme de ses colonnes plus cette place, et défile dans son cadre. Mesuré après : 168, 176 et 176 px. Test `largeur-de-table.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : « Bien · locataire » : 0 px → 168 ; test ciblé rouge sans la correction, vert avec elle.
+
+### Dans la mise en avant, le bien, l'offre ou le jour s'écrasent
+- Réf : P380.02
+- Statut : fait · TCK-4080
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/mise-en-avant/Annonces.tsx:328`, `takussan-web/src/components/admin/super/mise-en-avant/OffresEtPrix.tsx:132`, `takussan-web/src/components/admin/super/mise-en-avant/Mesure.tsx:172`, `takussan-web/src/components/admin/super/mise-en-avant/AgencesDansLAnnuaire.tsx:210`
+- Constat :
+  - Mesuré à 768 et 1 024 px : « Bien » 0 et 0 px, « Offre » 38 et 0 px ; « Jour » 66 px à 1 024.
+  - Mesuré à 768 px : l'annuaire débordait de son cadre (766 px dans 662) et sa fin était coupée.
+- Piste : même réglage ; le panneau de la mesure passe à côté dès `xl` ; le minimum de l'annuaire est posé sur la table. Après : 144, 160 et 384 px.
+- Mesure (2026-12-27, bf2d02ff1, humain) : « Bien » d'une mise en avant : 0 px → 144..
+
+### Dans les alertes, l'événement et le détail ne se lisent pas
+- Réf : P380.03
+- Statut : fait · TCK-4080
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/alertes/JournalDesAlertes.tsx:366`, `takussan-web/src/components/admin/super/alertes/ReglesDesAlertes.tsx:222`
+- Constat :
+  - Mesuré à 768 et 1 024 px : « Détail » du journal 0 et 0 px, « Événement » d'une règle 0 et 0 px.
+- Piste : même réglage. Après : 152 et 144 px.
+- Mesure (2026-12-27, bf2d02ff1, humain) : « Détail » d'une alerte : 0 px → 152 ; test ciblé rouge sans la correction, vert avec elle.
+
+### Au Radar, chez les opérateurs, les passages et les utilisateurs, une colonne coupe son texte
+- Réf : P380.04
+- Statut : fait · TCK-4080
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/admin/super/radar/RadarWorkList.tsx:419`, `takussan-web/src/components/admin/super/radar/annonceur/TablesDesFiles.tsx:422`, `takussan-web/src/components/admin/super/operateurs/PageDesOperateurs.tsx:357`, `takussan-web/src/components/admin/super/passages/FileDesPassages.tsx:381`, `takussan-web/src/components/admin/super/utilisateurs/ListeDesUtilisateurs.tsx:395`
+- Constat :
+  - Mesuré à 768 px : titre d'annonce 88 px, annonceur 58 px, « Double authentification » 161 px de texte dans 108, « Attend depuis » 89 dans 49.
+- Piste : largeur minimale en `rem` sur chaque table ; une garde de test refuse toute table à colonnes fixes de la console qui n'en déclare pas.
+- Mesure (2026-12-27, bf2d02ff1, humain) : « Double authentification » : 161 px de texte dans 108 → tient..
+
+## Angle 381 — L'assistant de publication, les pages par lien et les graphiques à grande police
+
+*Exploré le 2026-12-27, au navigateur (Chromium, `next dev`, base de démonstration), par un sous-agent, à la demande du porteur. Limites : police du navigateur à 20 et 24 px (et 16 px à 320) ; de 320 à 1 600 px ; la barre de saisie du clavier, la feuille d'aperçu et les moyens de paiement déclarés (Wave, virement) ont été lus, pas vus ; l'intervention et la signature par lien non ouvertes ; à 24 px sur 360 px, « Appartement » entre encore de 4 px dans la marge de sa case. Sains : graphiques des rapports (axes, bulles, barres), mises en page de bureau de l'assistant et des pages par lien.*
+
+### Taper une longitude sénégalaise à la main fait tomber tout l'assistant de publication
+- Réf : P381.01
+- Statut : fait · TCK-4081
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-form/ChampsPosition.tsx:72`, `takussan-web/src/components/map/LocationPickerMap.tsx:70`
+- Constat :
+  - Mesuré, à toute taille : latitude « 14.7 », puis le « - » de « -17.4 » ; la page devient « Une erreur est survenue ». Le « - » seul partait à la carte, qui lève.
+  - Lu : toute longitude du Sénégal est négative, et la page de modification d'un bien rend le même champ.
+- Piste : la carte ne reçoit que des nombres ; « -17,4 » se tape jusqu'au bout. Test `ChampsPosition.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Le « - » donnait « Une erreur est survenue » ; « -17.4 » se tape jusqu'au bout..
+
+### Dans l'assistant, des choix et des gestes sont coupés à grande police
+- Réf : P381.02
+- Statut : fait · TCK-4081
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-form/wizard/WizardShell.tsx:447`, `takussan-web/src/components/property-form/wizard/ChoiceChips.tsx:171`, `takussan-web/src/components/property-form/wizard/steps/StepCaracteristiques.tsx:88`, `takussan-web/src/components/property-form/wizard/DepotDePhotos.tsx:85`
+- Constat :
+  - Mesuré à 24 px et 390 px : « Continuer » plus large que son bouton à l'étape des photos ; « Appartement » sort de sa case de 49 px (19 à 20 px de police, 13 à 320 px en police normale) ; « Non précisé » coupé ; « Prendre une photo » collé au bord.
+  - Lu : les seuils `max-[389px]` ne suivaient pas la police.
+- Piste : « Continuer » passe sous « Plus tard » ; deux types par ligne sous 20,5 rem ; une colonne sous 18 rem ; seuils en `rem`. Tests `WizardShell.pied-du-telephone`, `ChoiceChips`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : « Appartement » sortait de 49 px, « Continuer » était coupé ; plus rien ne déborde à 390 px..
+
+### Sur la page de paiement, le numéro de l'agence s'écrase et la quittance déborde
+- Réf : P381.03
+- Statut : fait · TCK-4081
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/pay/PayLinkReception.tsx:774`, `takussan-web/src/components/pay/PayLinkReception.tsx:965`
+- Constat :
+  - Mesuré à 24 px : le numéro tient dans 35 px à 390 et 5 px à 360 ; « La quittance (PDF) » sort de 43 px et passe sous « Partager ».
+- Piste : « Appeler » et « Copier » passent sous le numéro, les deux gestes de la quittance se replient. Test `PayLinkReception.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Le numéro de l'agence tenait dans 5 px à 360 ; il se lit sur une ligne à 390..
+
+### En tête des pages par lien, la mention recouvre le logo ou coupe le nom de l'agence
+- Réf : P381.04
+- Statut : fait · TCK-4081
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/lien-public/EnTeteDeLien.tsx:49`
+- Constat :
+  - Mesuré à 24 px et 390 px : « Lien personnel » et « Document privé » écrits sur « TAKUSSAN » ; « Dakar Immo » réduit à « Dak… ».
+- Piste : la mention passe sur une seconde ligne quand la place manque. Test `EnTeteDeLien.grande-police.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : La mention recouvrait le logo ; elle passe dessous..
+
+### Dans la réclamation et la visite par lien, un mot se coupe au milieu
+- Réf : P381.05
+- Statut : fait · TCK-4081
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/radar-claim/ClaimListingCard.tsx:90`, `takussan-web/src/components/lien-d-action/PageDuLienDAction.tsx:277`
+- Constat :
+  - Mesuré à 24 px et 390 px : « Appartemen / t 3 chambres », « professionn / el ».
+- Piste : le texte passe sous la photo ou sous son libellé quand il lui reste moins de 8 rem (revu au navigateur).
+- Mesure (2026-12-27, bf2d02ff1, humain) : « Appartemen / t » : le titre passe sous la photo..
+
+### Dans les rapports, le montant sort de sa tuile et le choix du graphique est coupé
+- Réf : P381.06
+- Statut : fait · TCK-4081
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/rapports/TuilesDuRapport.tsx:109`, `takussan-web/src/components/rapports/ensemble/GraphiquesDuRapport.tsx:155`
+- Constat :
+  - Mesuré à 24 px et 390 px : « 136,4 M F » dépasse de 10 px de sa tuile, « Occupation » et « Baux actifs » coupés ; « Impayés » sort de l'écran, hors d'atteinte.
+- Piste : une tuile par ligne sous 18 rem ; le choix du graphique défile. Test `TuilesDuRapport.tck-2628.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Le montant dépassait de 10 px ; une tuile par ligne..
+
+## Angle 382 — gardes et codes de refus que rien n'appelle
+
+*Exploré le 2026-12-27 (recherche des appelants de chaque garde `assert*` et de chaque code de refus, puis tests), par un sous-agent, à la demande du porteur. Limites : les gardes nommées autrement que `assert*` n'ont pas toutes été suivies ; la limite « Succursales » reste affichée sans fonction derrière, choix déjà fait (TCK-2671), non rouvert ; aucun navigateur.*
+
+### Le plafond d'agents de la formule s'affiche et ne s'applique jamais
+- Réf : P382.01
+- Statut : fait · TCK-4082
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Billing/QuotaResolver.php`, `takussan-api/app/Services/Invitation/AgentInvitationService.php`, `takussan-api/app/Services/Invitation/InvitationService.php`, `takussan-api/app/Services/Membership/ChangementDeRole.php`, `takussan-api/app/Services/Onboarding/AgentOnboardingService.php`
+- Constat :
+  - `assertCanAddAgent` n'avait aucun appelant (lu)
+  - une agence à « 2 sur 2 » invitait et accueillait un agent de plus (mesuré)
+- Piste : fait. L'ajout se refuse à l'invitation, à la reprise d'une invitation expirée, à l'acceptation, au changement de rôle et à la réactivation. Rien n'est retiré à une agence qui dépasse déjà. Test : `QuotaDAgentsTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : mesuré par test HTTP : ajout accepté au plafond, puis refusé ; 4 tests sur 5 rouges sans le correctif.
+
+### Des codes de refus sont traduits et rien ne les lève
+- Réf : P382.02
+- Statut : fait · TCK-4082
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/lang/fr/errors.php`, `takussan-api/lang/en/errors.php`, `takussan-api/lang/wo/errors.php`
+- Constat :
+  - une vingtaine de codes n'étaient cités nulle part dans `app` (mesuré)
+  - les règles qu'ils nomment sont tenues ailleurs sous un autre code, ou leur écran a disparu (lu)
+- Piste : fait. Codes retirés, et une garde refuse le prochain. Test : `CodesDErreurVivantsTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : mesuré : la garde nomme 17 codes morts avec les anciens fichiers de langue, aucun après.
+
+## Angle 383 — saisie perdue quand un bouton envoie se connecter
+
+*Exploré le 2026-12-27 (lecture des appelants, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : le cœur des favoris ne mène jamais à la connexion aujourd'hui, aucun écran ne le demande (lu) ; le message à l'agent refusé faute de session garde son texte mais n'offre pas de lien de connexion (lu, non corrigé) ; le détour complet n'a pas été joué au navigateur.*
+
+### L'alerte commencée sans compte disparaît après la connexion
+- Réf : P383.01
+- Statut : fait · TCK-4083
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/favorites/PublicSearchAlertForm.tsx`, `takussan-web/src/components/favorites/RepriseDeLAlerte.tsx`, `takussan-web/src/components/favorites/alerte-commencee.ts`
+- Constat :
+  - au retour, rien ne se rouvre (mesuré)
+  - depuis la barre de recherche, les favoris ou un bien retiré, les critères n'étaient pas dans l'adresse : tout était à refaire (lu)
+- Piste : fait. Critères et nom sont gardés dans l'onglet une heure au plus, et la boîte se rouvre au retour. Test : `RepriseDeLAlerte.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé en test de composant ; le détour réel par la connexion n'a pas été joué.
+
+### Une offre d'achat ramène à une fiche fermée
+- Réf : P383.02
+- Statut : fait · TCK-4083
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyReservationDialog.tsx`
+- Constat :
+  - la réservation et le dossier rouvraient leur boîte, l'offre non (mesuré)
+- Piste : fait. L'offre porte la même adresse de retour. Test : `PropertyReservationDialog.connexion.tck-4083`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; test ciblé rouge sans la correction, vert avec elle.
+
+### Session fermée à l'envoi : aucun lien pour se connecter, et la saisie est perdue
+- Réf : P383.03
+- Statut : fait · TCK-4083
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyReservationDialog.tsx`, `takussan-web/src/components/favorites/SaveSearchDialog.tsx`, `takussan-web/src/hooks/useBookingRequest.ts`
+- Constat :
+  - l'offre et le dossier affichaient « Authentification requise. » sans bouton (mesuré)
+  - la recherche à sauvegarder disait seulement que l'enregistrement a échoué (mesuré)
+  - partir se connecter par le menu perdait le montant, la date et le message (lu)
+- Piste : fait. Un lien mène à la connexion ; le montant, la date et le message reviennent, pour ce bien seulement et une seule fois. La case des conditions reste à cocher. Tests : `PropertyReservationDialog.connexion.tck-4083`, `RepriseDeLAlerte.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, session fermée simulée.
+
+## Angle 384 — colonnes affichées que rien n'écrit
+
+*Exploré le 2026-12-27 (colonnes rendues par l'API confrontées à leurs écritures, puis tests), par un sous-agent, à la demande du porteur. Limites : quelques colonnes sans écriture (`agencies.founded_at`, `owner_profiles.rib`, `insurance_policy_id`, `hourly_rate_max`…) laissent seulement leur ligne absente et n'ont pas été touchées ; aucun navigateur.*
+
+### Tous les documents réels restent « en cours de vérification » pour toujours
+- Réf : P384.01
+- Statut : fait · TCK-4084
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/documents/coffre/LigneDuCoffre.tsx`, `takussan-web/src/components/documents/agence/DocumentsDeLAgence.tsx`, `takussan-web/src/lib/documents/coffre-de-l-agence.ts`, `takussan-api/database/seeders/Operations/DocumentSeeder.php`
+- Constat :
+  - seuls les seeders posaient `documents.is_verified` ; la route de vérification rend toujours 403 (lu)
+  - badge, filtre et compte « à vérifier » ne descendaient jamais (mesuré)
+- Piste : fait. Le statut non vérifié, son filtre et son compte ne s'affichent plus ; « Vérifié » reste s'il est posé. Tests : `DocumentsDeLAgence.tck-2896`, `coffre-de-l-agence.tck-2896`, `DocumentDetailClient.abilities`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : mesuré par test de composant : 7 tests rouges sans le correctif, verts avec.
+
+### L'ancienneté d'un agent vient d'une date que personne ne saisit
+- Réf : P384.02
+- Statut : fait · TCK-4084
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Public/PublicAgentController.php`
+- Constat :
+  - `agent_profiles.hire_date` n'est écrite que par les fabriques de test (lu)
+- Piste : fait. Les années d'expérience quittent la fiche publique et sa réponse. Test : `PublicProfileTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : lu : aucune écriture de hire_date hors des fabriques ; réponse couverte par PublicProfileTest.
+
+### La ville d'un agent, ou d'une agence sans adresse, manque sur sa fiche publique
+- Réf : P384.03
+- Statut : fait · TCK-4084
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Public/PublicAgentController.php`, `takussan-api/app/Http/Controllers/Public/PublicAgencyController.php`, `takussan-api/app/Services/Public/PublicProfileFacts.php`
+- Constat :
+  - la fiche lisait une adresse personnelle qu'aucun écran n'écrit (lu)
+  - l'annuaire donnait une ville, la fiche du même agent aucune (mesuré)
+- Piste : fait. Sans adresse, la ville est celle où la personne ou l'agence publie le plus, comme dans l'annuaire. Test : `PublicProfileTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : mesuré par test HTTP : ville absente puis rendue ; 2 tests rouges sans le correctif des fiches.
+
+## Angle 385 — fiche client née d'une conversion par le bailleur
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : le départ du bailleur est juste : il ne lit plus la fiche, l'agence la garde (mesuré par un test temporaire) ; il lit les notes libres d'une fiche qu'il a fait naître, règle voulue et déjà gardée par un test.*
+
+### La fiche que le bailleur fait naître n'est suivie par personne dans l'agence
+- Réf : P385.01
+- Statut : fait · TCK-4085
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lead/ContactLeadService.php`
+- Constat :
+  - la fiche entre dans le CRM de l'agence sans référent (mesuré)
+  - le récapitulatif quotidien des prospects ne trouve alors aucun destinataire (lu)
+- Piste : fait. Le référent est celui du mandat du bailleur, sinon l'agent principal du bien ; sans l'un ni l'autre, la fiche reste « sans référent ». Test : `ContactLeadConvertTest::test_la_fiche_convertie_par_le_bailleur_est_suivie_par_l_agence`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, les trois cas ; test ciblé rouge sans la correction, vert avec elle.
+
+### Le bailleur crée un double d'un client de l'agence, et personne ne le sait
+- Réf : P385.02
+- Statut : fait · TCK-4085
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lead/ContactLeadService.php`
+- Constat :
+  - le contrôle des doublons se tait pour le bailleur, exprès : il apprendrait qui est client de l'agence (lu)
+  - le double naît donc sans que l'agence en soit prévenue (mesuré)
+- Piste : fait. Le référent de la fiche, sinon les administrateurs, reçoivent « Client en double », qui ouvre la fiche ; la réponse au bailleur ne change pas. Test : `ContactLeadConvertTest::test_le_doublon_cree_par_le_bailleur_se_dit_a_l_agence_seule`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (aucun avis) puis corrigé ; la réponse au bailleur a la même forme avec et sans double.
+
+## Angle 386 — membre du personnel partie à un dossier de sa propre agence
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : les reversements sont déjà tenus par les quatre yeux ; un membre qui est aussi le bailleur du bien garde ses droits de bailleur ; les interventions demandées par un membre locataire n'ont pas été reprises.*
+
+### Un membre de l'agence décide de son propre bail
+- Réf : P386.01
+- Statut : fait · TCK-4086
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/LeasePolicy.php`, `takussan-api/app/Services/Lease/LandlordSignatory.php`
+- Constat :
+  - locataire du bail, il peut noter son loyer payé, réviser son loyer, se rendre sa caution, abandonner ou annuler une échéance (mesuré)
+  - il peut signer comme locataire et pour son bailleur (mesuré)
+- Piste : fait. Sur ce bail il n'est que locataire ; un collègue, le bailleur ou la console décide. Test : `GestesDuBailTest::test_le_personnel_locataire_ne_decide_pas_de_son_propre_bail`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (encaissement et signature des deux côtés ouverts) puis corrigé.
+
+### Un membre de l'agence établit son propre bail
+- Réf : P386.02
+- Statut : fait · TCK-4086
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/LeaseService.php`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php`
+- Constat :
+  - il crée un bail dont il est le locataire, au loyer qu'il choisit (mesuré)
+- Piste : fait. Refusé avec un message clair (`lease.own_tenant`), et le bouton ne paraît plus sur sa candidature. Test : `GestesDuBailTest::test_le_personnel_n_etablit_pas_son_propre_bail`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; test ciblé rouge sans la correction, vert avec elle.
+
+### Un membre de l'agence accepte sa propre demande et en encaisse l'argent
+- Réf : P386.03
+- Statut : fait · TCK-4086
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/BookingPolicy.php`, `takussan-api/app/Services/Booking/BookingMoneyAccess.php`
+- Constat :
+  - client de la réservation, il peut l'accepter, la refuser, y noter un paiement reçu ou un remboursement (mesuré)
+- Piste : fait. Il l'annule et la paie comme tout client. Test : `BookingGestesTest::test_le_personnel_candidat_ne_decide_pas_de_sa_propre_demande`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, avec un collègue en contre-épreuve.
+
+### Un membre de l'agence note payée sa propre facture et rédige son propre état des lieux
+- Réf : P386.04
+- Statut : fait · TCK-4086
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/InvoicePolicy.php`, `takussan-api/app/Policies/InventoryPolicy.php`
+- Constat :
+  - il note payée, annule ou modifie la facture qui lui est adressée (mesuré)
+  - il rédige l'état des lieux du logement qu'il loue et le signe pour les deux parties (mesuré)
+- Piste : fait. Même règle. Tests : `InvoiceGestesTest::test_le_personnel_facture_ne_note_pas_sa_propre_facture_payee`, `InventoryGestesTest::test_le_personnel_locataire_ne_redige_pas_son_propre_etat_des_lieux`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, facture et état des lieux.
+
+### La demande d'un agent sur un bien qu'il est seul à suivre ne prévient personne
+- Réf : P386.05
+- Statut : fait · TCK-4086
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Listeners/Booking/NotifyOnBookingRequested.php`
+- Constat :
+  - l'avis exclut l'auteur ; quand il est le seul à suivre le bien, personne ne le reçoit (mesuré)
+- Piste : fait. Les administrateurs de l'agence sont alors prévenus. Test : `BookingRequestNotificationTest::test_la_demande_du_seul_agent_du_bien_previent_l_administrateur`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (aucun destinataire) puis corrigé.
+
+## Angle 387 — listes rangées en JSON quand la personne ou l'agence citée est partie
+
+*Exploré le 2026-12-27 (lecture des colonnes JSON des modèles et de leurs lecteurs, puis tests), par un sous-agent, à la demande du porteur. Limites : les quartiers d'un agent, les recherches sauvegardées face à une fusion et les fonctions activables ont été lus sans défaut ; les clés rangées dans les `metadata` n'ont pas toutes été suivies ; P343.03, P343.04 et P343.06 non repris ; un super-admin nommé après la création des règles d'exploitation n'y est pas ajouté seul (lu, voulu : une règle existante n'est jamais réécrite) ; aucun navigateur.*
+
+### Un opérateur retiré de la console continue de recevoir ses alertes
+- Réf : P387.01
+- Statut : fait · TCK-4087
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Jobs/SendAdminAlert.php`, `takussan-api/app/Services/Admin/DestinatairesPartis.php`, `takussan-api/app/Services/Account/AccountDeletionService.php`, `takussan-api/app/Console/Commands/EnsureOperationalAlertRules.php`
+- Constat :
+  - le déploiement range l'adresse des super-admins du jour dans les règles, et rien ne les en sort (lu)
+  - accès retiré ou compte bloqué : l'adresse restait servie (mesuré)
+  - compte effacé : son adresse restait en clair dans la règle (mesuré)
+- Piste : fait. Ces adresses ne reçoivent plus rien, le dialogue de la règle les nomme, et l'effacement du compte les retire des règles et du journal des envois. Tests : `DestinatairesDAlertePartisTest`, `alertes.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : mesuré par test : trois destinataires avant le départ, un après ; test rouge sans le correctif.
+
+### Une règle d'alerte sans destinataire passe pour active
+- Réf : P387.02
+- Statut : fait · TCK-4087
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Admin/AlertRuleService.php`, `takussan-api/app/Jobs/SendAdminAlert.php`, `takussan-web/src/components/admin/super/alertes/ReglesDesAlertes.tsx`
+- Constat :
+  - l'API créait une règle active sans destinataire (mesuré)
+  - la table montrait « — » ; « Tester » répondait envoyé et datait la règle (lu)
+- Piste : fait. Créer, activer, vider ou tester une telle règle se refuse ; l'éteindre ou changer son événement reste permis. La liste dit « Personne n'est prévenu ». Tests : `DestinatairesDAlertePartisTest`, `alertes.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : mesuré par test HTTP et de composant : règle vide acceptée puis refusée ; tests rouges sans le correctif.
+
+### Une annonce qui vise une agence supprimée ne se corrige plus
+- Réf : P387.03
+- Statut : fait · TCK-4087
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Requests/Api/Admin/StoreAnnouncementRequest.php`, `takussan-api/app/Http/Requests/Api/Admin/UpdateAnnouncementRequest.php`, `takussan-api/app/Http/Requests/Api/Admin/AnnouncementAudienceRequest.php`
+- Constat :
+  - le composeur renvoie tout le public : corriger le titre rendait 422 (mesuré)
+  - le compte du public était refusé de même (lu)
+- Piste : fait. Une agence déjà visée par l'annonce est admise ; en choisir une autre supprimée reste refusé. Test : `DestinatairesDAlertePartisTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : mesuré par test HTTP : 422 sur la correction du titre avant, 200 après ; test rouge sans le correctif.
+
+## Angle 388 — choix de formulaire que l'avertissement de départ ne voit pas
+
+*Exploré le 2026-12-27 (lecture des formulaires qui tiennent un `useState` à côté de `useForm`, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : le brouillon de publication, les gestes de l'angle 331 et l'état partagé entre objets de l'angle 368 sont exclus ; tests Vitest, aucun navigateur réel.*
+
+### Demande d'intervention : photos choisies, la page se ferme sans prévenir
+- Réf : P388.01
+- Statut : fait · TCK-4088
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/maintenance/MaintenanceForm.tsx:98`
+- Constat :
+  - les photos vivent dans un `useState`, que `isDirty` ne voit pas (lu)
+  - photos choisies ou titre saisi, puis fermeture de la page : aucun avertissement (mesuré)
+- Piste : fait. L'avertissement compte la saisie et les photos, et se tait une fois la demande envoyée. Test : `MaintenanceForm.photos-une-a-une.p236-02.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : photos choisies, la page se fermait sans un mot ; corrigé.
+
+### Clôture d'intervention : les photos de fin prises sur place se perdent de même
+- Réf : P388.02
+- Statut : fait · TCK-4088
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/maintenance/MaintenanceCompleteForm.tsx:94`
+- Constat :
+  - le formulaire n'avait aucun avertissement de départ (lu)
+  - photo choisie, puis fermeture : aucun avertissement (mesuré)
+- Piste : fait. Test : `MaintenanceCompleteForm.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit de même sur la clôture ; corrigé.
+
+### Signalement du locataire : changer de logement efface photos et texte
+- Réf : P388.03
+- Statut : fait · TCK-4088
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/maintenance/acteurs/SignalementDuLocataire.tsx:155`, `takussan-web/src/components/maintenance/acteurs/SignalementDuLocataire.tsx:266`
+- Constat :
+  - « Changer » démontait le formulaire : photos, note, catégorie et texte étaient perdus (mesuré)
+  - une photo prise ne retenait pas la fermeture de la page (mesuré)
+- Piste : fait. Le formulaire reste monté pendant le choix du logement, et l'avertissement compte la saisie. Test : `signalement-du-locataire.tck-2654.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : photos et texte perdus au changement de logement ; corrigé.
+
+## Angle 389 — candidature ou offre acceptée, sans contrat ensuite
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : aucune relance n'a été ajoutée ; les portefeuilles réels n'ont pas été comptés.*
+
+### Une demande acceptée ne s'annule plus une fois la date d'entrée passée
+- Réf : P389.01
+- Statut : fait · TCK-4089 — reste : Rien ne rappelle à l'agence une demande acceptée restée longtemps sans contrat.
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Booking/GestesDeLaReservation.php:302`
+- Constat :
+  - la règle du séjour commencé valait aussi pour une candidature et une offre : passé la date souhaitée, plus personne ne pouvait les annuler et elles restaient ouvertes (mesuré)
+- Piste : fait. La date ne bloque plus que le séjour. Test : `BookingGestesTest::test_une_candidature_ou_une_offre_acceptee_s_annule_apres_la_date_souhaitee`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; rouge sans le correctif.
+
+### L'offre de l'acheteur reste ouverte après son contrat
+- Réf : P389.02
+- Statut : fait · TCK-4089
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/LeaseService.php:398`
+- Constat :
+  - l'activation d'une vente ne terminait pas l'offre de son acheteur, qui restait « confirmée » (mesuré)
+- Piste : fait. Le contrat signé termine les offres ouvertes de l'acheteur sur ce bien. Test : `OffreAccepteeEtVenteTest::test_l_offre_de_l_acheteur_se_termine_avec_son_contrat_et_celle_d_un_autre_reste`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; rouge sans le correctif.
+
+### Une offre acceptée ne mène pas au contrat de vente
+- Réf : P389.03
+- Statut : fait · TCK-4089
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Booking/GestesDeLaReservation.php:201`, `takussan-api/app/Services/Model/LeaseService.php:281`, `takussan-web/src/components/bookings/BookingDetail.tsx`
+- Constat :
+  - « Créer le bail » n'existait que pour une candidature ; l'offre acceptée n'avait aucune suite et son prix convenu se ressaisissait (mesuré)
+  - un contrat pouvait se tirer d'une offre déjà close (mesuré)
+- Piste : fait. « Créer le contrat de vente » reprend l'acheteur et le prix convenu ; une offre close est refusée. Tests : `OffreAccepteeEtVenteTest`, `CreateLeaseForm.depuis-reservation.p48-03.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé ; rouge sans le correctif.
+
+## Angle 390 — Les restes qui touchent l'argent et les droits
+
+*Exploré le 2026-12-27 sur la branche intégrée, par un sous-agent, à la demande du porteur. Limites : lecture du code et tests ciblés, aucun environnement servi, aucun fournisseur appelé ; la suite entière n'a pas été jouée.*
+
+**Le tri.** Les 478 restes écrits dans le fichier ont été lus. Un reste d'argent ou de droit est retenu quand il rend un résultat faux : un montant, un titulaire ou une permission. Il est laissé quand il n'est qu'incomplet, ou quand il dépend d'un fournisseur, du serveur, d'un juriste, d'une dépense, d'une maquette ou d'une décision.
+
+**Déjà réglés dans le code d'aujourd'hui** : P132.01, P148.02, P190.03, P217.05, P218.05, P275.05, P205.01, P206.04, P177.03, P25.06, P181.05, P96.02, P345.04, P23.04.
+
+**Laissés, avec la raison :**
+
+- P355.01 — facture payée en ligne à la plateforme, jamais versée à l'agence : de l'argent réel attend. Il faut décider si la plateforme prend sa commission dessus, puis étendre la clôture. À trancher en premier par le porteur ; la préparation dit « en attente ».
+- P355.08 (locataire) — démentir au locataire une pénalité annulée demande un avis neuf : l'avis existant dirait que son loyer est de nouveau à payer.
+- P349.07 — « Caution » au lieu d'« Acompte » pour une vente ouverte depuis « Impayés » : l'écran ne reçoit pas le type du contrat. Un libellé, aucun montant faux.
+- P279.08 — « Publier » offert à une agence pas encore vérifiée : le message du refus explique ; le cacher demande une phrase et une place à l'écran.
+- P317.06 — messagerie offerte pendant une prise d'identité : l'API refuse, rien de faux ne s'écrit.
+- P310.10 — la seconde route de retrait ne rend pas de bilan : aucun écran ne l'appelle.
+- P204.03 — interventions d'un bien sans agence, compte effacé : ni argent ni droit.
+- P361.01 — commission déjà payée d'une vente annulée : l'agence la corrige par le geste existant, choix de TCK-4061.
+- P157.03 — virgule décimale des relevés OFX : à juger sur de vrais relevés de banque.
+- P157.08, P320.04 — TVA d'un avoir partiel et exports : comptable ou juriste.
+- P76.01, P76.04, P39.07 — remboursement chez le fournisseur : fournisseur et porteur.
+- P04.x, P27.x, P36.x, P71.x — dépendent d'un fournisseur de paiement ou du serveur.
+- P342.01, P226.02, P116.07 — reprise de données : il faut lire la base servie.
+- P148.01, P161.02 — accès d'un délégué aux pages d'administration : choix de produit.
+- P86.02 — rôles copropriétaire et lecteur d'un bien : choix de produit.
+- P273.03, P160.06, P81.04, P341.01 — règle à décider par le porteur.
+- P23.06 — durée d'un lien signé : choix de sécurité et réglage du serveur.
+- P162.06, P303.02 — deux changements de rôle simultanés : l'ordre des verrous est à décider (ADR-0153).
+- P116.06, P167.03, P96.04 — incomplet, sans résultat faux.
+- P389.01 — rappel, sans effet sur l'argent.
+- P328.07 et les devises — angles 358, 365 et 373, traités par l'autre agent.
+
+**Ce que la correction des ventes laisse encore :**
+
+- un acompte payé en ligne, en attente chez la plateforme, se lit « Loyer — bail » à la préparation (libellé) ;
+- une vente (ou une caution) encaissée en partie par le bailleur et en partie par l'agence, rendue par l'agence, se reprend désormais au bailleur pour sa part (`EncaissementDuBailleur::cautionRendueParLAgence`) ;
+- une vente reversée puis annulée compte de nouveau dans les sommes détenues, puisque l'acheteur doit être remboursé ;
+- la période reste la date d'encaissement : la préparation doit couvrir les mois d'avant la conclusion.
+
+### Le prix d'une vente conclue n'était jamais reversé au vendeur
+- Réf : P390.01
+- Statut : fait · TCK-4090 — reste : Vente encaissée en partie par le vendeur et en partie par l'agence, puis annulée : l'agence rend le tout, sans reprendre la part du vendeur.
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payout/PayoutCalculator.php:113`, `takussan-api/app/Services/Model/PayoutService.php:810`, `takussan-api/app/Services/Payout/EncaissementDuBailleur.php:126`, `takussan-api/app/Services/Lease/EarlyTerminationService.php:281`, `takussan-api/app/Observers/PropertyObserver.php:260`
+- Constat :
+  - lu : `PayoutCalculator` ne prenait que les loyers, charges, pénalités et régularisations ; l'acompte et les parts du prix quittaient les sommes détenues sans entrer au relevé ni à la préparation (reste de P362.02).
+  - mesuré : vente de 45 000 000 à 2 000 000 de commission, bien « Vendu » → aucune ligne à la préparation, 0 au relevé ; après correction, 43 000 000 net.
+  - mesuré : le taux de gestion de l'agence (10 %) aurait été appliqué à la vente ; le taux du contrat, déduit d'un montant, perdait la commission une fois arrondi à deux décimales.
+- Piste : ADR-0174, point 6. Conclue, la vente se reverse à la commission de son contrat ; un reversement préparé ne part plus si elle se défait ; annulée après coup, elle se reprend au vendeur ; le prix qu'il a reçu lui-même doit seulement la commission. Migration `2026_12_27_390010`. Tests `ReversementDUneVenteTest`, `CreatePayoutDialog.test.tsx`, `taux-du-releve.test.ts`, rouges sans le code sauf le cas « sans commission au contrat », déjà vert.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Mesuré par test avant et après : 0 ligne reversable pour une vente conclue de 45 000 000, puis 43 000 000 net ; quatre cas sur cinq rougissent sans le code..
+
+### L'agence devait rendre un prix que le vendeur avait reçu lui-même
+- Réf : P390.02
+- Statut : fait · TCK-4090
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Models/Lease.php:766`
+- Constat :
+  - lu : `Lease::cautionChezLeBailleur()` ne regardait que le type caution, jamais les parts du prix.
+  - mesuré : vente annulée, 12 000 000 reçus par le vendeur → la restitution par l'agence était acceptée.
+- Piste : Les parts du prix comptent ; l'agence reçoit `deposit_refund.held_by_landlord`. Test ajouté à `ArgentDUneVenteTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Mesuré par test : la restitution par l'agence d'un prix reçu par le vendeur passait, elle est refusée en 422 ; rouge sans le code..
+
+### Un bailleur qui rendait la caution qu'il détient recevait une erreur 500
+- Réf : P390.03
+- Statut : fait · TCK-4090
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Listeners/Lease/NotifyLandlordOfDepositRefund.php:23`
+- Constat :
+  - mesuré : `ArgentRecuParLeBailleurTest` rouge sur la branche intégrée ; l'avis de TCK-4053 lisait un reversement que TCK-4051 ne crée pas dans ce cas.
+  - lu : l'avis part après l'enregistrement ; la caution était donc rendue alors que l'écran annonçait un échec.
+- Piste : L'avis lit la ligne de restitution (devise, auteur). Test existant, rouge puis vert.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Mesuré : le test existant rendait 500 (« currency on null ») sur la branche intégrée ; il passe après correction de l'avis..
+
+### Les frais, la caution et les « autres » sommes d'un séjour reçus par le bailleur comptaient chez l'agence
+- Réf : P390.04
+- Statut : fait · TCK-4090
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/BookingPaymentService.php:175`, `takussan-api/app/Services/Payout/EncaissementDuBailleur.php:126`
+- Constat :
+  - lu : seuls l'acompte et le solde portaient la marque « reçu par le bailleur » (reste de P351.03).
+- Piste : La marque vaut pour tous les types. Les frais, qui sont à l'agence, sont retenus en entier au versement suivant, et rendus s'il les rembourse lui-même au client. ADR-0159 complété.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Mesuré par test : 15 000 de frais reçus par le bailleur n'étaient dus à personne, ils sont retenus au versement suivant ; rouge sans le code..
+
+### Une commission déjà payée à la main restait due après l'annulation de l'encaissement
+- Réf : P390.05
+- Statut : fait · TCK-4090
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payout/EncaissementDuBailleur.php:126`
+- Constat :
+  - mesuré : commission de 20 000 soldée à la main, encaissement annulé → aucun crédit au bailleur (reste de P351.01).
+- Piste : Le montant soldé à la main se rend comme une retenue. Test ajouté à `ArgentRecuParLeBailleurTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Mesuré par test : 20 000 de commission soldée à la main puis encaissement annulé donnent un crédit de 20 000 ; aucun crédit sans le code..
+
+### « À traiter » demandait une caution à la mauvaise personne, et sous un mauvais nom
+- Réf : P390.06
+- Statut : fait · TCK-4090
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Lease/LeaseAttention.php:114`, `takussan-api/app/Services/Lease/DepositRemaining.php:69`, `takussan-web/src/components/leases/liste/lecture.ts:102`
+- Constat :
+  - mesuré : une caution détenue par le bailleur restait proposée à l'agence, qui se voyait ensuite refuser le geste.
+  - lu : une vente annulée s'y lisait « Caution à restituer · sorti le … » (reste de P361.03).
+- Piste : Le motif ne vaut que pour qui détient l'argent ; une vente se dit « Somme à rendre à l'acheteur · annulée le … ». Tests `LeaseAttentionQueueTest` et `liste-des-baux`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Mesuré par test : le bail dont la caution est chez le bailleur sort de la file de l'agence et reste dans la sienne ; rouge sans le code..
+
+### L'agent qui a saisi un bien ne pouvait pas y réserver pour un client
+- Réf : P390.07
+- Statut : fait · TCK-4090
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/BookingService.php:80`
+- Constat :
+  - mesuré : 403 `booking.own_property` pour l'agent créateur du bien, alors qu'il n'en est pas le bailleur (reste de P339.03).
+- Piste : Le refus ne vaut plus que pour le vrai bailleur. Test ajouté à `StaffRecordsOfferTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Mesuré par test : l'offre saisie par l'agent créateur du bien rendait 403, elle rend 201 ; un vrai bailleur garde son refus..
+
+### Un administrateur sans le droit d'inviter invitait encore
+- Réf : P390.08
+- Statut : fait · TCK-4090
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Policies/AgentProfilePolicy.php:99`, `takussan-api/app/Policies/OwnerProfilePolicy.php:141`, `takussan-api/app/Policies/Profiles/ServiceProviderProfilePolicy.php:133`
+- Constat :
+  - mesuré : les trois invitations passaient, sans que l'auteur puisse ensuite voir ni retirer la sienne (reste de P116.03).
+- Piste : Une seule règle, `InvitationPolicy::invitesAt()`. Lire le carnet des prestataires reste permis. Test ajouté à `InvitationJugeeParTeamInviteTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Mesuré par test : les trois routes d'invitation rendent 403 à un administrateur sans la capacité ; elles l'acceptaient sans le code..
+
+### Trois comptes ou aptitudes faux : parts de commission, dernier administrateur, « Publier »
+- Réf : P390.09
+- Statut : fait · TCK-4090
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/PropertyCollaboratorController.php:95`, `takussan-api/app/Services/Membership/MembresJoignables.php:30`, `takussan-api/app/Services/Property/GestesDuBien.php:71`
+- Constat :
+  - mesuré : la part restée sur un « gestionnaire », jamais servie, prenait la place d'un agent dans les 100 % (reste de P86.03).
+  - mesuré : un administrateur dont l'effacement est demandé comptait comme « un autre » ; l'agence pouvait finir sans personne (reste de P313.04).
+  - mesuré : « Publier » s'offrait sur un bien retiré par la plateforme, à côté du bandeau qui le dit (reste de P279.09).
+- Piste : Chaque règle corrigée à sa source ; une ligne qui devient « agent » fait rejuger sa part. Tests dans `PropertyCollaboratorTest`, `DernierMembreJoignableTest`, `GestesDuBienTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Mesuré par trois tests distincts, chacun rouge sans le code : plafond de commission, dernier administrateur, aptitude « publier »..
+
+### Le bailleur gardait un avis « réglée » pour une somme annulée
+- Réf : P390.10
+- Statut : fait · TCK-4090 — reste : Le locataire n'est pas averti quand le règlement de sa pénalité est annulé : l'avis existant dirait que son loyer est de nouveau à payer.
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Lease/AnnulationDeLaPenalite.php:87`, `takussan-api/app/Services/Invoice/AvisDeLIndemniteReglee.php:27`, `takussan-api/app/Services/Model/InvoiceService.php:227`
+- Constat :
+  - mesuré : pénalité ou indemnité annoncée réglée, puis annulée → aucun démenti (reste de P355.08).
+- Piste : Le bailleur reçoit l'avis d'annulation existant, sauf s'il est l'auteur. Le locataire n'en reçoit pas encore pour la pénalité : il faudrait une phrase neuve.
+- Mesure (2026-12-27, bf2d02ff1, humain) : Mesuré par test : l'annulation d'une pénalité et la remise à payer d'une indemnité écrivent un avis au bailleur ; aucun sans le code..
+
+## Angle 391 — Conditions posées par l'écran seul
+
+*Exploré le 2026-12-27 par comparaison des conditions des écrans avec les requêtes et les services de l'API, puis par tests, par un sous-agent, à la demande du porteur. Limites : aucun navigateur ; toutes les conditions relevées (283 boutons ou champs éteints) n'ont pas été comparées une à une, les bornes de saisie, les motifs, les tailles de fichier et la mise en ligne l'ont été d'abord ; l'alerte de recherche de P347.01 et les gardes jamais appelées de l'angle 382 ne sont pas reprises.*
+
+### La fiche d'un bien décidait seule s'il était visible sur le site
+- Réf : P391.01
+- Statut : fait · TCK-4091
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx:61`, `takussan-web/src/lib/publication/annonce-en-ligne.ts:18`
+- Constat :
+  - (lu) L'écran exigeait « public » et le statut disponible ou publié. L'API demande aussi une date de publication, une agence active et un bien qui n'est pas un essai, et garde en ligne un bien réservé.
+  - (mesuré) Bien public, disponible et hors ligne : la page publique était proposée, alors qu'elle n'existe pas. Bien réservé et en ligne : ni la page ni « Booster », que la liste offrait.
+  - (mesuré) « Votre annonce est en ligne » se décidait sur la même règle.
+- Piste : les deux lisent `is_online`, que l'API sert déjà. Tests dans `PropertyHeaderActions.test.tsx` et `annonce-en-ligne.tck-2602.test.ts`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par des tests rouges, puis corrigé.
+
+### Un bien sans page publique pouvait être envoyé à un prospect
+- Réf : P391.02
+- Statut : fait · TCK-4091
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/Crm/ProspectMatchController.php:36`, `takussan-web/src/components/crm/CustomerMatches.tsx:83`, `takussan-web/src/components/visits/fiche/FicheDeLaVisite.tsx:1289`
+- Constat :
+  - (mesuré) La fiche client laissait envoyer par WhatsApp tout bien « public », même jamais publié. La fiche d'une visite avait la même condition (lu).
+  - (lu) L'API ne disait pas lesquels étaient en ligne.
+- Piste : la réponse porte `is_online`, seuls ces biens s'envoient, les autres se lisent « hors ligne ». Tests dans `ProspectMatcherTest`, `CustomerMatches.test.tsx` et `fiche.tck-2587.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par des tests rouges, puis corrigé.
+
+### Un reversement s'annulait sans motif depuis sa fiche
+- Réf : P391.03
+- Statut : fait · TCK-4091
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Requests/Api/CancelPayoutRequest.php`, `takussan-web/src/components/payments/PayoutDetailDialog.tsx:525`
+- Constat :
+  - (lu) « Refuser », dans la file, exige un motif. « Annuler », sur la fiche du même reversement, appelait la même route d'un seul clic, sans motif ni confirmation.
+  - (mesuré) L'API acceptait les deux.
+- Piste : l'API exige le motif, la fiche le demande. Tests dans `PayoutTest` et `PayoutDetailDialog.capacites.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par des tests rouges, puis corrigé.
+
+### Une candidature ou une visite se fermait sans motif par trois autres écrans
+- Réf : P391.04
+- Statut : fait · TCK-4091
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Requests/Api/RejectBookingRequest.php:42`, `takussan-web/src/components/demandes/DemandesOuvertes.tsx:45`, `takussan-web/src/components/leases/fiche/AbandonnerLeBrouillon.tsx:55`
+- Constat :
+  - (lu) La feuille de décision et l'annulation d'une visite exigent un motif, et la spec dit qu'un refus en porte un.
+  - (mesuré) Clore les demandes d'un bien loué ou vendu, annuler les visites avant la signature et abandonner un brouillon de bail n'en envoyaient aucun ; l'API acceptait un refus vide. Le client apprenait le refus sans savoir pourquoi.
+- Piste : les deux premiers transmettent le motif que la situation dit déjà et l'affichent avant l'envoi, le troisième le demande, l'API refuse un refus sans motif. Tests dans `BookingRejectionMessageTest`, `LoueEncoreEnLigne.test.tsx`, `VisitesDuBienDuBail.test.tsx` et `AbandonnerLeBrouillon.tck-2764.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par des tests rouges, puis corrigé.
+
+## Angle 392 — deux champs d'une pièce signée se contredisent
+
+*Exploré le 2026-12-27 (lecture des vues PDF et des contrôles avant signature, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : hors P347.04, replis de l'angle 333 et sommes de l'angle 373 ; devis, factures, factures de prestataire, avis de reversement et reçus ont été lus sans défaut, leurs totaux étant calculés depuis les lignes.*
+
+### Un contrat pouvait être « saisonnier » et sans date de fin
+- Réf : P392.01
+- Statut : fait · TCK-4092
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lease/CoherenceDuContrat.php:20`, `takussan-api/app/Services/Model/LeaseService.php:235`, `takussan-api/app/Services/Lease/LeaseRenewalService.php`, `takussan-api/app/Http/Requests/UpdateLeaseRequest.php`, `takussan-web/src/lib/schemas/lease.ts`, `takussan-web/src/components/leases/LeaseRenewalDialog.tsx`
+- Constat :
+  - création, modification, renouvellement et envoi en signature l'acceptaient, et le PDF écrivait les deux (mesuré)
+- Piste : fait. La date de fin est exigée à la saisie, et au plus tard avant le gel du contrat. Tests : `LeaseContractTermsTest`, `schemas.test.ts`, `LeaseRenewalDialog.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : contrat saisonnier sans fin accepté puis imprimé, reproduit puis refusé.
+
+### Un contrat de location pouvait afficher un prix de vente, et un renouvellement un loyer de zéro
+- Réf : P392.02
+- Statut : fait · TCK-4092
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/resources/views/pdf/leases/contract.blade.php`, `takussan-api/app/Services/Model/LeaseService.php:232`, `takussan-api/app/Http/Requests/RenewLeaseRequest.php`, `takussan-web/src/components/leases/CreateLeaseForm.tsx`
+- Constat :
+  - un prix de vente envoyé avec une location s'enregistrait et s'imprimait (mesuré)
+  - un renouvellement à 0 F passait, alors que la création le refuse (mesuré)
+- Piste : fait. Une location n'enregistre ni n'imprime de prix de vente ; le loyer du renouvellement est supérieur à zéro. Test : `LeaseContractTermsTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : prix de vente imprimé sur une location et renouvellement à 0 F, reproduits puis corrigés.
+
+### La même personne pouvait être locataire et bailleur, ou garante d'elle-même
+- Réf : P392.03
+- Statut : fait · TCK-4092
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lease/CoherenceDuContrat.php:25`, `takussan-api/app/Services/Lease/CoherenceDuContrat.php:31`, `takussan-api/app/Http/Controllers/Api/LeaseController.php:370`
+- Constat :
+  - aucun contrôle ne rapprochait les parties du contrat (mesuré)
+- Piste : fait. Refus à la saisie et avant signature. Le garant n'est refusé que si le nom ET le téléphone ou l'e-mail sont ceux du locataire : un parent au même numéro reste accepté. Test : `LeaseContractTermsTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : les deux cas acceptés, reproduits puis refusés.
+
+### Un état des lieux pouvait se dire réalisé après sa signature
+- Réf : P392.04
+- Statut : fait · TCK-4092
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/InventoryService.php:175`
+- Constat :
+  - une date de réalisation à venir restait telle quelle à l'envoi en signature (mesuré)
+- Piste : fait. À l'envoi, une date à venir est ramenée à l'instant de l'envoi. Test : `InventoryRetourEnBrouillonTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : date de réalisation postérieure à la signature reproduite puis corrigée.
+
+## Angle 393 — des calculs relisent le journal d'activité purgé
+
+*Exploré le 2026-12-27 (lecture de tout ce qui relit le journal, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : jugés sains, car leur fenêtre tient dans la durée de garde : temps de réponse d'une agence, sorties du pipeline, changement d'étape à la signature, indice des prix, encaissements saisis ; l'effacement des diffs d'un compte supprimé ne touche aucun calcul. Une révision déjà purgée ne se retrouve pas.*
+
+### Un mois ancien se facturait au loyer d'aujourd'hui une fois la révision purgée
+- Réf : P393.01
+- Statut : fait · TCK-4093
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lease/ProlongationDeLEcheancier.php:149`, `takussan-api/app/Services/Lease/RentReviewService.php`, `takussan-api/app/Services/Lease/RentReviewSchedule.php`, `takussan-api/app/Http/Controllers/Api/LeaseRentController.php`
+- Constat :
+  - le loyer en vigueur à une date se relisait dans le journal, gardé 12 mois (mesuré)
+  - l'historique des révisions du bail devenait vide (mesuré)
+- Piste : fait. Les révisions ont leur table, reprise du journal. Tests : `ExtendOpenEndedSchedulesJobTest`, `LeaseRentHistoryEndpointTest`, `LeaseNextRevisionDateTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : loyer révisé appliqué à un mois antérieur après purge, reproduit puis corrigé.
+
+### Les mois sans loyer signalés se perdaient, et l'avis repartait
+- Réf : P393.02
+- Statut : fait · TCK-4093
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lease/LoyersManquants.php:36`
+- Constat :
+  - après la purge, les mois à émettre disparaissaient et l'agence recevait un second avis (mesuré)
+- Piste : fait. Les mois sont gardés sur le bail (`unbilled_months`). Test : `ExtendOpenEndedSchedulesJobTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : mois perdus et second avis reproduits puis corrigés.
+
+### Une pénalité rendue pendant une suspension redevenait due
+- Réf : P393.03
+- Statut : fait · TCK-4093
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Agency/TempsDeSuspension.php:73`, `takussan-api/app/Observers/AgencyObserver.php`, `takussan-api/app/Http/Controllers/Api/Admin/AgencyDetailController.php:134`
+- Constat :
+  - le temps de suspension d'une agence se relisait au journal : purgé, le locataire repayait la pénalité (mesuré)
+  - la console perdait le motif et la date de la suspension (lu)
+- Piste : fait. Chaque suspension a sa ligne, ouverte et close avec le statut. Test : `PenaliteSousSuspensionTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : pénalité redevenue due après purge, reproduite puis corrigée.
+
+### Une étape proposée puis écartée revenait un an plus tard
+- Réf : P393.04
+- Statut : fait · TCK-4093
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Crm/CustomerSuggestedStageQuery.php:164`
+- Constat :
+  - l'écart purgé, le même fait ancien était proposé à nouveau (mesuré)
+- Piste : fait. Un fait plus vieux que la durée de garde n'est plus proposé. Test : `CustomerSuggestedStageTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : étape écartée proposée à nouveau, reproduite puis corrigée.
+
+### La date de départ d'un bailleur se perdait
+- Réf : P393.05
+- Statut : fait · TCK-4093
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Owners/OwnerDepartureService.php:114`
+- Constat :
+  - elle ne vivait que dans une entrée du journal, elle aussi purgée (lu, puis mesuré)
+- Piste : fait. La date est une colonne du profil. Test : `FaitsHorsDuJournalMigrationTest`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé, tests rouges sans la correction.
+
+## Angle 394 — champs de décision servis et jamais lus
+
+*Exploré le 2026-12-27 (lecture du code, puis un test par défaut), par un sous-agent, à la demande du porteur. Limites : les champs servis en simple identifiant (`revoked_by` d'une délégation, `processed_by_id`) n'ont pas de nom à afficher et sont laissés ; vérifiés et déjà lus : refus d'une facture de prestataire, d'un devis, d'un KYC, d'une commission, d'un reversement, réponse à une demande de droits (le journal du panneau nomme qui l'a traitée).*
+
+### Un engagement rouvert ne montre jamais le motif, pourtant exigé
+- Réf : P394.01
+- Statut : fait · TCK-4094
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/messages/engagements/CarteEngagement.tsx`
+- Constat :
+  - « Ce n'est pas fait » exige un motif de 3 caractères au moins ; l'API le sert (`reopen_reason`), la carte ne le montrait à personne, pas même à qui doit refaire (mesuré)
+- Piste : fait. « Rouvert le … : « motif » » dans la carte ouverte. Test : `CarteEngagement.tck-2972.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : motif servi, absent de la carte ; puis corrigé.
+
+### La fiche d'une visite annulée ne dit pas qui l'a annulée
+- Réf : P394.02
+- Statut : fait · TCK-4094
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/visits/fiche/FicheDeLaVisite.tsx`
+- Constat :
+  - `cancelled_by` est servi, et lu par la seule liste du client ; la fiche ne montrait que le motif, et rien sans motif (mesuré)
+- Piste : fait. « Annulée par le visiteur », « par l'agence » ou « par vous ». Test : `fiche.tck-2587.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : fiche sans auteur, et vide sans motif ; puis corrigé.
+
+### Un paiement écarté du rapprochement ne dit pas par qui
+- Réf : P394.03
+- Statut : fait · TCK-4094
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/admin/reconciliation/reste/Ignorer.tsx`
+- Constat :
+  - `ignored_by` est servi et typé, jamais affiché (mesuré)
+- Piste : fait. Le nom suit le motif et la date. Test : `ResteARapprocher.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : nom servi, absent de la ligne ; puis corrigé.
+
+### Un relevé bancaire finalisé ne dit ni quand ni par qui
+- Réf : P394.04
+- Statut : fait · TCK-4094
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/admin/reconciliation/StatementDetail.tsx`, `takussan-web/src/lib/queries/reconciliation.ts`
+- Constat :
+  - `finalized_at` ne servait qu'à cacher le bouton, `finalized_by` n'était jamais demandé (mesuré)
+- Piste : fait. « Finalisé le … par … » sous le statut. Test : `rapprochement.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit : ni date ni nom ; puis corrigé.
+
+## Angle 395 — Dates d'un fait accompli reçues sans borne
+
+*Exploré le 2026-12-27, par lecture et par tests, par un sous-agent, à la demande du porteur. Limites : hors des encaissements (P349.02), déjà bornés ; rien n'a été joué dans un navigateur réel. Relu sans défaut : la date de réception d'une demande de données personnelles, déjà bornée. Aucune borne basse n'est posée, comme pour les encaissements (ADR-0158, point 7).*
+
+### Un virement de la plateforme se marque payé à une date à venir
+- Réf : P395.01
+- Statut : fait · TCK-4095
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Requests/Api/Admin/MarkPlatformPayoutPaidRequest.php:20`, `takussan-web/src/components/admin/super/reversements/PanneauDuReversement.tsx:520`
+- Constat :
+  - `processed_at` n'avait que `date` et la forme de l'instant ; le sélecteur n'avait pas de `max` (lu).
+  - Reversement approuvé le 10 décembre, marqué payé au 11 → accepté (mesuré).
+- Piste : refus au-delà de maintenant, et sélecteur arrêté à aujourd'hui. Tests : `PlatformPayoutTest::test_un_virement_ne_se_date_pas_dans_le_futur`, `reversements.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par les routes puis corrigé ; API et écran rouges avec l'ancien code.
+
+### Une période de reversement se clôt avant d'être finie
+- Réf : P395.02
+- Statut : fait · TCK-4095
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Requests/Api/Admin/ClosePlatformPayoutPeriodRequest.php:20`, `takussan-web/src/components/admin/super/reversements/ClotureDePeriode.tsx:87`
+- Constat :
+  - Le 10 décembre, l'aperçu d'une clôture au 31 décembre est accepté (mesuré).
+  - Close d'avance, la période occupe sa date : la vraie clôture au même jour est refusée (409 `platform_payout.already_exists`), et les paiements reçus entre-temps en restent dehors (lu).
+- Piste : la fin de période est aujourd'hui au plus tard, à l'aperçu comme à la clôture. Tests : `PlatformPayoutTest::test_une_periode_a_venir_ne_se_clot_pas`, `reversements.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par les routes puis corrigé ; API et écran rouges avec l'ancien code.
+
+### Un état des lieux se date d'un jour à venir, et sa date ne se corrige plus
+- Réf : P395.03
+- Statut : fait · TCK-4095
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Requests/InventoryStoreRequest.php:63`, `takussan-web/src/components/inventory/terrain/Demarrer.tsx:254`
+- Constat :
+  - État des lieux créé le 10 décembre, daté du 11 → accepté (mesuré).
+  - La mise à jour n'a pas de `conducted_at` : l'erreur reste jusqu'au PDF signé (lu).
+- Piste : le jour même au plus tard, pour garder la préparation du matin. Tests : `InventoryCreationTest::test_un_etat_des_lieux_ne_se_date_pas_d_un_jour_a_venir`, `Demarrer.tck-2647.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par les routes puis corrigé ; API et écran rouges avec l'ancien code.
+
+### Une facture s'émet à une date à venir, sous le numéro de l'année en cours
+- Réf : P395.04
+- Statut : fait · TCK-4095
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Requests/Api/StoreInvoiceRequest.php:42`, `takussan-web/src/components/payments/CreateInvoiceDialog.tsx:230`
+- Constat :
+  - Facture créée le 30 décembre 2026, datée du 2 janvier 2027 → acceptée (mesuré).
+  - Le numéro porte l'année du jour de l'émission, pas celle de la date écrite (lu).
+- Piste : la date d'émission est aujourd'hui au plus tard ; l'échéance reste libre. Tests : `InvoiceTest::test_la_date_d_emission_ne_peut_pas_etre_a_venir`, `CreateInvoiceDialog.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit par les routes puis corrigé ; API et écran rouges avec l'ancien code.
+
+## Angle 396 — Annuler juste après un geste réussi
+
+*Exploré le 2026-12-27, par lecture et par tests, par un sous-agent, à la demande du porteur. Limites : la relance de visite (P350.04) et les encaissements (angle 349) sont exclus ; les réponses de l'API sont doublées dans les tests d'écran ; rien n'a été joué dans un navigateur réel. Relus sans défaut : le retrait du comparateur, local ; l'étape du client après une candidature, gardée par l'API ; le paiement ignoré, qui garde « Rétablir » dans la liste des ignorés.*
+
+### « Annuler » d'une demande traitée, coupé par le réseau, disparaît sans autre voie de retour
+- Réf : P396.01
+- Statut : fait · TCK-4096
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/leads/boite/traiter.tsx`
+- Constat :
+  - Le toast se ferme avant l'envoi, et l'échec n'affiche qu'une erreur sans geste (lu).
+  - Ce toast est la seule voie de l'écran vers `POST /api/contact-leads/{id}/unhandle` (lu).
+  - « Annuler » coupé : la demande reste traitée, plus rien ne permet de la remettre à traiter (mesuré, test d'écran).
+- Piste : l'erreur porte de nouveau « Annuler » ; une demande déjà remise à traiter (422 `lead.not_handled`) vaut réussi. Test : `ContactLeadsInbox.test.tsx`, P396.01.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé (test d'écran, rouge avec l'ancien code).
+
+### « Annuler » défait le traitement d'un collègue
+- Réf : P396.02
+- Statut : fait · TCK-4096
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/leads/boite/traiter.tsx`
+- Constat :
+  - Traiter une demande déjà traitée ne change rien et répond comme un succès, avec le premier auteur (lu).
+  - L'écran disait « Demande marquée traitée. » avec « Annuler », qui aurait remis à traiter la demande du collègue (mesuré, test d'écran, réponse doublée).
+- Piste : l'écran compare l'auteur rendu et dit « Un collègue avait déjà traité cette demande. », sans « Annuler ». Test : `ContactLeadsInbox.test.tsx`, P396.02.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit à l'écran puis corrigé, réponse de l'API doublée.
+
+### Dans la boîte des messages, « Annuler » refusé ne peut pas être rejoué
+- Réf : P396.03
+- Statut : fait · TCK-4096
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/messages/boite/PilotageDeLaBoite.tsx`
+- Constat :
+  - Le toast « Traité » se ferme avant l'envoi ; l'alerte d'échec ne porte aucun geste (lu).
+  - Refus simulé : l'erreur s'affiche seule (mesuré, test d'écran).
+- Piste : l'alerte porte « Annuler », qui rejoue le geste. Test : `ConversationList.boite.tck-2968.test.tsx`, P396.03.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé (test d'écran, rouge avec l'ancien code).
+
+### Rétablir un paiement ignoré ne lui rend pas la ligne de relevé qui lui était proposée
+- Réf : P396.04
+- Statut : fait · TCK-4096
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Accounting/IgnoredPaymentService.php`, `takussan-api/app/Models/BankStatementLine.php`
+- Constat :
+  - Ignorer un paiement libère la ligne qui lui était proposée ; le rapprochement automatique ne se joue qu'à l'import d'un relevé (lu).
+  - Ignorer puis annuler : le paiement revient à rapprocher, sans sa ligne (mesuré, requêtes HTTP de test).
+- Piste : les lignes libérées sont retenues (`released_lines`) et rendues à l'annulation si elles sont encore libres. Test : `ReconciliationIgnorePaymentTest::test_annuler_rend_la_ligne_proposee_au_paiement`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit puis corrigé par les routes ; le test rougit avec l'ancien service.
+
+## Angle 397 — Créations `POST` sans clé d'idempotence
+
+*Exploré le 2026-12-27, par lecture et par tests, par un sous-agent, à la demande du porteur. Limites : deux envois rejoués par requêtes HTTP de test, sans coupure de réseau réelle. Relus sans défaut : le reversement (contrainte d'unicité, 409), le devis et la facture d'un prestataire (statut, 422), le paiement ignoré (422). Aucune route ne crée de dépense. La tâche relève de P350.03.*
+
+### Un état des lieux renvoyé après une coupure se crée deux fois
+- Réf : P397.01
+- Statut : fait · TCK-4097
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/routes/api/inventories.php:11`, `takussan-web/src/lib/queries/inventory.ts`
+- Constat :
+  - Deux envois identiques sous la même clé, à 30 s d'écart → 201 et 201, la seconde n'étant pas un rejeu (mesuré).
+  - Rien ne rapproche deux brouillons du même bail (lu).
+- Piste : route `idempotent`, clé envoyée par l'écran. Test : `RejeuSousLaMemeCleTest`, scène « état des lieux » ; écran : `creations.idempotence.tck-4097.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (deux états des lieux, 201 et 201) puis corrigé.
+
+### Un document renvoyé après une coupure se range deux fois
+- Réf : P397.02
+- Statut : fait · TCK-4097
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/routes/api/documents.php:12`, `takussan-web/src/lib/queries/documents.ts`
+- Constat :
+  - Deux envois identiques sous la même clé, à 30 s d'écart → 201 et 201 (mesuré).
+  - Le coffre montre deux pièces du même nom, sans signe (lu).
+- Piste : route `idempotent` ; la clé est renouvelée à la fermeture des deux dialogues, qui restent montés. Test : `RejeuSousLaMemeCleTest`, scène « document » ; écran : `creations.idempotence.tck-4097.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (deux documents) puis corrigé.
+
+### Une fiche client renvoyée après une coupure se crée deux fois, ou passe pour celle d'un autre
+- Réf : P397.03
+- Statut : fait · TCK-4097
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/routes/api/customers.php:19`, `takussan-web/src/app/actions/dashboard-customers.ts`
+- Constat :
+  - Sans téléphone ni e-mail, deux envois identiques sous la même clé, à 30 s d'écart → 201 et 201 (mesuré). Même effet avec « Créer quand même » (lu).
+  - Avec un téléphone, le second envoi reçoit 409 `customer.duplicate`, qui nomme la fiche qu'on vient de créer (lu).
+- Piste : route `idempotent`, clé tenue par les trois formulaires. Test : `RejeuSousLaMemeCleTest`, scène « fiche client » ; écran : `CreationRapideDuLocataire.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (deux fiches sans coordonnée) puis corrigé.
+
+### Une note de fiche client renvoyée après une coupure s'écrit deux fois
+- Réf : P397.04
+- Statut : fait · TCK-4097
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/routes/api/customers.php:49`, `takussan-web/src/components/customer-dashboard/fiche/FilDuClient.tsx`
+- Constat :
+  - Deux envois identiques sous la même clé, à 30 s d'écart → 201 et 201 (mesuré).
+  - Après un échec, le texte reste dans le champ et « Ajouter » le renvoie (lu).
+- Piste : route `idempotent`, clé gardée jusqu'au succès. Test : `RejeuSousLaMemeCleTest`, scène « note d'une fiche client » ; écran : `FilDuClient.tck-2589.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (deux notes) puis corrigé ; test ciblé rouge sans la correction, vert avec elle.
+
+### Une visite planifiée renvoyée après une coupure est refusée par son propre créneau
+- Réf : P397.05
+- Statut : fait · TCK-4097
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/routes/api/property-visits.php:21`, `takussan-web/src/lib/queries/visits.ts`
+- Constat :
+  - Deux envois identiques sous la même clé, à 30 s d'écart → 201 puis 422 : la visite existe, l'écran dit le contraire (mesuré à l'API).
+  - L'agent peut alors choisir un autre créneau et planifier une seconde visite (déduit).
+- Piste : route `idempotent` après `throttle` ; la demande du visiteur garde son rapprochement. Test : `RejeuSousLaMemeCleTest`, scène « visite planifiée par le personnel » ; écran : `creations.idempotence.tck-4097.test.tsx`.
+- Mesure (2026-12-27, bf2d02ff1, humain) : reproduit (422 au second envoi, visite déjà écrite) puis corrigé.

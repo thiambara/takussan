@@ -27,6 +27,7 @@ final class IssueDesObligations
         'payout_due' => 'make_payout',
         'third_party_payout_due' => 'make_payout',
         'third_party_payout' => 'make_payout',
+        'duplicate_refund_due' => 'refund_duplicate',
     ];
 
     public function __construct(private readonly EarlyTerminationService $preavis) {}

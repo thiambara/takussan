@@ -30,7 +30,7 @@ use Spatie\QueryBuilder\QueryBuilder;
  * TCK-177 + TCK-276 — public agent profile.
  *
  * `GET /api/public/agents/{slug}` returns the agent's contact card
- * (incl. bio, derived city, specialty, years_of_experience), the public
+ * (incl. bio, derived city, specialty), the public
  * portfolio, derived stats, and approved reviews. Uses `User.username`
  * as the slug; only users in `active` status surface here.
  */
@@ -278,12 +278,6 @@ class PublicAgentController extends Controller
             ? $agent->agentProfiles->firstWhere('agency_id', $agent->agency->id)
             : $agent->agentProfiles->first();
 
-        $yearsOfExperience = null;
-        if ($profile?->hire_date) {
-            $diff = $profile->hire_date->diffInYears(now());
-            $yearsOfExperience = (int) max(0, floor($diff));
-        }
-
         $reviewsQuery = Review::query()
             ->where('reviewable_type', User::class)
             ->where('reviewable_id', $agent->id)
@@ -344,7 +338,8 @@ class PublicAgentController extends Controller
                 // et rendait toujours null — la fiche n'affichait jamais la photo.
                 'avatar_url' => $agent->avatarUrl(),
                 'bio' => $agent->bio,
-                'city' => $agent->addresses->first()?->city,
+                // P384.03 (TCK-4084) — aucun écran n'écrit l'adresse d'une personne : la ville est celle où elle publie le plus.
+                'city' => $agent->addresses->first()?->city ?? PublicProfileFacts::villePrincipale('user_id', (int) $agent->id),
                 'preferred_language' => $agent->preferred_language,
                 'specialty' => $profile?->specialty,
                 // TCK-1321 (P117.03) — les zones saisies à l'assistant de l'agent, en lecture seule à
@@ -354,7 +349,6 @@ class PublicAgentController extends Controller
                     (array) ($profile?->metadata['intervention_zones'] ?? []),
                     fn ($zone) => is_string($zone) && $zone !== '',
                 )),
-                'years_of_experience' => $yearsOfExperience,
                 // TCK-2518 — langues, quartiers et délai de réponse du profil d'agent de la fiche.
                 ...AgentDirectoryFacts::pour($profile, AgentDirectoryFacts::quartiers($profile !== null ? [$profile] : [])),
                 'agency' => $agent->agency ? [
@@ -370,7 +364,6 @@ class PublicAgentController extends Controller
                     'rent_count' => $rentCount,
                     'sale_count' => $saleCount,
                     'cities' => $citiesCount,
-                    'years' => $yearsOfExperience,
                 ],
                 'portfolio_count' => $portfolio->count(),
                 'portfolio_total' => $portfolioTotal,

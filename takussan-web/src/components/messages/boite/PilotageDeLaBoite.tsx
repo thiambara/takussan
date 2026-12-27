@@ -37,6 +37,8 @@ export function usePilotageDeLaBoite({ actif }: { readonly actif: boolean }) {
   const [rappel, setRappel] = useState<Cible | null>(null);
   const [aConfier, setAConfier] = useState<Conversation | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  /** TCK-4096 (P396.03) — « Annuler » qui a échoué : la seule voie de retour, l'erreur le porte de nouveau. */
+  const [aAnnuler, setAAnnuler] = useState<number | null>(null);
 
   useEffect(() => {
     if (!toast) return;
@@ -44,24 +46,44 @@ export function usePilotageDeLaBoite({ actif }: { readonly actif: boolean }) {
     return () => clearTimeout(minuterie);
   }, [toast]);
 
-  const echec = (e: unknown) => setErreur(messageErreur(e, t('gestes.echec')));
+  const effacerLErreur = () => {
+    setErreur(null);
+    setAAnnuler(null);
+  };
+  const echec = (e: unknown) => {
+    setAAnnuler(null);
+    setErreur(messageErreur(e, t('gestes.echec')));
+  };
+  const annuler = (id: number) => {
+    setToast(null);
+    effacerLErreur();
+    annulerTraite.mutate(
+      { id },
+      {
+        onError: (e) => {
+          echec(e);
+          setAAnnuler(id);
+        },
+      },
+    );
+  };
 
   const pilotage: PilotageDeLaListe | undefined = actif
     ? {
         onTraite: (conversation, titre) => {
-          setErreur(null);
+          effacerLErreur();
           traiter.mutate({ id: conversation.id }, { onSuccess: () => setToast({ conversation, titre }), onError: echec });
         },
         onRappel: (conversation, titre) => {
-          setErreur(null);
+          effacerLErreur();
           setRappel({ conversation, titre });
         },
         onRamener: (conversation) => {
-          setErreur(null);
+          effacerLErreur();
           ramener.mutate({ id: conversation.id }, { onError: echec });
         },
         onConfier: (conversation) => {
-          setErreur(null);
+          effacerLErreur();
           setAConfier(conversation);
         },
       }
@@ -72,17 +94,22 @@ export function usePilotageDeLaBoite({ actif }: { readonly actif: boolean }) {
       {toast ? (
         <ToastTraite
           titre={toast.titre}
-          onAnnuler={() => {
-            const id = toast.conversation.id;
-            setToast(null);
-            annulerTraite.mutate({ id }, { onError: echec });
-          }}
+          onAnnuler={() => annuler(toast.conversation.id)}
         />
       ) : null}
       {erreur ? (
-        <p role="alert" className="fixed inset-x-3 bottom-[calc(var(--barre-onglets-hauteur,0px)+0.75rem)] z-30 mx-auto max-w-lg rounded-xl bg-card px-4 py-3 text-sm text-destructive shadow-feuille lg:bottom-6">
-          {erreur}
-        </p>
+        <div role="alert" className="fixed inset-x-3 bottom-[calc(var(--barre-onglets-hauteur,0px)+0.75rem)] z-30 mx-auto flex max-w-lg items-center gap-3 rounded-xl bg-card px-4 py-3 text-sm text-destructive shadow-feuille lg:bottom-6">
+          <span className="min-w-0 flex-1">{erreur}</span>
+          {aAnnuler !== null ? (
+            <button
+              type="button"
+              onClick={() => annuler(aAnnuler)}
+              className="relative flex-none rounded-sm font-semibold text-foreground outline-none after:absolute after:-inset-x-2 after:-inset-y-3 focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {t('toast.annuler')}
+            </button>
+          ) : null}
+        </div>
       ) : null}
       <FeuilleRappel
         cible={rappel}

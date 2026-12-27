@@ -213,7 +213,7 @@ describe('TCK-2589 — le fil de la fiche client', () => {
     await userEvent.click(ajouter);
     await userEvent.click(ajouter);
     expect(api.note).toHaveBeenCalledTimes(1);
-    expect(api.note).toHaveBeenCalledWith('jeton', 7, 'Rappeler samedi', true);
+    expect(api.note).toHaveBeenCalledWith('jeton', 7, 'Rappeler samedi', true, undefined, expect.any(String));
     finir();
     await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue(''));
     expect(nav.refresh).toHaveBeenCalled();
@@ -242,6 +242,15 @@ describe('TCK-2589 — le fil de la fiche client', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/.+/);
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
     await waitFor(() => expect(api.note).toHaveBeenCalledTimes(2));
+    // TCK-4097 — le même envoi garde sa clé ; une fois la note écrite, la suivante en prend une neuve.
+    const cle = (n: number) => api.note.mock.calls[n]![5] as string;
+    expect(cle(0)).toEqual(expect.any(String));
+    expect(cle(1)).toBe(cle(0));
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue(''));
+    await userEvent.type(screen.getByRole('textbox'), 'Rappeler samedi');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await waitFor(() => expect(api.note).toHaveBeenCalledTimes(3));
+    expect(cle(2)).not.toBe(cle(0));
   });
 
   it('3a — une tâche refusée : le refus se dit sur place, le texte reste', async () => {
@@ -359,5 +368,28 @@ describe('TCK-2589 (vérification C/C2, d1 a) — la vie de la fiche et de ses t
     await userEvent.type(screen.getByRole('textbox', { name: 'Une tâche pour Mouhamed…' }), 'Envoyer le bail');
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
     await waitFor(() => expect(api.fil.mock.calls.length).toBeGreaterThan(lectures));
+  });
+});
+
+describe('TCK-4078 (P378.03) — la note suivante, commencée pendant l’envoi', () => {
+  it('reste dans le champ ; sans rien retaper, il se vide', async () => {
+    let repondre = () => {};
+    api.note.mockImplementation(() => new Promise((r) => (repondre = () => r({ id: 99 }))));
+    rendu();
+    const champ = screen.getByRole('textbox');
+    await userEvent.type(champ, 'Budget 300 000');
+    const envoyer = champ.closest('form')!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    await userEvent.click(envoyer);
+    await waitFor(() => expect(api.note).toHaveBeenCalledOnce());
+    await userEvent.clear(champ);
+    await userEvent.type(champ, 'Préfère Mermoz');
+    repondre();
+    await waitFor(() => expect(envoyer).toBeEnabled());
+    expect(champ).toHaveValue('Préfère Mermoz');
+
+    await userEvent.click(envoyer);
+    await waitFor(() => expect(api.note).toHaveBeenCalledTimes(2));
+    repondre();
+    await waitFor(() => expect(champ).toHaveValue(''));
   });
 });

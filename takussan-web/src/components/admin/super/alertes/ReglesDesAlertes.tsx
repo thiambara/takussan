@@ -38,7 +38,7 @@ function usePrevenusDeLaRegle() {
   const canal = useLibelleCanal();
   return (regle: RegleDAlerte) => {
     const noms = [
-      ...(regle.recipients.emails ?? []),
+      ...(regle.recipients.emails ?? []).filter((e) => !regle.departed_emails?.includes(e)),
       ...(regle.recipients.webhooks ?? []).map((url) => canal(canalDuWebhook(url) ?? 'webhook')),
     ];
     if (noms.length === 0) return '—';
@@ -135,6 +135,12 @@ function PastilleDesactivee() {
   return <span className="flex-none rounded-full bg-foreground/10 px-2 py-0.5 text-[0.6875rem] font-medium text-encre-douce">{t('rules.inactive')}</span>;
 }
 
+/** P387.02 — tous les destinataires sont partis, ou il n'y en a jamais eu : la règle ne prévient personne. */
+function PersonneNEstPrevenu() {
+  const t = useTranslations('superAdmin.alerts');
+  return <span className="block text-legende font-medium whitespace-normal text-warning">{t('rules.nobody')}</span>;
+}
+
 function Canaux({ regle }: { readonly regle: RegleDAlerte }) {
   const canal = useLibelleCanal();
   return (
@@ -182,7 +188,7 @@ function TableDesRegles({ regles, familles, onModifier, onSupprimer }: {
     },
     // Largeurs de la maquette a-2 (`colgroup` 150 · 170 · 72 · 120 · 110 · 168), en rem : hors de l'échelle de densité.
     { id: 'canaux', header: t('cols.channels'), className: 'w-[9.375rem]', cell: (r) => <span className={cn(!r.is_active && 'opacity-60')}><Canaux regle={r} /></span> },
-    { id: 'prevenus', header: t('cols.notified'), className: 'w-[10.625rem] max-w-[10.625rem] truncate text-muted-foreground', cell: (r) => prevenus(r) },
+    { id: 'prevenus', header: t('cols.notified'), className: 'w-[10.625rem] max-w-[10.625rem] truncate text-muted-foreground', cell: (r) => (r.reaches_someone === false ? <PersonneNEstPrevenu /> : prevenus(r)) },
     { id: 'active', header: t('cols.active'), className: 'w-[4.5rem]', cell: (r) => <Interrupteur regle={r} /> },
     {
       id: 'derniere',
@@ -219,6 +225,7 @@ function TableDesRegles({ regles, familles, onModifier, onSupprimer }: {
       rowKey={(r) => r.id}
       rowProps={(r) => ({ 'data-testid': `regle-${r.id}`, className: cn(!r.is_active && 'bg-muted/40') })}
       // `table-fixed`, comme la maquette : les largeurs des colonnes font foi, l'événement prend le reste.
+      colonneLibre={9}
       className="[&_table]:table-fixed"
       data-testid="table-des-regles"
     />
@@ -235,7 +242,7 @@ function ListeDesReglesTelephone({ regles }: { readonly regles: readonly RegleDA
     <div data-testid="regles-telephone">
       <ul className="-mx-4 divide-y divide-border border-y border-border bg-card">
         {regles.map((r) => (
-          <li key={r.id} className={cn('flex min-h-16 items-center gap-3 px-4', !r.event_known && 'py-2', !r.is_active && 'opacity-60')}>
+          <li key={r.id} className={cn('flex min-h-16 items-center gap-3 px-4', (!r.event_known || r.reaches_someone === false) && 'py-2', !r.is_active && 'opacity-60')}>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-base font-semibold">{libelle(r.event)}</span>
               <span className="block truncate text-sm text-muted-foreground">
@@ -243,6 +250,7 @@ function ListeDesReglesTelephone({ regles }: { readonly regles: readonly RegleDA
                 {r.last_fired_at ? t('phone.lastTime', { quand: depuis(r.last_fired_at) }) : t('phone.neverFired')}
               </span>
               {r.event_known ? null : <span className="block text-sm font-medium text-warning">{t('rules.eventRemoved')}</span>}
+              {r.reaches_someone === false ? <PersonneNEstPrevenu /> : null}
             </span>
             <span className={cn('flex-none rounded-full px-2 py-0.5 text-xs font-medium', r.is_active ? 'bg-success/12 text-success' : 'bg-foreground/10 text-encre-douce')}>
               {r.is_active ? t('rules.active') : t('rules.inactive')}

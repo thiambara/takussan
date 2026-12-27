@@ -247,4 +247,34 @@ describe('BookingRefundPanel — « Rembourser Awa Diop »', () => {
     expect(within(feuille).getByText(montant('Au plus 40 000 F : ce que Awa a payé.'))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: montant('Rembourser 40 000 F') })).toBeInTheDocument();
   });
+
+  it('P351.03 — le bailleur dit qui rend l’argent : rien ne part sans réponse, puis `returned_by` part', async () => {
+    const duBailleur = { ...booking, abilities: permis('refund', 'choose_refund_payer') } as unknown as Booking;
+    render(withIntl(<BookingRefundPanel booking={duBailleur} locale="fr" isCustomer={false} />));
+    fireEvent.click(screen.getByRole('button', { name: fr.bookings.detail.refund.action }));
+    const feuille = screen.getByRole('dialog');
+    const R = fr.bookings.feuilles.rembourser;
+
+    fireEvent.click(screen.getByRole('button', { name: montant('Rembourser 49 500 F') }));
+    expect(await within(feuille).findByText(R.quiRendManque)).toBeInTheDocument();
+    expect(appels.remboursement).not.toHaveBeenCalled();
+
+    fireEvent.click(within(feuille).getByRole('radio', { name: R.moi }));
+    expect(within(feuille).getByText(R.moiAide)).toBeInTheDocument();
+    // Rendu par lui, l'acompte reversé ne se reprend pas : l'avertissement de reprise s'efface.
+    expect(within(feuille).queryByText(/PO-2026-11/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: montant('Rembourser 49 500 F') }));
+
+    await waitFor(() => expect(appels.remboursement).toHaveBeenCalledTimes(1));
+    expect(appels.remboursement.mock.calls[0]![0]).toMatchObject({ paymentId: 41, returned_by: 'landlord' });
+  });
+
+  it('P351.03 — au personnel, la question ne se pose pas et `returned_by` ne part pas', async () => {
+    render(withIntl(<BookingRefundPanel booking={booking} locale="fr" isCustomer={false} />));
+    fireEvent.click(screen.getByRole('button', { name: fr.bookings.detail.refund.action }));
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: montant('Rembourser 49 500 F') }));
+    await waitFor(() => expect(appels.remboursement).toHaveBeenCalledTimes(1));
+    expect(appels.remboursement.mock.calls[0]![0]).not.toHaveProperty('returned_by');
+  });
 });

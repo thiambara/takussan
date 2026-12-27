@@ -74,6 +74,8 @@ describe('TCK-2635 — « À régler », sur des faits seulement', () => {
     const ids = (user: FaitsDuSommaire['user']) => aRegler({ user, profils: [] }).map((a) => a.id);
     expect(ids(compte(['customer'], { phone_verified_at: null }))).toContain('telephone');
     expect(ids(compte(['customer']))).not.toContain('telephone');
+    // P366.03 — aucun code ne part vers cet indicatif : la chose à régler ne se réglait jamais.
+    expect(ids(compte(['customer'], { phone: '+33612345678', phone_verified_at: null, phone_code_available: false }))).not.toContain('telephone');
     // Sans numéro, il n'y a rien à vérifier : la rangée le dit (« Aucun numéro »), sans point.
     expect(ids(compte(['customer'], { phone: null, phone_verified_at: null }))).not.toContain('telephone');
   });

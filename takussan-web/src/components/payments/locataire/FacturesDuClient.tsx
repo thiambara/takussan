@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useMesPaiements } from '@/lib/navigation/mes-paiements';
 import { useInvoices } from '@/lib/queries/payments';
 import type { Invoice, InvoiceStatus } from '@/types/invoice';
 
@@ -35,7 +36,8 @@ export function FacturesDuClient() {
   const f = useFormatteurs();
   const [page, setPage] = useState(1);
   const { factureOuverte: ouverte, ouvrir: setOuverte, fermer } = useFactureOuverte();
-  const factures = useInvoices({ status: STATUTS_EMIS, page, per_page: PAR_PAGE });
+  const { aPart } = useMesPaiements();
+  const factures = useInvoices({ ...(aPart ? { as_customer: true } : {}), status: STATUTS_EMIS, page, per_page: PAR_PAGE });
 
   const lignes = factures.data?.data ?? [];
   const dernierePage = factures.data?.meta?.last_page ?? 1;

@@ -38,7 +38,7 @@ class RenewLeaseRequest extends BaseFormRequest
         return [
             'start_date' => ['sometimes', 'nullable', 'date', new JourIso],
             'end_date' => ['sometimes', 'nullable', 'date', new JourIso, 'after:start_date'],
-            'monthly_rent' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'monthly_rent' => ['sometimes', 'nullable', 'numeric', 'gt:0'], // TCK-4092 (P392.02)
             // TCK-2679 — renégociables comme le loyer ; absentes, héritées du parent.
             'monthly_charges' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'deposit_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],

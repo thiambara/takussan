@@ -8,7 +8,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('inventories', [InventoryController::class, 'index'])->name('inventories.index');
     // TCK-2646 — le modèle de pièces et d'éléments proposé pour un bien ou un type de bien.
     Route::get('inventory-templates', [InventoryTemplateController::class, 'index'])->name('inventory-templates.index');
-    Route::post('inventories', [InventoryController::class, 'store'])->name('inventories.store');
+    Route::post('inventories', [InventoryController::class, 'store'])->middleware('idempotent')->name('inventories.store');
     Route::get('inventories/{inventory}', [InventoryController::class, 'show'])->name('inventories.show');
     Route::put('inventories/{inventory}', [InventoryController::class, 'update'])->name('inventories.update.put');
     Route::patch('inventories/{inventory}', [InventoryController::class, 'update'])->name('inventories.update');

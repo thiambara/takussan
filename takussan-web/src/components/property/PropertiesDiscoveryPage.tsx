@@ -34,6 +34,7 @@ import { CONTENU_PRINCIPAL_ID } from '@/components/shared/contenu-principal';
 import { LienLocalise } from '@/components/shared/LienLocalise';
 import { usePathname } from 'next/navigation';
 import { BasculeDeDensite } from '@/components/property/liste/BasculeDeDensite';
+import { useFocusSurLaSuite } from '@/components/property/liste/focus-sur-la-suite';
 import { VoirPlus } from '@/components/property/liste/VoirPlus';
 import { useDensite, type Densite } from '@/components/property/liste/densite';
 import { suiteDesPages, type CarteDeLaListe } from '@/components/property/liste/emplacements';
@@ -322,6 +323,8 @@ export function PropertiesDiscoveryPage({ titre, graine = null, liensDeLieu = nu
       sponsorises: error ? [] : lireEmplacements(page),
     })),
   );
+  const grilleRef = useRef<HTMLDivElement>(null);
+  const voirPlus = useFocusSurLaSuite(grilleRef, cartes.length, suite.voirPlus);
   const derniereAffichee = pagesAffichees[pagesAffichees.length - 1];
   const biensAffiches = meta
     ? (meta.current_page - 1) * meta.per_page + pagesAffichees.reduce((n, page) => n + page.data.length, 0)
@@ -703,6 +706,7 @@ export function PropertiesDiscoveryPage({ titre, graine = null, liensDeLieu = nu
 
                 {/* TCK-557 — la pagination ramène la vue ICI, sous la `nav` fixe (cf. `NavbarSpacer`). */}
                 <div
+                  ref={grilleRef}
                   id={ID_DES_RESULTATS}
                   aria-busy={enCours}
                   data-actualisation={enCours ? 'en-cours' : undefined}
@@ -780,7 +784,7 @@ export function PropertiesDiscoveryPage({ titre, graine = null, liensDeLieu = nu
                       href={hrefSuivante}
                       chargement={suite.chargement}
                       erreur={suite.erreur}
-                      onVoirPlus={suite.voirPlus}
+                      onVoirPlus={voirPlus}
                     />
                     {meta.last_page > 1 ? (
                       <TailleDePage

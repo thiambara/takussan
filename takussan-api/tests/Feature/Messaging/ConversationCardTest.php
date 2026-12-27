@@ -351,4 +351,22 @@ class ConversationCardTest extends TestCase
         $this->assertSame($visite['id'], $objet['id']);
         $this->assertSame('confirmed', $objet['status']);
     }
+
+    /** TCK-4060 (P360.04) — la carte d'un bail en préavis porte sa date de sortie : l'écran la dit au lieu du terme. */
+    public function test_la_carte_d_un_bail_en_preavis_porte_sa_date_de_sortie(): void
+    {
+        $bail = Lease::factory()->create([
+            'agency_id' => $this->agency->id, 'tenant_id' => $this->fiche->id, 'status' => LeaseStatus::Terminating,
+            'end_date' => '2027-08-31', 'early_termination_effective_date' => '2026-12-31',
+        ]);
+        Message::factory()->create([
+            'conversation_id' => $this->fil->id, 'sender_id' => $this->agent->id, 'type' => MessageType::Card->value,
+            'content' => 'lease.shared',
+            'metadata' => ['object' => ['type' => 'lease', 'id' => $bail->id], 'code' => 'lease.shared', 'data' => []],
+        ]);
+
+        $objet = $this->objetLuPar($this->agent);
+        $this->assertSame('2027-08-31', $objet['end_date']);
+        $this->assertSame('2026-12-31', $objet['early_termination_effective_date']);
+    }
 }

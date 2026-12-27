@@ -606,8 +606,8 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
       {contreOffreDuClient ? (
         <ReponseALaContreOffre bookingId={booking.id} co={contreOffreDuClient} devise={devise} bienSupprime={contreOffreSansBien(booking)} className="rounded-xl border border-border bg-card p-4 max-md:mx-4 max-md:my-4" />
       ) : null}
-      {g.laisserUnAvis && booking.property?.slug && (
-        <LeaveReviewCta slug={booking.property.slug} context={t('reviewContext')} propertyTitle={booking.property.title} />
+      {g.laisserUnAvis && booking.property && (
+        <LeaveReviewCta context={t('reviewContext')} propertyTitle={booking.property.title} />
       )}
       {g.payer && (
         <CustomerPayCta
@@ -662,10 +662,11 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
       </>
     ) : canCreateLease ? (
       // TCK-2878 — au bureau, le panneau « Nouveau bail · repris de la candidature » ; au téléphone, le formulaire prérempli.
-      telephone ? (
+      // TCK-4089 — le contrat de vente d'une offre acceptée passe toujours par le formulaire : son panneau parlerait d'un loyer.
+      telephone || booking.kind === 'offer' ? (
         <Link href={`/app/leases/new?booking_id=${booking.id}`} className={buttonVariants()}>
           <FileSignature className="size-4" aria-hidden="true" />
-          {t('actions.createLease')}
+          {t(booking.kind === 'offer' ? 'actions.createSale' : 'actions.createLease')}
         </Link>
       ) : (
         <Button type="button" onClick={() => setBailOuvert(true)}>
@@ -746,7 +747,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
       ) : null}
       {/* TCK-2877 — « Rembourser » d'un séjour confirmé, montée ouverte seulement. */}
       {/* TCK-2878 — le bail repris de la candidature, montée ouverte seulement. */}
-      {canCreateLease && bailOuvert && !telephone ? (
+      {canCreateLease && bailOuvert && !telephone && booking.kind !== 'offer' ? (
         <PanneauDuBailRepris
           booking={booking}
           nom={nom}

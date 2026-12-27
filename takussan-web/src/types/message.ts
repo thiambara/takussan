@@ -242,11 +242,15 @@ export type ProjectionIntervention = {
   readonly completed_at?: string | null;
   readonly requester_id?: number | null;
   readonly quote_amount?: number | null;
+  /** P367.02 — l'empreinte du devis lu (`expected_version`). */
+  readonly quote_version?: string | null;
   readonly quote_currency?: string | null;
   readonly property?: { readonly id: number; readonly title?: string | null } | null;
   readonly assignee?: Partie;
   readonly abilities?: {
     readonly can_decide_quote?: boolean;
+    /** TCK-4059 — faux sur un devis expiré : il se refuse encore, il ne s'approuve plus. */
+    readonly can_approve_quote?: boolean;
     readonly can_view_quote_pdf?: boolean;
     readonly can_request_reschedule?: boolean;
     readonly [geste: string]: unknown;
@@ -308,6 +312,7 @@ export type ProjectionBail = {
   readonly status?: string | null;
   readonly start_date?: string | null;
   readonly end_date?: string | null;
+  readonly early_termination_effective_date?: string | null;
   readonly monthly_rent?: number | null;
   readonly currency?: string | null;
   readonly property?: { readonly id: number; readonly title?: string | null } | null;
@@ -367,6 +372,8 @@ export type Conversation = {
     title: string;
     slug: string;
     main_photo_url: string | null;
+    /** TCK-4064 — faux : la page publique ne s'ouvre pas (bien privé ou archivé), aucun lien n'y mène. */
+    has_public_page?: boolean;
   };
   /**
    * TCK-671 — rendu par la liste (`ConversationController::index`) : le type du dernier message, et la
@@ -443,6 +450,8 @@ export type ConversationContext = {
     price: number | null;
     status: string | null;
     cover_url: string | null;
+    /** TCK-4064 — faux : la page publique ne s'ouvre pas, aucun lien n'y mène. */
+    has_public_page?: boolean;
   } | null;
   lease: {
     id: number;

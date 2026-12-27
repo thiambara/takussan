@@ -25,6 +25,7 @@ use App\Models\User;
 use App\Services\Auth\SuperAdminCooptationService;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Model\NotificationService;
+use App\Services\Payments\DuplicatePayments;
 use App\Support\SegregationOfDuties;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -1024,6 +1025,8 @@ class PlatformPayoutService
         $fee = is_numeric($entry['late_fee_amount'] ?? null)
             ? (float) $entry['late_fee_amount']
             : (float) ($payment->late_fee_amount ?? 0);
+        // ADR-0159, point 12 — la pénalité payée deux fois n'est pas à l'agence : la plateforme la rend au payeur, sans commission.
+        $fee -= DuplicatePayments::penaliteEnDouble($payment->metadata, $payment->metadata['gateway']['settled_by'] ?? null);
 
         // P206.04 (ADR-0039, amendement du 2026-10-24, point 7) — la part rendue par un remboursement.
         return max(0.0, $fee - (float) ($payment->late_fee_refund_amount ?? 0));

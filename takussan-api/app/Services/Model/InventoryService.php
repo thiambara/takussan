@@ -171,6 +171,10 @@ class InventoryService
             app(PhotosDeLEtatDesLieux::class)->empreintes($locked);
 
             // TCK-3812 — encore un brouillon : un état des lieux d'avant reçoit ici ses identifiants, plus après.
+            // TCK-4092 (P392.04) — « réalisé le 30 », « signé le 27 » : une date prévue d'avance devient celle de l'envoi.
+            if ($locked->conducted_at?->isFuture()) {
+                $locked->conducted_at = now();
+            }
             $locked->update(['status' => InventoryStatus::PendingSignature, 'rooms' => IdentiteDesPieces::completer($locked->rooms)]);
 
             // TCK-2961 (ADR-0128 § 3) — l'état des lieux attend ses signatures, dans la salle du bail,
@@ -323,6 +327,10 @@ class InventoryService
             return $locked->refresh();
         });
 
+        // P374.05 (TCK-4074) — les deux parties peuvent contester, et elles seules (`InventoryPolicy::dispute`) : l'avis dit laquelle.
+        $locataire = $conteste->tenant?->user_id;
+        $partie = $locataire !== null && (int) $locataire === (int) $acteur->id ? 'tenant' : 'landlord';
+
         app(DestinatairesDeLEtatDesLieux::class)->avertir(
             $conteste,
             NotificationCode::InventoryDisputed,
@@ -330,6 +338,7 @@ class InventoryService
                 ->concat(DestinatairesDeLEtatDesLieux::agence($conteste))
                 ->unique('id')
                 ->reject(fn (User $user): bool => $user->is($acteur)),
+            [NotificationCode::AUTEUR => $partie],
         );
 
         return $conteste;

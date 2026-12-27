@@ -14,7 +14,7 @@ import { DocumentUploadDialog } from '../DocumentUploadDialog';
 const mutateAsync = vi.fn().mockResolvedValue({ data: { id: 1 } });
 vi.mock('@/lib/queries/documents', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/queries/documents')>()),
-  useUploadDocument: () => ({ mutateAsync }),
+  useUploadDocument: () => ({ mutateAsync, renouvelerCleIdempotence: vi.fn() }),
 }));
 
 // TCK-2759 — la case « Visible par le client » lit le profil actif (React Query, hors de ce rendu).

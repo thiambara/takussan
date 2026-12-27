@@ -2,6 +2,7 @@
 
 namespace App\Services\Model;
 
+use App\Domain\Notifications\NotificationCode;
 use App\Events\Payments\BookingPaymentRefunded;
 use App\Jobs\Accounting\RematchAfterManualSettlementJob;
 use App\Models\Booking;
@@ -12,6 +13,9 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\User;
 use App\Services\Billing\PlatformPayoutService;
 use App\Services\Booking\BookingRefundTaskService;
+use App\Services\Payments\PaymentGatewayService;
+use App\Services\Payout\AvisDEncaissementDuBailleur;
+use App\Services\Payout\EncaissementDuBailleur;
 use App\Services\Payout\ObservedRefundPayout;
 use App\Services\Payout\PayoutClawbacks;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +27,8 @@ class BookingPaymentService
         private readonly PlatformPayoutService $platformPayouts,
         private readonly ObservedRefundPayout $observedRefunds,
         private readonly PayoutClawbacks $clawbacks,
+        private readonly EncaissementDuBailleur $duBailleur,
+        private readonly AvisDEncaissementDuBailleur $avisALAgence,
     ) {}
 
     /**
@@ -41,6 +47,8 @@ class BookingPaymentService
 
         return DB::transaction(function () use ($booking, $user, $data): BookingPayment {
             Booking::query()->whereKey($booking->getKey())->lockForUpdate()->firstOrFail();
+            // Des paiements lus avant le verrou ne disent plus le reste dû.
+            $booking->unsetRelation('payments');
 
             $type = $data['payment_type'] instanceof BookingPaymentType
                 ? $data['payment_type']
@@ -58,8 +66,65 @@ class BookingPaymentService
                 );
             }
 
+            $this->ecarterLesPaiementsEnLigne($booking, $user, $data);
+
             return $this->write($booking, $user, $data);
         });
+    }
+
+    /**
+     * ADR-0160, point 2 — la demande de paiement du client : le montant et la nature sont dérivés ({@see dueFromCustomer()}), et
+     * la ligne encore ouverte de même nature est reprise au lieu d'en créer une seconde, sous le verrou de la réservation.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    public function demanderParLeClient(Booking $booking, User $user, array $data): BookingPayment
+    {
+        return DB::transaction(function () use ($booking, $user, $data): BookingPayment {
+            $booking = Booking::query()->whereKey($booking->getKey())->lockForUpdate()->firstOrFail();
+            [$amount, $type] = $this->dueFromCustomer($booking);
+
+            $ouverte = $booking->payments()
+                ->whereIn('status', [PaymentStatus::Pending->value, PaymentStatus::Failed->value])
+                ->where('payment_type', $type)
+                ->lockForUpdate()->latest('id')->first();
+            if ($ouverte === null) {
+                return $this->write($booking, $user, [...$data, 'amount' => $amount, 'payment_type' => $type]);
+            }
+
+            // Le dû a pu baisser depuis (un encaissement à la main) : la ligne ne demande jamais plus.
+            if ((float) $ouverte->amount > $amount) {
+                $ouverte->update(['amount' => $amount]);
+            }
+
+            return $ouverte;
+        });
+    }
+
+    /**
+     * ADR-0160, point 4 — un paiement à la main est refusé tant qu'un paiement en ligne est ouvert sur la réservation, sauf
+     * passage outre motivé : la même règle qu'un loyer (`LeasePaymentService::markPaid`).
+     *
+     * @param  array<string,mixed>  $data
+     */
+    private function ecarterLesPaiementsEnLigne(Booking $booking, User $user, array $data): void
+    {
+        $gateway = app(PaymentGatewayService::class);
+        $lignes = $booking->payments()->whereIn('status', [PaymentStatus::Pending->value, PaymentStatus::Failed->value])
+            ->orderBy('id')->lockForUpdate()->get();
+
+        foreach ($lignes as $ligne) {
+            if (empty($data['override_open_checkout'])) {
+                $gateway->assertNoOpenCheckout($ligne);
+
+                continue;
+            }
+            $ecarte = $gateway->supersedeOpenCheckout($ligne, (string) ($data['override_reason'] ?? ''));
+            if ($ecarte !== null) {
+                $ligne->save();
+                $gateway->logCheckoutOverride($ligne, $user, $ecarte, 'booking_payment_recorded');
+            }
+        }
     }
 
     /**
@@ -69,10 +134,13 @@ class BookingPaymentService
      */
     public function remainingReversable(Booking $booking): float
     {
-        $paid = (float) $booking->payments()
-            ->where('status', PaymentStatus::Paid->value)
-            ->whereIn('payment_type', array_map(fn (BookingPaymentType $t): string => $t->value, BookingPaymentType::reglantLeTotal()))
-            ->sum('amount');
+        // La fiche lit déjà ses paiements : une aptitude par ligne ne refait pas la somme.
+        $paid = $booking->relationLoaded('payments')
+            ? (float) $booking->payments->filter(fn (BookingPayment $p): bool => $p->status === PaymentStatus::Paid && in_array($p->payment_type, BookingPaymentType::reglantLeTotal(), true))->sum('amount')
+            : (float) $booking->payments()
+                ->where('status', PaymentStatus::Paid->value)
+                ->whereIn('payment_type', array_map(fn (BookingPaymentType $t): string => $t->value, BookingPaymentType::reglantLeTotal()))
+                ->sum('amount');
 
         return max((float) $booking->total_amount - $paid, 0.0);
     }
@@ -90,7 +158,7 @@ class BookingPaymentService
         $isPaid = $status === PaymentStatus::Paid->value
             || ($status instanceof PaymentStatus && $status === PaymentStatus::Paid);
 
-        $payment = $booking->payments()->create([
+        $payment = $booking->payments()->make([
             'payer_id' => $booking->customer_id,
             'collector_id' => $user->id,
             'reference_number' => ReferenceNumberGenerator::bookingPayment(),
@@ -104,6 +172,14 @@ class BookingPaymentService
             'transaction_id' => $data['transaction_id'] ?? null,
             'notes' => $data['notes'] ?? null,
         ]);
+        // P351.01 (ADR-0159, point 1) — saisi par le bailleur, c'est lui qui a reçu la somme, quelle qu'en soit la nature.
+        $payment->received_by_landlord = $isPaid && EncaissementDuBailleur::recuPar($user, $booking);
+        $payment->save();
+        if ($payment->received_by_landlord) {
+            $this->duBailleur->retenirLaCommission($payment);
+            // P351.04 (ADR-0159, point 6)
+            DB::afterCommit(fn () => $this->avisALAgence->surLaReservation($payment, NotificationCode::BookingPaymentReceivedByLandlord, (float) $payment->amount, $user->id));
+        }
 
         // TCK-3463 (P281.07) — un relevé déjà importé porte peut-être sa ligne.
         if ($isPaid) {
@@ -165,9 +241,11 @@ class BookingPaymentService
      *
      * @param  array<string,mixed>  $data
      */
-    public function refund(BookingPayment $payment, array $data): BookingPayment
+    public function refund(BookingPayment $payment, array $data, ?User $by = null): BookingPayment
     {
-        $payment = DB::transaction(function () use ($payment, $data): BookingPayment {
+        // P351.03 (ADR-0159, point 5) — le bailleur dit qui a rendu l'argent ; tout autre le rend pour l'agence.
+        $parLeBailleur = ($data['returned_by'] ?? null) === 'landlord';
+        $payment = DB::transaction(function () use ($payment, $data, $by, $parLeBailleur): BookingPayment {
             $payment = BookingPayment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
 
             abort_code_unless(
@@ -211,16 +289,25 @@ class BookingPaymentService
                 'refund_reason' => $data['refund_reason'] ?? $payment->refund_reason,
             ]);
 
+            if ($parLeBailleur || $payment->received_by_landlord) {
+                $this->duBailleur->acompteRendu($payment, (float) $data['refund_amount'], $parLeBailleur);
+            }
+
             // TCK-2052 (ADR-0039, amendement du 2026-10-23) — l'argent est sorti du compte de
             // l'agence : un `Payout` constaté, de CE remboursement, que le débit du relevé rapproche.
-            $this->observedRefunds->record($payment, (float) $data['refund_amount'], now(), auth()->id() !== null ? (int) auth()->id() : null);
+            // P351.03 — sauf rendu par le bailleur : rien n'est sorti, et rien n'est à lui reprendre.
+            if (! $parLeBailleur) {
+                $this->observedRefunds->record($payment, (float) $data['refund_amount'], now(), auth()->id() !== null ? (int) auth()->id() : null);
+            }
 
             // TCK-2151 (ADR-0039, amendement du 2026-10-24, point 2) — l'acompte déjà reversé au
             // bailleur : une reprise au net de commission, imputée à son reversement suivant.
-            $this->clawbacks->recordRefund($payment, (float) $data['refund_amount'], now());
+            if (! $parLeBailleur) {
+                $this->clawbacks->recordRefund($payment, (float) $data['refund_amount'], now());
+            }
 
             // TCK-3744 (P320.03) — le client et le bailleur sont avertis de CETTE somme.
-            event(new BookingPaymentRefunded((int) $payment->getKey(), (float) $data['refund_amount']));
+            event(new BookingPaymentRefunded((int) $payment->getKey(), (float) $data['refund_amount'], $by?->id, $parLeBailleur));
 
             return $payment->refresh();
         });

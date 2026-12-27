@@ -152,17 +152,21 @@ function InventoryBody({ inventory }: { readonly inventory: Inventory }) {
               {inventory.property?.title ?? tTerrain(inventory.type === 'move_out' ? 'titre.move_out' : 'titre.move_in')}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              {inventory.property?.slug ? (
-                <Link
-                  href={`/properties/${inventory.property.slug}`}
-                  className="underline-offset-2 hover:text-foreground hover:underline"
-                >
-                  {t('viewProperty')}
-                </Link>
-              ) : (
-                <>{tTerrain('contexte.bienSansTitre')}</>
+              {inventory.property?.has_public_page === false ? null : (
+                <>
+                  {inventory.property?.slug ? (
+                    <Link
+                      href={`/properties/${inventory.property.slug}`}
+                      className="underline-offset-2 hover:text-foreground hover:underline"
+                    >
+                      {t('viewProperty')}
+                    </Link>
+                  ) : (
+                    tTerrain('contexte.bienSansTitre')
+                  )}
+                  {' · '}
+                </>
               )}
-              {' · '}
               <Link
                 href={`/app/leases/${inventory.lease_id}`}
                 className="underline-offset-2 hover:text-foreground hover:underline"
@@ -456,6 +460,7 @@ function ActionBar({ inventory }: { readonly inventory: Inventory }) {
           <Button
             type="button"
             variant="outline"
+            disabled={dispute.isPending}
             onClick={() => setShowDispute((v) => !v)}
           >
             {showDispute ? t('cancelDispute') : t('dispute')}
@@ -487,6 +492,7 @@ function ActionBar({ inventory }: { readonly inventory: Inventory }) {
             id="dispute-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
+            readOnly={dispute.isPending}
             rows={3}
             className="bg-card"
             placeholder={t('disputeReasonPlaceholder')}

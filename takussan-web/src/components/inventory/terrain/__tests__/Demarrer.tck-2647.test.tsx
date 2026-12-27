@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
+import { attendreAucunJourAVenir } from '@/test/jours-a-venir';
 import type { Inventory, InventoryTemplate } from '@/types/inventory';
 
 const { etat, create, routeur } = vi.hoisted(() => ({
@@ -217,6 +218,11 @@ describe('TCK-2647 — Démarrer', () => {
     await user.click(commencer());
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(routeur.push).not.toHaveBeenCalled();
+  });
+
+  it('TCK-4095 (P395.03) — la date de l’état des lieux s’arrête à aujourd’hui', async () => {
+    render(withIntl(<Demarrer leaseId={208} />));
+    await attendreAucunJourAVenir(userEvent.setup(), screen.getByLabelText('Date et heure'));
   });
 
   it('sans aucune pièce cochée, « Commencer » est désactivé', async () => {

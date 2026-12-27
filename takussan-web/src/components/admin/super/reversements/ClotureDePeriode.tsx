@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Radio, RadioGroup } from '@/components/ui/radio-group';
 import { useToast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
+import { aujourdhuiADakar } from '@/lib/finances/date-d-encaissement';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { closeAdminPlatformPayoutPeriod, previewAdminPlatformPayoutClose } from '@/lib/queries/super-admin';
 import type { PlatformPayoutClosePreview } from '@/types/super-admin';
@@ -47,7 +48,7 @@ export function ClotureDePeriode({ ouvert, surFermer, agenceParDefaut = '', surC
   const toast = useToast();
   const queryClient = useQueryClient();
   const [etape, setEtape] = useState<1 | 2>(1);
-  const [finDePeriode, setFinDePeriode] = useState(() => new Date().toISOString().slice(0, 10));
+  const [finDePeriode, setFinDePeriode] = useState(() => aujourdhuiADakar());
   const [portee, setPortee] = useState<'toutes' | 'une'>(agenceParDefaut ? 'une' : 'toutes');
   const [agence, setAgence] = useState(agenceParDefaut);
   const [perime, setPerime] = useState(false);
@@ -84,7 +85,7 @@ export function ClotureDePeriode({ ouvert, surFermer, agenceParDefaut = '', surC
           <div className="space-y-4">
             <div className="space-y-1">
               <span className="block text-[0.8125rem] font-medium">{t('finDePeriode')}</span>
-              <DatePicker value={finDePeriode} onValueChange={setFinDePeriode} aria-label={t('finDePeriode')} buttonClassName="h-10" />
+              <DatePicker value={finDePeriode} onValueChange={setFinDePeriode} max={aujourdhuiADakar()} aria-label={t('finDePeriode')} buttonClassName="h-10" />
               <p className="text-detail text-muted-foreground">{t('finDePeriodeAide', { date: fmt.jourMois(finDePeriode) })}</p>
             </div>
             <div className="space-y-2">

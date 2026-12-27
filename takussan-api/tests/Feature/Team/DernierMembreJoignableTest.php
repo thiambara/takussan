@@ -78,6 +78,16 @@ class DernierMembreJoignableTest extends ApiTestCase
         $this->assertTrue($this->admin->fresh()->isAgencyAdminAt((int) $this->agency->id));
     }
 
+    /** TCK-4090 (P313.04) — l'autre a demandé l'effacement de son compte : à l'échéance, l'agence n'aurait plus d'administrateur. */
+    public function test_un_administrateur_dont_l_effacement_est_demande_ne_compte_pas_parmi_ceux_qui_restent(): void
+    {
+        $this->principal->forceFill(['deletion_requested_at' => now()])->save();
+        $this->retirer($this->admin, $this->admin)->assertStatus(422)->assertJsonPath('code', 'agency_member.cannot_remove_last_admin');
+
+        $this->principal->forceFill(['deletion_requested_at' => null])->save();
+        $this->retirer($this->admin, $this->admin)->assertSuccessful();
+    }
+
     /** P313.01 (TCK-3719) — l'auteur est l'administrateur principal, sans profil d'administrateur : lui seul peut encore rétrograder. */
     #[DataProvider('portes')]
     public function test_le_dernier_administrateur_joignable_ne_se_retrograde_pas(string $porte): void

@@ -19,6 +19,9 @@ import type { LeaseWithRelations } from '@/lib/queries/leases';
 import type { LeasePayment } from '@/types/lease';
 import { CarteCaution, CarteLoyer } from '../CartesDuBail';
 
+const AUTH = vi.hoisted(() => ({ token: null, user: null as { id: number } | null }));
+vi.mock('@/context/AuthContext', () => ({ useAuth: () => AUTH }));
+
 /** Espaces fines insécables du formatage des montants, ramenées à l'espace simple. */
 const texte = (s: string | null | undefined) => (s ?? '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -66,6 +69,21 @@ afterEach(() => {
 });
 
 describe('AC5 — la caution dans sa carte (TCK-2645)', () => {
+  it('P351.02 — reçue par le bailleur : dit à lui et à l’agence, jamais au locataire', () => {
+    const recue = [caution({ received_by_landlord: true })];
+    const lecteur = (give_notice: boolean) => bail({ landlord_id: 9, abilities: { give_notice } as LeaseWithRelations['abilities'] });
+    const { unmount } = rendre(lecteur(false), recue);
+    expect(within(carte()).getByText('Reçue le 1 juil. · détenue par le bailleur')).toBeInTheDocument();
+    unmount();
+    const duLocataire = rendre(lecteur(true), recue);
+    expect(within(carte()).getByText('Encaissée le 1 juil.')).toBeInTheDocument();
+    duLocataire.unmount();
+    AUTH.user = { id: 9 };
+    rendre(lecteur(false), recue);
+    expect(within(carte()).getByText('Reçue le 1 juil. · vous la détenez')).toBeInTheDocument();
+    AUTH.user = null;
+  });
+
   it('« Caution · 2 mois », 2 710 000 F, « Encaissée le 1 juil. » en `--success`', () => {
     rendre(bail(), [caution()]);
     expect(within(carte()).getByText('Caution · 2 mois')).toBeInTheDocument();

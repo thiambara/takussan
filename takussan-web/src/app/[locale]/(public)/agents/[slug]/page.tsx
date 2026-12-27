@@ -237,9 +237,6 @@ export default async function Page({ params, searchParams }: Props) {
   if (agent.intervention_zones && agent.intervention_zones.length > 0) {
     eyebrowParts.push(agent.intervention_zones.join(', '));
   }
-  if (agent.years_of_experience && agent.years_of_experience > 0) {
-    eyebrowParts.push(t('experience', { count: agent.years_of_experience }));
-  }
 
   // La ligne de confiance : note, délai, biens en ligne — chaque morceau seulement s'il existe (AC4).
   const confiance =

@@ -112,6 +112,11 @@ function reponseDuDelete(status: BookingStatus | null) {
 }
 
 const confirmer = () => fireEvent.click(screen.getByRole('button', { name: 'Abandonner le brouillon' }));
+/** TCK-4091 (P391.04) — fermer aussi la candidature demande le motif, comme la feuille de décision. */
+const fermerAussi = (motif = 'Dossier retiré') => {
+  fireEvent.click(screen.getByRole('checkbox', { name: /Fermer aussi cette candidature/ }));
+  fireEvent.change(screen.getByLabelText('Motif de la fermeture'), { target: { value: motif } });
+};
 const appels = () => apiRequestMock.mock.calls.map(([chemin, options]) => `${(options as { method: string }).method} ${chemin as string}`);
 
 describe('<AbandonnerLeBrouillon>', () => {
@@ -155,30 +160,41 @@ describe('<AbandonnerLeBrouillon>', () => {
   it('cochée sur une candidature acceptée : DELETE puis POST …/cancel', async () => {
     apiRequestMock.mockResolvedValueOnce(reponseDuDelete('confirmed')).mockResolvedValueOnce({ data: {} });
     monter();
-    fireEvent.click(screen.getByRole('checkbox', { name: /Fermer aussi cette candidature/ }));
+    fermerAussi();
     confirmer();
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/app/leases'));
     expect(appels()).toEqual(['DELETE /api/leases/7', 'POST /api/bookings/31/cancel']);
+    expect(apiRequestMock.mock.calls[1][1].body).toEqual({ reason: 'Dossier retiré' });
     expect(toastAdd).toHaveBeenCalledWith({ title: 'Brouillon abandonné, et candidature fermée.', type: 'success' });
+  });
+
+  it('TCK-4091 (P391.04) — cochée sans motif : rien ne part ; décochée, le motif n’est plus demandé', () => {
+    monter();
+    fermerAussi('  ');
+    expect(screen.getByRole('button', { name: 'Abandonner le brouillon' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Fermer aussi cette candidature/ }));
+    expect(screen.queryByLabelText('Motif de la fermeture')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Abandonner le brouillon' })).toBeEnabled();
   });
 
   it('cochée sur une candidature en attente : DELETE puis POST …/reject', async () => {
     apiRequestMock.mockResolvedValueOnce(reponseDuDelete('pending')).mockResolvedValueOnce({ data: {} });
     monter(bail({ origin_booking: { id: 31, status: 'pending' } }));
     expect(screen.getByText('Candidature de Awa Ndiaye, en attente')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('checkbox', { name: /Fermer aussi cette candidature/ }));
+    fermerAussi();
     confirmer();
 
     await waitFor(() => expect(push).toHaveBeenCalled());
     expect(appels()).toEqual(['DELETE /api/leases/7', 'POST /api/bookings/31/reject']);
+    expect(apiRequestMock.mock.calls[1][1].body).toEqual({ reason_code: 'other', message: 'Dossier retiré' });
   });
 
   it('cochée : le geste suit le statut RENDU par le DELETE, pas celui que la fiche a lu', async () => {
     // La fiche a lu « acceptée » ; entre-temps, la candidature est revenue en attente.
     apiRequestMock.mockResolvedValueOnce(reponseDuDelete('pending')).mockResolvedValueOnce({ data: {} });
     monter();
-    fireEvent.click(screen.getByRole('checkbox', { name: /Fermer aussi cette candidature/ }));
+    fermerAussi();
     confirmer();
 
     await waitFor(() => expect(push).toHaveBeenCalled());
@@ -188,7 +204,7 @@ describe('<AbandonnerLeBrouillon>', () => {
   it('la fermeture échoue : le brouillon reste abandonné, et l’échec se dit', async () => {
     apiRequestMock.mockResolvedValueOnce(reponseDuDelete('confirmed')).mockRejectedValueOnce(new Error('panne'));
     monter();
-    fireEvent.click(screen.getByRole('checkbox', { name: /Fermer aussi cette candidature/ }));
+    fermerAussi();
     confirmer();
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/app/leases'));
@@ -199,7 +215,7 @@ describe('<AbandonnerLeBrouillon>', () => {
   it('le DELETE échoue : l’erreur se dit dans le dialogue, rien d’autre ne part, on reste sur la fiche', async () => {
     apiRequestMock.mockRejectedValueOnce(new Error('refus'));
     monter();
-    fireEvent.click(screen.getByRole('checkbox', { name: /Fermer aussi cette candidature/ }));
+    fermerAussi();
     confirmer();
 
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());

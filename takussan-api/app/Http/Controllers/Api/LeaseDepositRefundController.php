@@ -42,7 +42,7 @@ class LeaseDepositRefundController extends Controller
                 'lease' => LeaseResource::make($result['lease'])->forViewer($request->user())->resolve($request),
                 'state' => $this->refunds->state($result['lease']),
                 'payment_id' => $result['payment']->id,
-                'payout_id' => $result['payout']->id,
+                'payout_id' => $result['payout']?->id,
                 'invoice_id' => $result['invoice']?->id,
             ],
         ], 201);

@@ -91,7 +91,7 @@ class ReservationsDUnBienEnCorbeilleTest extends ApiTestCase
 
         $this->postJson("/api/bookings/{$aRefuser->id}/reject", ['reason' => 'Le logement n\'est plus à louer'])->assertOk();
         $this->postJson("/api/bookings/{$aAnnuler->id}/cancel")->assertOk();
-        $this->postJson("/api/booking-payments/{$acompte->id}/refund", ['refund_amount' => 60000])->assertOk();
+        $this->postJson("/api/booking-payments/{$acompte->id}/refund", ['refund_amount' => 60000, 'returned_by' => 'landlord'])->assertOk();
 
         $this->assertSame(BookingStatus::Rejected, $aRefuser->fresh()->status);
         // Son annulation, pas celle de l'agence : c'est ce que l'avis au client en dit.

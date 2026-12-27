@@ -21,7 +21,7 @@ export interface GestesDeLaFiche {
   /** « Contre-proposer » : une offre en attente, au personnel (TCK-2876). */
   readonly contreProposer: boolean;
   readonly annuler: boolean;
-  /** Le bail repris d'une candidature acceptée (P48.03, TCK-2878). */
+  /** Le bail repris d'une candidature acceptée (P48.03, TCK-2878), ou le contrat de vente d'une offre acceptée (TCK-4089). */
   readonly creerLeBail: boolean;
   /**
    * « Enregistrer un paiement » : le geste principal d'un séjour confirmé (maquette e5), un geste
@@ -80,6 +80,11 @@ export function paiementsRemboursables(booking: Pick<Booking, 'booking_payments'
 /** TCK-3742 (P320.02) — les paiements dont ce lecteur peut constater qu'un encaissement en double a été rendu. */
 export function doublonsARendre(booking: Pick<Booking, 'booking_payments'>): BookingPayment[] {
   return (booking.booking_payments ?? []).filter((p) => p.abilities?.refund_duplicate === true);
+}
+
+/** P352.01 — ceux que Takussan a encaissés et rend : l'agence les lit, sans geste. */
+export function doublonsRendusParTakussan(booking: Pick<Booking, 'booking_payments'>): BookingPayment[] {
+  return (booking.booking_payments ?? []).filter((p) => p.duplicate_refund_by_platform === true);
 }
 
 /**

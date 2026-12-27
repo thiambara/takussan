@@ -183,6 +183,9 @@ export type CreateBookingPaymentPayload = {
   payment_type?: 'deposit' | 'advance' | 'fee' | 'security_deposit' | 'other';
   /** P349.08 — le jour reçu ; absent, l'API horodate à l'instant. */
   paid_at?: string;
+  /** ADR-0160, point 4 — passer outre un paiement en ligne ouvert sur la réservation, motif à l'appui. */
+  override_open_checkout?: true;
+  override_reason?: string;
   /**
    * TCK-172 — set to `pending` for the customer self-service gateway flow. TCK-1266 — sans
    * `cancelled`, que `StoreBookingPaymentRequest` refuse. TCK-1311 — ni `refunded` : une ligne
@@ -262,6 +265,8 @@ export type RefundBookingPaymentPayload = {
   paymentId: number;
   refund_amount: number;
   refund_reason?: string;
+  /** P351.03 — qui rend l'argent : exigé du bailleur, jamais envoyé par le personnel. */
+  returned_by?: 'landlord' | 'agency';
 };
 
 /**
@@ -309,7 +314,7 @@ export function useRefundBookingPayment(bookingId: number) {
     {
       path: ({ paymentId }) => cheminApi`/api/booking-payments/${paymentId}/refund`,
       method: 'POST',
-      body: ({ refund_amount, refund_reason }) => ({ refund_amount, refund_reason }),
+      body: ({ refund_amount, refund_reason, returned_by }) => ({ refund_amount, refund_reason, returned_by }),
     },
     {
       invalidate: [

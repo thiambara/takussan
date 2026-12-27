@@ -349,7 +349,8 @@ class Booking extends AbstractModel
     public function cancelPendingPayments(): void
     {
         $this->payments()
-            ->where('status', PaymentStatus::Pending->value)
+            // ADR-0160, point 6 — les échecs d'avant aussi : payée ensuite, la ligne est à rendre.
+            ->whereIn('status', [PaymentStatus::Pending->value, PaymentStatus::Failed->value])
             ->orderBy('id')
             ->lockForUpdate()
             ->get()

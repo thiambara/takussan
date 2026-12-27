@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { readProviderPreference, type GatewayProvider } from '@/hooks/useInitiatePayment';
 import { usePaymentProviders } from '@/hooks/usePaymentProviders';
+import { direLesMontants, unMontantPositif, type MontantEnDevise } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 
@@ -44,7 +45,7 @@ export function PayerUneEcheance({
 }: {
   readonly echeance: EcheanceAPayer;
   /** `parts.payable_at_agency` : ce qui ne passe pas par ce paiement. */
-  readonly aLAgence: number;
+  readonly aLAgence: readonly MontantEnDevise[];
   readonly libelle: string;
   readonly variant?: 'default' | 'outline';
   /** `xl` : le geste pleine largeur de la carte (48 px, maquette « grand ») ; `lg` dans une rangée. */
@@ -69,7 +70,7 @@ function FeuilleDePaiement({
   onOpenChange,
 }: {
   readonly echeance: EcheanceAPayer;
-  readonly aLAgence: number;
+  readonly aLAgence: readonly MontantEnDevise[];
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
 }) {
@@ -89,8 +90,10 @@ function FeuilleDePaiement({
   const mois = echeance.periodStart ? f.date(echeance.periodStart, { month: 'long', year: 'numeric', dateStyle: undefined }) : null;
   const voyelle = mois && commenceParUneVoyelle(mois) ? 'oui' : 'non';
   const charges = echeance.nature === 'charges';
-  const titre = mois ? t(charges ? 'titreCharges' : 'titreLoyer', { mois, voyelle }) : t(charges ? 'titreChargesSansMois' : 'titreLoyerSansMois');
-  const ligne = mois ? t(charges ? 'chargesDe' : 'loyerDe', { mois, voyelle }) : t(charges ? 'charges' : 'loyer');
+  // TCK-4058 — une régularisation ou une pénalité posée à la main n'est pas « le loyer de … ».
+  const autre = echeance.nature === 'regularization' ? 'Regularisation' : echeance.nature === 'penalty' ? 'PenalitePosee' : null;
+  const titre = autre ? t(`titre${autre}`) : mois ? t(charges ? 'titreCharges' : 'titreLoyer', { mois, voyelle }) : t(charges ? 'titreChargesSansMois' : 'titreLoyerSansMois');
+  const ligne = autre ? t(autre === 'Regularisation' ? 'regularisation' : 'penalitePosee') : mois ? t(charges ? 'chargesDe' : 'loyerDe', { mois, voyelle }) : t(charges ? 'charges' : 'loyer');
 
   const pied = (
     <div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
@@ -128,10 +131,10 @@ function FeuilleDePaiement({
             </dd>
           </div>
         </dl>
-        {aLAgence > 0 ? (
+        {unMontantPositif(aLAgence) ? (
           <p className="mt-3 flex gap-2 text-ui leading-snug text-muted-foreground">
             <Info className="mt-0.5 size-4 flex-none" strokeWidth={1.75} aria-hidden="true" />
-            {t('horsPaiement', { montant: f.montantCourt(aLAgence, devise) })}
+            {t('horsPaiement', { montant: direLesMontants(aLAgence, f.montantCourt) })}
           </p>
         ) : null}
 

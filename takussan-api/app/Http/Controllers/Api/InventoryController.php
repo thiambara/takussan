@@ -24,6 +24,7 @@ use App\Services\Media\PrivateMediaAccess;
 use App\Services\Model\InventoryService;
 use App\Services\Pdf\DocumentPdfService;
 use App\Services\Pdf\PrintedIdentity;
+use App\Services\Property\EtatPublicDuBien;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -96,6 +97,7 @@ class InventoryController extends Controller
         // TCK-2648 — les noms que la fiche sert sous `forViewer` (le locataire, le bailleur, qui a signé
         // et pour qui) : chargés ici, une requête par relation.
         $inventory->load(['lease.tenant', 'lease.landlord', 'tenant', 'property', 'media', 'tenantSignedVia', 'ownerSignedBy', 'ownerSignedOnBehalfOf', 'ownerSignedVia']);
+        app(EtatPublicDuBien::class)->marquer([$inventory->property]);
 
         return $this->json([
             'data' => InventoryResource::make($inventory)
@@ -168,6 +170,7 @@ class InventoryController extends Controller
             // TCK-2646 (ADR-0098) — le code du locataire, quand le personnel recueille sa signature.
             $data['code'] ?? null,
             $request,
+            versionLue: $data['expected_version'] ?? null,
         );
 
         return $this->json([
@@ -185,7 +188,7 @@ class InventoryController extends Controller
     {
         // TCK-2913 (ADR-0098, amendement A) — `party=landlord` : le code part au bailleur du bail ;
         // absent, au locataire (l'appel d'avant l'amendement).
-        $sent = $this->signatures->sendOnsiteCode($inventory, $request->user(), $request->party());
+        $sent = $this->signatures->sendOnsiteCode($inventory, $request->user(), $request->party(), $request->validated('expected_version'));
 
         return $this->json(['data' => $sent], 202);
     }

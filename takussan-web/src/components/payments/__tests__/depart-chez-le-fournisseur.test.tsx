@@ -28,7 +28,7 @@ function Page() {
 const feuille = (
   <PayerUneEcheance
     libelle="Payer mon loyer"
-    aLAgence={0}
+    aLAgence={[]}
     echeance={{ paymentId: 9, currency: 'XOF', montant: undefined, montantAffiche: 150_000, nature: 'rent', periodStart: null }}
   />
 );

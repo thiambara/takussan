@@ -54,3 +54,16 @@ par l'intégration de la plateforme est réclamé à l'agence, qui n'a rien reç
 
 - **Fermer l'encaissement au bailleur dès que son bien a une agence** : l'argent continuerait d'être reçu en main propre, et le locataire serait relancé.
 - **Lire l'auteur de la saisie (`collector_id`)** : il dit qui a saisi, pas qui détient.
+
+## Amendement du 2026-12-27 — ce que l'agence doit au bailleur, et la caution encaissée en deux fois
+
+*Choix de réalisation de TCK-4051 (points 3 à 5).*
+
+- **Ce que l'agence rend au bailleur est un crédit** (`payout_credits`), pas une reprise négative : il a sa ligne au reversement suivant et peut le
+  constituer seul. Annulé ou échoué, le reversement le rend.
+- **Une caution est tenue par le bailleur si toutes ses lignes encaissées ont été reçues par lui.** Encaissée en partie par l'agence, ou reprise d'un bail
+  d'avant Takussan, elle reste rendue par l'agence.
+- **Toute somme de séjour saisie par le bailleur est chez lui**, pas seulement l'acompte et le solde (TCK-4090). Les frais sont à l'agence : il les lui doit
+  en entier, retenus au reversement suivant. Une caution de séjour et un paiement « autre » ne portent aucune commission.
+- **Une commission soldée à la main se rend** si l'encaissement s'annule ensuite, comme une commission retenue (TCK-4090).
+- **La file « À traiter » ne demande une restitution qu'à qui détient la caution** (TCK-4090).

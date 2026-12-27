@@ -11,6 +11,7 @@ use App\Policies\MaintenanceRequestPolicy;
 use App\Services\Maintenance\AgencyResponseTime;
 use App\Services\Maintenance\InvitesDeLIntervention;
 use App\Services\Maintenance\MaintenanceQueue;
+use App\Services\Maintenance\MaintenanceQuoteWorkflow;
 use App\Services\Maintenance\MaintenanceStateMachine;
 use App\Services\Maintenance\OwnerApprovalThreshold;
 use App\Services\Maintenance\OwnerReminder;
@@ -32,7 +33,7 @@ class MaintenanceRequestResource extends BaseResource
     private const QUOTE_FIELDS = [
         'quote_amount', 'quote_currency', 'quote_submitted_at', 'quote_decision_at',
         'quote_decision_by_id', 'quote_rejection_reason', 'quote_decision_by',
-        'quote_lines', 'quote_valid_until', 'quote_estimated_duration_days',
+        'quote_lines', 'quote_valid_until', 'quote_estimated_duration_days', 'quote_version',
     ];
 
     /**
@@ -95,6 +96,8 @@ class MaintenanceRequestResource extends BaseResource
             'quote_lines' => $this->quote_lines,
             'quote_valid_until' => $this->calendarDate($this->quote_valid_until),
             'quote_estimated_duration_days' => $this->quote_estimated_duration_days,
+            // P367.02 — ce que renvoie qui approuve ou refuse (`expected_version`).
+            'quote_version' => $this->resource->versionDuDevis(),
             'scheduled_at' => $this->iso($this->scheduled_at),
             'started_at' => $this->iso($this->started_at),
             'completed_at' => $this->iso($this->completed_at),
@@ -147,7 +150,9 @@ class MaintenanceRequestResource extends BaseResource
             // son agence), jamais au locataire, au prestataire, à un autre bailleur ni à une autre
             // agence — clé ABSENTE. Au détail seulement : une lecture par demande.
             if ($isPrincipal) {
-                $threshold = app(OwnerApprovalThreshold::class)->of($this->resource);
+                // TCK-4065 — dans une autre devise que le devis, le plafond ne se compare pas : il ne se montre pas à côté.
+                $plafond = app(OwnerApprovalThreshold::class);
+                $threshold = $plafond->comparable($this->resource) ? $plafond->of($this->resource) : null;
                 $data['owner_approval_threshold'] = $threshold !== null ? (float) $threshold : null;
             }
             // TCK-2911 (ADR-0120 § 3) — la mise en concurrence : aux seuls donneurs d'ordre (bailleur du
@@ -291,6 +296,8 @@ class MaintenanceRequestResource extends BaseResource
         $canRespond = ! in_array($status, MaintenanceQueue::NOT_ACCEPTABLE, true)
             && $user->can('respondToAssignment', $mr) && $mr->accepted_at === null;
 
+        $decidesQuote = $user->can('decideQuote', $mr) && in_array($status, MaintenanceStateMachine::AWAITING_QUOTE_DECISION, true);
+
         // Mêmes portes que `UpdateStatusMaintenanceRequestRequest::authorize()` : `update` PUIS
         // (acteur, cible). Le demandeur n'a pas `update` : il confirme par son propre geste.
         $transitions = collect($user->can('update', $mr) ? $machine->targetsFrom($mr) : [])
@@ -305,8 +312,9 @@ class MaintenanceRequestResource extends BaseResource
             'can_request_quote' => $user->can('manageQuotes', $mr)
                 && $machine->canTransition($status, MaintenanceStatus::QuoteRequested),
             // ADR-0037 — en `awaiting_owner`, seul le bailleur du bien tranche : `decideQuote` le dit.
-            'can_decide_quote' => $user->can('decideQuote', $mr)
-                && in_array($status, MaintenanceStateMachine::AWAITING_QUOTE_DECISION, true),
+            'can_decide_quote' => $decidesQuote,
+            // TCK-4059 (P359.02) — un devis expiré se refuse encore, il ne s'approuve plus.
+            'can_approve_quote' => $decidesQuote && ! MaintenanceQuoteWorkflow::expired($mr),
             // TCK-3712 — la décision se reprend tant que les travaux n'ont pas commencé.
             'can_reopen_quote' => in_array($status, MaintenanceStateMachine::REOPENABLE_QUOTE, true) && $user->can('reopenQuote', $mr),
             'can_view_quote_pdf' => $mr->quote_submitted_at !== null && $user->can('viewQuote', $mr),
@@ -327,6 +335,8 @@ class MaintenanceRequestResource extends BaseResource
             'can_view_journal' => $user->can('viewJournal', $mr),
             // TCK-2917 (ADR-0118 § 3) — « Changer le créneau » du demandeur.
             'can_request_reschedule' => $user->can('requestReschedule', $mr),
+            // TCK-4052 — « Fixer ce créneau » sur une demande en attente : la règle du `PATCH {scheduled_at}`.
+            'can_set_schedule' => ! $terminal && $status !== MaintenanceStatus::Completed && $user->can('setSchedule', $mr),
             'transitions' => $transitions,
         ];
     }

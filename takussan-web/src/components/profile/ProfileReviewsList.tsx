@@ -503,7 +503,7 @@ function AuthoredReviewCard({
   const t = useTranslations('profile.reviews');
   const date = review.created_at ? formatDate(review.created_at, locale as Locale) : '';
   const targetTitle = review.target?.title ?? t('targetFallback');
-  const targetHref = review.target?.type === 'property' && review.target.slug
+  const targetHref = review.target?.type === 'property' && review.target.slug && review.target.has_public_page !== false
     ? `/properties/${review.target.slug}#avis`
     : null;
 

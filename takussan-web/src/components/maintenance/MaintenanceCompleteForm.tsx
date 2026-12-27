@@ -10,7 +10,10 @@ import {
   FormTextarea,
 } from '@/components/forms';
 import { Button } from '@/components/ui/button';
+import { useFormState } from 'react-hook-form';
+
 import { useApiForm } from '@/hooks/useApiForm';
+import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import {
   maintenanceCompleteSchema,
   type MaintenanceCompleteInput,
@@ -86,6 +89,10 @@ export function MaintenanceCompleteForm({
     },
   });
 
+  // P388.02 (TCK-4088) — les photos de fin, prises sur place, vivent hors du formulaire : `isDirty` ne les voit pas.
+  const { isDirty } = useFormState({ control: form.control });
+  useAvertissementDepart(isDirty || photos.length > 0 || isSubmitting);
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -94,7 +101,7 @@ export function MaintenanceCompleteForm({
     >
       <div className="flex items-center justify-between">
         <h2 className="font-display text-base font-semibold text-foreground">{t('title')}</h2>
-        <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+        <Button type="button" variant="ghost" size="sm" disabled={isSubmitting} onClick={onClose}>
           {tCommon('actions.cancel')}
         </Button>
       </div>
@@ -107,6 +114,7 @@ export function MaintenanceCompleteForm({
         control={form.control}
         label={t('notes_label')}
         placeholder={t('notes_placeholder')}
+        readOnly={isSubmitting}
         rows={4}
       />
 
@@ -117,6 +125,7 @@ export function MaintenanceCompleteForm({
           label={t('cost_label')}
           profil="montant"
           min={0}
+          readOnly={isSubmitting}
           placeholder="0"
         />
       ) : null}
@@ -134,6 +143,7 @@ export function MaintenanceCompleteForm({
           accept="image/jpeg,image/png,image/webp"
           capture="environment"
           multiple
+          disabled={isSubmitting}
           onChange={(e) => setPhotos(Array.from(e.target.files ?? []))}
           className="block w-full text-sm text-muted-foreground file:mr-3 file:h-8 file:cursor-pointer file:rounded-lg file:border file:border-border file:bg-background file:px-3 file:text-sm file:font-medium file:text-foreground hover:file:bg-muted"
         />

@@ -36,8 +36,10 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/context/AuthContext';
 import { PIPELINE_QUERY_KEY } from '@/hooks/pipelineKeys';
+import { useCleIdempotence } from '@/hooks/useCleIdempotence';
 import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { codeMetierDe } from '@/lib/api';
 import { cleDeLEntree, entreesDesPages, filtreDeLURL, FILTRES_DU_FIL, PARAMETRE_DU_FILTRE, pageSuivante, requeteAvecFiltre, typesDuFiltre, type CleDeFiltre } from '@/lib/crm/fil-du-client';
 import { rendreFocalisable } from '@/lib/focus-de-ligne';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -318,16 +320,20 @@ function SaisieDuFil({ customer, demande }: { readonly customer: CustomerDetail;
   // `envoi.isPending` à faux, le rendu n'étant pas encore passé : la référence, elle, est posée
   // AVANT `mutate` et relue aussitôt (contre-vérification de TCK-2589, 2 POST mesurés).
   const enVol = useRef(false);
+  // TCK-4097 (ADR-0072) — la même note renvoyée après une réponse perdue ne s'écrit pas deux fois.
+  const idempotence = useCleIdempotence();
 
   const envoi = useMutation({
     mutationFn: async ({ m, corps, epinglee }: { readonly m: Mode; readonly corps: string; readonly epinglee: boolean }) => {
       if (m === 'tache') await createCustomerTask(token ?? '', customer.id, { title: corps });
-      else await createCustomerNote(token ?? '', customer.id, corps, epinglee);
+      else await createCustomerNote(token ?? '', customer.id, corps, epinglee, undefined, idempotence.cle());
       return m;
     },
-    onSuccess: (m, { epinglee }) => {
-      setTexte('');
-      setEpingler(false);
+    onSuccess: (m, { corps, epinglee }) => {
+      if (m === 'note') idempotence.apres({ ok: true });
+      // P378.03 (TCK-4078) — la note suivante, commencée pendant l'envoi, reste.
+      setTexte((courant) => (courant.trim() === corps ? '' : courant));
+      setEpingler((courant) => (epinglee ? false : courant));
       if (m === 'tache') {
         for (const queryKey of relecturesDUneTache(customer.id)) void queryClient.invalidateQueries({ queryKey });
       } else {
@@ -339,6 +345,7 @@ function SaisieDuFil({ customer, demande }: { readonly customer: CustomerDetail;
         if (epinglee) router.refresh();
       }
     },
+    onError: (e) => idempotence.apres({ ok: false, code: codeMetierDe(e) }),
     onSettled: () => {
       enVol.current = false;
     },

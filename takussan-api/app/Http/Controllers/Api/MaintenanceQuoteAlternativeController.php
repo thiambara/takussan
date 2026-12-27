@@ -8,6 +8,7 @@ use App\Http\Resources\MaintenanceRequestResource;
 use App\Models\Enums\Currency;
 use App\Models\MaintenanceQuoteAlternative;
 use App\Models\MaintenanceRequest;
+use App\Services\Maintenance\CurrencyUnit;
 use App\Services\Maintenance\MaintenanceStateMachine;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,7 @@ class MaintenanceQuoteAlternativeController extends Controller
                 ['max' => MaintenanceQuoteAlternative::MAX_PER_REQUEST],
             );
 
-            $currency = $request->validated('currency') ?? $locked->quote_currency ?? Currency::XOF->value;
+            $currency = $request->validated('currency') ?? CurrencyUnit::of($locked)->value;
             $alternative = MaintenanceQuoteAlternative::query()->create([
                 'maintenance_request_id' => $locked->id,
                 'provider_id' => $request->validated('provider_id'),

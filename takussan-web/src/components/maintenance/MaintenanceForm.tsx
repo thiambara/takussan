@@ -17,7 +17,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { Controller } from 'react-hook-form';
+import { Controller, useFormState } from 'react-hook-form';
 
 import {
   FormGlobalError,
@@ -92,8 +92,10 @@ export function MaintenanceForm({
     },
   });
 
-  // P350.05 (TCK-4036) — la demande, puis ses photos : fermer la page en perdrait une partie.
-  useAvertissementDepart(isSubmitting);
+  // P350.05 (TCK-4036) — la demande, puis ses photos : fermer la page en perdrait une partie. P388.01 (TCK-4088) — et
+  // avant l'envoi, la saisie ; les photos vivent hors du formulaire, `isDirty` ne les voit pas.
+  const { isDirty } = useFormState({ control: form.control });
+  useAvertissementDepart(isSubmitting || (!create.isSuccess && (isDirty || photos.length > 0)));
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
@@ -105,6 +107,7 @@ export function MaintenanceForm({
         control={form.control}
         label={t('title_label')}
         placeholder={t('title_placeholder')}
+        readOnly={isSubmitting}
         required
       />
 
@@ -114,6 +117,7 @@ export function MaintenanceForm({
         control={form.control}
         label={t('description_label')}
         placeholder={t('description_placeholder')}
+        readOnly={isSubmitting}
         rows={5}
         required
       />
@@ -128,6 +132,7 @@ export function MaintenanceForm({
               label: tCategory(c),
             }))}
             label={t('category_label')}
+            disabled={isSubmitting}
             required
           />
         </div>
@@ -161,6 +166,7 @@ export function MaintenanceForm({
           type="file"
           accept="image/jpeg,image/png,image/webp"
           multiple
+          disabled={isSubmitting}
           aria-describedby={borneId}
           onChange={(e) => {
             const choisies = Array.from(e.target.files ?? []);

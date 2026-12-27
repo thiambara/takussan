@@ -124,8 +124,9 @@ class CloturesDesGestesTest extends ApiTestCase
     }
 
     /**
-     * Décision du porteur : un prestataire retiré (`unassigned`) ou qui refuse (`declined`) n'a plus de créneau
-     * à poser, et son devis n'attend plus personne. Jugé chez le bailleur, qui reste au fil.
+     * Le devis d'un prestataire retiré (`unassigned`) ou qui refuse (`declined`) n'attend plus personne. TCK-4052
+     * (P354.04, ADR-0118) — la demande de créneau, elle, attend encore l'agence, jusqu'à ce qu'une date soit posée.
+     * Jugé chez le bailleur, qui reste au fil.
      *
      * @return array<string, array{0: string, 1: \Closure(self): void}>
      */
@@ -144,7 +145,7 @@ class CloturesDesGestesTest extends ApiTestCase
     }
 
     #[DataProvider('departsDuPrestataire')]
-    public function test_le_prestataire_qui_part_clot_le_creneau_et_le_devis(string $code, \Closure $partir): void
+    public function test_le_prestataire_qui_part_clot_le_devis_et_laisse_la_demande_de_creneau(string $code, \Closure $partir): void
     {
         $this->ecrire('maintenance.slot_requested', [$this->bailleur, $this->prestataire]);
         $this->ecrire('maintenance.quote_submitted', [$this->bailleur]);
@@ -155,8 +156,30 @@ class CloturesDesGestesTest extends ApiTestCase
 
         $this->assertSame($code, $this->fil->messages()->where('type', 'event')->latest('id')->firstOrFail()->metadata['code']);
         $attendus = $this->attendus($this->bailleur);
-        $this->assertFalse($attendus['maintenance.slot_requested']);
+        $this->assertTrue($attendus['maintenance.slot_requested']);
         $this->assertFalse($attendus['maintenance.quote_submitted']);
+        $this->assertSame('vous', $this->file($this->bailleur));
+
+        // Une date posée, avec le suivant : la demande de créneau n'attend plus personne.
+        Sanctum::actingAs($this->bailleur);
+        $this->patchJson("/api/maintenance-requests/{$this->mr->id}", [
+            'assigned_to' => $this->providerFor($this->mr->property->agency)->id,
+            'scheduled_at' => now()->addDays(3)->toIso8601String(),
+        ])->assertOk();
+        $this->travel(1)->seconds();
+        $this->assertFalse($this->attendus($this->bailleur)['maintenance.slot_requested']);
+        $this->assertNotSame('vous', $this->file($this->bailleur));
+    }
+
+    /** Un devis seul s'éteint avec son prestataire : plus rien n'attend le bailleur. */
+    #[DataProvider('departsDuPrestataire')]
+    public function test_le_prestataire_qui_part_clot_son_devis_seul(string $code, \Closure $partir): void
+    {
+        $this->ecrire('maintenance.quote_submitted', [$this->bailleur]);
+        $this->travel(1)->seconds();
+
+        $partir($this);
+
         $this->assertNotSame('vous', $this->file($this->bailleur));
     }
 

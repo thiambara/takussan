@@ -92,7 +92,7 @@ class PayoutWriteResponseTest extends TestCase
             'payout_method_id' => $method->id,
         ])->assertCreated()->json('data.id');
 
-        $this->postJson("/api/payouts/{$id}/cancel")->assertOk()
+        $this->postJson("/api/payouts/{$id}/cancel", ['reason' => 'Préparé par erreur'])->assertOk()
             ->assertJsonPath('data.payout_method_masked', '•••• 2222')
             ->assertJsonPath('data.issuer.id', $issuer->id);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Services\Lease;
 
+use App\Domain\Notifications\NotificationCode;
 use App\Domain\Settings\EditablePlatformSettings;
 use App\Events\Lease\LeaseEarlyTerminationCancelled;
 use App\Events\Lease\LeaseEarlyTerminationConfirmed;
@@ -9,15 +10,23 @@ use App\Events\Lease\LeaseEarlyTerminationRequested;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\LeaseType;
+use App\Models\Enums\PaymentStatus;
 use App\Models\Invoice;
 use App\Models\Lease;
+use App\Models\LeasePayment;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Admin\PlatformSettingService;
+use App\Services\Commission\CommissionLedgerService;
+use App\Services\Invoice\GestesDeLaFacture;
 use App\Services\Invoice\InvoiceNumberAllocator;
 use App\Services\Model\InvoiceService;
 use App\Services\Model\LeaseService;
 use App\Services\Model\ReferenceNumberGenerator;
+use App\Services\Notifications\NotificationRenderer;
+use App\Services\Payout\EncaissementDuBailleur;
+use App\Services\Payout\PayoutCalculator;
+use App\Services\Payout\PayoutClawbacks;
 use App\Support\ScopedSetting;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -101,6 +110,7 @@ class EarlyTerminationService
                 'early_termination_requested_by' => $actor->id,
                 'early_termination_effective_date' => $effective->toDateString(),
                 'early_termination_penalty_amount' => $penalty,
+                'early_termination_penalty_waived_at' => null,
                 'early_termination_reason' => isset($data['reason']) ? trim((string) $data['reason']) : null,
                 'notice_period_days' => $notice,
                 'early_termination_invoice_id' => $invoice?->id,
@@ -167,7 +177,7 @@ class EarlyTerminationService
             // s'annule que par un avoir, comme toute facture émise. Déjà annulée à part, elle
             // n'en reçoit pas un second.
             if ($invoice && ! in_array($invoice->status, [InvoiceStatus::Cancelled, InvoiceStatus::Void], true)) {
-                app(InvoiceService::class)->cancel($invoice, $actor);
+                app(InvoiceService::class)->cancel($invoice, $actor, duPreavis: true);
             }
 
             // TCK-3902 — ce que la ligne va perdre, gardé au journal.
@@ -185,6 +195,7 @@ class EarlyTerminationService
                 'early_termination_requested_by' => null,
                 'early_termination_effective_date' => null,
                 'early_termination_penalty_amount' => null,
+                'early_termination_penalty_waived_at' => null,
                 'early_termination_reason' => null,
                 // TCK-2906 — le préavis est un terme du contrat, saisi à la création : l'annulation d'un
                 // départ ne le remet plus à nul (un 90 signé redevenait le défaut de 30 jours).
@@ -226,7 +237,7 @@ class EarlyTerminationService
             }
 
             $penalty = (float) ($lease->early_termination_penalty_amount ?? 0);
-            if ($penalty > 0 && ! $this->isPenaltyPaid($lease)) {
+            if ($penalty > 0 && $lease->early_termination_penalty_waived_at === null && ! $this->isPenaltyPaid($lease)) {
                 throw ValidationException::withMessages([
                     'invoice' => [__('messages.lease_early_termination_penalty_unpaid')],
                 ])->status(422);
@@ -244,6 +255,11 @@ class EarlyTerminationService
                 'termination_reason' => $lease->early_termination_reason,
             ])->save();
 
+            if ($lease->type === LeaseType::Sale) {
+                app(CommissionLedgerService::class)->cancelForCancelledSale($lease, $actor);
+                $this->reprendreAuVendeur($lease);
+            }
+
             activity('Lease')
                 ->performedOn($lease)
                 ->causedBy($actor)
@@ -260,6 +276,63 @@ class EarlyTerminationService
 
             return $lease;
         });
+    }
+
+    /**
+     * P362.02 (ADR-0174, point 6) — la vente annulée rend tout à l'acheteur : ce que l'agence avait déjà versé au vendeur se
+     * reprend sur ses versements suivants, et la commission de ce qu'il a reçu lui-même tombe.
+     */
+    private function reprendreAuVendeur(Lease $vente): void
+    {
+        LeasePayment::query()->where('lease_id', $vente->id)
+            ->whereIn('payment_type', array_column(PayoutCalculator::SALE_TYPES, 'value'))
+            ->where('status', PaymentStatus::Paid->value)
+            ->orderBy('id')->lockForUpdate()->get()
+            ->each(fn (LeasePayment $piece) => app(PayoutClawbacks::class)->recordRefund($piece, (float) $piece->amount, now(), rembourse: false));
+        app(EncaissementDuBailleur::class)->suivreLaVente($vente);
+    }
+
+    /**
+     * P355.02 (ADR-0039, dernier amendement du 2026-12-26, point 3) — l'agence renonce à l'indemnité de départ : sa facture
+     * s'annule par un avoir, et le bail se clôt à la date d'effet comme si elle ne devait rien. Vaut aussi pour une facture
+     * déjà annulée à part, qui tenait le bail en préavis pour toujours.
+     */
+    public function waivePenalty(Lease $lease, User $actor, string $motif): Lease
+    {
+        $lease = DB::transaction(function () use ($lease, $actor, $motif): Lease {
+            $lease = Lease::query()->lockForUpdate()->findOrFail($lease->id);
+            abort_code_unless(GestesDuBail::indemniteEnCours($lease), 422, 'lease.exit_penalty_not_due');
+
+            $invoice = Invoice::query()->lockForUpdate()->find($lease->early_termination_invoice_id);
+            abort_code_if($invoice?->status === InvoiceStatus::Paid, 422, 'lease.exit_penalty_paid');
+            if ($invoice !== null && GestesDeLaFacture::annulable($invoice)) {
+                app(InvoiceService::class)->cancel($invoice, $actor, duPreavis: true);
+            }
+
+            $lease->forceFill(['early_termination_penalty_waived_at' => now()])->save();
+
+            activity('Lease')
+                ->performedOn($lease)
+                ->causedBy($actor)
+                ->withProperties([
+                    'reason' => $motif,
+                    'penalty_amount' => (float) $lease->early_termination_penalty_amount,
+                    'invoice_id' => $invoice?->id,
+                ])
+                ->event('lease_exit_penalty_waived')
+                ->log('lease_exit_penalty_waived');
+
+            return $lease->refresh();
+        });
+
+        rescue(function () use ($lease, $actor): void {
+            $avis = app(AvisAuxPartiesDuBail::class);
+            $params = ['amount' => NotificationRenderer::money($lease->early_termination_penalty_amount, $lease->currency)];
+            $avis->auLocataire($lease, NotificationCode::LeaseExitPenaltyWaived, $params);
+            $avis->auBailleur($lease, NotificationCode::LeaseExitPenaltyWaived, $params, $actor);
+        });
+
+        return $lease;
     }
 
     /**

@@ -74,7 +74,7 @@ describe('<PageDuLienDAction> (TCK-2983)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer la visite' }));
     await screen.findByText('C’est fait');
-    expect(appels[1]).toMatchObject({ method: 'POST', body: '{}' });
+    expect(appels[1]).toMatchObject({ method: 'POST', body: JSON.stringify({ expected_scheduled_at: OBJET.scheduled_at }) });
     expect(texte()).toContain('La visite est confirmée');
     expect(screen.getByRole('link', { name: 'Créer mon mot de passe' }).getAttribute('href')).toBe('/auth/forgot-password');
   });
@@ -142,6 +142,25 @@ describe('<PageDuLienDAction> (TCK-2983)', () => {
     expect(JSON.parse(appels[2].body ?? '')).toEqual({ signature: 'data:image/png;base64,AAAA', code: '481927' });
   });
 
+  // P367.01 — la page ne montre pas l'état des lieux : elle y mène, et le code comme la signature disent la version lue.
+  it('signer : le lien vers la fiche, et la version lue avec le code ; changée, la page se relit et le dit', async () => {
+    const etat = (content_version: string) => lien('inventory.sign', { id: 19, content_version, property_title: 'F3 Sacré-Cœur' });
+    bouchonner(
+      reponse(200, etat('v1')),
+      reponse(409, { message: 'x', code: 'common.changed_since_read' }),
+      reponse(200, etat('v2')),
+      reponse(200, { data: { channel: 'sms' } }),
+    );
+    render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    expect((await screen.findByRole('link', { name: 'Lire l’état des lieux avant de signer' })).getAttribute('href')).toBe('/app/inventories/19');
+    fireEvent.click(screen.getByRole('button', { name: 'Recevoir mon code' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('L’état des lieux a changé. Relisez-le avant de signer.');
+    expect(JSON.parse(appels[1].body ?? '')).toEqual({ expected_version: 'v1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Recevoir mon code' }));
+    await screen.findByTestId('code-de-signature');
+    expect(JSON.parse(appels[3].body ?? '')).toEqual({ expected_version: 'v2' });
+  });
+
   // TCK-3533 (P297.05) — l'agence n'est prévenue qu'à la dernière signature : avant elle, l'écran ne parle que de la sienne.
   it.each([
     ['pending_signature', 'Votre signature est enregistrée.', 'agence est prévenue'],
@@ -199,6 +218,23 @@ describe('<PageDuLienDAction> (TCK-2983)', () => {
     render(withIntl(<PageDuLienDAction jeton={JETON} />));
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmer la visite' }));
     await attendre();
+  });
+
+  it('TCK-4059 (P359.01) — le jour du passage passé : dit à la lecture comme au geste, sans bouton', async () => {
+    const attendre = async () => {
+      expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Le jour du passage est passé');
+      expect(texte()).toContain('fixer un autre passage');
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+    };
+    bouchonner(reponse(200, { data: { ...lien('maintenance_request.accept').data, state: 'time_passed' } }));
+    const { unmount } = render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    await waitFor(attendre);
+    unmount();
+
+    bouchonner(reponse(200, lien('maintenance_request.accept')), reponse(422, { code: 'maintenance.slot_passed', message: 'server text' }));
+    render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    fireEvent.click(await screen.findByRole('button', { name: /accepte/i }));
+    await waitFor(attendre);
   });
 
   const MORTS = [

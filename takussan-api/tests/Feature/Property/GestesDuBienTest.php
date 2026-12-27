@@ -109,7 +109,10 @@ class GestesDuBienTest extends ApiTestCase
             'réservé' => $this->bien($this->admin, PropertyStatus::Available),
             'visité demain' => $this->bien($this->admin, PropertyStatus::Available),
             'sous bail' => $this->bien($this->admin, PropertyStatus::Available),
+            // TCK-4090 (P279.09) — « Publier » s'offrait à côté du bandeau « retiré par la plateforme ».
+            'retiré par la plateforme' => $this->bien($this->admin, PropertyStatus::Rejected),
         ];
+        DB::table('properties')->where('id', $biens['retiré par la plateforme']->id)->update(['platform_hold_at' => now()]);
         Booking::factory()->create(['property_id' => $biens['réservé']->id, 'agency_id' => $this->agence->id, 'status' => BookingStatus::Confirmed]);
         Lease::factory()->create(['property_id' => $biens['sous bail']->id, 'agency_id' => $this->agence->id, 'status' => LeaseStatus::Active]);
         PropertyVisit::factory()->create(['property_id' => $biens['visité demain']->id, 'status' => VisitStatus::Scheduled, 'scheduled_at' => now()->addDay()]);

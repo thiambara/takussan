@@ -135,6 +135,10 @@ describe('les demandes encore ouvertes', () => {
     await api.auRepos();
     expect(closesAvantLeStatut).toBe(2);
     expect(clotures()).toEqual(['/api/bookings/31/reject', '/api/property-visits/11/cancel']);
+    // TCK-4091 (P391.04) — chacun part avec son motif, celui que le statut choisi dit déjà, et l'agent l'a lu.
+    expect(within(dialogue).getByText('Motif transmis : Bien déjà vendu.')).toBeInTheDocument();
+    expect(api.appels('/api/bookings/31/reject')[0]!.corps).toEqual({ reason_code: 'property_sold', reason: 'Bien déjà vendu' });
+    expect(api.appels('/api/property-visits/11/cancel')[0]!.corps).toEqual({ reason: 'Bien déjà vendu' });
   });
 
   it('sans rien cocher, seul le statut change', async () => {
@@ -174,6 +178,7 @@ describe('les demandes encore ouvertes', () => {
     await user.click(within(dialogue).getByRole('button', { name: T.sold.passer }));
     expect(await within(dialogue).findByText('Déjà annulée.')).toBeInTheDocument();
     expect(within(dialogue).getByText(T.demandes.echec)).toBeInTheDocument();
+    expect(api.appels('/api/bookings/32/cancel')[0]!.corps).toEqual({ reason: 'Bien déjà vendu' });
     expect(updatePropertyStatusAction).not.toHaveBeenCalled();
   });
 
@@ -197,6 +202,7 @@ describe('les demandes encore ouvertes', () => {
     await user.click(within(dialogue).getByRole('button', { name: T.archived.passer }));
     await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'archived', null));
     expect(clotures()).toEqual(['/api/bookings/41/reject']);
+    expect(api.appels('/api/bookings/41/reject')[0]!.corps).toEqual({ reason_code: 'property_unavailable', reason: 'Bien indisponible' });
   });
 
   it('seul un séjour confirmé reste : rien à cocher, et l’aide ne propose pas de cocher', async () => {

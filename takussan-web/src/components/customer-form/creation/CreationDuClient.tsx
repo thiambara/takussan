@@ -14,6 +14,7 @@ import { PanneauDroit } from '@/components/ui/panneau-droit';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
+import { useCleIdempotence } from '@/hooks/useCleIdempotence';
 import { useEcriture } from '@/hooks/useEcriture';
 import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
@@ -77,6 +78,8 @@ export function CreationDuClient({ open, onClose, initial, visiteDOrigine, echec
   const tCrm = useTranslations('agentCrm.form');
   const finDEnvoi = useFinDEnvoi();
   const ecrire = useEcriture('client');
+  // TCK-4097 (ADR-0072) — la même fiche renvoyée après une réponse perdue ne se crée pas deux fois.
+  const idempotence = useCleIdempotence();
   const large = useMatchesMedia('(width >= 80rem)');
   const [etape, setEtape] = useState<1 | 2>(1);
   const [aLaFin, setALaFin] = useState<CustomerDuplicateMatch[] | null>(null);
@@ -100,7 +103,8 @@ export function CreationDuClient({ open, onClose, initial, visiteDOrigine, echec
       const result = await ecrire(() => createCustomerAction({
         ...sansStatut(payload),
         ...(visiteDOrigine !== undefined ? { property_visit_id: visiteDOrigine } : {}),
-      }, espaceDeLOnglet()), { relirePage: false });
+      }, espaceDeLOnglet(), idempotence.cle()), { relirePage: false });
+      idempotence.apres(result);
       if (!result.ok) {
         if (result.duplicates) {
           setALaFin(result.duplicates);

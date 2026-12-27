@@ -243,7 +243,6 @@ class EffacementAdminDAgenceTest extends ApiTestCase
     public static function departsPendantLaGrace(): iterable
     {
         yield 'l’autre administrateur perd son profil' => ['profil'];
-        yield 'celui qui part retire l’autre' => ['retrait'];
         yield 'les deux effacent leur compte' => ['effacement'];
     }
 
@@ -259,10 +258,6 @@ class EffacementAdminDAgenceTest extends ApiTestCase
 
         if ($depart === 'profil') {
             $autre->agencyAdminProfiles()->delete();
-        } elseif ($depart === 'retrait') {
-            // Le retrait d'un membre est protégé par le second facteur (`ProtectedActions`).
-            $admin->forceFill(['two_factor_enabled' => true, 'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET])->save();
-            $this->actingAsApi($admin->fresh())->deleteJson("/api/agencies/{$agence->id}/members/{$autre->id}")->assertOk();
         } else {
             $suppressions->requestDeletion($autre);
             $this->executer($autre);
@@ -274,6 +269,19 @@ class EffacementAdminDAgenceTest extends ApiTestCase
         $this->assertSame(AgencyStatus::Inactive, $agence->fresh()->status);
         $this->assertSame('succession', Activity::query()->where('event', 'agency.admin_erased')
             ->where('subject_id', $agence->id)->latest('id')->firstOrFail()->properties['outcome']);
+    }
+
+    /** TCK-4090 — celui qui a demandé son effacement ne compte plus : il ne retire pas le seul administrateur qui reste. */
+    public function test_celui_qui_part_ne_retire_pas_l_autre_administrateur(): void
+    {
+        $agence = $this->agenceDe($admin);
+        $autre = $this->personnel($agence, 'agency_admin');
+        app(AccountDeletionService::class)->requestDeletion($admin);
+        // Le retrait d'un membre est protégé par le second facteur (`ProtectedActions`).
+        $admin->forceFill(['two_factor_enabled' => true, 'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET])->save();
+
+        $this->actingAsApi($admin->fresh())->deleteJson("/api/agencies/{$agence->id}/members/{$autre->id}")
+            ->assertStatus(422)->assertJsonPath('code', 'agency_member.cannot_remove_last_admin');
     }
 
     /** P313.04 (TCK-3659) — le point 4 suit le point 1 : une agence suspendue le reste. */

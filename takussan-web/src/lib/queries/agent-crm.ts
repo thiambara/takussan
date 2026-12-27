@@ -17,6 +17,7 @@ import type {
 } from '@/types/agent-crm';
 import { cheminApi } from '@/lib/chemin-api';
 import { nomAffichable } from '@/lib/identite';
+import { finDuBail } from '@/lib/fin-du-bail';
 import { clientsKeys } from '@/lib/queries/cles-des-familles';
 import { lireToutesLesPages, PAR_PAGE_MAX } from '@/lib/queries/toutes-les-pages';
 
@@ -49,6 +50,8 @@ interface LinkedRow {
   scheduled_at?: string | null;
   start_date?: string | null;
   end_date?: string | null;
+  early_termination_effective_date?: string | null;
+  terminated_at?: string | null;
   reference_number?: string | null;
   property?: { id: number; title: string } | null;
 }
@@ -81,7 +84,7 @@ export async function fetchCustomerLinked(
       path: '/api/leases',
       table: 'leases',
       filter: { tenant_id: customerId },
-      cols: ['id', 'property_id', 'reference_number', 'status', 'start_date', 'end_date'],
+      cols: ['id', 'property_id', 'reference_number', 'status', 'start_date', 'end_date', 'early_termination_effective_date', 'terminated_at'],
       sort: '-start_date',
     },
   }[kind];
@@ -103,7 +106,7 @@ export async function fetchCustomerLinked(
     id: row.id,
     status: row.status ?? null,
     date: row.scheduled_at ?? row.start_date ?? null,
-    end_date: row.end_date ?? null,
+    end_date: finDuBail(row),
     reference_number: row.reference_number ?? null,
     property: row.property ? { id: row.property.id, title: row.property.title } : null,
   }));

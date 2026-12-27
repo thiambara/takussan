@@ -41,6 +41,11 @@
       "en": "Adjustment receipt",
       "wo": "Reçu de régularisation"
     },
+    "receipt_sale_price": {
+      "fr": "Reçu du prix de vente",
+      "en": "Sale price receipt",
+      "wo": "Reçu du prix de vente"
+    },
     "receipt_penalty": {
       "fr": "Reçu de pénalité",
       "en": "Penalty receipt",

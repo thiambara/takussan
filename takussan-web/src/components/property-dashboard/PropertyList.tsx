@@ -80,7 +80,7 @@ export function PropertyList({
   const ecrire = useEcriture('bien');
   const searchParams = useSearchParams();
   const { data: properties } = page;
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [cochesDeLaListe, setSelectedIds] = useState<number[]>([]);
   const [bulkAgentId, setBulkAgentId] = useState<string>('');
   const [pending, startTransition] = useTransition();
   const [bulkMessage, setBulkMessage] = useState<string | null>(null);
@@ -97,6 +97,8 @@ export function PropertyList({
     () => properties?.map((property) => property.id) ?? [],
     [properties],
   );
+  // P368.04 — le lot ne porte que sur les biens à l'écran : un bien coché avant un filtre ou un changement de page n'en est plus.
+  const selectedIds = cochesDeLaListe.filter((id) => visibleIds.includes(id));
 
   // Les paramètres qui ne filtrent pas — ni ceux de l'AUTRE mode, gardés pour le retour (TCK-2638) — ne
   // font pas d'un portefeuille vide un « filtre sans résultat ».

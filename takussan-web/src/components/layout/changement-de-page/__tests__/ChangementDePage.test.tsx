@@ -1,5 +1,5 @@
 /**
- * ADR-0156 (P337.02, P337.03, P337.05) — la brique que montent les deux coques : l'annonce, le focus, la position. Son
+ * ADR-0156 (P337.02, P337.03, P337.05) — l'annonce, que monte le layout racine, et la brique des deux coques : le focus, la position. Son
  * branchement dans `AppShell` et `SuperAdminShell` : `coques.test.tsx`.
  *
  * Next est joué par ce qu'il fait au DOM : une balise `<title>` par page, insérée devant les autres, et sa région d'annonce.
@@ -11,6 +11,7 @@ import { flushSync } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RouteSkeleton } from '@/components/console/RouteSkeleton';
+import { AnnonceDeLaPage } from '../AnnonceDeLaPage';
 import { ChangementDePage } from '../ChangementDePage';
 import { annonceurDeNext } from '../useAnnonceDeLaPage';
 import { useChoixDUnePage } from '../useFocusDeLaPage';
@@ -40,6 +41,7 @@ function Coque({ page }: { readonly page: ReactNode }) {
       <button type="button">cloche</button>
       <main id="contenu" tabIndex={-1}>{page}</main>
       <ChangementDePage contenu="contenu" choix={choix} />
+      <AnnonceDeLaPage />
     </>
   );
 }
@@ -165,6 +167,20 @@ describe('l’annonce (P337.02)', () => {
     expect(annonce()).toBe('Fiche client — Takussan');
     await aller('/app/customers/5');
     expect(annonce()).toBe('');
+  });
+
+  it.each([
+    ['la liste publique des biens', '/fr/agencies', '/fr/properties'],
+    ['un changement de langue', '/fr/agencies', '/en/agencies'],
+    ['de la connexion à l’espace', '/auth/login', '/app'],
+  ])('TCK-4079 — hors des coques aussi : %s', async (_nom, depart, arrivee) => {
+    nav.chemin = depart;
+    const { aller } = monter();
+    await aller(arrivee, <p>squelette</p>);
+    await nextDit('');
+    await titreArrive('La page neuve — Takussan');
+    await passer(1000);
+    expect(annonce()).toBe('La page neuve — Takussan');
   });
 
   it('la région de Next est celle que lit la brique', async () => {

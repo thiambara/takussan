@@ -104,6 +104,15 @@ describe('CreatePayoutDialog — le calcul se lit, il ne se saisit pas (TCK-594)
     expect(screen.queryByText(/Ce bailleur doit encore/)).not.toBeInTheDocument();
   });
 
+  // P362.02 (TCK-4090) — le prix d'une vente se disait « Loyer — bail », au taux « 4,44444444 % du bail ».
+  it('dit la vente et le taux de son contrat', async () => {
+    const vente = { reference_number: 'LP-9', lease_id: 9, lease_reference: 'VT-9', property_id: 1, paid_at: '2026-09-05T10:00:00Z', amount: 45000000, commission_rate: 4.44444444, commission_rate_source: 'lease', commission: 2000000, ...HORS_PLATEFORME };
+    await monterLeCalcul({ ...CALCUL, lines: { ...CALCUL.lines, lease_payments: [{ ...vente, id: 9, payment_type: 'sale_price' }, { ...vente, id: 10, payment_type: 'deposit' }] } });
+    expect(screen.getAllByText('Vente — contrat VT-9')).toHaveLength(2);
+    expect(screen.getAllByText('(4.44 % du contrat)')).toHaveLength(2);
+    expect(screen.queryByText(/Loyer — bail/)).not.toBeInTheDocument();
+  });
+
   // TCK-2641 — ouvert depuis la fiche d'un bailleur : ce bailleur et ce mois, déjà choisis.
   it('ouvert depuis la fiche, prépare le calcul du bailleur et du mois donnés', async () => {
     await monterLeCalcul();
@@ -183,7 +192,8 @@ describe('CreatePayoutDialog — le calcul se lit, il ne se saisit pas (TCK-594)
     const user = userEvent.setup();
     await monterLeCalcul();
 
-    expect(screen.getAllByText('Loyer — bail BAIL-7')).toHaveLength(2);
+    expect(screen.getAllByText('Loyer — bail BAIL-7')).toHaveLength(1);
+    expect(screen.getByText('Charges — bail BAIL-7')).toBeInTheDocument(); // TCK-4058
     expect(screen.getByText('Intervention SPB-1')).toBeInTheDocument();
     expect(total('Net')).toBe('183000FCFA');
     expect(screen.getByText(/seuil d'approbation/)).toBeInTheDocument();
@@ -242,6 +252,26 @@ describe('CreatePayoutDialog — le calcul se lit, il ne se saisit pas (TCK-594)
     expect(await creer(user)).toMatchObject({ lease_payment_ids: [101, 102], late_fee_lease_payment_ids: [101] });
   });
 
+  // P355.01, P355.04 (ADR-0039) — l'indemnité de départ et la part retenue sur la caution, chacune sur sa ligne.
+  it('montre l’indemnité de départ et la part retenue sur la caution, et cite leurs factures', async () => {
+    const user = userEvent.setup();
+    const facture = { reference_number: 'FA', lease_id: 7, lease_reference: 'BAIL-7', property_id: 1, paid_at: '2026-09-12T10:00:00Z', commission_rate_source: 'lease' as const };
+    await monterLeCalcul({
+      ...CALCUL,
+      lines: {
+        ...CALCUL.lines,
+        lease_invoices: [
+          { ...facture, id: 31, payment_type: 'exit_penalty', amount: 400000, commission_rate: 10, commission: 40000 },
+          { ...facture, id: 32, payment_type: 'deposit_retention', amount: 300000, commission_rate: 0, commission: 0 },
+        ],
+      },
+    });
+
+    expect(sansEspaces(screen.getByText('Indemnité de départ — bail BAIL-7').closest('tr')?.textContent ?? '')).toContain('400000FCFA');
+    expect(sansEspaces(screen.getByText('Part retenue sur la caution — bail BAIL-7').closest('tr')?.textContent ?? '')).toContain('300000FCFA');
+    expect(await creer(user)).toMatchObject({ invoice_ids: [31, 32] });
+  });
+
   // P281.01 (TCK-3473) — la reprise due explique un net plus bas que brut − commission − frais.
   it('montre la reprise imputée au net, et rien sans reprise', async () => {
     await monterLeCalcul({ ...CALCUL, totals: { ...CALCUL.totals, clawback: 108000, net: 75000 } });
@@ -262,16 +292,18 @@ describe('CreatePayoutDialog — le calcul se lit, il ne se saisit pas (TCK-594)
       totals: { gross: 0, commission: 0, fees: 0, clawback: 0, net: 0, platform_fee: 0 },
       awaiting_platform: [
         { kind: 'lease_payment', id: 201, reference: 'BAIL-9', amount: 150000, currency: 'XOF', paid_at: '2026-09-10T10:00:00Z' },
+        { kind: 'lease_payment', id: 202, payment_type: 'charges', reference: 'BAIL-9', amount: 20000, currency: 'XOF', paid_at: '2026-09-10T10:00:00Z' },
         { kind: 'late_fee', id: 201, reference: 'BAIL-9', amount: 7500, currency: 'XOF', paid_at: '2026-09-12T10:00:00Z' },
       ],
       held_for_refund: [{ id: 301, booking_id: 12, booking_reference: 'RES-12', amount: 50000, currency: 'XOF', paid_at: '2026-09-11T10:00:00Z' }],
     });
 
     const retenues = within(screen.getByRole('region', { name: 'Pas encore reversable, hors du calcul' })).getAllByRole('listitem').map((li) => sansEspaces(li.textContent ?? ''));
-    expect(retenues).toHaveLength(3);
+    expect(retenues).toHaveLength(4);
     expect(retenues[0]).toMatch(/^Loyer—bailBAIL-9EnattenteduversementdeTakussan.*150000FCFA$/);
-    expect(retenues[1]).toMatch(/^Pénalitéderetard—bailBAIL-9EnattenteduversementdeTakussan.*7500FCFA$/);
-    expect(retenues[2]).toMatch(/^RéservationRES-12Remboursementàtraiter.*50000FCFA$/);
+    expect(retenues[1]).toMatch(/^Charges—bailBAIL-9/); // TCK-4058
+    expect(retenues[2]).toMatch(/^Pénalitéderetard—bailBAIL-9EnattenteduversementdeTakussan.*7500FCFA$/);
+    expect(retenues[3]).toMatch(/^RéservationRES-12Remboursementàtraiter.*50000FCFA$/);
     expect(total('Net')).toBe('0FCFA');
   });
 
@@ -429,5 +461,25 @@ describe('CreatePayoutDialog — retirer la vérification d’une destination (P
     await api.auRepos();
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Destination' })).toHaveTextContent('vérifiée');
+  });
+
+  // P351.03 / P351.04 (ADR-0159) — ce que l'agence rend au bailleur suffit à un reversement ; ce qu'il a reçu se dit, sans compter.
+  it('un crédit seul se reverse, sur sa ligne, et ce que le bailleur a reçu se dit hors du calcul', async () => {
+    const user = userEvent.setup();
+    const vide = { lease_payments: [], booking_payments: [], service_provider_bills: [] };
+    await monterLeCalcul({
+      ...CALCUL,
+      lines: vide,
+      totals: { ...CALCUL.totals, gross: 0, commission: 0, fees: 0, credit: 30000, net: 30000 },
+      credits: [{ id: 4, part: 'booking_refund', reference_number: 'BK-9', credited_at: '2026-09-12T10:00:00Z', amount: 30000, currency: 'XOF' }],
+      received_by_landlord: [
+        { kind: 'lease_payment', id: 77, payment_type: 'rent', reference_number: 'BAIL-7', property_id: 1, paid_at: '2026-09-05T10:00:00Z', amount: 200000, commission_rate: 10, commission: 20000, currency: 'XOF' },
+      ],
+    });
+    expect(screen.getByText('Acompte rendu par le bailleur — réservation BK-9')).toBeInTheDocument();
+    expect(total('Rendu au bailleur')).toContain('30000');
+    const recus = screen.getByRole('region', { name: 'Reçu par le bailleur, hors du calcul' });
+    expect(sansEspaces(recus.textContent ?? '')).toMatch(/BAIL-7Commissiondueàl'agence:20000.*200000/);
+    expect((await creer(user)).expected_net).toBe(30000);
   });
 });

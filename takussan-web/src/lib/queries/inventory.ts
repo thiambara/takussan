@@ -116,7 +116,8 @@ export function useInventory(id: number | null) {
 export function useCreateInventory() {
   return useApiMutation<ApiResponse<Inventory>, InventoryCreateInput>(
     { path: '/api/inventories', method: 'POST' },
-    { invalidate: [inventoryKeys.all] },
+    // TCK-4097 (ADR-0072) — rejoué après une réponse perdue, le même envoi rend le même état des lieux.
+    { idempotence: true, invalidate: [inventoryKeys.all] },
   );
 }
 
@@ -158,6 +159,8 @@ export interface InventorySignInput {
    * téléphone de l'agent. Absent, c'est la signature depuis le compte de la partie, inchangée.
    */
   readonly code?: string;
+  /** P367.01 — le `content_version` lu : 409 `common.changed_since_read` si le contenu a changé depuis. */
+  readonly expected_version?: string;
 }
 
 export function useSignInventory(id: number) {
@@ -165,11 +168,12 @@ export function useSignInventory(id: number) {
     {
       path: cheminApi`/api/inventories/${id}/sign`,
       method: 'POST',
-      body: (input) => ({ role: input.role, signature: input.signature, ...(input.code ? { code: input.code } : {}) }),
+      body: (input) => ({ role: input.role, signature: input.signature, ...(input.code ? { code: input.code } : {}), expected_version: input.expected_version }),
     },
     {
       // L'écran passe d'une signature à la suivante sur la lecture : il reproposerait celle qui vient d'être faite.
       attendreLaRelecture: true,
+      relireSurErreur: true,
       invalidate: [inventoryKeys.all],
     },
   );
@@ -190,10 +194,10 @@ export interface CodeSurPlaceEnvoye {
  * du BAILLEUR, qui signe lui-même. Sans argument, le corps reste vide (le locataire, comme avant).
  */
 export function useEnvoyerCodeSurPlace(id: number) {
-  return useApiMutation<ApiResponse<CodeSurPlaceEnvoye>, { readonly party?: 'landlord' } | void>({
+  return useApiMutation<ApiResponse<CodeSurPlaceEnvoye>, { readonly party?: 'landlord'; readonly expected_version?: string }>({
     path: cheminApi`/api/inventories/${id}/sign/onsite-code`,
     method: 'POST',
-    body: (variables) => (variables && variables.party ? { party: variables.party } : {}),
+    body: ({ party, expected_version }) => ({ party, expected_version }),
   });
 }
 

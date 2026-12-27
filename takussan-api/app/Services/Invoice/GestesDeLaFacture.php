@@ -4,7 +4,9 @@ namespace App\Services\Invoice;
 
 use App\Models\Enums\InvoiceKind;
 use App\Models\Enums\InvoiceStatus;
+use App\Models\Enums\LeaseStatus;
 use App\Models\Invoice;
+use App\Models\Lease;
 use App\Models\User;
 use App\Services\Model\InvoiceService;
 use App\Services\Payments\DuplicatePayments;
@@ -38,10 +40,10 @@ final class GestesDeLaFacture
         return [
             'send' => self::envoyable($facture) && $lecteur->can('send', $facture),
             'mark_paid' => self::encaissable($facture) && $lecteur->can('markPaid', $facture),
-            'cancel' => self::annulable($facture) && $lecteur->can('cancel', $facture),
+            'cancel' => self::annulable($facture) && ! self::tientUnPreavis($facture) && $lecteur->can('cancel', $facture),
             'pay' => app(PaymentGatewayService::class)->isPayable($facture) && $lecteur->can('pay', $facture),
-            // TCK-3742 (P320.02) — « Doublon remboursé ».
-            'refund_duplicate' => DuplicatePayments::anyRefundPending($facture->metadata) && $lecteur->can('refundDuplicate', $facture),
+            // TCK-3742 (P320.02) — « Doublon remboursé », pour ce que l'agence a encaissé.
+            'refund_duplicate' => DuplicatePayments::anyRefundPending($facture->metadata, false) && $lecteur->can('refundDuplicate', $facture),
             // TCK-3748 (P320.04) — « Émettre un avoir », le droit d'annuler une facture émise, qui passe aussi par un avoir.
             'credit' => self::creditable($facture) && $lecteur->can('cancel', $facture),
             // P349.05 — « Remettre à payer » ; offert même rapprochée de la banque : le refus dit quoi défaire d'abord.
@@ -68,6 +70,17 @@ final class GestesDeLaFacture
     public static function annulable(Invoice $facture): bool
     {
         return ! in_array($facture->status, [InvoiceStatus::Paid, InvoiceStatus::Cancelled, InvoiceStatus::Void], true);
+    }
+
+    /**
+     * P355.02 (`invoice.exit_penalty_in_notice`) — l'indemnité d'un préavis en cours ne s'annule pas ici : le bail ne se
+     * clôturait plus jamais. On y renonce depuis la fiche du bail.
+     */
+    public static function tientUnPreavis(Invoice $facture): bool
+    {
+        return $facture->invoiceable_type === Lease::class
+            && Lease::query()->whereKey($facture->invoiceable_id)->where('status', LeaseStatus::Terminating->value)
+                ->where('early_termination_invoice_id', $facture->getKey())->exists();
     }
 
     /**

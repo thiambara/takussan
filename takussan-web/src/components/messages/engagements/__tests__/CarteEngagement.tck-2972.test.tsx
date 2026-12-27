@@ -127,6 +127,14 @@ describe('TCK-2972 — les gestes de la carte, sur leurs seules abilities', () =
     );
   });
 
+  it('TCK-4059 (P359.04) — une échéance déjà passée ne se confirme plus : une autre date, en premier', async () => {
+    monter(carte(engagement({ etat: 'proposed', status: 'proposed', due_at: '2020-11-19T10:00:00+00:00', abilities: { confirm: true } })));
+    expect(screen.queryByRole('button', { name: 'Je confirme' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Proposer une autre date' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(apiRequest).not.toHaveBeenCalled();
+  });
+
   it('« Proposer une autre date » sur un engagement à confirmer confirme avec la nouvelle échéance, heure comprise', async () => {
     monter(carte(engagement({ etat: 'proposed', status: 'proposed', abilities: { confirm: true } })));
     expect(screen.getByText('Votre engagement')).toBeTruthy();
@@ -137,6 +145,14 @@ describe('TCK-2972 — les gestes de la carte, sur leurs seules abilities', () =
     await waitFor(() =>
       expect(apiRequest).toHaveBeenCalledWith('/api/commitments/9/confirm', expect.objectContaining({ method: 'POST', body: { due_at: '2099-12-02T10:30:00+00:00' } })),
     );
+  });
+
+  it('P394.01 — un engagement rouvert dit quand et pourquoi « ce n’est pas fait »', () => {
+    const { unmount } = monter(carte(engagement({ reopened_at: '2026-11-20T09:00:00+00:00', reopen_reason: 'La fuite est revenue' })));
+    expect(screen.getByText(/^Rouvert le .*2026 : « La fuite est revenue »$/)).toBeTruthy();
+    unmount();
+    monter(carte(engagement()));
+    expect(screen.queryByText(/^Rouvert/)).toBeNull();
   });
 
   it('un autre lecteur lit « Engagement de … », et le retard en jours dans l’encre d’alerte', () => {

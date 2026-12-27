@@ -40,14 +40,12 @@ return [
         'individual_no_custom_roles' => 'Les agences individuelles n\'ont pas de rôles personnalisés.',
         'individual_no_owner_invites' => 'Les agences individuelles ne peuvent pas inviter de propriétaires.',
         'individual_no_team' => 'Les agences individuelles n\'ont pas d\'équipe à gérer.',
-        'kyc_not_verified' => 'Le KYC de l\'agence doit être vérifié avant de vérifier l\'agence.',
         // TCK-3738 (P318.06) — rouvrir une agence fermée, puis lui nommer un administrateur.
         'not_closed' => 'Cette agence n\'est pas fermée.',
         'reopen_kyc_not_verified' => 'Le dossier de vérification de l\'agence n\'est plus valide : elle rouvre par une nouvelle décision sur ce dossier.',
         'not_active' => 'Cette agence n\'est pas active : rouvrez-la d\'abord.',
         'has_administrator' => 'Cette agence a déjà un administrateur : c\'est à lui de nommer les autres.',
         'not_suspended' => 'Cette agence n\'est pas suspendue.',
-        'reinstate_first' => 'Cette agence est suspendue : levez d\'abord la suspension, avec un motif.',
         'staff_only' => 'Cette donnée est réservée au personnel de l\'agence.',
         'standard_only' => 'Cette fonctionnalité est réservée aux agences standard.',
         'suspended' => 'Cette agence est suspendue : ses données restent consultables et exportables, mais aucune modification n\'est possible.',
@@ -55,14 +53,12 @@ return [
         'suspended_tiers' => "L'agence qui gère ce dossier est suspendue : ce geste n'est pas possible tant que la suspension dure. Vous pouvez toujours consulter le dossier, payer en ligne ce qui est dû, annuler votre visite ou votre réservation et donner votre préavis.",
     ],
     'agency_member' => [
-        'already_in_other_agency' => 'Cet utilisateur appartient déjà à une autre agence.',
         'cannot_remove_last_admin' => 'Impossible de retirer le dernier administrateur de l\'agence.',
         'cannot_remove_primary_admin' => 'Impossible de retirer l\'administrateur principal de l\'agence.',
         'not_in_agency' => 'Cet utilisateur ne fait pas partie de cette agence.',
         'not_staff' => "Seuls un agent ou un administrateur de l'agence se retirent de l'équipe ; un bailleur n'en fait pas partie.",
         'portfolio_not_empty' => 'Ce membre porte encore un portefeuille : faites la passation, ou confirmez le retrait sans repreneur.',
         'handover_conflict' => 'Le portefeuille de ce membre a changé pendant la passation : rien n\'a été transmis, relancez-la.',
-        'user_not_found_by_email' => 'Aucun utilisateur actif n\'a été trouvé pour cet email.',
     ],
     'agency_role' => [
         'capability_not_held' => 'Vous ne pouvez accorder que les droits que vous tenez vous-même.',
@@ -122,6 +118,7 @@ return [
         'usage_unknown' => 'Usage IA inconnu.',
     ],
     'alert_rule' => [
+        'no_recipient' => 'Cette règle ne préviendrait personne : ajoutez un destinataire qui reçoit encore les alertes.',
         'event_unknown' => 'Événement retiré : cette règle ne sonnera plus, son test est refusé.',
     ],
     // TCK-3054 — la relance d'une annonce.
@@ -168,7 +165,6 @@ return [
         'kind_mismatch' => 'Cette nature de demande ne correspond pas au bien : une candidature vise une location au mois, une offre un bien à vendre.',
         // TCK-2893 (ADR-0110 § 3)
         'max_guarantors' => 'Une demande ne peut pas avoir plus de 3 garants.',
-        'not_found' => 'Réservation introuvable.',
         'not_in_active_agency' => 'Cette réservation n\'appartient pas à votre agence active.',
         'not_pending_confirm' => 'Seule une réservation en attente peut être confirmée.',
         'not_pending_reject' => 'Seule une réservation en attente peut être refusée.',
@@ -196,6 +192,7 @@ return [
         'booking_not_payable' => 'Cette réservation n\'est plus en attente ni confirmée : elle ne se paie plus.',
         'exceeds_remaining' => 'Ce montant dépasse le reste dû de la réservation (:remaining).',
         'no_duplicate_to_refund' => 'Aucun encaissement ne reste à rembourser sur ce paiement.',
+        'duplicate_refund_by_platform' => 'Takussan a encaissé cette somme : son remboursement passe par Takussan.',
         'not_a_stay' => 'Seul un séjour se paie sur la réservation : une candidature ou une offre ne se règle pas ici.',
         'nothing_due' => 'Cette réservation est soldée : il ne reste rien à payer.',
         'receipt_unpaid' => 'La quittance est disponible uniquement pour un paiement acquitté.',
@@ -213,10 +210,6 @@ return [
         'product_inactive' => 'Cette offre n’est plus proposée.',
         'property_not_public' => 'Seul un bien publié et visible peut être mis en avant.',
         'stats_window_too_wide' => 'La période ne peut pas dépasser 92 jours.',
-    ],
-    'business_enum' => [
-        'value_in_use' => 'Cette valeur est utilisée et ne peut pas être supprimée.',
-        'value_not_found' => 'Valeur introuvable.',
     ],
     'calendar' => [
         'feed_agency_required' => "Choisissez l'agence de votre lien d'agenda : vous travaillez pour plusieurs agences.",
@@ -252,6 +245,9 @@ return [
         'spotlight_key_reused' => 'Cette demande d’achat a déjà servi pour une autre ville : rouvrez le formulaire.',
     ],
     // TCK-3051 — une décision sur un fil signalé ne se prend qu'une fois.
+    'common' => [
+        'changed_since_read' => 'Le contenu a changé depuis que vous l\'avez lu. Relisez-le, puis recommencez.',
+    ],
     'conversation_report' => [
         'already_handled' => 'Les signalements de ce fil ont déjà été traités.',
     ],
@@ -287,6 +283,7 @@ return [
         'already_refunded' => 'La caution a déjà été intégralement remboursée pour ce bail.',
         'amount_required' => 'Le montant du remboursement est obligatoire et doit être supérieur à zéro.',
         'exceeds_remaining' => 'Le montant dépasse la caution restante à rembourser.',
+        'held_by_landlord' => 'Le bailleur a reçu cette caution : lui seul peut la rendre au locataire.',
         'lease_not_ended' => 'Le bail doit être terminé ou expiré pour rembourser la caution.',
         'no_deposit' => 'Aucun montant de caution à rembourser.',
         'not_collected' => 'Aucune caution n\'a été encaissée pour ce bail : rien n\'est à rembourser.',
@@ -438,11 +435,14 @@ return [
         'sms_not_sent' => 'Le code n\'a pas pu partir par SMS : réessayez dans une minute, ou faites signer le locataire depuis son compte.',
         'sms_limit_reached' => 'Trop de codes demandés par SMS en une heure : redemandez-en un dans :minutes min, ou faites signer depuis son propre compte.',
         'tenant_without_phone' => 'Le locataire n\'a pas de compte avec un numéro vérifié : il signe depuis son compte.',
+        'tenant_without_account' => 'Le locataire n\'a pas encore de compte : invitez-le depuis sa fiche, il pourra ensuite signer.',
         // TCK-2913 (ADR-0098, amendement A) — le code du bailleur part au numéro vérifié de son compte.
         'landlord_without_phone' => 'Le bailleur n\'a pas de compte avec un numéro vérifié : il signe depuis son compte, ou vous signez pour son compte.',
         'signatory_unavailable' => 'Cette personne ne peut pas signer pour le moment.',
     ],
     'invitation' => [
+        // P382.01 (TCK-4082) — lu par l'invité.
+        'agency_team_full' => "L'agence a atteint le nombre d'agents de son offre. Demandez-lui de faire de la place, puis rouvrez ce lien.",
         // TCK-3857 (ADR-0123, amendement du 2026-12-26) — un lien partagé que le code ne peut pas ouvrir.
         'share_country_not_allowed' => 'Les codes par SMS ne sont pas envoyés vers cet indicatif : ce lien ne pourrait pas être ouvert. Invitez cette personne par e-mail.',
         // TCK-3859 (ADR-0033, amendement du 2026-12-26) — un compte ne naît pas sans voie d'entrée.
@@ -480,8 +480,11 @@ return [
         'due_date_passed' => 'L\'échéance de la facture est passée. Choisissez-en une nouvelle pour l\'envoyer.',
         'foreign_target' => 'Ce bail ou cette réservation ne relève pas de l\'agence de la facture.',
         'no_duplicate_to_refund' => 'Aucun encaissement ne reste à rembourser sur cette facture.',
+        'duplicate_refund_by_platform' => 'Takussan a encaissé cette somme : son remboursement passe par Takussan.',
         'not_draft_send' => 'Seule une facture en brouillon peut être envoyée.',
         'recipient_mismatch' => 'Le destinataire de la facture doit être le client de la réservation ou le locataire du bail.',
+        'reopen_paid_out' => 'Cette somme est déjà dans un reversement au bailleur : annulez d\'abord ce reversement.',
+        'exit_penalty_in_notice' => 'L\'indemnité de ce départ est encore attendue : renoncez-y depuis la fiche du bail, « Renoncer à l\'indemnité ».',
         'reopen_reconciled' => 'Ce règlement est rapproché de la banque : annulez d\'abord le rapprochement.',
         'reopen_settled_online' => 'Cette facture a été réglée en ligne : son paiement passe par le fournisseur, elle ne se remet pas à payer ici.',
         'status_transition_invalid' => 'Ce changement de statut de la facture n\'est pas autorisé.',
@@ -509,6 +512,8 @@ return [
         'without_agency' => 'Cette demande n\'est rattachée à aucune agence : elle ne peut pas devenir une fiche client.',
     ],
     'lease' => [
+        'exit_penalty_not_due' => 'Aucune indemnité de départ n\'est à payer sur ce bail.',
+        'exit_penalty_paid' => 'L\'indemnité de départ est déjà réglée : on ne peut plus y renoncer.',
         'commission_forbidden' => 'Seul le personnel de l\'agence autorisé à ouvrir des baux fixe la commission et le négociateur.',
         'commission_locked' => 'La commission et le négociateur se fixent sur un bail en brouillon : une fois activé, sa commission est déjà répartie.',
         'console_end_not_open' => 'La console ne met fin qu\'au bail en cours d\'un hôte particulier bloqué, quand personne d\'autre ne peut agir du côté du bailleur.', // P345.02
@@ -525,8 +530,8 @@ return [
         'abandon_has_payments' => 'Une échéance de ce brouillon est saisie : de l\'argent saisi ne disparaît pas avec un brouillon. Annulez-la, puis abandonnez le brouillon.',
         // TCK-2764 4a — seul un état des lieux engagé retient le brouillon ; un brouillon d'état des lieux part avec lui.
         'abandon_has_inventory' => 'Un état des lieux engagé — envoyé en signature, signé ou contesté — est établi sur ce brouillon : il ne disparaît pas avec lui. Ce brouillon ne peut donc pas être abandonné.',
-        'not_found' => 'Bail introuvable.',
         // ADR-0148 (TCK-3479)
+        'own_tenant' => 'Vous êtes le locataire de ce bail : un autre membre de l\'agence doit l\'établir.',
         'property_already_leased' => 'Un autre bail est en cours sur ce bien à ces dates : celui-ci ne peut pas prendre effet. Changez ses dates, ou attendez la fin de l\'autre bail.',
         // ADR-0148, amendement du 2026-12-25 (TCK-3610)
         'property_already_sold' => 'Une vente de ce bien est déjà signée : celle-ci ne peut pas prendre effet. Annulez d\'abord l\'autre vente si elle n\'aboutit pas.',
@@ -534,7 +539,7 @@ return [
         'notice_cancel_property_leased' => 'Un nouveau bail a été signé sur ce bien depuis le préavis : le départ ne s\'annule plus.',
         'notice_cancel_property_sold' => 'Une autre vente de ce bien a été signée depuis : cette annulation ne se reprend plus.',
         'rent_review_above_contract_cap' => 'Le contrat signé plafonne la révision du loyer à :max % : ce plafond ne se force pas. Passez par un renouvellement ou un avenant signé.',
-        'renewal_overlaps_paid_schedule' => 'Une échéance du bail en cours, dans la période que le renouvellement reprend, est déjà réglée ou en cours de règlement : le renouvellement ne l\'annule pas. Remboursez-la, ou faites commencer le renouvellement après elle ; un renouvellement déjà en attente de signature se résilie, puis s\'en crée un autre.',
+        'renewal_overlaps_paid_schedule' => 'Une échéance du bail en cours, dans la période que le renouvellement reprend, est déjà réglée ou en cours de règlement : le renouvellement ne l\'annule pas. Faites commencer le renouvellement après elle ; si elle a été marquée payée par erreur, annulez d\'abord cet encaissement. Un renouvellement déjà en attente de signature se résilie, puis s\'en crée un autre.',
         'termination_overlaps_paid_schedule' => 'Une échéance de loyer postérieure à la date de sortie est déjà réglée ou en cours de règlement : la résiliation ne l\'annule pas. Remboursez-la, puis résiliez.',
         'renewal_parent_not_renewable' => 'Le bail renouvelé n\'est plus en cours (préavis ou résiliation) : ce renouvellement ne peut plus prendre effet. Résiliez-le, puis créez-en un autre si besoin.',
         // TCK-2753 (r0) — un bail échu ne se renouvelle ni sur un bien supprimé, ni au nom d'un bailleur parti.
@@ -552,12 +557,16 @@ return [
         'rent_required' => 'Indiquez un loyer mensuel supérieur à 0.',
         'sale_price_required' => 'Indiquez un prix de vente supérieur à 0.',
         // TCK-3772 (P326.02, ADR-0151 § 2)
+        // TCK-4092 (P392.01, P392.03)
+        'seasonal_end_required' => 'Indiquez la date de fin : une location saisonnière en a toujours une.',
+        'tenant_is_landlord' => 'Le locataire et le bailleur de ce bail sont la même personne.',
+        'guarantor_is_tenant' => 'Le locataire ne peut pas être son propre garant.',
         'sale_without_end_date' => 'Une vente n\'a pas de date de fin.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
         // TCK-3697 (P309.04)
         'tenant_unavailable' => 'Cette fiche client n\'appartient pas à l\'agence du bien, ou vous n\'y avez pas accès.',
         'tenant_not_booking_customer' => "Le locataire d'un bail tiré d'une réservation est le client de cette réservation.",
-        'booking_closed' => 'Cette candidature est close (annulée, refusée ou expirée) : le bail peut se créer sans elle.',
+        'booking_closed' => 'Cette demande est close (annulée, refusée ou expirée) : le contrat peut se créer sans elle.',
         // TCK-3783 (P327.09)
         'property_closed' => 'Ce bien est archivé ou vendu : ce contrat ne peut pas être conclu. Remettez d\'abord le bien en ligne.',
     ],
@@ -573,7 +582,9 @@ return [
         // TCK-3255 (P267.05, décision du porteur)
         'property_deleted' => 'Le bien de ce bail a été supprimé : le bail ne peut plus être envoyé en signature. Créez un nouveau bail sur un bien de l\'agence.',
         'resend_too_soon' => 'Un code vient d\'être envoyé : patientez une minute avant d\'en demander un autre.',
+        'seasonal_without_end' => "Ce bail saisonnier n'a pas de date de fin : ajoutez-la avant de l'envoyer en signature.",
         'terms_changed' => 'Le bail a été modifié pendant la préparation du contrat : rien n\'a été figé. Relancez la demande de signature.',
+        'term_over' => 'La date de fin de ce bail est passée : il ne se signe plus ici. Corrigez ses dates, ou enregistrez le contrat déjà signé sur papier.', // P359.03
         'sms_not_sent' => 'Le code n\'a pas pu partir par SMS : réessayez dans une minute, ou contactez le support.',
         'sms_limit_reached' => 'Trop de codes demandés par SMS en une heure : redemandez-en un dans :minutes min.',
         'no_destination' => 'Aucun moyen de vous envoyer le code : vérifiez votre numéro de téléphone depuis votre profil, puis réessayez.',
@@ -581,6 +592,8 @@ return [
         'tenant_without_name' => 'Le locataire de ce bail n\'a pas de nom : complétez sa fiche (prénom et nom), puis relancez la demande de signature.',
     ],
     'lease_payment' => [
+        'not_a_sale' => 'Seule une vente reçoit une part de son prix.', // TCK-4062
+        'exceeds_sale_price' => 'Ce montant dépasse ce qui reste à recevoir sur le prix de vente.',
         'cancelled' => 'Cette échéance a été annulée : elle n\'est plus due et ne s\'encaisse pas.',
         'cannot_mark_paid' => 'Seule une échéance en attente, en retard ou partiellement payée peut être marquée payée.',
         'cannot_write_off' => 'Seul un loyer ou des charges encore dus, dont rien n\'a été encaissé, s\'abandonnent.', // P345.04
@@ -596,13 +609,13 @@ return [
         'late_fee_not_due' => 'Aucune pénalité de retard ne reste due sur cette échéance.',
         'lease_not_active' => 'Seul un bail actif ou en préavis reçoit une ligne de paiement.',
         'no_duplicate_to_refund' => 'Aucun doublon d\'encaissement ne reste à rembourser sur cette échéance.',
+        'duplicate_refund_by_platform' => 'Takussan a encaissé cette somme : son remboursement passe par Takussan.',
         'not_overdue' => 'Seule une échéance due, non soldée et échue se relance.',
         'receipt_not_a_payment' => 'Une caution rendue n\'est pas un paiement du locataire : elle n\'a pas de quittance.',
         'receipt_unpaid' => 'La quittance n\'est délivrée que pour un loyer acquitté.',
         'type_from_schedule' => 'Un loyer ou une caution naît de l\'échéancier du bail : cette saisie ne prend que les charges, régularisations et pénalités.',
     ],
     'mail' => [
-        'invitation_not_sent' => 'L\'e-mail d\'invitation n\'a pas pu être envoyé.',
         'password_reset_not_sent' => 'L\'e-mail de réinitialisation du mot de passe n\'a pas pu être envoyé.',
     ],
     'maintenance' => [
@@ -627,6 +640,7 @@ return [
         'reassign_after_completion' => 'Les travaux sont terminés : l\'intervention ne se réassigne plus.',
         // TCK-4044
         'schedule_changed_since_read' => 'La date du passage a changé. Relisez-la avant d\'accepter.',
+        'slot_passed' => 'Le passage prévu est passé. Proposez un nouveau créneau pour accepter.', // P359.01
         'status_transition_invalid' => 'Ce changement de statut de l\'intervention n\'est pas autorisé.',
         'terminal_request' => 'Une demande clôturée ou annulée ne se modifie plus.',
         // TCK-2786
@@ -693,12 +707,12 @@ return [
         'invalid_link' => 'Ce lien de réinitialisation est invalide ou a expiré. Demandez-en un nouveau.',
     ],
     'payment' => [
-        'amount_not_positive' => 'Le montant à payer doit être positif.',
         'amount_short' => 'Le montant reçu est inférieur au montant attendu.',
         'amount_unresolved' => 'Le montant à payer n\'a pas pu être déterminé.',
         'checkout_in_progress' => 'Un paiement en ligne est en cours sur cette échéance : réessayez dans quelques minutes.',
         'currency_mismatch' => 'La devise du paiement reçu ne correspond pas à celle du paiement demandé.',
         'currency_unsupported' => 'Le prestataire :provider n\'accepte pas la devise :currency.',
+        'failed_checkout_still_open' => 'Votre premier paiement n\'a pas abouti, mais il est peut-être encore en cours. Reprenez-le avec le même moyen de paiement, ou réessayez dans quelques minutes.',
         'xof_requires_local_provider' => 'Lemon Squeezy n\'accepte pas le XOF : utilisez Wave ou Orange Money pour un paiement en XOF.',
         'filter_days_late_invalid' => 'Filtre de jours de retard invalide : un entier positif ou nul est attendu.',
         'filter_entity_invalid' => 'Filtre de type d\'objet invalide.',
@@ -707,15 +721,11 @@ return [
         'filter_payment_method_invalid' => 'Filtre de moyen de paiement invalide.',
         'filter_status_invalid' => 'Filtre de statut invalide.',
         'integration_agency_missing' => 'L\'intégration de paiement ne correspond à aucune agence.',
-        'integration_credential_missing' => 'L\'intégration de paiement est incomplète : un identifiant manque.',
-        'integration_missing' => 'Aucune intégration de paiement active pour ce prestataire.',
         // TCK-2778 — le lien de la pénalité seule, pour une agence qui ne l'encaisse pas en ligne.
         'late_fee_not_collected_online' => 'Votre agence n\'encaisse pas ses pénalités de retard en ligne : relancez sans lien, la pénalité se règle à l\'agence.',
         'not_payable' => 'Ce paiement n\'est plus payable en ligne : il est déjà réglé, remboursé ou sans montant dû.',
         'paid_amount_invalid' => 'Le montant payé ne peut pas être négatif.',
-        'provider_failed' => 'Le prestataire de paiement :provider n\'a pas pu traiter la demande.',
         'provider_invalid_response' => 'Le prestataire de paiement a renvoyé une réponse invalide.',
-        'provider_unknown' => 'Prestataire de paiement inconnu.',
         'provider_unsupported' => 'Ce prestataire de paiement n\'est pas pris en charge.',
         'refund_amount_invalid' => 'Le montant remboursé doit être compris entre 0 et le montant du paiement.',
         'status_transition_invalid' => 'Ce changement de statut du paiement n\'est pas autorisé.',
@@ -749,7 +759,6 @@ return [
         'cannot_process' => 'Ce reversement ne peut pas être marqué effectué dans son état actuel.',
         'failure_reason_required' => 'Indiquez le motif de l\'échec.',
         'items_changed' => 'Une pièce de ce reversement n\'est plus payée depuis sa préparation : annulez-le, puis préparez-le à nouveau.',
-        'issuer_forbidden' => 'Seuls les membres de l\'agence ou les administrateurs peuvent émettre un reversement.',
         'landlord_not_in_agency' => 'Ce bailleur n\'appartient pas à votre agence.',
         'individual_third_party' => 'Une agence individuelle ne reverse qu\'à son hôte : un tiers est payé par la plateforme.',
         'mixed_currencies' => 'Un reversement ne mélange pas deux devises.',
@@ -872,7 +881,9 @@ return [
         'phone_unverified' => 'Vérifiez d\'abord votre nouveau numéro : il prendra ensuite la place de l\'ancien.',
     ],
     'quota' => [
-        'agents_exceeded' => 'Le quota d\'agents de votre offre est atteint.',
+        'agents_exceeded' => "Votre offre n'a plus de place pour un agent de plus. Suspendez ou retirez un agent, ou demandez une offre plus grande.",
+        // P382.01 (TCK-4082)
+        'agents_and_invitations_exceeded' => 'Vos agents et vos invitations en attente remplissent déjà votre offre. Annulez une invitation, ou demandez une offre plus grande.',
         'listings_exceeded' => 'Le quota d\'annonces actives de votre offre est atteint.',
     ],
     'reconciliation' => [
@@ -906,14 +917,10 @@ return [
         'moderation_decision_invalid' => 'Décision de modération invalide.',
         'no_reply' => 'Cet avis n\'a pas de réponse à supprimer.',
         'property_already_reviewed' => 'Vous avez déjà donné un avis sur ce bien.',
-        'reason_required' => 'Le motif est obligatoire.',
         'reply_rejected' => 'Impossible de répondre à un avis refusé.',
         'status_transition_invalid' => 'Ce changement de statut de l\'avis n\'est pas autorisé.',
         'agent_already_reviewed' => 'Vous avez déjà donné un avis sur cet agent.',
         'intervention_already_reviewed' => 'Vous avez déjà noté ce prestataire pour cette intervention.',
-    ],
-    'role' => [
-        'super_admin_grant_forbidden' => 'Seul un super administrateur peut attribuer le rôle super_admin.',
     ],
     // TCK-2666 — une délégation liée à une absence ne se révoque que par elle.
     'role_delegation' => [
@@ -932,7 +939,7 @@ return [
     'secondary_phone' => [
         'capacity_reached' => "L'envoi de codes est momentanément suspendu. Réessayez plus tard.",
         'code_invalid' => 'Code de vérification invalide ou expiré.',
-        'country_not_allowed' => 'Aucun code ne peut être envoyé vers ce pays.',
+        'country_not_allowed' => 'Les codes par SMS ne partent pas vers cet indicatif. Mettez un numéro en :indicatifs où vous êtes joignable.',
         'same_as_primary' => 'Ce numéro est déjà votre numéro principal.',
         'taken' => 'Ce numéro est déjà vérifié sur un autre compte.',
     ],
@@ -998,7 +1005,6 @@ return [
     ],
     'task' => [
         'assignee_not_staff' => 'La personne assignée doit être vous-même ou un membre du personnel de l\'agence.',
-        'assignee_other_agency' => 'La personne assignée doit appartenir à votre agence.',
         // TCK-3697 (P309.04)
         'parent_unavailable' => 'Ce bien ou cette fiche client n\'existe pas, ou vous n\'y avez pas accès.',
     ],
@@ -1016,7 +1022,6 @@ return [
         'suspension_self' => 'Vous ne pouvez pas vous suspendre vous-même.',
     ],
     'two_factor' => [
-        'already_enabled' => 'La double authentification est déjà activée.',
         'code_invalid' => 'Code invalide.',
         'enable_first' => 'Commencez par activer la double authentification.',
         'not_enabled' => 'La double authentification n\'est pas activée.',
@@ -1039,6 +1044,7 @@ return [
         'role_primary_admin' => 'Impossible de retirer son rôle à l\'administrateur principal de l\'agence.',
     ],
     'visit' => [
+        'schedule_changed_since_read' => 'L\'heure de la visite a changé. Relisez-la avant de confirmer.',
         'active_limit_reached' => 'Vous avez déjà :max visites en cours sur ce bien. Annulez-en une avant d\'en demander une autre.',
         'already_assigned' => 'Cette visite est déjà prise en charge par un autre membre de l\'agence.',
         // TCK-2585 — attribution en lot : l'agent désigné n'est pas du personnel de l'agence du bien.

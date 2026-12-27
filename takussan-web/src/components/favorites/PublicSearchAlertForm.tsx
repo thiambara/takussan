@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Check, Loader2, MailCheck } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,7 @@ import { PhoneInput } from '@/components/ui/phone-input';
 import { LienLocalise } from '@/components/shared/LienLocalise';
 import { ApiError } from '@/lib/api';
 import { ROUTES_LEGALES } from '@/lib/legal-routes';
+import { garderLAlerte } from './alerte-commencee';
 import {
   confirmPublicSearchAlert,
   createPublicSearchAlert,
@@ -48,6 +50,7 @@ type Etape =
 export function PublicSearchAlertForm({ criteria, name, loginHref, onClose }: PublicSearchAlertFormProps) {
   const t = useTranslations('search.publicAlert');
   const locale = useLocale();
+  const pathname = usePathname();
   const [channels, setChannels] = useState<PublicAlertChannel[]>(['email']);
   const [channel, setChannel] = useState<PublicAlertChannel>('email');
   const [email, setEmail] = useState('');
@@ -255,7 +258,11 @@ export function PublicSearchAlertForm({ criteria, name, loginHref, onClose }: Pu
       </Button>
 
       <p className="text-center text-xs bg-popover text-muted-foreground">
-        <LienLocalise href={loginHref} className="underline underline-offset-2 hover:text-foreground">
+        <LienLocalise
+          href={loginHref}
+          // TCK-4083 — les critères et le nom suivent : `RepriseDeLAlerte` rouvre l'alerte au retour.
+          onClick={() => garderLAlerte({ chemin: pathname, criteria, name, alerte: true })}
+          className="underline underline-offset-2 hover:text-foreground">
           {t('loginInstead')}
         </LienLocalise>
       </p>

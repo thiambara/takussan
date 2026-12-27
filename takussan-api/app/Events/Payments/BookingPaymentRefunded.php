@@ -17,5 +17,9 @@ class BookingPaymentRefunded implements ShouldDispatchAfterCommit
     public function __construct(
         public readonly int $bookingPaymentId,
         public readonly float $refundedPart,
+        /** P351.09 — l'auteur du geste ; `null` : le fournisseur de paiement. */
+        public readonly ?int $authorId = null,
+        /** P351.03 (ADR-0159, point 5) — le bailleur a rendu la somme lui-même. */
+        public readonly bool $returnedByLandlord = false,
     ) {}
 }

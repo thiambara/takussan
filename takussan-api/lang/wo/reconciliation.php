@@ -22,10 +22,13 @@ return [
         'csv_column' => 'Colonne dañu koy wone ak turu en-tête bi walla ak bérébam.',
         'payout_not_completed' => 'Reversement bu ñu yónnee rekk lañu mën rapprocher ak débit.',
         'invoice_not_reconcilable' => 'Seule une facture envoyée, en retard ou payée peut être rapprochée d\'un crédit.',
+        'received_by_landlord' => 'Le bailleur a reçu ce paiement lui-même : il n\'arrive pas sur votre compte.',
         'settled_by_platform' => 'Ce paiement a été encaissé par la plateforme : il arrive sur votre compte avec son reversement, pas seul.',
         // TCK-2793 — la pénalité payée seule d'une échéance, sa seconde part.
         'late_fee_not_reconcilable' => 'Cette échéance n\'a pas de pénalité payée seule en ligne, encaissée par votre agence, à rapprocher.',
         'payment_ignored' => 'Ce paiement est sorti du reste à rapprocher : remettez-le avant de le confirmer.',
+        'payment_cancelled' => 'Ce paiement est annulé : il n\'attend aucun crédit. Cherchez plutôt la somme payée en trop.',
+        'duplicate_not_reconcilable' => 'Cette somme est arrivée avec le paiement qu\'elle accompagne : elle n\'a pas de crédit à part.',
         'platform_payout_not_paid' => 'Seul un reversement de la plateforme payé peut être rapproché d\'un crédit.',
         'file_not_utf8' => 'Fichier bi du UTF-8 : génnéel ko ci UTF-8 ci sa banque walla sa tableur.',
         // TCK-3655

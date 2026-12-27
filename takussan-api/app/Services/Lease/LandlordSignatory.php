@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\Enums\Capability;
 use App\Models\Lease;
 use App\Models\User;
+use App\Policies\BasePolicy;
 use App\Services\Property\BailleurDuBien;
 
 /**
@@ -63,7 +64,8 @@ final class LandlordSignatory
 
     private static function isMandatedStaff(User $user, Lease $lease): bool
     {
-        if ($lease->agency_id === null) {
+        // TCK-4086 — le locataire ne signe pas aussi pour son bailleur : un collègue ou le bailleur signe.
+        if ($lease->agency_id === null || BasePolicy::estLeClient($user, $lease->tenant)) {
             return false;
         }
 

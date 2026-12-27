@@ -33,6 +33,10 @@ export type Invoice = {
   created_at: string | null;
   /** TCK-3742 (P320.02) — un encaissement en ligne n'a rien soldé et attend d'être rendu au client. */
   duplicate_refund_pending?: boolean;
+  /** ADR-0159, point 7 — Takussan a encaissé cette somme : l'agence n'a pas de geste. */
+  duplicate_refund_by_platform?: boolean;
+  /** ADR-0159, point 9 — ce qui reste à rendre, un remboursement partiel déduit ; `null` s'il n'y a rien. */
+  duplicate_refund_amount?: number | null;
   /** TCK-3750 (P320.05) — quand elle a été réglée ; `null` avant, ou réglée avant que la date soit gardée. */
   paid_at?: string | null;
   /** Le moyen du règlement EN LIGNE ; `null` pour un règlement enregistré à la main. */
@@ -112,6 +116,8 @@ export type Payout = {
   fees_amount: number | null;
   /** TCK-3473 — la reprise imputée à ce reversement, `null` sans reprise ; `net_amount` en est déduit. */
   clawback_amount?: number | null;
+  /** P351.03 (ADR-0159) — ce que l'agence rend au bailleur sur ce reversement ; compris dans `net_amount`. */
+  credit_amount?: number | null;
   net_amount: number;
   currency: string | null;
   payment_method: string | null;
@@ -175,6 +181,8 @@ export type PaymentHistoryRow = {
   lease_id: number | null;
   property_id: number | null;
   customer_id: number | null;
+  /** P351.01 (ADR-0159) — reçu par le bailleur : l'agence ne le détient pas. */
+  received_by_landlord?: boolean;
   created_at: string | null;
   /**
    * TCK-2657 / TCK-2659 — l'encaissement NOMMÉ, servi par `include=payer,property,landlord` : la
@@ -220,11 +228,13 @@ export type PaymentHistoryTotals = {
   /** TCK-3190 (P258.02) — les cautions RENDUES de la sélection : de l'argent qui sort, dit à part. */
   deposit_refunds_count?: number;
   deposit_refunds_amount?: number;
+  /** P351.01 (ADR-0159) — la part que des bailleurs ont reçue eux-mêmes, hors cautions : la tuile « Encaissé » l'exclut. */
+  received_by_landlord_amount?: number;
   /** TCK-3192 (P258.03) — la devise des montants ci-dessus : celle de l'agence. Les comptes portent sur toutes. */
   currency?: string;
   /** Les mêmes montants dans chaque autre devise, sans conversion ; absent quand il n'y en a qu'une. */
   other_currencies?: AvecAutresDevises<
-    'amount' | 'paid_amount' | 'remaining_amount' | 'deposits_amount' | 'deposit_refunds_amount'
+    'amount' | 'paid_amount' | 'remaining_amount' | 'deposits_amount' | 'deposit_refunds_amount' | 'received_by_landlord_amount'
   >['other_currencies'];
 };
 
@@ -260,6 +270,15 @@ export type PayoutMethod = {
   bank_statement_media_id?: number | null;
 };
 
+/** P355.01, P355.04 — une facture réglée du bail dont la somme revient au bailleur. */
+export type FactureDuBailleur = {
+  payment_type: 'exit_penalty' | 'deposit_retention';
+  lease_id: number;
+  lease_reference: string | null;
+  paid_at: string | null;
+  commission_rate: number;
+};
+
 type PreparationLine = {
   id: number;
   reference_number: string | null;
@@ -280,6 +299,30 @@ type PlatformFeeFields = {
 };
 
 /** `GET /api/payouts/preparation` — la lecture qui précède un reversement : rien ne s'y saisit. */
+/** P351.03 — l'acompte que le bailleur a rendu à la place de l'agence, ou une commission qui n'est plus due. */
+export type CreditDuBailleur = {
+  id: number;
+  part: 'booking_refund' | 'commission' | string;
+  reference_number: string | null;
+  credited_at: string;
+  amount: number;
+  currency: string;
+};
+
+/** P351.01 (ADR-0159) — un loyer, un acompte ou une pénalité reçus par le bailleur, et la commission qu'il en doit. */
+export type RecuParLeBailleur = {
+  kind: 'lease_payment' | 'booking_payment' | 'late_fee';
+  id: number;
+  payment_type: string | null;
+  reference_number: string | null;
+  property_id: number | null;
+  paid_at: string | null;
+  amount: number;
+  commission_rate: number;
+  commission: number;
+  currency: string;
+};
+
 export type PayoutPreparation = {
   agency_id: number;
   landlord_id: number;
@@ -317,16 +360,22 @@ export type PayoutPreparation = {
       commission_rate_source: 'lease' | 'agency';
       commission: number;
     }>;
+    /** P355.01, P355.04 (ADR-0039) — l'indemnité de départ et la part retenue sur la caution, par leur facture réglée. */
+    lease_invoices?: Array<PreparationLine & FactureDuBailleur & { commission_rate_source: 'lease' | 'agency'; commission: number }>;
   };
   /**
    * `platform_fee` (TCK-2074) : la commission de la plateforme sur les pièces qu'elle a encaissées.
    * `clawback` (TCK-3473) : la reprise imputée ; `net` en est déduit, comme à la création.
    */
-  totals: { gross: number; commission: number; fees: number; clawback: number; net: number; platform_fee: number };
+  totals: { gross: number; commission: number; fees: number; clawback: number; credit?: number; net: number; platform_fee: number };
   /** P268.01 — les pièces d'une autre devise : montrées, jamais reversables ici (devise de l'agence seule). */
   other_currencies?: AvecAutresDevises<'gross' | 'commission' | 'fees' | 'net'>['other_currencies'];
   /** TCK-4012 — tout ce que le bailleur doit encore à l'agence, imputé par ce calcul (`totals.clawback`) ou non. */
   clawback_outstanding: number;
+  /** P351.03 (ADR-0159, point 5) — ce que l'agence doit rendre au bailleur, compris dans `net`. */
+  credits?: CreditDuBailleur[];
+  /** P351.04 (ADR-0159, point 6) — ce que le bailleur a reçu lui-même sur la période : dit, jamais compté. */
+  received_by_landlord?: RecuParLeBailleur[];
   requires_approval: boolean;
   approval_threshold: number | null;
   /** VERIF-594 passe 2, N-3 — la fenêtre du cumul, en jours glissants (`PayoutApprovalRule::WINDOW_DAYS`). */
@@ -336,8 +385,10 @@ export type PayoutPreparation = {
    * pas encore versées à l'agence (`awaiting_platform`), ou acomptes à rembourser (`held_for_refund`, TCK-2154).
    */
   awaiting_platform: Array<{
-    kind: 'lease_payment' | 'booking_payment' | 'late_fee';
+    kind: 'lease_payment' | 'booking_payment' | 'late_fee' | 'lease_invoice';
     id: number;
+    /** TCK-4058 — nomme la ligne d'un bail qui n'est pas un loyer. */
+    payment_type?: string | null;
     reference: string | null;
     amount: number;
     currency: string;
@@ -420,7 +471,12 @@ export type OwnerStatement = {
   /** TCK-2649 — une ligne par bien du bailleur dans l'agence, sur la période. */
   properties?: OwnerStatementProperty[];
   /** Les pièces de la période ; seul le taux de commission de chacune est lu à l'écran (TCK-2651). */
-  lines?: Partial<Record<'lease_payments' | 'booking_payments' | 'late_fees', Array<{ commission_rate?: number | null }>>>;
+  /** P351.01 — `received_by_landlord` manque aux relevés envoyés avant. */
+  lines?: Partial<Record<'lease_payments' | 'booking_payments' | 'late_fees', Array<{ commission_rate?: number | null; payment_type?: string | null }>>> & {
+    received_by_landlord?: RecuParLeBailleur[];
+    /** P355.01, P355.04 — dites chacune sur sa ligne ; absentes d'un relevé envoyé avant elles. */
+    lease_invoices?: Array<FactureDuBailleur & { id: number; amount: number; currency?: string | null }>;
+  };
 };
 
 /** TCK-2649 — `properties[]` du relevé : le bien, son locataire et l'état du loyer sur la période. */
@@ -449,9 +505,9 @@ export type OwnerStatementProperty = {
 } & AvecAutresDevises<'expected_rent' | 'collected' | 'commission' | 'fees' | 'net'>;
 
 /** Les totaux du relevé, dans une devise. */
-export type CleDuReleve = 'gross' | 'commission' | 'fees' | 'net' | 'paid_out' | 'clawback';
+export type CleDuReleve = 'gross' | 'commission' | 'fees' | 'net' | 'paid_out' | 'clawback' | 'credit';
 
-export type OwnerStatementTotals = OwnerStatement['totals'] & { clawback?: number };
+export type OwnerStatementTotals = OwnerStatement['totals'] & { clawback?: number; credit?: number };
 
 export type OwnerStatementRectification = {
   as_of: string;
@@ -486,6 +542,8 @@ export type ServiceProviderBill = {
   imputed_payout_id: number | null;
   created_at: string | null;
   /** TCK-2911 (ADR-0120 § 1) — l'instant de « Facturer » (nul pour un brouillon ou une facture antérieure). */
+  /** P367.03 — l'empreinte de la facture lue, renvoyée avec la décision (`expected_version`). */
+  version?: string | null;
   submitted_at?: string | null;
   /** TCK-2911 — la pièce du prestataire, au détail seulement (URL d'API signée). */
   invoice?: { id: number; name: string; mime_type: string | null; size: number; url: string } | null;
@@ -507,10 +565,15 @@ export type ServiceProviderBill = {
 export type EtatDeLEcheancier = 'due' | 'up_to_date' | 'none';
 
 export interface LigneDuDu {
-  /** `rent`, `charges` (TCK-2679) ou `late_fee` : une pénalité restant due, même sur un loyer payé. */
-  readonly kind: 'rent' | 'charges' | 'late_fee' | string;
+  /**
+   * `rent`, `charges` (TCK-2679), `regularization`, `penalty` (posées à la main, TCK-4058) ou `late_fee` : une
+   * pénalité de retard restant due, même sur un loyer payé.
+   */
+  readonly kind: 'rent' | 'charges' | 'regularization' | 'penalty' | 'late_fee' | string;
   readonly lease_payment_id: number;
   readonly lease_id: number;
+  /** TCK-4077 — le logement de l'échéance, montré quand le dû couvre plusieurs baux. */
+  readonly property_title?: string | null;
   readonly payment_type: string | null;
   readonly due_date: string | null;
   readonly period_start: string | null;
@@ -542,6 +605,8 @@ export interface ResumeDuLoyer {
   readonly currency: string | null;
   readonly total_due: number;
   readonly parts: { readonly payable_online: number; readonly payable_at_agency: number };
+  /** TCK-4065 — ce qui est dû dans une autre devise que `currency`, jamais additionné ; absent sans autre devise. */
+  readonly other_currencies?: readonly { readonly currency: string; readonly total_due: number; readonly payable_online: number; readonly payable_at_agency: number }[];
   readonly items: readonly LigneDuDu[];
   readonly next_rent: ProchainLoyer | null;
   /** `null` : aucun bail (un client de réservation). */
@@ -578,6 +643,25 @@ export interface ResumeDuLoyer {
    * (`wave`, `orange_money`…, codes de `PaymentProvider`) ; `[]` sans bail.
    */
   readonly online_means?: readonly string[];
+  /**
+   * TCK-4077 — le dû agence par agence : `lease` et `offline_payment` ne parlent que d'UN bail, alors que
+   * les montants réunissent tous ceux du compte.
+   */
+  readonly agencies?: readonly AgenceDuDu[];
+}
+
+export interface AgenceDuDu {
+  readonly id: number;
+  readonly name: string;
+  readonly phone: string | null;
+  readonly lease_ids: readonly number[];
+  /** Un bail en cours chez elle. */
+  readonly ongoing: boolean;
+  readonly payable_at_agency: number;
+  /** TCK-4065 — la devise de `payable_at_agency` ; absente d'une API d'avant : celle du résumé. */
+  readonly currency?: string | null;
+  readonly other_currencies?: readonly { readonly currency: string; readonly payable_at_agency: number }[];
+  readonly offline_payment: MoyensHorsLigne | null;
 }
 
 /** TCK-4012 (ADR-0039, amendement du 2026-10-24, point 2.9) — une reprise que le bailleur doit encore. */
@@ -585,9 +669,9 @@ export interface RepriseEnCours {
   id: number;
   landlord_id: number;
   landlord_name: string | null;
-  source_payout_id: number;
-  /** La part remboursée : la pièce, ou sa pénalité de retard. */
-  part: 'payment' | 'late_fee';
+  source_payout_id: number | null;
+  /** La part remboursée (la pièce, ou sa pénalité de retard), ou la commission d'une somme reçue par le bailleur (P351.01). */
+  part: 'payment' | 'late_fee' | 'commission' | 'late_fee_commission';
   lease_reference: string | null;
   booking_reference: string | null;
   property_title: string | null;

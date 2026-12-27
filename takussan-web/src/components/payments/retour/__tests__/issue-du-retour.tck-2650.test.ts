@@ -42,6 +42,12 @@ describe('TCK-2650 — l’issue du retour vient du serveur (AC1)', () => {
     for (const indice of INDICES) expect(decider('failed', indice)).toEqual({ issue: 'echec', terminale: true });
   });
 
+  it('ADR-0160 — l’essai courant a échoué : non abouti, et l’interrogation continue ; un `paid` l’emporte', () => {
+    const essai = (status: string) => issueDuRetour({ lien: LIEN, serveur: { status, attempt_failed: true }, erreur: null, indice: 'success' });
+    expect(essai('pending')).toEqual({ issue: 'echec', terminale: false });
+    expect(essai('paid')).toEqual({ issue: 'confirme', terminale: true });
+  });
+
   it('TCK-608 — statut serveur cancelled sans drapeau : « annulée », définitif, jamais un échec à réessayer', () => {
     for (const indice of INDICES) expect(decider('cancelled', indice)).toEqual({ issue: 'annulee', terminale: true });
   });

@@ -293,6 +293,71 @@ scenario_stderr() {
   verifier "un nom écrit sur stderr par rclone n'est jamais retiré" 0 "$(grep -c 'purge .*2026-09-01' "$JOURNAL" || true)"
 }
 
+# ── TCK-2458 : la production, par une seconde unité et le même script ──
+PROD_SEAU="$FAUX_R2/takussan-prod-private"
+PROD_COPIE="$FAUX_R2/vps-sauvegardes/takussan-prod-private"
+# passer_prod <jour> : ce que fait `sauvegarde-seau-prive-prod.service`.
+passer_prod() {
+  UNITE=sauvegarde-seau-prive-prod SOURCE=takussan-prod-private CIBLE=vps-sauvegardes/takussan-prod-private passer "$1"
+}
+fabrique_prod() { fabrique; mkdir -p "$PROD_SEAU/9"; echo production > "$PROD_SEAU/9/bail.pdf"; }
+
+scenario_deux_couples() {
+  fabrique_prod
+  local jour
+  for jour in $(jours_d_octobre 1 16); do
+    passer_prod "$jour" || { verifier "production, passage du $jour" 0 "$?"; return; }
+    [ "$jour" = 2026-10-16 ] || passer "$jour"
+  done
+  verifier "deux couples : aucun objet de l'un sous la CIBLE de l'autre" "0 0" \
+    "$(partout bail.pdf) $(find "$PROD_COPIE" -name photo.jpg | wc -l | tr -d ' ')"
+  verifier "deux couples : 14 instantanés marqués de chaque côté, chacun avec sa propre rotation" \
+    "14 present absent 14 present absent" \
+    "$(find "$COPIE/jours" -name .complet | wc -l | tr -d ' ') $(present "$COPIE/jours/2026-10-02/.complet") $(present "$COPIE/jours/2026-10-01/.complet") $(find "$PROD_COPIE/jours" -name .complet | wc -l | tr -d ' ') $(present "$PROD_COPIE/jours/2026-10-03/.complet") $(present "$PROD_COPIE/jours/2026-10-02/.complet")"
+  verifier "deux couples : aucune alerte" 0 "$(alertes)"
+}
+
+# /etc/default/sauvegarde-seau-prive porte un couple (de préproduction) : l'unité garde le sien.
+scenario_defauts() {
+  fabrique_prod
+  printf 'SOURCE=takussan-preview-private\nCIBLE=vps-sauvegardes/takussan-preview-private\nR2_BACKUP_ACCESS_KEY_ID=cle-du-fichier\n' > "$racine/defauts"
+  DEFAUTS_SEAU_PRIVE="$racine/defauts" passer_prod 2026-10-01
+  verifier "le fichier de préproduction n'écrase pas le couple reçu : la production est chez elle, rien ailleurs" "present absent" \
+    "$(present "$PROD_COPIE/jours/2026-10-01/9/bail.pdf") $(dossier "$COPIE")"
+  verifier "le fichier n'écrase pas non plus le jeton reçu" 0 "$(grep -c 'cle-du-fichier' "$JOURNAL" || true)"
+  # Sans rien recevoir, l'unité de préproduction lit toujours le fichier.
+  printf 'SOURCE=takussan-prod-private\nCIBLE=vps-sauvegardes/takussan-prod-private\n' > "$racine/defauts"
+  fabrique_prod; DEFAUTS_SEAU_PRIVE="$racine/defauts" passer 2026-10-01
+  verifier "sans couple reçu, celui du fichier vaut" present "$(present "$PROD_COPIE/jours/2026-10-01/9/bail.pdf")"
+}
+
+# Un fichier de production incomplet ne copie rien : le défaut de CIBLE est la préproduction.
+scenario_couple_incomplet() {
+  fabrique_prod
+  UNITE=sauvegarde-seau-prive-prod SOURCE=takussan-prod-private passer 2026-10-01; local code=$?
+  verifier "unité de production sans CIBLE : sort en 2, une alerte, rien de copié" "2 1 absent" \
+    "$code $(alertes) $(dossier "$FAUX_R2/vps-sauvegardes")"
+}
+
+scenario_unite_nommee() {
+  fabrique; passer_prod 2026-10-01
+  verifier "seau de production absent : l'alerte renvoie au journal de son unité" 1 \
+    "$(grep -c 'journalctl -u sauvegarde-seau-prive-prod$' "$TELEGRAM" || true)"
+  fabrique; FAUX_R2_ECHEC=copy passer 2026-10-01
+  verifier "copie de préproduction en échec : l'alerte renvoie au journal de la sienne" 1 \
+    "$(grep -c 'journalctl -u sauvegarde-seau-prive$' "$TELEGRAM" || true)"
+}
+
+# Sans fichier de production, l'unité est sautée et non en échec : la condition porte sur le fichier lu.
+unite_prod=$(sed -n '/sauvegarde-seau-prive-prod.service <</,/^UNIT$/p' deploy/server/bootstrap.sh)
+fichier_prod=$(sed -n 's/^EnvironmentFile=//p' <<<"$unite_prod")
+verifier "bootstrap.sh : l'unité de production a pour condition le fichier qu'elle lit, et se nomme" "/etc/default/sauvegarde-seau-prive-prod 1 1" \
+  "$fichier_prod $(grep -cx "ConditionPathExists=$fichier_prod" <<<"$unite_prod" || true) $(grep -cx 'Environment=UNITE=%N' <<<"$unite_prod" || true)"
+
+scenario_deux_couples
+scenario_defauts
+scenario_couple_incomplet
+scenario_unite_nommee
 scenario_effacement
 scenario_vivant
 scenario_liste_des_effacements
@@ -426,6 +491,9 @@ ablation "sans la garde « aucun jour complet »" 's/^  if \[ -z "\$dernier_comp
 ablation "échec de la copie de la liste non alerté" '/^\[ \$code_effacements -eq 0 \] || echouer/d' scenario_echec_liste
 ablation "sans l'alerte de chute du volume" 's/^    alerter "instantané \$JOUR : /    : "instantané $JOUR : /' scenario_seau_vide
 ablation "le retrait emporte la liste" 's/ --exclude "\/effacements\/\*\*"//' scenario_plate
+ablation "le fichier écrase le couple reçu" '/^  for i in "\${!reglages/d' scenario_defauts
+ablation "sans le refus d'un couple incomplet" 's/^if \[ "\$UNITE" != sauvegarde-seau-prive \]/if false/' scenario_couple_incomplet
+ablation "unité en dur dans l'alerte" 's/journalctl -u \$UNITE/journalctl -u sauvegarde-seau-prive/' scenario_unite_nommee
 
 [ "$echecs" = 0 ] || { echo "✗ $echecs échec(s) sur $verifications vérifications"; exit 1; }
 echo "✓ sauvegarde-seau-prive.sh : $verifications vérifications et $ablations ablations"

@@ -1,16 +1,20 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Info } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Controller, useWatch } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { FormAmountInput, FormGlobalError, FormInput, FormTextarea } from '@/components/forms';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
+import { PasserOutreDialog } from '@/components/leases/PasserOutreDialog';
+import { checkoutEnCours, type CheckoutEnCours } from '@/components/payments/checkout-en-cours';
 import { ReferenceDejaUtilisee } from '@/components/payments/ReferenceDejaUtilisee';
 import { useApiForm } from '@/hooks/useApiForm';
-import { useCreateBookingPayment } from '@/lib/queries/bookings';
+import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { useCreateBookingPayment, type CreateBookingPaymentPayload } from '@/lib/queries/bookings';
 import { cheminApi } from '@/lib/chemin-api';
 import { aujourdhuiADakar, dateEnvoyee } from '@/lib/finances/date-d-encaissement';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -41,7 +45,9 @@ const MOYENS_A_TRANSACTION = new Set<string>(['orange_money', 'wave', 'free_mone
  * type et moyen en pastilles (les huit moyens de l'API, en clair), référence, notes ; le bouton dit
  * le montant qu'il enregistre.
  */
-export function BookingPaymentDialog({ bookingId, open, onOpenChange, restant = null, typeParDefaut = 'deposit', devise = 'XOF' }: BookingPaymentDialogProps) {
+export const BookingPaymentDialog = neufAChaqueOuverture(BookingPaymentDialogContenu);
+
+function BookingPaymentDialogContenu({ bookingId, open, onOpenChange, restant = null, typeParDefaut = 'deposit', devise = 'XOF' }: BookingPaymentDialogProps) {
   const t = useTranslations('bookings.feuilles.paiement');
   const tTypes = useTranslations('bookings.paymentType');
   const tMoyens = useTranslations('payments.methods');
@@ -51,7 +57,12 @@ export function BookingPaymentDialog({ bookingId, open, onOpenChange, restant = 
   const createPayment = useCreateBookingPayment(bookingId);
   const prerempli = restant !== null && restant > 0 ? restant : undefined;
 
-  const { form, handleSubmit, isSubmitting, globalError } = useApiForm<BookingPaymentFormValues, unknown>({
+  // ADR-0160, point 4 — le client paie en ligne pendant que le personnel encaisse : le paiement se saisit avec un motif, ou pas.
+  const [bloque, setBloque] = useState<{ checkout: CheckoutEnCours; paiement: CreateBookingPaymentPayload } | null>(null);
+  const [refus, setRefus] = useState<string | null>(null);
+  const messageErreur = useMessageErreurApi();
+
+  const { form, handleSubmit, isSubmitting, globalError } = useApiForm<BookingPaymentFormValues, boolean>({
     schema: bookingPaymentSchema,
     defaultValues: {
       amount: prerempli,
@@ -62,14 +73,38 @@ export function BookingPaymentDialog({ bookingId, open, onOpenChange, restant = 
       notes: '',
     },
     onSubmit: async ({ paid_at, ...values }) => {
-      await createPayment.mutateAsync({ ...values, ...dateEnvoyee(paid_at, aujourdhuiADakar()) });
-      return undefined;
+      const paiement = { ...values, ...dateEnvoyee(paid_at, aujourdhuiADakar()) };
+      try {
+        await createPayment.mutateAsync(paiement);
+      } catch (erreur) {
+        const checkout = checkoutEnCours(erreur);
+        if (checkout === null) throw erreur;
+        setBloque({ checkout, paiement });
+        return false;
+      }
+      return true;
     },
-    onSuccess: () => {
-      form.reset();
-      onOpenChange(false);
+    onSuccess: (enregistre) => {
+      if (enregistre) onOpenChange(false);
     },
   });
+
+  // P287.09 — fermée pendant l'envoi, la feuille rouverte laisserait enregistrer le même paiement deux fois.
+  function changerOuverture(suivant: boolean) {
+    if (isSubmitting) return;
+    onOpenChange(suivant);
+  }
+
+  async function passerOutre(paiement: CreateBookingPaymentPayload, motif: string) {
+    setRefus(null);
+    try {
+      await createPayment.mutateAsync({ ...paiement, override_open_checkout: true, override_reason: motif });
+    } catch (erreur) {
+      setRefus(messageErreur(erreur));
+      return;
+    }
+    onOpenChange(false);
+  }
 
   const montant = useWatch({ control: form.control, name: 'amount' });
   const moyen = useWatch({ control: form.control, name: 'payment_method' });
@@ -86,8 +121,32 @@ export function BookingPaymentDialog({ bookingId, open, onOpenChange, restant = 
     </Button>
   );
 
+  if (open && bloque !== null) {
+    return (
+      <PasserOutreDialog
+        textes={{
+          titre: t('passerOutre.titre'),
+          description: (montantEnLigne) => t('passerOutre.description', { montant: montantEnLigne }),
+          confirmer: t('passerOutre.confirmer'),
+          motif: t('passerOutre.motif'),
+          motifExemple: t('passerOutre.motifExemple'),
+          enregistrer: t('passerOutre.enregistrer'),
+          annuler: t('passerOutre.annuler'),
+        }}
+        checkout={bloque.checkout}
+        occupe={createPayment.isPending}
+        refus={refus}
+        onAnnuler={() => {
+          setRefus(null);
+          setBloque(null);
+        }}
+        onConfirmer={(motif) => void passerOutre(bloque.paiement, motif)}
+      />
+    );
+  }
+
   return (
-    <FeuilleOuPanneau open={open} onOpenChange={onOpenChange} titre={t('titre')} pied={pied}>
+    <FeuilleOuPanneau open={open} onOpenChange={changerOuverture} titre={t('titre')} pied={pied}>
       <form
         id={formId}
         onSubmit={(e) => {

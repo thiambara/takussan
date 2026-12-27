@@ -6,7 +6,6 @@ use App\Models\Agency;
 use App\Models\AgencyUpgradeRequest;
 use App\Models\BookingPayment;
 use App\Models\Enums\KycDossierStatus;
-use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PlatformAbility;
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Enums\ReferentialStatus;
@@ -84,7 +83,7 @@ class ConsoleHomeTest extends TestCase
         $data = $this->getJson('/api/admin/console/home')->assertOk()->json('data');
 
         $this->assertEqualsCanonicalizing(
-            ['privacy_requests', 'kyc', 'payments_failed', 'webhooks_unmatched', 'payouts_to_approve', 'upgrade_requests',
+            ['privacy_requests', 'kyc', 'payments_failed', 'duplicate_refunds', 'webhooks_unmatched', 'payouts_to_approve', 'upgrade_requests',
                 'moderation', 'conversation_reports', 'proposals', 'failed_jobs', 'radar_follow_ups',
                 // TCK-3060
                 'radar_replies', 'radar_to_review', 'radar_claims_expiring'],
@@ -117,11 +116,11 @@ class ConsoleHomeTest extends TestCase
         $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
         $file = fn (): array => collect($this->getJson('/api/admin/console/home')->assertOk()->json('data.queues'))->firstWhere('key', 'payments_failed');
 
-        BookingPayment::factory()->create(['status' => PaymentStatus::Failed, 'amount' => 50000]);
+        BookingPayment::factory()->essaiEchoue()->create(['amount' => 50000]);
         $this->assertSame('50000.00', $file()['amount']);
         $this->assertArrayNotHasKey('other_currencies', $file());
 
-        BookingPayment::factory()->create(['status' => PaymentStatus::Failed, 'amount' => 1000, 'currency' => 'EUR']);
+        BookingPayment::factory()->essaiEchoue()->create(['amount' => 1000, 'currency' => 'EUR']);
         $this->assertSame('50000.00', $file()['amount']);
         $this->assertSame([['currency' => 'EUR', 'amount' => '1000.00']], $file()['other_currencies']);
     }

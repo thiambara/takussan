@@ -185,6 +185,21 @@ class LeaseRenewalServiceTest extends TestCase
     }
 
     /**
+     * P372.02 (TCK-4072) — un bail sans date de fin renouvelé s'arrête la veille du nouveau : laissé sans fin, il comptait le
+     * bien occupé pour toujours, même après le départ du locataire.
+     */
+    public function test_un_bail_sans_date_de_fin_s_arrete_la_veille_de_son_renouvellement(): void
+    {
+        [$service, $parent] = $this->scaffold();
+        $parent->forceFill(['end_date' => null])->save();
+
+        $service->renew($parent, ['start_date' => now()->addDays(10)->toDateString()]);
+
+        $this->assertSame(LeaseStatus::Renewed, $parent->fresh()->status);
+        $this->assertSame(now()->addDays(9)->toDateString(), $parent->fresh()->end_date?->toDateString());
+    }
+
+    /**
      * @return array{0: LeaseRenewalService, 1: Lease}
      */
     private function scaffold(): array

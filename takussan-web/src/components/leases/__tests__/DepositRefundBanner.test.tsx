@@ -44,10 +44,30 @@ describe('DepositRefundBanner', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('enregistrée mais pas encore versée, elle ne se dit pas remboursée (P355.03)', () => {
+    state = { ...partial(0), payout_pending: true };
+    render(withIntl(<DepositRefundBanner lease={lease} canRefund />));
+
+    expect(screen.getByText('Restitution de la caution enregistrée')).toBeInTheDocument();
+    expect(screen.getByText(/versement en attente/)).toBeInTheDocument();
+    expect(screen.queryByText(/remboursé/)).not.toBeInTheDocument();
+  });
+
   it('le bouton revient quand il reste à rendre', () => {
     state = partial(300_000);
     render(withIntl(<DepositRefundBanner lease={lease} canRefund />));
 
     expect(screen.getByRole('button', { name: 'Solder le remboursement' })).toBeInTheDocument();
+  });
+
+  it('P351.02 — chez le bailleur : l’agence le lit sans bouton, lui la rend', () => {
+    state = { ...partial(400_000), deposit_refunded_amount: 0, state: 'none', held_by_landlord: true };
+    const { rerender } = render(withIntl(<DepositRefundBanner lease={lease} canRefund={false} />));
+    expect(screen.getByText(/Le bailleur détient cette caution/)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+    rerender(withIntl(<DepositRefundBanner lease={lease} canRefund />));
+    expect(screen.getByText(/Vous détenez cette caution/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Rembourser la caution' })).toBeInTheDocument();
   });
 });

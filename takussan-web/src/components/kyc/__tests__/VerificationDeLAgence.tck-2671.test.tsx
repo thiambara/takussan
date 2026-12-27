@@ -266,6 +266,25 @@ describe('les états du dossier', () => {
     expect(screen.getByRole('button', { name: V.actions.renvoyer })).toBeEnabled();
   });
 
+  it('P369.02 — un fichier choisi et pas encore envoyé retient « Renvoyer », qui nomme la pièce ; « Retirer » le libère', async () => {
+    const user = userEvent.setup();
+    Element.prototype.scrollIntoView = vi.fn();
+    monter(dossier({ status: 'rejected', rejection_reason: 'RCCM illisible', documents: TROIS }));
+    await user.click(await screen.findByRole('button', { name: V.actions.corriger }));
+    fireEvent.change(champFichier(screen.getByRole('button', { name: /Choisir un fichier : RCCM/ })), { target: { files: [fichier('rccm-lisible.jpg')] } });
+
+    await user.click(screen.getByRole('button', { name: V.actions.renvoyer }));
+
+    expect(kyc.submitAgencyKyc).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/RCCM/);
+    expect(screen.getByText('rccm-lisible.jpg')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Retirer le fichier choisi : RCCM/ }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.click(screen.getByRole('button', { name: V.actions.renvoyer }));
+    await waitFor(() => expect(kyc.submitAgencyKyc).toHaveBeenCalledTimes(1));
+  });
+
   it('en examen : la date d’envoi, et aucune pièce à remplacer', async () => {
     monter(dossier({ status: 'submitted', submitted_at: '2026-11-10T09:00:00Z', documents: TROIS }));
     expect(await screen.findByText('Envoyé le 10 nov. 2026. La décision vous parvient par e-mail et dans vos notifications.')).toBeInTheDocument();

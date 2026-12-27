@@ -101,6 +101,7 @@ class Lease extends AbstractModel implements HasMedia
 
     protected $casts = [
         'held_by_agency' => 'boolean',
+        'unbilled_months' => 'array',
         'type' => LeaseType::class,
         'status' => LeaseStatus::class,
         'currency' => Currency::class,
@@ -110,6 +111,9 @@ class Lease extends AbstractModel implements HasMedia
         'sale_price' => 'decimal:2',
         'deposit_amount' => 'decimal:2',
         'deposit_refunded_amount' => 'decimal:2',
+        // P351.02 (ADR-0159, point 4) — ce que garde le bailleur qui détenait la caution. Écrit par `DepositRefundService` seul.
+        'deposit_retained_amount' => 'decimal:2',
+        'activated_by_landlord' => 'boolean',
         'deposit_refunded_at' => 'datetime',
         'commission_amount' => 'decimal:2',
         'commission_rate' => 'decimal:2',
@@ -125,6 +129,7 @@ class Lease extends AbstractModel implements HasMedia
         'terminated_at' => 'datetime',
         // TCK-090
         'early_termination_requested_at' => 'datetime',
+        'early_termination_penalty_waived_at' => 'datetime',
         'early_termination_effective_date' => 'date',
         'early_termination_penalty_amount' => 'decimal:2',
         'notice_period_days' => 'integer',
@@ -288,13 +293,13 @@ class Lease extends AbstractModel implements HasMedia
         return $this->attention;
     }
 
-    /** @param  array{next_due: ?array<string, mixed>, overdue_count: int, overdue_amount: float, next_due_notice_date?: ?\DateTimeInterface}  $summary */
+    /** @param  array{next_due: ?array<string, mixed>, overdue_count: int, overdue_amount: float, late_fees_outstanding_amount: float, next_due_notice_date?: ?\DateTimeInterface}  $summary */
     public function setDueSummary(array $summary): void
     {
         $this->dueSummary = $summary;
     }
 
-    /** @return array{next_due: ?array<string, mixed>, overdue_count: int, overdue_amount: float, next_due_notice_date?: ?\DateTimeInterface}|null */
+    /** @return array{next_due: ?array<string, mixed>, overdue_count: int, overdue_amount: float, late_fees_outstanding_amount: float, next_due_notice_date?: ?\DateTimeInterface}|null */
     public function dueSummary(): ?array
     {
         return $this->dueSummary;
@@ -340,10 +345,20 @@ class Lease extends AbstractModel implements HasMedia
      */
     public function scopeSaufVentesConclues(Builder $query): Builder
     {
-        return $query->whereNot(fn (Builder $q) => $q
-            ->where($q->qualifyColumn('type'), LeaseType::Sale->value)
-            ->where($q->qualifyColumn('status'), LeaseStatus::Active->value)
-            ->whereIn($q->qualifyColumn('property_id'), Property::withTrashed()->where('status', PropertyStatus::Sold->value)->select('id')));
+        return $query->whereNot(fn (Builder $q) => $q->ventesConclues());
+    }
+
+    /**
+     * Les ventes conclues ({@see self::scopeSaufVentesConclues()}).
+     *
+     * @param  Builder<Lease>  $query
+     * @return Builder<Lease>
+     */
+    public function scopeVentesConclues(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('type'), LeaseType::Sale->value)
+            ->where($query->qualifyColumn('status'), LeaseStatus::Active->value)
+            ->whereIn($query->qualifyColumn('property_id'), Property::withTrashed()->where('status', PropertyStatus::Sold->value)->select('id'));
     }
 
     /**
@@ -694,10 +709,13 @@ class Lease extends AbstractModel implements HasMedia
      */
     public function getDepositRemainingAttribute(): float
     {
-        $total = min((float) ($this->deposit_amount ?? 0), $this->collectedDeposit());
-        $refunded = (float) ($this->deposit_refunded_amount ?? 0);
+        // TCK-4062 (ADR-0174) — d'une vente annulée, tout ce que l'acheteur a versé se rend, pas le seul acompte écrit au contrat.
+        $total = $this->type === LeaseType::Sale
+            ? $this->collectedDeposit()
+            : min((float) ($this->deposit_amount ?? 0), $this->collectedDeposit());
+        $refunded = (float) ($this->deposit_refunded_amount ?? 0) + (float) ($this->deposit_retained_amount ?? 0);
         foreach ($this->renewalAncestors() as $ancestor) {
-            $refunded += (float) ($ancestor->deposit_refunded_amount ?? 0) + $ancestor->liveDepositRetention();
+            $refunded += (float) ($ancestor->deposit_refunded_amount ?? 0) + (float) ($ancestor->deposit_retained_amount ?? 0) + $ancestor->liveDepositRetention();
         }
 
         return max(round($total - $refunded - $this->liveDepositRetention(), 2), 0.0);
@@ -712,6 +730,7 @@ class Lease extends AbstractModel implements HasMedia
      * son échéance (TCK-681).
      *
      * ADR-0152 — la caution déclarée versée avant Takussan est détenue sans échéance ({@see self::scopeCautionReprise()}).
+     * ADR-0174 — d'une vente : l'acompte et les parts du prix.
      */
     public function collectedDeposit(): float
     {
@@ -719,15 +738,44 @@ class Lease extends AbstractModel implements HasMedia
             return 0.0;
         }
 
-        $leaseIds = [$this->getKey(), ...array_map(fn (self $ancestor) => $ancestor->getKey(), $this->renewalAncestors())];
+        $encaissee = (float) $this->partsDeCautionEncaissees()->sum('amount');
 
-        $encaissee = (float) LeasePayment::query()
-            ->whereIn('lease_id', $leaseIds)
+        return round($encaissee + (float) self::query()->whereIn('id', $this->idsDeLaCaution())->cautionReprise()->sum('deposit_amount'), 2);
+    }
+
+    /**
+     * P351.02 (ADR-0159, point 4) — la caution du bail, ou du bail qu'il renouvelle, est-elle détenue par le bailleur ? Oui
+     * quand tout ce qui en a été encaissé l'a été par lui, les parts du prix d'une vente comprises. Une part reçue par l'agence, ou versée avant Takussan, la lui laisse.
+     */
+    public function cautionChezLeBailleur(): bool
+    {
+        if ($this->getKey() === null) {
+            return false;
+        }
+
+        $cautions = $this->partsDeCautionEncaissees()->pluck('received_by_landlord');
+
+        return $cautions->isNotEmpty() && $cautions->every(fn ($chezLui): bool => (bool) $chezLui)
+            && ! self::query()->whereIn('id', $this->idsDeLaCaution())->cautionReprise()->exists();
+    }
+
+    /**
+     * Les lignes encaissées de la caution du bail, ou du bail qu'il renouvelle, parts du prix d'une vente comprises.
+     *
+     * @return Builder<LeasePayment>
+     */
+    public function partsDeCautionEncaissees(): Builder
+    {
+        return LeasePayment::query()
+            ->whereIn('lease_id', $this->idsDeLaCaution())
             ->paidDepositMovements()
-            ->where('payment_type', LeasePaymentType::Deposit->value)
-            ->sum('amount');
+            ->where('payment_type', '!=', LeasePaymentType::DepositRefund->value);
+    }
 
-        return round($encaissee + (float) self::query()->whereIn('id', $leaseIds)->cautionReprise()->sum('deposit_amount'), 2);
+    /** @return list<int> */
+    private function idsDeLaCaution(): array
+    {
+        return [$this->getKey(), ...array_map(fn (self $ancestor) => $ancestor->getKey(), $this->renewalAncestors())];
     }
 
     /**

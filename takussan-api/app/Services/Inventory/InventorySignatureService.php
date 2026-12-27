@@ -19,6 +19,7 @@ use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Messaging\FilDeLObjet;
 use App\Services\Pdf\PrintedIdentity;
 use App\Services\Signature\SignatureOtpService;
+use App\Support\VersionLue;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -74,14 +75,14 @@ class InventorySignatureService
      *
      * @param  (Closure(): array{channel: string, destination: string})|null  $codeDuLien
      */
-    public function sign(Inventory $inventory, User $user, string $role, string $signature, ?string $code = null, ?Request $request = null, ?Closure $codeDuLien = null): Inventory
+    public function sign(Inventory $inventory, User $user, string $role, string $signature, ?string $code = null, ?Request $request = null, ?Closure $codeDuLien = null, ?string $versionLue = null): Inventory
     {
         // VERIF-596 M3 — sous le verrou de la ligne, et TOUT est relu dessus : deux signatures
         // simultanées (un état des lieux fait ensemble, deux téléphones) voyaient chacune l'autre
         // « non signée », aucune ne passait `signed` ni ne figeait l'empreinte, et l'état restait
         // bloqué (chaque rôle déjà signé → 409). Patron de `LeaseSignatureService::sign`.
         $completed = false;
-        $signed = DB::transaction(function () use ($inventory, $user, $role, $signature, $code, $request, $codeDuLien, &$completed): Inventory {
+        $signed = DB::transaction(function () use ($inventory, $user, $role, $signature, $code, $request, $codeDuLien, $versionLue, &$completed): Inventory {
             /** @var Inventory $locked */
             $locked = Inventory::query()->whereKey($inventory->getKey())->lockForUpdate()->firstOrFail();
 
@@ -100,6 +101,8 @@ class InventorySignatureService
                 $this->authorizeRole($locked, $user, $role);
             }
             $this->assertRoleNotAlreadySigned($locked, $role);
+            // P367.01 — remis en brouillon, corrigé et renvoyé depuis la lecture : la signature porterait sur un autre texte.
+            VersionLue::exiger($versionLue, $this->otp->fingerprint($locked));
             // TCK-3553 (ADR-0098, amendement du 2026-12-24 § 1) — toutes les photos, à CHAQUE signature, avant tout code.
             $photos = $this->photos->empreintes($locked);
             $proof = $onsite ? $this->checkOnsiteCode($locked, $code, $role) : null;
@@ -238,6 +241,12 @@ class InventorySignatureService
             || (! $inventaire->owner_signed && $this->canSignAs($inventaire, $partie, InventorySignRequest::ROLE_LANDLORD));
     }
 
+    /** P367.01 — l'empreinte de ce que le signataire a sous les yeux, que l'écran renvoie en signant. */
+    public function versionALire(Inventory $inventory): string
+    {
+        return $this->otp->fingerprint($inventory);
+    }
+
     /**
      * L'empreinte IMPRIMÉE sur le PDF : la colonne figée à la seconde signature quand elle existe
      * (TCK-596), sinon l'ancien calcul — un état des lieux signé avant ce ticket garde l'empreinte
@@ -313,14 +322,19 @@ class InventorySignatureService
      *
      * @return array{channel: string, destination: string}
      */
-    public function sendOnsiteCode(Inventory $inventory, User $staff, string $party = InventorySignRequest::ROLE_TENANT): array
+    public function sendOnsiteCode(Inventory $inventory, User $staff, string $party = InventorySignRequest::ROLE_TENANT, ?string $versionLue = null): array
     {
         abort_unless($this->canSignOnsite($inventory, $staff, $party), Response::HTTP_FORBIDDEN);
         $this->assertSignable($inventory);
         $this->assertRoleNotAlreadySigned($inventory, $party);
 
+        // P367.01 — le code atteste ce que l'écran montre : aucun ne part pour un contenu qui a changé.
+        VersionLue::exiger($versionLue, $this->otp->fingerprint($inventory));
+
         $signer = $this->partyAccount($inventory, $party);
         self::assertSignatoryAvailable($signer);
+        // P357.03 (TCK-4057) — sans compte, le locataire ne peut pas « signer depuis son compte » : il est à inviter.
+        abort_code_if($signer === null && $party === InventorySignRequest::ROLE_TENANT, 422, 'inventory_signature.tenant_without_account');
         abort_code_if(
             $signer === null || ! is_string($signer->phone) || $signer->phone === '' || $signer->phone_verified_at === null,
             422,
@@ -433,7 +447,7 @@ class InventorySignatureService
         abort_code_if(
             $signer === null,
             422,
-            $role === InventorySignRequest::ROLE_LANDLORD ? 'inventory_signature.landlord_without_phone' : 'inventory_signature.tenant_without_phone'
+            $role === InventorySignRequest::ROLE_LANDLORD ? 'inventory_signature.landlord_without_phone' : 'inventory_signature.tenant_without_account'
         );
         if (! is_string($code) || trim($code) === '') {
             throw ValidationException::withMessages(['code' => __('errors.inventory_signature.code_required')]);

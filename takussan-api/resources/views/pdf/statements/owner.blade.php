@@ -75,9 +75,29 @@
                 </tr>
                 @foreach ($statement['lines']['clawbacks'] as $line)
                     <tr>
-                        <td>{{ $frDate($line['refunded_at']) }}</td>
-                        <td class="right amount">@currency(-$line['refund_amount'], $line['currency'] ?? $currency)</td>
-                        <td class="right amount">@currency(-$line['commission'], $line['currency'] ?? $currency)</td>
+                        @if (isset($line['part']))
+                            {{-- P351.01 (ADR-0159) — la commission d'une somme reçue par le bailleur : rien n'a été remboursé. --}}
+                            <td>{{ $frDate($line['refunded_at']) }} — {{ __('money_out.statement.landlord_commission') }}</td>
+                            <td></td>
+                            <td class="right amount">@currency(-$line['amount'], $line['currency'] ?? $currency)</td>
+                        @else
+                            <td>{{ $frDate($line['refunded_at']) }}</td>
+                            <td class="right amount">@currency(-$line['refund_amount'], $line['currency'] ?? $currency)</td>
+                            <td class="right amount">@currency(-$line['commission'], $line['currency'] ?? $currency)</td>
+                        @endif
+                        <td></td>
+                        <td class="right amount">@currency($line['amount'], $line['currency'] ?? $currency)</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        @endif
+        @if (($statement['lines']['credits'] ?? []) !== [])
+            <tbody>
+                @foreach ($statement['lines']['credits'] as $line)
+                    <tr>
+                        <td>{{ __('money_out.statement.credit') }} — {{ $line['reference_number'] ?? $frDate($line['credited_at']) }}</td>
+                        <td></td>
+                        <td></td>
                         <td></td>
                         <td class="right amount">@currency($line['amount'], $line['currency'] ?? $currency)</td>
                     </tr>
@@ -94,6 +114,27 @@
             </tr>
         </tfoot>
     </table>
+
+    @if (($statement['lines']['received_by_landlord'] ?? []) !== [])
+        {{-- P351.01 (ADR-0159, point 2) — hors du tableau et du total : l'agence ne détient pas cet argent. --}}
+        <h2>{{ __('money_out.statement.received_by_landlord') }}</h2>
+        <table class="data">
+            <tbody>
+                @foreach ($statement['lines']['received_by_landlord'] as $line)
+                    <tr>
+                        <td>{{ $line['reference_number'] }}</td>
+                        <td>{{ $line['paid_at'] ? $frDate($line['paid_at']) : '—' }}</td>
+                        <td class="right amount">@currency($line['amount'], $line['currency'] ?? $currency)</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+
+    @foreach ($statement['lines']['lease_invoices'] ?? [] as $line)
+        {{-- P355.01, P355.04 — l'indemnité de départ et la part retenue sur la caution, déjà comptées dans leur bien. --}}
+        <p>{{ __('money_out.statement.'.$line['payment_type'], ['reference' => $line['lease_reference'] ?? '#'.$line['lease_id']]) }} : @currency($line['amount'], $line['currency'] ?? $currency)</p>
+    @endforeach
 
     @if ($statement['payouts'] !== [])
         <h2>{{ __('money_out.statement.payouts') }}</h2>
@@ -162,7 +203,7 @@
                 @foreach (['added', 'removed'] as $side)
                     @foreach ($statement['rectification']['lines'][$side] as $lines)
                         @foreach ($lines as $line)
-                            @php($date = $line['paid_at'] ?? $line['refunded_at'] ?? null)
+                            @php($date = $line['paid_at'] ?? $line['refunded_at'] ?? $line['credited_at'] ?? null)
                             <tr>
                                 <td>{{ $line['reference_number'] ?? ('#'.($line['id'] ?? '')) }}</td>
                                 <td>{{ $date ? $frDate($date) : '—' }}</td>

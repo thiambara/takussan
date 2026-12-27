@@ -10,6 +10,7 @@ use App\Models\LeasePayment;
 use App\Models\User;
 use App\Services\Model\NotificationService;
 use App\Services\Payout\BeneficiaireDuReversement;
+use App\Services\Payout\FacturesDuBailleur;
 use App\Services\Payout\OwnerStatementService;
 use App\Services\Payout\OwnerStatementSnapshots;
 use App\Services\Payout\PayoutCalculator;
@@ -68,7 +69,7 @@ class SendOwnerStatements extends Command
         $pairs = LeasePayment::query()
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
             ->where('lease_payments.status', PaymentStatus::Paid->value)
-            ->whereIn('lease_payments.payment_type', array_map(fn ($t) => $t->value, PayoutCalculator::LEASE_TYPES))
+            ->where(fn (Builder $q) => app(PayoutCalculator::class)->whereReversable($q))
             ->whereBetween('lease_payments.paid_at', [$start, $end])
             ->whereNotNull('leases.agency_id')
             // TCK-3982 — un bailleur ne reçoit pas de relevé pour un bien que l'agence garde.
@@ -89,6 +90,13 @@ class SendOwnerStatements extends Command
             ->where(fn (Builder $q) => PiecesGardees::horsDuReleve($q, 'properties', 'user_id'))
             ->distinct()
             ->get(['bookings.agency_id', 'properties.user_id as landlord_id']));
+
+        // P355.01, P355.04 — l'indemnité de départ et la retenue sur caution, souvent seules du mois : le bail est fini.
+        $pairs = $pairs->concat(FacturesDuBailleur::reglees()
+            ->whereBetween('invoices.paid_at', [$start, $end])
+            ->whereNotNull('leases.agency_id')
+            ->where(fn (Builder $q) => PiecesGardees::horsDuReleve($q, 'leases', 'landlord_id'))
+            ->select(['leases.agency_id', 'leases.landlord_id'])->distinct()->get());
 
         foreach ($pairs as $pair) {
             $landlord = User::query()->find($pair->landlord_id);

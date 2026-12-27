@@ -105,6 +105,12 @@ afterEach(async () => {
 });
 
 describe('<EnTeteDuFil> (TCK-2632)', () => {
+  it('TCK-4064 — sans page publique, le titre du bien reste, sans lien', () => {
+    monter({ ...directe, property: { ...directe.property!, has_public_page: false } });
+    expect(screen.getByText('Maison avec jardin')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Maison avec jardin/ })).toBeNull();
+  });
+
   it('le titre est la personne ; le bien est un lien vers sa fiche, nommé « Voir le bien »', () => {
     monter(directe);
     expect(screen.getByRole('heading', { name: 'Malick Seck' })).toBeInTheDocument();

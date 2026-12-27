@@ -181,8 +181,20 @@ class InventoryOnsiteSignatureTest extends TestCase
         };
 
         $this->sendCode($this->agent)->assertStatus(422)
-            ->assertJsonPath('code', 'inventory_signature.tenant_without_phone');
+            ->assertJsonPath('code', $cas === 'fiche sans compte' ? 'inventory_signature.tenant_without_account' : 'inventory_signature.tenant_without_phone');
         Notification::assertNothingSent();
+    }
+
+    /** P357.03 — sans compte, « il signe depuis son compte » est impossible : le refus dit d'inviter le locataire. */
+    public function test_un_locataire_sans_compte_est_a_inviter(): void
+    {
+        $this->tenant->forceFill(['user_id' => null])->save();
+
+        foreach ([$this->sendCode($this->agent), $this->sign($this->agent, '123456')] as $refus) {
+            $refus->assertStatus(422)
+                ->assertJsonPath('code', 'inventory_signature.tenant_without_account')
+                ->assertJsonPath('message', __('errors.inventory_signature.tenant_without_account'));
+        }
     }
 
     /** @return array<string, array{string}> */

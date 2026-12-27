@@ -317,7 +317,8 @@ class CodedNotification extends Notification implements ShouldBeEncrypted, Shoul
         // le mot « loyer », avec le seul lien du loyer.
         $variant = $this->code->variant($this->params);
 
-        return $variant !== null ? $this->code->value.'.'.$variant : $this->code->value;
+        // TCK-4074 — dire l'auteur ne change pas le sens du message : le gabarit du code reste le bon.
+        return $variant !== null && $variant !== NotificationCode::AUTEUR ? $this->code->value.'.'.$variant : $this->code->value;
     }
 
     /**

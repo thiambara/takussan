@@ -16,6 +16,7 @@ use App\Models\Document;
 use App\Models\Enums\AccountDeletionOrigin;
 use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\BookingStatus;
+use App\Models\Enums\Currency;
 use App\Models\Enums\DataExportStatus;
 use App\Models\Enums\InvitationStatus;
 use App\Models\Enums\InvoiceStatus;
@@ -44,12 +45,16 @@ use App\Models\WhatsappContact;
 use App\Notifications\AccountDeletionExecutedNotification;
 use App\Notifications\AccountDeletionRequestedNotification;
 use App\Observers\Privacy\PrivacyRegistryObserver;
+use App\Services\Admin\DestinatairesPartis;
 use App\Services\Agency\AgencyMemberRemovalService;
 use App\Services\Agency\PresenceDansLAgence;
 use App\Services\Auth\AccountTokenRevoker;
+use App\Services\Formatting\CurrencyFormatter;
 use App\Services\Membership\MembresJoignables;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\Sms\PhoneNumber;
+use App\Services\Payments\DoublonsNonRendus;
+use App\Services\Payments\DuplicatePayments;
 use App\Services\Payout\BeneficiaireDuReversement;
 use App\Services\Payout\PayoutCalculator;
 use App\Services\Payout\PiecesNonReversees;
@@ -99,7 +104,7 @@ class AccountDeletionService
     /** TCK-3985 — la famille de chaque obligation au registre des droits ; `agency_admin_succession` n'y vient jamais (TCK-3725). */
     private const FAMILLES_D_OBLIGATIONS = [
         'open_leases' => ['lease'],
-        'payments_due' => ['lease_payment', 'invoice'],
+        'payments_due' => ['lease_payment', 'invoice', 'duplicate_refund_due'],
         'payouts_due' => ['payout', 'payout_due', 'third_party_payout_due', 'third_party_payout'],
         'open_bookings' => ['booking'],
     ];
@@ -579,6 +584,9 @@ class AccountDeletionService
             ->where('email', $originalEmail)
             ->delete();
 
+        // P387.01 (TCK-4087) — les règles d'alerte de la console gardent des adresses en clair, sans clé étrangère.
+        DestinatairesPartis::retirer((string) $originalEmail);
+
         // TCK-1060 (P57.04) — une invitation en cours qui vise le compte, par son identifiant ou
         // par son adresse d'origine, reste acceptable par la boîte et garde l'adresse en clair :
         // elle est révoquée et son adresse masquée comme `users.email`, sans être effacée (la
@@ -933,6 +941,27 @@ class AccountDeletionService
                     'label' => __('account.deletion.obligations.third_party_payout', [
                         'reference' => $payout->reference_number ?? '#'.$payout->id,
                         'name' => $nom !== '' ? $nom : '—',
+                    ]),
+                    'agency_id' => $agency->id, 'role' => 'agency_admin',
+                ];
+            }
+
+            // ADR-0048, amendement du 2026-12-26 (« une somme payée deux fois »), point 1 — agence `individual` comprise : son hôte
+            // a le geste pour le rendre. Ce que la plateforme a encaissé ne retient pas.
+            foreach (DoublonsNonRendus::encaissesParLAgence((int) $agency->id) as $piece) {
+                $payeur = DoublonsNonRendus::payeur($piece);
+                if ($payeur?->user_id !== null && (int) $payeur->user_id === (int) $user->id) {
+                    continue;
+                }
+                $nom = trim((string) $payeur?->full_name);
+                $obligations[] = [
+                    'type' => 'duplicate_refund_due',
+                    'id' => (int) $piece->getKey(),
+                    'reference' => $piece->reference_number,
+                    'label' => __('account.deletion.obligations.duplicate_refund_due', [
+                        'amount' => app(CurrencyFormatter::class)->format((float) DuplicatePayments::totalARendre($piece->metadata, false), $piece->currency ?? Currency::XOF, app()->getLocale()),
+                        'name' => $nom !== '' ? $nom : '—',
+                        'agency' => $agency->name,
                     ]),
                     'agency_id' => $agency->id, 'role' => 'agency_admin',
                 ];

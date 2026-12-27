@@ -102,7 +102,6 @@ const EXCEPTIONS: readonly string[] = [
   'components/maintenance/files/InterventionsDeLAgence.tsx › InterventionsDeLAgence',
   'components/messages/ChatView.tsx › FilOuvert',
   'components/payments/CreatePayoutDialog.tsx › CreatePayoutDialog',
-  'components/payments/CustomerPayments.tsx › ProchainPaiementHerite',
   'components/payments/InvoiceDetailDialog.tsx › InvoiceDetailDialog',
   'components/payments/PayoutDetailDialog.tsx › PayoutDetailDialog',
   'components/pieces/VosPieces.tsx › VosPieces',

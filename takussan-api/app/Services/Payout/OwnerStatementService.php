@@ -9,6 +9,7 @@ use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PayoutStatus;
+use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Payout;
@@ -65,11 +66,13 @@ final class OwnerStatementService
     private const PROPERTY_AMOUNTS = ['collected', 'commission', 'fees', 'net'];
 
     /** P268.01 — les totaux d'une devise, dans l'ordre où ils sont rendus. */
-    private const TOTALS = ['gross', 'commission', 'fees', 'net', 'clawback', 'paid_out', 'remaining_to_pay'];
+    private const TOTALS = ['gross', 'commission', 'fees', 'net', 'clawback', 'credit', 'paid_out', 'remaining_to_pay'];
 
     public function __construct(
         private readonly PayoutCalculator $calculator,
         private readonly PayoutClawbacks $clawbacks,
+        private readonly PayoutCredits $credits,
+        private readonly EncaissementDuBailleur $duBailleur,
     ) {}
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable, 2: bool} début, fin, annuel */
@@ -129,7 +132,8 @@ final class OwnerStatementService
             // TCK-2915 — la règle de versement : le jour du mandat, sinon celui de l'agence.
             'payout_rule' => PayoutDay::of((int) $landlord->id, (int) $agency->id),
             'properties' => $this->properties($agency, $landlord, $start, $end, $this->amountsByProperty($agency, $computation['lines'])),
-            'lines' => $computation['lines'],
+            // P351.01 (ADR-0159, point 2) — « reçu par vous » : hors du brut et du reste à verser.
+            'lines' => $computation['lines'] + ['received_by_landlord' => $this->duBailleur->lignes($agency, (int) $landlord->id, $start, $end)],
             'payouts' => $payouts->map(fn (Payout $p): array => self::payoutRow($p, in_array($p->id, $paidIds, true)))->values()->all(),
             // TCK-2915 — le compteur de l'onglet « Versements » : la longueur de `payouts[]`.
             'payouts_count' => $payouts->count(),
@@ -235,15 +239,19 @@ final class OwnerStatementService
 
         // P206.01 — la pénalité réglée dans la période, reversée ou non, comme les pièces.
         $lateFees = $this->calculator->lateFees($agencyId, $ids, $start, $end, false)->get();
+        // P355.01, P355.04 — l'indemnité de départ et la part retenue sur la caution, réglées dans la période.
+        $invoices = $this->calculator->leaseInvoices($agencyId, $ids, $start, $end, false)->get();
         // Le bailleur d'une pièce de loyer est celui de son bail — lu avec les baux supprimés, que la
         // jointure du calcul garde aussi (leur pièce n'a plus de relation `lease` chargée).
         $leaseLandlords = Lease::withTrashed()
-            ->whereIn('id', $leasePayments->concat($lateFees)->pluck('lease_id')->unique()->values())
+            ->whereIn('id', $leasePayments->concat($lateFees)->pluck('lease_id')->concat($invoices->pluck('invoiceable_id'))->unique()->values())
             ->pluck('landlord_id', 'id');
         $leasePayments = $leasePayments->groupBy(fn (LeasePayment $p) => (int) ($leaseLandlords[$p->lease_id] ?? 0));
         $lateFees = $lateFees->groupBy(fn (LeasePayment $p) => (int) ($leaseLandlords[$p->lease_id] ?? 0));
 
-        $carrying = $this->payoutsCarrying($agencyId, $ids, $leasePayments, $bookingPayments, $lateFees);
+        $invoices = $invoices->groupBy(fn (Invoice $i) => (int) ($leaseLandlords[$i->invoiceable_id] ?? 0));
+
+        $carrying = $this->payoutsCarrying($agencyId, $ids, $leasePayments, $bookingPayments, $lateFees, $invoices);
         // P177.03 (TCK-2041) — le versé et les frais vont au mois de `processed_at`, comme le « net
         // reversé » du tableau de bord ({@see PortfolioMetrics::netPaidOutByMonth()}) : un reversement
         // qui porte des pièces de plusieurs mois n'est compté, frais compris, que dans le mois où il
@@ -265,11 +273,15 @@ final class OwnerStatementService
         $clawbacks = $this->clawbacks->datedIn('landlord_id', $ids, $start, $end, $agencyId, horsGardees: true)
             ->groupBy(fn (object $c) => (int) $c->landlord_id);
 
+        // P351.03 (ADR-0159, point 5) — ce que l'agence lui doit hors d'une pièce, au jour où elle le doit.
+        $credits = $this->credits->datedIn($agencyId, $ids, $start, $end)->groupBy(fn (object $c) => (int) $c->landlord_id);
+
         $figures = [];
         foreach ($ids as $id) {
             $ownCarrying = $carrying->get($id, collect());
             $ownPaid = $paid->get($id, collect());
             $ownLateFees = $lateFees->get($id, collect());
+            $ownInvoices = $invoices->get($id, collect());
             $ownBills = $ownPaid->flatMap(fn (Payout $p) => $bills->get((int) $p->id, collect()))->sortBy('id')->values();
             $ownClawbacks = $clawbacks->get($id, collect());
 
@@ -278,9 +290,10 @@ final class OwnerStatementService
                 $leasePayments->get($id, collect()),
                 $bookingPayments->get($id, collect()),
                 $ownBills,
-                $this->retainedRates($pivots, $ownCarrying, $ownLateFees),
+                $this->retainedRates($pivots, $ownCarrying, $ownLateFees, $ownInvoices),
                 $ownLateFees,
-                $this->retainedAmounts($pivots, $ownCarrying),
+                $this->retainedAmounts($pivots, $ownCarrying, $ownInvoices),
+                $ownInvoices,
             );
 
             $own = PayoutCalculator::agencyCurrency($agency)->value;
@@ -292,7 +305,10 @@ final class OwnerStatementService
             }
             $computation['lines']['clawbacks'] = $ownClawbacks->map(fn (object $c): array => [
                 'id' => (int) $c->id,
-                'source_payout_id' => (int) $c->source_payout_id,
+                'source_payout_id' => $c->source_payout_id !== null ? (int) $c->source_payout_id : null,
+                // P351.01 — la commission d'une somme reçue par le bailleur : rien n'a été remboursé. Les autres parts gardent leur
+                // ligne telle quelle, qu'un instantané déjà envoyé compare.
+                ...(str_ends_with((string) $c->part, EncaissementDuBailleur::PART_COMMISSION) ? ['part' => $c->part] : []),
                 'refunded_at' => CarbonImmutable::parse($c->refunded_at)->toIso8601String(),
                 'refund_amount' => (float) $c->refund_amount,
                 'commission_rate' => (float) $c->commission_rate,
@@ -301,17 +317,23 @@ final class OwnerStatementService
                 ...(($code = PayoutCalculator::currencyCodeOf($c->currency, $agency)) === $own ? [] : ['currency' => $code]),
             ])->values()->all();
 
+            $ownCredits = $credits->get($id, collect());
+            $computation['lines']['credits'] = PayoutCredits::lignes($ownCredits);
+
+            $credited = $ownCredits->groupBy(fn (object $c): string => PayoutCalculator::currencyCodeOf($c->currency, $agency))
+                ->map(fn (Collection $rows): float => round((float) $rows->sum(fn (object $c) => (float) $c->amount), 2));
             $clawedBack = $ownClawbacks->groupBy(fn (object $c): string => PayoutCalculator::currencyCodeOf($c->currency, $agency))
                 ->map(fn (Collection $rows): float => round((float) $rows->sum(fn (object $c) => (float) $c->amount), 2));
             $paidOut = $ownPaid->groupBy(fn (Payout $p): string => PayoutCalculator::currencyCodeOf($p->currency, $agency))
                 ->map(fn (Collection $rows): float => (float) $rows->sum(fn (Payout $p) => (float) $p->net_amount + (float) ($p->clawback_amount ?? 0) - (float) $p->getAttribute('part_gardee')));
             $byCurrency = [];
-            foreach (array_unique([...array_keys($computations), ...$clawedBack->keys(), ...$paidOut->keys()]) as $code) {
+            foreach (array_unique([...array_keys($computations), ...$clawedBack->keys(), ...$credited->keys(), ...$paidOut->keys()]) as $code) {
                 $gathered = $computations[$code]['totals'] ?? ['gross' => 0.0, 'commission' => 0.0, 'fees' => 0.0, 'net' => 0.0];
                 $taken = $clawedBack->get($code, 0.0);
                 $byCurrency[$code] = array_merge($gathered, [
-                    'net' => round($gathered['net'] - $taken, 2),
+                    'net' => round($gathered['net'] - $taken + $credited->get($code, 0.0), 2),
                     'clawback' => $taken,
+                    'credit' => $credited->get($code, 0.0),
                     'paid_out' => round($paidOut->get($code, 0.0) - $taken, 2),
                 ]);
                 // TCK-2649 (ADR-0100) — le reste à verser, calculé ICI et une seule fois : la fiche
@@ -590,13 +612,15 @@ final class OwnerStatementService
      * @param  Collection<int, Collection<int, LeasePayment>>  $leasePayments
      * @param  Collection<int, Collection<int, BookingPayment>>  $bookingPayments
      * @param  Collection<int, Collection<int, LeasePayment>>  $lateFees  P206.01 — une pénalité reversée porte son reversement
+     * @param  Collection<int, Collection<int, Invoice>>  $invoices  P355.01 — une facture reversée aussi
      * @return Collection<int, Collection<int, Payout>>
      */
-    private function payoutsCarrying(int $agencyId, array $ids, Collection $leasePayments, Collection $bookingPayments, Collection $lateFees): Collection
+    private function payoutsCarrying(int $agencyId, array $ids, Collection $leasePayments, Collection $bookingPayments, Collection $lateFees, Collection $invoices): Collection
     {
         $leaseIds = $leasePayments->flatten()->pluck('id')->all();
         $bookingIds = $bookingPayments->flatten()->pluck('id')->all();
-        $lateFeePayoutIds = $lateFees->flatten()->pluck('late_fee_payout_id')->filter()->unique()->values()->all();
+        $lateFeePayoutIds = $lateFees->flatten()->pluck('late_fee_payout_id')
+            ->concat($invoices->flatten()->pluck('landlord_payout_id'))->filter()->unique()->values()->all();
 
         $candidates = Payout::query()
             ->where('agency_id', $agencyId)
@@ -624,7 +648,8 @@ final class OwnerStatementService
         foreach ($ids as $id) {
             $ownLease = $leasePayments->get($id, collect())->pluck('id')->flip();
             $ownBooking = $bookingPayments->get($id, collect())->pluck('id')->flip();
-            $ownFeePayouts = $lateFees->get($id, collect())->pluck('late_fee_payout_id')->filter()->flip();
+            $ownFeePayouts = $lateFees->get($id, collect())->pluck('late_fee_payout_id')
+                ->concat($invoices->get($id, collect())->pluck('landlord_payout_id'))->filter()->flip();
             $own = $candidates->filter(fn (Payout $p) => (int) $p->landlord_id === $id && (
                 $leaseCarried->get($p->id, collect())->contains(fn (object $r) => $ownLease->has($r->lease_payment_id))
                 || $bookingCarried->get($p->id, collect())->contains(fn (object $r) => $ownBooking->has($r->booking_payment_id))
@@ -694,9 +719,10 @@ final class OwnerStatementService
      * @param  array{lease_payments: Collection<int, object>, booking_payments: Collection<int, object>}  $pivots
      * @param  Collection<int, Payout>  $payouts
      * @param  Collection<int, LeasePayment>  $lateFees
-     * @return array{lease_payments: array<int, float>, booking_payments: array<int, float>, late_fees: array<int, float>}
+     * @param  Collection<int, Invoice>  $invoices
+     * @return array{lease_payments: array<int, float>, booking_payments: array<int, float>, late_fees: array<int, float>, lease_invoices: array<int, float>}
      */
-    private function retainedRates(array $pivots, Collection $payouts, Collection $lateFees): array
+    private function retainedRates(array $pivots, Collection $payouts, Collection $lateFees, Collection $invoices): array
     {
         $own = $payouts->pluck('id')->flip();
         $rates = [];
@@ -711,6 +737,9 @@ final class OwnerStatementService
             ->filter(fn (LeasePayment $fee): bool => $fee->late_fee_payout_id !== null && $fee->late_fee_payout_commission_rate !== null)
             ->mapWithKeys(fn (LeasePayment $fee): array => [(int) $fee->id => (float) $fee->late_fee_payout_commission_rate])
             ->all();
+        $rates['lease_invoices'] = $invoices->whereNotNull('landlord_payout_commission_rate')
+            ->mapWithKeys(fn (Invoice $i): array => [(int) $i->id => (float) $i->landlord_payout_commission_rate])
+            ->all();
 
         return $rates;
     }
@@ -721,9 +750,10 @@ final class OwnerStatementService
      *
      * @param  array{lease_payments: Collection<int, object>, booking_payments: Collection<int, object>}  $pivots
      * @param  Collection<int, Payout>  $payouts
-     * @return array{lease_payments: array<int, float>, booking_payments: array<int, float>}
+     * @param  Collection<int, Invoice>  $invoices
+     * @return array{lease_payments: array<int, float>, booking_payments: array<int, float>, lease_invoices: array<int, float>}
      */
-    private function retainedAmounts(array $pivots, Collection $payouts): array
+    private function retainedAmounts(array $pivots, Collection $payouts, Collection $invoices): array
     {
         $completed = $payouts->filter(fn (Payout $p) => $p->status === PayoutStatus::Completed)->pluck('id')->flip();
         $amounts = [];
@@ -733,6 +763,9 @@ final class OwnerStatementService
                 ->mapWithKeys(fn (object $r): array => [(int) $r->item_id => (float) $r->amount])
                 ->all();
         }
+        $amounts['lease_invoices'] = $invoices->filter(fn (Invoice $i): bool => $completed->has($i->landlord_payout_id) && $i->landlord_payout_amount !== null)
+            ->mapWithKeys(fn (Invoice $i): array => [(int) $i->id => (float) $i->landlord_payout_amount])
+            ->all();
 
         return $amounts;
     }
@@ -755,7 +788,7 @@ final class OwnerStatementService
             $row['fees'] += $fees;
             $row['net'] = $row['collected'] - $row['commission'] - $row['fees'];
         };
-        foreach (['lease_payments', 'booking_payments', 'late_fees'] as $set) {
+        foreach (['lease_payments', 'booking_payments', 'late_fees', 'lease_invoices'] as $set) {
             foreach ($lines[$set] as $line) {
                 $add($line, $line['amount'], $line['commission'], 0.0);
             }

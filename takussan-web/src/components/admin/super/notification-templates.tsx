@@ -89,6 +89,28 @@ function textesAffiches(detail: NotificationTemplateDetail, textes: ChampsSaisis
   return Object.fromEntries(LOCALES.map((l) => [l, { ...detail.templates[l], ...textes[l] }])) as Textes;
 }
 
+/** Une saisie qui part : les textes, l'état choisi, et la version qu'elle modifie. */
+type Envoi = Pick<Saisie, 'textes' | 'isActive'> & { readonly depuis: NotificationTemplateDetail };
+
+/**
+ * P378.06 (TCK-4078) — ce qui a été retapé pendant l'envoi, un retour au texte d'avant compris. `null` : rien.
+ */
+function resteApresLEnvoi(saisie: Saisie, envoi: Envoi): Saisie | null {
+  const { depuis } = envoi;
+  const affiches = textesAffiches(depuis, saisie.textes);
+  const partis = textesAffiches(depuis, envoi.textes);
+  const textes: ChampsSaisis = Object.fromEntries(
+    LOCALES.map((l) => [
+      l,
+      Object.fromEntries((['subject', 'body'] as const).filter((c) => (affiches[l][c] ?? '') !== (partis[l][c] ?? '')).map((c) => [c, affiches[l][c] ?? ''])),
+    ]),
+  );
+  const etat = saisie.isActive ?? depuis.is_active;
+  const isActive = etat === (envoi.isActive ?? depuis.is_active) ? undefined : etat;
+  const rien = isActive === undefined && Object.values(textes).every((champs) => Object.keys(champs ?? {}).length === 0);
+  return rien ? null : { cle: saisie.cle, textes, isActive };
+}
+
 /** Le composant client de la page : la garde de page (serveur) a déjà écarté tout autre niveau que `super_admin`. */
 export function ModelesDeNotification() {
   const tPage = useTranslations('superAdmin.pages.templates');
@@ -176,10 +198,12 @@ export function ModelesDeNotification() {
             channels={items.filter((i) => i.event === detail.event).map((i) => i.channel)}
             onSaisie={(textes, isActive) => setSaisie({ cle, textes, isActive })}
             onSelect={demander}
-            onEnregistre={(nouveau, quand) => {
+            onEnregistre={(nouveau, quand, envoi) => {
               remplacerDansLaListe(nouveau);
-              setSaisie(null);
-              setEnregistreA(quand);
+              const enregistre = cleDe(nouveau.event, nouveau.channel);
+              // La réponse d'un modèle quitté pendant l'envoi ne touche pas à la saisie du suivant.
+              setSaisie((courante) => (courante?.cle !== enregistre ? courante : envoi ? resteApresLEnvoi(courante, envoi) : null));
+              if (enregistre === cle) setEnregistreA(quand);
               void queryClient.invalidateQueries({ queryKey: CLE_DE_LA_LISTE });
             }}
           />
@@ -329,7 +353,8 @@ export function Editeur({
   readonly channels: NotificationTemplateChannel[];
   readonly onSaisie: (textes: ChampsSaisis, isActive: boolean | undefined) => void;
   readonly onSelect: (s: Selection) => void;
-  readonly onEnregistre: (detail: NotificationTemplateDetail, quand: Date) => void;
+  /** `envoi` : la saisie partie ; absent quand « Revenir au texte par défaut » l'abandonne. */
+  readonly onEnregistre: (detail: NotificationTemplateDetail, quand: Date, envoi?: Envoi) => void;
 }) {
   const t = useTranslations('superAdmin.templates');
   const { heure } = useFormatteurs();
@@ -395,13 +420,13 @@ export function Editeur({
 
   const enregistrer = useMutation({
     // Les langues changées seules, plus le français de la dernière lecture : l'API l'exige toujours (TCK-748).
-    mutationFn: () => patchNotificationTemplate(detail.event, detail.channel, {
+    mutationFn: (_envoi: Envoi) => patchNotificationTemplate(detail.event, detail.channel, {
       templates: Object.fromEntries([...new Set<NotificationTemplateLocale>(['fr', ...languesModifiees(detail, textes)])].map((l) => [l, templates[l]])),
       ...(isActive !== detail.is_active ? { is_active: isActive } : {}),
     }),
-    onSuccess: (reponse) => {
+    onSuccess: (reponse, envoi) => {
       setErreur(null);
-      onEnregistre(reponse.data, new Date());
+      onEnregistre(reponse.data, new Date(), envoi);
     },
     onError: (err: ApiError) => setErreur(messageErreur(err)),
   });
@@ -549,7 +574,7 @@ export function Editeur({
             </span>
           ) : null}
           <Geste geste={GESTE_SUPER_ADMIN}>
-            <Button type="button" variant={modifie ? 'default' : 'outline'} disabled={!modifie || enregistrer.isPending} onClick={() => enregistrer.mutate()}>
+            <Button type="button" variant={modifie ? 'default' : 'outline'} disabled={!modifie || enregistrer.isPending} onClick={() => enregistrer.mutate({ textes, isActive: saisie?.isActive, depuis: detail })}>
               {t('enregistrer')}
             </Button>
           </Geste>

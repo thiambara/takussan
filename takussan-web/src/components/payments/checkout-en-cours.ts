@@ -16,8 +16,11 @@ export interface CheckoutEnCours {
   readonly reessayerApres: string | null;
 }
 
-export function checkoutEnCours(erreur: unknown): CheckoutEnCours | null {
-  if (!(erreur instanceof ApiError) || erreur.status !== 409 || erreur.codeMetier !== 'payment.checkout_in_progress') return null;
+/** ADR-0160, point 7 — un essai échoué que son fournisseur n'a pas fermé : le même 409, sous un autre code. */
+export const ESSAI_ECHOUE_ENCORE_OUVERT = 'payment.failed_checkout_still_open';
+
+export function checkoutEnCours(erreur: unknown, code: string = 'payment.checkout_in_progress'): CheckoutEnCours | null {
+  if (!(erreur instanceof ApiError) || erreur.status !== 409 || erreur.codeMetier !== code) return null;
   // `checkout` est rangé À CÔTÉ du code, pas dans `params`.
   const checkout = (erreur.data as { checkout?: Record<string, unknown> }).checkout;
   if (!checkout || typeof checkout.amount !== 'number') return null;

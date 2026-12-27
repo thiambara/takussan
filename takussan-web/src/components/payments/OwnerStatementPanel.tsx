@@ -12,7 +12,7 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
 import { appelDirect } from '@/lib/appel-direct';
 import { formatCurrency } from '@/lib/format';
-import { direLesMontants, montantsDe, unMontantPositif, type MontantEnDevise } from '@/lib/format/par-devise';
+import { direLesMontants, montantsDe, sommerParDevise, unMontantPositif, type MontantEnDevise } from '@/lib/format/par-devise';
 import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useOwnerStatement } from '@/lib/queries/payments';
 import type { Locale } from '@/i18n/config';
@@ -26,6 +26,7 @@ const LIBELLE_DU_TOTAL: Record<CleDuReleve, string> = {
   net: 'net',
   paid_out: 'paidOut',
   clawback: 'clawback',
+  credit: 'credit',
 };
 
 /**
@@ -66,6 +67,11 @@ export function OwnerStatementPanel({ landlordId, initialMonth }: OwnerStatement
   const total = (key: CleDuReleve) => montantsDe({ ...statement?.totals, other_currencies: statement?.other_currencies }, key, currency);
   const retained = (key: CleDuReleve) => money(total(key).map((m) => ({ ...m, montant: -m.montant })));
   const lateFees = montantsDe(statement?.late_fees_outstanding ?? {}, 'amount', currency);
+
+  // P351.01 (ADR-0159) — ce que le bailleur a reçu lui-même : dit à part, dans aucun total.
+  const recus = statement?.lines?.received_by_landlord ?? [];
+  const recusParLui = sommerParDevise(recus.map((r) => ({ currency: r.currency, montant: r.amount })), currency);
+  const commissionDue = sommerParDevise(recus.map((r) => ({ currency: r.currency, montant: r.commission })), currency);
 
   const download = async (format: 'pdf' | 'csv') => {
     setDownloading(format);
@@ -145,6 +151,8 @@ export function OwnerStatementPanel({ landlordId, initialMonth }: OwnerStatement
             <Total label={t('gross')} value={money(total('gross'))} />
             <Total label={t('commission')} value={retained('commission')} />
             <Total label={t('fees')} value={retained('fees')} />
+            {unMontantPositif(total('clawback')) ? <Total label={t('clawback')} value={retained('clawback')} /> : null}
+            {unMontantPositif(total('credit')) ? <Total label={t('credit')} value={money(total('credit'))} /> : null}
             <Total label={t('net')} value={money(total('net'))} strong />
             <Total label={t('paidOut')} value={money(total('paid_out'))} />
             {/* P206.03 (ADR-0057, amendement du 2026-10-24) — à part de l'impayé, qui ne les compte pas. */}
@@ -152,6 +160,17 @@ export function OwnerStatementPanel({ landlordId, initialMonth }: OwnerStatement
               <Total label={t('lateFeesOutstanding')} value={money(lateFees)} />
             ) : null}
           </dl>
+          {recus.length > 0 ? (
+            <p className="text-sm text-foreground">
+              {t(landlordId === undefined ? 'receivedByYou' : 'receivedByLandlord', { amount: money(recusParLui), commission: money(commissionDue) })}
+            </p>
+          ) : null}
+          {/* P355.01, P355.04 — comprises dans l'encaissé, dites chacune sur sa ligne. */}
+          {statement.lines?.lease_invoices?.map((l) => (
+            <p key={l.id} className="text-xs text-muted-foreground">
+              {t(`leaseInvoice.${l.payment_type}`, { reference: l.lease_reference ?? `#${l.lease_id}` })} : {dire(l.amount, l.currency)}
+            </p>
+          ))}
           {/* TCK-2321 (P177.05) — un mois envoyé se lit tel qu'il a été envoyé, et ce qui a été
               écrit depuis vient à part, en rectificatif. */}
           {statement.snapshot ? (

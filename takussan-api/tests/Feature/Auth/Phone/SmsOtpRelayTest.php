@@ -127,6 +127,23 @@ class SmsOtpRelayTest extends TestCase
         $this->assertCount(1, $this->sms->sent);
     }
 
+    /** P366.02, P366.03 (TCK-4066) — le refus nomme les indicatifs servis, et le compte dit si son numéro peut recevoir un code. */
+    public function test_le_refus_nomme_les_indicatifs_servis_et_le_compte_le_dit(): void
+    {
+        $compte = $this->compte();
+        foreach (['/api/auth/phone/send-otp', '/api/auth/secondary-phone/send-otp'] as $route) {
+            $this->withHeader('Accept-Language', 'fr')->postJson($route, ['phone' => '+33612345678'])
+                ->assertStatus(422)
+                ->assertJsonPath('message', 'Les codes par SMS ne partent pas vers cet indicatif. Mettez un numéro en +221 où vous êtes joignable.');
+        }
+
+        $this->getJson('/api/auth/me')->assertJsonPath('phone_code_available', null);
+        foreach (['+33612345678' => false, '+221770009911' => true] as $numero => $servi) {
+            $compte->forceFill(['phone' => $numero, 'phone_verified_at' => null])->save();
+            $this->getJson('/api/auth/me')->assertJsonPath('phone_code_available', $servi);
+        }
+    }
+
     public function test_un_indicatif_ajoute_par_configuration_est_servi(): void
     {
         config(['sms.otp_allowed_country_codes' => ['221', '33']]);

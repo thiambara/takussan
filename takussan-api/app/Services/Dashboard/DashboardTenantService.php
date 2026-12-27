@@ -45,7 +45,8 @@ class DashboardTenantService
         $paymentRow = fn (LeasePayment $p): array => [
             'id' => $p->id,
             'lease_id' => $p->lease_id,
-            'amount' => (float) $p->amount,
+            // TCK-4073 — le RESTE dû, comme sa page « Paiements » : une échéance réglée en partie se disait entière.
+            'amount' => (float) $p->remaining_amount,
             'currency' => $p->currency?->value,
             'due_date' => $p->due_date?->toDateString(),
             'status' => $p->status?->value,
@@ -76,13 +77,13 @@ class DashboardTenantService
                 ->whereDate('lease_payments.due_date', '>=', $today)
                 ->whereDate('lease_payments.due_date', '<=', now()->addDays(30)->toDateString())
                 ->orderBy('lease_payments.due_date')
-                ->get(['id', 'lease_id', 'amount', 'currency', 'due_date', 'status']);
+                ->get(['id', 'lease_id', 'amount', 'metadata', 'currency', 'due_date', 'status']);
             $upcoming = $upcomingRows->map($paymentRow)->all();
 
             $next = $upcomingRows->first() ?? $owed()
                 ->whereDate('lease_payments.due_date', '>=', $today)
                 ->orderBy('lease_payments.due_date')
-                ->first(['id', 'lease_id', 'amount', 'currency', 'due_date', 'status']);
+                ->first(['id', 'lease_id', 'amount', 'metadata', 'currency', 'due_date', 'status']);
             $nextDue = $next ? $paymentRow($next) : null;
 
             $overdue = $owed()

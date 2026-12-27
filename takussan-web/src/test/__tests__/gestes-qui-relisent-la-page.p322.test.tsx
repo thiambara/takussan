@@ -92,7 +92,14 @@ const GESTES: readonly Geste[] = [
       await u.click(await bouton('Marquer effectué'));
     },
   },
-  { nom: 'annuler un reversement, depuis sa fiche', ui: <PayoutDetailDialog payoutId={7} onClose={() => undefined} />, methode: 'POST', chemin: '/api/payouts/7/cancel', faire: async (u) => u.click(await bouton('Annuler')) },
+  {
+    nom: 'annuler un reversement, depuis sa fiche', ui: <PayoutDetailDialog payoutId={7} onClose={() => undefined} />, methode: 'POST', chemin: '/api/payouts/7/cancel',
+    faire: async (u) => {
+      await u.click(await bouton('Annuler'));
+      await u.type(await screen.findByLabelText('Motif (gardé au journal)'), 'Montant à revoir');
+      await u.click(await bouton('Annuler le reversement'));
+    },
+  },
   {
     nom: 'refuser un reversement, depuis la file', ui: <RefuserUnReversement p={REVERSEMENT as unknown as Payout} onFermer={() => undefined} />, methode: 'POST', chemin: '/api/payouts/7/cancel',
     faire: async (u) => {

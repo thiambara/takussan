@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * C'est l'*Encaissé* d'ADR-0057 § 2, lu par {@see CollectedPayments} (P198.02, TCK-2032) : loyers payés de type
  * revenu nets de remboursement, réservations payées hors caution nettes de remboursement, pénalités de retard
  * réglées (datées par leur règlement, P206.02). Les lignes supprimées en douceur sont écartées (Eloquent), et les
- * jointures écartent baux, réservations et biens supprimés.
+ * jointures écartent baux, réservations et biens supprimés. Ce que le bailleur a reçu lui-même n'y compte pas (ADR-0159).
  */
 final class AgencyRevenue
 {
@@ -29,19 +29,19 @@ final class AgencyRevenue
      */
     public static function since(DateTimeInterface $since): QueryBuilder
     {
-        $leases = CollectedPayments::leaseIncome(self::leasePayments())
+        $leases = CollectedPayments::recuesParLAgence(CollectedPayments::leaseIncome(self::leasePayments()))
             ->whereColumn('lease_payments.currency', 'agencies.currency')
             ->where('lease_payments.paid_at', '>=', $since)
             ->toBase()
             ->selectRaw('COALESCE(SUM('.CollectedPayments::LEASE_NET_SQL.'), 0)');
 
-        $lateFees = CollectedPayments::lateFeeIncome(self::leasePayments())
+        $lateFees = CollectedPayments::recuesParLAgence(CollectedPayments::lateFeeIncome(self::leasePayments()), 'late_fee_received_by_landlord')
             ->whereColumn('lease_payments.currency', 'agencies.currency')
             ->where('lease_payments.late_fee_paid_at', '>=', $since)
             ->toBase()
             ->selectRaw('COALESCE(SUM('.CollectedPayments::LATE_FEE_NET_SQL.'), 0)');
 
-        $bookings = CollectedPayments::bookingIncome(self::bookingPayments())
+        $bookings = CollectedPayments::recuesParLAgence(CollectedPayments::bookingIncome(self::bookingPayments()))
             ->whereColumn('booking_payments.currency', 'agencies.currency')
             ->where('booking_payments.paid_at', '>=', $since)
             ->toBase()
@@ -62,21 +62,21 @@ final class AgencyRevenue
      */
     public static function otherCurrencies(array $agencyIds, DateTimeInterface $since, string $key): array
     {
-        $leases = CollectedPayments::leaseIncome(self::leasePayments(false)->join('agencies', 'agencies.id', '=', 'leases.agency_id'))
+        $leases = CollectedPayments::recuesParLAgence(CollectedPayments::leaseIncome(self::leasePayments(false)->join('agencies', 'agencies.id', '=', 'leases.agency_id')))
             ->whereColumn('lease_payments.currency', '!=', 'agencies.currency')
             ->where('lease_payments.paid_at', '>=', $since)
             ->whereIn('agencies.id', $agencyIds)
             ->toBase()
             ->selectRaw('agencies.id AS agency_id, lease_payments.currency, '.CollectedPayments::LEASE_NET_SQL.' AS v');
 
-        $lateFees = CollectedPayments::lateFeeIncome(self::leasePayments(false)->join('agencies', 'agencies.id', '=', 'leases.agency_id'))
+        $lateFees = CollectedPayments::recuesParLAgence(CollectedPayments::lateFeeIncome(self::leasePayments(false)->join('agencies', 'agencies.id', '=', 'leases.agency_id')), 'late_fee_received_by_landlord')
             ->whereColumn('lease_payments.currency', '!=', 'agencies.currency')
             ->where('lease_payments.late_fee_paid_at', '>=', $since)
             ->whereIn('agencies.id', $agencyIds)
             ->toBase()
             ->selectRaw('agencies.id AS agency_id, lease_payments.currency, '.CollectedPayments::LATE_FEE_NET_SQL.' AS v');
 
-        $bookings = CollectedPayments::bookingIncome(self::bookingPayments(false)->join('agencies', 'agencies.id', '=', 'properties.agency_id'))
+        $bookings = CollectedPayments::recuesParLAgence(CollectedPayments::bookingIncome(self::bookingPayments(false)->join('agencies', 'agencies.id', '=', 'properties.agency_id')))
             ->whereColumn('booking_payments.currency', '!=', 'agencies.currency')
             ->where('booking_payments.paid_at', '>=', $since)
             ->whereIn('agencies.id', $agencyIds)

@@ -34,7 +34,7 @@ class GestesDuReversementTest extends TestCase
     private const ROUTES = [
         'approve' => ['approve', []],
         'pay' => ['mark-processed', ['payment_method' => 'check', 'transaction_id' => 'CHQ-0042']],
-        'cancel' => ['cancel', []],
+        'cancel' => ['cancel', ['reason' => 'Préparé par erreur']],
         'mark_failed' => ['mark-failed', ['failed_reason' => 'Virement rejeté']],
     ];
 
@@ -168,7 +168,7 @@ class GestesDuReversementTest extends TestCase
 
         $this->postJson("/api/payouts/{$reversement->id}/mark-failed", ['failed_reason' => 'encore'])
             ->assertStatus(422)->assertJsonPath('code', 'payout.cannot_fail');
-        $this->postJson("/api/payouts/{$reversement->id}/cancel")->assertOk()
+        $this->postJson("/api/payouts/{$reversement->id}/cancel", ['reason' => 'Préparé par erreur'])->assertOk()
             ->assertJsonPath('data.status', 'cancelled')
             ->assertJsonPath('data.abilities.cancel', false);
     }

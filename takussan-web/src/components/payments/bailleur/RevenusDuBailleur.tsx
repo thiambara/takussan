@@ -30,6 +30,7 @@ const TOTAUX_DU_RECTIFICATIF: readonly (readonly [CleDuReleve, string])[] = [
   ['net', 'net'],
   ['paid_out', 'paidOut'],
   ['clawback', 'clawback'],
+  ['credit', 'credit'],
 ];
 
 export interface TelechargementDuReleve {
@@ -189,6 +190,9 @@ function Ventilation({ releve, periode }: { readonly releve: OwnerStatement; rea
   const nomDuMois = f.date(dateDuMois(annuel ? `${periode}-01` : periode), { month: 'long', timeZone: 'UTC' });
   const penalites = montantsDe(releve.late_fees_outstanding ?? {}, 'amount', devise);
   const rectificatif = releve.rectification ?? null;
+  // P351.01 (ADR-0159) — ce qu'il a reçu lui-même : dit, dans aucun total.
+  const recus = releve.lines?.received_by_landlord ?? [];
+  const somme = (cle: 'amount' | 'commission') => m(sommerParDevise(recus.map((r) => ({ currency: r.currency, montant: r[cle] })), devise));
 
   return (
     <section aria-labelledby="ventilation-du-releve" data-slot="ventilation" className="rounded-xl border border-border bg-card px-4 py-1.5">
@@ -200,16 +204,28 @@ function Ventilation({ releve, periode }: { readonly releve: OwnerStatement; rea
           libelle={!annuel && attendus > 0 ? t('encaisseLoyers', { payes, attendus }) : t('encaisse')}
           valeur={unMontantPositif(encaisse) ? `+ ${m(encaisse)}` : m(encaisse)}
         />
+        {/* P355.01, P355.04 — comprises dans l'encaissé, dites chacune sur sa ligne. */}
+        {releve.lines?.lease_invoices?.map((l) => (
+          <Ligne key={l.id} libelle={tReleve(`leaseInvoice.${l.payment_type}`, { reference: l.lease_reference ?? `#${l.lease_id}` })} valeur={f.montantCourt(l.amount, l.currency ?? devise)} />
+        ))}
         <Ligne
           libelle={taux !== null ? t('commissionTaux', { taux: f.nombre(taux, { maximumFractionDigits: 2 }) }) : t('commission')}
           valeur={retenu(total('commission'))}
         />
         <Ligne libelle={t('interventions')} valeur={retenu(total('fees'))} />
+        {unMontantPositif(total('clawback')) ? <Ligne libelle={tReleve('clawback')} valeur={retenu(total('clawback'))} /> : null}
+        {/* P351.03 (ADR-0159, point 5) — ce que l'agence lui rend. */}
+        {unMontantPositif(total('credit')) ? <Ligne libelle={tReleve('credit')} valeur={`+ ${m(total('credit'))}`} /> : null}
         <Ligne libelle={annuel ? t('netAnnee') : t('net')} valeur={m(total('net'))} fort />
         <Ligne libelle={dateDuVersement ? t('dejaVerseLe', { date: f.jourMois(dateDuVersement) }) : t('dejaVerse')} valeur={retenu(total('paid_out'))} />
         {/* P206.03 (ADR-0057, amendement du 2026-10-24) — à part de l'impayé, qui ne les compte pas. */}
         {unMontantPositif(penalites) ? <Ligne libelle={t('penalites')} valeur={m(penalites)} /> : null}
       </dl>
+      {recus.length > 0 ? (
+        <p className="border-t border-border py-2 text-ui text-muted-foreground" data-testid="recu-par-le-bailleur">
+          {tReleve('receivedByYou', { amount: somme('amount'), commission: somme('commission') })}
+        </p>
+      ) : null}
       {/* TCK-2321 (P177.05) — un mois envoyé se lit tel qu'il a été envoyé ; ce qui a été écrit depuis
           vient à part, en rectificatif, tel que l'API le sert. */}
       {releve.snapshot ? (

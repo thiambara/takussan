@@ -332,7 +332,8 @@
         },
         "epingler": "Drag {libelle} to the pins (up arrow)"
       },
-      "reports": "Reports"
+      "reports": "Reports",
+      "myPayments": "My payments"
     },
     "admin": {
       "team": "Team",
@@ -811,6 +812,11 @@
       "owner": "Owner",
       "listings": "{count, plural, one {# listing} other {# listings}}",
       "rating": "Rated {note}/5 ({count, plural, one {# review} other {# reviews}})"
+    },
+    "onboarding": {
+      "agencyAdmin": "Getting started — agency space",
+      "superAdmin": "Activate your console access",
+      "securite": "Secure your account"
     }
   },
   "homepage": {
@@ -1879,6 +1885,14 @@
         "precedent": "Previous field",
         "suivant": "Next field",
         "position": "{partie} · {current}/{total}"
+      },
+      "dejaCreee": {
+        "titre": "This listing has already been created",
+        "texte": "The property is saved. Open its page to add what is missing, such as photos, or to publish it.",
+        "ouvrir": "Open its page",
+        "recommencer": "Start another listing",
+        "echec": "We can’t start another listing right now. Please try again.",
+        "supprimee": "The property created from this draft was deleted. You can publish it again from here."
       }
     },
     "titleTypes": {
@@ -2379,6 +2393,11 @@
         "forbidden_title": "Landlord access denied",
         "forbidden_message": "Your active profile cannot open this landlord profile.",
         "back_cta": "Back to landlords"
+      },
+      "myPayments": {
+        "title": "My payments",
+        "metaTitle": "My payments",
+        "subtitle": "What you owe yourself: your rent, your invoices and your receipts."
       }
     },
     "empty": {
@@ -3758,13 +3777,14 @@
       "emptyHint": "Fill in what the prospect is looking for in the overview: budget, property type, city.",
       "count": "{count, plural, one {# property matches} other {# properties match}} the criteria.",
       "select": "Pick “{title}” to send",
-      "notShareable": "“{title}” is not public: it cannot be sent",
+      "notShareable": "“{title}” is not online: it cannot be sent",
       "private": "not public",
       "shareIntro": "Hello {firstName}, here are properties that match your search:",
       "share": "{count, plural, =0 {Pick properties to send} one {Send # property on WhatsApp} other {Send # properties on WhatsApp}}",
       "noWhatsapp": "Without a reachable number, the selection cannot be sent on WhatsApp.",
       "occupiedUntil": "Occupied until {jour}",
-      "occupied": "Occupied"
+      "occupied": "Occupied",
+      "horsLigne": "offline"
     },
     "referent": {
       "title": "Account owner",
@@ -3986,7 +4006,14 @@
         },
         "resendCodeCta": "Send a new code",
         "agenceFermera": "Your agency {agence} will close with your account.",
-        "espaceFermera": "Your space {agence} will close with your account."
+        "espaceFermera": "Your space {agence} will close with your account.",
+        "sommeDue": {
+          "lease": "{montant} must still be refunded to you (lease {reference}).",
+          "booking": "{montant} must still be refunded to you (booking {reference}).",
+          "invoice": "{montant} must still be refunded to you (invoice {reference})."
+        },
+        "sommeDueSansReference": "{montant} must still be refunded to you.",
+        "sommesDuesEffet": "{count, plural, one {Deleting your account does not cancel this amount, but you will no longer be able to follow it here.} other {Deleting your account does not cancel these amounts, but you will no longer be able to follow them here.}}"
       },
       "banner": {
         "title": "Scheduled deletion",
@@ -4508,7 +4535,8 @@
           "action": "Confirm: {montant}",
           "texte": "{nom} can start the works. Until they start, the decision can be reopened.",
           "texteSansNom": "The provider can start the works. Until they start, the decision can be reopened."
-        }
+        },
+        "devisExpire": "This quote is no longer valid: its date has passed. Decline it to receive a new one."
       },
       "parAuteur": "{auteur} · {heure}",
       "refusDuDevis": {
@@ -4575,11 +4603,11 @@
         "notice_withdrawn": "Notice was withdrawn: the lease continues."
       },
       "lease_payment": {
-        "due_soon": "Rent is due on {date}.",
-        "overdue": "Rent due on {date} is {jours, plural, one {# day} other {# days}} late.",
-        "paid": "Rent has been paid.",
-        "receipt_issued": "The rent receipt has been issued.",
-        "reminded": "A reminder was sent for rent due on {date}.",
+        "due_soon": "{nature, select, deposit {The deposit is due on {date}.} charges {Charges are due on {date}.} regularization {The charges adjustment is due on {date}.} penalty {The penalty is due on {date}.} sale_price {The sale payment is due on {date}.} other {Rent is due on {date}.}}",
+        "overdue": "{nature, select, deposit {The deposit due on {date} is {jours, plural, one {# day} other {# days}} late.} charges {Charges due on {date} are {jours, plural, one {# day} other {# days}} late.} regularization {The charges adjustment due on {date} is {jours, plural, one {# day} other {# days}} late.} penalty {The penalty due on {date} is {jours, plural, one {# day} other {# days}} late.} sale_price {The sale payment due on {date} is {jours, plural, one {# day} other {# days}} late.} other {Rent due on {date} is {jours, plural, one {# day} other {# days}} late.}}",
+        "paid": "{nature, select, deposit {The deposit has been paid.} charges {Charges have been paid.} regularization {The charges adjustment has been paid.} penalty {The penalty has been paid.} sale_price {The sale payment has been paid.} other {Rent has been paid.}}",
+        "receipt_issued": "{nature, select, deposit {The receipt has been issued.} regularization {The receipt has been issued.} penalty {The receipt has been issued.} sale_price {The receipt has been issued.} charges {The receipt has been issued.} other {The rent receipt has been issued.}}",
+        "reminded": "{nature, select, deposit {A reminder was sent for the deposit due on {date}.} charges {A reminder was sent for the charges due on {date}.} regularization {A reminder was sent for the charges adjustment due on {date}.} penalty {A reminder was sent for the penalty due on {date}.} other {A reminder was sent for rent due on {date}.}}",
         "cancelled": "The payment due on {date} has been cancelled: it is no longer owed."
       },
       "maintenance": {
@@ -4650,7 +4678,9 @@
         "finDePeriode": "End of term",
         "sansTerme": "No end date",
         "sortie": "Move-out",
-        "revision": "Rent review {date}"
+        "revision": "Rent review {date}",
+        "enRetardEtPenalites": "{n, plural, one {# overdue payment} other {# overdue payments}}, late fees included",
+        "penalites": "Late fees to pay"
       },
       "reservation": {
         "statut": {
@@ -4947,7 +4977,8 @@
           "kept": "Kept",
           "cancelled": "Cancelled",
           "question": "Kept?"
-        }
+        },
+        "rouvert": "Reopened on {date}: “{motif}”"
       },
       "feuille": {
         "enregistrer": "Save",
@@ -5139,7 +5170,8 @@
       },
       "error": {
         "generic": "Something went wrong, please try again.",
-        "checkoutInProgress": "An online payment of {amount} is already in progress for this instalment. Complete it, or try again after {time}."
+        "checkoutInProgress": "An online payment of {amount} is already in progress for this instalment. Complete it, or try again after {time}.",
+        "essaiEncoreOuvert": "Your first payment did not go through, but it may still be in progress. Resume it with the same payment method, or try again after {time}."
       },
       "breakdown": {
         "rent": "Rent",
@@ -5344,7 +5376,9 @@
         "action": "Set back to unpaid",
         "effet": "Invoice {reference} becomes due again and keeps its number; the payment date and method are cleared. Use this if it was marked as paid by mistake: if you gave money back, this is not the right action.",
         "fait": "The invoice is due again."
-      }
+      },
+      "remboursementParTakussan": "An online payment was received in excess on this invoice. The refund goes through Takussan.",
+      "resteARembourser": "Still to refund: {montant}"
     },
     "payoutDialog": {
       "viewStatement": "View the month's statement",
@@ -5377,7 +5411,7 @@
       "colDate": "Collected on",
       "colAmount": "Amount",
       "colCommission": "Commission",
-      "leaseLine": "Rent — lease {reference}",
+      "leaseLine": "{nature, select, charges {Charges} regularization {Charges adjustment} penalty {Penalty} other {Rent}} — lease {reference}",
       "lateFeeLine": "Late fee — lease {reference}",
       "bookingLine": "Booking {reference}",
       "billLine": "Job {reference}",
@@ -5405,7 +5439,17 @@
       "unverifyFailed": "The verification could not be withdrawn.",
       "verifyFailed": "Verification failed.",
       "notesExemple": "e.g. March rent payout, management fees deducted",
-      "clawbackOutstanding": "This landlord still owes {amount} to the agency, which this calculation does not withhold. It will be withheld from a later payout, or can be settled under “Outstanding clawbacks” if they repaid it another way."
+      "clawbackOutstanding": "This landlord still owes {amount} to the agency, which this calculation does not withhold. It will be withheld from a later payout, or can be settled under “Outstanding clawbacks” if they repaid it another way.",
+      "credit": "Returned to the landlord",
+      "creditBooking": "Deposit returned by the landlord — booking {reference}",
+      "creditCommission": "Commission no longer due — {reference}",
+      "receivedByLandlord": "Received by the landlord, not in this calculation",
+      "receivedByLandlordCommission": "Commission due to the agency: {amount}",
+      "exitPenaltyLine": "Early-exit penalty — lease {reference}",
+      "depositRetentionLine": "Withheld part of the deposit — lease {reference}",
+      "leaseInvoiceLine": "Lease invoice — {reference}",
+      "saleLine": "Sale — contract {reference}",
+      "rateFromContract": "({rate}% from the contract)"
     },
     "payoutDetail": {
       "title": "Payout {reference}",
@@ -5458,7 +5502,15 @@
       "nomDeLAvis": "payout-notice-{reference}.pdf",
       "cashNoteExemple": "e.g. Receipt no. 0142 handed over in person",
       "offsetByClawback": "Offset by a clawback of {amount}: no money is to be paid out.",
-      "nothingToPay": "The net is zero: no money is to be paid out."
+      "nothingToPay": "The net is zero: no money is to be paid out.",
+      "clawback": "Clawback",
+      "credit": "Returned to the landlord",
+      "annulation": {
+        "titre": "Cancel the payout",
+        "effet": "Nothing will be paid. The amounts it groups can go into another payout.",
+        "confirmer": "Cancel the payout",
+        "fait": "Payout cancelled."
+      }
     },
     "customer": {
       "nextTitle": "Next payment",
@@ -5504,7 +5556,14 @@
       "sentOn": "Statement sent on {date}",
       "rectificationTitle": "Correction as of {date}",
       "rectificationIntro": "Entries recorded since this statement was sent. The totals above are those of the statement as sent.",
-      "clawback": "Clawback"
+      "clawback": "Clawback",
+      "credit": "Returned by the agency",
+      "receivedByYou": "Received by you: {amount}. The agency does not pay you this sum; its commission ({commission}) is deducted from an upcoming payout.",
+      "receivedByLandlord": "Received by the landlord: {amount}. Commission due to the agency: {commission}.",
+      "leaseInvoice": {
+        "exit_penalty": "Including early-exit penalty — lease {reference}",
+        "deposit_retention": "Including withheld part of the deposit — lease {reference}"
+      }
     },
     "serviceProviderBills": {
       "providerTitle": "My repair invoices",
@@ -5561,7 +5620,9 @@
         "titre": "Payment confirmed",
         "texte": "Your payment has been received.",
         "texteQuittance": "Your payment has been received. Your rent receipt is available.",
-        "partPenalite": "Your late fee had already been paid at the agency: that part will be refunded to you."
+        "partPenalite": "Your late fee had already been paid at the agency: that part will be refunded to you.",
+        "partEnTrop": "Part of this payment exceeds what you still owed: the agency will refund it.",
+        "texteRecu": "Your payment has been received. Your receipt is available."
       },
       "echec": {
         "titre": "Payment not completed",
@@ -5575,7 +5636,8 @@
         "texte": "Your payment arrived on an instalment that was already paid. The agency will give it back to you.",
         "texteAnnulee": "Your payment arrived on a cancelled instalment. The agency will give it back to you.",
         "titreReservation": "This booking was cancelled: we are refunding you",
-        "texteReservation": "Your payment arrived on a cancelled booking. The agency will give it back to you."
+        "texteReservation": "Your payment arrived on a cancelled booking. The agency will give it back to you.",
+        "texteSejourRegle": "Your stay was already paid. The agency will refund this amount."
       },
       "dejaRembourse": {
         "titre": "This payment has been refunded to you"
@@ -5618,6 +5680,12 @@
         "texte": "It is no longer due. If you were charged, the agency will refund you.",
         "titreReservation": "This booking was cancelled",
         "texteReservation": "You no longer have to pay for it. If you were charged, the agency will refund you."
+      },
+      "natures": {
+        "deposit": "Security deposit",
+        "charges": "Charges",
+        "regularization": "Charges adjustment",
+        "penalty": "Penalty"
       }
     },
     "locataire": {
@@ -5628,11 +5696,13 @@
           "loyers": "{n, plural, one {# rent} other {# rents}}",
           "charges": "{n, plural, one {# service charge} other {# service charges}}",
           "penalites": "{n, plural, one {# late fee} other {# late fees}}",
-          "penalitesDe": "{n, plural, one {# late fee} other {# late fees}} ({mois})"
+          "penalitesDe": "{n, plural, one {# late fee} other {# late fees}} ({mois})",
+          "regularisations": "{n, plural, one {# charges adjustment} other {# charges adjustments}}",
+          "penalitesPosees": "{n, plural, one {# penalty} other {# penalties}}"
         },
         "lieu": {
           "agence": "payable at the agency",
-          "agenceNommee": "payable at {agence}",
+          "agenceNommee": "{n, plural, one {payable at {agence}} other {payable at {agence}}}",
           "enLigne": "payable online",
           "mixte": "{enLigne} online and {aLAgence} at the agency"
         },
@@ -5646,7 +5716,9 @@
           "loyer": "Rent",
           "loyerPayeLe": "Rent paid on {date}{jours, plural, =0 {} one { · # day late} other { · # days late}}",
           "echeanceDu": "Due on {date}",
-          "dueDepuis": "Due on {date} · {jours, plural, one {# day late} other {# days late}}"
+          "dueDepuis": "Due on {date} · {jours, plural, one {# day late} other {# days late}}",
+          "regularisation": "Charges adjustment",
+          "penalitePosee": "Penalty"
         },
         "aJour": "You are up to date",
         "prochainLoyer": "Next rent",
@@ -5720,7 +5792,10 @@
             "echec": "The archive could not be downloaded. Please try again.",
             "demande": "The archive could not be requested. Please try again."
           }
-        }
+        },
+        "prix": "Part of the price",
+        "regularisation": "Charges adjustment",
+        "penalite": "Penalty"
       },
       "agence": {
         "titre": "How to pay the agency",
@@ -5768,7 +5843,11 @@
         "annuler": "Cancel",
         "redirection": "Redirecting…",
         "payerAvec": "Pay {montant} with {fournisseur}",
-        "payer": "Pay {montant}"
+        "payer": "Pay {montant}",
+        "titreRegularisation": "Pay the charges adjustment",
+        "titrePenalitePosee": "Pay the penalty",
+        "regularisation": "Charges adjustment",
+        "penalitePosee": "Penalty"
       },
       "factures": {
         "titre": "My invoices",
@@ -5910,7 +5989,7 @@
     },
     "reprisesEnCours": {
       "titre": "Outstanding clawbacks",
-      "description": "Rent or booking payments already paid out have been refunded: these landlords owe their share back. It is withheld from their next payout. If a landlord repaid you another way, settle it here.",
+      "description": "Rents or deposits already paid out were refunded, or landlords received sums themselves on which your commission is due. What they owe is deducted from their next payout. If a landlord settled it another way, close it here.",
       "lectureEchouee": "The outstanding clawbacks could not be loaded.",
       "bailleurSansNom": "Unnamed landlord",
       "originePiece": "{bien} · refunded on {date}",
@@ -5928,7 +6007,8 @@
         "noteExemple": "E.g. Transfer received on 12 March, ref. VIR-0312",
         "annuler": "Cancel",
         "confirmer": "Settle"
-      }
+      },
+      "origineCommission": "{bien} · commission on a sum received by the landlord on {date}"
     },
     "saisie": {
       "referenceDejaUtilisee": "This reference has already been used for another payment in the agency. You can still record it.",
@@ -5948,7 +6028,11 @@
         "refunded_summary": "{refunded} refunded out of {total} — {date}",
         "reason_prefix": "Retention reason",
         "cta": "Refund deposit",
-        "continue_cta": "Settle remaining refund"
+        "continue_cta": "Settle remaining refund",
+        "held_by_you": "You hold this deposit: return it to the tenant, then record it here.",
+        "held_by_landlord": "The landlord holds this deposit: only they can record its return.",
+        "recorded_title": "Deposit refund recorded",
+        "recorded_summary": "{refunded} to return out of {total} — recorded on {date}, payment pending"
       },
       "modal": {
         "title": "Refund the deposit",
@@ -5968,7 +6052,14 @@
         "total_too_large": "Together, these files exceed {max} MB: remove some or use lighter files.",
         "amount_placeholder": "e.g. 150,000"
       },
-      "error_generic": "Refund failed, please retry."
+      "error_generic": "Refund failed, please retry.",
+      "vente": {
+        "none_title": "Money to return to the buyer",
+        "partial_title": "Money partly returned to the buyer",
+        "full_title": "Money returned to the buyer",
+        "cta": "Return the money to the buyer",
+        "remaining": "Still to return: {amount} {currency}"
+      }
     },
     "renewal": {
       "cta": "Renew lease",
@@ -6065,6 +6156,18 @@
         "cancelled_toast_body": "The sale is active again.",
         "cancel_failed_title": "The sale could not be kept",
         "cancel": "Close"
+      },
+      "penalty_waived": "Waived on {date}",
+      "waive": {
+        "cta": "Waive the penalty",
+        "titre": "Waive the early-exit penalty",
+        "effet": "The {montant} penalty no longer has to be paid and its invoice is cancelled by a credit note. The lease ends on its effective date, and the deposit can be refunded. The tenant and the landlord are notified. This cannot be undone.",
+        "motif": "Reason",
+        "motifExemple": "E.g. agreement with the tenant",
+        "annuler": "Cancel",
+        "confirmer": "Waive",
+        "fait": "Penalty waived",
+        "echec": "The penalty could not be waived."
       }
     },
     "error_generic": "Action failed.",
@@ -6213,8 +6316,8 @@
       "fromBookingHint": "The property and the tenant are those of the booking. When the lease is created, the booking becomes “completed” and frees its dates.",
       "fromBookingError": "The booking could not be loaded.",
       "candidatureClose": {
-        "message": "Application {reference} is closed (cancelled, rejected or expired): the lease can be created without it.",
-        "sansElle": "Create a lease without an application"
+        "message": "Request {reference} is closed (cancelled, rejected or expired): the contract can be created without it.",
+        "sansElle": "Create a contract without it"
       },
       "titre": "New lease",
       "etapes": {
@@ -6424,7 +6527,13 @@
         "deposit": "Deposit",
         "deposit_refund": "Deposit refund",
         "regularization": "Adjustment",
-        "autre": "Payment"
+        "autre": "Payment",
+        "sale_price": "Part of the price"
+      },
+      "partDuPrix": {
+        "titre": "Record part of the price",
+        "reste": "Still to collect: {montant}",
+        "montant": "Amount received"
       }
     },
     "guarantor": {
@@ -6536,7 +6645,8 @@
         "aVenir": "{mois}: due on {date}",
         "aRegler": "To be paid to your agency",
         "echeancesEnRetard": "{n, plural, one {# overdue payment} other {# overdue payments}}",
-        "relancer": "Remind"
+        "relancer": "Remind",
+        "venteVersee": "Paid: {recu} · Remaining: {reste}"
       },
       "duree": {
         "titre": "Term",
@@ -6557,7 +6667,9 @@
         "encaissee": "Collected on {date}",
         "aEncaisser": "To be collected",
         "reprise": "Carried over from the previous lease",
-        "verseeAvant": "Paid before Takussan"
+        "verseeAvant": "Paid before Takussan",
+        "chezVous": "Received on {date} · you hold it",
+        "chezLeBailleur": "Received on {date} · held by the landlord"
       },
       "termes": {
         "titre": "Edit the terms",
@@ -6636,7 +6748,10 @@
         "annulerLAchat": "To cancel this purchase, write to the agency.",
         "ecrire": "Write",
         "messageA": "Message to {nom}",
-        "loyersManquants": "Issue missing rents"
+        "loyersManquants": "Issue missing rents",
+        "commission": "Complete the commission",
+        "partDuPrix": "Record part of the price",
+        "rendreALAcheteur": "Return the money to the buyer"
       },
       "dossier": {
         "titre": "The file",
@@ -6756,6 +6871,10 @@
           "effet": "{periode}, {montant}: the instalment is owed again, with no date or method, and its receipt can no longer be downloaded. The tenant and the landlord who were notified of the payment will receive a correction. If the landlord’s share has already been paid out, it will be taken back from their next payout. No money is returned: if you gave money back, this is not the right action.",
           "fait": "Payment cancelled: the instalment is owed again.",
           "echec": "The payment could not be cancelled."
+        },
+        "tropPaye": {
+          "aRembourser": "Overpaid, to refund: {montant}",
+          "parTakussan": "Overpaid: {montant}. The refund goes through Takussan."
         }
       },
       "types": {
@@ -6771,6 +6890,15 @@
         "emettre": "{n, plural, =0 {Issue} one {Issue # rent} other {Issue # rents}}",
         "enCours": "Issuing…",
         "emis": "{n, plural, one {# rent issued} other {# rents issued}}"
+      },
+      "commission": {
+        "titre": "Complete the commission",
+        "aide": "The landlord activated this lease without a commission. You enter it once: it cannot be changed afterwards.",
+        "agent": "Lease agent",
+        "sansAgent": "No agent",
+        "annuler": "Cancel",
+        "enregistrer": "Save",
+        "enregistree": "Commission saved"
       }
     },
     "abandon": {
@@ -6798,7 +6926,11 @@
       "abandonne": "Draft abandoned.",
       "abandonneEtFerme": "Draft abandoned, and application closed.",
       "fermetureEchouee": "Draft abandoned, but the application could not be closed. Close it from its page.",
-      "motifExemple": "e.g. The tenant withdrew before signing"
+      "motifExemple": "e.g. The tenant withdrew before signing",
+      "motifDeFermeture": "Reason for closing",
+      "motifDeFermetureAide": "The applicant will read this reason.",
+      "motifDeFermetureAideSansCompte": "This client has no account: the reason stays on the application.",
+      "motifDeFermetureExemple": "E.g. The home is no longer for rent"
     },
     "liste": {
       "titre": "Leases",
@@ -6849,7 +6981,8 @@
         "deposit_to_refund": "Deposit to refund · moved out {date}",
         "ending_soon": "Lease ends {date}",
         "onboarding_incomplete": "Move-in incomplete",
-        "onboarding_incomplete_n": "{n, plural, one {# move-in step missing} other {# move-in steps missing}}"
+        "onboarding_incomplete_n": "{n, plural, one {# move-in step missing} other {# move-in steps missing}}",
+        "venteARendre": "Money to return to the buyer · cancelled {date}"
       },
       "ages": {
         "depuis": "for {n} d",
@@ -6865,7 +6998,8 @@
         "rent_review_open": "Review",
         "ending_soon": "Offer a renewal",
         "deposit_to_refund": "Refund the deposit",
-        "onboarding_incomplete": "Remind the tenant"
+        "onboarding_incomplete": "Remind the tenant",
+        "rendreALAcheteur": "Return to the buyer"
       },
       "gestesCourts": {
         "signature_pending": "Chase signature",
@@ -7137,7 +7271,14 @@
         "reason_placeholder": "Unavailable that day, outside my area…",
         "confirm_decline": "Confirm decline",
         "back": "Back",
-        "failed": "Your answer was not saved. Please try again."
+        "failed": "Your answer was not saved. Please try again.",
+        "propose": "Suggest a time",
+        "slot": {
+          "label": "Visit date and time",
+          "hint": "Dakar time. The agency and the tenant will see it.",
+          "send": "Accept with this time",
+          "required": "Choose a date and a time."
+        }
       },
       "access": {
         "title": "Access to the property",
@@ -7216,7 +7357,8 @@
         "approve_text": "The provider can start the works. Until they start, the decision can be reopened.",
         "reopen": "Reopen the decision",
         "reopen_title": "Reopen the decision?",
-        "reopen_text": "The quote will await a decision again, and the provider will be notified."
+        "reopen_text": "The quote will await a decision again, and the provider will be notified.",
+        "expired": "This quote is no longer valid: its date has passed. Decline it so the provider can send a new one."
       },
       "quote_form": {
         "title": "Submit a quote",
@@ -7241,6 +7383,14 @@
       },
       "list": {
         "agency": "Agency {name}"
+      },
+      "tenantSlots": {
+        "title": "The tenant suggests",
+        "note": "Their note: “{note}”",
+        "past": "{date} (already past)",
+        "pick": "Set this time",
+        "pickFor": "Set this time: {date}",
+        "failed": "The time could not be set. Please try again."
       }
     },
     "files": {
@@ -7491,7 +7641,8 @@
           "action": "Confirm: {montant}",
           "texte": "{nom} can start the works. Until they start, the decision can be reopened.",
           "texteSansNom": "The provider can start the works. Until they start, the decision can be reopened."
-        }
+        },
+        "expire": "This quote is no longer valid: its date has passed. Decline it so the provider can send a new one."
       },
       "enCours": {
         "titre": "In progress on your properties",
@@ -7790,6 +7941,16 @@
       "garder": "Keep the request",
       "confirmer": "Cancel the request",
       "motifLu": "Reason: {motif}"
+    },
+    "consignes": {
+      "titre": "Access instructions",
+      "vide": "No instructions: the provider will only see the address.",
+      "aide": "Code, keys, caretaker… The provider reads them once the job is accepted.",
+      "ajouter": "Add",
+      "modifier": "Edit",
+      "enregistrer": "Save",
+      "annuler": "Cancel",
+      "exemple": "E.g. keys with the caretaker, door B, 2nd floor"
     }
   },
   "recentlyViewed": {
@@ -8197,7 +8358,9 @@
       "bedroomsShort": "{count} bd",
       "alsoAlert": "Notify me daily of new matching properties",
       "alsoAlertHint": "Optional. You can turn the alert off or change its frequency in your saved searches.",
-      "savedWithAlert": "Search saved, with a daily alert: {channels}."
+      "savedWithAlert": "Search saved, with a daily alert: {channels}.",
+      "sessionFermee": "Your session has ended.",
+      "seReconnecter": "Sign in again"
     },
     "alertChannels": {
       "inapp": "in the app",
@@ -8872,7 +9035,6 @@
       "metaTitle": "{name} — Real estate agent",
       "metaSummary": "{count, plural, one {# property} other {# properties}}",
       "metaSummaryInCity": "{count, plural, one {# property} other {# properties}} in {city}",
-      "experience": "{count, plural, one {# year} other {# years}} of experience",
       "contactSubject": "Contact via Takussan — {name}",
       "notFoundTitle": "Agent not found",
       "notFoundBody": "This agent is no longer listed or has been withdrawn. Browse the catalogue to find another contact.",
@@ -9236,6 +9398,21 @@
       "creneauxDepasses": "{count, plural, one {# missed time slot} other {# missed time slots}}",
       "menu": {
         "ouvrir": "More actions for {nom}"
+      },
+      "pause": {
+        "action": "Pause",
+        "titre": "Pause {nom}?",
+        "texte": "You will no longer be able to assign them jobs, and their current ones will be closed to them. You can resume later, with the “Paused” filter.",
+        "passages": "{count, plural, one {# visit is planned with this provider. Assign it to someone else before pausing:} other {# visits are planned with this provider. Assign them to someone else before pausing:}}",
+        "autres": "{count, plural, one {and # more visit} other {and # more visits}}",
+        "lectureEchouee": "The planned visits could not be loaded.",
+        "confirmer": "Pause",
+        "faite": "{nom} is paused.",
+        "echec": "The pause was not saved. Please try again.",
+        "reprendre": "Resume",
+        "reprise": "{nom} can receive jobs again.",
+        "repriseEchec": "Resuming was not saved. Please try again.",
+        "enPause": "Paused"
       }
     }
   },
@@ -9413,7 +9590,9 @@
         "verification": "Checking…",
         "aideContinuer": "The button lights up at the sixth digit.",
         "trop": "The SMS was not sent: too many messages to this number. Try again in {minutes} min, or check the number.",
-        "verifie": "Number verified · <chiffres>{numero}</chiffres>"
+        "verifie": "Number verified · <chiffres>{numero}</chiffres>",
+        "sansCode": "Codes are not sent by SMS to this country. Keep this number and continue: you will sign in with your email.",
+        "continuerSansCode": "Continue without a code"
       },
       "bailleur": {
         "titre": "Your properties with {agence}",
@@ -10645,7 +10824,8 @@
           },
           "rentDuCourt": "{mois} rent",
           "chargesDuCourt": "{mois} charges",
-          "penaltyDuCourt": "{mois} late fee"
+          "penaltyDuCourt": "{mois} late fee",
+          "sale_price": "Part of the price"
         },
         "encaissements": {
           "recherche": "Search a tenant, a property, a reference",
@@ -10681,7 +10861,8 @@
             "cautionsRendues": "excl. refunded deposits {montant} ({count})",
             "enAttente": "Pending",
             "virementsAnnonces": "{count, plural, one {# transfer announced} other {# transfers announced}}",
-            "paiementsEnAttente": "{count, plural, =0 {no pending payment} one {# pending payment} other {# pending payments}}"
+            "paiementsEnAttente": "{count, plural, =0 {no pending payment} one {# pending payment} other {# pending payments}}",
+            "recusParLeBailleur": "of which received by landlords {montant}"
           },
           "colonnes": {
             "payeur": "Payer",
@@ -11188,7 +11369,9 @@
         "lease_payment_annulled": "Payment cancelled",
         "late_fee_annulled": "Late fee payment cancelled",
         "invoice_reopened": "Invoice set back to unpaid",
-        "booking_payment_annulled": "Booking payment cancelled"
+        "booking_payment_annulled": "Booking payment cancelled",
+        "lease_exit_penalty_waived": "Early-exit penalty waived",
+        "visit_report_changed": "Visit report changed"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
@@ -12484,7 +12667,10 @@
         "invoice": "Invoice",
         "payout": "Payout",
         "platform_payout": "Platform payout",
-        "lease_payment_late_fee": "Late fee paid on its own"
+        "lease_payment_late_fee": "Late fee paid on its own",
+        "lease_payment_duplicate": "Rent paid twice",
+        "booking_payment_duplicate": "Booking payment paid twice",
+        "invoice_duplicate": "Invoice paid twice"
       },
       "import": {
         "title": "Import a statement",
@@ -12633,7 +12819,9 @@
         "metaTitle": "Bank statement",
         "introuvable": "This statement does not exist",
         "introuvableTexte": "It may have been deleted, or it belongs to another agency.",
-        "versLaListe": "Back to reconciliation"
+        "versLaListe": "Back to reconciliation",
+        "finaliseLe": "Finalised on {date}",
+        "finaliseLePar": "Finalised on {date} by {nom}"
       },
       "search": {
         "title": "Find the payment",
@@ -12778,7 +12966,8 @@
           "retablir": "Restore",
           "retablirPour": "Restore the payment from {qui}",
           "quand": "{motif} · on {date}",
-          "erreur": "Ignored payments could not be loaded."
+          "erreur": "Ignored payments could not be loaded.",
+          "quandPar": "{motif} · on {date}, by {nom}"
         }
       },
       "vide": {
@@ -12815,6 +13004,10 @@
           "csv": "CSV — adjustable columns",
           "ofx": "OFX"
         }
+      },
+      "statutDuDoublon": {
+        "to_refund": "Overpaid, to refund",
+        "refunded": "Overpaid, refunded"
       }
     },
     "agencyPublicProfile": {
@@ -12943,7 +13136,6 @@
       "back": "Documents",
       "expiry": "Expiry: {date}",
       "verified": "Verified",
-      "not_verified": "Not verified",
       "active_version": "Active version",
       "comment_quoted": "“{comment}”",
       "forbidden": "Your active profile cannot open this document."
@@ -13091,7 +13283,8 @@
         "facture": "Invoice {reference}",
         "devis": "Quote",
         "rapport": "Job completion report",
-        "document": "Document"
+        "document": "Document",
+        "prixDeVente": "Sale price receipt"
       },
       "detail": {
         "genere": "{date} · PDF",
@@ -13102,7 +13295,6 @@
         "genere": "Generated by Takussan",
         "genereCourt": "Generated",
         "verifie": "Verified",
-        "attente": "Verification in progress",
         "expireDans": "{jours, plural, one {expires tomorrow} other {expires in # days}}",
         "expireAujourdhui": "expires today",
         "expireLe": "expires on {date}",
@@ -13365,8 +13557,7 @@
       "titre": "Documents",
       "compte": {
         "documents": "{n, plural, =0 {No documents} one {# document} other {# documents}}",
-        "expirent": "{n, plural, one {# expiring soon} other {# expiring soon}}",
-        "aVerifier": "{n} to verify"
+        "expirent": "{n, plural, one {# expiring soon} other {# expiring soon}}"
       },
       "recherche": "Search a document, a tenant, a property",
       "ajouter": "Add a document",
@@ -13375,7 +13566,6 @@
         "tous": "All",
         "tout": "All",
         "expire": "Expiring soon",
-        "nonVerifies": "Not verified",
         "generes": "Generated"
       },
       "arbre": "Agency folders",
@@ -13399,8 +13589,7 @@
       "alerte": {
         "uneExpireDans": "1 expires in {jours, plural, one {# day} other {# days}}",
         "uneExpireAujourdhui": "1 expires today",
-        "expirent": "{n, plural, one {# expiring soon} other {# expiring soon}}",
-        "aVerifier": "{n} to verify"
+        "expirent": "{n, plural, one {# expiring soon} other {# expiring soon}}"
       },
       "memeBail": "In the same lease",
       "tuileGeneres": "{n, plural, one {# · generated} other {# · generated}}",
@@ -13439,7 +13628,8 @@
         "accept": "Accept",
         "reject": "Reject",
         "cancel": "Cancel the booking",
-        "createLease": "Create the lease"
+        "createLease": "Create the lease",
+        "createSale": "Create the sale contract"
       },
       "toasts": {
         "accepted": {
@@ -13517,7 +13707,8 @@
         "submitting": "Saving…",
         "doublonDescription": "An online payment arrived after this booking was closed. Refund the customer, then record it here.",
         "doublonAction": "Duplicate refunded",
-        "doublonEchec": "The refund could not be recorded."
+        "doublonEchec": "The refund could not be recorded.",
+        "doublonParTakussan": "An online payment arrived in excess. The refund goes through Takussan: you have nothing to do."
       },
       "saisiParErreur": {
         "action": "Entered by mistake",
@@ -14173,14 +14364,29 @@
         "notesPlaceholder": "Optional.",
         "recu": "The PDF receipt can then be downloaded from the booking’s payments.",
         "notesAutre": "Required: what this payment is for.",
-        "date": "Effective date"
+        "date": "Effective date",
+        "passerOutre": {
+          "titre": "An online payment is in progress",
+          "description": "The customer is paying {montant} online for this booking. Record this payment only if you have received the money.",
+          "confirmer": "I confirm I received this payment. If the online payment also goes through, the excess will have to be refunded.",
+          "motif": "Reason",
+          "motifExemple": "E.g. cash received at the desk",
+          "enregistrer": "Record anyway",
+          "annuler": "Cancel"
+        }
       },
       "rembourser": {
         "titre": "Refund {nom}",
         "montant": "Amount to refund",
         "montantAide": "At most {montant}: what {prenom} paid.",
         "rembourserMontant": "Refund {montant}",
-        "paiement": "Payment to refund"
+        "paiement": "Payment to refund",
+        "quiRend": "Who is returning the money?",
+        "moi": "I am",
+        "agence": "The agency",
+        "moiAide": "You return the money to the customer. What the agency had kept of it will be given back to you on your next payout.",
+        "agenceAide": "The agency returns the money to the customer. What you had already received of it will be deducted from your next payout.",
+        "quiRendManque": "Say who is returning the money to the customer."
       },
       "decision": {
         "refuser": {
@@ -14665,6 +14871,10 @@
         "morning": "morning",
         "afternoon": "afternoon",
         "evening": "evening"
+      },
+      "annuleePar": {
+        "visitor": "Cancelled by the visitor",
+        "agency": "Cancelled by the agency"
       }
     },
     "client": {
@@ -16027,7 +16237,8 @@
           "settle_payment": "The agency or the landlord records the payment, or the agency writes it off if it is rent.",
           "settle_invoice": "The agency records the payment or cancels the invoice.",
           "close_booking": "The agency sees the booking through, or cancels it.",
-          "make_payout": "The agency prepares and pays the payout."
+          "make_payout": "The agency prepares and pays the payout.",
+          "refund_duplicate": "The agency refunds the payer, then marks “Duplicate refunded”."
         },
         "finDeBail": {
           "action": "End the lease",
@@ -19251,7 +19462,8 @@
         "active": "Active",
         "emptyTitle": "No rules.",
         "emptyDescription": "Create one to be notified by email, Slack or Discord.",
-        "failureExplained": "{count, plural, one {# delivery refused} other {# deliveries refused}}, the last on {date}: {raison}. Check the recipient under “Edit”."
+        "failureExplained": "{count, plural, one {# delivery refused} other {# deliveries refused}}, the last on {date}: {raison}. Check the recipient under “Edit”.",
+        "nobody": "No one is notified: add a recipient."
       },
       "dialog": {
         "event": "Event",
@@ -19272,7 +19484,8 @@
         "active": "Active",
         "sendTest": "Send a test to these recipients",
         "testSent": "{count, plural, one {Test sent to # recipient.} other {Test sent to # recipients.}}",
-        "testRefused": "Test refused: {raison}"
+        "testRefused": "Test refused: {raison}",
+        "departed": "{adresses} no longer {n, plural, one {receives} other {receive}} anything: account blocked, deleted or removed from the console."
       }
     },
     "reviewModal": {
@@ -20364,6 +20577,11 @@
             "nom": "Claim links expiring",
             "contenu": "{count, plural, one {# consent whose link expires soon} other {# consents whose link expires soon}}",
             "verbe": "View"
+          },
+          "duplicate_refunds": {
+            "nom": "Overpayments to refund",
+            "contenu": "{count, plural, one {# payment received in excess} other {# payments received in excess}} · {montant}",
+            "verbe": "View"
           }
         },
         "videDetailVerifie": "Last checked at {heure}. New queues will show up here."
@@ -21103,7 +21321,9 @@
         "toutesRattachees": "All notifications matched",
         "plusAncien": "{montant} · oldest: {age}",
         "recuA": "received at {heure} · see the tab",
-        "voirLOnglet": "See the tab"
+        "voirLOnglet": "See the tab",
+        "duplicate_refund": "Overpayments to refund",
+        "aucunTropPaye": "No overpayment to refund"
       },
       "barre": {
         "tout": "Everything to follow up",
@@ -21112,7 +21332,8 @@
         "detail": {
           "late": "{count, plural, =0 {no overdue instalment} one {# overdue instalment, sorted by delay then amount} other {# overdue instalments, sorted by delay then amount}}",
           "failed": "{count, plural, =0 {no failed payment} one {# failed payment} other {# failed payments}}",
-          "refund_due": "{count, plural, =0 {no deposit to return} one {# deposit to return, counted apart from the total} other {# deposits to return, counted apart from the total}}"
+          "refund_due": "{count, plural, =0 {no deposit to return} one {# deposit to return, counted apart from the total} other {# deposits to return, counted apart from the total}}",
+          "duplicate_refund": "{count, plural, =0 {no overpayment to refund} one {# overpayment collected by Takussan, to refund} other {# overpayments collected by Takussan, to refund}}"
         }
       },
       "fournisseur": {
@@ -21134,12 +21355,14 @@
         "fournisseur": "Provider",
         "montant": "Amount",
         "ouvrir": "Open",
-        "ouvrirLaFiche": "Open the page of {agence}"
+        "ouvrirLaFiche": "Open the page of {agence}",
+        "rembourse": "Refund"
       },
       "types": {
         "lease_payment": "Rent",
         "booking_payment": "Booking",
-        "refund": "Deposit"
+        "refund": "Deposit",
+        "invoice": "Invoice"
       },
       "retard": "{jours} d",
       "echec": "failed",
@@ -21153,7 +21376,8 @@
         "failed": "No failed payment over the last {jours} days",
         "refund_due": "No refund due over the last {jours} days",
         "fournisseur": "Nothing to follow up with {fournisseur} over the last {jours} days",
-        "revenir": "See everything to follow up"
+        "revenir": "See everything to follow up",
+        "duplicate_refund": "No overpayment to refund"
       },
       "tel": {
         "aJour": "Last {jours} days · updated at {heure}",
@@ -21223,6 +21447,11 @@
             "sansCorrespondance": "no payment matched it when it arrived"
           }
         }
+      },
+      "doublonRembourse": {
+        "action": "Duplicate refunded",
+        "titre": "Mark this duplicate as refunded?",
+        "effet": "{montant} overpaid by {payeur} for {reference}. Confirm only if Takussan has already returned this amount: this action does not send any money."
       }
     },
     "ficheAgence": {
@@ -24058,7 +24287,9 @@
       "noticePeriodInvalid": "Invalid notice period (1 to 365 days).",
       "rentReviewCapInvalid": "Invalid review cap (0 to 100%).",
       "commissionRequired": "Enter the agency commission, or 0.",
-      "commissionNonNegative": "The commission must be ≥ 0."
+      "commissionNonNegative": "The commission must be ≥ 0.",
+      "exceedsSalePrice": "The amount exceeds what is left to collect.",
+      "seasonalEndRequired": "A seasonal rental always has an end date."
     },
     "maintenance": {
       "propertyRequired": "Select a property.",
@@ -24441,7 +24672,9 @@
         "remplacer": "Replace",
         "remplacerAria": "Replace the document: {piece}",
         "photoAria": "Take a photo: {piece}",
-        "fichierAria": "Choose a file: {piece}"
+        "fichierAria": "Choose a file: {piece}",
+        "retirer": "Remove",
+        "retirerAria": "Remove the selected file: {piece}"
       },
       "soumettreBloque": "First add: {liste}.",
       "envoi": {
@@ -24457,7 +24690,8 @@
       },
       "soumission": {
         "echec": "The file was not submitted.",
-        "reussie": "File submitted: Takussan is reviewing it."
+        "reussie": "File submitted: Takussan is reviewing it.",
+        "piecesChoisies": "{n, plural, one {A selected document has not been sent yet ({liste}): send it, or remove the file.} other {Some selected documents have not been sent yet ({liste}): send them, or remove the files.}}"
       },
       "numero": {
         "rccm": "RCCM number",
@@ -24953,7 +25187,8 @@
       "assigned": "Request assigned.",
       "error": "The action did not go through.",
       "handledShort": "Request handled.",
-      "undo": "Undo"
+      "undo": "Undo",
+      "handledByColleague": "A colleague had already handled this request."
     },
     "shortTitle": "Requests",
     "inbox": {
@@ -25242,7 +25477,9 @@
           "title_rent_charges": "Rent and charges due on {due_date}",
           "body_rent_charges": "Your rent and charges for {property} are due on {due_date}: rent {rent}, charges {charges}, total {amount}.",
           "title_charges": "Charges due on {due_date}",
-          "body_charges": "Your charges of {amount} for {property} are due on {due_date}."
+          "body_charges": "Your charges of {amount} for {property} are due on {due_date}.",
+          "title_kind": "Due on {due_date}: {kind, select, deposit {security deposit} charges {charges} regularization {charges adjustment} penalty {penalty} other {sale price}}",
+          "body_kind": "You have {amount} left to pay for {property} ({kind, select, deposit {security deposit} charges {charges} regularization {charges adjustment} penalty {penalty} other {sale price}}), by {due_date}."
         },
         "overdue": {
           "title": "Rent overdue",
@@ -25250,7 +25487,9 @@
           "title_rent_charges": "Rent and charges overdue",
           "body_rent_charges": "{days, plural, one {Your rent and charges for {property}, due on {due_date}, are # day overdue: rent {rent}, charges {charges}, total {amount}.} other {Your rent and charges for {property}, due on {due_date}, are # days overdue: rent {rent}, charges {charges}, total {amount}.}}",
           "title_charges": "Charges overdue",
-          "body_charges": "{days, plural, one {Your charges of {amount} for {property}, due on {due_date}, are # day overdue.} other {Your charges of {amount} for {property}, due on {due_date}, are # days overdue.}}"
+          "body_charges": "{days, plural, one {Your charges of {amount} for {property}, due on {due_date}, are # day overdue.} other {Your charges of {amount} for {property}, due on {due_date}, are # days overdue.}}",
+          "title_kind": "Overdue: {kind, select, deposit {security deposit} charges {charges} regularization {charges adjustment} penalty {penalty} other {sale price}}",
+          "body_kind": "You still owe {amount} for {property} ({kind, select, deposit {security deposit} charges {charges} regularization {charges adjustment} penalty {penalty} other {sale price}}). It was due on {due_date}, {days, plural, one {# day} other {# days}} ago."
         },
         "overdue_landlord": {
           "title": "Unpaid rent: {property}",
@@ -25258,10 +25497,12 @@
           "title_rent_charges": "Unpaid rent and charges: {property}",
           "body_rent_charges": "{days, plural, one {The rent and charges from {tenant} for {property} are # day overdue: rent {rent}, charges {charges}, total {amount}.} other {The rent and charges from {tenant} for {property} are # days overdue: rent {rent}, charges {charges}, total {amount}.}}",
           "title_charges": "Unpaid charges: {property}",
-          "body_charges": "{days, plural, one {The charges of {amount} from {tenant} for {property} are # day overdue.} other {The charges of {amount} from {tenant} for {property} are # days overdue.}}"
+          "body_charges": "{days, plural, one {The charges of {amount} from {tenant} for {property} are # day overdue.} other {The charges of {amount} from {tenant} for {property} are # days overdue.}}",
+          "title_kind": "Unpaid ({kind, select, deposit {security deposit} charges {charges} regularization {charges adjustment} penalty {penalty} other {sale price}}): {property}",
+          "body_kind": "{tenant} still owes {amount} for {property} ({kind, select, deposit {security deposit} charges {charges} regularization {charges adjustment} penalty {penalty} other {sale price}}), {days, plural, one {# day} other {# days}} overdue."
         },
         "overdue_digest": {
-          "title": "{count, plural, one {# overdue rent} other {# overdue rents}}",
+          "title": "{count, plural, one {# overdue payment} other {# overdue payments}}",
           "body": "{count, plural, one {# payment on your leases is overdue, totalling {total}.} other {# payments on your leases are overdue, totalling {total}.}}"
         },
         "recorded": {
@@ -25270,7 +25511,9 @@
         },
         "received_landlord": {
           "title": "Rent received: {property}",
-          "body": "{tenant} paid {amount} for {property}."
+          "body": "{tenant} paid {amount} for {property}.",
+          "title_kind": "Payment received: {property}",
+          "body_kind": "{tenant} paid {amount} for {property} ({kind, select, deposit {security deposit} charges {charges} regularization {charges adjustment} penalty {penalty} other {sale price}})."
         },
         "settled_online": {
           "title": "Payment received: {property}",
@@ -25278,11 +25521,14 @@
         },
         "refunded": {
           "title": "Refund: {property}",
-          "body": "A refund of {amount} was made on your rent payment for {property}. Your receipt no longer covers the refunded amount."
+          "body": "A refund of {amount} was made on your rent payment for {property}. Your receipt no longer covers the refunded amount.",
+          "body_kind": "A refund of {amount} was made on your payment for {property} ({kind, select, deposit {security deposit} charges {charges} regularization {charges adjustment} penalty {penalty} other {sale price}}). Your receipt no longer covers the refunded amount."
         },
         "refunded_landlord": {
           "title": "Rent refunded: {property}",
-          "body": "{amount} of the rent paid by {tenant} for {property} was refunded through the online payment method."
+          "body": "{amount} of the rent paid by {tenant} for {property} was refunded through the online payment method.",
+          "title_kind": "Payment refunded: {property}",
+          "body_kind": "{amount} paid by {tenant} for {property} ({kind, select, deposit {security deposit} charges {charges} regularization {charges adjustment} penalty {penalty} other {sale price}}) was refunded through the online payment method."
         },
         "late_fee_refunded": {
           "title": "Refund: {property}",
@@ -25298,11 +25544,13 @@
         },
         "written_off": {
           "title": "Payment written off: {property}",
-          "body": "The agency has written off the payment due on {due_date} ({amount}) for {property}. You no longer have to pay it."
+          "body": "The agency has written off the payment due on {due_date} ({amount}) for {property}. You no longer have to pay it.",
+          "body_late_fee": "The agency has written off the payment due on {due_date} ({amount}) for {property}, and its late fee of {late_fee}. You no longer have to pay them."
         },
         "written_off_landlord": {
           "title": "Payment written off: {property}",
-          "body": "The agency has written off the payment due on {due_date} ({amount}) owed by {tenant} for {property}. Nothing was collected: it will not be part of any payout."
+          "body": "The agency has written off the payment due on {due_date} ({amount}) owed by {tenant} for {property}. Nothing was collected: it will not be part of any payout.",
+          "body_late_fee": "The agency has written off the payment due on {due_date} ({amount}) owed by {tenant} for {property}, and its late fee of {late_fee}. Nothing was collected: they will not be part of any payout."
         },
         "deposit_received_landlord": {
           "title": "Deposit received: {property}",
@@ -25315,6 +25563,37 @@
         "annulled_landlord": {
           "title": "Payment cancelled: {property}",
           "body": "The {amount} payment from {tenant} recorded on {paid_at} for {property} was entered by mistake: it has been cancelled and no longer counts in your income."
+        },
+        "received_by_landlord": {
+          "title": "Sum received by the landlord: {property}",
+          "body": "The landlord recorded that they received {amount} themselves for {property}. The agency does not hold this sum: it is not to be paid out to them."
+        },
+        "charges_added": {
+          "title": "Charges to pay: {property}",
+          "body": "Charges of {amount} have been added to the payment schedule of your lease for {property}, due on {due_date}.",
+          "body_unnamed": "Charges of {amount} have been added to the payment schedule of your lease for {property}."
+        },
+        "regularization_added": {
+          "title": "Adjustment to pay: {property}",
+          "body": "An adjustment of {amount} has been added to the payment schedule of your lease for {property}, due on {due_date}.",
+          "body_unnamed": "An adjustment of {amount} has been added to the payment schedule of your lease for {property}."
+        },
+        "penalty_added": {
+          "title": "Penalty to pay: {property}",
+          "body": "A penalty of {amount} has been added to the payment schedule of your lease for {property}, due on {due_date}.",
+          "body_unnamed": "A penalty of {amount} has been added to the payment schedule of your lease for {property}."
+        },
+        "late_fee_recorded": {
+          "title": "Late fee paid: {property}",
+          "body": "Your {amount} payment for the late fee on {property} has been recorded."
+        },
+        "late_fee_received_landlord": {
+          "title": "Late fee received: {property}",
+          "body": "{tenant} has paid the {amount} late fee for {property}."
+        },
+        "sale_received_landlord": {
+          "title": "Sale payment received: {property}",
+          "body": "{tenant} paid {amount} towards the purchase of {property}. This is not rent: if the sale is cancelled, it is returned to the buyer."
         }
       },
       "payment": {
@@ -25333,6 +25612,26 @@
         "duplicate_invoice_cancelled": {
           "title": "To refund: invoice {reference}",
           "body": "An online payment of {amount} arrived for invoice {reference}, which was already cancelled. Refund the customer, then mark “Duplicate refunded” on the invoice."
+        },
+        "duplicate_booking_overpaid": {
+          "title": "To refund: booking {reference}",
+          "body": "An online payment of {amount} arrived in excess for booking {reference} ({property}), which was already paid. Refund this amount to the customer, then mark “Duplicate refunded” on the booking."
+        },
+        "duplicate_platform": {
+          "title": "To refund: {reference}",
+          "body": "An online payment of {amount} arrived in excess for {reference}. Takussan collected this amount: refund the payer, then mark “Duplicate refunded” in Payments."
+        },
+        "duplicate_via_platform": {
+          "title": "Excess payment received: {reference}",
+          "body": "An online payment of {amount} arrived in excess for {reference}. Takussan collected this amount: the refund goes through Takussan, you have nothing to do."
+        },
+        "duplicate_agency_unstaffed": {
+          "title": "Overpayment with no one to refund it: {agency}",
+          "body": "An online payment of {amount} arrived in excess for {reference}. The agency {agency} collected it, but it no longer has a reachable administrator to refund the payer."
+        },
+        "duplicate_refunded": {
+          "title": "Overpayment refunded",
+          "body": "The {amount} you paid in excess for {reference} has been returned to you. Your other payments do not change."
         }
       },
       "platform_payout": {
@@ -25360,7 +25659,10 @@
         },
         "cancelled": {
           "title": "Booking cancelled",
-          "body": "Booking {reference} for {property} was cancelled."
+          "body": "Booking {reference} for {property} was cancelled.",
+          "body_by": "Booking {reference} for {property} was cancelled {by, select, client {by the client} landlord {by the landlord} agency {by the agency} other {}}.",
+          "body_link": "Booking {reference} for {property} was cancelled. Reason: {reason}",
+          "body_by_link": "Booking {reference} for {property} was cancelled {by, select, client {by the client} landlord {by the landlord} agency {by the agency} other {}}. Reason: {reason}"
         },
         "requested_undated": {
           "title": "New request",
@@ -25386,6 +25688,15 @@
         "counter_offer_answered": {
           "title": "Answer to your counter-offer",
           "body": "Offer {reference} ({property}): the customer {answer, select, accepted {has accepted} declined {has declined} other {has answered}} your counter-offer of {amount}."
+        },
+        "confirmed_stakeholder": {
+          "title": "Booking confirmed: {reference}",
+          "body": "Booking {reference} for {property} has been confirmed."
+        },
+        "rejected_stakeholder": {
+          "title": "Booking declined: {reference}",
+          "body": "Booking {reference} for {property} has been declined. Reason: {reason_code, select, incomplete_file {Incomplete file} insufficient_income {Insufficient income} property_allocated {Property already allocated} offer_too_low {Offer too low} property_sold {Property already sold} dates_unavailable {Dates unavailable} property_unavailable {Property unavailable} other {Other reason}}",
+          "body_unnamed": "Booking {reference} for {property} has been declined."
         }
       },
       "account": {
@@ -25514,6 +25825,10 @@
         "acknowledged": {
           "title": "Your request has been sent",
           "body": "Your request about “{about}” has been sent. You will hear back shortly, by phone or by email."
+        },
+        "converted_twice": {
+          "title": "Duplicate customer: {customer}",
+          "body": "{owner} created a record for {customer} from a request. The agency already has one with the same number or e-mail."
         }
       },
       "governance": {
@@ -25626,15 +25941,18 @@
         },
         "completed": {
           "title": "Job completed: {request}",
-          "body": "The service provider completed the job \"{request}\". The requester must confirm the repair."
+          "body": "The service provider completed the job \"{request}\". The requester must confirm the repair.",
+          "body_by": "The job \"{request}\" was marked as completed {by, select, landlord {by the landlord} agency {by the agency} requester {by the requester} provider {by the service provider} other {}}. The requester must confirm the repair."
         },
         "confirmed": {
           "title": "Repair confirmed: {request}",
-          "body": "The requester confirmed the repair: the job \"{request}\" is closed."
+          "body": "The requester confirmed the repair: the job \"{request}\" is closed.",
+          "body_by": "The repair was confirmed {by, select, landlord {by the landlord} agency {by the agency} requester {by the requester} provider {by the service provider} other {}}: the job \"{request}\" is closed."
         },
         "contested": {
           "title": "Repair contested: {request}",
-          "body": "The problem persists on \"{request}\". Comment: {comment}"
+          "body": "The problem persists on \"{request}\". Comment: {comment}",
+          "body_by": "The repair of \"{request}\" is contested {by, select, landlord {by the landlord} agency {by the agency} requester {by the requester} provider {by the service provider} other {}}: the problem persists. Comment: {comment}"
         },
         "auto_closed": {
           "title": "Job closed: {request}",
@@ -25642,7 +25960,8 @@
         },
         "cancelled": {
           "title": "Job cancelled: {request}",
-          "body": "The job \"{request}\" was cancelled."
+          "body": "The job \"{request}\" was cancelled.",
+          "body_by": "The job \"{request}\" was cancelled {by, select, landlord {by the landlord} agency {by the agency} requester {by the requester} provider {by the service provider} other {}}."
         },
         "step_acknowledged": {
           "title": "Your request \"{request}\": acknowledged",
@@ -25666,7 +25985,8 @@
         },
         "step_cancelled": {
           "title": "Your request \"{request}\": cancelled",
-          "body": "Your maintenance request is now: cancelled."
+          "body": "Your maintenance request is now: cancelled.",
+          "body_by": "Your maintenance request was cancelled {by, select, landlord {by the landlord} agency {by the agency} requester {by the requester} provider {by the service provider} other {}}."
         },
         "step_acknowledged_scheduled": {
           "title": "Your request \"{request}\": acknowledged",
@@ -25698,11 +26018,13 @@
         },
         "cancelled_with_reason": {
           "title": "Maintenance cancelled: {request}",
-          "body": "The maintenance \"{request}\" has been cancelled. Reason: {reason}"
+          "body": "The maintenance \"{request}\" has been cancelled. Reason: {reason}",
+          "body_by": "The maintenance \"{request}\" has been cancelled {by, select, landlord {by the landlord} agency {by the agency} requester {by the requester} provider {by the service provider} other {}}. Reason: {reason}"
         },
         "step_cancelled_with_reason": {
           "title": "Your request \"{request}\": cancelled",
-          "body": "Your maintenance request has been cancelled. Reason: {reason}"
+          "body": "Your maintenance request has been cancelled. Reason: {reason}",
+          "body_by": "Your maintenance request was cancelled {by, select, landlord {by the landlord} agency {by the agency} requester {by the requester} provider {by the service provider} other {}}. Reason: {reason}"
         },
         "reschedule_requested": {
           "title": "Another time slot requested: \"{request}\"",
@@ -25715,6 +26037,14 @@
         "schedule_dropped": {
           "title": "Visit called off: \"{request}\"",
           "body": "The visit planned on {scheduled_at} for the maintenance request \"{request}\" is no longer going ahead. A new date will be given to you."
+        },
+        "assigned_by_owner": {
+          "title": "Job assigned by the landlord: {request}",
+          "body": "The landlord has assigned the job \"{request}\" to {provider}."
+        },
+        "unassigned_by_owner": {
+          "title": "Job withdrawn by the landlord: {request}",
+          "body": "The landlord has withdrawn the job \"{request}\" from the provider."
         }
       },
       "maintenance_quote": {
@@ -25801,6 +26131,10 @@
         "proposed": {
           "title": "Property proposed by a landlord: {property}",
           "body": "A landlord is proposing “{property}” to your agency. Open it to review it."
+        },
+        "approved_offline_owner": {
+          "title": "Property approved: {property}",
+          "body": "Your property \"{property}\" was approved. It is not online yet: your agency is the one that publishes it."
         }
       },
       "lease": {
@@ -25836,6 +26170,51 @@
           "title": "Lease renewed: {reference}",
           "body": "Your lease for {property} has been renewed under reference {reference}, from {start_date} to {end_date}, at a rent of {rent}.",
           "body_unnamed": "Your lease for {property} has been renewed under reference {reference} from {start_date}, with no end date, at a rent of {rent}."
+        },
+        "rent_reviewed_agency": {
+          "title": "Rent reviewed: {reference}",
+          "body": "The rent of lease {reference} for {property} changes from {old} to {new} from {effective_date}."
+        },
+        "renewed_agency": {
+          "title": "Lease renewed: {reference}",
+          "body": "The lease for {property} has been renewed under reference {reference}, from {start_date} to {end_date}. Rent: {old} before, {new} now.",
+          "body_unnamed": "The lease for {property} has been renewed under reference {reference} from {start_date}, with no end date. Rent: {old} before, {new} now."
+        },
+        "created_by_landlord": {
+          "title": "Lease created by the landlord: {reference}",
+          "body": "The landlord has created lease {reference} for {property}. The agent and the commission are still to be entered."
+        },
+        "signature_requested_again": {
+          "title": "Lease to sign again: {reference}",
+          "body": "A new contract replaces the one you had signed for lease {reference}, {property}. Your signature no longer counts: read the contract again, then sign it again."
+        },
+        "activated_landlord": {
+          "title": "Lease active: {reference}",
+          "body": "Lease {reference} for {property}, signed on paper, has been recorded and is active from {start_date} to {end_date}, for a rent of {rent}.",
+          "body_unnamed": "Lease {reference} for {property}, signed on paper, has been recorded and is active from {start_date}, with no end date, for a rent of {rent}.",
+          "title_sale": "Sale contract active: {reference}",
+          "body_sale": "Sale contract {reference} for {property}, signed on paper, has been recorded and is active from {start_date}."
+        },
+        "draft_abandoned": {
+          "title": "Draft lease abandoned: {reference}",
+          "body": "The draft of lease {reference} that you had opened for {property} has been abandoned. It binds no one."
+        },
+        "exit_penalty_received_landlord": {
+          "title": "Early-exit penalty received: {property}",
+          "body": "The early-exit penalty of {amount} for lease {reference} ({property}) has been paid. It is yours: it has its own line in your statement."
+        },
+        "exit_penalty_waived": {
+          "title": "Early-exit penalty waived: {reference}",
+          "body": "The agency has waived the early-exit penalty of {amount} for lease {reference} ({property}). It no longer has to be paid."
+        },
+        "deposit_refunded_landlord": {
+          "title": "Deposit refund recorded: {reference}",
+          "body": "The deposit refund for lease {reference} ({property}) has been recorded: {amount} to return to the tenant, {retained} withheld. Reason: {reason}",
+          "body_unnamed": "The deposit refund for lease {reference} ({property}) has been recorded: {amount} to return to the tenant, nothing withheld."
+        },
+        "deposit_refund_reversed": {
+          "title": "Deposit refund cancelled: {reference}",
+          "body": "The recorded refund of {amount} on the deposit of lease {reference} ({property}) did not go through: it is cancelled. The amount was not paid and is still held."
         }
       },
       "impersonation": {
@@ -26021,7 +26400,8 @@
         },
         "disputed": {
           "title": "Inventory disputed: lease {reference}",
-          "body": "The inventory of lease {reference} for {property} has been disputed. Open its page to read the dispute."
+          "body": "The inventory of lease {reference} for {property} has been disputed. Open its page to read the dispute.",
+          "body_by": "The inventory of lease {reference} for {property} was disputed {by, select, tenant {by the tenant} landlord {by the landlord} other {}}. Open its page to read the dispute."
         },
         "signature_requested": {
           "title": "Inventory to sign: lease {reference}",
@@ -26050,6 +26430,18 @@
         "refunded_landlord": {
           "title": "Booking refunded: {property}",
           "body": "{amount} of {customer}'s payment for booking {reference} ({property}) have been refunded."
+        },
+        "received_by_landlord": {
+          "title": "Sum received by the landlord: {property}",
+          "body": "The landlord recorded that they received {amount} themselves for booking {reference} ({property}). The agency does not hold this sum: it is not to be paid out to them."
+        },
+        "returned_by_landlord": {
+          "title": "Sum returned by the landlord: {property}",
+          "body": "The landlord returned {amount} themselves to the client of booking {reference} ({property}). The agency has nothing to return to the client."
+        },
+        "annulled_landlord": {
+          "title": "Payment cancelled: {property}",
+          "body": "The payment of {amount} you recorded on {paid_at} for booking {reference} ({property}) was an entry error: it is cancelled."
         }
       },
       "invoice": {
@@ -26069,11 +26461,13 @@
       "commitment": {
         "rescheduled": {
           "title": "Commitment postponed: \"{title}\"",
-          "body": "The commitment \"{title}\" has been postponed to {due_at}."
+          "body": "The commitment \"{title}\" has been postponed to {due_at}.",
+          "body_by": "The commitment \"{title}\" was postponed {by, select, holder {by the person who made it} agency {by the agency} other {}} to {due_at}."
         },
         "cancelled": {
           "title": "Commitment cancelled: \"{title}\"",
-          "body": "The commitment \"{title}\" has been cancelled. It is no longer expected."
+          "body": "The commitment \"{title}\" has been cancelled. It is no longer expected.",
+          "body_by": "The commitment \"{title}\" was cancelled {by, select, holder {by the person who made it} agency {by the agency} other {}}. It is no longer expected."
         }
       }
     },
@@ -26120,13 +26514,15 @@
           "overdue_landlord": "Unpaid rents",
           "received_landlord": "Rents received",
           "settled_online": "Payments received",
-          "deposit_received_landlord": "Deposits received"
+          "deposit_received_landlord": "Deposits received",
+          "sale_received_landlord": "Sale payments received"
         },
         "message": {
           "received": "New messages"
         },
         "lead": {
-          "received": "New requests"
+          "received": "New requests",
+          "converted_twice": "Duplicate customers"
         },
         "maintenance_quote": {
           "requested": "Quote requests",
@@ -26152,7 +26548,9 @@
         "duplicate": "Resolve",
         "duplicate_late_fee": "Resolve",
         "duplicate_booking_closed": "Resolve",
-        "duplicate_invoice_cancelled": "Resolve"
+        "duplicate_invoice_cancelled": "Resolve",
+        "duplicate_booking_overpaid": "Resolve",
+        "duplicate_platform": "Resolve"
       },
       "booking": {
         "created": "Respond",
@@ -26164,7 +26562,8 @@
         "rescheduled_by_visitor": "Confirm"
       },
       "lead": {
-        "received": "Reply"
+        "received": "Reply",
+        "converted_twice": "Check"
       },
       "kyc": {
         "submitted": "Review",
@@ -26201,7 +26600,9 @@
       "lease": {
         "signature_requested": "Sign",
         "schedule_gap": "Check",
-        "overlaps_confirmed_stays": "Resolve"
+        "overlaps_confirmed_stays": "Resolve",
+        "created_by_landlord": "Complete",
+        "signature_requested_again": "Sign"
       },
       "payout": {
         "awaiting_approval": "Approve",
@@ -26623,13 +27024,15 @@
       "lease_terminated_before_move_in": "Lease terminated before move-in",
       "wrong_beneficiary": "Wrong beneficiary",
       "wrong_rate_or_base": "Wrong rate or base",
-      "other": "Other"
+      "other": "Other",
+      "sale_cancelled": "Sale cancelled"
     },
     "motifsCourts": {
       "lease_terminated_before_move_in": "lease terminated",
       "wrong_beneficiary": "wrong beneficiary",
       "wrong_rate_or_base": "wrong rate or base",
-      "other": "other reason"
+      "other": "other reason",
+      "sale_cancelled": "sale cancelled"
     },
     "moyens": {
       "wave": "Wave",
@@ -27165,7 +27568,8 @@
         "retardTitre": "Rent overdue",
         "retardDetail": "{count, plural, one {# instalment} other {# instalments}} · {montant}",
         "action": "Pay",
-        "retardLigne": "{montant} overdue"
+        "retardLigne": "{montant} overdue",
+        "detailSansDate": "{montant} to pay"
       },
       "visite": {
         "titre": "Visit on {date}",
@@ -27360,7 +27764,8 @@
           "titre": "Sign the inventory",
           "bouton": "Sign the inventory",
           "fait": "The inventory is signed: the agency has been notified.",
-          "premiereSignature": "Your signature has been recorded."
+          "premiereSignature": "Your signature has been recorded.",
+          "relire": "Read the inventory before signing"
         }
       },
       "signature": {
@@ -27422,7 +27827,13 @@
         "rienASigner": "There is nothing left for you to sign.",
         "sansNumero": "No number can receive the code. Reply to the agency on WhatsApp.",
         "smsNonParti": "The SMS could not be sent. Try again in a moment.",
-        "passageChange": "The visit date has changed. Read it again before accepting."
+        "passageChange": "The visit date has changed. Read it again before accepting.",
+        "visiteChangee": "The viewing time has changed. Read it again before confirming.",
+        "contenuChange": "The inventory has changed. Read it again before signing."
+      },
+      "passagePasse": {
+        "titre": "The visit day has passed",
+        "texte": "This date was not accepted in time. Write to the agency on WhatsApp to set another visit: this link will then let you accept it."
       }
     }
   },
@@ -28327,7 +28738,8 @@
               "advance": "Booking · advance",
               "fee": "Booking · fee",
               "autre": "Booking"
-            }
+            },
+            "sale_price": "Part of the price"
           }
         }
       },
@@ -28586,7 +28998,8 @@
         "quittance": "Receipt",
         "quittanceDe": "Receipt · {periode}",
         "caution": "Deposit",
-        "reservation": "Booking"
+        "reservation": "Booking",
+        "prix": "Part of the price"
       },
       "interventions": {
         "titre": "Ongoing repairs",
@@ -29205,7 +29618,8 @@
       "sentForReview": "Sent for approval to the agency administrator: the listing goes online once approved.",
       "sentForReviewStatus": "Sent for approval to the agency administrator.",
       "deletePending": "{count, plural, one {# pending request concerns this property. It can no longer be accepted: decline it to let the client know.} other {# pending requests concern this property. They can no longer be accepted: decline them to let the clients know.}}",
-      "deletePendingUnread": "The number of pending requests for this property could not be read."
+      "deletePendingUnread": "The number of pending requests for this property could not be read.",
+      "statusUpdatedOffline": "Status updated. The property is still offline: publish it to show it."
     },
     "calendar": {
       "title": "Property calendar",
@@ -29276,7 +29690,15 @@
       "designateFor": "Make {name} the primary agent",
       "empty": "No collaborator is associated with this property.",
       "error": "The designation did not go through. Please try again.",
-      "lectureEnEchec": "The people working on this property could not be loaded."
+      "lectureEnEchec": "The people working on this property could not be loaded.",
+      "part": {
+        "libelle": "Commission share (%)",
+        "libellePour": "Commission share of {name} (%)",
+        "enregistrer": "Save share",
+        "invalide": "Enter a number between 0 and 100, with at most two decimals.",
+        "erreur": "The share was not saved. Please try again.",
+        "exemple": "E.g. 10"
+      }
     },
     "ownerTransfer": {
       "trigger": "Change holder",
@@ -29566,12 +29988,12 @@
         "status_draft": "Draft — publish the listing when it is ready.",
         "status_sold": "Sold — the listing is no longer offered.",
         "status_rented": "Rented — set it back to “Available” once it is vacant.",
-        "status_archived": "Archived — unarchive it to put it back online.",
+        "status_archived": "Archived — publish it to put it back online.",
         "status_under_maintenance": "Under maintenance — back online once available.",
         "status_unavailable": "Unavailable — back online once available.",
         "status_pending_review": "Awaiting approval by the agency.",
         "status_rejected": "Rejected at review — fix the listing, then submit it again.",
-        "not_published": "Never published — publish the listing to put it online.",
+        "not_published": "Not published — publish the listing to put it online.",
         "private": "Private — make it public to put it online.",
         "test": "Test property — never visible to the public.",
         "inconnu": "Offline."
@@ -30527,6 +30949,11 @@
     "venteSignee": {
       "signalement": "Sold under a signed contract, but not yet marked as “Sold”",
       "explication": "The sale of this property is signed. Until it is marked as “Sold”, offers already received can still be accepted, and its listing stays visible if it is online."
+    },
+    "venteAnnulee": {
+      "signalement": "Sale cancelled, but the property is still “Sold”",
+      "explication": "Its listing is no longer visible on the site. To look for a new buyer, set it back to “Available” from its page.",
+      "ouvrir": "Open the property page"
     }
   },
   "demandesOuvertes": {
@@ -30559,6 +30986,12 @@
       "afternoon": "in the afternoon",
       "evening": "in the evening"
     },
-    "echec": "This request could not be closed."
+    "echec": "This request could not be closed.",
+    "motifTransmis": "Reason sent: {motif}.",
+    "motifs": {
+      "attribue": "Property already taken",
+      "vendu": "Property already sold",
+      "indisponible": "Property unavailable"
+    }
   }
 }

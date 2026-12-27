@@ -48,6 +48,20 @@ final class BailleurDuBien
     }
 
     /**
+     * P351 (ADR-0159, point 1) — la personne agit-elle en bailleur, face à l'agence du porteur ? Pas s'il n'y a pas d'agence, ni si
+     * elle est aussi de son personnel : elle agit alors pour l'agence.
+     */
+    public static function faceALAgence(?User $user, Property|Lease|null $porteur, ?int $agencyId = null): bool
+    {
+        $agencyId ??= $porteur?->agency_id;
+        $designeId = $porteur instanceof Lease ? $porteur->landlord_id : $porteur?->user_id;
+
+        return $user !== null && $agencyId !== null
+            && self::est($user, $designeId, $agencyId, $porteur)
+            && ! app(MembershipCapabilityResolver::class)->isStaffAt($user, (int) $agencyId);
+    }
+
+    /**
      * Le bien ou le bail est-il gardé par l'agence ? `$porteur` est un modèle ou une ligne brute. Un modèle chargé sans la
      * colonne la relit : une sélection partielle ne doit pas rendre un bien à qui il n'est pas. Une ligne brute la porte,
      * ou l'accès échoue.

@@ -16,6 +16,7 @@ import { moduleNavigation, navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
 import type { User } from '@/types/user';
 import { AppShell } from '../../AppShell';
+import { AnnonceDeLaPage } from '../AnnonceDeLaPage';
 import { SuperAdminShell } from '../../SuperAdminShell';
 
 const nav = vi.hoisted(() => ({ chemin: '/app' }));
@@ -69,7 +70,13 @@ function monter({ depart, ui }: CoqueDeTest) {
     .sur('GET', '/api/admin/health', { data: { status: 'ok', generated_at: '2026-12-26T10:00:00Z' } })
     .sur('GET', '/api/me/profiles', { data: [], meta: { active_profile_id: null } })
     .parDefaut({ data: [], meta: { total: 0 } });
-  const page = (chemin: string) => ui(<div key={chemin}><title>{`Titre de ${chemin}`}</title><p>page {chemin}</p></div>);
+  // L'annonce est montée par le layout racine, au-dessus des coques (TCK-4079) : comme lui, une fois, après la coque.
+  const page = (chemin: string) => (
+    <>
+      {ui(<div key={chemin}><title>{`Titre de ${chemin}`}</title><p>page {chemin}</p></div>)}
+      <AnnonceDeLaPage />
+    </>
+  );
   const vue = rendre(page(depart), { compte: { utilisateur: compte as never }, gestes: SUPER_ADMIN });
   const rendrePage = (chemin: string) => {
     nav.chemin = chemin;

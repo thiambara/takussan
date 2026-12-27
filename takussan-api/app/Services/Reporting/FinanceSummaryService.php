@@ -109,10 +109,12 @@ class FinanceSummaryService
             ->selectRaw("CASE WHEN {$column} >= ? THEN 'current' ELSE 'previous' END AS p, {$table}.currency AS currency, {$value} AS v, {$counts} AS n", [$from])
             ->toBase();
 
-        $rents = $slice($ofLeases(CollectedPayments::leaseIncome()), 'lease_payments', 'lease_payments.paid_at', CollectedPayments::LEASE_NET_SQL, 1);
-        $lateFees = $slice($ofLeases(CollectedPayments::lateFeeIncome()), 'lease_payments', 'lease_payments.late_fee_paid_at', CollectedPayments::LATE_FEE_NET_SQL, 0);
+        // P351.01 (ADR-0159, point 2) — l'agence ne compte pas ce que le bailleur a reçu ; lui, si.
+        $deLAgence = fn (Builder $q, string $colonne = 'received_by_landlord'): Builder => $scope->deBailleur() ? $q : CollectedPayments::recuesParLAgence($q, $colonne);
+        $rents = $slice($deLAgence($ofLeases(CollectedPayments::leaseIncome())), 'lease_payments', 'lease_payments.paid_at', CollectedPayments::LEASE_NET_SQL, 1);
+        $lateFees = $slice($deLAgence($ofLeases(CollectedPayments::lateFeeIncome()), 'late_fee_received_by_landlord'), 'lease_payments', 'lease_payments.late_fee_paid_at', CollectedPayments::LATE_FEE_NET_SQL, 0);
         $bookings = $slice(
-            CollectedPayments::bookingIncome()
+            $deLAgence(CollectedPayments::bookingIncome())
                 ->join('bookings', 'bookings.id', '=', 'booking_payments.booking_id')
                 ->join('properties', 'properties.id', '=', 'bookings.property_id')
                 ->whereNull('bookings.deleted_at')

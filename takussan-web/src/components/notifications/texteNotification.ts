@@ -79,6 +79,15 @@ const PARAMS_NOMMES: Readonly<Record<string, readonly string[]>> = {
   'visit.requested_window': ['contact'],
   // TCK-3753 — un bail renouvelé sans date de fin.
   'lease.renewed_landlord': ['end_date'],
+  'lease.renewed_agency': ['end_date'],
+  // P351.05 — un refus sans motif codé.
+  'booking.rejected_stakeholder': ['reason_code'],
+  // P355.03, P355.05, P355.07 — sans retenue, sans date de fin, sans date d'échéance.
+  'lease.deposit_refunded_landlord': ['reason'],
+  'lease.activated_landlord': ['end_date'],
+  'lease_payment.charges_added': ['due_date'],
+  'lease_payment.regularization_added': ['due_date'],
+  'lease_payment.penalty_added': ['due_date'],
   // TCK-3853 — une demande que rien ne fait expirer, et les avis d'avant la date limite.
   'booking.dossier_piece_requested': ['deadline'],
 };
@@ -102,13 +111,34 @@ const CODES_A_VARIANTE: ReadonlySet<string> = new Set([
   'lease_payment.overdue_landlord',
 ]);
 
+/** TCK-4058 — l'échéance n'est pas un loyer : `kind` la nomme, lue sous `title_kind` / `body_kind` (miroir de `NotificationCode::NATURE`). */
+const CODES_A_NATURE: ReadonlySet<string> = new Set([...CODES_A_VARIANTE, 'lease_payment.received_landlord', 'lease_payment.refunded', 'lease_payment.refunded_landlord']);
+
 function estMontant(valeur: NotificationParam | undefined): boolean {
   return typeof valeur === 'object' && valeur !== null;
 }
 
-export function varianteDe(code: string, params: AppNotification['params']): 'rent_charges' | 'charges' | null {
+export function varianteDe(code: string, params: AppNotification['params']): 'rent_charges' | 'charges' | 'late_fee' | 'sale' | 'kind' | null {
+  if (CODES_A_NATURE.has(code) && estTexte(params?.kind)) return 'kind';
+  // P355.08 — la pénalité abandonnée avec l'échéance ; P355.05 — une vente, sans loyer.
+  if (code === 'lease_payment.written_off' || code === 'lease_payment.written_off_landlord') return estMontant(params?.late_fee) ? 'late_fee' : null;
+  if (code === 'lease.activated_landlord') return estMontant(params?.rent) ? null : 'sale';
   if (!CODES_A_VARIANTE.has(code) || !estMontant(params?.charges)) return null;
   return estMontant(params?.rent) ? 'rent_charges' : 'charges';
+}
+
+const estTexte = (valeur: NotificationParam | undefined): boolean => typeof valeur === 'string' && valeur !== '';
+
+/**
+ * TCK-4074 — l'avis d'un geste que plusieurs parties peuvent faire porte `by` (« l'agence », « le bailleur »…) et se lit
+ * sous `body_by` ; un avis d'avant, sans `by`, garde `body`. `booking.cancelled` porte aussi, au client, le motif
+ * partagé (`reason`) : le suffixe `_link` de `NotificationRenderer`.
+ */
+function clesDuGeste(code: string, params: AppNotification['params']): string[] {
+  const parQui = estTexte(params?.by) ? ['_by'] : [];
+  return code === 'booking.cancelled' && estTexte(params?.reason)
+    ? [...parQui.map((suffixe) => `${suffixe}_link`), '_link', ...parQui]
+    : parQui;
 }
 
 /**
@@ -204,11 +234,12 @@ export function useTexteNotification(): (notification: AppNotification) => Texte
     );
     const variante = varianteDe(code, notification.params);
     const cleTitre = variante && t.has(`${code}.title_${variante}`) ? `${code}.title_${variante}` : `${code}.title`;
-    const cleCorps = variante && t.has(`${code}.body_${variante}`)
+    const cleDuGeste = clesDuGeste(code, notification.params).map((suffixe) => `${code}.body${suffixe}`).find((cle) => t.has(cle));
+    const cleCorps = cleDuGeste ?? (variante && t.has(`${code}.body_${variante}`)
       ? `${code}.body_${variante}`
       : nomAbsent(code, notification.params) && t.has(`${code}.body_unnamed`)
         ? `${code}.body_unnamed`
-        : `${code}.body`;
+        : `${code}.body`);
     return {
       titre: t(cleTitre, valeurs),
       corps: t.has(cleCorps) ? t(cleCorps, valeurs) : repli.corps,

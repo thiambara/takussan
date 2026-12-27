@@ -172,4 +172,12 @@ class TenantRentSummaryLeaseCardTest extends TestCase
             'initial_message' => 'Bonjour',
         ])->assertUnprocessable();
     }
+
+    /** TCK-4060 (P360.02) — en préavis, « Bail jusqu'au » est la date de sortie. */
+    public function test_en_preavis_la_fin_du_bail_est_la_date_de_sortie(): void
+    {
+        $this->lease->forceFill(['status' => LeaseStatus::Terminating, 'early_termination_effective_date' => '2027-01-31'])->save();
+
+        $this->summary()->assertOk()->assertJsonPath('data.lease.end_date', '2027-01-31');
+    }
 }

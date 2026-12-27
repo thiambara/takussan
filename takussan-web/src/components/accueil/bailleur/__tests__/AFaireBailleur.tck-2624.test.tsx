@@ -317,7 +317,7 @@ describe('TCK-2869 (ADR-0112) — le bailleur à qui l’agence confie ses visit
     fireEvent.click(within(visites).getAllByRole('button', { name: 'Confirmer' })[0]!);
     await waitFor(() => expect(gestes().map((g) => `${g.methode} ${g.chemin}`)).toEqual(['POST /api/property-visits/601/confirm']));
     // Le corps n'invente pas d'heure : la visite à heure fixée se confirme à la sienne.
-    expect(gestes()[0]!.corps).toEqual({});
+    expect(gestes()[0]!.corps).toEqual({ expected_scheduled_at: '2026-11-14T11:00:00Z' });
     await waitFor(() => expect(within(groupe('Visites à confirmer')).getAllByRole('button', { name: 'Confirmer' })).toHaveLength(1));
     expect(within(groupe('Visites à confirmer')).getByText('1')).toBeTruthy();
   });

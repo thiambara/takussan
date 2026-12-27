@@ -117,6 +117,8 @@ export type User = {
    * (`TwoFactorRequirement::isMandatory`). Pour SOI seulement.
    */
   two_factor_mandatory?: boolean;
+  /** P366.03 (TCK-4066) — faux : aucun code ne part vers l'indicatif du numéro. Rendu à soi seul, `null` sans numéro. */
+  phone_code_available?: boolean | null;
   agency_id?: number | null;
   /**
    * TCK-2620 / TCK-2621 — le profil que l'API a LIÉ à la requête (`type:id`), `null` sans profil lié :

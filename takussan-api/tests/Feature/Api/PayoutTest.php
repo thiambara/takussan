@@ -119,7 +119,7 @@ class PayoutTest extends TestCase
         return [
             'mark-processed' => ['mark-processed', ['transaction_id' => 'TX-1', 'payment_method' => 'cash']],
             'mark-failed' => ['mark-failed', ['failed_reason' => 'Banque']],
-            'cancel' => ['cancel', []],
+            'cancel' => ['cancel', ['reason' => 'Préparé par erreur']],
         ];
     }
 
@@ -243,7 +243,7 @@ class PayoutTest extends TestCase
 
         $this->actingWithStepUp($agent);
 
-        $this->postJson("/api/payouts/{$payout->id}/cancel")
+        $this->postJson("/api/payouts/{$payout->id}/cancel", ['reason' => 'Préparé par erreur'])
             ->assertStatus(422);
     }
 
@@ -269,13 +269,16 @@ class PayoutTest extends TestCase
         $this->postJson("/api/payouts/{$payout->id}/cancel", ['reason' => '  Montant à revoir  '])
             ->assertOk()
             ->assertJsonPath('data.status', 'cancelled');
-        $this->postJson("/api/payouts/{$sansMotif->id}/cancel")->assertOk();
+        // TCK-4091 (P391.03) — sans motif, rien n'est annulé.
+        foreach ([[], ['reason' => null], ['reason' => '   ']] as $corps) {
+            $this->postJson("/api/payouts/{$sansMotif->id}/cancel", $corps)->assertStatus(422)->assertJsonValidationErrors('reason');
+        }
+        $this->assertSame('awaiting_approval', $sansMotif->refresh()->status->value);
 
         $payout->refresh();
         $this->assertSame('Montant à revoir', $payout->metadata['cancel_reason'] ?? null);
         // Les autres marques du reversement restent.
         $this->assertSame('77 *** 12', $payout->metadata['destination_masked'] ?? null);
-        $this->assertArrayNotHasKey('cancel_reason', $sansMotif->refresh()->metadata ?? []);
 
         $this->postJson("/api/payouts/{$sansMotif->id}/cancel", ['reason' => str_repeat('x', 501)])
             ->assertStatus(422);

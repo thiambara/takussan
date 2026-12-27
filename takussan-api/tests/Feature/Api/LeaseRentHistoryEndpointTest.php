@@ -93,6 +93,22 @@ class LeaseRentHistoryEndpointTest extends TestCase
         $this->assertSame(3, $response->json('meta.per_page'));
     }
 
+    // P393.01 — l'historique du loyer se vidait douze mois après chaque révision.
+    public function test_history_survives_the_purge_of_the_activity_log(): void
+    {
+        [$landlord, $lease, $service] = $this->scaffold();
+        $this->travel(-14)->months();
+        $service->review($lease, $landlord, ['new_rent' => 210_000, 'reason' => 'Révision annuelle']);
+        $this->travelBack();
+        $this->artisan('audit:prune-activity-log')->assertSuccessful();
+
+        Sanctum::actingAs($landlord);
+        $this->getJson("/api/leases/{$lease->id}/rent-history")->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.old_rent', 200000)
+            ->assertJsonPath('data.0.causer_id', $landlord->id);
+    }
+
     public function test_stranger_cannot_read_history(): void
     {
         [, $lease] = $this->scaffold();

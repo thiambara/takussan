@@ -124,7 +124,7 @@ class ErasedMemberPortfolio
 
         PropertyContactLead::query()
             ->where('recipient_user_id', $member->id)
-            ->where('channel', ContactLeadChannel::Form)
+            ->whereIn('channel', ContactLeadChannel::valeursDesDemandes())
             ->whereNull('handled_at')
             ->where(fn ($q) => $q->whereNotNull('property_id')->orWhereNotNull('agency_id'))
             ->with(['property' => fn ($q) => $q->withTrashed()->with(PrimaryPropertyContact::eagerLoads())])

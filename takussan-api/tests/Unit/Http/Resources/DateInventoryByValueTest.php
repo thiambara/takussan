@@ -237,6 +237,8 @@ class DateInventoryByValueTest extends TestCase
         'App\Http\Resources\InventoryResource::can_sign_as' => '`when()` sur un lecteur posé par `forViewer()`, '
             .'que seul `InventoryController::show` appelle (TCK-596) : une liste de rôles (`tenant`, `landlord`), '
             .'jamais une date.',
+        'App\Http\Resources\InventoryResource::content_version' => '`when()` sur un lecteur posé par `forViewer()` '
+            .'(P367.01) : une empreinte SHA-256, jamais une date.',
         // TCK-2648 — les parties et les signataires nommés de la fiche, sous `forViewer()` seulement (rangés
         // dans l'ordre alphabétique, autour de `sign_on_behalf_of`).
         'App\Http\Resources\InventoryResource::landlord' => '`when()` sur le lecteur de `forViewer()` (TCK-2648) : '
@@ -299,6 +301,8 @@ class DateInventoryByValueTest extends TestCase
         'App\Http\Resources\LeaseResource::rent_review_cap_pct' => '`when()` sur le même lecteur posé par `forViewer()` '
             .'(TCK-2642) : un pourcentage (`RentReviewService::maxPctFor(): float`), jamais une date.',
         // TCK-3756 — deux DATES, dont la forme est gardée ailleurs.
+        'App\Http\Resources\LeaseResource::sale_settlement' => '`when()` sur le même lecteur (TCK-4062) : quatre montants, '
+            .'aucune date — `PrixDeVente::etat()`.',
         'App\Http\Resources\LeaseResource::settlement' => '`when()` sur le même lecteur posé par `forViewer()` : '
             .'`rent_settled_until` par `$this->calendarDate()` et `declared_at` par `$this->iso()`, que garde '
             .'`scripts/check-resource-date-format.mjs`, ou `null`.',

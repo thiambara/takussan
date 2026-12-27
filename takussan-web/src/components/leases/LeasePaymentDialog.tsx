@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FormInput, FormSelect, FormGlobalError } from '@/components/forms';
 import { ReferenceDejaUtilisee } from '@/components/payments/ReferenceDejaUtilisee';
@@ -52,7 +53,9 @@ const PAYMENT_METHODS = ['cash', 'bank_transfer', 'mobile_money', 'check', 'card
  * côté de celle qui restait due. Seules les échéances en attente ou en retard se règlent ici, comme
  * le refuse l'API pour les autres (`lease_payment.cannot_mark_paid`).
  */
-export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitial, onEncaisse, typeDuBail, personne, bien }: LeasePaymentDialogProps) {
+export const LeasePaymentDialog = neufAChaqueOuverture(LeasePaymentDialogContenu);
+
+function LeasePaymentDialogContenu({ leaseId, open, onOpenChange, paiementInitial, onEncaisse, typeDuBail, personne, bien }: LeasePaymentDialogProps) {
   const locale = useLocale() as Locale;
   const t = useTranslations('lease.payment');
   const tMethods = useTranslations('lease.payment.methods');
@@ -101,10 +104,7 @@ export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitia
       onEncaisse?.(Number(payment_id));
       return undefined;
     },
-    onSuccess: () => {
-      form.reset();
-      onOpenChange(false);
-    },
+    onSuccess: () => onOpenChange(false),
   });
 
   // P324.05 (TCK-3760) — la date suit l'échéance choisie tant que l'agence ne l'a pas saisie.
@@ -116,8 +116,14 @@ export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitia
     if (!form.getFieldState('paid_at').isDirty) form.resetField('paid_at', { defaultValue: dateProposee(dueLe, aujourdhuiADakar()) });
   }, [form, dueLe, open]);
 
+  // P287.09 — fermé pendant l'envoi, le dialogue rouvert laisserait encaisser deux fois.
+  function changerOuverture(suivant: boolean) {
+    if (isSubmitting) return;
+    onOpenChange(suivant);
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changerOuverture}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
@@ -168,7 +174,7 @@ export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitia
             <ReferenceDejaUtilisee chemin={cheminApi`/api/leases/${leaseId}/payment-reference`} reference={reference} />
           </div>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="ghost" onClick={() => changerOuverture(false)} disabled={isSubmitting}>
               {tCommon('actions.cancel')}
             </Button>
             <Button type="submit" disabled={isSubmitting || nothingToSettle}>

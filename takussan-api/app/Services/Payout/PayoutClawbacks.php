@@ -7,6 +7,7 @@ use App\Models\BookingPayment;
 use App\Models\Enums\Currency;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PayoutStatus;
+use App\Models\Invoice;
 use App\Models\LeasePayment;
 use App\Models\Payout;
 use Carbon\CarbonInterface;
@@ -139,8 +140,50 @@ final class PayoutClawbacks
         return true;
     }
 
+    /**
+     * P351.03 (ADR-0159, point 5) — un acompte, une caution ou une part du prix que le bailleur avait reçu, et que l'agence a
+     * rendu au client : la somme entière se reprend, sans reversement d'origine ni commission.
+     */
+    public function recordInFull(BookingPayment|LeasePayment $payment, int $agencyId, int $landlordId, float $amount, Currency $currency, CarbonInterface $at): void
+    {
+        $id = DB::table(self::TABLE)->insertGetId([
+            'agency_id' => $agencyId, 'landlord_id' => $landlordId,
+            'refunded_payment_type' => $payment::class, 'refunded_payment_id' => $payment->getKey(),
+            'part' => self::PART_PAYMENT, 'source_payout_id' => null,
+            'refund_amount' => $amount, 'commission_rate' => 0, 'commission_amount' => 0, 'amount' => $amount,
+            'currency' => $currency->value, 'refunded_at' => $at, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        event(new PayoutClawbackRecorded((int) $id));
+    }
+
+    /**
+     * P355.01 — le fournisseur a remboursé une facture déjà reversée au bailleur : la base et le taux sont la copie de
+     * son reversement, comme pour la pénalité.
+     */
+    public function recordInvoiceRefund(Invoice $invoice, float $refundedPart, CarbonInterface $at): void
+    {
+        $payout = $refundedPart > 0 && $invoice->landlord_payout_id !== null
+            ? Payout::query()->whereKey($invoice->landlord_payout_id)->lockForUpdate()->first()
+            : null;
+        if ($payout === null || $payout->status !== PayoutStatus::Completed) {
+            return;
+        }
+
+        $already = (float) DB::table(self::TABLE)
+            ->where('source_payout_id', $payout->id)
+            ->where('refunded_payment_type', Invoice::class)
+            ->where('refunded_payment_id', $invoice->getKey())
+            ->sum('refund_amount');
+        $currency = $payout->currency instanceof Currency ? $payout->currency : Currency::default();
+        $base = Currency::roundAmount(min($refundedPart, max(0.0, (float) $invoice->landlord_payout_amount - $already)), $currency);
+        if ($base > 0) {
+            $this->write($payout, $invoice, self::PART_PAYMENT, $base, (float) $invoice->landlord_payout_commission_rate, $currency, $at, true);
+        }
+    }
+
     /** La reprise, au net de commission, et son avis à l'agence et au bailleur (point 2.8, TCK-4014). */
-    private function write(Payout $payout, LeasePayment|BookingPayment $payment, string $part, float $base, float $rate, Currency $currency, CarbonInterface $at, bool $rembourse): void
+    private function write(Payout $payout, LeasePayment|BookingPayment|Invoice $payment, string $part, float $base, float $rate, Currency $currency, CarbonInterface $at, bool $rembourse): void
     {
         $commission = Currency::roundAmount($base * $rate / 100, $currency);
         $now = now();
@@ -181,6 +224,8 @@ final class PayoutClawbacks
             ->where('agency_id', $agencyId)
             ->where('landlord_id', $landlordId)
             ->whereNull('settled_at')
+            // Une commission reprise peut être dans une autre devise que celle des reversements : elle se solde à la main.
+            ->where('currency', self::agencyCurrencyCode($agencyId))
             ->orderBy('refunded_at')
             ->orderBy('id');
         if ($lock) {
@@ -193,6 +238,11 @@ final class PayoutClawbacks
             ->map(fn (object $row): object => (object) ['id' => (int) $row->id, 'remaining' => $remaining[(int) $row->id]])
             ->filter(fn (object $row): bool => $row->remaining > 0)
             ->values();
+    }
+
+    public static function agencyCurrencyCode(int $agencyId): string
+    {
+        return Currency::tryFrom((string) DB::table('agencies')->where('id', $agencyId)->value('currency'))->value ?? Currency::default()->value;
     }
 
     /**

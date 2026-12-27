@@ -33,6 +33,7 @@ use App\Services\Crm\CustomerTimeline;
 use App\Services\Crm\PipelineStatsService;
 use App\Services\Invitation\InvitationService;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Model\CustomerService;
 use App\Services\Privacy\PersonalDataAccessLogger;
 use App\Services\Visit\VisitReportService;
 use App\Support\CaseInsensitive;
@@ -120,6 +121,9 @@ class CustomerController extends Controller
                 'status' => CustomerStatus::Active->value,
                 'pipeline_stage' => $data['pipeline_stage'] ?? CustomerPipelineStage::Lead->value,
             ]));
+
+            // P370.01 (TCK-4070) — qui crée la fiche la suit, jusqu'à ce que l'agence la confie à quelqu'un d'autre.
+            app(CustomerService::class)->confier($customer, $user);
 
             // Le seul `customer_id` : ni le nom, ni le téléphone, ni l'e-mail du visiteur ne sont réécrits.
             $locked?->forceFill(['customer_id' => $customer->id])->save();

@@ -215,7 +215,7 @@ describe('À confirmer : confirmer sans ouvrir la fiche', () => {
     const bouton = await within(carte).findByRole('button', { name: 'Confirmer 15:00' });
     await user.click(bouton);
     await waitFor(() => expect(ecritures('/api/property-visits/2301/confirm')).toHaveLength(1));
-    expect(ecritures('/api/property-visits/2301/confirm')[0].corps).toEqual({ scheduled_at: '2026-11-11T15:00:00Z' });
+    expect(ecritures('/api/property-visits/2301/confirm')[0].corps).toEqual({ scheduled_at: '2026-11-11T15:00:00Z', expected_scheduled_at: '2026-11-11T14:00:00Z' });
     // Les créneaux sont lus pour CE bien et CE jour.
     expect(lectures('/api/property-visits/slots').some((p) => p.get('property_id') === '53' && p.get('date') === '2026-11-11')).toBe(true);
   });
@@ -264,14 +264,14 @@ describe('À confirmer : confirmer sans ouvrir la fiche', () => {
     expect(creneaux.filter((q) => q.get('property_id') === '53').every((q) => q.get('agent_id') === '3')).toBe(true);
   });
 
-  it('une demande à heure fixée se confirme à son heure, sans `scheduled_at`', async () => {
+  it('une demande à heure fixée se confirme à son heure, sans `scheduled_at`, en disant l’heure lue', async () => {
     etat.recherche = 'vue=to_confirm';
     const user = userEvent.setup();
     monter();
     const carte = (await screen.findByText('Mariama Fall', { exact: false })).closest('[data-slot="carte-demande"]') as HTMLElement;
     await user.click(within(carte).getByRole('button', { name: 'Confirmer 10:00' }));
     await waitFor(() => expect(ecritures('/api/property-visits/2303/confirm')).toHaveLength(1));
-    expect(ecritures('/api/property-visits/2303/confirm')[0].corps).toEqual({});
+    expect(ecritures('/api/property-visits/2303/confirm')[0].corps).toEqual({ expected_scheduled_at: '2026-11-12T10:00:00Z' });
   });
 
   it('« Autre heure » mène à la fiche, où se choisit une autre heure', async () => {
@@ -353,7 +353,11 @@ describe('le bureau', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmer (3)' }));
     await waitFor(() => expect(ecritures('/api/property-visits/bulk-confirm')).toHaveLength(1));
     expect(ecritures('/api/property-visits/bulk-confirm')[0].corps).toEqual({
-      visits: [{ id: 2301, scheduled_at: '2026-11-11T15:00:00Z' }, { id: 2303 }, { id: 2310 }],
+      visits: [
+        { id: 2301, scheduled_at: '2026-11-11T15:00:00Z', expected_scheduled_at: '2026-11-11T14:00:00Z' },
+        { id: 2303, expected_scheduled_at: '2026-11-12T10:00:00Z' },
+        { id: 2310, expected_scheduled_at: '2026-11-13T10:00:00Z' },
+      ],
     });
     await screen.findByText('1 visite sélectionnée');
     const lignes = screen.getAllByRole('row').filter((r) => r.getAttribute('data-slot') === 'ligne-de-visite');

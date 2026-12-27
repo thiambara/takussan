@@ -272,7 +272,7 @@ for (const { fichier, ou } of CONSOMMATEURS) {
       process.exit(1);
     }
     m[1].split(',').forEach((q) => files.add(q));
-    workers.push({ connexion: connexionDuWorker(ligne), files: m[1].split(',') });
+    workers.push({ connexion: connexionDuWorker(ligne), files: m[1].split(','), delai: delaiDuWorker(ligne) });
   });
   lus.push({ ou, fichier, files, workers: lignes.length, detail: workers });
 }
@@ -285,6 +285,12 @@ const consommees = new Set(lus.flatMap((c) => [...c.files]));
 export function connexionDuWorker(ligne) {
   const m = ligne.match(/artisan queue:work\s+(?!-)([a-z0-9_-]+)/);
   return m ? m[1] : CONNEXION_PAR_DEFAUT;
+}
+
+/** Le `--timeout` d'un `queue:work`, ou `null` : Laravel tue alors à 60 s, sans que rien ne le dise ici. */
+export function delaiDuWorker(ligne) {
+  const m = ligne.match(/\s--timeout=(\d+)\b/);
+  return m ? Number(m[1]) : null;
 }
 
 /** `'nom' => [ … 'driver' => 'database' … 'queue' => 'long' … 'retry_after' => (int) env('X', 1900) … ]` */
@@ -411,6 +417,8 @@ export function declareUneFileHorsDefault(source) {
 const EPREUVES = [
   ['worker sans connexion', connexionDuWorker('    command: php artisan queue:work --queue=a,b --tries=3'), 'database'],
   ['worker de database-long', connexionDuWorker('    command: php artisan queue:work database-long --queue=long'), 'database-long'],
+  ['délai de worker déclaré', delaiDuWorker('    command: php artisan queue:work --queue=a --timeout=60 --tries=3'), 60],
+  ['délai de worker absent', delaiDuWorker('    command: php artisan queue:work --queue=a --max-time=3600'), null],
   ['timeout littéral', resoudreTimeout('300', '', () => null), 300],
   ['timeout self::', resoudreTimeout('self::T', 'public const T = 1800;', () => null), 1800],
   ['timeout Classe:: + N', resoudreTimeout('B::CHAIN + 20', '', (c) => (c === 'B' ? 'public const CHAIN = 30;' : null)), 50],
@@ -524,6 +532,22 @@ for (const [nom, { rel, src }] of classesApp) {
   }
 }
 if (delais.length === 0) fautes.push('aucun `$timeout` trouvé dans takussan-api/app : le motif ne lit plus rien');
+
+// P27.04 (TCK-720) : les SMS partent par `notifications-urgent`. Son worker sur le serveur dit son délai, au-dessus du
+// `$timeout` des notifications (budget de la chaîne compris) : tué pendant la chaîne, il renverrait un SMS déjà accepté.
+const delaiSms = Math.max(0, ...delais.filter((d) => /\/app\/Notifications\//.test(d.rel) && d.conn === CONNEXION_PAR_DEFAUT).map((d) => d.t ?? 0));
+if (delaiSms === 0) fautes.push('aucun `$timeout` lu sous takussan-api/app/Notifications : la garde ne sait plus à quoi comparer le délai du worker des SMS');
+for (const c of lus) {
+  for (const w of c.detail) {
+    const retry = connexions.get(w.connexion)?.retryAfter ?? null;
+    if (w.delai !== null && retry !== null && w.delai + MARGE_SECONDES > retry) {
+      fautes.push(`« ${c.ou} » : \`--timeout=${w.delai}\` sur \`${w.files.join(',')}\`, trop près du \`retry_after\` de \`${w.connexion}\` (${retry} s) — un job encore vivant serait relivré`);
+    }
+    if (!c.fichier.endsWith('compose.api.yml') || !w.files.includes('notifications-urgent')) continue;
+    if (w.delai === null) fautes.push(`« ${c.ou} » : le worker de \`notifications-urgent\` n'a pas de \`--timeout\` — il doit dépasser ${delaiSms} s, le délai des notifications SMS`);
+    else if (w.delai <= delaiSms) fautes.push(`« ${c.ou} » : \`--timeout=${w.delai}\` sur \`notifications-urgent\` ne dépasse pas ${delaiSms} s, le délai des notifications SMS — un SMS déjà accepté serait renvoyé`);
+  }
+}
 
 /* ── 3. l'écart ──────────────────────────────────────────────────────────── */
 // `default` est EXIGÉE inconditionnellement, et son absence de `poussees` est précisément la

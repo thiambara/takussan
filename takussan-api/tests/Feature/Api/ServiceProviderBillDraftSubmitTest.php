@@ -342,4 +342,34 @@ class ServiceProviderBillDraftSubmitTest extends TestCase
         $neuve = ServiceProviderBill::query()->where('maintenance_request_id', $mr->id)->where('status', 'draft')->sole();
         $this->getJson("/api/service-provider-bills/{$neuve->id}")->assertOk()->assertJsonPath('data.abilities.submit', true);
     }
+
+    /** P367.03 — rejetée puis renvoyée à un autre montant, la facture ne se valide pas sur la lecture de la première. */
+    public function test_valider_une_facture_renvoyee_depuis_la_lecture_est_refuse(): void
+    {
+        $agency = $this->moneyAgency();
+        $provider = $this->provider($agency);
+        $bill = ServiceProviderBill::query()->where('maintenance_request_id', $this->completed($agency, $provider)->id)->sole();
+        $admin = $this->agencyAdmin($agency);
+        $envoyer = function (int $montant) use ($bill, $provider): void {
+            Sanctum::actingAs($provider);
+            $this->postJson("/api/service-provider-bills/{$bill->id}/submit", ['amount' => $montant])->assertOk();
+        };
+        $lire = function () use ($bill, $admin): string {
+            $this->actingWithStepUp($admin);
+
+            return (string) $this->getJson("/api/service-provider-bills/{$bill->id}")->assertOk()->json('data.version');
+        };
+
+        $envoyer(50_000);
+        $lue = $lire();
+        $this->postJson("/api/service-provider-bills/{$bill->id}/reject", ['rejection_reason' => 'Pièce illisible', 'expected_version' => $lue])->assertOk();
+        $envoyer(90_000);
+
+        $this->actingWithStepUp($admin);
+        $this->postJson("/api/service-provider-bills/{$bill->id}/validate", ['expected_version' => $lue])
+            ->assertStatus(409)->assertJsonPath('code', 'common.changed_since_read');
+        $this->assertSame(ServiceProviderBillStatus::PendingValidation, $bill->fresh()->status);
+
+        $this->postJson("/api/service-provider-bills/{$bill->id}/validate", ['expected_version' => $lire()])->assertOk();
+    }
 }

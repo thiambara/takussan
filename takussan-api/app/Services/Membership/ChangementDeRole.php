@@ -11,6 +11,7 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use App\Services\Agency\AgencyMemberRemovalService;
+use App\Services\Billing\QuotaResolver;
 use App\Support\AgencyKindGuard;
 use Illuminate\Support\Facades\DB;
 
@@ -117,6 +118,10 @@ class ChangementDeRole
 
     private function rendreAgent(User $membre, int $agencyId): void
     {
+        // P382.01 (TCK-4082) — un membre qui n'était pas agent prend une place de l'offre.
+        if (! $membre->agentProfiles()->where('agency_id', $agencyId)->where('status', AgentProfileStatus::Active)->exists()) {
+            app(QuotaResolver::class)->assertCanAddAgent($agencyId);
+        }
         $membre->agencyAdminProfiles()->where('agency_id', $agencyId)->delete();
         ProfileMaterializer::materializeOrRestore(
             AgentProfile::class,

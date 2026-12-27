@@ -45,6 +45,7 @@ export function QuoteActions({
 
   if (!abilities) return null;
   const { can_decide_quote, can_view_quote_pdf } = abilities;
+  const devisExpire = can_decide_quote && abilities.can_approve_quote === false;
   const can_request_quote = abilities.can_request_quote && !sansDemande;
   const can_reopen_quote = abilities.can_reopen_quote === true;
   if (!can_request_quote && !can_decide_quote && !can_reopen_quote && !can_view_quote_pdf) return null;
@@ -52,6 +53,7 @@ export function QuoteActions({
   const error = requestQuote.error;
   const montant = f.montant(request.quote_amount, request.quote_currency ?? undefined);
   const geste = aConfirmer === 'reopen' ? reopen : approve;
+  const erreurDuGeste = aConfirmer === 'reopen' ? reopen.error : approve.error;
   const confirmer = (quoi: 'approve' | 'reopen') => {
     (quoi === 'reopen' ? reopen : approve).reset();
     setAConfirmer(quoi);
@@ -69,6 +71,7 @@ export function QuoteActions({
       {request.status === 'awaiting_owner' && can_decide_quote ? (
         <RappelDuSeuil fiche={request as FicheDuBailleur} className="mb-3" />
       ) : null}
+      {devisExpire ? <p className="mb-3 text-sm text-muted-foreground">{t('expired')}</p> : null}
       <div className="flex flex-wrap gap-2">
         {can_request_quote ? (
           <Button
@@ -83,13 +86,15 @@ export function QuoteActions({
         ) : null}
         {can_decide_quote ? (
           <>
-            <Button
-              type="button"
-              className="h-11 sm:h-9"
-              onClick={() => confirmer('approve')}
-            >
-              {t('approve')}
-            </Button>
+            {devisExpire ? null : (
+              <Button
+                type="button"
+                className="h-11 sm:h-9"
+                onClick={() => confirmer('approve')}
+              >
+                {t('approve')}
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -120,12 +125,16 @@ export function QuoteActions({
         montant={montant}
         action={aConfirmer === 'reopen' ? t('reopen') : t('approve_confirm', { montant })}
         enCours={geste.isPending}
-        erreur={geste.error ? messageErreur(geste.error, t('failed')) : null}
-        onConfirmer={() => geste.mutate(undefined, { onSuccess: () => setAConfirmer(null) })}
+        erreur={erreurDuGeste ? messageErreur(erreurDuGeste, t('failed')) : null}
+        onConfirmer={() => {
+          const fermer = { onSuccess: () => setAConfirmer(null) };
+          if (aConfirmer === 'reopen') reopen.mutate(undefined, fermer);
+          else approve.mutate({ expected_version: request.quote_version ?? undefined }, fermer);
+        }}
       >
         {aConfirmer === 'reopen' ? t('reopen_text') : t('approve_text')}
       </ConfirmerLeDevis>
-      <QuoteRejectionModal montant={montant} id={request.id} open={rejectOpen} onClose={() => setRejectOpen(false)} />
+      <QuoteRejectionModal montant={montant} version={request.quote_version} id={request.id} open={rejectOpen} onClose={() => setRejectOpen(false)} />
     </section>
   );
 }

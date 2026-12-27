@@ -60,7 +60,9 @@ class InventoryStoreRequest extends BaseFormRequest
             // un bail tiers passait la validation. Le contrôleur rend le refus aux deux.
             'lease_id' => ['required', 'integer'],
             'type' => ['required', Rule::enum(InventoryType::class)],
-            'conducted_at' => ['nullable', 'date', new InstantIso],
+            // TCK-4095 (P395.03) — le jour même au plus tard (préparé le matin pour l'après-midi) : cette date ne
+            // se corrige plus après la création.
+            'conducted_at' => ['nullable', 'date', new InstantIso, 'before:tomorrow'],
             // TCK-2646 — une sortie sans pièces reprend celles de l'entrée signée du bail (son état
             // général aussi) ; sans entrée signée, le service rend 422 sur le champ manquant.
             'general_condition' => ['required_unless:type,move_out', Rule::enum(InventoryCondition::class)],
@@ -90,6 +92,12 @@ class InventoryStoreRequest extends BaseFormRequest
             // renouvelle, même locataire et même bien (vérifié par le service), à défaut la plus récente.
             'from_inventory_id' => ['nullable', 'prohibited_unless:type,move_out', 'integer', 'min:1'],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['conducted_at.before' => __('validation.rules.fait_futur')];
     }
 
     /** TCK-2743 — {@see ConvertitLesInstantsRecus}. */

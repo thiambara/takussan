@@ -761,6 +761,18 @@ describe('LeaseSchedule — la table de la maquette au bureau (TCK-2645, lot 3)'
     await waitFor(() => expect(toastAdd).toHaveBeenCalledWith({ title: fr.lease.fiche.echeancier.doublonRembourse.fait, type: 'success' }));
   });
 
+  it('P352.01, P352.07 — le reste à rembourser se lit sur la ligne ; encaissé par Takussan, l’agence n’a pas de geste', () => {
+    avecEcheances([{ ...PAYEE, duplicate_refund_pending: true, duplicate_refund_amount: 100000 }]);
+    const { unmount } = rendre(true);
+    expect(screen.getByTestId('trop-paye')).toHaveTextContent(/^Payé en trop, à rembourser : 100\s000/);
+    unmount();
+
+    avecEcheances([{ ...PAYEE, duplicate_refund_pending: true, duplicate_refund_amount: 100000, duplicate_refund_by_platform: true }]);
+    rendre(true);
+    expect(screen.getByTestId('trop-paye')).toHaveTextContent('Le remboursement passe par Takussan.');
+    expect(screen.queryByRole('button', { name: /Autres gestes pour Loyer · juillet 2026/ })).toBeNull();
+  });
+
   it('TCK-608 — ni sans doublon à rendre, ni pour le locataire', () => {
     avecEcheances([PAYEE]);
     const { unmount } = rendre(true);

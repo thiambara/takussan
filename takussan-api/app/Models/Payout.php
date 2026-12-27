@@ -44,7 +44,7 @@ class Payout extends AbstractModel
         // déjà sorti : la marque et le lien du `Payout` « constaté ».
         'refunded_payment_type', 'refunded_payment_id',
         // TCK-2151 (ADR-0039, amendement du 2026-10-24) — la reprise imputée à ce reversement.
-        'clawback_amount',
+        'clawback_amount', 'credit_amount',
         // TCK-2909 — acompte, solde, restitution… écrite à la création ({@see PayoutNature}).
         'nature',
     ];
@@ -67,6 +67,7 @@ class Payout extends AbstractModel
         'commission_amount' => 'decimal:2',
         'fees_amount' => 'decimal:2',
         'clawback_amount' => 'decimal:2',
+        'credit_amount' => 'decimal:2',
         'net_amount' => 'decimal:2',
         'scheduled_at' => 'datetime',
         'processed_at' => 'datetime',
@@ -195,6 +196,7 @@ class Payout extends AbstractModel
             null => null,
             BookingPayment::class => 'booking_payment',
             LeasePayment::class => 'lease_payment',
+            Invoice::class => 'invoice',
             default => $this->refunded_payment_type,
         };
     }

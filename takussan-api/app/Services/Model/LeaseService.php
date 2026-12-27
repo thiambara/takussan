@@ -3,9 +3,11 @@
 namespace App\Services\Model;
 
 use App\Domain\Notifications\NotificationCode;
+use App\Domain\Notifications\NotificationTarget;
 use App\Events\Booking\BookingClosed;
 use App\Events\Lease\LeaseActivated;
 use App\Jobs\GenerateLeasePaymentSchedule;
+use App\Models\Activity;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Customer;
@@ -24,10 +26,13 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Property;
 use App\Models\User;
+use App\Policies\BasePolicy;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Booking\BookingNotificationParams;
+use App\Services\Lease\AvisAuxPartiesDuBail;
 use App\Services\Lease\AvisDEcheancierTardif;
 use App\Services\Lease\BauxEnCours;
+use App\Services\Lease\CoherenceDuContrat;
 use App\Services\Lease\DeviseDuBail;
 use App\Services\Lease\EcheanceDuMois;
 use App\Services\Lease\GestesDuBail;
@@ -36,6 +41,7 @@ use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\RepriseDuBail;
 use App\Services\Lease\SejoursSousBail;
 use App\Services\Lecture\ClientCite;
+use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Property\BailleurDuBien;
 use App\Services\Property\ContactDeLAgenceDuBien;
 use Carbon\Carbon;
@@ -53,7 +59,7 @@ class LeaseService
         // TCK-2906 — les contrôles et la mise en forme, partagés avec l'aperçu du contrat ({@see self::preview()}).
         [$data, $garantsRepris] = $this->prepare($property, $user, $data);
 
-        return DB::transaction(function () use ($data, $property, $user, $garantsRepris): Lease {
+        $bail = DB::transaction(function () use ($data, $property, $user, $garantsRepris): Lease {
             // TCK-2747 — sous le verrou du bien, que `BookingService::confirm()` prend aussi : une
             // confirmation de candidature voit le brouillon né ici, ou le précède.
             // TCK-2734 (décision 7 du porteur, 2026-11-12) — le brouillon ne ferme plus rien : les
@@ -73,6 +79,19 @@ class LeaseService
 
             return $lease;
         });
+
+        // P351.07 (ADR-0049, amendement du 2026-12-26) — le bailleur ne saisit ni l'agent ni la commission : l'agence l'apprend
+        // tant que le brouillon les accepte.
+        if (BailleurDuBien::faceALAgence($user, $bail)) {
+            foreach (AdminsDeLAgence::destinataires($bail->agency_id) as $admin) {
+                app(NotificationService::class)->send($admin, NotificationCode::LeaseCreatedByLandlord, [
+                    'reference' => $bail->reference_number ?? '#'.$bail->id,
+                    'property' => $property->title,
+                ], NotificationTarget::of('lease', $bail->id));
+            }
+        }
+
+        return $bail;
     }
 
     /**
@@ -172,6 +191,9 @@ class LeaseService
             && ($user->can('view', $tenant) || ClientCite::parLaReservation($user, $tenant, $reservation)
                 || ClientCite::duBailleur($user, $property)->whereKey($tenant->getKey())->exists())
             && ContactDeLAgenceDuBien::client($tenant, $property->agency_id), 403, 'lease.tenant_unavailable');
+        abort_code_if(CoherenceDuContrat::locataireEstLeBailleur($tenant, $property->user_id), 422, 'lease.tenant_is_landlord');
+        // TCK-4086 (ADR-0031, amendement du 2026-12-27) — un membre du personnel n'établit pas son propre bail.
+        abort_code_if(! $user->agitEnConsole() && BasePolicy::estLeClient($user, $tenant), 403, 'lease.own_tenant');
         if (! empty($data['guarantor_id'])) {
             $guarantor = Guarantor::query()->find($data['guarantor_id']);
             abort_unless($guarantor !== null && $user->can('view', $guarantor)
@@ -199,7 +221,8 @@ class LeaseService
         // TCK-3373 (P281.09, décision du porteur du 2026-12-24) — une candidature close ne mène plus au bail,
         // qui en reprendrait le loyer et le terme. Ni `create_lease` ni « non confirmée » : la demande en
         // attente et la candidature déjà terminée (un bail resté sans suite) y mènent, et un séjour toujours.
-        if ($reservation?->kind === BookingKind::Application
+        // TCK-4089 — une offre close de même : le contrat de vente en reprendrait le prix refusé.
+        if (in_array($reservation?->kind, [BookingKind::Application, BookingKind::Offer], true)
             && in_array($reservation->status, [BookingStatus::Cancelled, BookingStatus::Rejected, BookingStatus::Expired], true)) {
             throw ValidationException::withMessages([
                 'booking_id' => [__('errors.lease.booking_closed')],
@@ -224,6 +247,14 @@ class LeaseService
         $this->assertMaySetCommissionTerms($user, $property->agency_id, $data);
 
         self::assertUnPrixPositif($data);
+        // TCK-4092 (P392.02) — le formulaire garde le prix d'une vente quand le type change : une location n'en a pas, et le
+        // contrat l'imprimait au-dessus du loyer.
+        if (($data['type'] ?? null) !== LeaseType::Sale->value) {
+            $data['sale_price'] = null;
+        }
+        if (CoherenceDuContrat::saisonnierSansFin($data['type'] ?? null, $data['end_date'] ?? null)) {
+            throw ValidationException::withMessages(['end_date' => [__('errors.lease.seasonal_end_required')]]);
+        }
 
         // TCK-595 (ADR-0049 §1) — sans négociateur saisi, le créateur s'il est personnel de l'agence du
         // bien. Un bailleur qui crée son propre bail ne se désigne pas.
@@ -270,7 +301,8 @@ class LeaseService
      * la fin (début du bail + `term_months`, veille comprise : la convention de continuité de
      * `LeaseRenewalService`). « Envoyé » se juge par la présence de la clé : `deposit_amount: 0` ou
      * `null` envoyés l'emportent — la requête a dit « pas de caution », la reprise ne la contredit pas.
-     * Un séjour ou une offre ne reprend rien : leur montant n'est pas un loyer. Un montant dans une autre
+     * TCK-4089 — une OFFRE d'achat acceptée donne son prix convenu au contrat de vente, et rien d'autre ; en attente, rien. Un séjour
+     * ne donne rien : son montant n'est ni un loyer ni un prix. Un montant dans une autre
      * devise que celle du bail non plus (TCK-3238).
      *
      * @param  array<string, mixed>  $data
@@ -278,18 +310,24 @@ class LeaseService
      */
     private static function reprendreLaCandidature(Booking $reservation, array $data): array
     {
+        $memeDevise = ($reservation->currency?->value ?? $data['currency']) === $data['currency'];
+        $vente = ($data['type'] ?? null) === LeaseType::Sale->value;
+        $accordee = $reservation->kind === BookingKind::Offer && in_array($reservation->status, [BookingStatus::Confirmed, BookingStatus::Completed], true);
+        if ($accordee && $vente && $memeDevise
+            && ! array_key_exists('sale_price', $data) && $reservation->total_amount !== null) {
+            $data['sale_price'] = (string) $reservation->total_amount;
+        }
         if ($reservation->kind !== BookingKind::Application) {
             return $data;
         }
 
-        $memeDevise = ($reservation->currency?->value ?? $data['currency']) === $data['currency'];
         if ($memeDevise && ! array_key_exists('monthly_rent', $data) && $reservation->total_amount !== null) {
             $data['monthly_rent'] = (string) $reservation->total_amount;
         }
         if ($memeDevise && ! array_key_exists('deposit_amount', $data) && $reservation->security_deposit_amount !== null) {
             $data['deposit_amount'] = (string) $reservation->security_deposit_amount;
         }
-        $vente = ($data['type'] ?? null) === LeaseType::Sale->value; // ADR-0151 § 2 : une vente n'a pas de fin.
+        // ADR-0151 § 2 : une vente n'a pas de fin.
         if (! $vente && ! array_key_exists('end_date', $data) && $reservation->term_months !== null && ! empty($data['start_date'])) {
             $data['end_date'] = Carbon::parse((string) $data['start_date'])
                 ->addMonthsNoOverflow((int) $reservation->term_months)
@@ -352,7 +390,7 @@ class LeaseService
      * brouillon. Un brouillon abandonné ne ferme donc rien.
      *
      * - La réservation d'origine (`booking_id`) et les candidatures ouvertes du LOCATAIRE passent
-     *   `completed` (P48.03), sans avis.
+     *   `completed` (P48.03), sans avis ; pour une vente, les offres ouvertes de l'acheteur aussi (TCK-4089).
      * - Les autres candidatures ouvertes (`pending`, `confirmed`) passent `rejected`, avec l'avis
      *   « Candidature non retenue », un par client, après le commit.
      *
@@ -370,7 +408,7 @@ class LeaseService
         $reservation = $lease->booking_id !== null
             ? Booking::query()->whereKey($lease->booking_id)->where('property_id', $lease->property_id)->first()
             : null;
-        $candidatures = $this->verrouillerLesCandidaturesOuvertes((int) $lease->property_id, $reservation);
+        $candidatures = $this->verrouillerLesCandidaturesOuvertes($lease, $reservation);
 
         if ($reservation !== null) {
             $this->terminerLaReservation($reservation, $lease, $by);
@@ -382,18 +420,21 @@ class LeaseService
      * TCK-2734 — les candidatures encore ouvertes du bien (`pending`, `confirmed`) et la réservation
      * d'origine, verrouillées en UNE passe par identifiant croissant, APRÈS le bien. Rend les
      * candidatures hors la réservation d'origine, que {@see self::terminerLaReservation()} traite.
-     * Offres d'achat et séjours n'y sont pas : plusieurs offres sur un bien à vendre sont normales, et
-     * un séjour a ses nuits.
+     * Les séjours n'y sont pas (un séjour a ses nuits), ni les offres d'achat des autres : plusieurs offres sur un bien
+     * à vendre sont normales. TCK-4089 — un contrat de VENTE y ajoute les offres ouvertes de son acheteur : elles ont abouti.
      *
      * @return Collection<int, Booking>
      */
-    private function verrouillerLesCandidaturesOuvertes(int $propertyId, ?Booking $reservation): Collection
+    private function verrouillerLesCandidaturesOuvertes(Lease $lease, ?Booking $reservation): Collection
     {
         return Booking::query()
             ->where(fn ($q) => $q
                 ->where(fn ($q) => $q
-                    ->where('property_id', $propertyId)
-                    ->where('kind', BookingKind::Application->value)
+                    ->where('property_id', $lease->property_id)
+                    ->where(fn ($q) => $q
+                        ->where('kind', BookingKind::Application->value)
+                        ->when($lease->type === LeaseType::Sale, fn ($q) => $q
+                            ->orWhere(fn ($q) => $q->where('kind', BookingKind::Offer->value)->where('customer_id', $lease->tenant_id))))
                     ->whereIn('status', [BookingStatus::Pending->value, BookingStatus::Confirmed->value]))
                 ->when($reservation !== null, fn ($q) => $q->orWhere('id', $reservation->getKey())))
             ->orderBy('id')
@@ -531,6 +572,29 @@ class LeaseService
             static fn ($value) => $nullIsWrite || $value !== null,
         );
         abort_code_if($written !== [] && ! self::maySetCommissionTerms($user, $agencyId), 403, 'lease.commission_forbidden');
+    }
+
+    /**
+     * P351.07 (ADR-0049, amendement du 2026-12-26) — la seule exception à `lease.commission_locked` : le bailleur a activé le bail
+     * lui-même, sans agent ni montant. Un renouvellement n'a pas de ligne au grand livre, donc rien à compléter.
+     */
+    public static function commissionACompleter(Lease $lease): bool
+    {
+        return $lease->activated_by_landlord
+            && $lease->agency_id !== null
+            && $lease->signed_at !== null
+            && ! in_array($lease->status, [LeaseStatus::Draft, LeaseStatus::PendingSignature], true)
+            && $lease->renewed_from_lease_id === null
+            && $lease->agent_id === null
+            && $lease->commission_amount === null;
+    }
+
+    /** Qui la complète : l'administrateur de l'agence du bail, jamais l'agent ni le bailleur. */
+    public static function peutCompleterLaCommission(User $user, Lease $lease): bool
+    {
+        return self::commissionACompleter($lease)
+            && self::maySetCommissionTerms($user, (int) $lease->agency_id)
+            && $user->isAgencyAdminAt((int) $lease->agency_id);
     }
 
     public static function maySetCommissionTerms(User $user, ?int $agencyId): bool
@@ -784,7 +848,7 @@ class LeaseService
      */
     public function abandonDraft(Lease $lease, User $by, ?string $reason = null): Lease
     {
-        return DB::transaction(function () use ($lease, $by, $reason): Lease {
+        $abandonne = DB::transaction(function () use ($lease, $by, $reason): Lease {
             $locked = self::verrouillerLeBienPuisLeBail($lease);
 
             // TCK-3011 (D4) — les règles d'`abilities.abandon` (`GestesDuBail`), relues sur la ligne verrouillée.
@@ -823,5 +887,13 @@ class LeaseService
 
             return $locked;
         });
+
+        // P355.08 — le bailleur qui avait ouvert ce brouillon (le journal le dit) apprend qu'un autre l'a abandonné.
+        $ouvreur = Activity::query()->forSubject($abandonne)->where('event', 'created')->orderBy('id')->value('causer_id');
+        if ($ouvreur !== null && (int) $ouvreur === (int) $abandonne->landlord_id) {
+            rescue(fn () => app(AvisAuxPartiesDuBail::class)->auBailleur($abandonne, NotificationCode::LeaseDraftAbandoned, [], $by));
+        }
+
+        return $abandonne;
     }
 }

@@ -67,10 +67,15 @@ class PaymentGatewayController extends Controller
                 'status' => $payment->status->value ?? null,
                 'provider_status' => $status?->status,
                 'transaction_id' => $payment->transaction_id,
+                // ADR-0160, point 1 — l'échec se dit de l'essai courant ; la ligne, elle, reste à payer.
+                'attempt_failed' => $this->gateway->dernierEssaiEchoue($payment),
                 // TCK-608 — tout doublon non remboursé, quelle que soit la transaction vérifiée et même
                 // sans réponse du fournisseur (N2, N3, N4) ; éteint par `refunded_at`.
                 'refund_pending' => DuplicatePayments::refundPending($payment->metadata ?? null),
                 // TCK-608 (point 7) — la part pénalité encaissée deux fois s'annonce à part.
+                // ADR-0160, point 5 — un doublon sur un séjour qui tient : « déjà réglé », pas « réservation annulée ».
+                'already_settled' => $payment instanceof BookingPayment && $payment->booking?->closeSansAvoirEuLieu() === false,
+                'excess_refund_pending' => DuplicatePayments::excessRefundPending($payment->metadata ?? null),
                 'late_fee_refund_pending' => DuplicatePayments::lateFeeRefundPending($payment->metadata ?? null),
                 // TCK-2650 — ce que la page de retour nomme, lu en base : elle ne croit plus l'adresse.
                 'payment' => $this->paiementVerifie($payment),

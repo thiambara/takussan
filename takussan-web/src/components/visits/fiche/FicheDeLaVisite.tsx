@@ -482,6 +482,8 @@ function useLignesDuCreneau(p: FicheDeLaVisiteProps, l: Lecture, bureau: boolean
   const t = useTranslations('visits.fiche.creneau');
   const tTranche = useTranslations('visits.fiche.tranches');
   const tDetail = useTranslations('visits.detail');
+  const tPar = useTranslations('visits.fiche.annuleePar');
+  const tClient = useTranslations('visits.client.annulee');
   const locale = useLocale();
   const v = p.visite;
   const lignes: (readonly [string, ReactNode])[] = [
@@ -500,10 +502,19 @@ function useLignesDuCreneau(p: FicheDeLaVisiteProps, l: Lecture, bureau: boolean
     [t('accompagnement'), v.agent ? nomAffichable(v.agent, tDetail('assignedAgent')) : t('nonAttribuee')],
     [t('reference'), `#${v.id}`],
   ];
-  const motif = v.cancellation_reason?.trim() ? (
+  // P394.02 — qui a annulé (`cancelled_by`), et pas seulement pourquoi ; inconnu d'une annulation d'avant la colonne.
+  const auteur = v.status === 'cancelled' ? (v.cancelled_by ?? null) : null;
+  const annuleePar = auteur === null ? null : auteur === 'visitor' && p.visiteur ? tClient('parVous') : tPar(auteur);
+  const raison = v.cancellation_reason?.trim() || null;
+  const motif = annuleePar || raison ? (
     <div className="mt-4 border-t border-border/70 pt-4">
-      <p className="text-ui text-muted-foreground">{tDetail('cancellationReason')}</p>
-      <p className="mt-0.5 text-corps text-pretty text-foreground">{v.cancellation_reason}</p>
+      {annuleePar ? <p className="text-corps text-foreground">{annuleePar}</p> : null}
+      {raison ? (
+        <>
+          <p className={cn('text-ui text-muted-foreground', annuleePar && 'mt-2')}>{tDetail('cancellationReason')}</p>
+          <p className="mt-0.5 text-corps text-pretty text-foreground">{raison}</p>
+        </>
+      ) : null}
     </div>
   ) : null;
   return { lignes, motif };
@@ -1269,8 +1280,8 @@ function CarteVisiteurBureau({ p, l, message }: { readonly p: FicheDeLaVisitePro
 
 /**
  * « Biens correspondants » : la lecture et le flux de la fiche client (`CustomerMatches`, TCK-591 §5) —
- * mêmes biens, même message WhatsApp. « Partager (n) » envoie les biens publics listés ici,
- * « Proposer » un seul ; un bien privé reste listé, jamais envoyé.
+ * mêmes biens, même message WhatsApp. « Partager (n) » envoie les biens en ligne listés ici,
+ * « Proposer » un seul ; un bien hors ligne reste listé, jamais envoyé.
  */
 function BiensCorrespondants({ clientId, prenom, numero }: { readonly clientId: number; readonly prenom: string; readonly numero: string | null }) {
   const t = useTranslations('visits.fiche.bureau');
@@ -1286,7 +1297,7 @@ function BiensCorrespondants({ clientId, prenom, numero }: { readonly clientId: 
   if (biens.length === 0) return null;
   const joignable = isReachable(numero);
   const origine = typeof window === 'undefined' ? '' : window.location.origin;
-  const partageables = biens.filter((b) => b.visibility === 'public' && b.slug);
+  const partageables = biens.filter((b) => b.is_online && b.slug);
   const lien = (liste: typeof partageables) => (joignable && numero && liste.length > 0 ? whatsappHref(numero, messageDeSelection(tMatches('shareIntro', { firstName: prenom }), liste, origine)) : null);
   const tous = lien(partageables);
   return (
@@ -1303,7 +1314,7 @@ function BiensCorrespondants({ clientId, prenom, numero }: { readonly clientId: 
     >
       <ul className="divide-y divide-border">
         {biens.map((b) => {
-          const un = b.visibility === 'public' && b.slug ? lien([b]) : null;
+          const un = b.is_online && b.slug ? lien([b]) : null;
           const detail = detailDe({ price: b.price, currency: null, contract_type: b.contract_type, reference_number: null });
           return (
             <li key={b.id} className="flex items-center gap-3 px-4 py-3 text-sm">

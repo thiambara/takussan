@@ -41,4 +41,12 @@ describe('BookingRefundPanel — un encaissement après la fermeture (TCK-3742)'
     expect(screen.getByText(t.pendingTitle)).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  it('encaissé par Takussan : l’agence lit qu’elle n’a rien à faire (P352.01)', () => {
+    const booking = reservation(false);
+    booking.booking_payments![0].duplicate_refund_by_platform = true;
+    rendre(<BookingRefundPanel booking={booking} locale="fr" isCustomer={false} />);
+    expect(screen.getByText(t.doublonParTakussan)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
 });

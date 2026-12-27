@@ -23,7 +23,9 @@ use App\Models\Property;
 use App\Models\User;
 use App\Policies\DocumentPolicy;
 use App\Services\Audit\AuditScope;
+use App\Services\Commission\CommissionLedgerService;
 use App\Services\Documents\DocumentVault;
+use App\Services\Lease\CoherenceDuContrat;
 use App\Services\Lease\DeviseDuBail;
 use App\Services\Lease\LeaseAttention;
 use App\Services\Lease\LeaseDueSummary;
@@ -211,7 +213,8 @@ class LeaseController extends Controller
         // entre le contrôle et l'écriture laissait écrire les termes d'un bail devenu actif, et la
         // garde du modèle (qui lit l'ancien statut) défigeait son contrat. Patron de
         // `LeaseSignatureService::sign`.
-        $lease = DB::transaction(function () use ($lease, $data): Lease {
+        $auteur = $request->user();
+        $lease = DB::transaction(function () use ($lease, $data, $auteur): Lease {
             $locked = Lease::query()->whereKey($lease->getKey())->lockForUpdate()->firstOrFail();
             // VERIF-596 M2 (ADR-0042 §1) — un terme imprimé au contrat ne bouge plus une fois le bail
             // signé : la pénalité exécutée doit rester celle que les parties ont lue. Avant la
@@ -229,9 +232,13 @@ class LeaseController extends Controller
                 422,
                 'lease.terms_locked'
             );
+            $commission = array_intersect(array_keys($data), LeaseService::COMMISSION_TERMS);
+            // P351.07 (ADR-0049, amendement du 2026-12-26) — une fois, avec un montant : lui seul fait naître les lignes.
+            $completee = $locked->status !== LeaseStatus::Draft && $commission !== [] && LeaseService::commissionACompleter($locked);
+            abort_code_if($completee && ! LeaseService::peutCompleterLaCommission($auteur, $locked), 403, 'lease.commission_forbidden');
             abort_code_if(
-                $locked->status !== LeaseStatus::Draft
-                    && array_intersect(array_keys($data), LeaseService::COMMISSION_TERMS) !== [],
+                $locked->status !== LeaseStatus::Draft && $commission !== []
+                    && (! $completee || ! isset($data['commission_amount']) || array_key_exists('commission_rate', $data)),
                 422,
                 'lease.commission_locked'
             );
@@ -241,6 +248,9 @@ class LeaseController extends Controller
             }
             if ($data !== []) {
                 $locked->fill($data)->save();
+            }
+            if ($completee) {
+                app(CommissionLedgerService::class)->generateFor($locked);
             }
 
             return $locked;
@@ -360,6 +370,13 @@ class LeaseController extends Controller
                 $pivotRows->count() >= 3,
                 422,
                 'lease.max_guarantors'
+            );
+
+            // TCK-4092 (P392.03) — personne ne se porte garant de soi-même.
+            abort_code_if(
+                CoherenceDuContrat::garantEstLeLocataire($guarantor ?? new Guarantor(array_intersect_key($data, array_flip(['first_name', 'last_name', 'phone', 'email']))), $locked->tenant),
+                422,
+                'lease.guarantor_is_tenant'
             );
 
             $guarantor ??= Guarantor::create([

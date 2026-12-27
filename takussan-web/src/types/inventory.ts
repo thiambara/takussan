@@ -79,6 +79,8 @@ export interface InventoryPropertyLite {
   readonly id: number;
   readonly title: string | null;
   readonly slug: string | null;
+  /** TCK-4064 — au détail seul ; faux : la page publique ne s'ouvre pas. */
+  readonly has_public_page?: boolean;
 }
 
 export interface InventoryLeaseLite {
@@ -148,6 +150,8 @@ export interface Inventory {
    * SMS. Ce n'est PAS un rôle de `POST …/sign` (c'est `tenant` + `code`) : {@link InventorySignatureRole}
    * ne le contient pas.
    */
+  /** P367.01 — l'empreinte de ce contenu, renvoyée avec la signature (`expected_version`). Au détail seulement. */
+  readonly content_version?: string | null;
   readonly can_sign_as?: readonly InventoryCanSignAs[];
   /**
    * TCK-1869 (P189.02) — le verdict d'`InventoryPolicy::update` pour l'utilisateur courant, qui garde

@@ -43,14 +43,20 @@ export function periodeDeLAdresse(parametres: Parametres | null, courant: string
 /**
  * Le taux de commission du relevé, s'il est UNIQUE : lu sur les pièces de la période
  * (`lines.*[].commission_rate`, en pourcentage), jamais déduit des montants. Deux taux (un bail à
- * taux propre, un autre au taux de l'agence) ou aucune pièce : `null`, et l'écran n'en dit rien.
+ * taux propre, un autre au taux de l'agence) ou aucune pièce : `null`, et l'écran n'en dit rien. La commission d'une vente
+ * (P362.02) n'est pas celle du mandat de gestion : elle ne compte pas.
  */
 export function tauxUnique(lignes: OwnerStatement['lines']): number | null {
   const taux = new Set<number>();
   for (const cle of ['lease_payments', 'booking_payments', 'late_fees'] as const) {
     for (const ligne of lignes?.[cle] ?? []) {
+      if (cle === 'lease_payments' && (ligne.payment_type === 'sale_price' || ligne.payment_type === 'deposit')) continue;
       if (typeof ligne.commission_rate === 'number') taux.add(ligne.commission_rate);
     }
+  }
+  // P355.04 — la part retenue sur la caution n'en porte jamais : son 0 ne dit rien du taux.
+  for (const ligne of lignes?.lease_invoices ?? []) {
+    if (ligne.payment_type === 'exit_penalty') taux.add(ligne.commission_rate);
   }
   return taux.size === 1 ? ([...taux][0] as number) : null;
 }

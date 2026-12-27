@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { ToastProvider, Toaster } from '@/components/ui/toast';
+import { fermetureRetenue } from '@/test/fermeture';
 import { withIntl } from '@/test/intl';
 import { SignalementDuLocataire } from '../SignalementDuLocataire';
 
@@ -198,5 +199,49 @@ describe('SignalementDuLocataire — TCK-2654', () => {
     const form = await formulaire();
     expect(within(form).getByText('Garage à Ouest Foire')).toBeInTheDocument();
     expect(within(form).queryByRole('button', { name: 'Changer' })).toBeNull();
+  });
+
+  // P388.03 (TCK-4088)
+  it('une photo prise retient la fermeture de la page avant l’envoi', async () => {
+    monter();
+    const form = await formulaire();
+    expect(fermetureRetenue()).toBe(false);
+    fireEvent.change(form.querySelector('[data-slot="photo-appareil"]')!, { target: { files: [photo('a.jpg')] } });
+    expect(fermetureRetenue()).toBe(true);
+  });
+
+  it('changer de logement garde les photos et le texte déjà donnés, et envoie le nouveau logement', async () => {
+    baux = [bail(5, 44, 'Garage à Ouest Foire'), bail(6, 45, 'Studio Mermoz')];
+    monter();
+    fireEvent.click(await screen.findByRole('button', { name: 'Studio Mermoz' }));
+    const form = await formulaire();
+    fireEvent.change(form.querySelector('[data-slot="photo-appareil"]')!, { target: { files: [photo('a.jpg')] } });
+    fireEvent.change(within(form).getByRole('textbox'), { target: { value: 'Sous l’évier' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Changer' }));
+    expect(screen.queryByRole('button', { name: 'Envoyer à l’agence' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Garage à Ouest Foire' }));
+
+    const apres = await formulaire();
+    expect(within(apres).getByRole('textbox')).toHaveValue('Sous l’évier');
+    expect(within(apres).getByRole('button', { name: 'Retirer la photo 1' })).toBeInTheDocument();
+    fireEvent.click(within(apres).getByRole('radio', { name: 'Eau' }));
+    fireEvent.submit(apres);
+    await waitFor(() => expect(envoi()).toHaveLength(1));
+    expect(envoi()[0].corps).toMatchObject({ property_id: 44, lease_id: 5 });
+  });
+});
+
+describe('TCK-4078 (P378.07) — pendant l’envoi', () => {
+  it('plus rien ne se modifie : la page quitte le formulaire avec la réponse', async () => {
+    monter();
+    const form = await formulaire();
+    fireEvent.click(within(form).getByRole('radio', { name: 'Eau' }));
+    const texte = within(form).getByLabelText(/En deux mots/);
+    fireEvent.change(texte, { target: { value: 'Fuite' } });
+    expect(texte).toBeEnabled();
+    fireEvent.submit(form);
+    await waitFor(() => expect(texte).toBeDisabled());
+    expect(form.querySelector('input[type="file"]')).toBeDisabled();
+    await waitFor(() => expect(routeur.push).toHaveBeenCalled());
   });
 });

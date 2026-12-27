@@ -15,9 +15,10 @@ use Illuminate\Support\Facades\Http;
  * sa propre couture. Le faux répond à la place de `api.wave.com` (`Http::fake`) : le VRAI
  * `WaveDriver` construit la requête, lit la réponse et la traduit — patron de {@see FakeSmsRouter}.
  *
- * Il répond aux deux appels du pilote, au format de Wave :
+ * Il répond aux trois appels du pilote, au format de Wave :
  * - `POST /v1/checkout/sessions` → `{id, wave_launch_url}`, identifiants `<préfixe>1`, `<préfixe>2`…
  *   numérotés par appel, réponses en erreur comprises ;
+ * - `POST /v1/checkout/sessions/{id}/expire` → 200, ou 409 si {@see refuserLExpiration()} ;
  * - `GET /v1/checkout/sessions/{id}` → `{id, payment_status, when_completed}`, `payment_status` réglable ;
  *   `when_completed`, en UTC, quand la session est close (docs.wave.com/checkout) : maintenant par défaut.
  *
@@ -56,6 +57,11 @@ final class FakeWave
     private ?Closure $pendantLaVerification = null;
 
     private int $echecsAVenir = 0;
+
+    /** @var list<string> les sessions que Wave a fermées à notre demande */
+    public array $expirations = [];
+
+    private bool $refuseLExpiration = false;
 
     private function __construct(private readonly string $prefixe, private readonly string $lancement) {}
 
@@ -110,8 +116,25 @@ final class FakeWave
         return $this;
     }
 
+    /** La session est déjà payée ou expirée chez Wave : il refuse de la fermer. */
+    public function refuserLExpiration(): self
+    {
+        $this->refuseLExpiration = true;
+
+        return $this;
+    }
+
     private function repondre(Request $requete): mixed
     {
+        if (preg_match('#/sessions/([^/]+)/expire$#', $requete->url(), $m) === 1) {
+            if ($this->refuseLExpiration) {
+                return Http::response(['code' => 'checkout-session-not-open'], 409);
+            }
+            $this->expirations[] = $m[1];
+
+            return Http::response(null, 200);
+        }
+
         if ($requete->method() === 'POST') {
             $this->appels++;
             if ($this->pendantLeCheckout !== null) {

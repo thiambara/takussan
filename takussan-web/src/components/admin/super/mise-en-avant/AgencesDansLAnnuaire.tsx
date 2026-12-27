@@ -33,7 +33,6 @@ import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { useVillesDuReferentiel } from '@/lib/queries/referentiel-public';
 import { fetchPortefeuilleDeCredits } from '@/lib/queries/super-admin-credits';
 import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
-import { cn } from '@/lib/utils';
 
 import { CadreDeLaMiseEnAvant, CLASSES_DE_TABLE } from './pieces';
 
@@ -108,8 +107,8 @@ export function AgencesDansLAnnuaire() {
 
   const colonnes: DataTableColumn<AgencySpotlight>[] = [
     { id: 'agence', header: t('colonnes.agence'), className: 'w-[10rem] truncate font-semibold text-foreground', cell: nom },
-    { id: 'ville', header: t('colonnes.ville'), className: 'w-[5.5rem] truncate', cell: ville },
-    { id: 'periode', header: t('colonnes.periode'), className: 'w-[9.375rem] truncate tabular-nums', cell: periodeDe },
+    { id: 'ville', header: t('colonnes.ville'), className: 'w-[7.5rem] truncate', cell: ville },
+    { id: 'periode', header: t('colonnes.periode'), className: 'w-[11rem] truncate tabular-nums', cell: periodeDe },
     {
       id: 'etat',
       header: t('colonnes.etat'),
@@ -209,7 +208,8 @@ export function AgencesDansLAnnuaire() {
                     rowKey={(p) => p.id}
                     rowProps={(p) => ({ 'data-testid': `annuaire-place-${p.id}`, className: 'h-[3.25rem] [&>td]:align-middle [&>td]:whitespace-nowrap' })}
                     density="compact"
-                    className={cn(CLASSES_DE_TABLE, 'min-w-[48rem]')}
+                    colonneLibre={11}
+                    className={CLASSES_DE_TABLE}
                     data-testid="annuaire-table"
                   />
                 </div>

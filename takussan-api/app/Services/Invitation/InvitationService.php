@@ -25,6 +25,7 @@ use App\Services\Agency\TempsDeSuspension;
 use App\Services\Auth\PhoneLoginService;
 use App\Services\Auth\PhoneVerificationService;
 use App\Services\Auth\SuperAdminCooptationService;
+use App\Services\Billing\QuotaResolver;
 use App\Services\Membership\ProfileMaterializer;
 use App\Services\Model\CustomerService;
 use App\Services\Model\NotificationService;
@@ -349,6 +350,7 @@ class InvitationService
 
             if ($fraiche->status === InvitationStatus::Expired) {
                 $this->assertSlotIsFree($fraiche);
+                $this->refuserUneEquipePleine($fraiche);
             } elseif ($fraiche->status !== InvitationStatus::Sent) {
                 throw ValidationException::withMessages([
                     'status' => [__('invitations.errors.cannot_resend')],
@@ -752,6 +754,7 @@ class InvitationService
 
             if ($fraiche->status === InvitationStatus::Expired) {
                 $this->assertSlotIsFree($fraiche);
+                $this->refuserUneEquipePleine($fraiche);
             } elseif ($fraiche->status !== InvitationStatus::Sent) {
                 // La ligne a changé d'état entre le binding et le verrou.
                 throw ValidationException::withMessages([
@@ -1235,6 +1238,10 @@ class InvitationService
             'invitation.profile_unavailable',
         );
         $this->assertDraftDoesNotDuplicateAProfile($invitation, $invitable, $user);
+        // P382.01 (TCK-4082) — l'offre de l'agence, jugée avant toute écriture : l'invitation reste ouverte.
+        if ($invitable instanceof AgentProfile && $invitableStatus === 'draft' && $invitable->agency_id !== null) {
+            app(QuotaResolver::class)->assertCanAddAgent((int) $invitable->agency_id, parLInvite: true);
+        }
         $invitable = $this->reprendreLeProfilRetire($invitation, $invitable, $user);
 
         // TCK-264 — super_admin cooptation: the spatie role is NOT
@@ -1636,6 +1643,14 @@ class InvitationService
                 409,
                 __('invitations.errors.duplicate_pending', ['id' => $vivante->id]),
             );
+        }
+    }
+
+    /** P382.01 (TCK-4082) — rouvrir une invitation d'agent expirée, c'est inviter de nouveau : l'offre de l'agence la juge. */
+    private function refuserUneEquipePleine(Invitation $invitation): void
+    {
+        if ($invitation->invitable_type === (new AgentProfile)->getMorphClass() && $invitation->agency_id !== null) {
+            app(QuotaResolver::class)->assertCanInviteAgent((int) $invitation->agency_id);
         }
     }
 

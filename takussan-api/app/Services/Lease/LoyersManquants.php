@@ -2,14 +2,13 @@
 
 namespace App\Services\Lease;
 
-use App\Models\Activity;
 use App\Models\Lease;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * ADR-0152 § 5 (P324.02, TCK-3758) — les mois que la prolongation a signalés sans loyer ({@see ProlongationDeLEcheancier}, trace
- * `lease_schedule_gap`), et leur émission par l'agence, mois par mois. L'avis demandait de les saisir ; aucune route ne le
+ * ADR-0152 § 5 (P324.02, TCK-3758) — les mois que la prolongation a signalés sans loyer ({@see ProlongationDeLEcheancier},
+ * `leases.unbilled_months`), et leur émission par l'agence, mois par mois. L'avis demandait de les saisir ; aucune route ne le
  * permettait. Un mois couvert par un loyer, même annulé ou supprimé, ne se réémet pas.
  */
 class LoyersManquants
@@ -19,8 +18,7 @@ class LoyersManquants
     /** @return list<string> des mois `Y-m`, du plus ancien au plus récent */
     public static function mois(Lease $bail): array
     {
-        $signales = Activity::query()->forSubject($bail)->where('event', ProlongationDeLEcheancier::TRACE_DU_TROU)->get(['id', 'properties'])
-            ->flatMap(fn (Activity $trace): array => $trace->properties['months'] ?? [])->unique();
+        $signales = collect(self::signales($bail))->unique();
         if ($signales->isEmpty()) {
             return [];
         }
@@ -30,6 +28,14 @@ class LoyersManquants
         return $signales->diff($couverts)
             ->reject(fn (string $mois): bool => $regleJusquA !== null && $mois <= $regleJusquA)
             ->sort()->values()->all();
+    }
+
+    /** @return list<string> une lecture partielle du bail (`fields[leases]`) n'a pas la colonne : elle se relit */
+    private static function signales(Lease $bail): array
+    {
+        return (array_key_exists('unbilled_months', $bail->getAttributes())
+            ? $bail->unbilled_months
+            : Lease::query()->whereKey($bail->getKey())->first(['id', 'unbilled_months'])?->unbilled_months) ?? [];
     }
 
     /**

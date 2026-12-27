@@ -29,6 +29,8 @@ export type LeasePaymentType =
   | 'deposit'
   | 'deposit_refund'
   | 'regularization'
+  // TCK-4062 — une part du prix d'une vente.
+  | 'sale_price'
   | 'penalty';
 
 // TCK-593 — les valeurs de `PaymentStatus` côté API, à l'identique (`partial` n'y a jamais
@@ -101,6 +103,8 @@ export type Lease = {
   early_termination_penalty_months?: number;
   /** TCK-3863 — faux sans date de fin : aucune indemnité, seul le préavis ; détail seul. */
   early_termination_penalty_applies?: boolean;
+  /** P355.02 — l'agence a renoncé à l'indemnité : elle n'est plus due. */
+  early_termination_penalty_waived_at?: string | null;
   early_termination_reason?: string | null;
   early_termination_invoice_id?: number | null;
   notice_period_days?: number | null;
@@ -157,6 +161,8 @@ export type Lease = {
   settlement?: SettlementDuBail | null;
   /** La question que l'envoi en signature et l'activation attendent ; `null` quand le bail ne commence pas dans le passé. */
   settlement_question?: QuestionDeReprise | null;
+  /** TCK-4062 (ADR-0174) — l'argent d'une vente : prix, versé (acompte compris), reste, et ce qu'une saisie peut encore porter ; `null` hors d'une vente. Détail seul. */
+  sale_settlement?: { readonly price: number; readonly received: number; readonly remaining: number; readonly recordable: number } | null;
   /** TCK-3758 (ADR-0152) — les mois signalés sans loyer (`AAAA-MM`), à qui peut les émettre. Détail seul. */
   missing_rent_months?: readonly string[];
   created_at: string;
@@ -223,10 +229,16 @@ export interface LeaseAbilities {
   readonly request_early_termination: boolean;
   /** TCK-3011 — annuler le préavis : en préavis, avant sa date d'effet, indemnité non payée. */
   readonly cancel_early_termination?: boolean;
+  /** P355.02 — renoncer à l'indemnité de départ encore due. */
+  readonly waive_exit_penalty?: boolean;
   /** TCK-3536 (P300.01) — le bail court, son bien est encore en ligne, et le lecteur peut le passer « Loué ». */
   readonly mark_property_rented?: boolean;
   /** TCK-3610 (P300.09) — la vente est signée, son bien n'est pas encore « Vendu », et le lecteur peut l'y passer. */
   readonly mark_property_sold?: boolean;
+  /** TCK-4061 — la vente est annulée, son bien est resté « Vendu », et le lecteur peut le remettre en vente. */
+  readonly relist_property?: boolean;
+  /** TCK-4062 — saisir une part du prix d'une vente signée. */
+  readonly record_sale_payment?: boolean;
   /** TCK-3578 (P304.03) — modifier les termes : un brouillon, par qui gère le bail. */
   readonly edit_terms?: boolean;
   /** TCK-3011 — poser une ligne (charges, régularisation, pénalité) sur un bail qui court. */
@@ -266,6 +278,8 @@ export interface LeaseAbilities {
    * Optionnel : absent, rien n'est offert.
    */
   readonly attach_guarantor?: boolean;
+  /** P351.07 (ADR-0049) — le bailleur a activé ce bail sans commission : l'administrateur la complète, une fois. */
+  readonly complete_commission?: boolean;
 }
 
 /**
@@ -300,6 +314,8 @@ export type LeasePayment = {
   lease_id: number;
   payer_id: number;
   collector_id: number | null;
+  /** P351.01 (ADR-0159) — reçu par le bailleur : l'agence ne le détient pas. */
+  received_by_landlord?: boolean;
   amount: number;
   currency: Currency;
   payment_method: LeasePaymentMethod | null;
@@ -341,6 +357,10 @@ export type LeasePayment = {
    * gestion le constate par « Doublon remboursé ». Optionnel : une réponse antérieure ne le porte pas.
    */
   duplicate_refund_pending?: boolean;
+  /** ADR-0159, point 7 — Takussan a encaissé cette somme : l'agence n'a pas de geste. */
+  duplicate_refund_by_platform?: boolean;
+  /** ADR-0159, point 9 — ce qui reste à rendre, un remboursement partiel déduit ; `null` s'il n'y a rien. */
+  duplicate_refund_amount?: number | null;
   /**
    * TCK-2958 (ADR-0128 § 4) — les gestes du lecteur sur l'échéance, jugés par l'API ; rendus par
    * l'échéancier du bail et repris par la carte du fil. Optionnel : une réponse antérieure ne les porte pas.

@@ -639,4 +639,19 @@ class SyncPropertyCalendarFeedsTest extends TestCase
         (new SyncPropertyCalendarFeedsJob)->handle(app(PropertyCalendarSyncService::class));
         Http::assertNothingSent();
     }
+
+    /** TCK-4063 (P363.03) — un bien qui revient d'archive relit ses calendriers aussitôt ; un autre changement, non. */
+    public function test_a_property_back_from_archive_reads_its_calendars_at_once(): void
+    {
+        Queue::fake();
+        Http::fake();
+        $this->register()->assertCreated();
+        $this->property->update(['status' => PropertyStatus::Unavailable]);
+        $this->property->update(app(PropertyPublication::class)->statusAttributes($this->property, PropertyStatus::Archived));
+        Queue::assertPushed(SyncPropertyCalendarFeedJob::class, 1); // celle de l'enregistrement
+
+        $this->property->update(app(PropertyPublication::class)->statusAttributes($this->property, PropertyStatus::Available));
+
+        Queue::assertPushed(SyncPropertyCalendarFeedJob::class, 2);
+    }
 }

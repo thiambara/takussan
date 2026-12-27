@@ -4,6 +4,8 @@
  * TCK-594 (ADR-0039) — xaalis buy génn : reversements, ñeenti bët, destinations, factures.
  */
 return [
+    // P352.07 — titre de la tâche ouverte par LeaseDuplicateRefundTaskService.
+    'duplicate_refund_task' => ['title' => 'Remboursement à traiter — échéance :reference'],
     // Les messages de validation (422 `errors`) : les refus passent par `abort_code` (errors.php).
     'payout' => [
         'no_items' => 'Tudd benn encaissement walla benn facture d\'intervention.',
@@ -43,11 +45,17 @@ return [
         'rectification_removed' => 'Retirée',
         'rectification_line' => 'Ligne',
         'gross' => 'Encaissé',
+        'exit_penalty' => 'Dont indemnité de départ anticipé, bail :reference',
+        'deposit_retention' => 'Dont part retenue sur la caution, bail :reference',
         'clawback' => 'Reprise',
         // TCK-4010 (P346.03) — les colonnes d'une reprise au relevé PDF.
         'clawback_refund' => 'Remboursement',
         'clawback_commission' => 'Commission rendue',
         'clawback_net' => 'Net repris',
+        // P351.01, P351.03 (ADR-0159) — ce que le bailleur a reçu lui-même, et ce que l'agence lui doit hors d'une pièce.
+        'landlord_commission' => 'Commission d’une somme reçue par vous',
+        'credit' => 'Dû par l’agence',
+        'received_by_landlord' => 'Reçu par vous',
     ],
 
     'legal' => [

@@ -77,6 +77,8 @@ class PayoutResource extends BaseResource
             'fees_amount' => $this->fees_amount !== null ? (float) $this->fees_amount : null,
             // P281.01 (TCK-3473) — la reprise imputée : sans elle, un net plus bas que le calcul n'avait pas de raison.
             'clawback_amount' => $this->whenHas('clawback_amount', fn () => $this->clawback_amount !== null ? (float) $this->clawback_amount : null),
+            // P351.03 (ADR-0159, point 5) — ce que l'agence devait au bailleur hors d'une pièce, compris dans le net.
+            'credit_amount' => $this->whenHas('credit_amount', fn () => $this->credit_amount !== null ? (float) $this->credit_amount : null),
             'net_amount' => $this->whenHas('net_amount', fn () => (float) $this->net_amount),
             'currency' => $this->currency?->value,
             'payment_method' => $this->payment_method?->value,

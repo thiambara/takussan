@@ -229,4 +229,27 @@ class CalendarNewTypesTest extends ApiTestCase
 
         return $provider;
     }
+
+    /** TCK-4060 (P360.03) — la fin d'un bail en préavis se pose au jour de la sortie, et plus au terme du contrat. */
+    public function test_a_lease_under_notice_ends_on_its_effective_date(): void
+    {
+        $lease = fn (int $terme, int $sortie) => Lease::factory()->create([
+            'property_id' => $this->property->id,
+            'agency_id' => $this->agency->id,
+            'status' => LeaseStatus::Terminating,
+            'start_date' => now()->subYear()->toDateString(),
+            'end_date' => now()->addDays($terme)->toDateString(),
+            'early_termination_effective_date' => now()->addDays($sortie)->toDateString(),
+        ]);
+        $horsFenetre = $lease(200, 12);
+        $dansLaFenetre = $lease(25, 5);
+
+        $starts = collect($this->actingAsApi($this->agent)->apiGet($this->uri(['lease_event']))->assertOk()->json('data'))
+            ->map(fn (array $e) => [$e['id'], substr($e['start'], 0, 10)])->sortBy(0)->values()->all();
+
+        $this->assertSame([
+            [$horsFenetre->id, now()->addDays(12)->toDateString()],
+            [$dansLaFenetre->id, now()->addDays(5)->toDateString()],
+        ], $starts);
+    }
 }

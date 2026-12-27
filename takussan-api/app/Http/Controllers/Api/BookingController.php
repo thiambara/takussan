@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Domain\Notifications\NotificationCode;
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\CancelBookingRequest;
 use App\Http\Requests\Api\RejectBookingRequest;
@@ -130,6 +131,7 @@ class BookingController extends Controller
         // TCK-587 — `validate` : `bookings.validate` pour le personnel (`BookingPolicy`).
         $this->authorize('validate', $booking);
         $booking = $this->bookings->confirm($booking);
+        $this->bookings->prevenirDeLaDecision($booking, $request->user(), NotificationCode::BookingConfirmedStakeholder);
 
         return $this->json(['data' => $this->presenter($request, $booking)]);
     }
@@ -150,13 +152,9 @@ class BookingController extends Controller
         $data = $request->validated();
 
         // TCK-2874 (ADR-0110 § 7) — le motif codé et la précision partent au client.
-        $booking = $this->bookings->reject(
-            $booking,
-            $data['reason'] ?? null,
-            $request->user(),
-            isset($data['reason_code']) ? BookingRejectionReason::from($data['reason_code']) : null,
-            $data['message'] ?? null,
-        );
+        $motif = isset($data['reason_code']) ? BookingRejectionReason::from($data['reason_code']) : null;
+        $booking = $this->bookings->reject($booking, $data['reason'] ?? null, $request->user(), $motif, $data['message'] ?? null);
+        $this->bookings->prevenirDeLaDecision($booking, $request->user(), NotificationCode::BookingRejectedStakeholder, $motif);
 
         return $this->json(['data' => $this->presenter($request, $booking)]);
     }

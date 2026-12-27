@@ -6,15 +6,16 @@ use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\ReviewRentRequest;
 use App\Http\Resources\LeaseResource;
 use App\Models\Lease;
+use App\Models\LeaseRentReview;
+use App\Models\User;
 use App\Services\Lease\RentReviewService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Spatie\Activitylog\Models\Activity;
 
 /**
  * TCK-091 — `PATCH /api/leases/{lease}/rent` and
- * `GET /api/leases/{lease}/rent-history` (read-only audit history).
+ * `GET /api/leases/{lease}/rent-history` (every review of the lease, TCK-4093).
  *
  * The dedicated PATCH path exists so every rent change is journaled; the
  * generic `LeaseController@update` rejects `monthly_rent` in payload and
@@ -43,10 +44,8 @@ class LeaseRentController extends Controller
 
         $perPage = max(1, min((int) $request->input('per_page', 20), 100));
 
-        $paginator = Activity::query()
-            ->where('subject_type', Lease::class)
-            ->where('subject_id', $lease->id)
-            ->where('event', 'lease_rent_reviewed')
+        $paginator = LeaseRentReview::query()
+            ->where('lease_id', $lease->id)
             // Tie-break on `id` so two reviews logged within the same instant
             // still come out in insertion order. This cited "second precision
             // in MySQL/SQLite" until 2026-08-22 — both engines are gone
@@ -59,18 +58,18 @@ class LeaseRentController extends Controller
             ->paginate($perPage);
 
         return $this->json([
-            'data' => $paginator->getCollection()->map(fn (Activity $log) => [
-                'id' => $log->id,
-                'event' => $log->event,
-                'old_rent' => isset($log->properties['old_rent']) ? (float) $log->properties['old_rent'] : null,
-                'new_rent' => isset($log->properties['new_rent']) ? (float) $log->properties['new_rent'] : null,
-                'reason' => $log->properties['reason'] ?? null,
-                'effective_date' => $log->properties['effective_date'] ?? null,
-                'variation_pct' => isset($log->properties['variation_pct']) ? (float) $log->properties['variation_pct'] : null,
-                'forced' => (bool) ($log->properties['forced'] ?? false),
-                'causer_id' => $log->causer_id,
-                'causer_type' => $log->causer_type,
-                'created_at' => $this->instant($log->created_at),
+            'data' => $paginator->getCollection()->map(fn (LeaseRentReview $review) => [
+                'id' => $review->id,
+                'event' => 'lease_rent_reviewed',
+                'old_rent' => (float) $review->old_rent,
+                'new_rent' => (float) $review->new_rent,
+                'reason' => $review->reason,
+                'effective_date' => $review->effective_date->toDateString(),
+                'variation_pct' => $review->variation_pct === null ? null : (float) $review->variation_pct,
+                'forced' => $review->forced,
+                'causer_id' => $review->reviewed_by_id,
+                'causer_type' => $review->reviewed_by_id === null ? null : (new User)->getMorphClass(),
+                'created_at' => $this->instant($review->created_at),
             ])->all(),
             'meta' => $this->paginationMeta($paginator),
         ]);

@@ -419,6 +419,7 @@ export function TableDeLaFile({ file, lignes }: { readonly file: RadarAdvertiser
         ),
       })}
       density="compact"
+      colonneLibre={11}
       className="hidden md:block [&_table]:table-fixed [&_thead_tr]:h-[2.5rem] [&_thead_th]:text-detail"
       data-testid={`table-${file}`}
     />

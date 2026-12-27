@@ -134,6 +134,8 @@ export interface MaintenanceAbilities {
   readonly can_manage_quotes: boolean;
   readonly can_request_quote: boolean;
   readonly can_decide_quote: boolean;
+  /** TCK-4059 — faux sur un devis expiré : il se refuse encore, il ne s'approuve plus. */
+  readonly can_approve_quote?: boolean;
   /** TCK-3712 — la décision du devis se reprend : travaux non commencés, par qui pouvait la prendre. */
   readonly can_reopen_quote?: boolean;
   readonly can_view_quote_pdf: boolean;
@@ -151,6 +153,8 @@ export interface MaintenanceAbilities {
   readonly can_view_journal?: boolean;
   /** TCK-2917 — « Changer le créneau » : le demandeur au bail en cours, demande ni close ni rendue. */
   readonly can_request_reschedule?: boolean;
+  /** TCK-4052 — poser le créneau : le donneur d'ordre, et le prestataire qui a accepté. */
+  readonly can_set_schedule?: boolean;
   /** Les seules cibles de `PUT …/status` que cet utilisateur peut demander. */
   readonly transitions: readonly MaintenanceStatus[];
 }
@@ -227,6 +231,8 @@ export interface MaintenanceRequest {
   readonly quote_decision_by_id: number | null;
   readonly quote_rejection_reason: string | null;
   readonly quote_lines?: readonly MaintenanceQuoteLine[] | null;
+  /** P367.02 — l'empreinte du devis lu, renvoyée avec la décision (`expected_version`). */
+  readonly quote_version?: string | null;
   readonly quote_valid_until?: string | null;
   readonly quote_estimated_duration_days?: number | null;
   readonly accepted_at?: string | null;

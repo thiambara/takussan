@@ -29,7 +29,7 @@ class StoreRoleDelegationRequest extends BaseFormRequest
             'user_id' => ['required', 'integer', Rule::exists('users', 'id')->withoutTrashed()],
             'role' => ['required', 'string', Rule::in(config('role_delegations.delegable_roles', []))],
             'starts_at' => ['nullable', 'date', new InstantIso],
-            'ends_at' => ['required', 'date', new InstantIso, 'after:starts_at', "before_or_equal:$maxEndDate"],
+            'ends_at' => ['required', 'date', new InstantIso, 'after:starts_at', 'after_or_equal:today', "before_or_equal:$maxEndDate"],
             'reason' => ['nullable', 'string', 'max:500'],
         ];
     }

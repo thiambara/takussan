@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\Agency;
+use App\Models\Customer;
 use App\Models\Enums\Capability;
 use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
@@ -117,6 +118,29 @@ abstract class BasePolicy
         $staffAgencyId = $user->staffAgencyId();
 
         return $staffAgencyId !== null && $staffAgencyId === (int) $agencyId;
+    }
+
+    /**
+     * TCK-4086 (P386, ADR-0031, amendement du 2026-12-27) — l'appelant décide-t-il ici POUR l'agence : personnel, et pas le
+     * client du dossier (`$client` : le locataire du bail, le client de la réservation ou de la facture) ? Sur son propre
+     * dossier, il n'est que la partie : un collègue, le bailleur ou la console décide.
+     */
+    protected function agitPourLAgence(User $user, mixed $agencyId, ?Customer $client): bool
+    {
+        return $this->isStaffOf($user, $agencyId) && ! self::estLeClient($user, $client);
+    }
+
+    /** TCK-4086 — la fiche est-elle celle de ce compte ? Une fiche lue sans `user_id` (`fields[customers]`) est relue. */
+    public static function estLeClient(User $user, ?Customer $client): bool
+    {
+        if ($client === null) {
+            return false;
+        }
+        $compte = array_key_exists('user_id', $client->getAttributes())
+            ? $client->user_id
+            : Customer::withTrashed()->whereKey($client->getKey())->value('user_id');
+
+        return $compte !== null && (int) $compte === (int) $user->id;
     }
 
     /**

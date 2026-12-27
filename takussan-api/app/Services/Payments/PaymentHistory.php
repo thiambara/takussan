@@ -118,6 +118,13 @@ class PaymentHistory
             $bookingQuery->whereHas('booking', fn ($q) => $q->where('agency_id', $agencyId));
         }
 
+        // P376.01 (TCK-4076) — `filter[as_payer]=1` : ce que le lecteur paie lui-même, locataire ou client. Il ne fait que
+        // restreindre : le membre d'une agence qui loue un logement ne lit pas les encaissements de l'agence dans « Mon loyer ».
+        if (filter_var(ParametreUnique::valeur($filters['as_payer'] ?? null), FILTER_VALIDATE_BOOL)) {
+            $leaseQuery->whereHas('lease.tenant', fn ($c) => $c->where('user_id', $user->id));
+            $bookingQuery->whereHas('booking.customer', fn ($c) => $c->where('user_id', $user->id));
+        }
+
         // Entity-scoped filtering
         // P216.02 (TCK-2122) — un type en liste vaut un type absent (TCK-1407), et n'est plus casté.
         $entityType = ParametreUnique::valeur($filters['entity_type'] ?? null);
@@ -260,6 +267,7 @@ class PaymentHistory
             'remaining_amount' => (float) $p->remaining_amount,
             'date' => ($p->paid_at ?? $p->created_at)?->toISOString(),
             'paid_at' => $p->paid_at?->toISOString(),
+            'received_by_landlord' => (bool) $p->received_by_landlord,
             'booking_id' => $p->booking_id,
             'lease_id' => null,
             'property_id' => $booking?->property_id,
@@ -297,6 +305,7 @@ class PaymentHistory
             // calendaire elle-même sort dans `period_start`.
             'date' => ($p->paid_at ?? $p->period_start?->startOfDay() ?? $p->created_at)?->toISOString(),
             'paid_at' => $p->paid_at?->toISOString(),
+            'received_by_landlord' => (bool) $p->received_by_landlord,
             'period_start' => $p->period_start?->toDateString(),
             'period_end' => $p->period_end?->toDateString(),
             'due_date' => $p->due_date?->toDateString(),

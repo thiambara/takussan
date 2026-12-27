@@ -33,16 +33,20 @@ class ProspectMatchController extends Controller
         // TCK-3544 (P300.10) — un bien sous bail reste proposé, son occupation écrite à côté : l'agent choisit.
         $occupes = BauxEnCours::occupesJusquAu($paginator->getCollection()->modelKeys());
 
+        // TCK-4091 (P391.02) — seul un bien EN LIGNE a une page publique à envoyer (ADR-0097) ; « public » ne suffit pas.
+        $enLigne = array_flip(Property::onlineAmong($paginator->getCollection()->modelKeys()));
+
         return $this->paginated($paginator, $paginator->getCollection()->map(fn (Property $p) => [
             'id' => $p->id,
             'title' => $p->title,
-            // Le lien public que la fiche partage par WhatsApp (seuls les biens publics le sont).
+            // Le lien public que la fiche partage par WhatsApp (seuls les biens en ligne, `is_online`).
             'slug' => $p->slug,
             'type' => $p->type,
             'contract_type' => $p->contract_type,
             'price' => $p->price,
             'bedrooms' => $p->bedrooms,
             'visibility' => $p->visibility,
+            'is_online' => isset($enLigne[$p->id]),
             'status' => $p->status,
             'city' => $p->address?->city,
             'neighborhood' => $p->address?->neighborhood,

@@ -167,7 +167,8 @@ export function ChoiceChips({
           // TCK-2819 (lot 2) — maquette `QuestionBien` : deux cartes côte à côte, trois tuiles par
           // ligne à toute largeur (le bureau les couche en lignes de 56 px, `dense`).
           variant === 'cartes' && 'grid grid-cols-2 gap-3',
-          variant === 'tuiles' && 'grid grid-cols-3 gap-2.5 lg:gap-3',
+          // TCK-4081 — deux par ligne quand trois couperaient « Appartement » : 320 px, ou 390 px à grande police (seuil en `rem`).
+          variant === 'tuiles' && 'grid grid-cols-2 gap-2.5 min-[20.5rem]:grid-cols-3 lg:gap-3',
         )}
       >
         {options.map((o, index) => {

@@ -61,3 +61,15 @@ export function sansLaCle<V extends object>(objet: Partial<V>, cle: keyof V): Pa
   delete reste[cle];
   return reste;
 }
+
+/**
+ * P378 (TCK-4078) — les champs changés PENDANT l'envoi : ce qui est à l'écran n'est plus ce qui est parti. Au succès,
+ * eux seuls gardent la saisie ; les autres suivent la réponse.
+ */
+export function retapesPendantLEnvoi<V extends object>(courantes: V, envoyees: V): Partial<V> {
+  const retapes: Partial<V> = {};
+  for (const cle of Object.keys(courantes) as (keyof V)[]) {
+    if (!memeValeurLue(courantes[cle], envoyees[cle])) retapes[cle] = courantes[cle];
+  }
+  return retapes;
+}

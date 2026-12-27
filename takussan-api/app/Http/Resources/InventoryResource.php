@@ -83,6 +83,11 @@ class InventoryResource extends BaseResource
             'pdf_sent_to' => $this->when($this->viewer !== null, fn (): array => $this->pdfSentTo()),
             'traceability_hash' => $this->traceability_hash,
             'room_photos' => $this->whenLoaded('media', fn () => $this->roomPhotos()),
+            // P367.01 — ce que le signataire renvoie avec son accord (`expected_version`).
+            'content_version' => $this->when(
+                $this->viewer !== null && $this->signatures !== null,
+                fn () => $this->signatures->versionALire($this->resource),
+            ),
             'can_sign_as' => $this->when(
                 $this->viewer !== null && $this->signatures !== null,
                 fn () => $this->droits(['roles' => $this->canSignAs()])['roles'],
@@ -115,6 +120,8 @@ class InventoryResource extends BaseResource
                 'id' => $this->property->id,
                 'title' => $this->property->title,
                 'slug' => $this->property->slug,
+                // TCK-4064 (P364.04) — au détail seul : faux, le lien mènerait à une page introuvable.
+                ...($this->property->publicPageFlag() !== null ? ['has_public_page' => $this->property->publicPageFlag()] : []),
             ] : null),
             'lease' => $this->whenLoaded('lease', fn () => $this->lease ? [
                 'id' => $this->lease->id,

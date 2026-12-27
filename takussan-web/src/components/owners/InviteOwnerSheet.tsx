@@ -30,6 +30,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { neufAChaqueOuverture } from '@/components/ui/neuf-a-chaque-ouverture';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
@@ -83,7 +84,9 @@ const EMPTY_FORM: FormState = {
   company_name: '',
 };
 
-export function InviteOwnerSheet({
+export const InviteOwnerSheet = neufAChaqueOuverture(InviteOwnerSheetContenu);
+
+function InviteOwnerSheetContenu({
   open,
   onOpenChange,
   agencyId,
@@ -111,8 +114,6 @@ export function InviteOwnerSheet({
     },
     onSuccess: async (response, saisie) => {
       toast.add({ title: t('toasts.success_title'), type: 'success' });
-      setForm(EMPTY_FORM);
-      setFieldErrors({});
       onOpenChange(false);
       onInvited?.(response.data, saisie);
       await perimer('bailleur');
@@ -169,14 +170,9 @@ export function InviteOwnerSheet({
     return fieldErrors[key]?.[0];
   }
 
-  // P287.01 — « Annuler » ne passe pas par l'`onOpenChange` de la feuille : l'effacement vit ici pour les deux.
   // Pendant l'envoi, la feuille reste ouverte (« Annuler » y est déjà inerte) : fermée, son refus ne se lirait nulle part.
   function changerOuverture(suivant: boolean) {
     if (mutation.isPending) return;
-    if (!suivant) {
-      setFieldErrors({});
-      setRefus(null);
-    }
     onOpenChange(suivant);
   }
 

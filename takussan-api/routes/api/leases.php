@@ -61,6 +61,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('leases/{lease}/early-termination', [LeaseEarlyTerminationController::class, 'store'])->name('leases.early-termination.store');
     Route::delete('leases/{lease}/early-termination', [LeaseEarlyTerminationController::class, 'destroy'])->name('leases.early-termination.destroy');
     Route::post('leases/{lease}/early-termination/confirm', [LeaseEarlyTerminationController::class, 'confirm'])->name('leases.early-termination.confirm');
+    Route::post('leases/{lease}/early-termination/waive-penalty', [LeaseEarlyTerminationController::class, 'waivePenalty'])->name('leases.early-termination.waive-penalty');
 
     // TCK-091 — Rent review on an active lease. The generic
     // `LeaseController@update` deliberately rejects `monthly_rent` so
@@ -72,6 +73,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Nested payments
     Route::get('leases/{lease}/payments', [LeasePaymentController::class, 'index'])->name('leases.payments.index');
     Route::post('leases/{lease}/payments', [LeasePaymentController::class, 'store'])->name('leases.payments.store');
+    Route::post('leases/{lease}/sale-payments', [LeasePaymentController::class, 'storeSalePayment'])->name('leases.sale-payments.store');
     // P349.08 — la référence saisie a-t-elle déjà servi dans l'agence ? Un signe avant l'envoi, jamais un refus.
     Route::get('leases/{lease}/payment-reference', [PaymentReferenceController::class, 'lease'])->name('leases.payment-reference');
     Route::post('lease-payments/{payment}/mark-paid', [LeasePaymentController::class, 'markPaid'])

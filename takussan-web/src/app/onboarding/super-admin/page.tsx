@@ -1,4 +1,6 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 
 import { getMeAction } from '@/app/actions/auth';
 import { SuperAdminOnboardingWizard } from '@/components/super-admin/SuperAdminOnboardingWizard';
@@ -21,6 +23,11 @@ import { ENROLEMENT_SUPER_ADMIN_COOPTE, configurationDoubleFacteurExigee } from 
  *  3. Otherwise → render the wizard.
  */
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('meta.onboarding');
+  return { title: t('superAdmin') };
+}
 
 export default async function SuperAdminOnboardingPage() {
   const token = await getToken();

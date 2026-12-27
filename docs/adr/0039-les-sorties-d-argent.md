@@ -1393,3 +1393,12 @@ règle du § 4 ne change pas : deux personnes, et les mêmes approbateurs.
 4. **La part retenue sur une caution revient au bailleur.** Une fois sa facture réglée, elle quitte les cautions détenues et entre au relevé et au
    reversement, sur une ligne à elle, sans commission : la caution n'est pas un revenu de gestion. Les travaux payés par l'agence restent des frais
    refacturés.
+
+### Note du 2026-12-27 — comment c'est tenu (TCK-4053)
+
+- La facture est marquée quand elle est réglée (`invoices.landlord_share`), avec son taux. Aucune date n'est écrite en dur : une facture réglée avant la
+  mise en service n'a pas de marque, donc ne se reverse pas. `payouts:list-landlord-invoices` en donne la liste au porteur. La même règle vaut pour les
+  parts retenues sur une caution, qui restent alors aux cautions détenues.
+- Une facture déjà prise par un reversement ne se remet plus à payer : 422 `invoice.reopen_paid_out`.
+- « Renoncer à l'indemnité » suit la règle de l'échéance abandonnée : capacité `invoices.write_off`, que l'administrateur détient seul par défaut, second
+  facteur, motif au journal.

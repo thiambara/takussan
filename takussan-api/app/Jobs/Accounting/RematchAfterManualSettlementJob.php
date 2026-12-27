@@ -6,12 +6,15 @@ use App\Models\BankStatementLine;
 use App\Models\BookingPayment;
 use App\Models\Enums\BankStatementLineDirection;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Invoice;
 use App\Models\LeasePayment;
+use App\Services\Accounting\DoublonsARapprocher;
 use App\Services\Accounting\ReconciliationMatcher;
 use App\Services\Accounting\ReconciliationOverviewService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Carbon;
 
 /**
  * TCK-3463 (P281.07, décision du porteur) — un encaissement saisi à la main APRÈS l'import du relevé : ses lignes
@@ -36,12 +39,12 @@ class RematchAfterManualSettlementJob implements ShouldQueue
     public int $timeout = 75;
 
     /**
-     * {@see LeasePayment::PART_LATE_FEE} pour la pénalité payée seule, ou rien. Hors du constructeur : une tâche déjà en
+     * {@see LeasePayment::PART_LATE_FEE} pour la pénalité payée seule, {@see DoublonsARapprocher::part()} pour un doublon, ou rien. Hors du constructeur : une tâche déjà en
      * file au déploiement se relit sans cette propriété, et garde alors sa valeur par défaut.
      */
     public ?string $part = null;
 
-    /** @param  class-string<LeasePayment|BookingPayment>  $paymentType */
+    /** @param  class-string<LeasePayment|BookingPayment|Invoice>  $paymentType */
     public function __construct(public string $paymentType, public int $paymentId)
     {
         $this->onQueue('reconciliation');
@@ -61,18 +64,32 @@ class RematchAfterManualSettlementJob implements ShouldQueue
         dispatch($job);
     }
 
+    /** ADR-0159, point 10 — le doublon entier que l'agence a encaissé : son propre crédit, à son montant et à sa date. */
+    public static function pourLeDoublon(LeasePayment|BookingPayment|Invoice $payment, int $indice): void
+    {
+        $job = new self($payment::class, (int) $payment->getKey());
+        $job->part = DoublonsARapprocher::part($indice);
+        dispatch($job);
+    }
+
     public function handle(): void
     {
-        /** @var LeasePayment|BookingPayment|null $payment */
+        /** @var LeasePayment|BookingPayment|Invoice|null $payment */
         $payment = $this->paymentType::query()->find($this->paymentId);
-        $agencyId = $payment?->auditAgencyId();
-        if ($payment === null || $agencyId === null || $payment->status !== PaymentStatus::Paid) {
+        $agencyId = $payment instanceof Invoice ? $payment->agency_id : $payment?->auditAgencyId();
+        $doublon = $payment !== null ? DoublonsARapprocher::entree($payment, $this->part) : null;
+        if ($payment === null || $agencyId === null || ($doublon === null && $payment->status !== PaymentStatus::Paid)) {
             return;
         }
 
         $penalite = $this->part === LeasePayment::PART_LATE_FEE && $payment instanceof LeasePayment;
-        $date = $penalite ? $payment->late_fee_paid_at : $payment->paid_at;
+        $date = match (true) {
+            $doublon !== null => Carbon::parse($doublon['at']),
+            $penalite => $payment->late_fee_paid_at,
+            default => $payment->paid_at,
+        };
         $amount = match (true) {
+            $doublon !== null => (float) $doublon['amount'],
             $penalite => $payment->lateFeeAloneSettlement()['amount'] ?? null,
             $payment instanceof LeasePayment => $payment->expectedBankAmount(),
             default => (float) $payment->amount,

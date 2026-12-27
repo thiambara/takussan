@@ -29,6 +29,7 @@ export type CleDeFile =
   | 'privacy_requests'
   | 'kyc'
   | 'payments_failed'
+  | 'duplicate_refunds'
   | 'webhooks_unmatched'
   | 'payouts_to_approve'
   | 'upgrade_requests'

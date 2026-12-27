@@ -10,7 +10,7 @@ import { FinDeBailParLaConsole } from './FinDeBailParLaConsole';
 
 /** Les codes de l'API (`IssueDesObligations`) que la console traduit ; un code inconnu ne s'affiche pas. */
 const ROLES = ['tenant', 'landlord', 'agency_admin', 'customer'] as const;
-const GESTES = ['end_lease', 'end_lease_by_console', 'await_lease_end', 'settle_payment', 'settle_invoice', 'close_booking', 'make_payout'] as const;
+const GESTES = ['end_lease', 'end_lease_by_console', 'await_lease_end', 'settle_payment', 'settle_invoice', 'close_booking', 'make_payout', 'refund_duplicate'] as const;
 
 interface Obligation {
   readonly type: string;

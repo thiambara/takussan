@@ -30,6 +30,8 @@ const PERMIS: Readonly<Record<string, Categorie>> = {
   'src/components/leads/boite/traiter.tsx': 'annuler',
   // TCK-2933 — « Annuler » du toast d'« Ignorer » un paiement sans ligne (Undo2) : défaire un geste, pas un retour.
   'src/components/admin/reconciliation/reste/Ignorer.tsx': 'annuler',
+  // TCK-4050 — l'icône (Undo2) de la file des remboursements de doublons : un argent rendu, pas un retour.
+  'src/components/admin/super/accueil/ATraiter.tsx': 'annuler',
   // TCK-2597 — « Précédent » de la barre de période de l'agenda : une période plus tôt, pas un retour.
   'src/components/agenda/pieces.tsx': 'periode',
   // TCK-2641 — le sélecteur de mois du relevé du bailleur : « mois précédent », pas un retour.

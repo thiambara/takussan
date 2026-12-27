@@ -855,6 +855,10 @@ export type AlertRule = {
   event_known: boolean;
   channels: string[];
   recipients: { emails?: string[]; webhooks?: string[] };
+  /** P387.01 — celles de `recipients.emails` qui ne reçoivent plus rien (compte bloqué, supprimé ou retiré de la console). */
+  departed_emails?: string[];
+  /** P387.02 — `false` : la règle ne prévient plus personne. */
+  reaches_someone?: boolean;
   is_active: boolean;
   last_triggered_at: string | null;
   failure_count: number;
@@ -1427,8 +1431,9 @@ export type AdminPropertiesResponse = {
 
 /** TCK-602 — la console « Paiements » : une échéance ou un acompte en échec ou en retard. */
 export type PaymentSupervisionRow = {
-  type: 'lease_payment' | 'booking_payment';
-  reason: 'failed' | 'late' | 'refund_due';
+  type: 'lease_payment' | 'booking_payment' | 'invoice';
+  /** `duplicate_refund` (ADR-0159, point 7) : un trop-payé encaissé par la plateforme ; `amount` est ce qui reste à rendre. */
+  reason: 'failed' | 'late' | 'refund_due' | 'duplicate_refund';
   id: number;
   reference_number: string | null;
   status: string;
@@ -1461,6 +1466,8 @@ export type PaymentWindowTotals = {
   late: PaymentMetric;
   failed: PaymentMetric;
   refund_due: PaymentMetric;
+  /** Sans borne de date. Optionnel : une réponse antérieure ne le porte pas. */
+  duplicate_refund?: PaymentMetric;
   unmatched: { count: number; latest_at: string | null };
 };
 export type PaymentWindow = 'last_7_days' | 'last_30_days';

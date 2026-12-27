@@ -124,7 +124,7 @@ describe.each(FORMULAIRES)('photos de la demande — formulaire $nom', ({ envoye
     await waitFor(() => expect(quitterAvertit()).toBe(false));
   });
 
-  it('P350.05 — la demande elle-même en vol avertit aussi, sans changer de libellé ; refusée, plus rien', async () => {
+  it('P350.05 — la demande elle-même en vol avertit aussi, sans changer de libellé ; refusée, la saisie reste à perdre (P388.01)', async () => {
     let refuser: () => void = () => undefined;
     const attente = new Promise<void>((r) => (refuser = r));
     api.sur('POST', '/api/maintenance-requests', async () => {
@@ -138,7 +138,7 @@ describe.each(FORMULAIRES)('photos de la demande — formulaire $nom', ({ envoye
 
     await act(async () => refuser());
     expect(await screen.findByText('Panne')).toBeInTheDocument();
-    expect(quitterAvertit()).toBe(false);
+    expect(quitterAvertit()).toBe(true);
   });
 
   it('toutes passées : une à une, dans l’ordre, aucun avertissement', async () => {

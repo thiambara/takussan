@@ -17,6 +17,8 @@ use App\Services\Notifications\NotificationRenderer;
 use App\Services\Notifications\Sms\DeferredSmsGuard;
 use App\Services\Payments\LeasePaymentLinkService;
 use App\Services\Payments\PaymentGatewayService;
+use App\Services\Payout\AvisDEncaissementDuBailleur;
+use App\Services\Payout\EncaissementDuBailleur;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -26,6 +28,8 @@ class LeasePaymentService
     public function __construct(
         protected NotificationService $notifications,
         private readonly LeasePaymentLinkService $links,
+        private readonly EncaissementDuBailleur $duBailleur,
+        private readonly AvisDEncaissementDuBailleur $avisALAgence,
     ) {}
 
     /**
@@ -36,7 +40,7 @@ class LeasePaymentService
         // Preserve caller-provided status when explicit; default to pending.
         $status = $data['status'] ?? PaymentStatus::Pending->value;
 
-        return DB::transaction(function () use ($lease, $user, $data, $status): LeasePayment {
+        $ligne = DB::transaction(function () use ($lease, $user, $data, $status): LeasePayment {
             // TCK-3011 — P46.04 se rejuge sur la ligne du bail verrouillée : sur le modèle lié à la route, une
             // résiliation validée entre la lecture et l'écriture laissait poser une ligne sur un bail fini.
             // `for no key update`, comme le renouvellement : il ne heurte pas le `KEY SHARE` qu'un webhook pose
@@ -52,6 +56,30 @@ class LeasePaymentService
                 'status' => $status instanceof PaymentStatus ? $status->value : $status,
             ]));
         });
+        rescue(fn () => $this->annoncerLaLigne($ligne, $user));
+
+        return $ligne;
+    }
+
+    /** P355.07 — au locataire qui a un compte, une ligne ajoutée à la main ; la note de l'agence n'y est pas. */
+    private function annoncerLaLigne(LeasePayment $ligne, User $par): void
+    {
+        $code = match ($ligne->payment_type) {
+            LeasePaymentType::Charges => NotificationCode::LeasePaymentChargesAdded,
+            LeasePaymentType::Regularization => NotificationCode::LeasePaymentRegularizationAdded,
+            LeasePaymentType::Penalty => NotificationCode::LeasePaymentPenaltyAdded,
+            default => null,
+        };
+        $lease = $ligne->loadMissing(['lease.property', 'lease.tenant.user'])->lease;
+        $locataire = $lease?->tenant?->user;
+        if ($code === null || $locataire === null || $locataire->is($par)) {
+            return;
+        }
+        $this->notifications->send($locataire, $code, [
+            'amount' => NotificationRenderer::money($ligne->amount, $ligne->currency),
+            'property' => $lease->property?->title,
+            'due_date' => $ligne->due_date?->toDateString(),
+        ], NotificationTarget::of('lease', $lease->id));
     }
 
     /**
@@ -104,6 +132,8 @@ class LeasePaymentService
                 $metadata['paid_amount'] = max((float) $metadata['paid_amount'], (float) $locked->amount);
             }
 
+            // P351.01 (ADR-0159, point 1) — saisi par le bailleur, c'est lui qui a reçu la somme.
+            $locked->received_by_landlord = $locked->lease !== null && EncaissementDuBailleur::recuPar($by, $locked->lease);
             $locked->update([
                 'status' => PaymentStatus::Paid,
                 'metadata' => $metadata,
@@ -118,6 +148,9 @@ class LeasePaymentService
             ]);
 
             $locked->refresh();
+            if ($locked->received_by_landlord) {
+                $this->duBailleur->retenirLaCommission($locked);
+            }
 
             if ($overridden !== null) {
                 $gateway->logCheckoutOverride($locked, $by, $overridden, 'mark_paid');
@@ -158,12 +191,18 @@ class LeasePaymentService
                     'lease_payment_id' => $payment->id,
                 ]);
             }
-            if ($landlord) {
-                $this->notifications->send($landlord, NotificationCode::encaissementDuBailleur($payment->payment_type), [
+            // P351.04 (ADR-0159, point 6) — il l'a reçue lui-même : l'agence l'apprend.
+            if ($payment->received_by_landlord) {
+                $this->avisALAgence->surLeBail($lease, (float) $payment->amount, $by?->id);
+            }
+            // P351.09 (ADR-0158, amendement du 2026-12-26) — jamais l'avis de sa propre saisie.
+            if ($landlord && ! ($by !== null && $landlord->is($by))) {
+                $code = NotificationCode::encaissementDuBailleur($payment->payment_type, $lease->type);
+                $this->notifications->send($landlord, $code, [
                     'amount' => $amount,
                     'property' => $lease->property?->title,
                     'tenant' => trim(($lease->tenant?->first_name ?? '').' '.($lease->tenant?->last_name ?? '')),
-                ], $target);
+                ] + ($code === NotificationCode::LeasePaymentReceivedLandlord ? NotificationCode::natureDe($payment->payment_type) : []), $target);
             }
         }
 
@@ -179,8 +218,10 @@ class LeasePaymentService
     {
         $fil = app(FilDeLObjet::class);
         $methode = $payment->payment_method instanceof \BackedEnum ? $payment->payment_method->value : $payment->payment_method;
-        $fil->parler($payment, 'lease_payment.paid', ['method' => $methode]);
-        $fil->parler($payment, 'lease_payment.receipt_issued');
+        // TCK-4058 — « Le loyer a été payé » se disait aussi d'une caution, de charges ou d'une pénalité.
+        $nature = NotificationCode::natureDe($payment->payment_type, $payment->lease?->type);
+        $fil->parler($payment, 'lease_payment.paid', ['method' => $methode] + $nature);
+        $fil->parler($payment, 'lease_payment.receipt_issued', $nature);
     }
 
     /**

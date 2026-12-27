@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils';
  *
  * `aria-hidden="true"` sur le conteneur, comme les squelettes de `DataState`. Une esquisse n'a
  * aucun contenu à annoncer. Un `role="status"` sans libellé n'annoncerait rien tout en réclamant qu'on
- * l'entende. L'annonce de la page est tenue par la COQUE (`ChangementDePage`, ADR-0156) : celle de Next
+ * l'entende. L'annonce de la page est tenue par le layout racine (`AnnonceDeLaPage`, ADR-0156) : celle de Next
  * lit le titre une seule fois, au changement de page, et ce repli paraît justement avant lui.
  *
  * `data-squelette-de-page` dit à la coque que la page n'est pas là : elle attend pour y poser le focus.

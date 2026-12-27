@@ -19,6 +19,7 @@ const client = vi.hoisted(() => ({
   sendAccountDeletionStepUpCode: vi.fn(),
   cancelAccountDeletion: vi.fn(),
   getAgencesQuiFerment: vi.fn(),
+  getSommesDuesAuCompte: vi.fn(),
   getVoieDuCodeDeSuppression: vi.fn(),
 }));
 
@@ -60,6 +61,12 @@ const CAS = [
     nom: 'getAgencesQuiFermentAction',
     lancer: () => actions.getAgencesQuiFermentAction(),
     appel: client.getAgencesQuiFerment,
+    repli: REPLIS.loadFailed,
+  },
+  {
+    nom: 'getSommesDuesAuCompteAction',
+    lancer: () => actions.getSommesDuesAuCompteAction(),
+    appel: client.getSommesDuesAuCompte,
     repli: REPLIS.loadFailed,
   },
   {

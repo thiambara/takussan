@@ -7,6 +7,7 @@ import {
   cancelAccountDeletion,
   getAccountDeletionRequest,
   getAgencesQuiFerment,
+  getSommesDuesAuCompte,
   getVoieDuCodeDeSuppression,
   requestAccountDeletion,
   sendAccountDeletionStepUpCode,
@@ -15,6 +16,7 @@ import {
   type AgenceQuiFerme,
   type NatureDObligation,
   type RequestAccountDeletionPayload,
+  type SommeDueAuCompte,
   type VoieDuCode,
 } from '@/lib/account-deletion';
 import { journaliserErreurInattendue } from '@/lib/journal-erreur-action';
@@ -99,6 +101,18 @@ export async function getAgencesQuiFermentAction(): Promise<ActionResult<AgenceQ
     const token = await getToken();
     requireToken(token, await jetonManquant());
     const data = await getAgencesQuiFerment(token);
+    return { ok: true, data };
+  } catch (err) {
+    return failure(err, 'loadFailed');
+  }
+}
+
+/** P352.06 — ce qui reste dû à la personne, lu à l'ouverture du parcours. */
+export async function getSommesDuesAuCompteAction(): Promise<ActionResult<SommeDueAuCompte[]>> {
+  try {
+    const token = await getToken();
+    requireToken(token, await jetonManquant());
+    const data = await getSommesDuesAuCompte(token);
     return { ok: true, data };
   } catch (err) {
     return failure(err, 'loadFailed');

@@ -10,11 +10,14 @@ use App\Models\Enums\PaymentProvider;
 use App\Models\Integration;
 use App\Models\LeasePayment;
 use App\Services\Billing\PlatformPayoutRefundSignal;
+use App\Services\Lease\AvisAuxPartiesDuBail;
+use App\Services\Lease\LeaseDuplicateRefundTaskService;
 use App\Services\Payments\Dto\CheckoutSession;
 use App\Services\Payments\Dto\PaymentStatus as PaymentDriverStatus;
 use App\Services\Payout\ObservedRefundPayout;
 use App\Services\Payout\PayoutClawbacks;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -312,6 +315,8 @@ trait LateFeeAloneCheckout
         $gateway = is_array($meta['gateway'] ?? null) ? $meta['gateway'] : [];
         $settledByIt = ($gateway['late_fee_settled_by'] ?? null) === $transactionId;
         $refundedAt = $at;
+        $doublon = false;
+        $doublonRenduAvant = [DuplicatePayments::totalRendu($meta, false), DuplicatePayments::totalRendu($meta, true)];
 
         switch ($providerStatus) {
             case PaymentDriverStatus::SUCCESS:
@@ -322,11 +327,9 @@ trait LateFeeAloneCheckout
                 if ($payment->lateFeeOutstanding() <= 0) {
                     // Réglée entre-temps à l'agence (ou par un autre checkout), ou plus due
                     // (échéance annulée, remboursée) : encaissée deux fois, à rembourser.
-                    $meta['gateway_duplicate_payment'] = [
-                        ...(is_array($meta['gateway_duplicate_payment'] ?? null) ? $meta['gateway_duplicate_payment'] : []),
-                        ['transaction_id' => $transactionId, 'amount' => $amount, 'at' => now()->toIso8601String(), 'kind' => 'late_fee'],
-                    ];
-                    $this->notifyDuplicatePayment($payment, ['amount' => $amount], 'late_fee');
+                    $meta = $this->inscrireLeDoublon($payment, $meta, $transactionId, null, $at, $amount ?? (float) $payment->late_fee_amount, DuplicatePayments::KIND_LATE_FEE, entier: true);
+                    $this->notifyDuplicatePayment($payment, $meta, 'late_fee');
+                    $doublon = true;
                     break;
                 }
 
@@ -344,6 +347,8 @@ trait LateFeeAloneCheckout
                 // P315.06 — le remboursement qui attendait ce `paid` garde sa propre date.
                 $refundedAt = $this->pendingRefundAt($gateway['late_fee_pending_refund'] ?? null, $transactionId) ?? $at;
                 $meta = $this->applyPendingLateFeeAloneRefund($payment, $meta, $transactionId, $amount);
+                // P355.08 — le locataire et le bailleur l'apprennent, comme un loyer reçu.
+                DB::afterCommit(fn () => rescue(fn () => app(AvisAuxPartiesDuBail::class)->penaliteReglee($payment)));
                 break;
 
             case PaymentDriverStatus::FAILED:
@@ -365,7 +370,7 @@ trait LateFeeAloneCheckout
                 if ($settledByIt) {
                     $this->refundLateFeeAlone($payment, $metadata, $amount);
                 } elseif ($duplicate !== null) {
-                    $meta['gateway_duplicate_payment'][$duplicate]['refunded_at'] ??= now()->toIso8601String();
+                    $meta = $this->markDuplicateRefunded($payment, $meta, $transactionId, $metadata, $at);
                 } else {
                     // Reçu avant son `paid` (Wave : « Events may arrive out of order ») : il attend
                     // ce `paid`, qui l'applique (le motif de TCK-889).
@@ -384,6 +389,14 @@ trait LateFeeAloneCheckout
 
         $payment->metadata = $meta;
         $payment->save();
+
+        if ($doublon) {
+            $this->suivreLeDoublon($payment);
+        }
+        if ($providerStatus === PaymentDriverStatus::REFUNDED) {
+            app(ObservedRefundPayout::class)->recordDuplicate($payment, $this->constaterLeDoublonRendu($payment, $doublonRenduAvant), $at);
+            app(LeaseDuplicateRefundTaskService::class)->closeIfSettled($payment);
+        }
 
         // TCK-3739 (P315.04) — un relevé déjà importé porte peut-être son crédit.
         if (! $settledByIt && ($meta['gateway']['late_fee_settled_by'] ?? null) === $transactionId) {

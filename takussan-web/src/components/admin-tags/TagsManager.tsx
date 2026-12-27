@@ -318,7 +318,9 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
                           placeholder={t('form.namePlaceholder')}
                           value={editingName}
                           onChange={(e) => setEditingName(e.target.value)}
+                          readOnly={isPending}
                           onKeyDown={(e) => {
+                            if (isPending) return;
                             if (e.key === 'Enter') commitEdit(tag);
                             if (e.key === 'Escape') cancelEdit(tag);
                           }}

@@ -146,3 +146,26 @@ describe('4a — rendu serveur puis hydratation', () => {
     conteneur.remove();
   });
 });
+
+describe('TCK-4078 (P378.02) — un champ retapé pendant l’envoi', () => {
+  it('reste à l’écran, encore à enregistrer ; les autres suivent la réponse', async () => {
+    let repondre = () => {};
+    ACTIONS.updateAgencyAction.mockImplementationOnce(
+      (_id: number, corps: Record<string, unknown>) =>
+        new Promise((r) => (repondre = () => r({ ok: true, data: { ...AGENCE, ...corps, phone: '+221338210000', settings: { ...(corps.settings as object) } } }))),
+    );
+    const user = userEvent.setup();
+    rendreLaFiche(AGENCE);
+    await user.type(champ('phone'), '338210000');
+    await user.type(champ('email'), 'contact@dakar-immo.sn');
+    await enregistrer(user);
+    await user.clear(champ('email'));
+    await user.type(champ('email'), 'agence@dakar-immo.sn');
+    await act(async () => repondre());
+
+    await waitFor(() => expect(champ('phone')).toHaveValue('+221338210000'));
+    expect(champ('email')).toHaveValue('agence@dakar-immo.sn');
+    expect(quitterLaPage()).toBe(true);
+    expect(await enregistrer(user, 2)).toEqual({ email: 'agence@dakar-immo.sn' });
+  });
+});

@@ -285,3 +285,17 @@ describe('<ContactsSurPlaceDuBien> — TCK-633', () => {
     });
   });
 });
+
+describe('TCK-4078 (P378.07) — pendant l’envoi', () => {
+  it('les contacts ne se modifient plus : le brouillon se vide avec la réponse', async () => {
+    let repondre = () => {};
+    lireContactsDuBien.mockReset().mockResolvedValue([gardien]);
+    changePropertyContactsAction.mockReset().mockImplementation(() => new Promise((r) => (repondre = () => r({ ok: true, data: [{ ...gardien, label: 'Concierge' }] }))));
+    rendu();
+    fireEvent.change(await screen.findByDisplayValue('Gardien'), { target: { value: 'Concierge' } });
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les contacts' })));
+    expect(screen.getByDisplayValue('Concierge')).toBeDisabled();
+    await act(async () => repondre());
+    await waitFor(() => expect(screen.getByDisplayValue('Concierge')).toBeEnabled());
+  });
+});

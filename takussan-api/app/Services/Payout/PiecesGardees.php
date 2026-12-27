@@ -3,6 +3,7 @@
 namespace App\Services\Payout;
 
 use App\Models\BookingPayment;
+use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Property;
@@ -45,6 +46,11 @@ final class PiecesGardees
         FROM lease_payments lpg
         JOIN leases lg ON lg.id = lpg.lease_id
         WHERE lpg.late_fee_payout_id = payouts.id
+        UNION ALL
+        SELECT lg.held_by_agency, COALESCE(ig.landlord_payout_amount, 0) - COALESCE(ig.landlord_payout_commission_amount, 0)
+        FROM invoices ig
+        JOIN leases lg ON lg.id = ig.invoiceable_id
+        WHERE ig.landlord_payout_id = payouts.id
         UNION ALL
         SELECT (pg.held_by_agency OR pg.user_id IS DISTINCT FROM payouts.landlord_id), COALESCE(gb.amount, 0) - COALESCE(gb.commission_amount, 0)
         FROM payout_booking_payment gb
@@ -102,12 +108,13 @@ final class PiecesGardees
     public static function horsReprisesGardees(Builder $query): Builder
     {
         $bail = 'EXISTS (SELECT 1 FROM lease_payments lpg JOIN leases lg ON lg.id = lpg.lease_id WHERE lpg.id = payout_clawbacks.refunded_payment_id AND lg.held_by_agency)';
+        $facture = 'EXISTS (SELECT 1 FROM invoices ig JOIN leases lg ON lg.id = ig.invoiceable_id WHERE ig.id = payout_clawbacks.refunded_payment_id AND lg.held_by_agency)';
         $sejour = 'EXISTS (SELECT 1 FROM booking_payments bpg JOIN bookings bg ON bg.id = bpg.booking_id JOIN properties pg ON pg.id = bg.property_id'
             .' WHERE bpg.id = payout_clawbacks.refunded_payment_id AND (pg.held_by_agency OR pg.user_id IS DISTINCT FROM payout_clawbacks.landlord_id))';
 
         return $query->whereRaw('NOT ('.sprintf(self::BAILLEUR_SQL, 'payout_clawbacks.landlord_id', 'payout_clawbacks.agency_id')
-            ." AND ((payout_clawbacks.refunded_payment_type = ? AND {$bail}) OR (payout_clawbacks.refunded_payment_type = ? AND {$sejour})))",
-            [LeasePayment::class, BookingPayment::class]);
+            ." AND ((payout_clawbacks.refunded_payment_type = ? AND {$bail}) OR (payout_clawbacks.refunded_payment_type = ? AND {$sejour}) OR (payout_clawbacks.refunded_payment_type = ? AND {$facture})))",
+            [LeasePayment::class, BookingPayment::class, Invoice::class]);
     }
 
     /**

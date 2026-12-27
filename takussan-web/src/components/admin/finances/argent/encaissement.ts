@@ -10,7 +10,7 @@ import type { PaymentHistoryRow } from '@/types/invoice';
 /** Les types d'échéance de bail qui règlent UN mois (« Loyer de novembre »). */
 const TYPES_MENSUELS = new Set(['rent', 'charges', 'penalty']);
 /** Les autres types de bail, nommés sans mois. */
-const TYPES_DE_BAIL = new Set(['deposit', 'deposit_refund', 'regularization']);
+const TYPES_DE_BAIL = new Set(['deposit', 'deposit_refund', 'regularization', 'sale_price']);
 /** Les types d'un paiement de réservation (`BookingPaymentType`). */
 // TCK-2892 — `other` retombe sur `reservation.autre`.
 const TYPES_DE_RESERVATION = new Set(['deposit', 'advance', 'fee', 'security_deposit']);

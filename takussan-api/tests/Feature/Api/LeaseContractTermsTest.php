@@ -118,7 +118,8 @@ class LeaseContractTermsTest extends TestCase
         $missing = [];
 
         foreach (self::VARIANTS as $column => [$a, $b]) {
-            $lease->forceFill([$column => $a])->saveQuietly();
+            // Le prix n'est un terme que d'une vente (P392.02).
+            $lease->forceFill([$column => $a, 'type' => $column === 'sale_price' ? 'sale' : 'residential_rent'])->saveQuietly();
             $first = $this->render($lease->fresh());
             $lease->forceFill([$column => $b])->saveQuietly();
             $second = $this->render($lease->fresh());
@@ -1109,5 +1110,63 @@ class LeaseContractTermsTest extends TestCase
         ] + ($type === 'sale' ? ['sale_price' => 45_000_000] : ['monthly_rent' => 200_000]))->assertOk();
 
         $this->assertSame([["{$titre} {$bail->reference_number}", $etiquette], ["{$titre} {$bail->reference_number}", $etiquette], [$apercu, $etiquette]], $rendus);
+    }
+
+    /** P392.02 — un prix de vente resté sur une location s'imprimait au-dessus du loyer. */
+    public function test_a_rental_never_prints_a_sale_price(): void
+    {
+        $this->assertStringNotContainsString('Prix de vente', $this->render($this->lease(['type' => 'residential_rent', 'sale_price' => 50_000_000, 'monthly_rent' => 100_000])->fresh()));
+    }
+
+    /** P392.01, P392.03 — deux lignes du contrat ne se contredisent pas une fois figé, par code comme sur papier. */
+    public function test_a_contradictory_draft_is_not_frozen(): void
+    {
+        $bientot = ['start_date' => now()->addDays(5)->toDateString()];
+        $saisonnier = $this->signableLease(['type' => 'seasonal_rent', 'end_date' => null] + $bientot);
+        $memePersonne = $this->signableLease($bientot);
+        $memePersonne->tenant->forceFill(['user_id' => $memePersonne->landlord_id])->save();
+        $garantDeLuiMeme = $this->signableLease($bientot);
+        $locataire = $garantDeLuiMeme->tenant;
+        $locataire->forceFill(['first_name' => 'Awa', 'last_name' => 'Diop', 'phone' => '+221771234567'])->save();
+        $garantDeLuiMeme->guarantors()->attach(Guarantor::factory()->create(['first_name' => 'awa', 'last_name' => 'DIOP', 'phone' => '77 123 45 67', 'email' => null])->id);
+
+        foreach ([[$saisonnier, 'lease_signature.seasonal_without_end'], [$memePersonne, 'lease.tenant_is_landlord'], [$garantDeLuiMeme, 'lease.guarantor_is_tenant']] as [$bail, $code]) {
+            $this->actingAs($bail->landlord, 'sanctum');
+            $this->postJson("/api/leases/{$bail->id}/signature-request")->assertStatus(422)->assertJsonPath('code', $code);
+            $this->postJson("/api/leases/{$bail->id}/activate", ['contract' => UploadedFile::fake()->create('bail.pdf', 10, 'application/pdf')])
+                ->assertStatus(422)->assertJsonPath('code', $code);
+            $this->assertNull($bail->fresh()->contract_sha256);
+        }
+    }
+
+    public function test_a_guarantor_of_the_same_family_is_kept(): void
+    {
+        $bail = $this->signableLease();
+        $bail->tenant->forceFill(['first_name' => 'Awa', 'last_name' => 'Diop', 'phone' => '+221771234567'])->save();
+        $this->actingAs($bail->landlord, 'sanctum');
+
+        $this->postJson("/api/leases/{$bail->id}/guarantors", ['first_name' => 'Moussa', 'last_name' => 'Diop', 'phone' => '+221771234567'])->assertCreated();
+        $this->postJson("/api/leases/{$bail->id}/guarantors", ['first_name' => 'Awa', 'last_name' => 'Diop', 'phone' => '+221771234567'])
+            ->assertStatus(422)->assertJsonPath('code', 'lease.guarantor_is_tenant');
+    }
+
+    /** P392.01, P392.02 — à la création, à la modification et au renouvellement. */
+    public function test_a_seasonal_rental_has_an_end_and_a_rental_has_no_sale_price(): void
+    {
+        $agence = Agency::factory()->create();
+        $bailleur = User::factory()->withOwnerProfile($agence)->create();
+        $this->actingAs($bailleur, 'sanctum');
+        $corps = ['property_id' => Property::factory()->published()->create(['user_id' => $bailleur->id, 'agency_id' => $agence->id])->id,
+            'tenant_id' => Customer::factory()->create(['added_by_id' => $bailleur->id, 'agency_id' => $agence->id])->id,
+            'type' => 'seasonal_rent', 'start_date' => '2027-01-01', 'monthly_rent' => 100_000, 'deposit_amount' => 0, 'sale_price' => 50_000_000];
+
+        $this->postJson('/api/leases', $corps)->assertStatus(422)->assertJsonValidationErrors('end_date');
+        $id = $this->postJson('/api/leases', $corps + ['end_date' => '2027-03-31'])->assertCreated()->json('data.id');
+        $this->assertNull(Lease::query()->findOrFail($id)->sale_price);
+        $this->patchJson("/api/leases/{$id}", ['end_date' => null])->assertStatus(422)->assertJsonValidationErrors('end_date');
+
+        Lease::query()->findOrFail($id)->forceFill(['status' => 'active'])->save();
+        $this->postJson("/api/leases/{$id}/renew", [])->assertStatus(422)->assertJsonValidationErrors('end_date');
+        $this->postJson("/api/leases/{$id}/renew", ['end_date' => '2027-06-30', 'monthly_rent' => 0])->assertStatus(422)->assertJsonValidationErrors('monthly_rent');
     }
 }

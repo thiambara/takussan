@@ -40,7 +40,7 @@ final class OwnerStatementSnapshots
     public const TABLE = 'owner_statement_snapshots';
 
     /** Les ensembles de lignes comparés entre l'instantané et le calcul du jour. */
-    private const LINE_SETS = ['lease_payments', 'booking_payments', 'late_fees', 'service_provider_bills', 'clawbacks'];
+    private const LINE_SETS = ['lease_payments', 'booking_payments', 'late_fees', 'lease_invoices', 'service_provider_bills', 'clawbacks', 'credits', 'received_by_landlord'];
 
     public function __construct(private readonly OwnerStatementService $statements) {}
 

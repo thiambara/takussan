@@ -7,6 +7,8 @@ use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Conversation;
 use App\Models\Customer;
+use App\Models\CustomerNote;
+use App\Models\Document;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\ConversationStatus;
 use App\Models\Enums\ConversationType;
@@ -14,6 +16,7 @@ use App\Models\Enums\Currency;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\ParticipantRole;
 use App\Models\Enums\RentPeriod;
+use App\Models\Inventory;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
@@ -21,10 +24,13 @@ use App\Models\Message;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\PropertyContactLead;
+use App\Models\PropertyVisit;
 use App\Models\User;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -65,6 +71,13 @@ class RejeuSousLaMemeCleTest extends TestCase
             // TCK-4032 (P350.07) — deux biens au nom du bailleur, prévenu deux fois ; deux baux brouillons.
             'bien saisi pour un bailleur' => ['bien'],
             'bail' => ['bail'],
+            // TCK-4097 (angle 397) — deux états des lieux, deux documents, deux notes, deux fiches ; la visite planifiée,
+            // elle, se faisait refuser au rejeu par son propre créneau.
+            'état des lieux' => ['etat des lieux'],
+            'document' => ['document'],
+            'note d\'une fiche client' => ['note'],
+            'fiche client' => ['client'],
+            'visite planifiée par le personnel' => ['visite'],
         ];
     }
 
@@ -72,11 +85,13 @@ class RejeuSousLaMemeCleTest extends TestCase
     public function test_une_ecriture_rejouee_sous_la_meme_cle_ne_s_ecrit_qu_une_fois(string $nom): void
     {
         [$chemin, $corps, $cle, $lignes, $rendu, $previent] = $this->scene($nom);
+        // Un fichier se consomme au premier envoi : sa scène refait le corps, à l'identique, à chaque envoi.
+        $envoi = $corps instanceof Closure ? $corps : fn (): array => $corps;
 
-        $premiere = $this->postJson($chemin, $corps, ['Idempotency-Key' => $cle])->assertCreated();
+        $premiere = $this->postJson($chemin, $envoi(), ['Idempotency-Key' => $cle])->assertCreated();
         $avis = DB::table('app_notifications')->count();
         $this->travel(30)->seconds();
-        $rejeu = $this->postJson($chemin, $corps, ['Idempotency-Key' => $cle])
+        $rejeu = $this->postJson($chemin, $envoi(), ['Idempotency-Key' => $cle])
             ->assertCreated()
             ->assertHeader('Idempotent-Replayed', 'true');
 
@@ -95,7 +110,7 @@ class RejeuSousLaMemeCleTest extends TestCase
      * Le décor d'un scénario, appelant authentifié compris : [chemin, corps, clé, lignes écrites, chemin JSON de la
      * réponse rejouée (null : la réponse n'est pas comparée), le premier envoi prévient-il ?].
      *
-     * @return array{string, array<string, mixed>, string, Closure(): int, ?string, bool}
+     * @return array{string, array<string, mixed>|Closure(): array<string, mixed>, string, Closure(): int, ?string, bool}
      */
     private function scene(string $nom): array
     {
@@ -111,6 +126,11 @@ class RejeuSousLaMemeCleTest extends TestCase
             'contact d\'un agent' => $this->contactDUnAgent(),
             'bien' => $this->bien(),
             'bail' => $this->bail(),
+            'etat des lieux' => $this->etatDesLieux(),
+            'document' => $this->document(),
+            'note' => $this->note(),
+            'client' => $this->client(),
+            'visite' => $this->visite(),
         };
     }
 
@@ -294,6 +314,78 @@ class RejeuSousLaMemeCleTest extends TestCase
                 'monthly_rent' => 300_000,
             ],
             'c2d3e4f5-a6b7-4c8d-9e0f-bail00000001', fn () => Lease::query()->count(), 'data.reference_number', false,
+        ];
+    }
+
+    private function etatDesLieux(): array
+    {
+        $agency = Agency::factory()->create();
+        Sanctum::actingAs(User::factory()->withAgentProfile($agency)->create());
+        $property = Property::factory()->create(['agency_id' => $agency->id]);
+        $lease = Lease::factory()->create([
+            'property_id' => $property->id,
+            'tenant_id' => Customer::factory()->create(['agency_id' => $agency->id])->id,
+            'landlord_id' => $property->user_id,
+            'agency_id' => $agency->id,
+            'status' => LeaseStatus::Active,
+        ]);
+
+        return [
+            '/api/inventories', ['lease_id' => $lease->id, 'type' => 'move_in', 'general_condition' => 'good', 'rooms' => [['name' => 'Salon', 'condition' => 'good']]],
+            'd3e4f5a6-b7c8-4d9e-8f0a-edl000000001', fn () => Inventory::query()->count(), 'data.id', false,
+        ];
+    }
+
+    private function document(): array
+    {
+        Storage::fake('documents');
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        return [
+            '/api/documents', fn (): array => [
+                'file' => UploadedFile::fake()->create('quittance.pdf', 20, 'application/pdf'),
+                'name' => 'Quittance', 'type' => 'other', 'documentable_type' => 'user', 'documentable_id' => $user->id,
+            ],
+            'd3e4f5a6-b7c8-4d9e-8f0a-doc000000001', fn () => Document::query()->count(), 'data.id', false,
+        ];
+    }
+
+    private function note(): array
+    {
+        $agency = Agency::factory()->create();
+        Sanctum::actingAs(User::factory()->withAgentProfile($agency)->create());
+        $customer = Customer::factory()->create(['agency_id' => $agency->id]);
+
+        return [
+            "/api/customers/{$customer->id}/notes", ['body' => 'Rappeler après la Tabaski.'],
+            'd3e4f5a6-b7c8-4d9e-8f0a-note00000001', fn () => CustomerNote::query()->count(), 'data.id', false,
+        ];
+    }
+
+    /** Sans téléphone ni e-mail : le rapprochement des doublons (409 `customer.duplicate`) n'a rien à comparer. */
+    private function client(): array
+    {
+        Sanctum::actingAs(User::factory()->withAgentProfile(Agency::factory()->create())->create());
+
+        return [
+            '/api/customers', ['first_name' => 'Awa', 'last_name' => 'Diop'],
+            'd3e4f5a6-b7c8-4d9e-8f0a-client000001', fn () => Customer::query()->count(), 'data.id', false,
+        ];
+    }
+
+    private function visite(): array
+    {
+        $agency = Agency::factory()->create();
+        Sanctum::actingAs(User::factory()->withAgentProfile($agency)->create());
+
+        return [
+            '/api/property-visits', [
+                'property_id' => Property::factory()->published()->create(['agency_id' => $agency->id])->id,
+                'customer_id' => Customer::factory()->create(['agency_id' => $agency->id])->id,
+                'scheduled_at' => now()->addDays(2)->setTime(10, 0)->toIso8601String(),
+            ],
+            'd3e4f5a6-b7c8-4d9e-8f0a-visite000001', fn () => PropertyVisit::query()->count(), 'data.id', false,
         ];
     }
 

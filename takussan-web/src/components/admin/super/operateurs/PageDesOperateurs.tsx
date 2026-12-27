@@ -354,7 +354,7 @@ function TableDesOperateurs({ operateurs, onChange }: { readonly operateurs: rea
         density="compact"
         // Maquette : lignes de 40 px, en-tête de 36 px, six colonnes à largeur fixe (tiennent à 1280).
         // En-têtes de la maquette : 11 px, capitales espacées ; cellules de 13 px (rem calculés sur 16 px : la racine ne change pas).
-        className="[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-[0.05em] [&_td]:text-[0.8125rem]"
+        className="[&_table]:min-w-[58rem] [&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-[0.05em] [&_td]:text-[0.8125rem]"
         data-testid="table-des-operateurs"
       />
       {ouvert?.geste === 'niveau' ? (

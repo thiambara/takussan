@@ -124,6 +124,7 @@ class ImpersonationReadSweepTest extends TestCase
         'api/activity-log/{entity}/{id}' => '{entity} et {id} : deux paramètres sans valeur dans la garde',
         'api/agencies/{agency}/response-time' => '204 : l\'agence n\'a pas assez de réponses mesurées',
         'api/agencies/{agency}/roles/{role}' => self::SANS_FICHE,
+        'api/agencies/{agency}/service-providers/{sp_profile}/upcoming-visits' => 'la cible n\'a pas de profil de prestataire',
         'api/audit-log/{entity}/{id}' => '{entity} et {id} : deux paramètres sans valeur dans la garde',
         'api/bank-statements/{statement}' => self::SANS_FICHE,
         'api/bank-statements/{statement}/lines' => self::SANS_FICHE,

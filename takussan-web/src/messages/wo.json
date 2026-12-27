@@ -322,7 +322,8 @@
         },
         "epingler": "Glisser {libelle} vers les épingles (flèche haut)"
       },
-      "reports": "Rapports"
+      "reports": "Rapports",
+      "myPayments": "Mes paiements"
     },
     "admin": {
       "team": "Ekib",
@@ -2457,13 +2458,14 @@
       "emptyHint": "Bindal li kiliyaan bi di seet ci tënk bi : xaalis, xeetu kër, dëkk.",
       "count": "{count, plural, one {# kër moo méngoo} other {# kër ñoo méngoo}} ak li mu soxla.",
       "select": "Tànn « {title} » ngir yónne ko",
-      "notShareable": "« {title} » du ci kaw : mënuñu ko yónne",
+      "notShareable": "« {title} » n'est pas en ligne : il ne peut pas être envoyé",
       "private": "du ci kaw",
       "shareIntro": "Asalaa maalekum {firstName}, men naa la won kër yii méngoo ak li ngay seet :",
       "share": "{count, plural, =0 {Tànnal kër yi ngay yónne} one {Yónne # kër ci WhatsApp} other {Yónne # kër ci WhatsApp}}",
       "noWhatsapp": "Bu amul nimero bu ñu mën a jot, mënuñu yónne tànn bi ci WhatsApp.",
       "occupiedUntil": "Occupé jusqu’au {jour}",
-      "occupied": "Occupé"
+      "occupied": "Occupé",
+      "horsLigne": "hors ligne"
     },
     "referent": {
       "title": "Ki ko yor",
@@ -2685,7 +2687,14 @@
         },
         "resendCodeCta": "Yónneeti kod",
         "agenceFermera": "Votre agence {agence} fermera avec votre compte.",
-        "espaceFermera": "Votre espace {agence} fermera avec votre compte."
+        "espaceFermera": "Votre espace {agence} fermera avec votre compte.",
+        "sommeDue": {
+          "lease": "{montant} doivent encore vous être remboursés (bail {reference}).",
+          "booking": "{montant} doivent encore vous être remboursés (réservation {reference}).",
+          "invoice": "{montant} doivent encore vous être remboursés (facture {reference})."
+        },
+        "sommeDueSansReference": "{montant} doivent encore vous être remboursés.",
+        "sommesDuesEffet": "{count, plural, one {Supprimer votre compte n’annule pas cette somme, mais vous ne pourrez plus la suivre ici.} other {Supprimer votre compte n’annule pas ces sommes, mais vous ne pourrez plus les suivre ici.}}"
       },
       "banner": {
         "title": "Suufeel bi tëju ci waxtu",
@@ -3207,7 +3216,8 @@
           "action": "Confirmer : {montant}",
           "texte": "{nom} pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend.",
           "texteSansNom": "Le prestataire pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend."
-        }
+        },
+        "devisExpire": "Ce devis n’est plus valable : sa date est passée. Refusez-le pour en recevoir un nouveau."
       },
       "parAuteur": "{auteur} · {heure}",
       "refusDuDevis": {
@@ -3274,11 +3284,11 @@
         "notice_withdrawn": "Le préavis a été retiré : le bail continue."
       },
       "lease_payment": {
-        "due_soon": "Le loyer arrive à échéance le {date}.",
-        "overdue": "Le loyer du {date} est en retard de {jours, plural, one {# jour} other {# jours}}.",
-        "paid": "Le loyer a été payé.",
-        "receipt_issued": "La quittance a été émise.",
-        "reminded": "Une relance a été faite pour le loyer du {date}.",
+        "due_soon": "{nature, select, deposit {La caution arrive à échéance le {date}.} charges {Les charges arrivent à échéance le {date}.} regularization {La régularisation de charges arrive à échéance le {date}.} penalty {La pénalité arrive à échéance le {date}.} sale_price {Le paiement de la vente arrive à échéance le {date}.} other {Le loyer arrive à échéance le {date}.}}",
+        "overdue": "{nature, select, deposit {La caution du {date} est en retard de {jours, plural, one {# jour} other {# jours}}.} charges {Les charges du {date} sont en retard de {jours, plural, one {# jour} other {# jours}}.} regularization {La régularisation de charges du {date} est en retard de {jours, plural, one {# jour} other {# jours}}.} penalty {La pénalité du {date} est en retard de {jours, plural, one {# jour} other {# jours}}.} sale_price {Le paiement de la vente du {date} est en retard de {jours, plural, one {# jour} other {# jours}}.} other {Le loyer du {date} est en retard de {jours, plural, one {# jour} other {# jours}}.}}",
+        "paid": "{nature, select, deposit {La caution a été payée.} charges {Les charges ont été payées.} regularization {La régularisation de charges a été payée.} penalty {La pénalité a été payée.} sale_price {Le paiement de la vente a été payé.} other {Le loyer a été payé.}}",
+        "receipt_issued": "{nature, select, deposit {Le reçu a été émis.} regularization {Le reçu a été émis.} penalty {Le reçu a été émis.} sale_price {Le reçu a été émis.} charges {Le reçu a été émis.} other {La quittance a été émise.}}",
+        "reminded": "{nature, select, deposit {Une relance a été faite pour la caution du {date}.} charges {Une relance a été faite pour les charges du {date}.} regularization {Une relance a été faite pour la régularisation de charges du {date}.} penalty {Une relance a été faite pour la pénalité du {date}.} other {Une relance a été faite pour le loyer du {date}.}}",
         "cancelled": "L’échéance du {date} a été annulée : elle n’est plus à payer."
       },
       "maintenance": {
@@ -3349,7 +3359,9 @@
         "finDePeriode": "Fin de période",
         "sansTerme": "Sans terme",
         "sortie": "Sortie",
-        "revision": "Révision {date}"
+        "revision": "Révision {date}",
+        "enRetardEtPenalites": "{n, plural, one {# échéance en retard} other {# échéances en retard}}, pénalités comprises",
+        "penalites": "Pénalités de retard à régler"
       },
       "reservation": {
         "statut": {
@@ -3646,7 +3658,8 @@
           "kept": "Tenu",
           "cancelled": "Annulé",
           "question": "Tenu ?"
-        }
+        },
+        "rouvert": "Rouvert le {date} : « {motif} »"
       },
       "feuille": {
         "enregistrer": "Enregistrer",
@@ -3838,7 +3851,8 @@
       },
       "error": {
         "generic": "Lu ñu xamul am na, jeemal ndax.",
-        "checkoutInProgress": "Fey bu {amount} ci internet mu ngi dox ba tey ci bii fey. Mottaliléen ko, walla jéemaatal ginnaaw {time}."
+        "checkoutInProgress": "Fey bu {amount} ci internet mu ngi dox ba tey ci bii fey. Mottaliléen ko, walla jéemaatal ginnaaw {time}.",
+        "essaiEncoreOuvert": "Votre premier paiement n’a pas abouti, mais il est peut-être encore en cours. Reprenez-le avec le même moyen de paiement, ou réessayez après {time}."
       },
       "breakdown": {
         "rent": "Luwaasu kër",
@@ -4043,7 +4057,9 @@
         "action": "Remettre à payer",
         "effet": "La facture {reference} redevient due et garde son numéro ; la date et le moyen du paiement s’effacent. À utiliser si elle a été notée payée par erreur : si vous avez rendu de l’argent, ce n’est pas ce geste.",
         "fait": "La facture est de nouveau à payer."
-      }
+      },
+      "remboursementParTakussan": "Un paiement en ligne a été reçu en trop sur cette facture. Le remboursement passe par Takussan.",
+      "resteARembourser": "Reste à rembourser : {montant}"
     },
     "payoutDialog": {
       "viewStatement": "Voir le relevé du mois",
@@ -4076,7 +4092,7 @@
       "colDate": "Fey nañu ko ci",
       "colAmount": "Xaalis",
       "colCommission": "Commission",
-      "leaseLine": "Loyer — bail {reference}",
+      "leaseLine": "{nature, select, charges {Charges} regularization {Régularisation de charges} penalty {Pénalité} other {Loyer}} — bail {reference}",
       "lateFeeLine": "Pénalité de retard — bail {reference}",
       "bookingLine": "Réservation {reference}",
       "billLine": "Intervention {reference}",
@@ -4104,7 +4120,17 @@
       "unverifyFailed": "La vérification n'a pas pu être retirée.",
       "verifyFailed": "Saytu bi antuwul.",
       "notesExemple": "Ex. : Reversement des loyers de mars, frais de gestion déduits",
-      "clawbackOutstanding": "Ce bailleur doit encore {amount} à l'agence, que ce calcul ne retient pas. La somme se retiendra sur un prochain reversement, ou se solde dans « Reprises en cours » s'il l'a réglée autrement."
+      "clawbackOutstanding": "Ce bailleur doit encore {amount} à l'agence, que ce calcul ne retient pas. La somme se retiendra sur un prochain reversement, ou se solde dans « Reprises en cours » s'il l'a réglée autrement.",
+      "credit": "Rendu au bailleur",
+      "creditBooking": "Acompte rendu par le bailleur — réservation {reference}",
+      "creditCommission": "Commission qui n'est plus due — {reference}",
+      "receivedByLandlord": "Reçu par le bailleur, hors du calcul",
+      "receivedByLandlordCommission": "Commission due à l'agence : {amount}",
+      "exitPenaltyLine": "Indemnité de départ — bail {reference}",
+      "depositRetentionLine": "Part retenue sur la caution — bail {reference}",
+      "leaseInvoiceLine": "Facture du bail — {reference}",
+      "saleLine": "Vente — contrat {reference}",
+      "rateFromContract": "({rate} % du contrat)"
     },
     "payoutDetail": {
       "title": "Peymaan {reference}",
@@ -4157,7 +4183,15 @@
       "nomDeLAvis": "avis-de-versement-{reference}.pdf",
       "cashNoteExemple": "Ex. : Reçu n° 0142 remis en main propre",
       "offsetByClawback": "Compensé par une reprise de {amount} : aucun argent n'est à verser.",
-      "nothingToPay": "Net à zéro : aucun argent n'est à verser."
+      "nothingToPay": "Net à zéro : aucun argent n'est à verser.",
+      "clawback": "Reprise",
+      "credit": "Rendu au bailleur",
+      "annulation": {
+        "titre": "Annuler le reversement",
+        "effet": "Rien ne sera versé. Les montants qu'il regroupe pourront entrer dans un autre reversement.",
+        "confirmer": "Annuler le reversement",
+        "fait": "Reversement annulé."
+      }
     },
     "customer": {
       "nextTitle": "Fey bi ci topp",
@@ -4203,7 +4237,14 @@
       "sentOn": "Relevé envoyé le {date}",
       "rectificationTitle": "Rectificatif au {date}",
       "rectificationIntro": "Écritures enregistrées depuis l'envoi de ce relevé. Les totaux ci-dessus sont ceux du relevé envoyé.",
-      "clawback": "Reprise"
+      "clawback": "Reprise",
+      "credit": "Rendu par l'agence",
+      "receivedByYou": "Reçu par vous : {amount}. L'agence ne vous reverse pas cette somme ; sa commission ({commission}) est retenue sur un prochain reversement.",
+      "receivedByLandlord": "Reçu par le bailleur : {amount}. Commission due à l'agence : {commission}.",
+      "leaseInvoice": {
+        "exit_penalty": "Dont indemnité de départ — bail {reference}",
+        "deposit_retention": "Dont part retenue sur la caution — bail {reference}"
+      }
     },
     "serviceProviderBills": {
       "providerTitle": "Samay factuur liggéey",
@@ -4260,7 +4301,9 @@
         "titre": "Paiement confirmé",
         "texte": "Votre paiement est bien reçu.",
         "texteQuittance": "Votre paiement est bien reçu. Votre quittance est disponible.",
-        "partPenalite": "Votre pénalité de retard avait déjà été réglée à l’agence : cette part vous sera remboursée."
+        "partPenalite": "Votre pénalité de retard avait déjà été réglée à l’agence : cette part vous sera remboursée.",
+        "partEnTrop": "Une partie de ce paiement dépasse ce que vous deviez encore : l’agence vous la remboursera.",
+        "texteRecu": "Votre paiement est bien reçu. Votre reçu est disponible."
       },
       "echec": {
         "titre": "Paiement non abouti",
@@ -4274,7 +4317,8 @@
         "texte": "Votre paiement est arrivé sur une échéance déjà payée. L’agence vous le rendra.",
         "texteAnnulee": "Votre paiement est arrivé sur une échéance annulée. L’agence vous le rendra.",
         "titreReservation": "Cette réservation a été annulée : nous vous remboursons",
-        "texteReservation": "Votre paiement est arrivé sur une réservation annulée. L’agence vous le rendra."
+        "texteReservation": "Votre paiement est arrivé sur une réservation annulée. L’agence vous le rendra.",
+        "texteSejourRegle": "Votre séjour était déjà réglé. L’agence vous rendra cette somme."
       },
       "dejaRembourse": {
         "titre": "Ce paiement vous a été remboursé"
@@ -4317,6 +4361,12 @@
         "texte": "Elle n’est plus due. Si vous avez été débité, l’agence vous remboursera.",
         "titreReservation": "Cette réservation a été annulée",
         "texteReservation": "Vous n’avez plus à la payer. Si vous avez été débité, l’agence vous remboursera."
+      },
+      "natures": {
+        "deposit": "Caution",
+        "charges": "Charges",
+        "regularization": "Régularisation de charges",
+        "penalty": "Pénalité"
       }
     },
     "locataire": {
@@ -4327,11 +4377,13 @@
           "loyers": "{n, plural, one {# loyer} other {# loyers}}",
           "charges": "{n, plural, one {# échéance de charges} other {# échéances de charges}}",
           "penalites": "{n, plural, one {# pénalité de retard} other {# pénalités de retard}}",
-          "penalitesDe": "{n, plural, one {# pénalité de retard} other {# pénalités de retard}} ({mois})"
+          "penalitesDe": "{n, plural, one {# pénalité de retard} other {# pénalités de retard}} ({mois})",
+          "regularisations": "{n, plural, one {# régularisation de charges} other {# régularisations de charges}}",
+          "penalitesPosees": "{n, plural, one {# pénalité} other {# pénalités}}"
         },
         "lieu": {
           "agence": "à régler à l’agence",
-          "agenceNommee": "à régler à l’agence {agence}",
+          "agenceNommee": "{n, plural, one {à régler à l’agence {agence}} other {à régler aux agences {agence}}}",
           "enLigne": "à régler en ligne",
           "mixte": "dont {enLigne} en ligne et {aLAgence} à l’agence"
         },
@@ -4345,7 +4397,9 @@
           "loyer": "Loyer",
           "loyerPayeLe": "Loyer payé le {date}{jours, plural, =0 {} one { · # jour de retard} other { · # jours de retard}}",
           "echeanceDu": "Échéance du {date}",
-          "dueDepuis": "Échéance du {date} · {jours, plural, one {# jour de retard} other {# jours de retard}}"
+          "dueDepuis": "Échéance du {date} · {jours, plural, one {# jour de retard} other {# jours de retard}}",
+          "regularisation": "Régularisation de charges",
+          "penalitePosee": "Pénalité"
         },
         "aJour": "Vous êtes à jour",
         "prochainLoyer": "Prochain loyer",
@@ -4419,7 +4473,10 @@
             "echec": "L’archive n’a pas pu être téléchargée. Réessayez.",
             "demande": "La préparation de l’archive n’a pas pu être demandée. Réessayez."
           }
-        }
+        },
+        "prix": "Part du prix",
+        "regularisation": "Régularisation de charges",
+        "penalite": "Pénalité"
       },
       "agence": {
         "titre": "Comment payer à l’agence",
@@ -4467,7 +4524,11 @@
         "annuler": "Annuler",
         "redirection": "Redirection…",
         "payerAvec": "Payer {montant} avec {fournisseur}",
-        "payer": "Payer {montant}"
+        "payer": "Payer {montant}",
+        "titreRegularisation": "Payer la régularisation de charges",
+        "titrePenalitePosee": "Payer la pénalité",
+        "regularisation": "Régularisation de charges",
+        "penalitePosee": "Pénalité"
       },
       "factures": {
         "titre": "Mes factures",
@@ -4609,7 +4670,7 @@
     },
     "reprisesEnCours": {
       "titre": "Reprises en cours",
-      "description": "Des loyers ou des acomptes déjà reversés ont été remboursés : ces bailleurs doivent rendre leur part. Elle se retient sur leur prochain reversement. Si un bailleur vous l'a réglée autrement, soldez-la ici.",
+      "description": "Des loyers ou des acomptes déjà reversés ont été remboursés, ou des bailleurs ont reçu eux-mêmes des sommes dont la commission vous est due. Ce qu'ils doivent se retient sur leur prochain reversement. Si un bailleur vous l'a réglé autrement, soldez-le ici.",
       "lectureEchouee": "Les reprises en cours n'ont pas pu être lues.",
       "bailleurSansNom": "Bailleur sans nom",
       "originePiece": "{bien} · remboursé le {date}",
@@ -4627,7 +4688,8 @@
         "noteExemple": "Ex. : Virement reçu le 12 mars, réf. VIR-0312",
         "annuler": "Annuler",
         "confirmer": "Solder"
-      }
+      },
+      "origineCommission": "{bien} · commission d'une somme reçue par le bailleur le {date}"
     },
     "saisie": {
       "referenceDejaUtilisee": "Cette référence a déjà servi pour un autre paiement de l’agence. Vous pouvez quand même enregistrer.",
@@ -4647,7 +4709,11 @@
         "refunded_summary": "{refunded} delloo ci {total} — {date}",
         "reason_prefix": "Mboor téye",
         "cta": "Delloo kaution",
-        "continue_cta": "Sopp lépp"
+        "continue_cta": "Sopp lépp",
+        "held_by_you": "Vous détenez cette caution : rendez-la au locataire, puis enregistrez-le ici.",
+        "held_by_landlord": "Le bailleur détient cette caution : lui seul enregistre sa restitution.",
+        "recorded_title": "Restitution de la caution enregistrée",
+        "recorded_summary": "{refunded} à rendre sur {total} — enregistrée le {date}, versement en attente"
       },
       "modal": {
         "title": "Delloo kaution",
@@ -4667,7 +4733,14 @@
         "total_too_large": "Ces pièces dépassent {max} Mo à elles toutes : retirez-en ou allégez-les.",
         "amount_placeholder": "Ex. : 150 000"
       },
-      "error_generic": "Delloo gi am na njuumte, jeemal ndax."
+      "error_generic": "Delloo gi am na njuumte, jeemal ndax.",
+      "vente": {
+        "none_title": "Somme à rendre à l’acheteur",
+        "partial_title": "Somme rendue en partie à l’acheteur",
+        "full_title": "Somme rendue à l’acheteur",
+        "cta": "Rendre la somme à l’acheteur",
+        "remaining": "Reste à rendre : {amount} {currency}"
+      }
     },
     "renewal": {
       "cta": "Yeesalaat luwé",
@@ -4764,6 +4837,18 @@
         "cancelled_toast_body": "La vente revient à l'état actif.",
         "cancel_failed_title": "La vente n'a pas pu être maintenue",
         "cancel": "Fermer"
+      },
+      "penalty_waived": "Abandonnée le {date}",
+      "waive": {
+        "cta": "Renoncer à l’indemnité",
+        "titre": "Renoncer à l’indemnité de départ",
+        "effet": "L’indemnité de {montant} n’est plus à payer et sa facture est annulée par un avoir. Le bail prend fin à sa date d’effet, et la caution se restitue. Le locataire et le bailleur en sont avertis. Ce geste ne se défait pas.",
+        "motif": "Motif",
+        "motifExemple": "Ex. accord avec le locataire",
+        "annuler": "Annuler",
+        "confirmer": "Renoncer",
+        "fait": "Indemnité abandonnée",
+        "echec": "L’indemnité n’a pas pu être abandonnée."
       }
     },
     "error_generic": "Lu ñu mën a def amul.",
@@ -4912,8 +4997,8 @@
       "fromBookingHint": "Le bien et le locataire sont ceux de la réservation. À la création du bail, elle passe à « terminée » et libère ses dates.",
       "fromBookingError": "La réservation n'a pas pu être chargée.",
       "candidatureClose": {
-        "message": "La candidature {reference} est close (annulée, refusée ou expirée) : le bail peut se créer sans elle.",
-        "sansElle": "Créer un bail sans candidature"
+        "message": "La demande {reference} est close (annulée, refusée ou expirée) : le contrat peut se créer sans elle.",
+        "sansElle": "Créer un contrat sans elle"
       },
       "titre": "Nouveau bail",
       "etapes": {
@@ -5123,7 +5208,13 @@
         "deposit": "Caution",
         "deposit_refund": "Remboursement de caution",
         "regularization": "Régularisation",
-        "autre": "Paiement"
+        "autre": "Paiement",
+        "sale_price": "Part du prix"
+      },
+      "partDuPrix": {
+        "titre": "Encaisser une part du prix",
+        "reste": "Reste à encaisser : {montant}",
+        "montant": "Montant reçu"
       }
     },
     "guarantor": {
@@ -5235,7 +5326,8 @@
         "aVenir": "{mois} : à régler le {date}",
         "aRegler": "À régler auprès de votre agence",
         "echeancesEnRetard": "{n, plural, one {# échéance en retard} other {# échéances en retard}}",
-        "relancer": "Relancer"
+        "relancer": "Relancer",
+        "venteVersee": "Versé : {recu} · Reste : {reste}"
       },
       "duree": {
         "titre": "Durée",
@@ -5256,7 +5348,9 @@
         "encaissee": "Encaissée le {date}",
         "aEncaisser": "À encaisser",
         "reprise": "Reprise du bail précédent",
-        "verseeAvant": "Versée avant Takussan"
+        "verseeAvant": "Versée avant Takussan",
+        "chezVous": "Reçue le {date} · vous la détenez",
+        "chezLeBailleur": "Reçue le {date} · détenue par le bailleur"
       },
       "termes": {
         "titre": "Modifier les termes",
@@ -5335,7 +5429,10 @@
         "annulerLAchat": "Pour annuler cet achat, écrivez à l’agence.",
         "ecrire": "Écrire",
         "messageA": "Message à {nom}",
-        "loyersManquants": "Émettre des loyers manquants"
+        "loyersManquants": "Émettre des loyers manquants",
+        "commission": "Compléter la commission",
+        "partDuPrix": "Encaisser une part du prix",
+        "rendreALAcheteur": "Rendre la somme à l’acheteur"
       },
       "dossier": {
         "titre": "Le dossier",
@@ -5455,6 +5552,10 @@
           "effet": "{periode}, {montant} : l’échéance redevient due, sans date ni moyen, et sa quittance ne se télécharge plus. Le locataire et le bailleur qui avaient reçu l’avis du paiement recevront un avis rectificatif. Si la part du bailleur lui a déjà été versée, elle sera reprise sur son prochain reversement. Aucun argent n’est rendu : si vous avez rendu une somme, ce n’est pas ce geste.",
           "fait": "Encaissement annulé : l’échéance est de nouveau due.",
           "echec": "L’encaissement n’a pas pu être annulé."
+        },
+        "tropPaye": {
+          "aRembourser": "Payé en trop, à rembourser : {montant}",
+          "parTakussan": "Payé en trop : {montant}. Le remboursement passe par Takussan."
         }
       },
       "types": {
@@ -5470,6 +5571,15 @@
         "emettre": "{n, plural, =0 {Émettre} one {Émettre # loyer} other {Émettre # loyers}}",
         "enCours": "Émission…",
         "emis": "{n, plural, one {# loyer émis} other {# loyers émis}}"
+      },
+      "commission": {
+        "titre": "Compléter la commission",
+        "aide": "Le bailleur a activé ce bail sans commission. Vous la saisissez une seule fois : elle ne se modifiera plus.",
+        "agent": "Agent du bail",
+        "sansAgent": "Aucun agent",
+        "annuler": "Annuler",
+        "enregistrer": "Enregistrer",
+        "enregistree": "Commission enregistrée"
       }
     },
     "abandon": {
@@ -5497,7 +5607,11 @@
       "abandonne": "Brouillon abandonné.",
       "abandonneEtFerme": "Brouillon abandonné, et candidature fermée.",
       "fermetureEchouee": "Brouillon abandonné, mais la candidature n'a pas pu être fermée. Fermez-la depuis sa fiche.",
-      "motifExemple": "Ex. : Le locataire s’est désisté avant la signature"
+      "motifExemple": "Ex. : Le locataire s’est désisté avant la signature",
+      "motifDeFermeture": "Motif de la fermeture",
+      "motifDeFermetureAide": "Le candidat lira ce motif.",
+      "motifDeFermetureAideSansCompte": "Ce client n'a pas de compte : ce motif reste sur la candidature.",
+      "motifDeFermetureExemple": "Ex. : Le logement n’est plus proposé à la location"
     },
     "liste": {
       "titre": "Baux",
@@ -5548,7 +5662,8 @@
         "deposit_to_refund": "Caution à restituer · sorti le {date}",
         "ending_soon": "Fin du bail le {date}",
         "onboarding_incomplete": "Entrée dans les lieux incomplète",
-        "onboarding_incomplete_n": "{n, plural, one {# étape d’entrée manquante} other {# étapes d’entrée manquantes}}"
+        "onboarding_incomplete_n": "{n, plural, one {# étape d’entrée manquante} other {# étapes d’entrée manquantes}}",
+        "venteARendre": "Somme à rendre à l’acheteur · annulée le {date}"
       },
       "ages": {
         "depuis": "depuis {n} j",
@@ -5564,7 +5679,8 @@
         "rent_review_open": "Réviser",
         "ending_soon": "Proposer le renouvellement",
         "deposit_to_refund": "Restituer la caution",
-        "onboarding_incomplete": "Relancer le locataire"
+        "onboarding_incomplete": "Relancer le locataire",
+        "rendreALAcheteur": "Rendre à l’acheteur"
       },
       "gestesCourts": {
         "signature_pending": "Relancer la signature",
@@ -5836,7 +5952,14 @@
         "reason_placeholder": "Duma am jamono bés boobu, sorewul sama gox…",
         "confirm_decline": "Dëggal bañ bi",
         "back": "Dellu",
-        "failed": "Sa tontu deñu ko denc. Jéemaatal."
+        "failed": "Sa tontu deñu ko denc. Jéemaatal.",
+        "propose": "Proposer un créneau",
+        "slot": {
+          "label": "Date et heure de passage",
+          "hint": "Heure de Dakar. L’agence et le locataire la verront.",
+          "send": "Accepter avec ce créneau",
+          "required": "Choisissez une date et une heure."
+        }
       },
       "access": {
         "title": "Naka lañuy duggee ci kër gi",
@@ -5915,7 +6038,8 @@
         "approve_text": "Le prestataire pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend.",
         "reopen": "Reprendre la décision",
         "reopen_title": "Reprendre la décision ?",
-        "reopen_text": "Le devis attendra de nouveau une décision, et le prestataire en sera averti."
+        "reopen_text": "Le devis attendra de nouveau une décision, et le prestataire en sera averti.",
+        "expired": "Ce devis n’est plus valable : sa date est passée. Refusez-le pour que le prestataire en envoie un nouveau."
       },
       "quote_form": {
         "title": "Yónne devi",
@@ -5940,6 +6064,14 @@
       },
       "list": {
         "agency": "Ajaas {name}"
+      },
+      "tenantSlots": {
+        "title": "Le locataire propose",
+        "note": "Son mot : « {note} »",
+        "past": "{date} (déjà passé)",
+        "pick": "Fixer ce créneau",
+        "pickFor": "Fixer ce créneau : {date}",
+        "failed": "Le créneau n’a pas pu être fixé. Réessayez."
       }
     },
     "files": {
@@ -6190,7 +6322,8 @@
           "action": "Confirmer : {montant}",
           "texte": "{nom} pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend.",
           "texteSansNom": "Le prestataire pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend."
-        }
+        },
+        "expire": "Ce devis n’est plus valable : sa date est passée. Refusez-le pour que le prestataire en envoie un nouveau."
       },
       "enCours": {
         "titre": "En cours sur vos biens",
@@ -6489,6 +6622,16 @@
       "garder": "Garder la demande",
       "confirmer": "Annuler la demande",
       "motifLu": "Motif : {motif}"
+    },
+    "consignes": {
+      "titre": "Consignes d’accès",
+      "vide": "Aucune consigne : le prestataire ne verra que l’adresse.",
+      "aide": "Code, clés, gardien… Le prestataire les lit une fois l’intervention acceptée.",
+      "ajouter": "Ajouter",
+      "modifier": "Modifier",
+      "enregistrer": "Enregistrer",
+      "annuler": "Annuler",
+      "exemple": "Ex. : clés chez le gardien, porte B, 2e étage"
     }
   },
   "recentlyViewed": {
@@ -6896,7 +7039,9 @@
       "bedroomsShort": "{count} neeg",
       "alsoAlert": "Xamal ma bés bu nekk kër yu bees yu ko méngoo",
       "alsoAlertHint": "Doo ko war. Mën nga ko fay walla soppi ni muy faral di ñëw ci say seet yu ñu denc.",
-      "savedWithAlert": "Denc nañu seet gi, ak ab xamle bés bu nekk : {channels}."
+      "savedWithAlert": "Denc nañu seet gi, ak ab xamle bés bu nekk : {channels}.",
+      "sessionFermee": "Votre session est fermée.",
+      "seReconnecter": "Se reconnecter"
     },
     "alertChannels": {
       "inapp": "ci appli bi",
@@ -7571,7 +7716,6 @@
       "metaTitle": "{name} — Ajaŋu kër",
       "metaSummary": "{count, plural, other {# kër}}",
       "metaSummaryInCity": "{count, plural, other {# kër}} ci {city}",
-      "experience": "{count, plural, other {# at}} ci liggéey bi",
       "contactSubject": "Kontak ci Takussan — {name}",
       "notFoundTitle": "Gisuñu ajaŋ bi",
       "notFoundBody": "Ajaŋ bii nekkatul ci lim bi mbaa ñu jële na ko. Xoolal katalog bi ngir gis beneen jëfandikukat.",
@@ -7935,6 +8079,21 @@
       "creneauxDepasses": "{count, plural, one {# créneau dépassé} other {# créneaux dépassés}}",
       "menu": {
         "ouvrir": "Plus d’actions pour {nom}"
+      },
+      "pause": {
+        "action": "Mettre en pause",
+        "titre": "Mettre {nom} en pause ?",
+        "texte": "Vous ne pourrez plus lui confier d’intervention, et celles qui sont en cours lui seront fermées. Vous pourrez reprendre plus tard, avec le filtre « En pause ».",
+        "passages": "{count, plural, one {# passage est prévu avec ce prestataire. Confiez-le à quelqu’un d’autre avant la pause :} other {# passages sont prévus avec ce prestataire. Confiez-les à quelqu’un d’autre avant la pause :}}",
+        "autres": "{count, plural, one {et # autre passage} other {et # autres passages}}",
+        "lectureEchouee": "Les passages prévus n’ont pas pu être lus.",
+        "confirmer": "Mettre en pause",
+        "faite": "{nom} est en pause.",
+        "echec": "La pause n’a pas été enregistrée. Réessayez.",
+        "reprendre": "Reprendre",
+        "reprise": "{nom} peut de nouveau recevoir des interventions.",
+        "repriseEchec": "La reprise n’a pas été enregistrée. Réessayez.",
+        "enPause": "En pause"
       }
     }
   },
@@ -8112,7 +8271,9 @@
         "verification": "Vérification…",
         "aideContinuer": "Le bouton s’allume au sixième chiffre.",
         "trop": "Le SMS n’est pas parti : trop d’envois vers ce numéro. Réessayez dans {minutes} min, ou vérifiez le numéro.",
-        "verifie": "Numéro vérifié · <chiffres>{numero}</chiffres>"
+        "verifie": "Numéro vérifié · <chiffres>{numero}</chiffres>",
+        "sansCode": "Les codes par SMS ne partent pas vers ce pays. Gardez ce numéro et continuez : vous vous connecterez avec votre e-mail.",
+        "continuerSansCode": "Continuer sans code"
       },
       "bailleur": {
         "titre": "Vos biens chez {agence}",
@@ -9344,7 +9505,8 @@
           },
           "rentDuCourt": "Loyer {mois}",
           "chargesDuCourt": "Charges {mois}",
-          "penaltyDuCourt": "Pénalité {mois}"
+          "penaltyDuCourt": "Pénalité {mois}",
+          "sale_price": "Part du prix"
         },
         "encaissements": {
           "recherche": "Chercher un locataire, un bien, une référence",
@@ -9380,7 +9542,8 @@
             "cautionsRendues": "hors cautions rendues {montant} ({count})",
             "enAttente": "En attente",
             "virementsAnnonces": "{count, plural, one {# virement annoncé} other {# virements annoncés}}",
-            "paiementsEnAttente": "{count, plural, =0 {aucun paiement en attente} one {# paiement en attente} other {# paiements en attente}}"
+            "paiementsEnAttente": "{count, plural, =0 {aucun paiement en attente} one {# paiement en attente} other {# paiements en attente}}",
+            "recusParLeBailleur": "dont reçus par des bailleurs {montant}"
           },
           "colonnes": {
             "payeur": "Payeur",
@@ -9887,7 +10050,9 @@
         "lease_payment_annulled": "Encaissement annulé",
         "late_fee_annulled": "Règlement de la pénalité annulé",
         "invoice_reopened": "Facture remise à payer",
-        "booking_payment_annulled": "Paiement de réservation annulé"
+        "booking_payment_annulled": "Paiement de réservation annulé",
+        "lease_exit_penalty_waived": "Indemnité de départ abandonnée",
+        "visit_report_changed": "Compte rendu de visite modifié"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",
@@ -11183,7 +11348,10 @@
         "invoice": "Faktiir",
         "payout": "Delloo",
         "platform_payout": "Reversement de la plateforme",
-        "lease_payment_late_fee": "Pénalité de retard payée seule"
+        "lease_payment_late_fee": "Pénalité de retard payée seule",
+        "lease_payment_duplicate": "Loyer payé en trop",
+        "booking_payment_duplicate": "Paiement de réservation payé en trop",
+        "invoice_duplicate": "Facture payée en trop"
       },
       "import": {
         "title": "Yebal ab relevé",
@@ -11332,7 +11500,9 @@
         "metaTitle": "Relevé bànk bi",
         "introuvable": "Ce relevé n’existe pas",
         "introuvableTexte": "Il a peut-être été supprimé, ou il appartient à une autre agence.",
-        "versLaListe": "Retour au rapprochement"
+        "versLaListe": "Retour au rapprochement",
+        "finaliseLe": "Finalisé le {date}",
+        "finaliseLePar": "Finalisé le {date} par {nom}"
       },
       "search": {
         "title": "Seet fey bi",
@@ -11477,7 +11647,8 @@
           "retablir": "Rétablir",
           "retablirPour": "Rétablir le paiement de {qui}",
           "quand": "{motif} · le {date}",
-          "erreur": "Les paiements ignorés n’ont pas pu être lus."
+          "erreur": "Les paiements ignorés n’ont pas pu être lus.",
+          "quandPar": "{motif} · le {date}, par {nom}"
         }
       },
       "vide": {
@@ -11514,6 +11685,10 @@
           "csv": "CSV — colonnes réglables",
           "ofx": "OFX"
         }
+      },
+      "statutDuDoublon": {
+        "to_refund": "Payé en trop, à rembourser",
+        "refunded": "Payé en trop, remboursé"
       }
     },
     "agencyPublicProfile": {
@@ -12230,6 +12405,14 @@
         "precedent": "Champ précédent",
         "suivant": "Champ suivant",
         "position": "{partie} · {current}/{total}"
+      },
+      "dejaCreee": {
+        "titre": "Cette annonce est déjà créée",
+        "texte": "Le bien est enregistré. Ouvrez sa fiche pour ajouter ce qui manque, comme les photos, ou pour le publier.",
+        "ouvrir": "Ouvrir sa fiche",
+        "recommencer": "Commencer une autre annonce",
+        "echec": "Impossible de commencer une autre annonce pour le moment. Réessayez.",
+        "supprimee": "Le bien créé avec ce brouillon a été supprimé. Vous pouvez le publier de nouveau à partir d’ici."
       }
     },
     "titleTypes": {
@@ -12344,7 +12527,6 @@
       "back": "Kayit yi",
       "expiry": "Jeex: {date}",
       "verified": "Ñu ko wóoral",
-      "not_verified": "Ñu ko wóoralul",
       "active_version": "Wersioŋ bi jëf",
       "comment_quoted": "“{comment}”",
       "forbidden": "Votre profil actif ne permet pas d'ouvrir ce document."
@@ -12492,7 +12674,8 @@
         "facture": "Facture {reference}",
         "devis": "Devis",
         "rapport": "Rapport de fin d’intervention",
-        "document": "Document"
+        "document": "Document",
+        "prixDeVente": "Reçu du prix de vente"
       },
       "detail": {
         "genere": "{date} · PDF",
@@ -12503,7 +12686,6 @@
         "genere": "Généré par Takussan",
         "genereCourt": "Généré",
         "verifie": "Vérifié",
-        "attente": "Vérification en cours",
         "expireDans": "{jours, plural, one {expire demain} other {expire dans # jours}}",
         "expireAujourdhui": "expire aujourd’hui",
         "expireLe": "expire le {date}",
@@ -12766,8 +12948,7 @@
       "titre": "Documents",
       "compte": {
         "documents": "{n, plural, =0 {Aucun document} one {# document} other {# documents}}",
-        "expirent": "{n, plural, one {# expire bientôt} other {# expirent bientôt}}",
-        "aVerifier": "{n} à vérifier"
+        "expirent": "{n, plural, one {# expire bientôt} other {# expirent bientôt}}"
       },
       "recherche": "Chercher un document, un locataire, un bien",
       "ajouter": "Ajouter un document",
@@ -12776,7 +12957,6 @@
         "tous": "Tous",
         "tout": "Tout",
         "expire": "Expire bientôt",
-        "nonVerifies": "Non vérifiés",
         "generes": "Générés"
       },
       "arbre": "Dossiers de l’agence",
@@ -12800,8 +12980,7 @@
       "alerte": {
         "uneExpireDans": "1 expire dans {jours, plural, one {# jour} other {# jours}}",
         "uneExpireAujourdhui": "1 expire aujourd’hui",
-        "expirent": "{n, plural, one {# expire bientôt} other {# expirent bientôt}}",
-        "aVerifier": "{n} à vérifier"
+        "expirent": "{n, plural, one {# expire bientôt} other {# expirent bientôt}}"
       },
       "memeBail": "Dans le même bail",
       "tuileGeneres": "{n, plural, one {# · généré} other {# · générés}}",
@@ -12840,7 +13019,8 @@
         "accept": "Nangu",
         "reject": "Bañ",
         "cancel": "Neenal réservasioŋ bi",
-        "createLease": "Créer le bail"
+        "createLease": "Créer le bail",
+        "createSale": "Créer le contrat de vente"
       },
       "toasts": {
         "accepted": {
@@ -12918,7 +13098,8 @@
         "submitting": "Mu ngi bind…",
         "doublonDescription": "Un paiement en ligne est arrivé après la fermeture de cette réservation. Rendez-le au client, puis constatez-le ici.",
         "doublonAction": "Doublon remboursé",
-        "doublonEchec": "Le remboursement n'a pas pu être enregistré."
+        "doublonEchec": "Le remboursement n'a pas pu être enregistré.",
+        "doublonParTakussan": "Un paiement en ligne est arrivé en trop. Le remboursement passe par Takussan : vous n’avez rien à faire."
       },
       "saisiParErreur": {
         "action": "Saisi par erreur",
@@ -13574,14 +13755,29 @@
         "notesPlaceholder": "Facultatif.",
         "recu": "Le reçu PDF se télécharge ensuite depuis les paiements de la fiche.",
         "notesAutre": "Obligatoire : ce que règle ce paiement.",
-        "date": "Date effective"
+        "date": "Date effective",
+        "passerOutre": {
+          "titre": "Un paiement en ligne est en cours",
+          "description": "Le client règle {montant} en ligne sur cette réservation. Enregistrez ce paiement seulement si vous avez bien reçu l’argent.",
+          "confirmer": "Je confirme avoir reçu ce paiement. Si le paiement en ligne aboutit aussi, la somme en trop sera à rembourser.",
+          "motif": "Motif",
+          "motifExemple": "Ex. : espèces reçues au guichet",
+          "enregistrer": "Enregistrer quand même",
+          "annuler": "Annuler"
+        }
       },
       "rembourser": {
         "titre": "Rembourser {nom}",
         "montant": "Montant à rembourser",
         "montantAide": "Au plus {montant} : ce que {prenom} a payé.",
         "rembourserMontant": "Rembourser {montant}",
-        "paiement": "Paiement à rembourser"
+        "paiement": "Paiement à rembourser",
+        "quiRend": "Qui rend l'argent ?",
+        "moi": "Moi",
+        "agence": "L'agence",
+        "moiAide": "Vous rendez la somme au client. Ce que l'agence en avait gardé vous sera rendu sur votre prochain reversement.",
+        "agenceAide": "L'agence rend la somme au client. Ce que vous en aviez déjà reçu sera retenu sur votre prochain reversement.",
+        "quiRendManque": "Dites qui rend l'argent au client."
       },
       "decision": {
         "refuser": {
@@ -14066,6 +14262,10 @@
         "morning": "matin",
         "afternoon": "après-midi",
         "evening": "soir"
+      },
+      "annuleePar": {
+        "visitor": "Annulée par le visiteur",
+        "agency": "Annulée par l’agence"
       }
     },
     "client": {
@@ -15428,7 +15628,8 @@
           "settle_payment": "L'agence ou le bailleur enregistre le paiement, ou l'agence l'abandonne si c'est un loyer.",
           "settle_invoice": "L'agence enregistre le règlement ou annule la facture.",
           "close_booking": "L'agence mène la réservation à son terme, ou l'annule.",
-          "make_payout": "L'agence prépare et verse le reversement."
+          "make_payout": "L'agence prépare et verse le reversement.",
+          "refund_duplicate": "L'agence rembourse le payeur, puis marque « Doublon remboursé »."
         },
         "finDeBail": {
           "action": "Mettre fin au bail",
@@ -18652,7 +18853,8 @@
         "active": "Active",
         "emptyTitle": "Aucune règle.",
         "emptyDescription": "Créez-en une pour être prévenu par e-mail, Slack ou Discord.",
-        "failureExplained": "{count, plural, one {# envoi refusé} other {# envois refusés}}, le dernier le {date} : {raison}. Vérifiez le destinataire dans « Modifier »."
+        "failureExplained": "{count, plural, one {# envoi refusé} other {# envois refusés}}, le dernier le {date} : {raison}. Vérifiez le destinataire dans « Modifier ».",
+        "nobody": "Personne n’est prévenu : ajoutez un destinataire."
       },
       "dialog": {
         "event": "Événement",
@@ -18673,7 +18875,8 @@
         "active": "Active",
         "sendTest": "Envoyer un test à ces destinataires",
         "testSent": "{count, plural, one {Test envoyé à # destinataire.} other {Test envoyé à # destinataires.}}",
-        "testRefused": "Test refusé : {raison}"
+        "testRefused": "Test refusé : {raison}",
+        "departed": "{adresses} ne {n, plural, one {reçoit} other {reçoivent}} plus rien : compte bloqué, supprimé ou retiré de la console."
       }
     },
     "reviewModal": {
@@ -19765,6 +19968,11 @@
             "nom": "Liens de réclamation qui expirent",
             "contenu": "{count, plural, one {# accord dont le lien expire bientôt} other {# accords dont le lien expire bientôt}}",
             "verbe": "Voir"
+          },
+          "duplicate_refunds": {
+            "nom": "Trop-payés à rembourser",
+            "contenu": "{count, plural, one {# paiement reçu en trop} other {# paiements reçus en trop}} · {montant}",
+            "verbe": "Voir"
           }
         },
         "videDetailVerifie": "Dernière vérification à {heure}. Les nouvelles files apparaîtront ici."
@@ -20504,7 +20712,9 @@
         "toutesRattachees": "Toutes les notifications rattachées",
         "plusAncien": "{montant} · plus ancien : {age}",
         "recuA": "reçu à {heure} · voir l’onglet",
-        "voirLOnglet": "Voir l’onglet"
+        "voirLOnglet": "Voir l’onglet",
+        "duplicate_refund": "Trop-payés à rembourser",
+        "aucunTropPaye": "Aucun trop-payé à rembourser"
       },
       "barre": {
         "tout": "Tout ce qui est à suivre",
@@ -20513,7 +20723,8 @@
         "detail": {
           "late": "{count, plural, =0 {aucune échéance en retard} one {# échéance en retard, triée par retard puis par montant} other {# échéances en retard, triées par retard puis par montant}}",
           "failed": "{count, plural, =0 {aucun paiement en échec} one {# paiement en échec} other {# paiements en échec}}",
-          "refund_due": "{count, plural, =0 {aucune caution à rendre} one {# caution à rendre, comptée à part du total à suivre} other {# cautions à rendre, comptées à part du total à suivre}}"
+          "refund_due": "{count, plural, =0 {aucune caution à rendre} one {# caution à rendre, comptée à part du total à suivre} other {# cautions à rendre, comptées à part du total à suivre}}",
+          "duplicate_refund": "{count, plural, =0 {aucun trop-payé à rembourser} one {# trop-payé encaissé par Takussan, à rembourser} other {# trop-payés encaissés par Takussan, à rembourser}}"
         }
       },
       "fournisseur": {
@@ -20535,12 +20746,14 @@
         "fournisseur": "Fournisseur",
         "montant": "Montant",
         "ouvrir": "Ouvrir",
-        "ouvrirLaFiche": "Ouvrir la fiche de {agence}"
+        "ouvrirLaFiche": "Ouvrir la fiche de {agence}",
+        "rembourse": "Remboursement"
       },
       "types": {
         "lease_payment": "Loyer",
         "booking_payment": "Réservation",
-        "refund": "Caution"
+        "refund": "Caution",
+        "invoice": "Facture"
       },
       "retard": "{jours} j",
       "echec": "échec",
@@ -20554,7 +20767,8 @@
         "failed": "Aucun paiement en échec sur les {jours} derniers jours",
         "refund_due": "Aucune restitution échue sur les {jours} derniers jours",
         "fournisseur": "Rien à suivre chez {fournisseur} sur les {jours} derniers jours",
-        "revenir": "Voir tout ce qui est à suivre"
+        "revenir": "Voir tout ce qui est à suivre",
+        "duplicate_refund": "Aucun trop-payé à rembourser"
       },
       "tel": {
         "aJour": "{jours} derniers jours · à jour à {heure}",
@@ -20624,6 +20838,11 @@
             "sansCorrespondance": "aucun paiement ne lui correspondait à la réception"
           }
         }
+      },
+      "doublonRembourse": {
+        "action": "Doublon remboursé",
+        "titre": "Marquer ce doublon remboursé ?",
+        "effet": "{montant} payés en trop par {payeur} pour {reference}. Confirmez seulement si Takussan lui a déjà rendu cette somme : ce geste n’envoie pas d’argent."
       }
     },
     "ficheAgence": {
@@ -23587,6 +23806,11 @@
         "forbidden_title": "Accès au bailleur refusé",
         "forbidden_message": "Votre profil actif ne permet pas d’ouvrir la fiche de ce bailleur.",
         "back_cta": "Revenir aux bailleurs"
+      },
+      "myPayments": {
+        "title": "Mes paiements",
+        "metaTitle": "Mes paiements",
+        "subtitle": "Ce que vous devez vous-même : votre loyer, vos factures et vos quittances."
       }
     },
     "welcome": "Salaam, {name}",
@@ -23713,6 +23937,11 @@
       "owner": "Propriétaire",
       "listings": "{count, plural, one {# bien} other {# biens}}",
       "rating": "Note {note}/5 ({count, plural, one {# avis} other {# avis}})"
+    },
+    "onboarding": {
+      "agencyAdmin": "Premiers pas — espace agence",
+      "superAdmin": "Activer votre accès à la console",
+      "securite": "Sécuriser votre compte"
     }
   },
   "billing": {
@@ -24058,7 +24287,9 @@
       "noticePeriodInvalid": "Préavis invalide (1 à 365 jours).",
       "rentReviewCapInvalid": "Plafond de révision invalide (0 à 100 %).",
       "commissionRequired": "Saisissez la commission de l’agence, ou 0.",
-      "commissionNonNegative": "La commission doit être ≥ 0."
+      "commissionNonNegative": "La commission doit être ≥ 0.",
+      "exceedsSalePrice": "Le montant dépasse ce qui reste à encaisser.",
+      "seasonalEndRequired": "Une location saisonnière a toujours une date de fin."
     },
     "maintenance": {
       "propertyRequired": "Tànnal benn kër.",
@@ -24441,7 +24672,9 @@
         "remplacer": "Remplacer",
         "remplacerAria": "Remplacer la pièce : {piece}",
         "photoAria": "Prendre en photo : {piece}",
-        "fichierAria": "Choisir un fichier : {piece}"
+        "fichierAria": "Choisir un fichier : {piece}",
+        "retirer": "Retirer",
+        "retirerAria": "Retirer le fichier choisi : {piece}"
       },
       "soumettreBloque": "Ajoutez d’abord : {liste}.",
       "envoi": {
@@ -24457,7 +24690,8 @@
       },
       "soumission": {
         "echec": "Le dossier n’a pas été soumis.",
-        "reussie": "Dossier soumis : Takussan l’examine."
+        "reussie": "Dossier soumis : Takussan l’examine.",
+        "piecesChoisies": "{n, plural, one {Une pièce choisie n’est pas encore envoyée ({liste}) : envoyez-la, ou retirez le fichier.} other {Des pièces choisies ne sont pas encore envoyées ({liste}) : envoyez-les, ou retirez les fichiers.}}"
       },
       "numero": {
         "rccm": "Numéro RCCM",
@@ -24953,7 +25187,8 @@
       "assigned": "Laaj bi jox nañu ko.",
       "error": "Jëf ji antuwul.",
       "handledShort": "Demande traitée.",
-      "undo": "Annuler"
+      "undo": "Annuler",
+      "handledByColleague": "Un collègue avait déjà traité cette demande."
     },
     "shortTitle": "Demandes",
     "inbox": {
@@ -25242,7 +25477,9 @@
           "title_rent_charges": "Loyer et charges à payer le {due_date}",
           "body_rent_charges": "Votre loyer et vos charges pour {property} sont dus le {due_date} : loyer {rent}, charges {charges}, total {amount}.",
           "title_charges": "Charges à payer le {due_date}",
-          "body_charges": "Vos charges de {amount} pour {property} sont dues le {due_date}."
+          "body_charges": "Vos charges de {amount} pour {property} sont dues le {due_date}.",
+          "title_kind": "À payer le {due_date} : {kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}",
+          "body_kind": "Il vous reste {amount} à payer pour {property} ({kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}), le {due_date} au plus tard."
         },
         "overdue": {
           "title": "Pey kër bi yàgg na",
@@ -25250,7 +25487,9 @@
           "title_rent_charges": "Loyer et charges en retard",
           "body_rent_charges": "{days, plural, =1 {Votre loyer et vos charges pour {property}, dus le {due_date}, sont en retard de # jour : loyer {rent}, charges {charges}, total {amount}.} other {Votre loyer et vos charges pour {property}, dus le {due_date}, sont en retard de # jours : loyer {rent}, charges {charges}, total {amount}.}}",
           "title_charges": "Charges en retard",
-          "body_charges": "{days, plural, =1 {Vos charges de {amount} pour {property}, dues le {due_date}, sont en retard de # jour.} other {Vos charges de {amount} pour {property}, dues le {due_date}, sont en retard de # jours.}}"
+          "body_charges": "{days, plural, =1 {Vos charges de {amount} pour {property}, dues le {due_date}, sont en retard de # jour.} other {Vos charges de {amount} pour {property}, dues le {due_date}, sont en retard de # jours.}}",
+          "title_kind": "En retard : {kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}",
+          "body_kind": "Il vous reste {amount} à payer pour {property} ({kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}). C’était dû le {due_date}, il y a {days, plural, one {# jour} other {# jours}}."
         },
         "overdue_landlord": {
           "title": "Pey kër bu ñu feyul : {property}",
@@ -25258,10 +25497,12 @@
           "title_rent_charges": "Loyer et charges impayés : {property}",
           "body_rent_charges": "{days, plural, =1 {Le loyer et les charges de {tenant} pour {property} sont en retard de # jour : loyer {rent}, charges {charges}, total {amount}.} other {Le loyer et les charges de {tenant} pour {property} sont en retard de # jours : loyer {rent}, charges {charges}, total {amount}.}}",
           "title_charges": "Charges impayées : {property}",
-          "body_charges": "{days, plural, =1 {Les charges de {amount} de {tenant} pour {property} sont en retard de # jour.} other {Les charges de {amount} de {tenant} pour {property} sont en retard de # jours.}}"
+          "body_charges": "{days, plural, =1 {Les charges de {amount} de {tenant} pour {property} sont en retard de # jour.} other {Les charges de {amount} de {tenant} pour {property} sont en retard de # jours.}}",
+          "title_kind": "Impayé ({kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}) : {property}",
+          "body_kind": "{tenant} doit encore {amount} pour {property} ({kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}), en retard de {days, plural, one {# jour} other {# jours}}."
         },
         "overdue_digest": {
-          "title": "{count} pey kër yu yàgg",
+          "title": "{count, plural, one {# échéance en retard} other {# échéances en retard}}",
           "body": "{count} pey kër ci say bail yàgg nañu, mépp lépp {total}."
         },
         "recorded": {
@@ -25270,7 +25511,9 @@
         },
         "received_landlord": {
           "title": "Pey kër bi agsi na : {property}",
-          "body": "{tenant} fey na {amount} ngir {property}."
+          "body": "{tenant} fey na {amount} ngir {property}.",
+          "title_kind": "Paiement reçu : {property}",
+          "body_kind": "{tenant} a payé {amount} pour {property} ({kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}})."
         },
         "settled_online": {
           "title": "Fey bi agsi na : {property}",
@@ -25278,11 +25521,14 @@
         },
         "refunded": {
           "title": "Remboursement : {property}",
-          "body": "Un remboursement de {amount} a été fait sur votre paiement de loyer pour {property}. Votre quittance ne couvre plus la somme remboursée."
+          "body": "Un remboursement de {amount} a été fait sur votre paiement de loyer pour {property}. Votre quittance ne couvre plus la somme remboursée.",
+          "body_kind": "Un remboursement de {amount} a été fait sur votre paiement pour {property} ({kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}). Votre reçu ne couvre plus la somme remboursée."
         },
         "refunded_landlord": {
           "title": "Loyer remboursé : {property}",
-          "body": "{amount} du loyer payé par {tenant} pour {property} ont été remboursés par le moyen de paiement en ligne."
+          "body": "{amount} du loyer payé par {tenant} pour {property} ont été remboursés par le moyen de paiement en ligne.",
+          "title_kind": "Paiement remboursé : {property}",
+          "body_kind": "{amount} payés par {tenant} pour {property} ({kind, select, deposit {caution} charges {charges} regularization {régularisation de charges} penalty {pénalité} other {prix de vente}}) ont été remboursés par le moyen de paiement en ligne."
         },
         "late_fee_refunded": {
           "title": "Remboursement : {property}",
@@ -25298,11 +25544,13 @@
         },
         "written_off": {
           "title": "Échéance abandonnée : {property}",
-          "body": "L’agence renonce à l’échéance du {due_date} ({amount}) pour {property}. Vous n’avez plus à la payer."
+          "body": "L’agence renonce à l’échéance du {due_date} ({amount}) pour {property}. Vous n’avez plus à la payer.",
+          "body_late_fee": "L’agence renonce à l’échéance du {due_date} ({amount}) pour {property}, et à sa pénalité de retard de {late_fee}. Vous n’avez plus à les payer."
         },
         "written_off_landlord": {
           "title": "Échéance abandonnée : {property}",
-          "body": "L’agence renonce à l’échéance du {due_date} ({amount}) que devait {tenant} pour {property}. Rien n’a été encaissé : elle n’entrera dans aucun reversement."
+          "body": "L’agence renonce à l’échéance du {due_date} ({amount}) que devait {tenant} pour {property}. Rien n’a été encaissé : elle n’entrera dans aucun reversement.",
+          "body_late_fee": "L’agence renonce à l’échéance du {due_date} ({amount}) que devait {tenant} pour {property}, et à sa pénalité de retard de {late_fee}. Rien n’a été encaissé : elles n’entreront dans aucun reversement."
         },
         "deposit_received_landlord": {
           "title": "Caution reçue : {property}",
@@ -25315,6 +25563,37 @@
         "annulled_landlord": {
           "title": "Paiement annulé : {property}",
           "body": "Le paiement de {amount} de {tenant} enregistré au {paid_at} pour {property} était une erreur de saisie : il est annulé et ne compte plus dans vos encaissements."
+        },
+        "received_by_landlord": {
+          "title": "Somme reçue par le bailleur : {property}",
+          "body": "Le bailleur a noté avoir reçu lui-même {amount} pour {property}. L’agence ne détient pas cette somme : elle n’est pas à lui reverser."
+        },
+        "charges_added": {
+          "title": "Charges à payer : {property}",
+          "body": "Des charges de {amount} sont ajoutées à l’échéancier de votre bail pour {property} : elles sont dues le {due_date}.",
+          "body_unnamed": "Des charges de {amount} sont ajoutées à l’échéancier de votre bail pour {property}."
+        },
+        "regularization_added": {
+          "title": "Régularisation à payer : {property}",
+          "body": "Une régularisation de {amount} est ajoutée à l’échéancier de votre bail pour {property} : elle est due le {due_date}.",
+          "body_unnamed": "Une régularisation de {amount} est ajoutée à l’échéancier de votre bail pour {property}."
+        },
+        "penalty_added": {
+          "title": "Pénalité à payer : {property}",
+          "body": "Une pénalité de {amount} est ajoutée à l’échéancier de votre bail pour {property} : elle est due le {due_date}.",
+          "body_unnamed": "Une pénalité de {amount} est ajoutée à l’échéancier de votre bail pour {property}."
+        },
+        "late_fee_recorded": {
+          "title": "Pénalité de retard réglée : {property}",
+          "body": "Votre règlement de {amount} pour la pénalité de retard de {property} a été enregistré."
+        },
+        "late_fee_received_landlord": {
+          "title": "Pénalité de retard reçue : {property}",
+          "body": "{tenant} a réglé la pénalité de retard de {amount} pour {property}."
+        },
+        "sale_received_landlord": {
+          "title": "Paiement reçu sur la vente : {property}",
+          "body": "{tenant} a versé {amount} pour l’achat de {property}. Cette somme n’est pas un loyer : si la vente s’annule, elle se rend à l’acheteur."
         }
       },
       "payment": {
@@ -25333,6 +25612,26 @@
         "duplicate_invoice_cancelled": {
           "title": "À rembourser : facture {reference}",
           "body": "Un paiement en ligne de {amount} est arrivé pour la facture {reference}, déjà annulée. Remboursez le client, puis marquez « Doublon remboursé » sur la facture."
+        },
+        "duplicate_booking_overpaid": {
+          "title": "À rembourser : réservation {reference}",
+          "body": "Un paiement en ligne de {amount} est arrivé en trop pour la réservation {reference} ({property}), déjà réglée. Remboursez cette somme au client, puis marquez « Doublon remboursé » sur la réservation."
+        },
+        "duplicate_platform": {
+          "title": "À rembourser : {reference}",
+          "body": "Un paiement en ligne de {amount} est arrivé en trop pour {reference}. Takussan a encaissé cette somme : remboursez le payeur, puis marquez « Doublon remboursé » dans Paiements."
+        },
+        "duplicate_via_platform": {
+          "title": "Paiement reçu en trop : {reference}",
+          "body": "Un paiement en ligne de {amount} est arrivé en trop pour {reference}. Takussan a encaissé cette somme : le remboursement passe par Takussan, vous n’avez rien à faire."
+        },
+        "duplicate_agency_unstaffed": {
+          "title": "Trop-payé sans personne pour le rendre : {agency}",
+          "body": "Un paiement en ligne de {amount} est arrivé en trop pour {reference}. L’agence {agency} l’a encaissé, mais elle n’a plus d’administrateur joignable pour rembourser le payeur."
+        },
+        "duplicate_refunded": {
+          "title": "Trop-payé remboursé",
+          "body": "La somme de {amount} que vous aviez payée en trop pour {reference} vous a été rendue. Vos autres paiements ne changent pas."
         }
       },
       "platform_payout": {
@@ -25360,7 +25659,10 @@
         },
         "cancelled": {
           "title": "Réservation bi neenal nañu ko",
-          "body": "Réservation {reference} ngir {property}, neenal nañu ko."
+          "body": "La réservation {reference} pour {property} a été annulée.",
+          "body_by": "La réservation {reference} pour {property} a été annulée {by, select, client {par le client} landlord {par le bailleur} agency {par l'agence} other {}}.",
+          "body_link": "La réservation {reference} pour {property} a été annulée. Motif : {reason}",
+          "body_by_link": "La réservation {reference} pour {property} a été annulée {by, select, client {par le client} landlord {par le bailleur} agency {par l'agence} other {}}. Motif : {reason}"
         },
         "requested_undated": {
           "title": "Laaj bu bees",
@@ -25386,6 +25688,15 @@
         "counter_offer_answered": {
           "title": "Réponse à votre contre-proposition",
           "body": "Offre {reference} ({property}) : le client a {answer, select, accepted {accepté} declined {décliné} other {répondu à}} votre contre-proposition à {amount}."
+        },
+        "confirmed_stakeholder": {
+          "title": "Réservation confirmée : {reference}",
+          "body": "La réservation {reference} pour {property} a été confirmée."
+        },
+        "rejected_stakeholder": {
+          "title": "Réservation refusée : {reference}",
+          "body": "La réservation {reference} pour {property} a été refusée. Motif : {reason_code, select, incomplete_file {Dossier incomplet} insufficient_income {Revenus insuffisants} property_allocated {Bien déjà attribué} offer_too_low {Offre trop basse} property_sold {Bien déjà vendu} dates_unavailable {Dates indisponibles} property_unavailable {Bien indisponible} other {Autre motif}}",
+          "body_unnamed": "La réservation {reference} pour {property} a été refusée."
         }
       },
       "account": {
@@ -25514,6 +25825,10 @@
         "acknowledged": {
           "title": "Sa laaj agsi na",
           "body": "Sa laaj ci « {about} » yónne nañu ko. Dinañu la tontu ci lu gaaw, ci telefon walla ci e-mail."
+        },
+        "converted_twice": {
+          "title": "Client en double : {customer}",
+          "body": "{owner} a créé la fiche de {customer} depuis une demande. L’agence a déjà une fiche au même numéro ou au même e-mail."
         }
       },
       "governance": {
@@ -25626,15 +25941,18 @@
         },
         "completed": {
           "title": "Liggéey bi jeex na : {request}",
-          "body": "Prestataire bi jeexal na liggéey bi « {request} ». Ki laaj war na wóoral ne defar nañu ko."
+          "body": "Le prestataire a terminé l'intervention « {request} ». Le demandeur doit confirmer la réparation.",
+          "body_by": "L'intervention « {request} » a été marquée terminée {by, select, landlord {par le bailleur} agency {par l'agence} requester {par le demandeur} provider {par le prestataire} other {}}. Le demandeur doit confirmer la réparation."
         },
         "confirmed": {
           "title": "Defar bi wóor na : {request}",
-          "body": "Ki laaj wóoral na defar bi : liggéey bi « {request} » tëj nañu ko."
+          "body": "Le demandeur a confirmé la réparation : l'intervention « {request} » est clôturée.",
+          "body_by": "La réparation a été confirmée {by, select, landlord {par le bailleur} agency {par l'agence} requester {par le demandeur} provider {par le prestataire} other {}} : l'intervention « {request} » est clôturée."
         },
         "contested": {
           "title": "Defar bi ñu ngi koy weddi : {request}",
-          "body": "Jafe-jafe bi des na ci « {request} ». Kàddu : {comment}"
+          "body": "Le problème persiste sur « {request} ». Commentaire : {comment}",
+          "body_by": "La réparation de « {request} » est contestée {by, select, landlord {par le bailleur} agency {par l'agence} requester {par le demandeur} provider {par le prestataire} other {}} : le problème persiste. Commentaire : {comment}"
         },
         "auto_closed": {
           "title": "Liggéey bi tëj nañu ko : {request}",
@@ -25642,7 +25960,8 @@
         },
         "cancelled": {
           "title": "Liggéey bi neenal nañu ko : {request}",
-          "body": "Liggéey bi « {request} » neenal nañu ko."
+          "body": "L'intervention « {request} » a été annulée.",
+          "body_by": "L'intervention « {request} » a été annulée {by, select, landlord {par le bailleur} agency {par l'agence} requester {par le demandeur} provider {par le prestataire} other {}}."
         },
         "step_acknowledged": {
           "title": "Sa laaj « {request} » : jot nañu ko",
@@ -25666,7 +25985,8 @@
         },
         "step_cancelled": {
           "title": "Sa laaj « {request} » : neenal nañu ko",
-          "body": "Sa laaj liggéey léegi mungi : neenal nañu ko."
+          "body": "Votre demande d'intervention est désormais : annulée.",
+          "body_by": "Votre demande d'intervention a été annulée {by, select, landlord {par le bailleur} agency {par l'agence} requester {par le demandeur} provider {par le prestataire} other {}}."
         },
         "step_acknowledged_scheduled": {
           "title": "Sa laaj « {request} » : jot nañu ko",
@@ -25698,11 +26018,13 @@
         },
         "cancelled_with_reason": {
           "title": "Intervention annulée : {request}",
-          "body": "L'intervention « {request} » a été annulée. Motif : {reason}"
+          "body": "L'intervention « {request} » a été annulée. Motif : {reason}",
+          "body_by": "L'intervention « {request} » a été annulée {by, select, landlord {par le bailleur} agency {par l'agence} requester {par le demandeur} provider {par le prestataire} other {}}. Motif : {reason}"
         },
         "step_cancelled_with_reason": {
           "title": "Votre demande « {request} » : annulée",
-          "body": "Votre demande d'intervention a été annulée. Motif : {reason}"
+          "body": "Votre demande d'intervention a été annulée. Motif : {reason}",
+          "body_by": "Votre demande d'intervention a été annulée {by, select, landlord {par le bailleur} agency {par l'agence} requester {par le demandeur} provider {par le prestataire} other {}}. Motif : {reason}"
         },
         "reschedule_requested": {
           "title": "Autre créneau demandé : « {request} »",
@@ -25715,6 +26037,14 @@
         "schedule_dropped": {
           "title": "Passage non assuré : « {request} »",
           "body": "Le passage prévu le {scheduled_at} pour l’intervention « {request} » n’est plus assuré. Une nouvelle date vous sera communiquée."
+        },
+        "assigned_by_owner": {
+          "title": "Intervention confiée par le bailleur : {request}",
+          "body": "Le bailleur a confié l’intervention « {request} » à {provider}."
+        },
+        "unassigned_by_owner": {
+          "title": "Intervention retirée par le bailleur : {request}",
+          "body": "Le bailleur a retiré l’intervention « {request} » au prestataire."
         }
       },
       "maintenance_quote": {
@@ -25801,6 +26131,10 @@
         "proposed": {
           "title": "Bien proposé par un bailleur : {property}",
           "body": "Un bailleur propose « {property} » à votre agence. Ouvrez-le pour l’examiner."
+        },
+        "approved_offline_owner": {
+          "title": "Bien approuvé : {property}",
+          "body": "Votre bien « {property} » a été approuvé. Il n'est pas encore en ligne : c'est votre agence qui le publie."
         }
       },
       "lease": {
@@ -25836,6 +26170,51 @@
           "title": "Bail renouvelé : {reference}",
           "body": "Votre bail pour {property} est renouvelé sous la référence {reference}, du {start_date} au {end_date}, pour un loyer de {rent}.",
           "body_unnamed": "Votre bail pour {property} est renouvelé sous la référence {reference} à partir du {start_date}, sans date de fin, pour un loyer de {rent}."
+        },
+        "rent_reviewed_agency": {
+          "title": "Loyer révisé : {reference}",
+          "body": "Le loyer du bail {reference} pour {property} passe de {old} à {new} à partir du {effective_date}."
+        },
+        "renewed_agency": {
+          "title": "Bail renouvelé : {reference}",
+          "body": "Le bail pour {property} est renouvelé sous la référence {reference}, du {start_date} au {end_date}. Loyer : {old} avant, {new} désormais.",
+          "body_unnamed": "Le bail pour {property} est renouvelé sous la référence {reference} à partir du {start_date}, sans date de fin. Loyer : {old} avant, {new} désormais."
+        },
+        "created_by_landlord": {
+          "title": "Bail créé par le bailleur : {reference}",
+          "body": "Le bailleur a créé le bail {reference} pour {property}. L’agent et la commission restent à saisir."
+        },
+        "signature_requested_again": {
+          "title": "Bail à signer de nouveau : {reference}",
+          "body": "Un nouveau contrat remplace celui que vous aviez signé pour le bail {reference}, {property}. Votre signature ne compte plus : relisez le contrat, puis signez-le de nouveau."
+        },
+        "activated_landlord": {
+          "title": "Bail actif : {reference}",
+          "body": "Le bail {reference} pour {property}, signé sur papier, est enregistré et actif du {start_date} au {end_date}, pour un loyer de {rent}.",
+          "body_unnamed": "Le bail {reference} pour {property}, signé sur papier, est enregistré et actif à partir du {start_date}, sans date de fin, pour un loyer de {rent}.",
+          "title_sale": "Contrat de vente actif : {reference}",
+          "body_sale": "Le contrat de vente {reference} pour {property}, signé sur papier, est enregistré et actif à partir du {start_date}."
+        },
+        "draft_abandoned": {
+          "title": "Brouillon de bail abandonné : {reference}",
+          "body": "Le brouillon du bail {reference} que vous aviez ouvert pour {property} a été abandonné. Il n’engage personne."
+        },
+        "exit_penalty_received_landlord": {
+          "title": "Indemnité de départ reçue : {property}",
+          "body": "L’indemnité de départ anticipé de {amount} du bail {reference} ({property}) est réglée. Elle vous revient : elle figure sur sa propre ligne dans votre relevé."
+        },
+        "exit_penalty_waived": {
+          "title": "Indemnité de départ abandonnée : {reference}",
+          "body": "L’agence renonce à l’indemnité de départ anticipé de {amount} du bail {reference} ({property}). Elle n’est plus à payer."
+        },
+        "deposit_refunded_landlord": {
+          "title": "Restitution de caution enregistrée : {reference}",
+          "body": "La restitution de la caution du bail {reference} ({property}) est enregistrée : {amount} à rendre au locataire, {retained} retenus. Motif : {reason}",
+          "body_unnamed": "La restitution de la caution du bail {reference} ({property}) est enregistrée : {amount} à rendre au locataire, sans retenue."
+        },
+        "deposit_refund_reversed": {
+          "title": "Restitution de caution annulée : {reference}",
+          "body": "La restitution de {amount} enregistrée sur la caution du bail {reference} ({property}) n’a pas abouti : elle est annulée. Cette somme n’a pas été versée et reste détenue."
         }
       },
       "impersonation": {
@@ -26021,7 +26400,8 @@
         },
         "disputed": {
           "title": "État des lieux contesté : bail {reference}",
-          "body": "L’état des lieux du bail {reference} pour {property} a été contesté. Ouvrez sa fiche pour lire la contestation."
+          "body": "L’état des lieux du bail {reference} pour {property} a été contesté. Ouvrez sa fiche pour lire la contestation.",
+          "body_by": "L’état des lieux du bail {reference} pour {property} a été contesté {by, select, tenant {par le locataire} landlord {par le bailleur} other {}}. Ouvrez sa fiche pour lire la contestation."
         },
         "signature_requested": {
           "title": "État des lieux à signer : bail {reference}",
@@ -26050,6 +26430,18 @@
         "refunded_landlord": {
           "title": "Réservation remboursée : {property}",
           "body": "{amount} du paiement de {customer} pour la réservation {reference} ({property}) ont été remboursés."
+        },
+        "received_by_landlord": {
+          "title": "Somme reçue par le bailleur : {property}",
+          "body": "Le bailleur a noté avoir reçu lui-même {amount} pour la réservation {reference} ({property}). L’agence ne détient pas cette somme : elle n’est pas à lui reverser."
+        },
+        "returned_by_landlord": {
+          "title": "Somme rendue par le bailleur : {property}",
+          "body": "Le bailleur a rendu lui-même {amount} au client de la réservation {reference} ({property}). L’agence n’a rien à rendre au client."
+        },
+        "annulled_landlord": {
+          "title": "Paiement annulé : {property}",
+          "body": "Le paiement de {amount} que vous aviez enregistré au {paid_at} pour la réservation {reference} ({property}) était une erreur de saisie : il est annulé."
         }
       },
       "invoice": {
@@ -26069,11 +26461,13 @@
       "commitment": {
         "rescheduled": {
           "title": "Engagement reporté : « {title} »",
-          "body": "L’engagement « {title} » est reporté au {due_at}."
+          "body": "L’engagement « {title} » est reporté au {due_at}.",
+          "body_by": "L’engagement « {title} » a été reporté {by, select, holder {par la personne qui l’avait pris} agency {par l’agence} other {}} au {due_at}."
         },
         "cancelled": {
           "title": "Engagement annulé : « {title} »",
-          "body": "L’engagement « {title} » est annulé. Il n’est plus attendu."
+          "body": "L’engagement « {title} » est annulé. Il n’est plus attendu.",
+          "body_by": "L’engagement « {title} » a été annulé {by, select, holder {par la personne qui l’avait pris} agency {par l’agence} other {}}. Il n’est plus attendu."
         }
       }
     },
@@ -26120,13 +26514,15 @@
           "overdue_landlord": "Loyers impayés",
           "received_landlord": "Loyers reçus",
           "settled_online": "Paiements reçus",
-          "deposit_received_landlord": "Cautions reçues"
+          "deposit_received_landlord": "Cautions reçues",
+          "sale_received_landlord": "Paiements reçus sur une vente"
         },
         "message": {
           "received": "Nouveaux messages"
         },
         "lead": {
-          "received": "Nouvelles demandes"
+          "received": "Nouvelles demandes",
+          "converted_twice": "Clients en double"
         },
         "maintenance_quote": {
           "requested": "Demandes de devis",
@@ -26152,7 +26548,9 @@
         "duplicate": "Régler",
         "duplicate_late_fee": "Régler",
         "duplicate_booking_closed": "Régler",
-        "duplicate_invoice_cancelled": "Régler"
+        "duplicate_invoice_cancelled": "Régler",
+        "duplicate_booking_overpaid": "Régler",
+        "duplicate_platform": "Régler"
       },
       "booking": {
         "created": "Répondre",
@@ -26164,7 +26562,8 @@
         "rescheduled_by_visitor": "Confirmer"
       },
       "lead": {
-        "received": "Répondre"
+        "received": "Répondre",
+        "converted_twice": "Vérifier"
       },
       "kyc": {
         "submitted": "Examiner",
@@ -26201,7 +26600,9 @@
       "lease": {
         "signature_requested": "Signer",
         "schedule_gap": "Vérifier",
-        "overlaps_confirmed_stays": "Résoudre"
+        "overlaps_confirmed_stays": "Résoudre",
+        "created_by_landlord": "Compléter",
+        "signature_requested_again": "Signer"
       },
       "payout": {
         "awaiting_approval": "Approuver",
@@ -26623,13 +27024,15 @@
       "lease_terminated_before_move_in": "Bail résilié avant l'entrée dans les lieux",
       "wrong_beneficiary": "Erreur de bénéficiaire",
       "wrong_rate_or_base": "Erreur de taux ou de base",
-      "other": "Autre"
+      "other": "Autre",
+      "sale_cancelled": "Vente annulée"
     },
     "motifsCourts": {
       "lease_terminated_before_move_in": "bail résilié",
       "wrong_beneficiary": "erreur de bénéficiaire",
       "wrong_rate_or_base": "erreur de taux ou de base",
-      "other": "autre motif"
+      "other": "autre motif",
+      "sale_cancelled": "vente annulée"
     },
     "moyens": {
       "wave": "Wave",
@@ -27165,7 +27568,8 @@
         "retardTitre": "Loyer en retard",
         "retardDetail": "{count, plural, one {# échéance} other {# échéances}} · {montant}",
         "action": "Payer",
-        "retardLigne": "{montant} en retard"
+        "retardLigne": "{montant} en retard",
+        "detailSansDate": "{montant} à régler"
       },
       "visite": {
         "titre": "Visite le {date}",
@@ -27360,7 +27764,8 @@
           "titre": "Signez l’état des lieux",
           "bouton": "Signer l’état des lieux",
           "fait": "L’état des lieux est signé : l’agence est prévenue.",
-          "premiereSignature": "Votre signature est enregistrée."
+          "premiereSignature": "Votre signature est enregistrée.",
+          "relire": "Lire l’état des lieux avant de signer"
         }
       },
       "signature": {
@@ -27422,7 +27827,13 @@
         "rienASigner": "Il ne reste rien à signer de votre côté.",
         "sansNumero": "Aucun numéro ne peut recevoir le code. Répondez à l’agence sur WhatsApp.",
         "smsNonParti": "Le SMS n’a pas pu partir. Réessayez dans un instant.",
-        "passageChange": "La date du passage a changé. Relisez-la avant d’accepter."
+        "passageChange": "La date du passage a changé. Relisez-la avant d’accepter.",
+        "visiteChangee": "L’heure de la visite a changé. Relisez-la avant de confirmer.",
+        "contenuChange": "L’état des lieux a changé. Relisez-le avant de signer."
+      },
+      "passagePasse": {
+        "titre": "Le jour du passage est passé",
+        "texte": "Cette date n’a pas été acceptée à temps. Écrivez à l’agence sur WhatsApp pour fixer un autre passage : ce lien servira alors à l’accepter."
       }
     }
   },
@@ -28327,7 +28738,8 @@
               "advance": "Réservation · acompte",
               "fee": "Réservation · frais",
               "autre": "Réservation"
-            }
+            },
+            "sale_price": "Part du prix"
           }
         }
       },
@@ -28586,7 +28998,8 @@
         "quittance": "Quittance",
         "quittanceDe": "Quittance · {periode}",
         "caution": "Caution",
-        "reservation": "Réservation"
+        "reservation": "Réservation",
+        "prix": "Part du prix"
       },
       "interventions": {
         "titre": "Interventions en cours",
@@ -29205,7 +29618,8 @@
       "sentForReview": "Yónnee nañ ko administrateur agence bi ngir mu nangu ko : kër gi dina feeñ su ko nanguwee.",
       "sentForReviewStatus": "Envoyé pour validation à l'administrateur de l'agence.",
       "deletePending": "{count, plural, one {# demande en attente porte sur ce bien. Elle ne pourra plus être acceptée : refusez-la pour prévenir le client.} other {# demandes en attente portent sur ce bien. Elles ne pourront plus être acceptées : refusez-les pour prévenir les clients.}}",
-      "deletePendingUnread": "Le nombre de demandes en attente sur ce bien n’a pas pu être lu."
+      "deletePendingUnread": "Le nombre de demandes en attente sur ce bien n’a pas pu être lu.",
+      "statusUpdatedOffline": "Statut mis à jour. Le bien reste hors ligne : publiez-le pour le montrer."
     },
     "calendar": {
       "title": "Arminaatu kër gi",
@@ -29276,7 +29690,15 @@
       "designateFor": "Def {name} ajaa bu njëkk",
       "empty": "Amul benn jàngalekat bu ñu boole ak kër gii.",
       "error": "Tànn gi antuwul. Jéemaatal.",
-      "lectureEnEchec": "Les intervenants du bien n’ont pas pu être lus."
+      "lectureEnEchec": "Les intervenants du bien n’ont pas pu être lus.",
+      "part": {
+        "libelle": "Part de commission (%)",
+        "libellePour": "Part de commission de {name} (%)",
+        "enregistrer": "Enregistrer la part",
+        "invalide": "Entrez un nombre entre 0 et 100, avec deux décimales au plus.",
+        "erreur": "La part n’a pas été enregistrée. Réessayez.",
+        "exemple": "Ex. : 10"
+      }
     },
     "ownerTransfer": {
       "trigger": "Changer le titulaire",
@@ -29566,12 +29988,12 @@
         "status_draft": "Brouillon — publiez l’annonce quand elle est prête.",
         "status_sold": "Vendu — l’annonce n’est plus proposée.",
         "status_rented": "Loué — à repasser « Disponible » quand il se libère.",
-        "status_archived": "Archivé — désarchivez-le pour le remettre en ligne.",
+        "status_archived": "Archivé — publiez-le pour le remettre en ligne.",
         "status_under_maintenance": "En maintenance — remis en ligne une fois disponible.",
         "status_unavailable": "Indisponible — remis en ligne une fois disponible.",
         "status_pending_review": "En attente de validation par l’agence.",
         "status_rejected": "Refusé à la validation — corrigez l’annonce puis soumettez-la de nouveau.",
-        "not_published": "Jamais publié — publiez l’annonce pour la mettre en ligne.",
+        "not_published": "Pas publié — publiez l’annonce pour la mettre en ligne.",
         "private": "Privé — rendez-le public pour le mettre en ligne.",
         "test": "Bien de test — jamais visible du public.",
         "inconnu": "Hors ligne."
@@ -30527,6 +30949,11 @@
     "venteSignee": {
       "signalement": "Vendu par contrat signé, mais pas encore passé en « Vendu »",
       "explication": "La vente de ce bien est signée. Tant qu’il n’est pas « Vendu », les offres déjà reçues peuvent encore être acceptées, et son annonce reste visible si elle est en ligne."
+    },
+    "venteAnnulee": {
+      "signalement": "Vente annulée, mais bien toujours « Vendu »",
+      "explication": "Son annonce n’est plus visible sur le site. Pour chercher un nouvel acheteur, repassez-le « Disponible » depuis sa fiche.",
+      "ouvrir": "Ouvrir la fiche du bien"
     }
   },
   "demandesOuvertes": {
@@ -30559,6 +30986,12 @@
       "afternoon": "l’après-midi",
       "evening": "en fin de journée"
     },
-    "echec": "Cette demande n’a pas pu être close."
+    "echec": "Cette demande n’a pas pu être close.",
+    "motifTransmis": "Motif transmis : {motif}.",
+    "motifs": {
+      "attribue": "Bien déjà attribué",
+      "vendu": "Bien déjà vendu",
+      "indisponible": "Bien indisponible"
+    }
   }
 }

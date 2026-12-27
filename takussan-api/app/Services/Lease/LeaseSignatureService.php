@@ -6,6 +6,7 @@ use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
 use App\Exceptions\ApiError;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Lease;
 use App\Models\LeaseSignature;
 use App\Models\Profiles\OwnerProfile;
@@ -15,7 +16,10 @@ use App\Notifications\LeaseSignatureCodeNotification;
 use App\Services\Auth\OtpPreview;
 use App\Services\Model\LeaseService;
 use App\Services\Model\NotificationService;
+use App\Services\Notifications\NotificationRenderer;
 use App\Services\Pdf\DocumentPdfService;
+use App\Services\Property\BailleurDuBien;
+use App\Support\VersionLue;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +49,7 @@ class LeaseSignatureService
         private readonly LeaseSignatureOtpService $otp,
         private readonly NotificationService $notifications,
         private readonly LeaseService $leases,
+        private readonly AvisAuxPartiesDuBail $avis,
     ) {}
 
     /** @param  array<string, mixed>  $reprise  ce qu'un bail déjà commencé déclare réglé ({@see RepriseDuBail::poser()}) */
@@ -57,6 +62,7 @@ class LeaseSignatureService
         // TCK-3255 — avant le rendu, qui imprime le bien ; rejugé sous le verrou du bien plus bas.
         abort_code_unless(GestesDuBail::bienEnPlace($lease), 422, 'lease_signature.property_deleted');
         self::refuserUnBienFerme($lease);
+        abort_code_if(GestesDuBail::termePasse($lease), 422, 'lease_signature.term_over');
 
         $lease->loadMissing(['property.address', 'tenant.user', 'landlord', 'agency', 'guarantors']);
         // ADR-0042 §5 — la v1 exige un compte au locataire ; sinon, la voie papier.
@@ -70,6 +76,8 @@ class LeaseSignatureService
             422,
             'lease_signature.tenant_without_name'
         );
+
+        CoherenceDuContrat::exiger($lease);
 
         // VERIF-596 passe 2 (N1) — les termes exécutés hors colonne sont figés AVANT le rendu : le
         // PDF imprime exactement ce que le bail enregistre, et exécutera.
@@ -97,6 +105,8 @@ class LeaseSignatureService
                 'status' => LeaseStatus::PendingSignature,
                 'contract_sha256' => $sha,
                 'signature_requested_at' => now(),
+                // P351.07 (ADR-0049) — l'envoi ferme la saisie de la commission : qui l'a faite le dit.
+                'activated_by_landlord' => BailleurDuBien::faceALAgence($by, $locked),
             ])->save();
 
             // TCK-2734 (décision 7 du porteur, 2026-11-12) — l'envoi en signature clôt les candidatures
@@ -112,8 +122,14 @@ class LeaseSignatureService
             return $locked->refresh();
         });
 
+        // P355.06 — qui avait signé de sa main une version précédente l'apprend : le contrat a changé, sa signature ne
+        // compte plus. Le bailleur pour qui le personnel avait signé garde l'avis ordinaire.
+        $avaientSigne = LeaseSignature::query()->where('lease_id', $fresh->id)->where('method', LeaseSignature::METHOD_OTP)
+            ->where('document_sha256', '!=', $sha)->pluck('user_id')->map(fn ($id): int => (int) $id)->all();
         foreach ($this->parties($fresh) as $user) {
-            $this->notify($user, NotificationCode::LeaseSignatureRequested, $fresh);
+            $this->notify($user, in_array((int) $user->id, $avaientSigne, true)
+                ? NotificationCode::LeaseSignatureRequestedAgain
+                : NotificationCode::LeaseSignatureRequested, $fresh);
         }
 
         return $fresh;
@@ -122,10 +138,12 @@ class LeaseSignatureService
     /**
      * @return array{channel: string, destination: string}
      */
-    public function sendCode(Lease $lease, User $user, string $role): array
+    public function sendCode(Lease $lease, User $user, string $role, ?string $versionLue = null): array
     {
         $this->assertSigner($lease, $user, $role);
         $this->assertAwaiting($lease, $role);
+        // P367.04 — le code atteste le contrat figé : il ne part pas pour un contrat refait depuis la lecture.
+        VersionLue::exiger($versionLue, $lease->contract_sha256);
 
         abort_code_if($this->otp->isLocked($lease, $user, $role), 423, 'lease_signature.code_locked');
 
@@ -177,14 +195,15 @@ class LeaseSignatureService
         return ['channel' => $channel, 'destination' => $destination];
     }
 
-    public function sign(Lease $lease, User $user, string $role, string $code, Request $request): Lease
+    public function sign(Lease $lease, User $user, string $role, string $code, Request $request, ?string $versionLue = null): Lease
     {
         $this->assertSigner($lease, $user, $role);
 
-        [$fresh, $activated] = DB::transaction(function () use ($lease, $user, $role, $code, $request): array {
+        [$fresh, $activated] = DB::transaction(function () use ($lease, $user, $role, $code, $request, $versionLue): array {
             // ADR-0148 (TCK-3479) — le bien avant le bail : la seconde signature active, et l'activation se juge sous son verrou.
             $locked = LeaseService::verrouillerLeBienPuisLeBail($lease);
             $this->assertAwaiting($locked, $role);
+            VersionLue::exiger($versionLue, $locked->contract_sha256);
             abort_code_if($this->otp->isLocked($locked, $user, $role), 423, 'lease_signature.code_locked');
 
             // TCK-3636 (P308.02, ADR-0042) — jugé avant d'essayer le code, que le ROLLBACK ne rendrait pas ; rejugé à l'activation.
@@ -249,7 +268,7 @@ class LeaseSignatureService
 
         $sha = hash_file('sha256', $contract->getRealPath());
 
-        return DB::transaction(function () use ($lease, $contract, $sha, $by, $reprise): Lease {
+        $actif = DB::transaction(function () use ($lease, $contract, $sha, $by, $reprise): Lease {
             // TCK-2734 (décision 7) — le bien avant le bail, comme l'envoi en signature.
             $locked = LeaseService::verrouillerLeBienPuisLeBail($lease);
             abort_code_unless(
@@ -258,6 +277,7 @@ class LeaseSignatureService
                 'lease.not_activatable'
             );
             abort_code_unless(GestesDuBail::signableSurPapier($locked), 422, 'lease_signature.property_deleted');
+            CoherenceDuContrat::exiger($locked);
 
             // TCK-2734 (décision 7 du porteur, 2026-11-12) — la voie papier accepte un brouillon, qui
             // n'est jamais passé par l'envoi en signature : elle clôt les candidatures au même moment
@@ -265,7 +285,7 @@ class LeaseSignatureService
             $this->leases->cloreLesCandidaturesDuBien($locked, $by);
 
             RepriseDuBail::poser($locked, $reprise, $by);
-            $locked->forceFill($this->executionTerms($locked) + ['contract_sha256' => $sha])->save();
+            $locked->forceFill($this->executionTerms($locked) + ['contract_sha256' => $sha, 'activated_by_landlord' => BailleurDuBien::faceALAgence($by, $locked)])->save();
 
             foreach (LeaseSignature::ROLES as $role) {
                 LeaseSignature::query()->firstOrCreate(
@@ -283,6 +303,19 @@ class LeaseSignatureService
 
             return $activated;
         });
+        DB::afterCommit(fn () => rescue(fn () => $this->annoncerLActivation($actif, $by)));
+
+        return $actif;
+    }
+
+    /** P355.05 — le bailleur apprend l'activation par le contrat papier ; la signature en ligne a son propre avis. */
+    private function annoncerLActivation(Lease $lease, User $par): void
+    {
+        $this->avis->auBailleur($lease, NotificationCode::LeaseActivatedLandlord, [
+            'start_date' => $lease->start_date?->toDateString(),
+            'end_date' => $lease->type === LeaseType::Sale ? null : $lease->end_date?->toDateString(),
+            'rent' => $lease->type === LeaseType::Sale ? null : NotificationRenderer::money($lease->monthly_rent, $lease->currency),
+        ], $par);
     }
 
     /**
@@ -399,6 +432,7 @@ class LeaseSignatureService
         // TCK-3011 (D4) — les règles d'`abilities.sign` (`GestesDuBail`), relues ici (sous verrou pour `sign`).
         abort_code_unless(GestesDuBail::signatureAttendue($lease), 409, 'lease_signature.not_requested');
         abort_code_unless(GestesDuBail::bienEnPlace($lease), 422, 'lease_signature.property_deleted');
+        abort_code_if(GestesDuBail::termePasse($lease), 422, 'lease_signature.term_over');
         // ADR-0042 §1 — on ne signe pas une empreinte sans document : le contrat figé doit exister et
         // avoir encore cette empreinte (fermé à l'échec, comme le téléchargement).
         abort_code_if($lease->frozenContractBytes() === null, 409, 'lease_signature.contract_missing');

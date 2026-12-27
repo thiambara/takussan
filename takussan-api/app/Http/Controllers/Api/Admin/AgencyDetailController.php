@@ -20,6 +20,7 @@ use App\Models\PropertyBoost;
 use App\Models\User;
 use App\Services\Admin\NominationDAdministrateur;
 use App\Services\Agency\AgencyAttention;
+use App\Services\Agency\TempsDeSuspension;
 use App\Services\Audit\ActivityLabels;
 use App\Services\Billing\QuotaResolver;
 use App\Services\Credits\CreditLedger;
@@ -126,7 +127,7 @@ class AgencyDetailController extends Controller
 
     /**
      * TCK-600 (ADR-0048) — une agence suspendue l'affiche avec son motif et sa date : ceux de la
-     * dernière suspension journalisée. `null` hors suspension.
+     * suspension en cours. `null` hors suspension.
      *
      * @return array{reason: string|null, suspended_at: string|null}|null
      */
@@ -136,16 +137,11 @@ class AgencyDetailController extends Controller
             return null;
         }
 
-        $activite = Activity::query()
-            ->where('subject_type', $agency->getMorphClass())
-            ->where('subject_id', $agency->getKey())
-            ->where('event', 'super_admin_agency_suspended')
-            ->latest('id')
-            ->first();
+        $enCours = app(TempsDeSuspension::class)->enCours($agency);
 
         return [
-            'reason' => $activite?->properties['reason'] ?? null,
-            'suspended_at' => $this->instant($activite?->created_at),
+            'reason' => $enCours?->reason,
+            'suspended_at' => $this->instant($enCours?->started_at),
         ];
     }
 
@@ -209,10 +205,10 @@ class AgencyDetailController extends Controller
      */
     private function transactionsDepuis(int $agencyId, DateTimeInterface $since): int
     {
-        $loyers = CollectedPayments::leaseIncome($this->leasePaymentsOf($agencyId))
+        $loyers = CollectedPayments::recuesParLAgence(CollectedPayments::leaseIncome($this->leasePaymentsOf($agencyId)))
             ->where('lease_payments.paid_at', '>=', $since)
             ->count();
-        $reservations = CollectedPayments::bookingIncome($this->bookingPaymentsOf($agencyId))
+        $reservations = CollectedPayments::recuesParLAgence(CollectedPayments::bookingIncome($this->bookingPaymentsOf($agencyId)))
             ->where('booking_payments.paid_at', '>=', $since)
             ->count();
 

@@ -354,6 +354,6 @@ class AvisDeSectionPortentLeurAgenceTest extends TestCase
     {
         $paiement = BookingPayment::factory()->create(['booking_id' => Booking::factory()->create(['agency_id' => $agence->id])->id]);
 
-        (fn () => $this->notifyDuplicatePayment($paiement, ['amount' => 25000]))->call(app(PaymentGatewayService::class));
+        (fn () => $this->notifyDuplicatePayment($paiement, ['gateway_duplicate_payment' => [['amount' => 25000]]]))->call(app(PaymentGatewayService::class));
     }
 }

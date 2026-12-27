@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\Admin\IntegrationController as AdminIntegrationCont
 use App\Http\Controllers\Api\Admin\LeaseEndController;
 use App\Http\Controllers\Api\Admin\MaintenanceController; // TCK-3070
 use App\Http\Controllers\Api\Admin\PlanController;
+use App\Http\Controllers\Api\Admin\PlatformDuplicateRefundController;
 use App\Http\Controllers\Api\Admin\PlatformPayoutController;
 use App\Http\Controllers\Api\Admin\PlatformSettingController;
 use App\Http\Controllers\Api\Admin\PropertyModerationController;
@@ -248,6 +249,7 @@ final class ProtectedActions
         // {@see self::engageCommePartieAuBail()}.
         LeaseEarlyTerminationController::class.'@store',
         LeaseEarlyTerminationController::class.'@confirm',
+        LeaseEarlyTerminationController::class.'@waivePenalty', // P355.02 — une créance qui s'efface, comme un loyer abandonné.
     ];
 
     /**
@@ -302,6 +304,7 @@ final class ProtectedActions
         PlatformPayoutController::class.'@approve',
         PlatformPayoutController::class.'@markPaid',
         PlatformPayoutController::class.'@cancel',
+        PlatformDuplicateRefundController::class.'@store', // P352.01
         AdminIntegrationController::class.'@update',
         AdminIntegrationController::class.'@test',
         PlatformSettingController::class.'@bulkUpdate',

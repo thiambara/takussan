@@ -106,3 +106,26 @@ exacte de brouillon, 196 réponses, le bien absent).
 Le « seul chemin » de la section Conséquences tient : c'est toujours `HasQueryBuilder`
 `filter[search]`, qui choisit désormais entre le moteur et la base selon ce que l'index du modèle
 peut contenir.
+
+## Amendement du 2026-12-27 (TCK-345) — la recherche publique reste sur Meilisearch, mesure à l'appui
+
+TCK-345 demandait si `pg_trgm` et la recherche plein texte de PostgreSQL pouvaient remplacer le moteur. **Non : on garde
+Meilisearch.** Les mêmes documents (967 biens semés, `toSearchableArray()`), 116 couples « type + quartier », chaque
+couple tapé de six façons ; est juste un bien qui a ce type et ce quartier.
+
+| Part des biens justes parmi les 20 premiers | Meilisearch | `LIKE` par mot | Plein texte | Plein texte + trigrammes |
+|---|---|---|---|---|
+| saisie exacte | 99,8 % | 95,7 % | 98,3 % | 98,3 % |
+| « je cherche un … à … » | 99,8 % | 0,3 % | 0 % | 96,6 % |
+| une faute de frappe | 99,8 % | 1,7 % | 1,7 % | 94,4 % |
+| en cours de frappe | 99,8 % | 87,4 % | 36,2 % | 82,9 % |
+
+- **La meilleure variante PostgreSQL approche sans égaler**, au seuil 0,4 choisi pour elle, et classe moins bien : avec
+  une faute, 84 % de justes en tête contre 96 %.
+- **Elle ne tient pas le volume** : à 45 000 biens, 50 à 159 ms en médiane et jusqu'à 930 ms au 95ᵉ centile, contre 4 à
+  9 ms et 14 ms pour Meilisearch.
+- **Meilisearch n'est pas parfait** : « wakam » et « mermose » n'y trouvent rien, les trigrammes trouvent « wakam ».
+  Cela se corrige par des synonymes de quartier, pas par un changement de moteur.
+- **Limites** : requêtes construites, pas des saisies réelles ; aucun utilisateur n'a encore cherché en production.
+- **Ce qui rouvrirait la question** : une recherche hybride par le sens dont TCK-344 aurait besoin sur les biens. Les
+  deux moteurs peuvent alors coexister : `pg_trgm` et `vector` sont déjà installés.

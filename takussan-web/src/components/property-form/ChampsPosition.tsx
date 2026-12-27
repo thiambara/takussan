@@ -24,6 +24,12 @@ function nombreOuNul(brut: string): number | string | null {
   return Number.isFinite(n) ? n : brut;
 }
 
+/** Une frappe en cours (« - » de « -17,4 ») n'est pas encore une coordonnée : Leaflet lèverait et emporterait la page (TCK-4081). */
+function coordonneeLue(valeur: unknown): number | null {
+  const lue = typeof valeur === 'string' ? nombreOuNul(valeur) : valeur;
+  return typeof lue === 'number' && Number.isFinite(lue) ? lue : null;
+}
+
 /**
  * TCK-633 (AC9) — la position : le champ « Collez un lien ou une position », la latitude et la
  * longitude visibles et modifiables, et la carte, recentrée sur la ville choisie.
@@ -63,8 +69,8 @@ export function ChampsPosition({
     name: ['geo_region_id', 'geo_city_id', 'latitude', 'longitude'],
   });
   const villeId = (villeIdSuivi as Identifiant) ?? null;
-  const lat = latSuivie as number | null | undefined;
-  const lng = lngSuivie as number | null | undefined;
+  const lat = coordonneeLue(latSuivie);
+  const lng = coordonneeLue(lngSuivie);
   // Mêmes clés de requête que `ChampsLieu` : aucune requête de plus, le cache est partagé.
   const { villes } = useReferentielGeo((regionIdSuivi as Identifiant) ?? null, villeId);
   const ville = villes.find((v) => v.id === villeId);

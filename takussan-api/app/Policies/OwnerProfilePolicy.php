@@ -138,18 +138,8 @@ class OwnerProfilePolicy
             return false;
         }
 
-        if ($user->isAgencyAdminAt((int) $agency->id)) {
-            return true;
-        }
-
-        // TCK-395 — la moitié « délégation » de ce test passait par
-        // `hasActiveAgencyDelegation($id, 'agency_admin')` : un simple test de
-        // CHAÎNE, qui accordait l'agency_admin PLEIN quel que soit ce que le
-        // délégant détenait lui-même. `canActAt()` consulte désormais les
-        // délégations (branche `delegationAllows`) et les BORNE par les
-        // capacités propres du délégant. Le geste reste le même ; ce qui
-        // change est qu'il passe enfin par le pivot `agency_role_capabilities`,
-        // comme tout le reste depuis TCK-315.
-        return $user->canActAt(Capability::TeamInvite, $agency) && BasePolicy::gereLEquipeDe($user, $agency);
+        // TCK-4090 (P116.03) — LA règle des invitations, celle qui les liste, les relance et les retire ({@see InvitationPolicy::invitesAt()}) :
+        // `team.invite`, admin compris. Un admin dont le rôle la retire invitait encore, sans pouvoir retirer son invitation.
+        return app(InvitationPolicy::class)->invitesAt($user, (int) $agency->id, $agency);
     }
 }

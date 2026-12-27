@@ -214,4 +214,41 @@ describe('PropertyCollaboratorsPanel', () => {
     await waitFor(() => expect(screen.queryByTestId('property-collaborators')).toBeNull());
     expect(api.appels(LISTE)).toHaveLength(1);
   });
+
+  it('TCK-4071 — la part de commission d’un agent se fixe ici, virgule comprise', async () => {
+    api.sur('GET', LISTE, parOrdre);
+    api.sur('PUT', `${LISTE}/2`, { data: {} });
+    rendu();
+
+    const champ = await screen.findByRole('textbox', { name: 'Part de commission de Moussa Diop (%)' });
+    expect(within(screen.getByTestId('collaborator-3')).queryByRole('textbox')).toBeNull();
+    await userEvent.type(champ, '12,5');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer la part' }));
+
+    await waitFor(() => expect(api.appels(`${LISTE}/2`)).toHaveLength(1));
+    expect(api.appels(`${LISTE}/2`)[0]).toMatchObject({ corps: { commission_share: 12.5 } });
+  });
+
+  it('TCK-4071 — le plafond refusé se lit sous le champ ; une part impossible ne part pas', async () => {
+    api.sur('GET', LISTE, parOrdre);
+    api.refuser('PUT', `${LISTE}/2`, 422, { message: 'Invalide', errors: { commission_share: ['La somme des parts dépasse 100 %.'] } });
+    rendu();
+
+    const champ = await screen.findByRole('textbox', { name: 'Part de commission de Moussa Diop (%)' });
+    await userEvent.type(champ, '120');
+    expect(screen.getByRole('button', { name: 'Enregistrer la part' })).toBeDisabled();
+    await userEvent.clear(champ);
+    await userEvent.type(champ, '90');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer la part' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('La somme des parts dépasse 100 %.');
+  });
+
+  it('TCK-4071 — sans la clé (le bailleur), aucun champ de part', async () => {
+    const sansPart = parOrdre.data.map((l) => ({ ...l, commission_share: undefined }));
+    api.sur('GET', LISTE, { ...parOrdre, data: sansPart });
+    rendu();
+    await screen.findByTestId('collaborator-1');
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
 });

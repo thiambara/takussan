@@ -489,7 +489,7 @@ export type LeaseSignatureCodeSent = { channel: 'sms' | 'mail'; destination: str
 
 /** TCK-596 §4B (ADR-0042 §2) — envoie au signataire le code qui vaut signature. */
 export function useSendLeaseSignatureCode(id: number) {
-  return useApiMutation<ApiResponse<LeaseSignatureCodeSent>, { role: LeaseSignatureRole }>({
+  return useApiMutation<ApiResponse<LeaseSignatureCodeSent>, { role: LeaseSignatureRole; expected_version?: string }>({
     path: cheminApi`/api/leases/${id}/signature/otp`,
     method: 'POST',
   });
@@ -497,9 +497,10 @@ export function useSendLeaseSignatureCode(id: number) {
 
 /** TCK-596 §4B — saisit le code ; la seconde signature active le bail (échéancier compris). */
 export function useSignLease(id: number) {
-  return useApiMutation<ApiResponse<Lease>, { role: LeaseSignatureRole; code: string }>(
+  return useApiMutation<ApiResponse<Lease>, { role: LeaseSignatureRole; code: string; expected_version?: string }>(
     { path: cheminApi`/api/leases/${id}/signature`, method: 'POST' },
     {
+      relireSurErreur: true,
       invalidate: [
         ['leases', 'list'],
         ['leases', 'detail', id],
@@ -519,6 +520,22 @@ export function useModifierLesTermes(id: number) {
     {
       relireSurErreur: true,
       // La feuille se remplit de la lecture : rouverte, elle remontrerait les anciens termes.
+      attendreLaRelecture: true,
+      invalidate: [
+        ['leases', 'detail', id],
+        ['leases', 'historique', id],
+        ['leases', 'list'],
+      ],
+    },
+  );
+}
+
+/** P351.07 (ADR-0049) — l'administrateur complète, une fois, l'agent et la commission d'un bail activé par le bailleur. */
+export function useCompleterLaCommission(id: number) {
+  return useApiMutation<ApiResponse<Lease>, { commission_amount: number; agent_id?: number }>(
+    { path: cheminApi`/api/leases/${id}`, method: 'PATCH' },
+    {
+      relireSurErreur: true,
       attendreLaRelecture: true,
       invalidate: [
         ['leases', 'detail', id],
@@ -578,6 +595,22 @@ export function useMarkLeasePaymentPaid(leaseId: number) {
         ['leases', 'payments', leaseId],
         ['leases', 'list'],
         // P322.05 — l'accueil, la fiche du bien et « Impayés » lisent les échéances par l'historique.
+        ['payments', 'history'],
+        agencyReportingKeys.finance,
+      ],
+    },
+  );
+}
+
+/** TCK-4062 (ADR-0174) — une part du prix d'une vente, reçue ; 422 `lease_payment.exceeds_sale_price` au-delà du reste. */
+export function useRecordSalePayment(leaseId: number) {
+  return useApiMutation<ApiResponse<LeasePayment>, Omit<MarkLeasePaymentPaidPayload, 'paymentId'> & { amount: number }>(
+    { path: cheminApi`/api/leases/${leaseId}/sale-payments`, method: 'POST' },
+    {
+      invalidate: [
+        ['leases', 'detail', leaseId],
+        ['leases', 'payments', leaseId],
+        ['leases', 'list'],
         ['payments', 'history'],
         agencyReportingKeys.finance,
       ],
@@ -839,8 +872,12 @@ export type DepositRefundState = {
   deposit_refunded_amount: number;
   deposit_remaining: number;
   deposit_refunded_at: string | null;
+  /** P355.03 — la restitution est enregistrée, son versement pas encore fait. */
+  payout_pending?: boolean;
   deposit_refund_reason: string | null;
   state: 'none' | 'partial' | 'full';
+  /** P351.02 (ADR-0159, point 4) — le bailleur l'a reçue et la détient : lui seul la rend. */
+  held_by_landlord?: boolean;
   attachments: Array<{ id: number; name: string; url: string }>;
 };
 
@@ -934,6 +971,21 @@ export function useCancelEarlyTermination(leaseId: number) {
   );
 }
 
+/** P355.02 — l'agence renonce à l'indemnité de départ encore due, motif obligatoire : le bail se clôt à sa date. Sous second facteur. */
+export function useWaiveExitPenalty(leaseId: number) {
+  return useApiMutation<ApiResponse<Lease>, { reason: string }>(
+    { path: cheminApi`/api/leases/${leaseId}/early-termination/waive-penalty`, method: 'POST' },
+    {
+      invalidate: [
+        ['leases', 'detail', leaseId],
+        ['leases', 'list'],
+        ['invoices'],
+        agencyReportingKeys.finance,
+      ],
+    },
+  );
+}
+
 /**
  * TCK-2764 — la réponse de `DELETE /api/leases/{id}` : la candidature d'origine telle qu'elle est
  * restée (l'abandon ne la ferme pas), `null` quand le bail n'est tiré d'aucune réservation.
@@ -961,7 +1013,7 @@ export function useAbandonLeaseDraft(leaseId: number) {
 }
 
 /** TCK-2764 — le geste qui ferme la candidature d'origine : `reject` si `pending`, `cancel` si `confirmed`. */
-export type FermetureDeCandidature = { readonly id: number; readonly geste: 'reject' | 'cancel' };
+export type FermetureDeCandidature = { readonly id: number; readonly geste: 'reject' | 'cancel'; readonly motif: string };
 
 /**
  * TCK-2764 — fermer la candidature d'origine APRÈS l'abandon, par son geste existant (et ses avis) :
@@ -972,7 +1024,8 @@ export function useFermerLaCandidatureDOrigine() {
     {
       path: ({ id, geste }) => (geste === 'reject' ? cheminApi`/api/bookings/${id}/reject` : cheminApi`/api/bookings/${id}/cancel`),
       method: 'POST',
-      body: () => ({}),
+      // TCK-4091 (P391.04) — le motif part au candidat, comme depuis la feuille de décision.
+      body: ({ geste, motif }) => (geste === 'reject' ? { reason_code: 'other', message: motif } : { reason: motif }),
     },
     { invalidate: [['bookings', 'list']] },
   );

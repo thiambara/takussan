@@ -4,6 +4,7 @@ namespace App\Services\Maintenance;
 
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\OwnerProfile;
+use App\Services\Payout\PayoutCalculator;
 use App\Services\Property\BailleurDuBien;
 
 /**
@@ -47,13 +48,24 @@ class OwnerApprovalThreshold
         return $property !== null && (int) $property->user_id === $userId;
     }
 
-    /** Le montant dépasse-t-il strictement le plafond ? Égal au plafond : non. */
+    /** Le montant dépasse-t-il strictement le plafond ? Égal au plafond : non ; dans une autre devise : oui. */
     public function exceeds(MaintenanceRequest $mr, mixed $amount): bool
     {
         $threshold = $this->of($mr);
 
         return $threshold !== null && $amount !== null
-            && bccomp((string) $amount, $threshold, 2) === 1;
+            && (! $this->comparable($mr) || bccomp((string) $amount, $threshold, 2) === 1);
+    }
+
+    /**
+     * TCK-4065 — le plafond est dans la devise de l'agence : un montant dans une autre ne s'y compare pas (9 000 € passaient
+     * sous 50 000 F), et l'accord du bailleur est demandé, comme pour l'approbation d'un reversement (`PayoutApprovalRule`).
+     */
+    public function comparable(MaintenanceRequest $mr): bool
+    {
+        $agency = $mr->bienSuivi()?->agency;
+
+        return $agency === null || CurrencyUnit::of($mr) === PayoutCalculator::agencyCurrency($agency);
     }
 
     /**

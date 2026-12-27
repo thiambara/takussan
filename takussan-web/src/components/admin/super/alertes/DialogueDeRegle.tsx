@@ -193,7 +193,8 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
     : '';
 
   const tester = useMutation({ mutationFn: () => testAlertRule(regle?.id ?? 0) });
-  const destinatairesEnregistres = (regle?.recipients.emails?.length ?? 0) + (regle?.recipients.webhooks?.length ?? 0);
+  const partis = emails.filter((e) => regle?.departed_emails?.includes(e));
+  const destinatairesEnregistres = (regle?.recipients.emails?.length ?? 0) - (regle?.departed_emails?.length ?? 0) + (regle?.recipients.webhooks?.length ?? 0);
 
   const ajouterSaisie = () => {
     const brut = saisie.split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean);
@@ -310,6 +311,9 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
                   <p id="alerte-emails-aide" className={cn('text-xs', emailsInvalides ? 'text-destructive' : 'text-muted-foreground')}>
                     {emailsInvalides ? t('dialog.invalidEmail') : t('dialog.emailsHelp')}
                   </p>
+                  {partis.length > 0 ? (
+                    <p className="text-xs font-medium text-warning">{t('dialog.departed', { adresses: partis.join(', '), n: partis.length })}</p>
+                  ) : null}
                 </div>
               ) : null}
               {(['slack', 'discord'] as const)

@@ -15,6 +15,14 @@ import { formatCurrency, formatDate } from '@/lib/format';
 import { useReprisesEnCours, useSolderUneReprise } from '@/lib/queries/payments';
 import type { RepriseEnCours } from '@/types/invoice';
 
+/** D'où vient la somme due : une pièce remboursée, ou la commission d'une somme que le bailleur a reçue lui-même (P351.01). */
+const ORIGINES: Record<RepriseEnCours['part'], string> = {
+  payment: 'originePiece',
+  late_fee: 'originePenalite',
+  commission: 'origineCommission',
+  late_fee_commission: 'origineCommission',
+};
+
 /**
  * TCK-4012 (P346.04 ; ADR-0039, amendement du 2026-10-24, point 2.9) — ce que des bailleurs doivent encore à l'agence
  * après le remboursement d'une pièce déjà reversée. Le prochain reversement l'absorbe ; ce que le bailleur a rendu
@@ -51,7 +59,7 @@ export function ReprisesEnCours() {
             <div className="min-w-0 space-y-0.5">
               <p className="font-medium">{r.landlord_name ?? t('bailleurSansNom')}</p>
               <p className="text-xs text-muted-foreground">
-                {t(r.part === 'late_fee' ? 'originePenalite' : 'originePiece', { bien: r.property_title ?? r.lease_reference ?? r.booking_reference ?? '—', date: formatDate(r.refunded_at, locale) })}
+                {t(ORIGINES[r.part] ?? 'originePiece', { bien: r.property_title ?? r.lease_reference ?? r.booking_reference ?? '—', date: formatDate(r.refunded_at, locale) })}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">

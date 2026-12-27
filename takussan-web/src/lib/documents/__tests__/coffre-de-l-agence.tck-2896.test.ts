@@ -16,13 +16,15 @@ const comptes = (c: Partial<{ documents: number; expiring_soon: number; unverifi
 
 describe('alerteDuDossier', () => {
   it('une seule expiration dit son nombre de jours ; plusieurs, non', () => {
-    expect(alerteDuDossier(comptes({ expiring_soon: 1, unverified: 1, next_expiry_date: '2026-12-25' }), '2026-11-13')).toEqual({ expire: { n: 1, jours: 42 }, aVerifier: 1 });
-    expect(alerteDuDossier(comptes({ expiring_soon: 2, next_expiry_date: '2026-12-25' }), '2026-11-13')).toEqual({ expire: { n: 2, jours: null }, aVerifier: 0 });
-    expect(alerteDuDossier(comptes({ expiring_soon: 1, next_expiry_date: '2026-11-13' }), '2026-11-13')).toEqual({ expire: { n: 1, jours: 0 }, aVerifier: 0 });
+    expect(alerteDuDossier(comptes({ expiring_soon: 1, unverified: 1, next_expiry_date: '2026-12-25' }), '2026-11-13')).toEqual({ expire: { n: 1, jours: 42 } });
+    expect(alerteDuDossier(comptes({ expiring_soon: 2, next_expiry_date: '2026-12-25' }), '2026-11-13')).toEqual({ expire: { n: 2, jours: null } });
+    expect(alerteDuDossier(comptes({ expiring_soon: 1, next_expiry_date: '2026-11-13' }), '2026-11-13')).toEqual({ expire: { n: 1, jours: 0 } });
   });
 
   it('rien à signaler : `null`', () => {
     expect(alerteDuDossier(comptes({}), '2026-11-13')).toBeNull();
+    // P384.01 (TCK-4084) — une pièce non vérifiée n'attend personne.
+    expect(alerteDuDossier(comptes({ unverified: 3 }), '2026-11-13')).toBeNull();
   });
 });
 

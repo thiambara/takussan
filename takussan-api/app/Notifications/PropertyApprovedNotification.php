@@ -25,10 +25,14 @@ class PropertyApprovedNotification extends Notification implements ShouldQueue
      */
     public bool $online = true;
 
+    /** P357.01 (TCK-4057) — le destinataire peut-il publier le bien ? Déclarée avec sa valeur, comme `$online`. */
+    public bool $peutPublier = true;
+
     /** @param  bool  $online  le bien est-il en ligne ({@see Property::isOnline()}) après l'approbation ? */
-    public function __construct(public Property $property, bool $online = true)
+    public function __construct(public Property $property, bool $online = true, bool $peutPublier = true)
     {
         $this->online = $online;
+        $this->peutPublier = $peutPublier;
     }
 
     /**
@@ -83,7 +87,11 @@ class PropertyApprovedNotification extends Notification implements ShouldQueue
     /** L'approbation n'écrit ni la visibilité ni la date de publication : l'avis dit l'état réel. */
     private function code(): NotificationCode
     {
-        return $this->online ? NotificationCode::PropertyApproved : NotificationCode::PropertyApprovedOffline;
+        return match (true) {
+            $this->online => NotificationCode::PropertyApproved,
+            $this->peutPublier => NotificationCode::PropertyApprovedOffline,
+            default => NotificationCode::PropertyApprovedOfflineOwner,
+        };
     }
 
     /** @return array{property: ?string} */

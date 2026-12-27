@@ -152,6 +152,24 @@ class ProspectMatcherTest extends ApiTestCase
     }
 
     /**
+     * TCK-4091 (P391.02) — « public » n'est pas « en ligne » : jamais publié, un bien public n'a pas de page à envoyer.
+     */
+    public function test_chaque_bien_dit_s_il_est_en_ligne(): void
+    {
+        $enLigne = $this->property(['visibility' => PropertyVisibility::Public, 'published_at' => now()]);
+        $jamaisPublie = $this->property(['visibility' => PropertyVisibility::Public, 'published_at' => null]);
+
+        $biens = $this->actingAsApi($this->agent)
+            ->apiGet("/api/customers/{$this->prospect->id}/matching-properties")
+            ->assertOk()
+            ->json('data');
+
+        $lus = array_column($biens, 'is_online', 'id');
+        ksort($lus);
+        $this->assertSame([$enLigne->id => true, $jamaisPublie->id => false], $lus);
+    }
+
+    /**
      * TCK-3544 (P300.10, validé sur délégation) — un bien sous bail reste proposé, avec son occupation ; un bail à venir, échu
      * ou de vente n'occupe rien. Le coût ne dépend pas du nombre de biens.
      */

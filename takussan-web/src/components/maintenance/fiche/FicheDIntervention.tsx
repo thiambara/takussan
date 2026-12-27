@@ -13,6 +13,8 @@ import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { RetenirLaFiche } from '@/components/layout/RetenirLaFiche';
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { isReachable, telHref, whatsappHref } from '@/components/crm/contact';
+import { LeLocatairePropose } from '@/components/maintenance/LeLocatairePropose';
+import { ConsignesDAcces } from '@/components/maintenance/ConsignesDAcces';
 import { MaintenanceCompleteForm } from '@/components/maintenance/MaintenanceCompleteForm';
 import { MaintenanceGallery } from '@/components/maintenance/MaintenanceGallery';
 import { MaintenanceResolutionResponse } from '@/components/maintenance/MaintenanceResolutionResponse';
@@ -53,7 +55,7 @@ import { NoteVocaleDeLaDemande } from '../NoteVocaleDeLaDemande';
  * ses notes ; la galerie.
  *
  * `?geste=` (les gestes des cartes de la liste) ouvre la fiche sur ce geste : « reassigner » ouvre le
- * choix du prestataire en retard, « voirDevis » descend au devis. Il n'ouvre que ce que la file et
+ * choix d'un autre prestataire (en retard, ou un passage à venir avant une pause — TCK-4052), « voirDevis » descend au devis. Il n'ouvre que ce que la file et
  * les `abilities` permettent déjà.
  */
 export function FicheDIntervention({ id }: { readonly id: number }) {
@@ -86,7 +88,7 @@ function Corps({ request }: { readonly request: InterventionEnFile }) {
   const [maintenant] = useState(() => new Date());
   const [rapport, setRapport] = useState(false);
   const principal = gestePrincipal(request);
-  const [reassigner, setReassigner] = useState(geste === 'reassigner' && principal === 'relancer');
+  const [reassigner, setReassigner] = useState(geste === 'reassigner' && request.assigned_to !== null && request.abilities?.can_assign === true);
   const choix = useChoixDuPrestataire(request, maintenant, () => setReassigner(false));
   const ecritures = useEcrituresDAutreAction(request.id);
   const autre = useAutreAction(request, ecritures, () => setRapport(true));
@@ -157,6 +159,7 @@ function Corps({ request }: { readonly request: InterventionEnFile }) {
         <p className="mt-1 text-ui text-muted-foreground">{signalee}</p>
       </div>
       <EchecDAutreAction ecritures={ecritures} className="mt-2 md:text-right" />
+      <LeLocatairePropose request={request} className="mt-4 md:mt-6" />
 
       <div className="mt-4 grid gap-5 md:mt-6 xl:grid-cols-[minmax(0,1fr)_calc(var(--spacing)*122.22)] xl:items-start xl:gap-6">
         <div className="min-w-0 space-y-5 xl:col-start-1">
@@ -168,12 +171,13 @@ function Corps({ request }: { readonly request: InterventionEnFile }) {
             <NoteVocaleDeLaDemande request={request} className="mt-3" />
           </section>
           <BienEtDemandeur request={request} />
+          <ConsignesDAcces request={request} />
         </div>
 
         <aside id="geste-principal" data-slot="geste-principal" className="min-w-0 scroll-mt-20 xl:sticky xl:top-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           {choisir ? (
-            <ChoixDuPrestataire request={request} etat={choix} maintenant={maintenant} titre={principal === 'relancer' ? t('choix.titreReassigner') : t('choix.titre')}
-              titreTelephone={principal === 'relancer' ? t('choix.titreReassigner') : t('choix.titreTelephone')}
+            <ChoixDuPrestataire request={request} etat={choix} maintenant={maintenant} titre={principal !== 'choisir' ? t('choix.titreReassigner') : t('choix.titre')}
+              titreTelephone={principal !== 'choisir' ? t('choix.titreReassigner') : t('choix.titreTelephone')}
             />
           ) : (
             <PanneauDuGeste request={request} geste={principal} maintenant={maintenant} onReassigner={() => setReassigner(true)} />

@@ -188,18 +188,24 @@ class LeaseFromBookingTest extends TestCase
         $this->assertSame('300000.00', (string) $this->bail($booking)->monthly_rent);
     }
 
-    /** TCK-3620, TCK-3622 — le prix d'une vente négociée par une offre ne se devine pas sur l'annonce : il se demande. */
-    public function test_une_vente_tiree_d_une_offre_demande_son_prix(): void
+    /**
+     * TCK-3620, TCK-3622 — le prix d'une vente négociée par une offre ne se devine pas sur l'annonce : tant que l'offre n'est pas
+     * acceptée, il se demande. TCK-4089 — acceptée, son prix est convenu : le contrat le reprend.
+     */
+    public function test_une_vente_tiree_d_une_offre_ne_prend_jamais_le_prix_de_l_annonce(): void
     {
         $this->bien->update(['contract_type' => ContractType::Sale, 'rent_period' => null, 'price' => '45000000']);
         $offre = Booking::factory()->create([
             'property_id' => $this->bien->id, 'agency_id' => $this->agency->id, 'customer_id' => $this->customer->id,
-            'kind' => BookingKind::Offer, 'status' => BookingStatus::Confirmed, 'total_amount' => 42_000_000,
+            'kind' => BookingKind::Offer, 'status' => BookingStatus::Pending, 'total_amount' => 42_000_000,
         ]);
 
         Sanctum::actingAs($this->agent);
         $this->postJson('/api/leases', ['type' => 'sale'] + $this->corps($offre))->assertUnprocessable()->assertJsonValidationErrors('sale_price');
         $this->assertSame('42000000.00', (string) $this->bail($offre, ['type' => 'sale', 'sale_price' => 42_000_000])->sale_price);
+
+        $offre->forceFill(['status' => BookingStatus::Confirmed])->save();
+        $this->assertSame('42000000.00', (string) $this->bail($offre, ['type' => 'sale'])->sale_price);
     }
 
     public function test_le_bailleur_ne_rattache_pas_un_garant_qu_il_ne_lit_pas(): void

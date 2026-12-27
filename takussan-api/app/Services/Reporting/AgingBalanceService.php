@@ -11,6 +11,7 @@ use App\Models\LeasePayment;
 use App\Models\User;
 use App\Services\Dashboard\CollectedPayments;
 use App\Services\Payments\AmountsByCurrency;
+use App\Services\Payout\FacturesDuBailleur;
 use Illuminate\Support\Collection;
 
 /**
@@ -156,9 +157,11 @@ class AgingBalanceService
             ->whereNull('leases.deleted_at')
             ->where('leases.agency_id', $agency->id)
             ->when($landlordId !== null, fn ($q) => $q->where('leases.landlord_id', $landlordId))
-            ->paidDepositMovements()
+            ->heldDepositMovements()
+            // P351.02 (ADR-0159, point 4) — la caution que le bailleur a reçue est détenue par lui, pas par l'agence.
+            ->where('lease_payments.received_by_landlord', false)
             ->toBase()
-            ->selectRaw('leases.landlord_id AS landlord_id, lease_payments.currency AS currency, SUM(CASE WHEN lease_payments.payment_type = ? THEN lease_payments.amount ELSE -lease_payments.amount END) AS held', [LeasePaymentType::Deposit->value])
+            ->selectRaw('leases.landlord_id AS landlord_id, lease_payments.currency AS currency, SUM(CASE WHEN lease_payments.payment_type = ? THEN -lease_payments.amount ELSE lease_payments.amount END) AS held', [LeasePaymentType::DepositRefund->value])
             ->groupBy('leases.landlord_id', 'lease_payments.currency')
             ->get()
             // ADR-0152 (TCK-3756) — la caution déclarée versée avant Takussan est détenue sans échéance.
@@ -169,6 +172,16 @@ class AgingBalanceService
                 ->toBase()
                 ->selectRaw('landlord_id, currency, SUM(deposit_amount) AS held')
                 ->groupBy('landlord_id', 'currency')
+                ->get())
+            // P355.04 — la part retenue, sa facture réglée, revient au bailleur : elle n'est plus détenue.
+            ->concat(FacturesDuBailleur::reglees(FacturesDuBailleur::RETENUE)
+                ->whereNull('leases.deleted_at')
+                ->where('leases.agency_id', $agency->id)
+                ->when($landlordId !== null, fn ($q) => $q->where('leases.landlord_id', $landlordId))
+                ->toBase()
+                ->select('leases.landlord_id', 'invoices.currency')
+                ->selectRaw('-SUM(invoices.total_amount) AS held')
+                ->groupBy('leases.landlord_id', 'invoices.currency')
                 ->get());
 
         $names = $this->names(self::GROUP_LANDLORD, $held->pluck('landlord_id')->filter()->unique()->values()->all());

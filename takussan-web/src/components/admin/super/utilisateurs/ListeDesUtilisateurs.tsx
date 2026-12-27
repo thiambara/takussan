@@ -392,7 +392,7 @@ export function ListeDesUtilisateurs() {
                 })}
                 density="compact"
                 // Maquette : lignes de 40 px, en-tête de 36 px, six colonnes à largeur fixe (tiennent à 1280).
-                className="hidden md:block [&_table]:table-fixed [&_thead_tr]:h-[2.25rem]"
+                className="hidden md:block [&_table]:min-w-[58rem] [&_table]:table-fixed [&_thead_tr]:h-[2.25rem]"
                 data-testid="table-des-utilisateurs"
               />
               <ul aria-label={t('caption')} className="overflow-hidden rounded-xl bg-card ring-1 ring-border md:hidden" data-testid="utilisateurs-telephone">

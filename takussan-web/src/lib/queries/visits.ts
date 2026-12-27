@@ -173,11 +173,12 @@ export type VisitActionResponse = ApiResponse<PropertyVisit> & SortDuSms;
 export function useConfirmVisit(id: number) {
   // TCK-2587 — la fiche confirme à une heure choisie (« 15:00 », « Autre… ») : `scheduled_at`
   // facultatif, exigé par l'API pour une demande par tranche (`visit.time_required`).
-  return useApiMutation<VisitActionResponse, { readonly scheduled_at?: string } | void>(
+  return useApiMutation<VisitActionResponse, { readonly scheduled_at?: string; readonly expected_scheduled_at?: string | null }>(
     {
       path: cheminApi`/api/property-visits/${id}/confirm`,
       method: 'POST',
-      body: (v) => (v && v.scheduled_at ? { scheduled_at: v.scheduled_at } : undefined),
+      // P367.05 — l'heure LUE part avec l'accord : 409 si la visite a été déplacée depuis.
+      body: ({ scheduled_at, expected_scheduled_at }) => ({ scheduled_at, expected_scheduled_at: expected_scheduled_at ?? undefined }),
     },
     {
       relireSurErreur: true,
@@ -329,7 +330,11 @@ export function usePlanVisit() {
   return useApiMutation<VisitActionResponse, PlanVisitPayload>(
     { path: '/api/property-visits', method: 'POST' },
     // TCK-2586 — la demande traitée et la fiche née d'elle bougent aussi.
-    { invalidate: [['visits'], ['calendar'], ['contact-leads'], ['customers'], FIL_QUERY_KEY.tousLesClients()] },
+    // TCK-4097 (ADR-0072) — rejouée après une réponse perdue, la visite se rend au lieu de buter sur son propre créneau.
+    {
+      idempotence: true,
+      invalidate: [['visits'], ['calendar'], ['contact-leads'], ['customers'], FIL_QUERY_KEY.tousLesClients()],
+    },
   );
 }
 
@@ -578,13 +583,13 @@ export function useDelaiDeReponse(agencyId: number | null | undefined) {
 
 /** Confirmer depuis la liste : l'heure fixée pour une tranche (`scheduled_at`), sinon rien. */
 export function useConfirmerDepuisLaListe() {
-  return useApiMutation<VisitActionResponse, { readonly id: number; readonly scheduled_at?: string }>(
+  return useApiMutation<VisitActionResponse, { readonly id: number; readonly scheduled_at?: string; readonly expected_scheduled_at?: string | null }>(
     {
       path: ({ id }) => cheminApi`/api/property-visits/${id}/confirm`,
       method: 'POST',
-      body: ({ scheduled_at }) => (scheduled_at ? { scheduled_at } : {}),
+      body: ({ scheduled_at, expected_scheduled_at }) => ({ scheduled_at, expected_scheduled_at: expected_scheduled_at ?? undefined }),
     },
-    { invalidate: [['visits', 'list'], ['visits', 'detail']] },
+    { relireSurErreur: true, invalidate: [['visits', 'list'], ['visits', 'detail']] },
   );
 }
 
@@ -603,7 +608,7 @@ export interface ReponseDuLot {
 }
 
 export function useConfirmerEnLot() {
-  return useApiMutation<ReponseDuLot, { readonly visits: readonly { readonly id: number; readonly scheduled_at?: string }[] }>(
+  return useApiMutation<ReponseDuLot, { readonly visits: readonly { readonly id: number; readonly scheduled_at?: string; readonly expected_scheduled_at?: string }[] }>(
     { path: '/api/property-visits/bulk-confirm', method: 'POST' },
     { invalidate: [['visits', 'list'], ['visits', 'detail']] },
   );

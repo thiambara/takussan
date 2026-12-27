@@ -10,7 +10,7 @@ import type { Lease } from '@/types/lease';
 import { DepositRefundModal } from './DepositRefundModal';
 
 interface DepositRefundBannerProps {
-  readonly lease: Pick<Lease, 'id' | 'status' | 'deposit_amount' | 'currency'>;
+  readonly lease: Pick<Lease, 'id' | 'status' | 'deposit_amount' | 'currency'> & Partial<Pick<Lease, 'type' | 'sale_settlement'>>;
   /** When true, renders the action button (only for users with refund capability). */
   readonly canRefund: boolean;
   /** TCK-2645 — « Restituer la caution » de la feuille « Gestes » ouvre la même restitution (contrôlée). */
@@ -37,7 +37,9 @@ export function DepositRefundBanner({ lease, canRefund, ouvert, onOuvertChange }
   const setOpen = onOuvertChange ?? setOuvertSeul;
 
   const eligible = lease.status === 'terminated' || lease.status === 'expired';
-  const hasDeposit = (lease.deposit_amount ?? 0) > 0;
+  // TCK-4061 (P361.03) — une vente annulée rend à l'acheteur tout ce qu'il a versé ; rien versé, rien à dire.
+  const vente = lease.type === 'sale';
+  const hasDeposit = vente ? (lease.sale_settlement?.received ?? 0) > 0 : (lease.deposit_amount ?? 0) > 0;
   const { data } = useDepositRefundState(eligible && hasDeposit ? lease.id : null);
 
   if (!eligible || !hasDeposit) return null;
@@ -52,7 +54,9 @@ export function DepositRefundBanner({ lease, canRefund, ouvert, onOuvertChange }
         ? 'border-warning/30 bg-warning/10 text-warning'
         : 'border-warning/30 bg-warning/10 text-warning';
 
-  const label = t(`banner.${status}_title`);
+  // P355.03 — enregistrée n'est pas versée : « remboursée » attend le versement.
+  const enregistree = state?.payout_pending === true && status !== 'none';
+  const label = enregistree ? t('banner.recorded_title') : t(vente ? `vente.${status}_title` : `banner.${status}_title`);
 
   return (
     <>
@@ -64,7 +68,7 @@ export function DepositRefundBanner({ lease, canRefund, ouvert, onOuvertChange }
           <p className="font-semibold">{label}</p>
           {state && status !== 'none' && (
             <p className="text-xs">
-              {t('banner.refunded_summary', {
+              {t(enregistree ? 'banner.recorded_summary' : 'banner.refunded_summary', {
                 refunded: formatCurrency(state.deposit_refunded_amount, locale),
                 total: formatCurrency(state.deposit_amount, locale),
                 date: state.deposit_refunded_at
@@ -72,6 +76,10 @@ export function DepositRefundBanner({ lease, canRefund, ouvert, onOuvertChange }
                   : '—',
               })}
             </p>
+          )}
+          {/* P351.02 (ADR-0159, point 4) — chez le bailleur, l'agence ne la rend pas. */}
+          {state?.held_by_landlord && state.deposit_remaining > 0 && (
+            <p className="text-xs">{t(canRefund ? 'banner.held_by_you' : 'banner.held_by_landlord')}</p>
           )}
           {state?.deposit_refund_reason && status === 'partial' && (
             <p className="text-xs italic">
@@ -84,7 +92,7 @@ export function DepositRefundBanner({ lease, canRefund, ouvert, onOuvertChange }
             restitution est refusée ou échoue, ou si l'agence annule la facture de retenue. */}
         {canRefund && state && state.deposit_remaining > 0 && (
           <Button type="button" size="sm" onClick={() => setOpen(true)}>
-            {status === 'partial' ? t('banner.continue_cta') : t('banner.cta')}
+            {status === 'partial' ? t('banner.continue_cta') : t(vente ? 'vente.cta' : 'banner.cta')}
           </Button>
         )}
       </section>
@@ -95,6 +103,7 @@ export function DepositRefundBanner({ lease, canRefund, ouvert, onOuvertChange }
           leaseId={lease.id}
           depositRemaining={state.deposit_remaining}
           currency={lease.currency ?? 'XOF'}
+          vente={vente}
         />
       )}
     </>

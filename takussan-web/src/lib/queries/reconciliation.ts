@@ -86,6 +86,8 @@ export function useBankStatement(id: number) {
   return useApiQuery<ApiResponse<BankStatement>>(
     reconciliationKeys.statement(id),
     cheminApi`/api/bank-statements/${id}`,
+    // P394.04 — qui a finalisé le relevé.
+    { params: { include: 'finalizedBy' } },
   );
 }
 
@@ -104,7 +106,7 @@ export const BANK_LINE_FIELDS = [
   'match_status',
   'matched_payment_type',
   'matched_payment_id',
-  // TCK-2793 — la part désignée : sans elle, la pénalité payée seule se lirait « Loyer ».
+  // TCK-2793 — la part désignée : sans elle, la pénalité payée seule ou un doublon se lirait « Loyer ».
   'matched_part',
   'match_confidence',
 ] as const;
@@ -182,6 +184,7 @@ export type MatchLinePayload = {
   lineId: number;
   payment_type: MatchedPaymentType;
   payment_id: number;
+  part?: string | null;
 };
 
 export function useMatchLine(statementId: number) {
@@ -189,7 +192,7 @@ export function useMatchLine(statementId: number) {
     {
       path: ({ lineId }) => cheminApi`/api/bank-statement-lines/${lineId}/match`,
       method: 'POST',
-      body: ({ payment_type, payment_id }) => ({ payment_type, payment_id }),
+      body: ({ payment_type, payment_id, part }) => ({ payment_type, payment_id, ...(part ? { part } : {}) }),
     },
     { invalidate: invalidationsDuReleve(statementId) },
   );
@@ -348,7 +351,7 @@ export function useRapprocherLigne() {
     {
       path: ({ lineId }) => cheminApi`/api/bank-statement-lines/${lineId}/match`,
       method: 'POST',
-      body: ({ payment_type, payment_id }) => ({ payment_type, payment_id }),
+      body: ({ payment_type, payment_id, part }) => ({ payment_type, payment_id, ...(part ? { part } : {}) }),
     },
     { invalidate: INVALIDER_LE_RAPPROCHEMENT, relireSurErreur: true },
   );

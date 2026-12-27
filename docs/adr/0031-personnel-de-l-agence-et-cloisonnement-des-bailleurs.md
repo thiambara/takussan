@@ -8,7 +8,8 @@
 - **Amendé aussi le 2026-12-23** : l'auteur d'une délégation, l'espace ouvert, et la lecture qui précède le geste (cf. l'amendement daté de ce jour)
 - **Amendé aussi le 2026-12-24** : lire avant de citer un client, l'espace ouvert pour l'argent d'une réservation, et ce qu'on peut accorder (cf. l'amendement daté de ce jour)
 - **Amendé aussi le 2026-12-25** : citer un client qu'un objet porte, l'administrateur joignable, et ce qui revient au personnel (cf. le dernier amendement)
-- **Amendé le 2026-12-26** : un bailleur choisit aussi, pour son bail, le client d'une demande qu'il a convertie (cf. le dernier amendement)
+- **Amendé le 2026-12-26** : un bailleur choisit aussi, pour son bail, le client d'une demande qu'il a convertie (cf. l'amendement daté de ce jour)
+- **Amendé le 2026-12-27** : sur son propre dossier, un membre du personnel n'est que la partie (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-587](../backlog/tickets/done/TCK-587-cloisonnement-bailleurs-capacites-jamais-lues.md)
 - **Précise** : le principe non négociable n° 2 (« l'agence est la frontière d'isolation »),
@@ -807,3 +808,18 @@ gestes du fil autres qu'écrire (sourdine, archivage, lecture, quitter le groupe
 Complète le point 1 de l'amendement du 2026-12-25. Le bailleur choisit parmi les clients de ses réservations et de ses baux, **et parmi
 les fiches de l'agence du bien nées d'une demande de contact qu'il a convertie lui-même**. Il les lisait déjà, et le bail les acceptait déjà.
 Une fiche convertie par un autre reste hors de la liste et du bail. Aucun accès de plus au CRM.
+
+## Amendement du 2026-12-27 — sur son propre dossier, un membre du personnel n'est que la partie
+
+*Décidé par délégation le 2026-12-27 (angle 386, TCK-4086).*
+
+Un membre du personnel peut louer, demander ou acheter un bien de sa propre agence. Il gardait alors tous les gestes de l'agence sur son
+dossier : noter son loyer payé, se rendre sa caution, abandonner son échéance, accepter sa candidature, signer le bail des deux côtés.
+
+1. **La branche du personnel ne vaut pas sur le dossier dont on est le client** : le locataire du bail ou de l'état des lieux, le client de
+   la réservation ou de la facture (`BasePolicy::agitPourLAgence`). Administrateur compris, quelle que soit la capacité.
+2. **Il garde tous ses droits de partie** : lire, payer en ligne, donner congé, annuler sa demande, déposer ses pièces, signer en locataire.
+3. **Il n'établit pas son propre bail** (403 `lease.own_tenant`).
+4. **Un collègue, le bailleur ou la console décide.** Une agence d'un seul membre passe par le bailleur ou la console : c'est voulu,
+   comme pour les quatre yeux d'[ADR-0039](0039-les-sorties-d-argent.md) § 4.
+5. **Sa demande prévient quelqu'un d'autre** : si personne d'autre ne suit le bien, les administrateurs de l'agence.

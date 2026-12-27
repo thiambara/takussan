@@ -212,4 +212,14 @@ describe('la part des cautions dans les totaux du registre (TCK-2733)', () => {
     await waitFor(() => expect(screen.getByTestId('encaissements-agence')).toBeInTheDocument());
     expect(screen.queryByTestId('resume-cautions')).not.toBeInTheDocument();
   });
+
+  it('P351.01 — la part reçue par des bailleurs se dit, au bureau comme au téléphone', async () => {
+    totaux = { ...SANS_CAUTION, received_by_landlord_amount: 200_000 };
+    const { unmount } = rendre();
+    expect((await screen.findByText(/^dont reçus par des bailleurs/)).textContent).toMatch(new RegExp(`200${ESPACE}000`));
+    unmount();
+    ecran.telephone = true;
+    rendre();
+    expect(await screen.findByText(/dont reçus par des bailleurs/)).toBeInTheDocument();
+  });
 });

@@ -9,7 +9,7 @@ import type { Locale } from '@/i18n/config';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { REFUS_DITS_AU_CLIENT } from '@/lib/reservations/appel-du-client';
 
-import { checkoutEnCours } from './checkout-en-cours';
+import { checkoutEnCours, ESSAI_ECHOUE_ENCORE_OUVERT } from './checkout-en-cours';
 
 /**
  * Ouvrir le paiement d'une ligne chez un fournisseur, puis y envoyer le payeur. Une seule écriture,
@@ -63,6 +63,12 @@ export function useLancerLePaiement(paymentType: GatewayPaymentType, paymentId: 
       if (ouverture.current !== demandee) return;
       // Passe 2, N2 — un checkout vit déjà, à un autre montant : on dit lequel, et jusqu'à quand.
       const enCours = checkoutEnCours(e);
+      // ADR-0160, point 7 — l'essai échoué vit peut-être encore chez l'autre moyen de paiement.
+      const encoreOuvert = checkoutEnCours(e, ESSAI_ECHOUE_ENCORE_OUVERT);
+      if (encoreOuvert) {
+        setErreur(t('error.essaiEncoreOuvert', { time: formatDate(encoreOuvert.reessayerApres, locale, { dateStyle: undefined, timeStyle: 'short' }) }));
+        return;
+      }
       setErreur(
         enCours
           ? t('error.checkoutInProgress', {

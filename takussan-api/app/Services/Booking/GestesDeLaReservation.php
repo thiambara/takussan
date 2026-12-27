@@ -14,6 +14,7 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Lease;
 use App\Models\User;
+use App\Policies\BasePolicy;
 use App\Services\Agency\PresenceDansLAgence;
 use App\Services\Billing\PlatformPayoutService;
 use App\Services\Lecture\ReservationsLisibles;
@@ -22,6 +23,7 @@ use App\Services\Model\BookingService;
 use App\Services\Model\LeaseService;
 use App\Services\Payments\DuplicatePayments;
 use App\Services\Payments\PaymentGatewayService;
+use App\Services\Payout\EncaissementDuBailleur;
 use App\Services\Review\ReviewEligibility;
 use Illuminate\Support\Collection;
 
@@ -60,6 +62,7 @@ final class GestesDeLaReservation
     public const GESTES = [
         'confirm', 'reject', 'cancel', 'counter_offer', 'answer_counter_offer', 'record_payment', 'refund',
         'create_lease', 'pay', 'upload_dossier_piece', 'request_dossier_piece', 'manage_guarantors', 'leave_review',
+        'choose_refund_payer',
     ];
 
     /** Les statuts d'un dossier (pièces et garants) encore ouvert (`booking.dossier_closed` sinon). */
@@ -87,6 +90,8 @@ final class GestesDeLaReservation
             'request_dossier_piece' => $this->peutDemanderUnePiece($lecteur, $booking),
             'manage_guarantors' => $this->peutGererLesGarants($lecteur, $booking),
             'leave_review' => $this->peutLaisserUnAvis($lecteur, $booking),
+            // P351.03 (ADR-0159, point 5) — le bailleur dit qui rend l'argent : lui, ou l'agence (`returned_by` exigé).
+            'choose_refund_payer' => $this->peutRembourser($lecteur, $booking) && EncaissementDuBailleur::recuPar($lecteur, $booking),
         ];
     }
 
@@ -186,26 +191,35 @@ final class GestesDeLaReservation
             && ! app(PlatformPayoutService::class)->isSettledByPlatform($paiement);
     }
 
-    /** TCK-3742 (P320.02) — « Doublon remboursé » : qui rembourse, quand un encaissement en double de CE paiement attend. */
+    /** TCK-3742 (P320.02) — « Doublon remboursé » : qui rembourse, quand l'agence doit encore rendre un encaissement en double de CE paiement. */
     public function peutConstaterUnDoublonRendu(User $lecteur, Booking $booking, BookingPayment $paiement): bool
     {
-        return DuplicatePayments::anyRefundPending($paiement->metadata) && BookingMoneyAccess::canRefund($lecteur, $booking);
+        return DuplicatePayments::anyRefundPending($paiement->metadata, false) && BookingMoneyAccess::canRefund($lecteur, $booking);
     }
 
     /**
      * La candidature ACCEPTÉE d'un bien à louer mène au bail (P48.03, TCK-2594) : qui crée un bail sur ce
      * bien (`LeasePolicy::createOn` — le bailleur, ou le personnel sous `leases.create`). TCK-3783 — pas sur un bien archivé ou
-     * vendu, que la création refuse (`lease.property_closed`).
+     * vendu, que la création refuse (`lease.property_closed`). TCK-4089 — l'offre acceptée d'un bien à vendre mène de même à
+     * son contrat de vente.
      */
     public function peutCreerLeBail(User $lecteur, Booking $booking): bool
     {
         $bien = $booking->property;
 
-        return $booking->kind === BookingKind::Application
+        $contrat = match ($booking->kind) {
+            BookingKind::Application => ContractType::Rent,
+            BookingKind::Offer => ContractType::Sale,
+            default => null,
+        };
+
+        return $contrat !== null
             && $booking->status === BookingStatus::Confirmed
             && $bien !== null
-            && $bien->contract_type === ContractType::Rent
+            && $bien->contract_type === $contrat
             && ! self::bienRetire($booking)
+            // TCK-4086 — pas son propre bail.
+            && ! BasePolicy::estLeClient($lecteur, $booking->customer)
             && $lecteur->can('createOn', [Lease::class, $bien]);
     }
 
@@ -289,7 +303,8 @@ final class GestesDeLaReservation
 
     /**
      * Annuler : hors des états terminaux, et pas un séjour confirmé dont le premier jour est arrivé
-     * (TCK-1301 : il reste au calendrier et passe `completed` au lendemain de sa fin).
+     * (TCK-1301 : il reste au calendrier et passe `completed` au lendemain de sa fin). TCK-4089 — la date d'une candidature
+     * ou d'une offre est une entrée souhaitée : acceptée et restée sans contrat, elle s'annule toujours.
      */
     public static function annulable(Booking $booking): bool
     {
@@ -297,7 +312,8 @@ final class GestesDeLaReservation
             return false;
         }
 
-        return ! ($booking->status === BookingStatus::Confirmed
+        return ! ($booking->kind === BookingKind::Stay
+            && $booking->status === BookingStatus::Confirmed
             && $booking->start_date !== null
             && $booking->start_date->toDateString() <= now()->toDateString());
     }

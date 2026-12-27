@@ -70,6 +70,8 @@ export type UsePaymentsHistoryParams = {
    */
   readonly include?: readonly ('payer' | 'property' | 'landlord' | 'reminders')[];
   readonly payer_id?: number;
+  /** P376.01 (TCK-4076) — `filter[as_payer]` : les seules lignes que la personne connectée paie elle-même. */
+  readonly as_payer?: boolean;
   readonly landlord_id?: number;
   readonly payment_method?: readonly string[];
   readonly search?: string;
@@ -137,6 +139,7 @@ export function filtresDeLHistorique(params: UsePaymentsHistoryParams): Record<s
   if (params.paid_from) filter.paid_from = params.paid_from;
   if (params.paid_to) filter.paid_to = params.paid_to;
   if (params.payer_id) filter.payer_id = params.payer_id;
+  if (params.as_payer) filter.as_payer = 1;
   if (params.landlord_id) filter.landlord_id = params.landlord_id;
   if (params.payment_method && params.payment_method.length > 0) filter.payment_method = params.payment_method.join(',');
   if (params.search && params.search.trim() !== '') filter.search = params.search.trim();
@@ -188,6 +191,8 @@ export type UseInvoicesParams = {
   /** Un statut, ou plusieurs (`filter[status]=sent,overdue`). */
   readonly status?: InvoiceStatus | readonly InvoiceStatus[];
   readonly customer_id?: number;
+  /** P376.01 — `filter[as_customer]` : les seules factures adressées à la personne connectée. */
+  readonly as_customer?: boolean;
   readonly page?: number;
   readonly per_page?: number;
 };
@@ -196,6 +201,7 @@ export function useInvoices(params: UseInvoicesParams = {}) {
   const filter: Record<string, string | number> = {};
   if (params.status) filter.status = typeof params.status === 'string' ? params.status : params.status.join(',');
   if (params.customer_id) filter.customer_id = params.customer_id;
+  if (params.as_customer) filter.as_customer = 1;
 
   const query: SpatieQueryParams = {
     fields: { invoices: INVOICE_LIST_FIELDS },
@@ -395,6 +401,8 @@ export type CreatePayoutPayload = {
   service_provider_bill_ids?: number[];
   /** P206.01 — les lignes de loyer dont la pénalité de retard réglée est reversée. */
   late_fee_lease_payment_ids?: number[];
+  /** P355.01, P355.04 — les factures réglées qui reviennent au bailleur. */
+  invoice_ids?: number[];
   /** P283.03 (TCK-3481) — le net lu à la préparation : s'il a changé, 409 `payout.net_changed`, rien n'est créé. */
   expected_net?: number;
   period_start?: string;
@@ -526,13 +534,12 @@ export function usePayoutMarkFailed(payoutId: number) {
   );
 }
 
-/** TCK-2922 — `reason` : le motif du « Refuser » en ligne, gardé par l'API (`metadata.cancel_reason`). */
+/** TCK-2922, TCK-4091 — `reason` : le motif, exigé, gardé par l'API (`metadata.cancel_reason`). */
 export function usePayoutCancel(payoutId: number) {
-  return useApiMutation<ApiResponse<Payout>, { reason?: string } | void>(
+  return useApiMutation<ApiResponse<Payout>, { reason: string }>(
     {
       path: cheminApi`/api/payouts/${payoutId}/cancel`,
       method: 'POST',
-      body: (v) => v ?? undefined,
     },
     { relireSurErreur: true, invalidate: RELIRE_LE_REVERSEMENT },
   );
@@ -673,24 +680,25 @@ export function useServiceProviderBills(params: UseServiceProviderBillsParams, e
 }
 
 export function useValidateServiceProviderBill() {
-  return useApiMutation<ApiResponse<ServiceProviderBill>, { id: number; rechargeable_to_landlord: boolean }>(
+  return useApiMutation<ApiResponse<ServiceProviderBill>, { id: number; rechargeable_to_landlord: boolean; expected_version?: string }>(
     {
       path: ({ id }) => cheminApi`/api/service-provider-bills/${id}/validate`,
       method: 'POST',
-      body: ({ rechargeable_to_landlord }) => ({ rechargeable_to_landlord }),
+      // P367.03 — la facture lue ; 409 si elle a été renvoyée depuis.
+      body: ({ rechargeable_to_landlord, expected_version }) => ({ rechargeable_to_landlord, expected_version }),
     },
-    { invalidate: [['service-provider-bills'], ['payouts']] },
+    { relireSurErreur: true, invalidate: [['service-provider-bills'], ['payouts']] },
   );
 }
 
 export function useRejectServiceProviderBill() {
-  return useApiMutation<ApiResponse<ServiceProviderBill>, { id: number; rejection_reason: string }>(
+  return useApiMutation<ApiResponse<ServiceProviderBill>, { id: number; rejection_reason: string; expected_version?: string }>(
     {
       path: ({ id }) => cheminApi`/api/service-provider-bills/${id}/reject`,
       method: 'POST',
-      body: ({ rejection_reason }) => ({ rejection_reason }),
+      body: ({ rejection_reason, expected_version }) => ({ rejection_reason, expected_version }),
     },
-    { invalidate: [['service-provider-bills'], ['payouts']] },
+    { relireSurErreur: true, invalidate: [['service-provider-bills'], ['payouts']] },
   );
 }
 

@@ -122,12 +122,12 @@ class ServiceProviderOnboardingService
                 'activated_collaborations' => (int) $activated,
                 'redirect_to_maintenance_request_id' => $maintenanceRequestId,
             ];
-        }));
+        }), invite: true);
     }
 
     protected function markPhoneVerified(User $user): void
     {
-        if ($user->phone_verified_at !== null) {
+        if ($user->phone_verified_at !== null || $this->phoneVerification->codeImpossible($user)) {
             // Still log the explicit verification event the first time
             // we record it inside the wizard.
             return;

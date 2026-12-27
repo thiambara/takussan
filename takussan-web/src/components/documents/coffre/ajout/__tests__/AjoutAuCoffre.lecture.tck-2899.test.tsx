@@ -18,7 +18,7 @@ vi.mock('@/lib/queries/documents', async () => {
   const actual = await vi.importActual<typeof import('@/lib/queries/documents')>('@/lib/queries/documents');
   return {
     ...actual,
-    useUploadDocument: () => ({ mutateAsync: envoi, isPending: false }),
+    useUploadDocument: () => ({ mutateAsync: envoi, renouvelerCleIdempotence: vi.fn(), isPending: false }),
     // TCK-2898 — « Remplace … qui expire » envoie une version.
     useUploadDocumentVersion: () => ({ mutateAsync: versionner, isPending: false }),
   };

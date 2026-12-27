@@ -31,7 +31,7 @@ export function DoublonARendre({ bookingId, paiement, locale }: { readonly booki
 
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-2">
-      <span className="font-medium tabular-nums text-foreground">{formatCurrency(paiement.amount, locale, { currency: paiement.currency })}</span>
+      <span className="font-medium tabular-nums text-foreground">{formatCurrency(paiement.duplicate_refund_amount ?? paiement.amount, locale, { currency: paiement.currency })}</span>
       <Button type="button" variant="outline" className="h-10 sm:h-8" disabled={constater.isPending} onClick={() => void onClick()}>
         {constater.isPending ? t('submitting') : t('doublonAction')}
       </Button>

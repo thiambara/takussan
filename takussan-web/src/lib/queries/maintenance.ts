@@ -249,9 +249,18 @@ export function useCompleteMaintenanceRequest(id: number) {
   );
 }
 
+/**
+ * TCK-4052 — `scheduled_at` : le créneau que le prestataire propose en acceptant (TCK-2680) ; `expected_scheduled_at` : le
+ * passage que l'écran montrait, l'API refuse (409) s'il a changé entre-temps.
+ */
+export interface AcceptationInput {
+  readonly scheduled_at?: string;
+  readonly expected_scheduled_at: string | null;
+}
+
 /** TCK-592 — le prestataire assigné accepte l'intervention. */
 export function useAcceptMaintenance(id: number) {
-  return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
+  return useApiMutation<ApiResponse<MaintenanceRequest>, AcceptationInput>(
     { path: cheminApi`/api/maintenance-requests/${id}/accept`, method: 'POST' },
     { relireSurErreur: true, invalidate: [maintenanceKeys.all] },
   );
@@ -453,10 +462,11 @@ export function useSubmitMaintenanceQuote(id: number) {
   );
 }
 
+/** P367.02 — la décision dit quel devis a été lu (`quote_version`) ; 409 s'il a été remplacé, et la fiche se relit. */
 export function useApproveMaintenanceQuote(id: number) {
-  return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
+  return useApiMutation<ApiResponse<MaintenanceRequest>, { readonly expected_version?: string }>(
     { path: cheminApi`/api/maintenance-requests/${id}/quote/approve`, method: 'POST' },
-    { invalidate: [maintenanceKeys.all] },
+    { relireSurErreur: true, invalidate: [maintenanceKeys.all] },
   );
 }
 
@@ -469,9 +479,9 @@ export function useReopenMaintenanceQuote(id: number) {
 }
 
 export function useRejectMaintenanceQuote(id: number) {
-  return useApiMutation<ApiResponse<MaintenanceRequest>, { reason: string }>(
+  return useApiMutation<ApiResponse<MaintenanceRequest>, { reason: string; expected_version?: string }>(
     { path: cheminApi`/api/maintenance-requests/${id}/quote/reject`, method: 'POST' },
-    { invalidate: [maintenanceKeys.all] },
+    { relireSurErreur: true, invalidate: [maintenanceKeys.all] },
   );
 }
 

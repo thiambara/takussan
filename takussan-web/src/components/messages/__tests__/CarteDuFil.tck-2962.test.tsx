@@ -119,6 +119,18 @@ describe('AC1 — le devis lu par le demandeur ne porte aucun montant', () => {
     expect(screen.getByRole('button', { name: 'Refuser' })).toBeInTheDocument();
   });
 
+  it('TCK-4059 (P359.02) — un devis expiré : « Refuser » seul, et la phrase dit pourquoi', () => {
+    monter(
+      evenement('maintenance_request', 'maintenance.quote_submitted', {
+        ...DEVIS,
+        abilities: { can_decide_quote: true, can_approve_quote: false, can_view_quote_pdf: true },
+      }),
+    );
+    expect(screen.getByText(/^Ce devis n’est plus valable/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approuver le devis' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Refuser' })).toBeInTheDocument();
+  });
+
   it('le prestataire lit son devis (droit de le lire) sans geste de décision', () => {
     const { container } = monter(
       evenement('maintenance_request', 'maintenance.quote_submitted', {
@@ -378,6 +390,19 @@ describe('État des lieux, passage, bail', () => {
 
     monter(evenement('maintenance_request', 'maintenance.slot_set', { ...passage, abilities: { can_request_reschedule: false } }));
     expect(screen.queryByRole('button', { name: 'Proposer un autre moment' })).toBeNull();
+  });
+
+  it('TCK-4060 (P360.04) — bail en préavis : la période finit à la sortie, pas au terme', () => {
+    monter({
+      ...evenement('lease', 'lease.shared', {
+        id: 8, reference_number: 'BAIL-2026-008', status: 'terminating', start_date: '2025-09-01', end_date: '2027-08-31', early_termination_effective_date: '2026-12-31',
+      }),
+      type: 'card',
+      sender_id: 3,
+      action_attendue: undefined,
+    });
+    expect(screen.getByText(/31 déc/)).toBeInTheDocument();
+    expect(screen.queryByText(/31 août/)).toBeNull();
   });
 
   it('bail : la fiche du bail, aucun geste', () => {

@@ -17,6 +17,7 @@ import {
   LogOut,
   MoreHorizontal,
   PenLine,
+  Percent,
   Plus,
   RefreshCw,
   ScrollText,
@@ -68,9 +69,11 @@ import { EarlyTerminationBanner } from './EarlyTerminationBanner';
 import { EarlyTerminationDialog } from './EarlyTerminationDialog';
 import { LeaseChainTimeline } from './LeaseChainTimeline';
 import { LeasePaymentDialog } from './LeasePaymentDialog';
+import { PartDuPrixDialog } from './PartDuPrixDialog';
 import { LeaseRenewalDialog } from './LeaseRenewalDialog';
 import { LeaseSchedule, ordreDeLEcheancier } from './LeaseSchedule';
 import { BienDuBailALouer } from './BienDuBailALouer';
+import { BienResteVendu } from './BienResteVendu';
 import { LeaseSignaturePanel } from './LeaseSignaturePanel';
 import { AbandonnerLeBrouillon } from './fiche/AbandonnerLeBrouillon';
 import { CarteCaution, CarteDuree, CarteLoyer, totalDuDeLEcheance } from './fiche/CartesDuBail';
@@ -78,6 +81,7 @@ import { useRelanceDeLaFiche } from './fiche/RelanceDuLoyer';
 import { LoyersManquants } from './fiche/LoyersManquants';
 import { FeuilleDeRevision } from './fiche/FeuilleDeRevision';
 import { FeuilleDesTermes } from './fiche/FeuilleDesTermes';
+import { FeuilleDeLaCommission } from './fiche/FeuilleDeLaCommission';
 import { FeuilleDesGarants, nomDuGarant, useEtatDeLaPiece } from './fiche/FeuilleDesGarants';
 import { OngletDocumentsDuBail, OngletHistoriqueDuBail } from './fiche/OngletsDuBail';
 import { Carte, Partie, TitreBloc, type PartieDuBail } from './fiche/PiecesDuBail';
@@ -242,14 +246,13 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
   const router = useRouter();
   const generer = useGenerateSchedule(lease.id);
   const [gesteOuvert, setGesteOuvert] = useState<GesteSecondaire | null>(null);
-  // P322.06 — le dialogue ne lit l'échéance visée qu'à son montage : chaque ouverture en monte un neuf (`ouverture`).
-  const [encaisser, setEncaisser] = useState<{ readonly paiement: number | null; readonly ouverture: number; readonly ouvert: boolean }>({ paiement: null, ouverture: 0, ouvert: false });
+  const [encaisser, setEncaisser] = useState<{ readonly paiement: number | null; readonly ouvert: boolean }>({ paiement: null, ouvert: false });
   // P322.07 — la fiche du bien, gardée par Next, dirait encore « Vacant » au retour.
   const activeDIci = () => {
     setPasserLeBien(true);
     router.refresh();
   };
-  const ouvrirLEncaissement = (paiement: number | null) => setEncaisser((e) => ({ paiement, ouverture: e.ouverture + 1, ouvert: true }));
+  const ouvrirLEncaissement = (paiement: number | null) => setEncaisser({ paiement, ouvert: true });
   const [feuilleGestes, setFeuilleGestes] = useState(false);
   // TCK-3536 — vrai dès l'activation d'ici : le dialogue s'ouvre quand le bail relu porte le geste.
   const [passerLeBien, setPasserLeBien] = useState(false);
@@ -518,6 +521,7 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
               {statutAProposer && lease.property ? (
                 <BienDuBailALouer leaseId={lease.id} property={lease.property} statut={statutAProposer} ouvert={passerLeBien} onOuvrir={setPasserLeBien} />
               ) : null}
+              {a?.relist_property === true && lease.property ? <BienResteVendu propertyId={lease.property.id} /> : null}
               <EarlyTerminationBanner lease={lease} canCancel={a?.cancel_early_termination === true} locataire={locataire} />
               {lease.status === 'active' && estLAcheteur(lease) ? (
                 // TCK-3780 (P326.06) — l'acheteur n'annule pas la vente : il le demande à l'agence, à son agent s'il en a un.
@@ -553,12 +557,11 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
             <div className="order-6">{echeancier}</div>
             <div className="max-xl:hidden">{dossier}</div>
             {/* P201.02 (TCK-2035) — l'avis n'est offert qu'au locataire du bail (`abilities.leave_review`). */}
-            {a?.leave_review === true && canLeaseLeaveReview(lease) && lease.property?.slug ? (
+            {a?.leave_review === true && canLeaseLeaveReview(lease) ? (
               <div className="order-8">
                 <LeaveReviewCta
-                  slug={lease.property.slug}
                   context={lease.status === 'active' ? tLease('detail.reviewContextActive') : tLease('detail.reviewContextEnded')}
-                  propertyTitle={lease.property.title}
+                  propertyTitle={lease.property?.title}
                 />
               </div>
             ) : null}
@@ -659,6 +662,7 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
         />
       ) : null}
       {ouvert === 'termes' ? <FeuilleDesTermes lease={lease} onFermer={fermerLeGeste} /> : null}
+      {ouvert === 'commission' ? <FeuilleDeLaCommission lease={lease} onFermer={fermerLeGeste} /> : null}
       {ouvert === 'reviser' ? (
         <FeuilleDeRevision
           lease={lease}
@@ -671,7 +675,6 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
       {ouvert === 'loyersManquants' ? <LoyersManquants leaseId={lease.id} mois={lease.missing_rent_months ?? []} onFermer={fermerLeGeste} /> : null}
       {a?.record_payment ? (
         <LeasePaymentDialog
-          key={encaisser.ouverture}
           leaseId={lease.id}
           open={encaisser.ouvert}
           onOpenChange={(o) => (o ? undefined : setEncaisser((e) => ({ ...e, ouvert: false })))}
@@ -682,6 +685,9 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
           // P322.01 — la fiche du bien, rendue au serveur, est gardée par Next : au retour, elle dirait encore « En retard ».
           onEncaisse={() => router.refresh()}
         />
+      ) : null}
+      {ouvert === 'partDuPrix' && lease.sale_settlement ? (
+        <PartDuPrixDialog leaseId={lease.id} recevable={lease.sale_settlement.recordable} devise={lease.currency} onFermer={fermerLeGeste} />
       ) : null}
       {a?.renew ? <LeaseRenewalDialog open={ouvert === 'renouveler'} onOpenChange={(o) => (o ? setGesteOuvert('renouveler') : fermerLeGeste())} parent={lease} /> : null}
       {a?.request_early_termination ? (
@@ -812,10 +818,12 @@ function BoutonPrincipal({
 
 const ICONES: Record<GesteSecondaire, typeof Wallet> = {
   termes: SlidersHorizontal,
+  commission: Percent,
   reviser: TrendingUp,
   renouveler: RefreshCw,
   document: Plus,
   restituer: Banknote,
+  partDuPrix: Wallet,
   generer: CalendarPlus,
   loyersManquants: CalendarPlus,
   preavis: Send,
@@ -846,7 +854,7 @@ function ListeDesGestes({
   readonly abandonEmpeche: RaisonDAbandonEmpeche | null;
 }) {
   const t = useTranslations('lease.fiche.gestes');
-  const libelle = (g: GesteSecondaire) => (g === 'generer' && enCours ? t('generation') : t(g));
+  const libelle = (g: GesteSecondaire) => (g === 'generer' && enCours ? t('generation') : g === 'restituer' && lease.type === 'sale' ? t('rendreALAcheteur') : t(g));
   const estDeFin = (g: GesteSecondaire) => g === 'preavis' || g === 'resilier' || g === 'annulerLaVente' || g === 'abandonner';
   const courants = gestes.filter((g) => !estDeFin(g));
   const fin = gestes.find(estDeFin) ?? null;

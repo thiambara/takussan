@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\User;
+use App\Services\Auth\PhoneVerificationService;
 use App\Services\Profiles\ActiveProfileResolver;
 use App\Support\Security\TwoFactorRequirement;
 use Illuminate\Http\Request;
@@ -101,6 +102,8 @@ class UserResource extends BaseResource
             ...($this->pourSoi || $request->user()?->getKey() === $this->resource->getKey() ? [
                 // `null` = jamais répondu (l'écran de publication pose la question), `false` = non.
                 'phone_whatsapp' => $this->phone_whatsapp === null ? null : (bool) $this->phone_whatsapp,
+                // P366.03 (TCK-4066) — faux : aucun code ne part vers l'indicatif de ce numéro, « à vérifier » ne se règle pas.
+                'phone_code_available' => (string) $this->phone === '' ? null : PhoneVerificationService::countryAllowed((string) $this->phone),
                 'secondary_phone' => $this->secondary_phone,
                 'secondary_phone_verified_at' => $this->iso($this->secondary_phone_verified_at),
                 'secondary_phone_whatsapp' => (bool) $this->secondary_phone_whatsapp,

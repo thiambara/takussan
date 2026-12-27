@@ -5,6 +5,7 @@ namespace App\Services\Payout;
 use App\Models\Agency;
 use App\Models\BookingPayment;
 use App\Models\Enums\PayoutStatus;
+use App\Models\Invoice;
 use App\Models\LeasePayment;
 use App\Models\Payout;
 use App\Models\Profiles\OwnerProfile;
@@ -29,7 +30,8 @@ final class ReprisesEnCours
         $table = PayoutClawbacks::TABLE;
         $page = DB::table($table)
             ->leftJoin('lease_payments', fn ($j) => $j->on('lease_payments.id', '=', "{$table}.refunded_payment_id")->where("{$table}.refunded_payment_type", LeasePayment::class))
-            ->leftJoin('leases', 'leases.id', '=', 'lease_payments.lease_id')
+            ->leftJoin('invoices', fn ($j) => $j->on('invoices.id', '=', "{$table}.refunded_payment_id")->where("{$table}.refunded_payment_type", Invoice::class))
+            ->leftJoin('leases', 'leases.id', '=', DB::raw('COALESCE(lease_payments.lease_id, invoices.invoiceable_id)'))
             ->leftJoin('booking_payments', fn ($j) => $j->on('booking_payments.id', '=', "{$table}.refunded_payment_id")->where("{$table}.refunded_payment_type", BookingPayment::class))
             ->leftJoin('bookings', 'bookings.id', '=', 'booking_payments.booking_id')
             ->leftJoin('properties', 'properties.id', '=', DB::raw('COALESCE(leases.property_id, bookings.property_id)'))
@@ -85,7 +87,10 @@ final class ReprisesEnCours
 
             activity('Payout')
                 ->causedBy($acteur)
-                ->performedOn(Payout::query()->findOrFail($row->source_payout_id))
+                // Une commission reprise n'a pas de reversement d'origine : le journal suit sa pièce.
+                ->performedOn($row->source_payout_id !== null
+                    ? Payout::query()->findOrFail($row->source_payout_id)
+                    : $row->refunded_payment_type::query()->findOrFail($row->refunded_payment_id))
                 ->withProperties([
                     'agency_id' => $agencyId, 'payout_clawback_id' => $id, 'landlord_id' => (int) $row->landlord_id,
                     'amount' => $due, 'currency' => $row->currency, 'note' => $note,

@@ -125,8 +125,13 @@ trait SceneDePaiementEnLigne
 
     protected function reglerParWebhook(string $txn, ?int $montant = null): TestResponse
     {
+        return $this->evenementWave('checkout.session.completed', $txn, $montant);
+    }
+
+    protected function evenementWave(string $type, string $txn, ?int $montant = null): TestResponse
+    {
         $corps = json_encode([
-            'type' => 'checkout.session.completed',
+            'type' => $type,
             'data' => ['id' => $txn] + ($montant !== null ? ['amount' => (string) $montant, 'currency' => 'XOF'] : []),
         ]);
         $ts = time();

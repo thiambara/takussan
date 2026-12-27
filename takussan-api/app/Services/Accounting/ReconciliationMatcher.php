@@ -144,6 +144,24 @@ class ReconciliationMatcher
             ]);
         }
 
+        // ADR-0159, point 10 — un doublon encaissé par l'agence arrive par son propre versement, à son montant et à sa date.
+        foreach (DoublonsARapprocher::TYPES as $modelClass) {
+            foreach (DoublonsARapprocher::chercher($modelClass, $agencyId, $currency, $amount, 0.01, $windowStart, $windowEnd) as $row) {
+                $part = DoublonsARapprocher::part((int) $row->doublon_indice);
+                $entree = DoublonsARapprocher::entree($row, $part);
+                $candidates->push((object) [
+                    'type' => $modelClass,
+                    'id' => $row->id,
+                    // La référence de la pièce désigne son règlement ; celle du doublon est sa transaction.
+                    'reference_number' => $entree['transaction_id'] ?? null,
+                    'paid_at' => Carbon::parse($entree['at']),
+                    'payer_name' => null,
+                    'model' => $row,
+                    'part' => $part,
+                ]);
+            }
+        }
+
         return $candidates;
     }
 

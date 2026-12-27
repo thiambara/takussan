@@ -597,6 +597,36 @@ class LeaseSignatureTest extends TestCase
     }
 
     /** Second chemin : le garant n'est pas une colonne du bail, mais il est dans le contrat. */
+    /** P355.06 — au renvoi, qui avait signé de sa main une version précédente apprend qu'il doit signer de nouveau. */
+    public function test_au_renvoi_le_signataire_d_une_version_precedente_recoit_la_variante(): void
+    {
+        $avis = fn (string $code): array => AppNotification::query()->where('code', $code)->pluck('user_id')->sort()->values()->all();
+        $garant = function (string $prenom): void {
+            Sanctum::actingAs($this->owner);
+            $this->postJson("/api/leases/{$this->lease->id}/guarantors", ['first_name' => $prenom, 'last_name' => 'Diop'])->assertSuccessful();
+        };
+        $deux = collect([$this->tenantUser->id, $this->owner->id])->sort()->values()->all();
+
+        $this->requestSignature()->assertOk();
+        $this->assertSame($deux, $avis('lease.signature_requested'));
+
+        // Personne n'avait signé : l'avis d'aujourd'hui, aux deux ; rien au changement de garant.
+        $garant('Awa');
+        $this->assertCount(2, $avis('lease.signature_requested'));
+        $this->requestSignature()->assertOk();
+        $this->assertCount(4, $avis('lease.signature_requested'));
+        $this->assertSame([], $avis('lease.signature_requested_again'));
+
+        $this->signWithCode($this->tenantUser, 'tenant')->assertOk();
+        $garant('Moussa');
+        $this->assertSame([], $avis('lease.signature_requested_again'));
+        $this->requestSignature()->assertOk();
+
+        $this->assertSame([$this->tenantUser->id], $avis('lease.signature_requested_again'));
+        $this->assertCount(5, $avis('lease.signature_requested'));
+        $this->assertSame(3, AppNotification::query()->where('code', 'lease.signature_requested')->where('user_id', $this->owner->id)->count());
+    }
+
     public function test_attaching_a_guarantor_while_pending_unfreezes_the_contract(): void
     {
         $this->requestSignature()->assertOk();
@@ -1127,5 +1157,54 @@ class LeaseSignatureTest extends TestCase
 
         $this->assertSame(LeaseStatus::Draft, $this->lease->fresh()->status);
         $this->assertNull($this->lease->fresh()->contract_sha256);
+    }
+
+    /** TCK-4059 (P359.03) — un bail dont le terme est passé ne s'envoie plus en signature. */
+    public function test_un_bail_deja_termine_ne_s_envoie_pas_en_signature(): void
+    {
+        $this->lease->forceFill(['start_date' => now()->subYear()->toDateString(), 'end_date' => now()->subDay()->toDateString()])->save();
+
+        Sanctum::actingAs($this->owner);
+        $demander = fn () => $this->postJson("/api/leases/{$this->lease->id}/signature-request", ['rent_settled_until' => 'none', 'deposit_settled' => '0']);
+
+        $demander()->assertStatus(422)->assertJsonPath('code', 'lease_signature.term_over');
+        $this->assertSame(LeaseStatus::Draft, $this->lease->fresh()->status);
+
+        // Son dernier jour, il court encore.
+        $this->lease->forceFill(['end_date' => now()->toDateString()])->save();
+        $demander()->assertOk();
+    }
+
+    /** TCK-4059 (P359.03) — le terme passe pendant l'attente : ni code, ni signature, et rien ne s'active. */
+    public function test_un_contrat_dont_le_terme_passe_en_attente_ne_se_signe_plus(): void
+    {
+        $this->lease->forceFill(['end_date' => now()->addDay()->toDateString()])->save();
+        $this->requestSignature()->assertOk();
+        $this->signWithCode($this->tenantUser, 'tenant')->assertOk();
+        $this->travel(2)->days();
+
+        $this->sendCode($this->owner, 'landlord')->assertStatus(422)->assertJsonPath('code', 'lease_signature.term_over');
+        $this->sign($this->owner, 'landlord', '123456')->assertStatus(422)->assertJsonPath('code', 'lease_signature.term_over');
+        $this->assertSame(LeaseStatus::PendingSignature, $this->lease->fresh()->status);
+    }
+
+    /** P367.04 — ni code ni signature pour un contrat refait depuis que la page l'a lu. */
+    public function test_un_contrat_refait_depuis_la_lecture_ne_se_signe_pas(): void
+    {
+        $this->requestSignature()->assertOk();
+        $lue = $this->lease->fresh()->contract_sha256;
+        $this->lease->fresh()->update(['monthly_rent' => 999000]);
+        $this->requestSignature()->assertOk();
+        $this->assertNotSame($lue, $this->lease->fresh()->contract_sha256);
+
+        Sanctum::actingAs($this->tenantUser);
+        $this->postJson("/api/leases/{$this->lease->id}/signature/otp", ['role' => 'tenant', 'expected_version' => $lue])
+            ->assertStatus(409)->assertJsonPath('code', 'common.changed_since_read');
+        Notification::assertNotSentTo($this->tenantUser, LeaseSignatureCodeNotification::class);
+
+        $this->sendCode($this->tenantUser, 'tenant')->assertStatus(202);
+        $signer = ['role' => 'tenant', 'code' => $this->lastCode($this->tenantUser)];
+        $this->postJson("/api/leases/{$this->lease->id}/signature", $signer + ['expected_version' => $lue])->assertStatus(409);
+        $this->postJson("/api/leases/{$this->lease->id}/signature", $signer + ['expected_version' => $this->lease->fresh()->contract_sha256])->assertOk();
     }
 }

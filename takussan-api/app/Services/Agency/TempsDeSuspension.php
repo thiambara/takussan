@@ -3,12 +3,12 @@
 namespace App\Services\Agency;
 
 use App\Models\Agency;
+use App\Models\AgencySuspension;
 use App\Models\Enums\AgencyStatus;
 use App\Services\Admin\TempsDeMaintenance;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Spatie\Activitylog\Models\Activity;
 
 /**
  * TCK-3607, TCK-3611 (ADR-0048, amendement du 2026-12-25) — l'agence est-elle suspendue, et ce que sa suspension doit aux
@@ -16,15 +16,11 @@ use Spatie\Activitylog\Models\Activity;
  *  · {@see self::estSuspendue()} : pour ce qui n'est pas une requête jugée par `EnsureAgencyWritable` ;
  *  · {@see self::echeanceRendue()} : un délai qui courait est repoussé de la durée réelle de la suspension.
  *
- * Aucune colonne ne date une suspension : ses bornes se lisent dans le journal d'activité, qu'écrivent
- * `AgencyModerationController::suspend` et `reinstate`.
+ * TCK-4093 (P393.03, ADR-0175) — ses bornes se lisent dans `agency_suspensions`, qu'écrit `AgencyObserver`. Elles se lisaient
+ * dans le journal d'activité : purgées à 12 mois, elles rendaient au locataire la pénalité dont la suspension l'avait dispensé.
  */
 class TempsDeSuspension
 {
-    private const DEBUT = 'super_admin_agency_suspended';
-
-    private const FIN = 'super_admin_agency_reinstated';
-
     public function estSuspendue(?int $agence): bool
     {
         return $agence !== null
@@ -54,38 +50,39 @@ class TempsDeSuspension
     /** Les agences dont une suspension a été levée, pour une présélection en SQL : {@see self::echeanceRendue()} juge. */
     public function agencesLevees(): Builder
     {
-        return Activity::query()
-            ->where('subject_type', (new Agency)->getMorphClass())
-            ->where('event', self::FIN)
-            ->select('subject_id');
+        return AgencySuspension::query()->whereNotNull('ended_at')->select('agency_id');
     }
 
     /**
-     * Les suspensions levées, dans l'ordre. Suspendre une agence déjà suspendue n'en ouvre pas une seconde.
+     * Les suspensions levées, dans l'ordre.
      *
      * @return list<array{0: CarbonImmutable, 1: CarbonImmutable}>
      */
     private function levees(int $agence): array
     {
-        $levees = [];
-        $debut = null;
-        $bornes = Activity::query()
-            ->where('subject_type', (new Agency)->getMorphClass())
-            ->where('subject_id', $agence)
-            ->whereIn('event', [self::DEBUT, self::FIN])
-            ->orderBy('created_at')->orderBy('id')
-            ->get(['event', 'created_at']);
+        return AgencySuspension::query()
+            ->where('agency_id', $agence)
+            ->whereNotNull('ended_at')
+            ->orderBy('started_at')->orderBy('id')
+            ->get(['started_at', 'ended_at'])
+            ->map(fn (AgencySuspension $s): array => [CarbonImmutable::instance($s->started_at), CarbonImmutable::instance($s->ended_at)])
+            ->values()->all();
+    }
 
-        foreach ($bornes as $borne) {
-            $instant = CarbonImmutable::instance($borne->created_at);
-            if ($borne->event === self::DEBUT) {
-                $debut ??= $instant;
-            } elseif ($debut !== null) {
-                $levees[] = [$debut, $instant];
-                $debut = null;
-            }
-        }
+    /** L'agence entre dans `suspended`. Déjà suspendue, elle n'en ouvre pas une seconde. */
+    public function ouvrir(Agency $agence): void
+    {
+        AgencySuspension::query()->firstOrCreate(['agency_id' => $agence->id, 'ended_at' => null], ['started_at' => now()]);
+    }
 
-        return $levees;
+    /** L'agence sort de `suspended`, par une levée ou par sa fermeture. */
+    public function fermer(Agency $agence): void
+    {
+        AgencySuspension::query()->where('agency_id', $agence->id)->whereNull('ended_at')->update(['ended_at' => now()]);
+    }
+
+    public function enCours(Agency $agence): ?AgencySuspension
+    {
+        return AgencySuspension::query()->where('agency_id', $agence->id)->whereNull('ended_at')->first();
     }
 }

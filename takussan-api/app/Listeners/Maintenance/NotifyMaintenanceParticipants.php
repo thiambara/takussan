@@ -11,8 +11,10 @@ use App\Models\MaintenanceRequest;
 use App\Models\User;
 use App\Services\Maintenance\MaintenanceParticipants;
 use App\Services\Maintenance\ProviderEligibility;
+use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\NotificationRenderer;
+use App\Services\Property\BailleurDuBien;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
 /**
@@ -28,7 +30,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
  *    (`scheduled_at`), et ce passage quand il tombe avec le prestataire (TCK-3749) — **jamais** un
  *    montant ni une étape de devis ;
  *  - **donneurs d'ordre** (bailleur + équipe) : acceptation, refus avec son motif, devis soumis,
- *    décision du bailleur sur un devis qu'il devait trancher (TCK-3751), fin des travaux, issue de la clôture, annulation ;
+ *    intervention confiée ou retirée par le bailleur (P351.08), décision du bailleur sur un devis qu'il devait trancher (TCK-3751), fin des travaux, issue de la clôture, annulation ;
  *  - **toutes les parties** : le passage fixé ou déplacé (TCK-2012, {@see self::handleScheduleChanged()}).
  *
  * L'auteur du geste n'est jamais notifié de son propre geste ; un destinataire qui tient deux rôles
@@ -101,6 +103,8 @@ class NotifyMaintenanceParticipants implements ShouldQueue
         $provider = [$this->providerRecipient($mr)];
         $requester = [$mr->requester];
         $principals = fn () => $this->participants->principals($mr);
+        // P351.08 — le bailleur confie ou retire lui-même : l'équipe l'apprend. Faits par elle, rien de neuf.
+        $parLeBailleur = fn () => BailleurDuBien::faceALAgence($event->actor, $mr->property) ? $principals() : [];
         $previous = fn () => [User::query()->find($event->context['previous_assignee_id'] ?? null)];
         $step = fn (string $status) => [$requester, 'step', ['status_key' => $status]];
 
@@ -109,8 +113,13 @@ class NotifyMaintenanceParticipants implements ShouldQueue
                 $this->confie($mr, $provider),
                 [$previous(), 'unassigned', []],
                 $step('assigned'),
+                [$parLeBailleur(), 'assigned_by_owner', []],
             ],
-            MaintenanceStatusChanged::CAUSE_UNASSIGNED => [[$previous(), 'unassigned', []], ...$this->passageTombe($event, $requester)],
+            MaintenanceStatusChanged::CAUSE_UNASSIGNED => [
+                [$previous(), 'unassigned', []],
+                ...$this->passageTombe($event, $requester),
+                [$parLeBailleur(), 'unassigned_by_owner', []],
+            ],
             MaintenanceStatusChanged::CAUSE_ACCEPTED => [[$principals(), 'accepted', []]],
             MaintenanceStatusChanged::CAUSE_DECLINED => [
                 [$principals(), 'declined', ['reason' => (string) ($event->context['reason'] ?? '')]],
@@ -228,6 +237,8 @@ class NotifyMaintenanceParticipants implements ShouldQueue
             'assigned' => NotificationCode::MaintenanceAssigned,
             'assigned_scheduled' => NotificationCode::MaintenanceAssignedScheduled,
             'unassigned' => NotificationCode::MaintenanceUnassigned,
+            'assigned_by_owner' => NotificationCode::MaintenanceAssignedByOwner,
+            'unassigned_by_owner' => NotificationCode::MaintenanceUnassignedByOwner,
             'accepted' => NotificationCode::MaintenanceAccepted,
             'declined' => NotificationCode::MaintenanceDeclined,
             'quote_requested' => NotificationCode::MaintenanceQuoteRequested,
@@ -259,18 +270,50 @@ class NotifyMaintenanceParticipants implements ShouldQueue
             };
         }
 
+        // TCK-4074 — qui a fait le geste, quand l'avis sait le dire. « Terminée par le prestataire » et « confirmée
+        // par le demandeur » sont déjà le texte de base de leur code.
+        if (array_key_exists(NotificationCode::AUTEUR, $code->optionalParams())) {
+            $partie = $this->partie($event->actor, $mr);
+            $dejaDite = match ($code) {
+                NotificationCode::MaintenanceCompleted => 'provider',
+                NotificationCode::MaintenanceConfirmed => 'requester',
+                default => null,
+            };
+            if ($partie !== null && $partie !== $dejaDite) {
+                $params[NotificationCode::AUTEUR] = $partie;
+            }
+        }
+
         $this->notifications->send($recipient, $code, $params, NotificationTarget::of('maintenance', $mr->id));
+    }
+
+    /** TCK-4074 — à quel titre l'auteur a agi sur cette intervention ; `null` pour un geste du système ou de la console. */
+    private function partie(?User $auteur, MaintenanceRequest $mr): ?string
+    {
+        if ($auteur === null) {
+            return null;
+        }
+        $bien = $mr->property;
+        $agence = $bien?->agency_id;
+
+        return match (true) {
+            $mr->assigned_to !== null && (int) $mr->assigned_to === (int) $auteur->id => 'provider',
+            BailleurDuBien::est($auteur, $bien?->user_id, $agence, $bien) => 'landlord',
+            $agence !== null && app(MembershipCapabilityResolver::class)->isStaffAt($auteur, (int) $agence) => 'agency',
+            $mr->requester?->is($auteur) === true => 'requester',
+            default => null,
+        };
     }
 
     /**
      * L'étape que le demandeur voit passer : un code par statut, et sa variante datée quand un
-     * passage est prévu et que l'intervention n'est pas finie.
+     * passage est À VENIR (TCK-4052, P354.03) et que l'intervention n'est pas finie.
      *
      * @param  array<string, mixed>  $params
      */
     private function stepCode(string $status, MaintenanceRequest $mr, array &$params): NotificationCode
     {
-        $scheduled = $mr->scheduled_at !== null && ! in_array($status, ['closed', 'cancelled', 'completed'], true);
+        $scheduled = $mr->scheduled_at?->isFuture() === true && ! in_array($status, ['closed', 'cancelled', 'completed'], true);
         if ($scheduled) {
             $params['scheduled_at'] = $mr->scheduled_at->toIso8601String();
         }

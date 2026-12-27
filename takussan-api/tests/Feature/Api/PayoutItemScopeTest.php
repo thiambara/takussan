@@ -133,7 +133,7 @@ class PayoutItemScopeTest extends TestCase
         $this->assertSame(1, DB::table('payout_lease_payment')->where('lease_payment_id', $rent->id)->count());
         $this->assertSame(1, Payout::query()->count());
 
-        $this->postJson("/api/payouts/{$first}/cancel")->assertOk();
+        $this->postJson("/api/payouts/{$first}/cancel", ['reason' => 'Préparé par erreur'])->assertOk();
         $this->assertSame(0, DB::table('payout_lease_payment')->where('lease_payment_id', $rent->id)->count());
 
         $this->postJson('/api/payouts', [

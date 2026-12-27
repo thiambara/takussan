@@ -25,6 +25,15 @@ export type AgenceQuiFerme = {
   kind: 'standard' | 'individual' | null;
 };
 
+/** P352.06 — une somme encore due au titulaire du compte : annoncée, jamais retenue, sans dire qui doit. */
+export type SommeDueAuCompte = {
+  kind: 'duplicate' | 'deposit';
+  context: 'lease' | 'booking' | 'invoice';
+  reference: string | null;
+  amount: number;
+  currency: string;
+};
+
 export type AccountDeletionObligation = {
   // TCK-2015 (P175.03) — `payout` : un reversement en cours ; `payout_due` : une agence qui doit encore un reversement (`id` = l'agence).
   // TCK-2166 (P204.02) — `agency_admin_succession` : une agence dont le compte est le seul administrateur (`id` = l'agence).
@@ -38,6 +47,8 @@ export type AccountDeletionObligation = {
     | 'payout_due'
     | 'third_party_payout_due'
     | 'third_party_payout'
+    // P352.05 — une somme payée deux fois à l'agence qui fermerait, pas encore rendue (`id` = la pièce).
+    | 'duplicate_refund_due'
     | 'agency_admin_succession';
   id: number;
   reference: string | null;
@@ -79,6 +90,11 @@ export async function getAgencesQuiFerment(token: string): Promise<AgenceQuiFerm
     '/api/auth/me/deletion-request/closing-agencies',
     { token },
   );
+  return res.data;
+}
+
+export async function getSommesDuesAuCompte(token: string): Promise<SommeDueAuCompte[]> {
+  const res = await apiRequest<{ data: SommeDueAuCompte[] }>('/api/auth/me/deletion-request/sums-due', { token });
   return res.data;
 }
 

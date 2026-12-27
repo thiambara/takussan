@@ -13,6 +13,7 @@ use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Services\Inventory\GestesDeLEtatDesLieux;
 use App\Services\Inventory\InventorySignatureService;
+use App\Services\Maintenance\MaintenanceQueue;
 use App\Services\Messaging\SujetsDuFil;
 use App\Services\Model\MaintenanceRequestService;
 use App\Services\Signature\SignatureOtpService;
@@ -168,10 +169,11 @@ final class GestesParLien
         };
     }
 
-    /** TCK-3763 (P325.05) — la visite attend toujours sa confirmation, mais son heure est passée. */
+    /** TCK-3763 (P325.05), TCK-4059 (P359.01) — la réponse est toujours attendue, mais l'heure de la visite ou le jour du passage est passé. */
     public static function heurePassee(string $geste, Model $objet): bool
     {
-        return $geste === 'property_visit.confirm' && $objet instanceof PropertyVisit && GestesDeLaVisite::heurePassee($objet);
+        return $geste === 'property_visit.confirm' && $objet instanceof PropertyVisit && GestesDeLaVisite::heurePassee($objet)
+            || $geste === 'maintenance_request.accept' && $objet instanceof MaintenanceRequest && MaintenanceQueue::slotPast($objet->scheduled_at);
     }
 
     private static function estPartie(Inventory $inventaire, User $compte): bool
@@ -217,6 +219,7 @@ final class GestesParLien
                 $acteur,
                 self::attendu($objet, PropertyVisit::class),
                 InstantRecu::ouNul($parametres['scheduled_at'] ?? null),
+                InstantRecu::ouNul($parametres['expected_scheduled_at'] ?? null),
             )[0],
             'maintenance_request.accept' => (function () use ($acteur, $objet, $parametres): Model {
                 $mr = self::attendu($objet, MaintenanceRequest::class);
@@ -284,7 +287,7 @@ final class GestesParLien
 
         // La preuve du code (canal, numéro masqué) est tracée dans les colonnes `*_otp_*`, méthode `link_otp`.
         // TCK-3553 — le service essaie le code lui-même, une fois les photos lues.
-        return $service->sign($inventaire, $acteur, $role, $signature, null, request(), function () use ($otp, $inventaire, $acteur, $role, $code): array {
+        return $service->sign($inventaire, $acteur, $role, $signature, null, request(), versionLue: $parametres['expected_version'] ?? null, codeDuLien: function () use ($otp, $inventaire, $acteur, $role, $code): array {
             $preuve = $otp->attempt($inventaire, $acteur, self::PORTEE_DU_CODE.$role, $code);
             if ($preuve === null) {
                 // TCK-3785 — l'essai qui pose le verrou le dit tout de suite, comme pour le bail et la signature sur place.
@@ -344,6 +347,10 @@ final class GestesParLien
                 $inventaire->loadMissing('property.address');
 
                 return [
+                    // P367.01 — la page ne montre pas le contenu : l'identifiant ouvre la fiche, où il se relit ; la
+                    // version repart avec le code et la signature.
+                    'id' => $inventaire->id,
+                    'content_version' => app(InventorySignatureService::class)->versionALire($inventaire),
                     'type' => $inventaire->type instanceof \BackedEnum ? $inventaire->type->value : $inventaire->type,
                     'property_title' => $inventaire->property?->title,
                     'quarter' => $inventaire->property?->address?->neighborhood,

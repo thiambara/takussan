@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import { espaceDeLOnglet, type EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
@@ -14,6 +14,7 @@ import type { LectureRelancable } from '@/components/feedback';
 import { FormGlobalError } from '@/components/forms';
 import { fieldDensityScope } from '@/components/ui/field-density';
 import { useApiForm } from '@/hooks/useApiForm';
+import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { useCleIdempotence } from '@/hooks/useCleIdempotence';
 import { useEcriture } from '@/hooks/useEcriture';
 import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
@@ -27,6 +28,7 @@ import {
   type PropertyFormValues,
 } from '@/lib/schemas/property';
 import {
+  fetchBienDuBrouillonAction,
   createPropertyAction,
   setPropertyTagsAction,
   uploadPropertyPhotosAction,
@@ -34,6 +36,8 @@ import {
 import type { PropertyDetail } from '@/types/property';
 import type { Tag } from '@/types/tag';
 
+import { AnnonceDejaCreee } from './AnnonceDejaCreee';
+import { avecLeBienCree, lireLeBienCree, sansLeBienCree } from '@/lib/publication/bien-du-brouillon';
 import { isFieldRelevant, type ConditionalFieldKey } from './field-matrix';
 import { PROPERTY_ENUM_NAMESPACES } from './options';
 import { avecBailleur, toCreatePayload } from './payload';
@@ -392,7 +396,75 @@ export function PropertyWizard({ depuisPublication = false, ...props }: PropsDeL
   );
 }
 
-export function AssistantDePublication({
+/**
+ * TCK-4054 (P350.01) — la porte de l'assistant : un brouillon qui a déjà donné un bien ne rouvre pas le formulaire, il
+ * mène à ce bien. Jugé une fois, à la lecture du brouillon : le bien créé ensuite, pendant l'envoi, ne démonte rien.
+ *
+ * `inconnu` (réseau, session absente, autre compte) vaut `présent` : dans le doute, on ne crée pas un second bien.
+ */
+export function AssistantDePublication(props: Omit<ComponentProps<typeof Assistant>, 'bienSupprime'>) {
+  const { brouillon, anonyme, depuisPublication = false } = props;
+  const t = useTranslations('property.wizard');
+  const router = useRouter();
+  const { user } = useAuth();
+  const [porte, setPorte] = useState<'lecture' | 'verification' | 'deja-creee' | 'supprime' | 'ouverte'>('lecture');
+  const [bien, setBien] = useState<number | null>(null);
+  if (porte === 'lecture' && !brouillon.isLoading && !brouillon.lectureEnEchec) {
+    const lu = lireLeBienCree(brouillon.draft?.data);
+    setBien(lu);
+    setPorte(lu === null ? 'ouverte' : 'verification');
+  }
+
+  useEffect(() => {
+    if (porte !== 'verification' || bien === null) return;
+    let annule = false;
+    void fetchBienDuBrouillonAction(bien)
+      .catch(() => 'inconnu' as const)
+      .then((sort) => {
+        if (!annule) setPorte(sort === 'supprime' ? 'supprime' : 'deja-creee');
+      });
+    return () => {
+      annule = true;
+    };
+  }, [porte, bien]);
+
+  /** Le brouillon, et les photos que ce navigateur gardait pour lui. */
+  const oublier = async (): Promise<boolean> => {
+    if ((await brouillon.clear()) === false) return false;
+    if (depuisPublication && user) await ouvrirBrouillonLocal().effacerVersee(user.id);
+    return true;
+  };
+
+  if (porte === 'verification' || porte === 'deja-creee') {
+    return (
+      <div className="flex h-full min-h-0 flex-col overflow-y-auto">
+        {anonyme ? null : (
+          <EnTetePublication titre={props.proposition ? t('header.proposal') : t('header.publish')} enregistrement="aucun" retour="/app/properties" />
+        )}
+        {porte === 'verification' ? (
+          <div role="status" aria-label={t('loadingDraft')} className="flex min-h-0 flex-1 items-center justify-center py-16">
+            <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
+          </div>
+        ) : (
+          <AnnonceDejaCreee
+            onOuvrir={async () => {
+              await oublier();
+              router.push(`/app/properties/${bien}`);
+            }}
+            onRecommencer={async () => {
+              const oublie = await oublier();
+              if (oublie) setPorte('ouverte');
+              return oublie;
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+  return <Assistant {...props} bienSupprime={porte === 'supprime'} />;
+}
+
+function Assistant({
   tags = [],
   proposition = false,
   espaceParticulier = false,
@@ -407,6 +479,7 @@ export function AssistantDePublication({
   depuisPublication = false,
   vientDEffacer = false,
   onEfface,
+  bienSupprime = false,
 }: PropsDeLAssistant & {
   readonly brouillon: UseWizardDraftResult<Partial<PropertyFormValues>>;
   readonly anonyme?: ModeAnonyme;
@@ -415,6 +488,8 @@ export function AssistantDePublication({
   readonly vientDEffacer?: boolean;
   /** Le brouillon du compte est effacé : la page remonte l'assistant. */
   readonly onEfface?: () => void;
+  /** TCK-4054 — le bien créé par ce brouillon a été supprimé depuis : l'écran le dit jusqu'au premier pas. */
+  readonly bienSupprime?: boolean;
 }) {
   const t = useTranslations('property.wizard');
   const texteDuRefusOAuth = useTexteDuRefusOAuth();
@@ -427,7 +502,16 @@ export function AssistantDePublication({
   const cleDeCreation = useCleIdempotence();
   const messageErreur = useMessageErreurApi();
   const toast = useToast();
-  const { save: sauverBrouillon, flush: viderFileBrouillon, clear: effacerBrouillon } = brouillon;
+  const { save: ecrireLeBrouillon, flush: viderFileBrouillon, clear: effacerBrouillon } = brouillon;
+  /**
+   * TCK-4054 (P350.01) — le bien créé, que toute écriture du brouillon emporte. Une référence : le brouillon s'écrit
+   * dès la création, avant que l'état ne rende. `useCallback` pour l'identité, dont les effets ci-dessous dépendent.
+   */
+  const bienCree = useRef<number | null>(null);
+  const sauverBrouillon = useCallback(
+    (etape: number, valeurs: Partial<PropertyFormValues>) => ecrireLeBrouillon(etape, avecLeBienCree(valeurs, bienCree.current)),
+    [ecrireLeBrouillon],
+  );
 
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -445,6 +529,7 @@ export function AssistantDePublication({
   /** TCK-3976 — la date de ce qu'on a repris : la reprise réécrit le brouillon, dont `updated_at` devient l'heure qu'il est. */
   const [repriseDu, setRepriseDu] = useState<string | null>(null);
   const [effacementAnnonce, setEffacementAnnonce] = useState(vientDEffacer);
+  const [suppressionAnnoncee, setSuppressionAnnoncee] = useState(bienSupprime);
   /**
    * « Reprendre plus tard » a demandé l'écriture du brouillon et le serveur l'a refusée (TCK-465).
    * ⚠ Distinct de `brouillon.error`, qui porte AUSSI les échecs de l'autosave silencieux : celui-ci
@@ -611,7 +696,14 @@ export function AssistantDePublication({
           errors: resultat.errors,
         });
       }
-      return resultat.data as PropertyDetail;
+      const cree = resultat.data as PropertyDetail;
+      if (cree?.id) {
+        // Avant les photos : une page fermée pendant leur envoi doit reprendre sur CE bien (P350.01).
+        bienCree.current = cree.id;
+        sauverBrouillon(index, avecLeTitulaire(form.getValues() as Partial<PropertyFormValues>, titulaireGarde));
+        await viderFileBrouillon();
+      }
+      return cree;
     },
     onSuccess: async (bien) => {
       if (anonyme && !ecrireVraiment.current) return;
@@ -865,7 +957,7 @@ export function AssistantDePublication({
     // TCK-633 — `currency` est ré-imposée : un brouillon d'avant ADR-0061 peut porter l'euro, et
     // le prix se lirait avec des décimales que la publication en francs CFA n'admet pas. `country`
     // aussi : un brouillon d'avant ADR-0062 porte le pays de la géo-IP.
-    if (donnees) reset({ ...valeursInitiales(), ...sansNulls(sansLeTitulaire(donnees)), currency: 'XOF', country: 'SN' } as PropertyFormValues);
+    if (donnees) reset({ ...valeursInitiales(), ...sansNulls(sansLeBienCree(sansLeTitulaire(donnees))), currency: 'XOF', country: 'SN' } as PropertyFormValues);
   }, [etatBrouillon, brouillon.draft, reset]);
 
   /**
@@ -954,6 +1046,8 @@ export function AssistantDePublication({
   // démonté (brouillon effacé, page quittée) ne laisse pas la page verrouillée.
   const surVerrou = anonyme?.surVerrou;
   const verrouille = feuille.ouverte || isSubmitting || preparation;
+  // TCK-4054 — fermer pendant l'envoi laisserait le bien sans ses photos : le navigateur le demande.
+  useAvertissementDepart(isSubmitting || preparation);
   useEffect(() => {
     surVerrou?.(verrouille);
   }, [surVerrou, verrouille]);
@@ -974,6 +1068,7 @@ export function AssistantDePublication({
   const naviguer = async (prochain: number, sens: 1 | -1) => {
     setRepriseAnnoncee(false);
     setEffacementAnnonce(false);
+    setSuppressionAnnoncee(false);
     if (sens > 0) {
       const cles =
         index === ETAPE_CARACTERISTIQUES
@@ -1270,7 +1365,7 @@ export function AssistantDePublication({
     ? { photos: photos.length === 0 && !photosAilleurs, contacts: !proposition && contactsSurPlace.length === 0 }
     : { photos: false, contacts: false };
   const aDesAlertes = Boolean(
-    envoiPhotos || globalError || avertissement || echecReprise || brouillon.error || proposition || repriseAnnoncee || effacementAnnonce || photosAilleurs || titulairePerdu,
+    envoiPhotos || globalError || avertissement || echecReprise || brouillon.error || proposition || repriseAnnoncee || effacementAnnonce || suppressionAnnoncee || photosAilleurs || titulairePerdu,
   );
 
   return (
@@ -1487,6 +1582,11 @@ export function AssistantDePublication({
               />
             ) : null}
             {effacementAnnonce ? <BrouillonEfface className="mb-4" /> : null}
+            {suppressionAnnoncee ? (
+              <p role="status" className="mb-4 text-sm text-foreground" data-testid="bien-supprime">
+                {t('dejaCreee.supprimee')}
+              </p>
+            ) : null}
 
             {titulairePerdu ? (
               <p

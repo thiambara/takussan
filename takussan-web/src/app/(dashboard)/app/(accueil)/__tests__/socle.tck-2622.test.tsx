@@ -75,6 +75,7 @@ vi.mock('@/components/accueil/bailleur/PlaceDesLoyers', async () => {
 vi.mock('@/components/accueil/bailleur/ResumeDuBailleur', () => ({ ResumeDuBailleur: ({ jour }: { jour: string }) => jour }));
 // TCK-2625 — les blocs du locataire, du client et du prestataire, doublés : la page les CHOISIT.
 vi.mock('@/components/accueil/locataire/CarteDuLoyer', () => ({ CarteDuLoyer: () => <div data-testid="carte-du-loyer" /> }));
+vi.mock('@/components/accueil/locataire/LoyerDuLocataireAussi', () => ({ LoyerDuLocataireAussi: () => <div data-testid="loyer-du-locataire-aussi" /> }));
 vi.mock('@/components/accueil/locataire/MonLogement', () => ({ MonLogement: ({ className }: { className?: string }) => <div data-testid="mon-logement" className={className} /> }));
 // TCK-2852 — les blocs du bureau et « À finir », éprouvés par leurs propres tests (`accueil-locataire.tck-2852`).
 vi.mock('@/components/accueil/locataire/DerniersPaiements', () => ({ DerniersPaiements: ({ className }: { className?: string }) => <div data-testid="derniers-paiements" className={className} /> }));
@@ -417,6 +418,8 @@ describe('TCK-2625 — les blocs du locataire, du client et du prestataire', () 
     await monter();
 
     expect(screen.getByTestId('bandeau-check-list')).toBeInTheDocument();
+    // P376.02 (TCK-4076) — et son loyer dû.
+    expect(screen.getByTestId('loyer-du-locataire-aussi')).toBeInTheDocument();
     expect(screen.queryByTestId('entree-telephone')).toBeNull();
   });
 

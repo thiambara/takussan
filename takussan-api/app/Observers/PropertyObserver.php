@@ -3,18 +3,22 @@
 namespace App\Observers;
 
 use App\Events\Maintenance\MaintenanceStatusChanged;
+use App\Jobs\SyncPropertyCalendarFeedJob;
 use App\Models\Agency;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
+use App\Models\Lease;
 use App\Models\MaintenanceRequest;
 use App\Models\Property;
 use App\Models\PropertyPriceHistory;
 use App\Models\User;
 use App\Services\Billing\QuotaResolver;
 use App\Services\Boost\BoostLifecycle;
+use App\Services\Lease\BauxEnCours;
 use App\Services\Maintenance\MaintenanceStateMachine;
 use App\Services\Model\MaintenanceRequestService;
+use App\Services\Payout\EncaissementDuBailleur;
 use App\Services\Property\PropertyModerationNotifier;
 use App\Services\Property\PropertyRewriteModeration;
 use App\Services\Property\SimilarPropertiesService;
@@ -253,6 +257,12 @@ class PropertyObserver
 
     public function updated(Property $property): void
     {
+        // P362.02 (ADR-0174, point 6) — passer « Vendu » conclut la vente, le quitter la défait : la commission de ce que le
+        // vendeur a reçu lui-même suit.
+        if ($property->wasChanged('status') && in_array(PropertyStatus::Sold, [$property->status, $property->getOriginal('status')], true)) {
+            BauxEnCours::ventesActives((int) $property->id)->get()->each(fn (Lease $vente) => app(EncaissementDuBailleur::class)->suivreLaVente($vente));
+        }
+
         if ($property->wasChanged('price') && $property->getOriginal('price') !== null) {
             PropertyPriceHistory::create([
                 'property_id' => $property->id,
@@ -275,7 +285,26 @@ class PropertyObserver
             app(PropertyModerationNotifier::class)->submitted($property, $this->actor());
         }
 
+        $this->relireLesCalendriersAuRetour($property);
+
         app(SimilarPropertiesService::class)->invalidateForProperty($property);
+    }
+
+    /**
+     * TCK-4063 (P363.03) — archivé ou vendu, le bien n'importe plus ses calendriers : les nuits prises ailleurs entre-temps
+     * lui manquent. À son retour ils se relisent tout de suite, sans attendre le passage de l'heure.
+     */
+    private function relireLesCalendriersAuRetour(Property $property): void
+    {
+        if (! $property->wasChanged('status')
+            || ! in_array($property->getOriginal('status'), Property::HOST_CALENDAR_CLOSED_STATUSES, true)
+            || ! $property->hasHostCalendar()) {
+            return;
+        }
+
+        foreach ($property->calendarFeeds()->pluck('id') as $feedId) {
+            SyncPropertyCalendarFeedJob::dispatch((int) $feedId)->afterCommit();
+        }
     }
 
     public function created(Property $property): void

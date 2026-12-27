@@ -261,6 +261,8 @@ export function CorpsDuWidget() {
             {brouillon ? (
               <div className="flex flex-1 flex-col overflow-hidden">
                 <PropertyDraftChatView
+                  // P368.01 — le panneau survit à la navigation : un autre bien repart de SON brouillon.
+                  key={brouillon.property.slug}
                   property={brouillon.property}
                   recipientName={brouillon.recipient?.name ?? null}
                   recipientAvatarUrl={brouillon.recipient?.avatar_url ?? null}

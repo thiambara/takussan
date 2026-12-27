@@ -12,7 +12,9 @@ production: a-faire
 
 1. Sauvegarde Dokploy de `takussan_prod` à `0 2 * * *`, 30 exemplaires, et une manuelle relue dans R2
    ([plan, F1, étape 5](../../plans/2026-09-13-auto-hebergement-vps-dokploy.md)).
-2. Après la livraison de TCK-2458 : poser `/etc/default/sauvegarde-seau-prive-prod` (plan, F1, étape 6).
+2. Une fois le seau `takussan-prod-private` créé : poser `/etc/default/sauvegarde-seau-prive-prod` et suivre
+   « Copier le seau privé de production » de [hebergement.md](../../infra/hebergement.md) (TCK-2458, écrit et testé
+   dans le dépôt le 2026-12-27).
 3. Étendre `PREFIXES` de `fraicheur-sauvegardes` à la production : **aucun ticket ni étape ne le prévoit** (TCK-2458,
    « hors périmètre »).
 4. Restauration WAL-G à un instant choisi contre `takussan_prod`, avec `backup:verify-encryption` (plan, F3, étape 6).

@@ -153,6 +153,13 @@ describe('BookingDetail — l’offre, sa contre-offre et ses conditions (TCK-28
     expect(libelles(barre)).toEqual(['Refuser', 'Contre-proposer', 'Accepter']);
   });
 
+  it.each([true, false])('TCK-4089 — l’offre acceptée mène au contrat de vente (téléphone : %s)', (telephone) => {
+    ecran.telephone = telephone;
+    rendre({ ...OFFRE, status: 'confirmed', confirmed_at: '2026-11-12T08:00:00Z', abilities: permis('create_lease') });
+    expect(screen.getByRole('link', { name: 'Créer le contrat de vente' })).toHaveAttribute('href', '/app/leases/new?booking_id=7');
+    expect(screen.queryByRole('button', { name: 'Créer le bail' })).toBeNull();
+  });
+
   it('AC1 — une candidature ne le montre pas, ni au téléphone ni au bureau', () => {
     ecran.telephone = true;
     const { unmount } = rendre(CANDIDATURE);

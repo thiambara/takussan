@@ -201,9 +201,9 @@ return [
     ],
 
     'lease_deposit_refunded' => [
-        'subject' => 'Remboursement de la caution — bail :reference',
+        'subject' => 'Restitution de la caution enregistrée — bail :reference',
         'greeting' => 'Bonjour,',
-        'intro' => 'Votre caution pour le bail :reference a été remboursée pour un montant de :amount.',
+        'intro' => 'La restitution de votre caution pour le bail :reference est enregistrée : :amount à vous rendre.',
         'retention' => 'Une retenue de :amount a été appliquée. Motif : :reason.',
     ],
 
@@ -212,6 +212,7 @@ return [
         'greeting' => 'Bonjour,',
         'intro' => 'Un avenant a été créé pour votre bail (:reference). Les nouvelles conditions sont désormais applicables.',
         'period' => 'Période : du :start au :end.',
+        'period_open' => 'Période : à partir du :start, sans date de fin.',
     ],
 
     // TCK-265 — one-shot welcome notification fired on Lease.activated.
@@ -248,6 +249,8 @@ return [
         'requested' => [
             'subject' => 'Résiliation anticipée demandée — bail :reference',
             'intro' => 'Une demande de résiliation anticipée a été initiée sur le bail :reference. Date effective : :date.',
+            'intro_by' => 'Une demande de résiliation anticipée a été faite par :author sur le bail :reference. Date effective : :date.',
+            'author' => ['tenant' => 'le locataire', 'landlord' => 'le bailleur', 'agency' => 'l\'agence', 'platform' => 'Takussan'],
         ],
         'cancelled' => [
             'subject' => 'Résiliation anticipée annulée — bail :reference',
@@ -266,6 +269,8 @@ return [
         'requested' => [
             'subject' => 'Annulation de la vente demandée — contrat :reference',
             'intro' => 'L\'annulation de la vente a été demandée sur le contrat :reference. Date d\'effet : :date.',
+            'intro_by' => 'L\'annulation de la vente a été demandée par :author sur le contrat :reference. Date d\'effet : :date.',
+            'author' => ['tenant' => 'l\'acheteur', 'landlord' => 'le vendeur', 'agency' => 'l\'agence', 'platform' => 'Takussan'],
         ],
         'cancelled' => [
             'subject' => 'Annulation de la vente retirée — contrat :reference',
@@ -333,6 +338,29 @@ return [
     // TCK-588 — salutation et bouton des e-mails rendus par code (CodedNotification).
     'greeting' => 'Bonjour,',
     'open' => 'Ouvrir',
+
+    // TCK-4074 — la partie qui a fait le geste, après « par » (`NotificationCode::PARAM_PARTY`).
+    'parties' => [
+        'client' => 'le client',
+        'requester' => 'le demandeur',
+        'provider' => 'le prestataire',
+        'tenant' => 'le locataire',
+        'landlord' => 'le bailleur',
+        'agency' => 'l\'agence',
+        'holder' => 'la personne qui l’avait pris',
+    ],
+
+    // TCK-4058 — ce qu'est une échéance de bail qui n'est pas un loyer (`NotificationCode::PARAM_PAYMENT_KIND`).
+    'payment_kinds' => [
+        'deposit' => 'caution',
+        'charges' => 'charges',
+        'regularization' => 'régularisation de charges',
+        'penalty' => 'pénalité',
+        'sale_price' => 'prix de vente',
+    ],
+    'payment_kinds_sms' => [
+        'regularization' => 'régularisation',
+    ],
 
     // TCK-588 (ADR-0032) — une notification est un CODE rendu par surface dans la langue du destinataire : `codes.<code>.<surface>` (title, body, sms ; mail_subject/mail_body retombent sur title/body ; `_link` quand le lien de paiement est fourni). LangGroupParityTest garde les trois langues.
     'codes' => [
@@ -412,6 +440,12 @@ return [
             ],
         ],
         'lease_payment' => [
+            // P351 (TCK-4051) — ce que le bailleur fait lui-même, dit à l'agence.
+            'received_by_landlord' => [
+                'title' => 'Somme reçue par le bailleur : :property',
+                'body' => 'Le bailleur a noté avoir reçu lui-même :amount pour :property. L’agence ne détient pas cette somme : elle n’est pas à lui reverser.',
+                'sms' => 'Takussan : le bailleur a reçu lui-même :amount (:property).',
+            ],
             'due_soon' => [
                 'title' => 'Loyer à payer le :due_date',
                 'body' => 'Votre loyer de :amount pour :property est dû le :due_date.',
@@ -430,6 +464,12 @@ return [
                 'body_charges_link' => 'Vos charges de :amount pour :property sont dues le :due_date. Payer en ligne : :payment_url',
                 'sms_charges' => 'Takussan : charges de :amount dues le :due_date (:property).',
                 'sms_charges_link' => 'Takussan : charges de :amount dues le :due_date. Payer : :payment_url',
+                // TCK-4058 — l'échéance n'est pas un loyer : le texte la nomme.
+                'title_kind' => 'À payer le :due_date : :kind',
+                'body_kind' => 'Il vous reste :amount à payer pour :property (:kind), le :due_date au plus tard.',
+                'body_kind_link' => 'Il vous reste :amount à payer pour :property (:kind), le :due_date au plus tard. Payer en ligne : :payment_url',
+                'sms_kind' => 'Takussan : :kind, :amount à payer le :due_date (:property).',
+                'sms_kind_link' => 'Takussan : :kind, :amount à payer le :due_date. Payer : :payment_url',
             ],
             'overdue' => [
                 'title' => 'Loyer en retard',
@@ -449,6 +489,12 @@ return [
                 'body_charges_link' => '{1} Vos charges de :amount pour :property, dues le :due_date, sont en retard de :days jour. Payer en ligne : :payment_url|[0,*] Vos charges de :amount pour :property, dues le :due_date, sont en retard de :days jours. Payer en ligne : :payment_url',
                 'sms_charges' => '{1} Takussan : charges de :amount en retard de :days jour (:property).|[0,*] Takussan : charges de :amount en retard de :days jours (:property).',
                 'sms_charges_link' => '{1} Takussan : charges de :amount en retard de :days jour. Payer : :payment_url|[0,*] Takussan : charges de :amount en retard de :days jours. Payer : :payment_url',
+                // TCK-4058 — l'échéance n'est pas un loyer : le texte la nomme.
+                'title_kind' => 'En retard : :kind',
+                'body_kind' => '{1} Il vous reste :amount à payer pour :property (:kind). C\'était dû le :due_date, il y a :days jour.|[0,*] Il vous reste :amount à payer pour :property (:kind). C\'était dû le :due_date, il y a :days jours.',
+                'body_kind_link' => '{1} Il vous reste :amount à payer pour :property (:kind). C\'était dû le :due_date, il y a :days jour. Payer en ligne : :payment_url|[0,*] Il vous reste :amount à payer pour :property (:kind). C\'était dû le :due_date, il y a :days jours. Payer en ligne : :payment_url',
+                'sms_kind' => '{1} Takussan : :kind, :amount en retard de :days jour (:property).|[0,*] Takussan : :kind, :amount en retard de :days jours (:property).',
+                'sms_kind_link' => '{1} Takussan : :kind, :amount en retard de :days jour. Payer : :payment_url|[0,*] Takussan : :kind, :amount en retard de :days jours. Payer : :payment_url',
             ],
             'overdue_landlord' => [
                 'title' => 'Loyer impayé : :property',
@@ -462,11 +508,15 @@ return [
                 'title_charges' => 'Charges impayées : :property',
                 'body_charges' => '{1} Les charges de :amount de :tenant pour :property sont en retard de :days jour.|[0,*] Les charges de :amount de :tenant pour :property sont en retard de :days jours.',
                 'sms_charges' => '{1} Takussan : charges de :amount de :tenant (:property) en retard de :days jour.|[0,*] Takussan : charges de :amount de :tenant (:property) en retard de :days jours.',
+                // TCK-4058 — l'échéance n'est pas un loyer : le texte la nomme.
+                'title_kind' => 'Impayé (:kind) : :property',
+                'body_kind' => '{1} :tenant doit encore :amount pour :property (:kind), en retard de :days jour.|[0,*] :tenant doit encore :amount pour :property (:kind), en retard de :days jours.',
+                'sms_kind' => '{1} Takussan : :kind, :amount de :tenant (:property) en retard de :days jour.|[0,*] Takussan : :kind, :amount de :tenant (:property) en retard de :days jours.',
             ],
             'overdue_digest' => [
-                'title' => '{1} :count loyer en retard|[0,*] :count loyers en retard',
+                'title' => '{1} :count échéance en retard|[0,*] :count échéances en retard',
                 'body' => '{1} :count échéance de vos baux est en retard, pour un total de :total.|[0,*] :count échéances de vos baux sont en retard, pour un total de :total.',
-                'sms' => '{1} Takussan : :count loyer en retard (:total).|[0,*] Takussan : :count loyers en retard (:total).',
+                'sms' => '{1} Takussan : :count échéance en retard (:total).|[0,*] Takussan : :count échéances en retard (:total).',
             ],
             'recorded' => [
                 'title' => 'Paiement enregistré',
@@ -479,11 +529,19 @@ return [
                 'title' => 'Loyer reçu : :property',
                 'body' => ':tenant a payé :amount pour :property.',
                 'sms' => 'Takussan : :tenant a payé :amount (:property).',
+                // TCK-4058 — l'échéance n'est pas un loyer : le texte la nomme.
+                'title_kind' => 'Paiement reçu : :property',
+                'body_kind' => ':tenant a payé :amount pour :property (:kind).',
             ],
             'deposit_received_landlord' => [
                 'title' => 'Caution reçue : :property',
                 'body' => ':tenant a versé la caution de :amount pour :property. Elle est détenue jusqu\'à la fin du bail : elle n\'est pas un loyer et ne vous est pas reversée.',
                 'sms' => 'Takussan : caution de :amount reçue de :tenant (:property), détenue jusqu\'à la fin du bail.',
+            ],
+            'sale_received_landlord' => [
+                'title' => 'Paiement reçu sur la vente : :property',
+                'body' => ':tenant a versé :amount pour l\'achat de :property. Cette somme n\'est pas un loyer : si la vente s\'annule, elle se rend à l\'acheteur.',
+                'sms' => 'Takussan : :amount reçus de :tenant pour l\'achat de :property.',
             ],
             'settled_online' => [
                 'title' => 'Paiement reçu : :property',
@@ -496,11 +554,18 @@ return [
                 'title' => 'Remboursement : :property',
                 'body' => 'Un remboursement de :amount a été fait sur votre paiement de loyer pour :property. Votre quittance ne couvre plus la somme remboursée.',
                 'sms' => 'Takussan : remboursement de :amount sur votre loyer (:property).',
+                // TCK-4058 — l'échéance n'est pas un loyer : le texte la nomme.
+                'body_kind' => 'Un remboursement de :amount a été fait sur votre paiement pour :property (:kind). Votre reçu ne couvre plus la somme remboursée.',
+                'sms_kind' => 'Takussan : remboursement de :amount sur votre paiement, :kind (:property).',
             ],
             'refunded_landlord' => [
                 'title' => 'Loyer remboursé : :property',
                 'body' => ':amount du loyer payé par :tenant pour :property ont été remboursés par le moyen de paiement en ligne.',
                 'sms' => 'Takussan : :amount du loyer de :tenant (:property) remboursés.',
+                // TCK-4058 — l'échéance n'est pas un loyer : le texte la nomme.
+                'title_kind' => 'Paiement remboursé : :property',
+                'body_kind' => ':amount payés par :tenant pour :property (:kind) ont été remboursés par le moyen de paiement en ligne.',
+                'sms_kind' => 'Takussan : :amount payés par :tenant (:property, :kind) remboursés.',
             ],
             // TCK-2793 — la pénalité de retard payée seule, remboursée par le moyen de paiement en ligne.
             'late_fee_refunded' => [
@@ -524,11 +589,17 @@ return [
                 'title' => 'Échéance abandonnée : :property',
                 'body' => 'L\'agence renonce à l\'échéance du :due_date (:amount) pour :property. Vous n\'avez plus à la payer.',
                 'sms' => 'Takussan : l\'échéance du :due_date (:amount) pour :property n\'est plus à payer.',
+                // P355.08 — avec la pénalité de retard abandonnée.
+                'body_late_fee' => 'L\'agence renonce à l\'échéance du :due_date (:amount) pour :property, et à sa pénalité de retard de :late_fee. Vous n\'avez plus à les payer.',
+                'sms_late_fee' => 'Takussan : l\'échéance du :due_date (:amount) et sa pénalité de :late_fee ne sont plus à payer.',
             ],
             'written_off_landlord' => [
                 'title' => 'Échéance abandonnée : :property',
                 'body' => 'L\'agence renonce à l\'échéance du :due_date (:amount) que devait :tenant pour :property. Rien n\'a été encaissé : elle n\'entrera dans aucun reversement.',
                 'sms' => 'Takussan : échéance du :due_date (:amount) de :tenant abandonnée (:property).',
+                // P355.08 — avec la pénalité de retard abandonnée.
+                'body_late_fee' => 'L\'agence renonce à l\'échéance du :due_date (:amount) que devait :tenant pour :property, et à sa pénalité de retard de :late_fee. Rien n\'a été encaissé : elles n\'entreront dans aucun reversement.',
+                'sms_late_fee' => 'Takussan : échéance du :due_date (:amount) et pénalité de :late_fee de :tenant abandonnées (:property).',
             ],
             // P349.01 — l'avis rectificatif d'un encaissement saisi par erreur.
             'annulled' => [
@@ -541,6 +612,35 @@ return [
                 'body' => 'Le paiement de :amount de :tenant enregistré au :paid_at pour :property était une erreur de saisie : il est annulé et ne compte plus dans vos encaissements.',
                 'sms' => 'Takussan : paiement de :amount (:tenant) annulé, saisi par erreur (:property).',
             ],
+            // P355.07, P355.08 (TCK-4053) — la ligne ajoutée à la main, et la pénalité de retard réglée seule.
+            'charges_added' => [
+                'title' => 'Charges à payer : :property',
+                'body' => 'Des charges de :amount sont ajoutées à l\'échéancier de votre bail pour :property : elles sont dues le :due_date.',
+                'body_unnamed' => 'Des charges de :amount sont ajoutées à l\'échéancier de votre bail pour :property.',
+                'sms' => 'Takussan : charges de :amount ajoutées à payer (:property).',
+            ],
+            'regularization_added' => [
+                'title' => 'Régularisation à payer : :property',
+                'body' => 'Une régularisation de :amount est ajoutée à l\'échéancier de votre bail pour :property : elle est due le :due_date.',
+                'body_unnamed' => 'Une régularisation de :amount est ajoutée à l\'échéancier de votre bail pour :property.',
+                'sms' => 'Takussan : régularisation de :amount ajoutée à payer (:property).',
+            ],
+            'penalty_added' => [
+                'title' => 'Pénalité à payer : :property',
+                'body' => 'Une pénalité de :amount est ajoutée à l\'échéancier de votre bail pour :property : elle est due le :due_date.',
+                'body_unnamed' => 'Une pénalité de :amount est ajoutée à l\'échéancier de votre bail pour :property.',
+                'sms' => 'Takussan : pénalité de :amount ajoutée à payer (:property).',
+            ],
+            'late_fee_recorded' => [
+                'title' => 'Pénalité de retard réglée : :property',
+                'body' => 'Votre règlement de :amount pour la pénalité de retard de :property a été enregistré.',
+                'sms' => 'Takussan : pénalité de retard de :amount réglée (:property).',
+            ],
+            'late_fee_received_landlord' => [
+                'title' => 'Pénalité de retard reçue : :property',
+                'body' => ':tenant a réglé la pénalité de retard de :amount pour :property.',
+                'sms' => 'Takussan : :tenant a réglé la pénalité de retard de :amount (:property).',
+            ],
         ],
         // TCK-593 — un double encaissement à rembourser, signalé aux admins de l'agence.
         'payment' => [
@@ -549,10 +649,35 @@ return [
                 'body' => 'Un paiement en ligne de :amount a été reçu pour :reference, déjà réglée. Remboursez le payeur ou affectez la somme.',
                 'sms' => 'Takussan : paiement de :amount reçu en double pour :reference. À rembourser ou affecter.',
             ],
+            'duplicate_platform' => [
+                'title' => 'À rembourser : :reference',
+                'body' => 'Un paiement en ligne de :amount est arrivé en trop pour :reference. Takussan a encaissé cette somme : remboursez le payeur, puis marquez « Doublon remboursé » dans Paiements.',
+                'sms' => 'Takussan : :amount reçus en trop pour :reference. À rembourser par la plateforme.',
+            ],
+            'duplicate_via_platform' => [
+                'title' => 'Paiement reçu en trop : :reference',
+                'body' => 'Un paiement en ligne de :amount est arrivé en trop pour :reference. Takussan a encaissé cette somme : le remboursement passe par Takussan, vous n\'avez rien à faire.',
+                'sms' => 'Takussan : :amount reçus en trop pour :reference. Le remboursement passe par Takussan.',
+            ],
+            'duplicate_agency_unstaffed' => [
+                'title' => 'Trop-payé sans personne pour le rendre : :agency',
+                'body' => 'Un paiement en ligne de :amount est arrivé en trop pour :reference. L\'agence :agency l\'a encaissé, mais elle n\'a plus d\'administrateur joignable pour rembourser le payeur.',
+                'sms' => 'Takussan : :amount à rendre par :agency (:reference), sans administrateur joignable.',
+            ],
+            'duplicate_refunded' => [
+                'title' => 'Trop-payé remboursé',
+                'body' => 'La somme de :amount que vous aviez payée en trop pour :reference vous a été rendue. Vos autres paiements ne changent pas.',
+                'sms' => 'Takussan : :amount payés en trop pour :reference vous ont été rendus.',
+            ],
             'duplicate_late_fee' => [
                 'title' => 'Pénalité encaissée deux fois',
                 'body' => 'La pénalité de retard de :amount pour :reference, déjà réglée à l\'agence, a aussi été encaissée en ligne. Remboursez le payeur ou affectez la somme.',
                 'sms' => 'Takussan : pénalité de :amount encaissée en double pour :reference. À rembourser ou affecter.',
+            ],
+            'duplicate_booking_overpaid' => [
+                'title' => 'À rembourser : réservation :reference',
+                'body' => 'Un paiement en ligne de :amount est arrivé en trop pour la réservation :reference (:property), déjà réglée. Remboursez cette somme au client, puis marquez « Doublon remboursé » sur la réservation.',
+                'sms' => 'Takussan : :amount reçus en trop pour la réservation :reference. À rembourser.',
             ],
             'duplicate_booking_closed' => [
                 'title' => 'À rembourser : réservation :reference',
@@ -566,6 +691,22 @@ return [
             ],
         ],
         'booking_payment' => [
+            // P351 (TCK-4051) — ce que le bailleur fait lui-même, dit à l'agence.
+            'received_by_landlord' => [
+                'title' => 'Somme reçue par le bailleur : :property',
+                'body' => 'Le bailleur a noté avoir reçu lui-même :amount pour la réservation :reference (:property). L’agence ne détient pas cette somme : elle n’est pas à lui reverser.',
+                'sms' => 'Takussan : le bailleur a reçu lui-même :amount pour la réservation :reference.',
+            ],
+            'returned_by_landlord' => [
+                'title' => 'Somme rendue par le bailleur : :property',
+                'body' => 'Le bailleur a rendu lui-même :amount au client de la réservation :reference (:property). L’agence n’a rien à rendre au client.',
+                'sms' => 'Takussan : le bailleur a rendu lui-même :amount pour la réservation :reference.',
+            ],
+            'annulled_landlord' => [
+                'title' => 'Paiement annulé : :property',
+                'body' => 'Le paiement de :amount que vous aviez enregistré au :paid_at pour la réservation :reference (:property) était une erreur de saisie : il est annulé.',
+                'sms' => 'Takussan : paiement de :amount annulé sur la réservation :reference.',
+            ],
             'received' => [
                 'title' => 'Paiement reçu : :property',
                 'body' => 'Votre paiement de :amount pour la réservation :reference (:property) a bien été reçu. Votre reçu est disponible sur la réservation.',
@@ -620,6 +761,18 @@ return [
             ],
         ],
         'booking' => [
+            // P351 (TCK-4051) — ce que le bailleur fait lui-même, dit à l'agence.
+            'confirmed_stakeholder' => [
+                'title' => 'Réservation confirmée : :reference',
+                'body' => 'La réservation :reference pour :property a été confirmée.',
+                'sms' => 'Takussan : réservation :reference confirmée (:property).',
+            ],
+            'rejected_stakeholder' => [
+                'title' => 'Réservation refusée : :reference',
+                'body' => 'La réservation :reference pour :property a été refusée. Motif : :reason_code',
+                'body_unnamed' => 'La réservation :reference pour :property a été refusée.',
+                'sms' => 'Takussan : réservation :reference refusée (:property).',
+            ],
             'created' => [
                 'title' => 'Nouvelle réservation',
                 'body' => 'La réservation :reference a été demandée pour :property, du :start_date au :end_date.',
@@ -649,6 +802,8 @@ return [
                 'body' => 'La réservation :reference pour :property a été annulée.',
                 // TCK-4026 — au client, le motif que l'agence ou le bailleur a écrit.
                 'body_link' => 'La réservation :reference pour :property a été annulée. Motif : :reason',
+                'body_by' => 'La réservation :reference pour :property a été annulée par :by.',
+                'body_by_link' => 'La réservation :reference pour :property a été annulée par :by. Motif : :reason',
                 'sms' => 'Takussan : réservation :reference annulée (:property).',
             ],
             // TCK-2579 — au client : une candidature ou une offre saisie par l'agence en son nom.
@@ -866,6 +1021,11 @@ return [
             ],
         ],
         'lead' => [
+            'converted_twice' => [
+                'title' => 'Client en double : :customer',
+                'body' => ':owner a créé la fiche de :customer depuis une demande. L’agence a déjà une fiche au même numéro ou au même e-mail.',
+                'sms' => 'Takussan : la fiche de :customer existe en double.',
+            ],
             'received' => [
                 'title' => 'Nouvelle demande de :name — :contact',
                 'body' => ':name (:contact) : :message',
@@ -1008,6 +1168,17 @@ return [
             ],
         ],
         'maintenance' => [
+            // P351 (TCK-4051) — ce que le bailleur fait lui-même, dit à l'agence.
+            'assigned_by_owner' => [
+                'title' => 'Intervention confiée par le bailleur : :request',
+                'body' => 'Le bailleur a confié l’intervention « :request » à :provider.',
+                'sms' => 'Takussan : le bailleur a confié « :request » à :provider.',
+            ],
+            'unassigned_by_owner' => [
+                'title' => 'Intervention retirée par le bailleur : :request',
+                'body' => 'Le bailleur a retiré l’intervention « :request » au prestataire.',
+                'sms' => 'Takussan : le bailleur a retiré « :request » au prestataire.',
+            ],
             // TCK-4046 (P354.05) — `assigned`, quand un passage à venir est déjà fixé.
             'assigned_scheduled' => [
                 'title' => 'Nouvelle intervention : :request',
@@ -1060,16 +1231,19 @@ return [
             'completed' => [
                 'title' => 'Intervention terminée : :request',
                 'body' => 'Le prestataire a terminé l\'intervention « :request ». Le demandeur doit confirmer la réparation.',
+                'body_by' => 'L\'intervention « :request » a été marquée terminée par :by. Le demandeur doit confirmer la réparation.',
                 'sms' => 'Takussan : Intervention terminée : :request',
             ],
             'confirmed' => [
                 'title' => 'Réparation confirmée : :request',
                 'body' => 'Le demandeur a confirmé la réparation : l\'intervention « :request » est clôturée.',
+                'body_by' => 'La réparation a été confirmée par :by : l\'intervention « :request » est clôturée.',
                 'sms' => 'Takussan : Réparation confirmée : :request',
             ],
             'contested' => [
                 'title' => 'Réparation contestée : :request',
                 'body' => 'Le problème persiste sur « :request ». Commentaire : :comment',
+                'body_by' => 'La réparation de « :request » est contestée par :by : le problème persiste. Commentaire : :comment',
                 'sms' => 'Takussan : Réparation contestée : :request',
             ],
             'auto_closed' => [
@@ -1080,6 +1254,7 @@ return [
             'cancelled' => [
                 'title' => 'Intervention annulée : :request',
                 'body' => 'L\'intervention « :request » a été annulée.',
+                'body_by' => 'L\'intervention « :request » a été annulée par :by.',
                 'sms' => 'Takussan : Intervention annulée : :request',
             ],
             'step_acknowledged' => [
@@ -1110,6 +1285,7 @@ return [
             'step_cancelled' => [
                 'title' => 'Votre demande « :request » : annulée',
                 'body' => 'Votre demande d\'intervention est désormais : annulée.',
+                'body_by' => 'Votre demande d\'intervention a été annulée par :by.',
                 'sms' => 'Takussan : Votre demande « :request » : annulée',
             ],
             'step_acknowledged_scheduled' => [
@@ -1143,11 +1319,13 @@ return [
             'cancelled_with_reason' => [
                 'title' => 'Intervention annulée : :request',
                 'body' => 'L\'intervention « :request » a été annulée. Motif : :reason',
+                'body_by' => 'L\'intervention « :request » a été annulée par :by. Motif : :reason',
                 'sms' => 'Takussan : Intervention annulée : :request',
             ],
             'step_cancelled_with_reason' => [
                 'title' => 'Votre demande « :request » : annulée',
                 'body' => 'Votre demande d\'intervention a été annulée. Motif : :reason',
+                'body_by' => 'Votre demande d\'intervention a été annulée par :by. Motif : :reason',
                 'sms' => 'Takussan : Votre demande « :request » : annulée',
             ],
             // TCK-2917 — à l'agence et au prestataire : le locataire demande un autre créneau.
@@ -1204,6 +1382,23 @@ return [
         ],
         // TCK-596 (ADR-0042 §9) — signature du bail.
         'lease' => [
+            // P351 (TCK-4051) — ce que le bailleur fait lui-même, dit à l'agence.
+            'rent_reviewed_agency' => [
+                'title' => 'Loyer révisé : :reference',
+                'body' => 'Le loyer du bail :reference pour :property passe de :old à :new à partir du :effective_date.',
+                'sms' => 'Takussan : loyer du bail :reference révisé (:old -> :new) au :effective_date.',
+            ],
+            'renewed_agency' => [
+                'title' => 'Bail renouvelé : :reference',
+                'body' => 'Le bail pour :property est renouvelé sous la référence :reference, du :start_date au :end_date. Loyer : :old avant, :new désormais.',
+                'body_unnamed' => 'Le bail pour :property est renouvelé sous la référence :reference à partir du :start_date, sans date de fin. Loyer : :old avant, :new désormais.',
+                'sms' => 'Takussan : bail :reference renouvelé à partir du :start_date, loyer de :new.',
+            ],
+            'created_by_landlord' => [
+                'title' => 'Bail créé par le bailleur : :reference',
+                'body' => 'Le bailleur a créé le bail :reference pour :property. L’agent et la commission restent à saisir.',
+                'sms' => 'Takussan : le bailleur a créé le bail :reference (:property).',
+            ],
             // TCK-3753 (P321.07) — au bailleur, quand l'agence renouvelle sans signature à recueillir.
             'renewed_landlord' => [
                 'title' => 'Bail renouvelé : :reference',
@@ -1215,6 +1410,46 @@ return [
                 'title' => 'Bail à signer : :reference',
                 'body' => 'Le bail :reference pour :property est prêt. Lisez le contrat, puis signez-le avec le code que vous recevrez.',
                 'sms' => 'Takussan : le bail :reference est prêt à signer.',
+            ],
+            // P355.01 à P355.03, P355.05, P355.06, P355.08 (TCK-4053).
+            'signature_requested_again' => [
+                'title' => 'Bail à signer de nouveau : :reference',
+                'body' => 'Un nouveau contrat remplace celui que vous aviez signé pour le bail :reference, :property. Votre signature ne compte plus : relisez le contrat, puis signez-le de nouveau.',
+                'sms' => 'Takussan : le contrat du bail :reference a été remplacé, il est à signer de nouveau.',
+            ],
+            'activated_landlord' => [
+                'title' => 'Bail actif : :reference',
+                'body' => 'Le bail :reference pour :property, signé sur papier, est enregistré et actif du :start_date au :end_date, pour un loyer de :rent.',
+                'body_unnamed' => 'Le bail :reference pour :property, signé sur papier, est enregistré et actif à partir du :start_date, sans date de fin, pour un loyer de :rent.',
+                'title_sale' => 'Contrat de vente actif : :reference',
+                'body_sale' => 'Le contrat de vente :reference pour :property, signé sur papier, est enregistré et actif à partir du :start_date.',
+                'sms' => 'Takussan : le bail :reference, signé sur papier, est actif.',
+            ],
+            'draft_abandoned' => [
+                'title' => 'Brouillon de bail abandonné : :reference',
+                'body' => 'Le brouillon du bail :reference que vous aviez ouvert pour :property a été abandonné. Il n\'engage personne.',
+                'sms' => 'Takussan : le brouillon du bail :reference a été abandonné.',
+            ],
+            'exit_penalty_received_landlord' => [
+                'title' => 'Indemnité de départ reçue : :property',
+                'body' => 'L\'indemnité de départ anticipé de :amount du bail :reference (:property) est réglée. Elle vous revient : elle figure sur sa propre ligne dans votre relevé.',
+                'sms' => 'Takussan : indemnité de départ de :amount réglée (bail :reference).',
+            ],
+            'exit_penalty_waived' => [
+                'title' => 'Indemnité de départ abandonnée : :reference',
+                'body' => 'L\'agence renonce à l\'indemnité de départ anticipé de :amount du bail :reference (:property). Elle n\'est plus à payer.',
+                'sms' => 'Takussan : l\'indemnité de départ de :amount du bail :reference n\'est plus à payer.',
+            ],
+            'deposit_refunded_landlord' => [
+                'title' => 'Restitution de caution enregistrée : :reference',
+                'body' => 'La restitution de la caution du bail :reference (:property) est enregistrée : :amount à rendre au locataire, :retained retenus. Motif : :reason',
+                'body_unnamed' => 'La restitution de la caution du bail :reference (:property) est enregistrée : :amount à rendre au locataire, sans retenue.',
+                'sms' => 'Takussan : restitution de caution de :amount enregistrée (bail :reference).',
+            ],
+            'deposit_refund_reversed' => [
+                'title' => 'Restitution de caution annulée : :reference',
+                'body' => 'La restitution de :amount enregistrée sur la caution du bail :reference (:property) n\'a pas abouti : elle est annulée. Cette somme n\'a pas été versée et reste détenue.',
+                'sms' => 'Takussan : restitution de caution de :amount annulée (bail :reference).',
             ],
             'signed_by_party' => [
                 'title' => 'Bail :reference signé par :signer',
@@ -1263,6 +1498,7 @@ return [
             'disputed' => [
                 'title' => 'État des lieux contesté : bail :reference',
                 'body' => 'L’état des lieux du bail :reference pour :property a été contesté. Ouvrez sa fiche pour lire la contestation.',
+                'body_by' => 'L’état des lieux du bail :reference pour :property a été contesté par :by. Ouvrez sa fiche pour lire la contestation.',
                 'sms' => 'Takussan : l’état des lieux du bail :reference a été contesté.',
             ],
             'signed_pdf_available' => [
@@ -1282,12 +1518,14 @@ return [
             'cancelled' => [
                 'title' => 'Engagement annulé : « :title »',
                 'body' => 'L’engagement « :title » est annulé. Il n’est plus attendu.',
+                'body_by' => 'L’engagement « :title » a été annulé par :by. Il n’est plus attendu.',
                 'sms' => 'Takussan : l’engagement « :title » est annulé.',
             ],
             // TCK-3755 (P321.08) — au bénéficiaire, quand une personne reporte ou annule l'engagement.
             'rescheduled' => [
                 'title' => 'Engagement reporté : « :title »',
                 'body' => 'L’engagement « :title » est reporté au :due_at.',
+                'body_by' => 'L’engagement « :title » a été reporté par :by au :due_at.',
                 'sms' => 'Takussan : l’engagement « :title » est reporté au :due_at.',
             ],
         ],
@@ -1314,6 +1552,11 @@ return [
                 'title' => 'Bien approuvé : :property',
                 'body' => 'Votre bien « :property » a été approuvé. Il n\'est pas encore en ligne : il reste à le publier depuis sa fiche.',
                 'sms' => 'Takussan : annonce « :property » approuvée, à publier.',
+            ],
+            'approved_offline_owner' => [
+                'title' => 'Bien approuvé : :property',
+                'body' => 'Votre bien « :property » a été approuvé. Il n\'est pas encore en ligne : c\'est votre agence qui le publie.',
+                'sms' => 'Takussan : annonce « :property » approuvée. Votre agence la publiera.',
             ],
             'assigned_to_owner' => [
                 'title' => 'Un bien saisi à votre nom : :property',
