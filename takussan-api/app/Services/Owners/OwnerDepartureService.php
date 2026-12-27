@@ -31,8 +31,8 @@ use Illuminate\Support\Facades\DB;
  * un pendant le geste (`TitulaireALaSaisie::bailleurActif` exige un profil `active`, que la ligne
  * verrouillée tient jusqu'au commit).
  *
- * `departed_at` n'est pas une colonne : c'est la date de l'entrée `owner_departed` du journal, que seul
- * ce service écrit, dans la transaction qui pose `inactive` (ADR-0108 § 7).
+ * `departed_at` est une colonne du profil (ADR-0175) : seul ce service l'écrit, dans la transaction qui pose
+ * `inactive`. L'entrée `owner_departed` du journal garde l'auteur du geste, et se purge.
  */
 final class OwnerDepartureService
 {
