@@ -1855,6 +1855,7 @@ par `audit:prune-activity-log` (chaque jour, 04:10 Dakar) — **12 mois** par d�
 | early_termination_reason | text | oui | null | Motif de la demande |
 | notice_period_days | unsigned smallint | oui | null | Préavis appliqué, en jours |
 | early_termination_invoice_id | FK invoices | oui | null | Facture de l'indemnité (`nullOnDelete`) |
+| early_termination_penalty_waived_at | timestamp | oui | null | L'agence a renoncé à l'indemnité (TCK-4053, `2026_12_27_355010`) : le bail se termine sans qu'elle soit réglée. L'auteur et le motif sont au journal (`lease_exit_penalty_waived`) |
 | metadata | jsonb | oui | null | |
 | deleted_at | datetime | oui | null | Soft delete |
 | created_at | datetime | | auto | |
@@ -2476,6 +2477,10 @@ Le modèle ne déclare ni `documents()` ni de relation vers les deux signataires
 | payment_method | string | oui | null | Canal du règlement en ligne, écrit par `PaymentGatewayService::recordInitiation()` (TCK-285, `2026_08_16_090000`) |
 | notes | text | oui | null | Libellé ou notes complémentaires |
 | metadata | jsonb | oui | null | Données complémentaires |
+| landlord_share | string(20) | oui | null | Ce que le bailleur reçoit de la facture : `exit_penalty` (indemnité de départ anticipé, au taux de commission du bail) ou `deposit_retention` (part retenue sur la caution, sans commission). Écrit au passage à `paid` ; **nul sur toute facture réglée avant la mise en service**, que `payouts:list-landlord-invoices` énumère (TCK-4053, ADR-0039, `2026_12_27_355010`) |
+| agency_commission_rate_at_payment | decimal(5,2) | oui | null | Taux de commission figé au règlement, pour ces seules factures (TCK-4053) |
+| landlord_payout_id | FK payouts | oui | null | Le reversement au bailleur qui a pris la facture, une seule fois (`nullOnDelete`, index `invoices_landlord_payout_idx`) (TCK-4053) |
+| landlord_payout_amount / landlord_payout_commission_rate / landlord_payout_commission_amount | decimal(14,2) / decimal(5,2) / decimal(14,2) | oui | null | Copie figée de la ligne à la création du reversement, comme les pivots de `payouts` (TCK-4053) |
 | deleted_at | datetime | oui | null | Soft delete |
 | created_at | datetime | | auto | |
 | updated_at | datetime | | auto | |
@@ -2485,7 +2490,7 @@ Le modèle ne déclare ni `documents()` ni de relation vers les deux signataires
 - `invoices_reference_no_agency_unique` — unique partiel `(reference_number) WHERE agency_id IS NULL` : PostgreSQL tient deux `NULL` pour distincts, l'unicité précédente ne couvrirait pas les factures sans agence.
 - `invoices_agency_kind_seq_unique` — unique `(agency_id, kind, sequence_year, sequence_number)` : garde de dernier recours de la numérotation continue. La garde première est `InvoiceNumberAllocator`, qui sérialise deux émissions concurrentes de la même agence sur le verrou de la ligne `agencies`.
 - `invoices_bank_line_unique` — unique partiel `(bank_statement_line_id) WHERE bank_statement_line_id IS NOT NULL`.
-- Index : `(customer_id, status)`, `(agency_id, status)`, `issue_date`, `due_date`, `transaction_id`, `credited_invoice_id`.
+- Index : `(customer_id, status)`, `(agency_id, status)`, `issue_date`, `due_date`, `transaction_id`, `credited_invoice_id`, `(landlord_share, paid_at)`.
 
 **Invariant applicatif :** une facture `paid` ne revient pas à `draft`, `sent` ni `overdue` (`Invoice::booted()`, `updating` → 422 `invoice.status_transition_invalid`).
 
