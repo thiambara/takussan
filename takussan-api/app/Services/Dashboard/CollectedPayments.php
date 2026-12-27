@@ -136,6 +136,15 @@ final class CollectedPayments
         return array_map(static fn (PaymentStatus $s): string => $s->value, self::OWED_STATUSES);
     }
 
+    /**
+     * P351.01 (ADR-0159, point 2) — l'encaissé DE L'AGENCE : sans les sommes que le bailleur a reçues lui-même. Le bailleur,
+     * son locataire et la plateforme, eux, les lisent. `$colonne` : `received_by_landlord`, ou celle de la pénalité.
+     */
+    public static function recuesParLAgence(Builder $query, string $colonne = 'received_by_landlord'): Builder
+    {
+        return $query->where($query->qualifyColumn($colonne), false);
+    }
+
     /** Loyers encaissés : payés, de type revenu. À sommer par {@see self::LEASE_NET_SQL}. */
     public static function leaseIncome(?Builder $query = null): Builder
     {

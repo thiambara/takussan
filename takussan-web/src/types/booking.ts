@@ -308,4 +308,6 @@ export interface BookingAbilities {
   request_dossier_piece: boolean;
   manage_guarantors: boolean;
   leave_review: boolean;
+  /** P351.03 (ADR-0159, point 5) — le bailleur d'une agence rembourse : il dit qui rend l'argent (`returned_by`). */
+  choose_refund_payer?: boolean;
 }

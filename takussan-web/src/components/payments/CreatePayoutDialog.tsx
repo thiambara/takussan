@@ -123,8 +123,10 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
   const money = (amount: number) => formatCurrency(amount, locale, { currency });
   // P206.01 — la pénalité de retard réglée est une ligne du reversement.
   const lateFees = prep?.lines.late_fees ?? [];
+  const credits = prep?.credits ?? [];
+  const recusParLeBailleur = prep?.received_by_landlord ?? [];
   const lineCount = prep
-    ? prep.lines.lease_payments.length + prep.lines.booking_payments.length + prep.lines.service_provider_bills.length + lateFees.length
+    ? prep.lines.lease_payments.length + prep.lines.booking_payments.length + prep.lines.service_provider_bills.length + lateFees.length + credits.length
     : 0;
   // TCK-2074 (P178.03, décision du porteur du 2026-10-23) — l'agence porte la commission de la
   // plateforme sur ce que celle-ci a encaissé : la préparation la montre, et avertit sans bloquer
@@ -415,6 +417,17 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                           <td className="px-3 py-2 text-right">—</td>
                         </tr>
                       ))}
+                      {/* P351.03 (ADR-0159, point 5) — ce que l'agence rend au bailleur, sur sa propre ligne. */}
+                      {credits.map((c) => (
+                        <tr key={`cr-${c.id}`} className="border-t border-border">
+                          <td className="px-3 py-2">
+                            {t(c.part === 'booking_refund' ? 'creditBooking' : 'creditCommission', { reference: c.reference_number ?? `#${c.id}` })}
+                          </td>
+                          <td className="px-3 py-2">{formatDate(c.credited_at, locale)}</td>
+                          <td className="px-3 py-2 text-right">{formatCurrency(c.amount, locale, { currency: c.currency })}</td>
+                          <td className="px-3 py-2 text-right">—</td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
@@ -428,6 +441,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                     ['fees', prep.totals.fees],
                     // P281.01 (TCK-3473) — la reprise d'un remboursement, seulement quand il y en a une : le net en est déduit.
                     ...(prep.totals.clawback > 0 ? [['clawback', prep.totals.clawback] as const] : []),
+                    ...((prep.totals.credit ?? 0) > 0 ? [['credit', prep.totals.credit ?? 0] as const] : []),
                     ['net', prep.totals.net],
                     // TCK-2074 (P178.03) — montrée seulement quand une pièce est passée par la plateforme.
                     ...(prep.totals.platform_fee > 0 ? [['platformFeeTotal', prep.totals.platform_fee] as const] : []),
@@ -439,7 +453,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                       {money(amount)}
                     </dd>
                     {/* P268.01 — les pièces d'une autre devise : lues, jamais dans ce reversement. */}
-                    {key === 'platformFeeTotal' || key === 'clawback'
+                    {key === 'platformFeeTotal' || key === 'clawback' || key === 'credit'
                       ? null
                       : (prep.other_currencies ?? []).map((autre) => (
                           <dd key={autre.currency} className="text-right tabular-nums text-muted-foreground" data-slot="autre-devise">
@@ -475,6 +489,28 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                           {t(LIGNE_EN_ATTENTE[p.kind], { reference: p.reference ?? `#${p.id}` })}
                           <span className="block text-xs text-muted-foreground">
                             {p.paid_at ? `${p.raison} · ${formatDate(p.paid_at, locale)}` : p.raison}
+                          </span>
+                        </span>
+                        <span className="tabular-nums">{formatCurrency(p.amount, locale, { currency: p.currency })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+
+              {recusParLeBailleur.length > 0 ? (
+                <section aria-labelledby="payout-recus-par-le-bailleur" className="space-y-2 rounded-xl border border-border p-3">
+                  <h4 id="payout-recus-par-le-bailleur" className="text-xs font-medium text-muted-foreground">
+                    {t('receivedByLandlord')}
+                  </h4>
+                  <ul className="space-y-2 text-sm">
+                    {recusParLeBailleur.map((p) => (
+                      <li key={`${p.kind}-${p.id}`} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                        <span>
+                          {t(LIGNE_EN_ATTENTE[p.kind], { reference: p.reference_number ?? `#${p.id}` })}
+                          <span className="block text-xs text-muted-foreground">
+                            {t('receivedByLandlordCommission', { amount: formatCurrency(p.commission, locale, { currency: p.currency }) })}
+                            {p.paid_at ? ` · ${formatDate(p.paid_at, locale)}` : null}
                           </span>
                         </span>
                         <span className="tabular-nums">{formatCurrency(p.amount, locale, { currency: p.currency })}</span>

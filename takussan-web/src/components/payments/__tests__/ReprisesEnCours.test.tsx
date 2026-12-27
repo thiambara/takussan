@@ -79,4 +79,10 @@ describe('ReprisesEnCours', () => {
     rendre(<ReprisesEnCours />);
     expect(await screen.findByText("Les reprises en cours n'ont pas pu être lues.")).toBeInTheDocument();
   });
+
+  it('P351.01 — nomme la commission due sur une somme que le bailleur a reçue lui-même', async () => {
+    api.sur('GET', '/api/payout-clawbacks', page({ ...REPRISE, part: 'commission', source_payout_id: null }));
+    rendre(<ReprisesEnCours />);
+    expect(await screen.findByText(/Villa Almadies · commission d'une somme reçue par le bailleur le/)).toBeInTheDocument();
+  });
 });

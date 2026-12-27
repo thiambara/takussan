@@ -31,12 +31,22 @@ class AvisAuxPartiesDuBail
 
         $this->auLocataire($lease, $auLocataire, $params);
 
-        if ($lease->landlord && $auBailleur !== null) {
-            $tenant = $lease->tenant;
-            $this->notifications->send($lease->landlord, $auBailleur, $params + [
-                'tenant' => trim(($tenant?->first_name ?? '').' '.($tenant?->last_name ?? '')),
-            ], NotificationTarget::of('lease', $lease->id));
+        if ($auBailleur !== null) {
+            $this->auBailleur($echeance, $auBailleur, $params);
         }
+    }
+
+    /** @param  array<string, mixed>  $params  sans le bien ni le locataire */
+    public function auBailleur(LeasePayment $echeance, NotificationCode $code, array $params): void
+    {
+        $lease = $echeance->loadMissing(['lease.property', 'lease.tenant', 'lease.landlord'])->lease;
+        if ($lease?->landlord === null) {
+            return;
+        }
+        $this->notifications->send($lease->landlord, $code, $params + [
+            'property' => $lease->property?->title,
+            'tenant' => trim(($lease->tenant?->first_name ?? '').' '.($lease->tenant?->last_name ?? '')),
+        ], NotificationTarget::of('lease', $lease->id));
     }
 
     /** @param  array<string, mixed>  $params */

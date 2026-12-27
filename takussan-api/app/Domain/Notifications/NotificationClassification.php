@@ -72,6 +72,7 @@ final class NotificationClassification
         'lease_payment.recorded' => [self::P, false],
         'lease_payment.received_landlord' => [self::P, false],
         'lease_payment.deposit_received_landlord' => [self::P, false],
+        'lease_payment.received_by_landlord' => [self::P, false],
         'lease_payment.settled_online' => [self::P, false],
         'lease_payment.refunded' => [self::P, false],
         'lease_payment.refunded_landlord' => [self::P, false],
@@ -93,6 +94,9 @@ final class NotificationClassification
         'payment.duplicate_refunded' => [self::P, false],
         'invoice.refunded' => [self::P, false],
         'booking_payment.refunded_landlord' => [self::P, false],
+        'booking_payment.received_by_landlord' => [self::P, false],
+        'booking_payment.returned_by_landlord' => [self::P, false],
+        'booking_payment.annulled_landlord' => [self::P, false],
         'booking_payment.refunded' => [self::P, false],
         'payment.duplicate_invoice_cancelled' => [self::P, true],
         'payment.duplicate_booking_closed' => [self::P, true],
@@ -108,6 +112,8 @@ final class NotificationClassification
         'booking.requested_undated' => [self::D, true],
         'booking.confirmed' => [self::D, false],
         'booking.rejected' => [self::D, false],
+        'booking.confirmed_stakeholder' => [self::D, false],
+        'booking.rejected_stakeholder' => [self::D, false],
         'booking.cancelled' => [self::D, false],
         'booking.recorded_on_behalf' => [self::D, false],
         'booking.application_not_selected' => [self::D, false],
@@ -197,6 +203,8 @@ final class NotificationClassification
         'maintenance_quote.reopened' => [self::D, false],
         // Au prestataire : accepter ou refuser.
         'maintenance.assigned' => [self::D, true],
+        'maintenance.assigned_by_owner' => [self::D, false],
+        'maintenance.unassigned_by_owner' => [self::D, false],
         'maintenance.assigned_scheduled' => [self::D, true],
         'maintenance.unassigned' => [self::D, false],
         'maintenance.accepted' => [self::D, false],
@@ -261,6 +269,10 @@ final class NotificationClassification
         'lease.rent_reviewed_landlord' => [self::P, false],
         // TCK-3753 — de même : une nouvelle durée et un loyer, déjà décidés.
         'lease.renewed_landlord' => [self::P, false],
+        'lease.rent_reviewed_agency' => [self::P, false],
+        'lease.renewed_agency' => [self::P, false],
+        // P351.07 — l'agent et la commission restent à saisir.
+        'lease.created_by_landlord' => [self::S, true],
         // TCK-3627 — « Saisissez ceux qui sont dus. »
         'lease.schedule_gap' => [self::P, true],
         // Au locataire : il a un logement à quitter à la date dite.

@@ -139,6 +139,23 @@ final class PayoutClawbacks
         return true;
     }
 
+    /**
+     * P351.03 (ADR-0159, point 5) — un acompte que le bailleur avait reçu, et que l'agence a rendu au client : la somme
+     * entière se reprend, sans reversement d'origine ni commission.
+     */
+    public function recordInFull(BookingPayment $payment, int $agencyId, int $landlordId, float $amount, Currency $currency, CarbonInterface $at): void
+    {
+        $id = DB::table(self::TABLE)->insertGetId([
+            'agency_id' => $agencyId, 'landlord_id' => $landlordId,
+            'refunded_payment_type' => $payment::class, 'refunded_payment_id' => $payment->getKey(),
+            'part' => self::PART_PAYMENT, 'source_payout_id' => null,
+            'refund_amount' => $amount, 'commission_rate' => 0, 'commission_amount' => 0, 'amount' => $amount,
+            'currency' => $currency->value, 'refunded_at' => $at, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        event(new PayoutClawbackRecorded((int) $id));
+    }
+
     /** La reprise, au net de commission, et son avis à l'agence et au bailleur (point 2.8, TCK-4014). */
     private function write(Payout $payout, LeasePayment|BookingPayment $payment, string $part, float $base, float $rate, Currency $currency, CarbonInterface $at, bool $rembourse): void
     {
@@ -181,6 +198,8 @@ final class PayoutClawbacks
             ->where('agency_id', $agencyId)
             ->where('landlord_id', $landlordId)
             ->whereNull('settled_at')
+            // Une commission reprise peut être dans une autre devise que celle des reversements : elle se solde à la main.
+            ->where('currency', self::agencyCurrencyCode($agencyId))
             ->orderBy('refunded_at')
             ->orderBy('id');
         if ($lock) {
@@ -193,6 +212,11 @@ final class PayoutClawbacks
             ->map(fn (object $row): object => (object) ['id' => (int) $row->id, 'remaining' => $remaining[(int) $row->id]])
             ->filter(fn (object $row): bool => $row->remaining > 0)
             ->values();
+    }
+
+    public static function agencyCurrencyCode(int $agencyId): string
+    {
+        return Currency::tryFrom((string) DB::table('agencies')->where('id', $agencyId)->value('currency'))->value ?? Currency::default()->value;
     }
 
     /**

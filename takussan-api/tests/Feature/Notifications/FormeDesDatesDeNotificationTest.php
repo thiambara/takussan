@@ -6,6 +6,7 @@ use App\Domain\Notifications\NotificationCode;
 use App\Events\Accounting\BankStatementFinalized;
 use App\Events\Booking\BookingClosed;
 use App\Events\Booking\BookingRequested;
+use App\Events\Lease\LeaseRenewed;
 use App\Events\Maintenance\MaintenanceScheduleChanged;
 use App\Events\Maintenance\MaintenanceStatusChanged;
 use App\Events\Permissions\RoleDelegationActivated;
@@ -52,6 +53,7 @@ use App\Models\RoleDelegation;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\Account\AccountDeletionService;
+use App\Services\Booking\AnnulationDUnAcompte;
 use App\Services\Booking\BookingCounterOfferService;
 use App\Services\Booking\BookingDossierService;
 use App\Services\Booking\PropertyCalendarSyncService;
@@ -160,6 +162,10 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::CommitmentRescheduled,
         // TCK-3853 — la pièce demandée au client, et sa date limite.
         NotificationCode::BookingDossierPieceRequested,
+        // P351.06 et P351.09 — les gestes du bailleur, à l'agence ; sa saisie annulée, à lui.
+        NotificationCode::LeaseRentReviewedAgency,
+        NotificationCode::LeaseRenewedAgency,
+        NotificationCode::BookingPaymentAnnulledLandlord,
     ];
 
     protected function setUp(): void
@@ -594,6 +600,24 @@ class FormeDesDatesDeNotificationTest extends TestCase
         app(BookingDossierService::class)->request($candidature, DossierPiece::Payslips, $this->agent);
 
         $this->assertFormes(NotificationCode::BookingDossierPieceRequested);
+    }
+
+    /** P351.06, P351.09 — des jours, au bail révisé ou renouvelé par le bailleur, et à son acompte annulé. */
+    public function test_les_gestes_du_bailleur(): void
+    {
+        $lease = Lease::factory()->active()->create([
+            'property_id' => $this->property->id, 'agency_id' => $this->agency->id, 'landlord_id' => $this->landlord->id, 'agent_id' => $this->agent->id,
+            'monthly_rent' => 200_000, 'start_date' => now()->subMonths(13)->toDateString(), 'end_date' => now()->addMonths(11)->toDateString(),
+        ]);
+        app(RentReviewService::class)->review($lease, $this->landlord, ['new_rent' => 205_000, 'reason' => 'Révision annuelle', 'effective_date' => now()->addMonth()->toDateString()]);
+        $this->assertFormes(NotificationCode::LeaseRentReviewedAgency);
+        event(new LeaseRenewed($lease, $lease->fresh(), [], $this->landlord));
+        $this->assertFormes(NotificationCode::LeaseRenewedAgency);
+
+        $acompte = $this->paidDeposit($this->bookingOfClient(['status' => BookingStatus::Confirmed]));
+        $acompte->forceFill(['collector_id' => $this->landlord->id])->saveQuietly();
+        app(AnnulationDUnAcompte::class)->annuler($acompte, $this->agencyAdmin($this->agency), 'Mauvaise ligne.');
+        $this->assertFormes(NotificationCode::BookingPaymentAnnulledLandlord);
     }
 
     public function test_chaque_code_date_du_catalogue_est_eprouve_ici(): void

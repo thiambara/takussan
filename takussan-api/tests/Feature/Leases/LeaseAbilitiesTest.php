@@ -94,6 +94,7 @@ class LeaseAbilitiesTest extends ApiTestCase
             'edit_terms' => false,
             // TCK-3758 — aucun mois signalé sans loyer.
             'issue_missing_rents' => false,
+            'complete_commission' => false,
         ], $this->abilitiesOfAgent([Capability::CrmViewAll]));
     }
 
@@ -129,6 +130,7 @@ class LeaseAbilitiesTest extends ApiTestCase
             'edit_terms' => false,
             // TCK-3758 — aucun mois signalé sans loyer.
             'issue_missing_rents' => false,
+            'complete_commission' => false,
         ], $this->abilitiesOfAgent([Capability::LeasesRenew, Capability::PaymentsRecord]));
     }
 
@@ -171,6 +173,7 @@ class LeaseAbilitiesTest extends ApiTestCase
                 // TCK-3578 — les termes ne se modifient que sur un brouillon : ce bail est en cours.
                 'edit_terms' => false,
                 'issue_missing_rents' => false,
+                'complete_commission' => false,
             ]);
     }
 

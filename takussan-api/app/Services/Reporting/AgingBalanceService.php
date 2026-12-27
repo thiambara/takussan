@@ -157,6 +157,8 @@ class AgingBalanceService
             ->where('leases.agency_id', $agency->id)
             ->when($landlordId !== null, fn ($q) => $q->where('leases.landlord_id', $landlordId))
             ->paidDepositMovements()
+            // P351.02 (ADR-0159, point 4) — la caution que le bailleur a reçue est détenue par lui, pas par l'agence.
+            ->where('lease_payments.received_by_landlord', false)
             ->toBase()
             ->selectRaw('leases.landlord_id AS landlord_id, lease_payments.currency AS currency, SUM(CASE WHEN lease_payments.payment_type = ? THEN lease_payments.amount ELSE -lease_payments.amount END) AS held', [LeasePaymentType::Deposit->value])
             ->groupBy('leases.landlord_id', 'lease_payments.currency')

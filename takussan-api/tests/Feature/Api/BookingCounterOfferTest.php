@@ -152,6 +152,8 @@ class BookingCounterOfferTest extends TestCase
         $avis = $this->notifications($this->agent, NotificationCode::BookingCounterOfferAnswered)->sole();
         $this->assertSame('accepted', $avis->params['answer']);
         $this->assertSame(1, $this->notifications($this->client, NotificationCode::BookingConfirmed)->count());
+        // P351.05 — la réponse du client suffit : pas un second avis de confirmation.
+        $this->assertSame(0, AppNotification::query()->where('code', NotificationCode::BookingConfirmedStakeholder->value)->count());
         $this->assertStringContainsString(
             'a accepté votre contre-proposition',
             app(NotificationRenderer::class)->render(NotificationCode::BookingCounterOfferAnswered, $avis->params, 'fr'),

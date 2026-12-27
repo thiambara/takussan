@@ -25,6 +25,7 @@ use App\Services\Booking\BookingExpirationService;
 use App\Services\Booking\BookingGuarantorService;
 use App\Services\Booking\BookingNotificationParams;
 use App\Services\Booking\BookingQuote;
+use App\Services\Booking\BookingStakeholders;
 use App\Services\Booking\GestesDeLaReservation;
 use App\Services\Booking\PropertyAvailabilityService;
 use App\Services\Crm\AcceptanceStageChange;
@@ -501,6 +502,21 @@ class BookingService
 
     /** TCK-588 (ADR-0032) — une notification de réservation, rendue dans la langue de son destinataire. */
     /** @param  array<string, mixed>  $extra  TCK-2874 — paramètres facultatifs du code (`optionalParams`). */
+    /**
+     * P351.05 — la demande est tranchée : les personnes de l'annulation l'apprennent ({@see BookingStakeholders}), moins l'auteur
+     * et moins le client, qui a son avis. Appelée par le geste seul : ni la contre-offre que le client accepte, ni la
+     * candidature qu'un bail écarte ne passent ici. Aucun repli vers les administrateurs.
+     */
+    public function prevenirDeLaDecision(Booking $booking, User $by, NotificationCode $code, ?BookingRejectionReason $motif = null): void
+    {
+        $params = BookingNotificationParams::for($booking, $code) + ($code === NotificationCode::BookingRejectedStakeholder ? ['reason_code' => $motif?->value] : []);
+        foreach (app(BookingStakeholders::class)->for($booking) as $personne) {
+            if (! $personne->is($by) && $personne->id !== $booking->customer?->user_id) {
+                $this->notifications->send($personne, $code, $params, BookingNotificationParams::target($booking));
+            }
+        }
+    }
+
     private function notifyBooking(User $to, NotificationCode $code, Booking $booking, array $extra = []): void
     {
         $this->notifications->send($to, $code, BookingNotificationParams::for($booking, $code) + array_intersect_key($extra, $code->optionalParams()), BookingNotificationParams::target($booking));

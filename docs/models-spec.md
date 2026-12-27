@@ -1320,6 +1320,7 @@ dans les `$queryFields` (TCK-575) : `response_deadline` en dépend.
 | bank_statement_line_id | FK bank_statement_lines | oui | null | Ligne de relevé rapprochée (`nullOnDelete`) — index unique partiel `booking_payments_bank_line_unique` (`WHERE bank_statement_line_id IS NOT NULL`) : une ligne ne rapproche qu'un paiement | ➕ |
 | platform_fee_pct_at_payment | decimal(5,2) | oui | null | Taux de commission plateforme figé au paiement (`2026_05_07_000224`) | ➕ |
 | platform_payout_id | FK platform_payouts | oui | null | Reversement plateforme qui l'a soldé (`nullOnDelete`) — cf. [§45](#45-platformpayout-) | ➕ |
+| received_by_landlord | boolean | | false | L'acompte a été **reçu par le bailleur** : jamais reversé, hors de l'encaissé de l'agence (`2026_12_27_351010`, TCK-4051, [ADR-0159](adr/0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md)) | ➕ |
 | transaction_id | string | oui | null | ID transaction externe (passerelle) | |
 | notes | text | oui | null | Notes | |
 | metadata | jsonb | oui | null | Données passerelle / complémentaires | |
@@ -1830,6 +1831,8 @@ par `audit:prune-activity-log` (chaque jour, 04:10 Dakar) — **12 mois** par d�
 | deposit_refunded_amount | decimal(14,2) | oui | null | Montant de caution restitué (`2026_04_25_130000`) |
 | deposit_refunded_at | timestamp | oui | null | Date de la restitution |
 | deposit_refund_reason | text | oui | null | Motif de la restitution (sortie du bail, pas un terme du contrat). Le modèle déclare aussi une collection média `lease_deposit_refund` |
+| deposit_retained_amount | decimal(14,2) | oui | null | ➕ Part de la caution que le **bailleur** retient quand il la détenait et l'a rendue lui-même ; aucune facture de retenue ni `Payout` (`2026_12_27_351010`, TCK-4051, [ADR-0159](adr/0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md), point 4) |
+| activated_by_landlord | boolean | | false | ➕ Le bailleur a envoyé ce bail en signature ou enregistré le contrat papier : tant que l'agent et la commission sont vides, un administrateur de l'agence les complète une fois (`2026_12_27_351030`, TCK-4051, [ADR-0049](adr/0049-attribution-des-transactions-et-grand-livre-des-commissions.md)) |
 | commission_amount | decimal(14,2) | oui | null | Commission d'agence |
 | commission_rate | decimal(5,2) | oui | null | Taux de commission (%) |
 | payment_frequency | PaymentFrequency | | 'monthly' | Fréquence de paiement (monthly, quarterly, yearly) |
@@ -1957,6 +1960,8 @@ d'un renouvellement (`renewed_from_lease_id` posé) qui n'a aucun garant passe, 
 | late_fee_platform_payout_id | FK platform_payouts | oui | null | ➕ Reversement plateforme qui a pris la **pénalité payée seule** en ligne quand la plateforme l'a encaissée (`lease_payments_late_fee_platform_payout_fk`, `nullOnDelete` ; index `lease_payments_late_fee_platform_payout_idx`) — son éligibilité propre à la clôture, à côté de `platform_payout_id` du loyer (TCK-2793, `2026_11_14_100000`, [ADR-0039, amendement du 2026-11-14](adr/0039-les-sorties-d-argent.md)) |
 | late_fee_bank_reconciled_at | datetime | oui | null | ➕ Rapprochement bancaire de la pénalité payée seule, quand l'agence l'a encaissée — à part de `bank_reconciled_at` du loyer (`ReconciliationManager`) (TCK-2793) |
 | late_fee_bank_statement_line_id | FK bank_statement_lines | oui | null | ➕ Ligne de relevé qui rapproche la pénalité (`lease_payments_late_fee_bank_line_fk`, `nullOnDelete`) ; unique partiel `lease_payments_late_fee_bank_line_unique` `WHERE late_fee_bank_statement_line_id IS NOT NULL` : une ligne ne rapproche qu'une pénalité (TCK-2793) |
+| received_by_landlord | boolean | | false | ➕ L'échéance a été **reçue par le bailleur**, qui l'a saisie sans être du personnel de l'agence : jamais reversée, hors de l'encaissé de l'agence et du rapprochement (`2026_12_27_351010`, TCK-4051, [ADR-0159](adr/0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md)) |
+| late_fee_received_by_landlord | boolean | | false | ➕ De même pour la pénalité de retard, réglée à part |
 | transaction_id | string | oui | null | ID transaction externe (mobile money, banque) — exclu du journal d'activité |
 | refund_amount | decimal(14,2) | oui | null | Montant remboursé, comme `booking_payments.refund_amount` : `HasPaymentAttributes::paidAmount()` en déduit le reçu d'une échéance `refunded` (TCK-873, `2026_10_18_070000`) |
 | notes | text | oui | null | Notes |
@@ -2625,6 +2630,7 @@ Le modèle ne déclare **pas** `addresses()`.
 | commission_amount | decimal(14,2) | | 0 | Commission agence retenue |
 | fees_amount | decimal(14,2) | oui | null | Frais annexes retenus (transfert, fiscalité) |
 | clawback_amount | decimal(14,2) | oui | null | Reprise au bailleur imputée à ce reversement, à côté de `fees_amount` : `net_amount` vaut brut − commission − frais − reprise imputée (TCK-2151, `2026_10_24_050000`, voir [§107](#107-payoutclawback-)) |
+| credit_amount | decimal(14,2) | oui | null | ➕ Ce que l'agence rend au bailleur sur ce reversement ([§107](#107-payoutclawback-), `payout_credits`), ajouté au net (`2026_12_27_351020`, TCK-4051) |
 | net_amount | decimal(14,2) | | | Montant net reversé |
 | currency | Currency | | 'XOF' | Devise |
 | payment_method | PaymentMethod | oui | null | Moyen de reversement (bank_transfer, mobile_money, cash, check) |
@@ -5747,8 +5753,8 @@ TCK-2017). **Reprise de données** : aucune.
 | agency_id | FK agencies | | | `cascadeOnDelete` |
 | landlord_id | FK users | | | Le bailleur qui doit la reprise, `cascadeOnDelete` |
 | refunded_payment_type / refunded_payment_id | nullableMorphs | oui | null | La pièce remboursée ; index `payout_clawbacks_refunded_payment_idx` |
-| part | string(20) | | 'payment' | Part reprise ; seule valeur écrite au 2026-10-27 : `payment` |
-| source_payout_id | FK payouts | | | Le reversement `completed` qui avait porté la pièce, `cascadeOnDelete` ; index `payout_clawbacks_source_payout_idx` |
+| part | string(20) | | 'payment' | Part reprise : `payment`, `late_fee`, et depuis TCK-4051 `commission` et `late_fee_commission`, la commission d'une somme que le bailleur a **reçue lui-même** ([ADR-0159](adr/0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md), point 3) |
+| source_payout_id | FK payouts | oui | | Le reversement `completed` qui avait porté la pièce, nul pour une commission (TCK-4051), `cascadeOnDelete` ; index `payout_clawbacks_source_payout_idx` |
 | refund_amount | decimal(14,2) | | | Base : la part neuve du remboursement, plafonnée à ce que le reversement a pris de la pièce moins les reprises précédentes |
 | commission_rate | decimal(5,2) | | | Taux de la copie du pivot |
 | commission_amount | decimal(14,2) | | | Commission rendue par l'agence |
@@ -5781,6 +5787,23 @@ expose. `outstanding()` les lit déjà.
 **Contraintes :** unique `payout_clawback_imputations_pair_unique (payout_id, payout_clawback_id)`.
 Le **reste dû** d'une reprise vaut `amount − imputations des reversements qui gardent leurs pièces −
 settled_amount`.
+
+`payout_credits` (`2026_12_27_351020`, TCK-4051, [ADR-0159](adr/0159-l-argent-est-tenu-par-celui-qui-l-a-recu.md), points 3 et 5) —
+l'inverse d'une reprise : ce que **l'agence doit au bailleur**. Aucun modèle ; lue et écrite par `App\Services\Payout\PayoutCredits`.
+Le reversement suivant la porte en entier, même sans autre pièce ; annulé ou échoué, il la rend.
+
+| Colonne | Type | Nullable | Défaut | Description |
+|---------|------|----------|--------|-------------|
+| id | bigint PK | | auto | |
+| agency_id | FK agencies | | | `cascadeOnDelete` |
+| landlord_id | FK users | | | Le bailleur créancier, `cascadeOnDelete` ; index `payout_credits_agency_landlord_idx (agency_id, landlord_id)` |
+| payment_type / payment_id | morphs | | | La pièce d'origine ; index `payout_credits_payment_idx` |
+| part | string(20) | | | `booking_refund` (acompte que le bailleur a rendu à la place de l'agence) ou `commission` (commission retenue sur un encaissement annulé ou rendu) |
+| payout_clawback_id | FK payout_clawbacks | oui | null | La reprise de commission rendue, `nullOnDelete` ; index `payout_credits_clawback_idx` |
+| amount / currency | decimal(14,2) / string(3) | | | |
+| credited_at | timestamp | | | |
+| payout_id | FK payouts | oui | null | Le reversement qui la porte, `nullOnDelete` ; index `payout_credits_payout_idx` |
+| created_at / updated_at | timestamp | | auto | |
 
 ### 108. RadarAdvertiser 🆕
 

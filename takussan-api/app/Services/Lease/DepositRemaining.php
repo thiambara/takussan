@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\DB;
  *   `Lease::scopeCautionReprise`) ;
  * - moins ce que la chaîne a rendu (`deposit_refunded_amount`) et retenu (factures de retenue
  *   vivantes, liées à un reversement au locataire hors constaté, {@see Lease::liveDepositRetention()}) ;
+ * - moins ce que garde le bailleur qui la détenait (`deposit_retained_amount`, ADR-0159, point 4) ;
  * - arrondi au centime, jamais négatif.
  *
  * `DepositRemainingParityTest` tient l'égalité avec l'accesseur, chaîne et retenue comprises.
@@ -57,7 +58,7 @@ final class DepositRemaining
                 WHERE cr.id IN (SELECT id FROM dep_chain) AND cr.deleted_at IS NULL
                 AND cr.deposit_settled AND cr.signed_at IS NOT NULL), 0)";
 
-        $refunded = 'COALESCE((SELECT SUM(COALESCE(rl.deposit_refunded_amount, 0)) FROM leases rl
+        $refunded = 'COALESCE((SELECT SUM(COALESCE(rl.deposit_refunded_amount, 0) + COALESCE(rl.deposit_retained_amount, 0)) FROM leases rl
                 WHERE rl.id IN (SELECT id FROM dep_chain)), 0)';
 
         $retained = "COALESCE((SELECT SUM(inv.total_amount) FROM invoices inv

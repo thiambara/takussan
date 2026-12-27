@@ -158,6 +158,13 @@ class ReconciliationManager
             ]);
         }
 
+        // P351.01 (ADR-0159, point 2) — reçu par le bailleur, il n'est jamais entré sur le compte de l'agence.
+        if (! $lateFee && ($payment instanceof BookingPayment || $payment instanceof LeasePayment) && $payment->received_by_landlord) {
+            throw ValidationException::withMessages([
+                'payment_id' => [__('reconciliation.validation.received_by_landlord')],
+            ]);
+        }
+
         // Guard: currency match
         $paymentCurrency = $payment->currency instanceof \BackedEnum ? $payment->currency->value : $payment->currency;
         if ($line->currency !== $paymentCurrency) {

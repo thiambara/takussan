@@ -45,6 +45,8 @@ use Illuminate\Support\Collection;
  *  - **Pénalités de retard réglées** (P206.01, ADR-0039, amendement du 2026-10-24, point 6) : une
  *    ligne propre, au mois de `late_fee_paid_at`, au taux du bail ; éligibles tant que
  *    `late_fee_payout_id` est nul : {@see self::lateFees()}.
+ *  - **Sommes reçues par le bailleur lui-même** (ADR-0159, point 2) : jamais éligibles, ni au brut. `$recuesParLeBailleur`
+ *    les lit seules, pour la ligne « reçu par vous » ({@see EncaissementDuBailleur}).
  */
 final class PayoutCalculator
 {
@@ -67,7 +69,7 @@ final class PayoutCalculator
      *
      * @return Builder<LeasePayment>
      */
-    public function leasePayments(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true, bool $orPaidOut = false): Builder
+    public function leasePayments(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true, bool $orPaidOut = false, bool $recuesParLeBailleur = false): Builder
     {
         $query = LeasePayment::query()
             ->select('lease_payments.*')
@@ -77,6 +79,7 @@ final class PayoutCalculator
             ->where(fn (Builder $q) => $this->paidOrPaidOut($q, 'lease_payments', 'payout_lease_payment', 'lease_payment_id', $orPaidOut))
             ->whereIn('lease_payments.payment_type', array_map(fn ($t) => $t->value, self::LEASE_TYPES))
             ->whereNotNull('lease_payments.paid_at')
+            ->where('lease_payments.received_by_landlord', $recuesParLeBailleur)
             ->with('lease:id,reference_number,property_id,commission_rate,agency_id,landlord_id,held_by_agency');
         $this->horsPiecesGardees($query, 'leases', 'landlord_id', $agencyId, $landlordId, $onlyUnpaidOut);
 
@@ -99,14 +102,14 @@ final class PayoutCalculator
      *
      * @return Builder<LeasePayment>
      */
-    public function lateFees(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true): Builder
+    public function lateFees(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true, bool $recuesParLeBailleur = false): Builder
     {
         $query = LeasePayment::query()
             ->select('lease_payments.*')
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
             ->where('leases.agency_id', $agencyId)
             ->where(fn (Builder $q) => $this->whereLandlord($q, 'leases.landlord_id', $landlordId))
-            ->where(fn (Builder $q) => $this->whereLateFeeSettled($q));
+            ->where(fn (Builder $q) => $this->whereLateFeeSettled($q, $recuesParLeBailleur));
 
         $this->horsPiecesGardees($query, 'leases', 'landlord_id', $agencyId, $landlordId, $onlyUnpaidOut);
 
@@ -128,9 +131,9 @@ final class PayoutCalculator
      *
      * @param  Builder<LeasePayment>  $query
      */
-    public function whereLateFeeSettled(Builder $query): void
+    public function whereLateFeeSettled(Builder $query, bool $recuesParLeBailleur = false): void
     {
-        $query->where(fn (Builder $q) => $q->where('lease_payments.status', '!=', PaymentStatus::Cancelled->value)
+        $query->where('lease_payments.late_fee_received_by_landlord', $recuesParLeBailleur)->where(fn (Builder $q) => $q->where('lease_payments.status', '!=', PaymentStatus::Cancelled->value)
             ->orWhere(fn (Builder $archive) => $archive->whereNotNull('lease_payments.late_fee_payout_id')
                 ->whereNotNull('lease_payments.metadata->'.EncaissementDejaVerse::MARQUE)))
             ->whereIn('lease_payments.payment_type', array_map(fn ($t) => $t->value, self::LEASE_TYPES))
@@ -176,8 +179,13 @@ final class PayoutCalculator
      *
      * @return Builder<BookingPayment>
      */
-    public function bookingPayments(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true, bool $orPaidOut = false): Builder
+    public function bookingPayments(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true, bool $orPaidOut = false, bool $recuesParLeBailleur = false): Builder
     {
+        // Reçue par le bailleur, une pièce n'est retenue par personne : l'agence ne la détient pas.
+        if ($recuesParLeBailleur) {
+            return $this->bookingPaymentsIncludingHeld($agencyId, $landlordId, $from, $to, $onlyUnpaidOut, $orPaidOut, true);
+        }
+
         return $this->bookingPaymentsIncludingHeld($agencyId, $landlordId, $from, $to, $onlyUnpaidOut, $orPaidOut)
             ->whereNot(fn (Builder $q) => $this->whereHeldForRefund($q));
     }
@@ -247,7 +255,7 @@ final class PayoutCalculator
     }
 
     /** @return Builder<BookingPayment> */
-    private function bookingPaymentsIncludingHeld(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true, bool $orPaidOut = false): Builder
+    private function bookingPaymentsIncludingHeld(int $agencyId, int|array $landlordId, ?CarbonInterface $from = null, ?CarbonInterface $to = null, bool $onlyUnpaidOut = true, bool $orPaidOut = false, bool $recuesParLeBailleur = false): Builder
     {
         $query = BookingPayment::query()
             ->select('booking_payments.*')
@@ -258,6 +266,7 @@ final class PayoutCalculator
             ->where(fn (Builder $q) => $this->paidOrPaidOut($q, 'booking_payments', 'payout_booking_payment', 'booking_payment_id', $orPaidOut))
             ->whereIn('booking_payments.payment_type', array_map(fn ($t) => $t->value, self::BOOKING_TYPES))
             ->whereNotNull('booking_payments.paid_at')
+            ->where('booking_payments.received_by_landlord', $recuesParLeBailleur)
             ->with('booking:id,reference_number,property_id,agency_id');
 
         $this->horsPiecesGardees($query, 'properties', 'user_id', $agencyId, $landlordId, $onlyUnpaidOut);

@@ -288,6 +288,7 @@ return [
         'already_refunded' => 'The deposit has already been fully refunded for this lease.',
         'amount_required' => 'A non-zero refund amount is required.',
         'exceeds_remaining' => 'Amount exceeds the remaining deposit balance.',
+        'held_by_landlord' => 'The landlord received this deposit: only they can return it to the tenant.',
         'lease_not_ended' => 'The lease must be terminated or expired to refund the deposit.',
         'no_deposit' => 'No deposit amount to refund.',
         'not_collected' => 'No deposit has been collected for this lease: there is nothing to refund.',

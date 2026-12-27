@@ -266,6 +266,8 @@ export interface LeaseAbilities {
    * Optionnel : absent, rien n'est offert.
    */
   readonly attach_guarantor?: boolean;
+  /** P351.07 (ADR-0049) — le bailleur a activé ce bail sans commission : l'administrateur la complète, une fois. */
+  readonly complete_commission?: boolean;
 }
 
 /**
@@ -300,6 +302,8 @@ export type LeasePayment = {
   lease_id: number;
   payer_id: number;
   collector_id: number | null;
+  /** P351.01 (ADR-0159) — reçu par le bailleur : l'agence ne le détient pas. */
+  received_by_landlord?: boolean;
   amount: number;
   currency: Currency;
   payment_method: LeasePaymentMethod | null;

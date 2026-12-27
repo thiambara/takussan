@@ -430,4 +430,24 @@ describe('CreatePayoutDialog — retirer la vérification d’une destination (P
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Destination' })).toHaveTextContent('vérifiée');
   });
+
+  // P351.03 / P351.04 (ADR-0159) — ce que l'agence rend au bailleur suffit à un reversement ; ce qu'il a reçu se dit, sans compter.
+  it('un crédit seul se reverse, sur sa ligne, et ce que le bailleur a reçu se dit hors du calcul', async () => {
+    const user = userEvent.setup();
+    const vide = { lease_payments: [], booking_payments: [], service_provider_bills: [] };
+    await monterLeCalcul({
+      ...CALCUL,
+      lines: vide,
+      totals: { ...CALCUL.totals, gross: 0, commission: 0, fees: 0, credit: 30000, net: 30000 },
+      credits: [{ id: 4, part: 'booking_refund', reference_number: 'BK-9', credited_at: '2026-09-12T10:00:00Z', amount: 30000, currency: 'XOF' }],
+      received_by_landlord: [
+        { kind: 'lease_payment', id: 77, payment_type: 'rent', reference_number: 'BAIL-7', property_id: 1, paid_at: '2026-09-05T10:00:00Z', amount: 200000, commission_rate: 10, commission: 20000, currency: 'XOF' },
+      ],
+    });
+    expect(screen.getByText('Acompte rendu par le bailleur — réservation BK-9')).toBeInTheDocument();
+    expect(total('Rendu au bailleur')).toContain('30000');
+    const recus = screen.getByRole('region', { name: 'Reçu par le bailleur, hors du calcul' });
+    expect(sansEspaces(recus.textContent ?? '')).toMatch(/BAIL-7Commissiondueàl'agence:20000.*200000/);
+    expect((await creer(user)).expected_net).toBe(30000);
+  });
 });

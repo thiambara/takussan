@@ -74,7 +74,17 @@ class OwnerStatementController extends Controller
             // TCK-4010 (P346.03) — la reprise, au remboursement et à la commission rendue, tous deux en négatif : la
             // somme des montants moins les commissions fait le net de `totals`.
             foreach ($statement['lines']['clawbacks'] ?? [] as $line) {
-                fputcsv($out, [self::typeCsv('clawbacks', $line, $statement), '', '', $line['refunded_at'], -$line['refund_amount'], -$line['commission']], ';');
+                // P351.01 (ADR-0159) — rien n'a été remboursé : la commission d'une somme reçue par le bailleur, seule.
+                fputcsv($out, isset($line['part'])
+                    ? [self::typeCsv('landlord_commission', $line, $statement), '', '', $line['refunded_at'], 0, -$line['amount']]
+                    : [self::typeCsv('clawbacks', $line, $statement), '', '', $line['refunded_at'], -$line['refund_amount'], -$line['commission']], ';');
+            }
+            foreach ($statement['lines']['credits'] ?? [] as $line) {
+                fputcsv($out, [self::typeCsv('credits', $line, $statement), $line['reference_number'], '', $line['credited_at'], $line['amount'], 0], ';');
+            }
+            // Hors du total, comme `payouts` : l'agence ne détient pas cet argent.
+            foreach ($statement['lines']['received_by_landlord'] ?? [] as $line) {
+                fputcsv($out, [self::typeCsv('received_by_landlord', $line, $statement), $line['reference_number'], $line['property_id'], $line['paid_at'], $line['amount'], ''], ';');
             }
             foreach ($statement['payouts'] as $payout) {
                 fputcsv($out, [self::typeCsv('payouts', $payout, $statement), $payout['reference_number'], '', $payout['processed_at'], $payout['net_amount'], ''], ';');
@@ -99,7 +109,7 @@ class OwnerStatementController extends Controller
                 foreach (['added', 'removed'] as $side) {
                     foreach ($statement['rectification']['lines'][$side] as $set => $lines) {
                         foreach ($lines as $line) {
-                            fputcsv($out, [self::typeCsv("rectification_{$side}:{$set}", $line, $statement), $line['reference_number'] ?? '', $line['property_id'] ?? '', $line['paid_at'] ?? $line['refunded_at'] ?? '', $line['amount'] ?? '', $line['commission'] ?? ''], ';');
+                            fputcsv($out, [self::typeCsv("rectification_{$side}:{$set}", $line, $statement), $line['reference_number'] ?? '', $line['property_id'] ?? '', $line['paid_at'] ?? $line['refunded_at'] ?? $line['credited_at'] ?? '', $line['amount'] ?? '', $line['commission'] ?? ''], ';');
                         }
                     }
                 }

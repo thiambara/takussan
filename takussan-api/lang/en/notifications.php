@@ -407,6 +407,12 @@ return [
             ],
         ],
         'lease_payment' => [
+            // P351 (TCK-4051) — ce que le bailleur fait lui-même, dit à l'agence.
+            'received_by_landlord' => [
+                'title' => 'Sum received by the landlord: :property',
+                'body' => 'The landlord recorded that they received :amount themselves for :property. The agency does not hold this sum: it is not to be paid out to them.',
+                'sms' => 'Takussan: the landlord received :amount themselves (:property).',
+            ],
             'due_soon' => [
                 'title' => 'Rent due on :due_date',
                 'body' => 'Your rent of :amount for :property is due on :due_date.',
@@ -586,6 +592,22 @@ return [
             ],
         ],
         'booking_payment' => [
+            // P351 (TCK-4051) — ce que le bailleur fait lui-même, dit à l'agence.
+            'received_by_landlord' => [
+                'title' => 'Sum received by the landlord: :property',
+                'body' => 'The landlord recorded that they received :amount themselves for booking :reference (:property). The agency does not hold this sum: it is not to be paid out to them.',
+                'sms' => 'Takussan: the landlord received :amount themselves for booking :reference.',
+            ],
+            'returned_by_landlord' => [
+                'title' => 'Sum returned by the landlord: :property',
+                'body' => 'The landlord returned :amount themselves to the client of booking :reference (:property). The agency has nothing to return to the client.',
+                'sms' => 'Takussan: the landlord returned :amount themselves for booking :reference.',
+            ],
+            'annulled_landlord' => [
+                'title' => 'Payment cancelled: :property',
+                'body' => 'The payment of :amount you recorded on :paid_at for booking :reference (:property) was an entry error: it is cancelled.',
+                'sms' => 'Takussan: payment of :amount cancelled on booking :reference.',
+            ],
             'received' => [
                 'title' => 'Payment received: :property',
                 'body' => 'Your payment of :amount for booking :reference (:property) has been received. Your receipt is available on the booking.',
@@ -640,6 +662,18 @@ return [
             ],
         ],
         'booking' => [
+            // P351 (TCK-4051) — ce que le bailleur fait lui-même, dit à l'agence.
+            'confirmed_stakeholder' => [
+                'title' => 'Booking confirmed: :reference',
+                'body' => 'Booking :reference for :property has been confirmed.',
+                'sms' => 'Takussan: booking :reference confirmed (:property).',
+            ],
+            'rejected_stakeholder' => [
+                'title' => 'Booking declined: :reference',
+                'body' => 'Booking :reference for :property has been declined. Reason: :reason_code',
+                'body_unnamed' => 'Booking :reference for :property has been declined.',
+                'sms' => 'Takussan: booking :reference declined (:property).',
+            ],
             'created' => [
                 'title' => 'New booking',
                 'body' => 'Booking :reference was requested for :property, from :start_date to :end_date.',
@@ -1027,6 +1061,17 @@ return [
             ],
         ],
         'maintenance' => [
+            // P351 (TCK-4051) — ce que le bailleur fait lui-même, dit à l'agence.
+            'assigned_by_owner' => [
+                'title' => 'Job assigned by the landlord: :request',
+                'body' => 'The landlord has assigned the job ":request" to :provider.',
+                'sms' => 'Takussan: the landlord has assigned ":request" to :provider.',
+            ],
+            'unassigned_by_owner' => [
+                'title' => 'Job withdrawn by the landlord: :request',
+                'body' => 'The landlord has withdrawn the job ":request" from the provider.',
+                'sms' => 'Takussan: the landlord has withdrawn ":request" from the provider.',
+            ],
             // TCK-4046 (P354.05) — `assigned`, quand un passage à venir est déjà fixé.
             'assigned_scheduled' => [
                 'title' => 'New job: :request',
@@ -1223,6 +1268,23 @@ return [
         ],
         // TCK-596 (ADR-0042 §9) — signature du bail.
         'lease' => [
+            // P351 (TCK-4051) — ce que le bailleur fait lui-même, dit à l'agence.
+            'rent_reviewed_agency' => [
+                'title' => 'Rent reviewed: :reference',
+                'body' => 'The rent of lease :reference for :property changes from :old to :new from :effective_date.',
+                'sms' => 'Takussan: rent of lease :reference reviewed (:old -> :new) from :effective_date.',
+            ],
+            'renewed_agency' => [
+                'title' => 'Lease renewed: :reference',
+                'body' => 'The lease for :property has been renewed under reference :reference, from :start_date to :end_date. Rent: :old before, :new now.',
+                'body_unnamed' => 'The lease for :property has been renewed under reference :reference from :start_date, with no end date. Rent: :old before, :new now.',
+                'sms' => 'Takussan: lease :reference renewed from :start_date, rent :new.',
+            ],
+            'created_by_landlord' => [
+                'title' => 'Lease created by the landlord: :reference',
+                'body' => 'The landlord has created lease :reference for :property. The agent and the commission are still to be entered.',
+                'sms' => 'Takussan: the landlord has created lease :reference (:property).',
+            ],
             // TCK-3753 (P321.07) — au bailleur, quand l'agence renouvelle sans signature à recueillir.
             'renewed_landlord' => [
                 'title' => 'Lease renewed: :reference',

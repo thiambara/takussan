@@ -3,6 +3,7 @@
 namespace App\Services\Model;
 
 use App\Domain\Notifications\NotificationCode;
+use App\Domain\Notifications\NotificationTarget;
 use App\Events\Booking\BookingClosed;
 use App\Events\Lease\LeaseActivated;
 use App\Jobs\GenerateLeasePaymentSchedule;
@@ -36,6 +37,7 @@ use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\RepriseDuBail;
 use App\Services\Lease\SejoursSousBail;
 use App\Services\Lecture\ClientCite;
+use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Property\BailleurDuBien;
 use App\Services\Property\ContactDeLAgenceDuBien;
 use Carbon\Carbon;
@@ -53,7 +55,7 @@ class LeaseService
         // TCK-2906 — les contrôles et la mise en forme, partagés avec l'aperçu du contrat ({@see self::preview()}).
         [$data, $garantsRepris] = $this->prepare($property, $user, $data);
 
-        return DB::transaction(function () use ($data, $property, $user, $garantsRepris): Lease {
+        $bail = DB::transaction(function () use ($data, $property, $user, $garantsRepris): Lease {
             // TCK-2747 — sous le verrou du bien, que `BookingService::confirm()` prend aussi : une
             // confirmation de candidature voit le brouillon né ici, ou le précède.
             // TCK-2734 (décision 7 du porteur, 2026-11-12) — le brouillon ne ferme plus rien : les
@@ -73,6 +75,19 @@ class LeaseService
 
             return $lease;
         });
+
+        // P351.07 (ADR-0049, amendement du 2026-12-26) — le bailleur ne saisit ni l'agent ni la commission : l'agence l'apprend
+        // tant que le brouillon les accepte.
+        if (BailleurDuBien::faceALAgence($user, $bail)) {
+            foreach (AdminsDeLAgence::destinataires($bail->agency_id) as $admin) {
+                app(NotificationService::class)->send($admin, NotificationCode::LeaseCreatedByLandlord, [
+                    'reference' => $bail->reference_number ?? '#'.$bail->id,
+                    'property' => $property->title,
+                ], NotificationTarget::of('lease', $bail->id));
+            }
+        }
+
+        return $bail;
     }
 
     /**
@@ -531,6 +546,29 @@ class LeaseService
             static fn ($value) => $nullIsWrite || $value !== null,
         );
         abort_code_if($written !== [] && ! self::maySetCommissionTerms($user, $agencyId), 403, 'lease.commission_forbidden');
+    }
+
+    /**
+     * P351.07 (ADR-0049, amendement du 2026-12-26) — la seule exception à `lease.commission_locked` : le bailleur a activé le bail
+     * lui-même, sans agent ni montant. Un renouvellement n'a pas de ligne au grand livre, donc rien à compléter.
+     */
+    public static function commissionACompleter(Lease $lease): bool
+    {
+        return $lease->activated_by_landlord
+            && $lease->agency_id !== null
+            && $lease->signed_at !== null
+            && ! in_array($lease->status, [LeaseStatus::Draft, LeaseStatus::PendingSignature], true)
+            && $lease->renewed_from_lease_id === null
+            && $lease->agent_id === null
+            && $lease->commission_amount === null;
+    }
+
+    /** Qui la complète : l'administrateur de l'agence du bail, jamais l'agent ni le bailleur. */
+    public static function peutCompleterLaCommission(User $user, Lease $lease): bool
+    {
+        return self::commissionACompleter($lease)
+            && self::maySetCommissionTerms($user, (int) $lease->agency_id)
+            && $user->isAgencyAdminAt((int) $lease->agency_id);
     }
 
     public static function maySetCommissionTerms(User $user, ?int $agencyId): bool

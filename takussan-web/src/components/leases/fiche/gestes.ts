@@ -153,6 +153,7 @@ export function gestePrincipal(lease: LeaseWithRelations, { paiements, paiementE
 
 export type GesteSecondaire =
   | 'termes'
+  | 'commission'
   | 'reviser'
   | 'renouveler'
   | 'document'
@@ -207,6 +208,8 @@ export function gestesSecondaires(lease: LeaseWithRelations): GesteSecondaire[] 
   if (!a) return [];
   const gestes: GesteSecondaire[] = [];
   if (a.edit_terms) gestes.push('termes');
+  // P351.07 — le bail que le bailleur a activé sans commission.
+  if (a.complete_commission) gestes.push('commission');
   if (a.review_rent) gestes.push('reviser');
   if (a.renew) gestes.push('renouveler');
   if (a.add_document) gestes.push('document');

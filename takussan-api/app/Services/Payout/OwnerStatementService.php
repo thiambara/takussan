@@ -65,11 +65,13 @@ final class OwnerStatementService
     private const PROPERTY_AMOUNTS = ['collected', 'commission', 'fees', 'net'];
 
     /** P268.01 — les totaux d'une devise, dans l'ordre où ils sont rendus. */
-    private const TOTALS = ['gross', 'commission', 'fees', 'net', 'clawback', 'paid_out', 'remaining_to_pay'];
+    private const TOTALS = ['gross', 'commission', 'fees', 'net', 'clawback', 'credit', 'paid_out', 'remaining_to_pay'];
 
     public function __construct(
         private readonly PayoutCalculator $calculator,
         private readonly PayoutClawbacks $clawbacks,
+        private readonly PayoutCredits $credits,
+        private readonly EncaissementDuBailleur $duBailleur,
     ) {}
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable, 2: bool} début, fin, annuel */
@@ -129,7 +131,8 @@ final class OwnerStatementService
             // TCK-2915 — la règle de versement : le jour du mandat, sinon celui de l'agence.
             'payout_rule' => PayoutDay::of((int) $landlord->id, (int) $agency->id),
             'properties' => $this->properties($agency, $landlord, $start, $end, $this->amountsByProperty($agency, $computation['lines'])),
-            'lines' => $computation['lines'],
+            // P351.01 (ADR-0159, point 2) — « reçu par vous » : hors du brut et du reste à verser.
+            'lines' => $computation['lines'] + ['received_by_landlord' => $this->duBailleur->lignes($agency, (int) $landlord->id, $start, $end)],
             'payouts' => $payouts->map(fn (Payout $p): array => self::payoutRow($p, in_array($p->id, $paidIds, true)))->values()->all(),
             // TCK-2915 — le compteur de l'onglet « Versements » : la longueur de `payouts[]`.
             'payouts_count' => $payouts->count(),
@@ -265,6 +268,9 @@ final class OwnerStatementService
         $clawbacks = $this->clawbacks->datedIn('landlord_id', $ids, $start, $end, $agencyId, horsGardees: true)
             ->groupBy(fn (object $c) => (int) $c->landlord_id);
 
+        // P351.03 (ADR-0159, point 5) — ce que l'agence lui doit hors d'une pièce, au jour où elle le doit.
+        $credits = $this->credits->datedIn($agencyId, $ids, $start, $end)->groupBy(fn (object $c) => (int) $c->landlord_id);
+
         $figures = [];
         foreach ($ids as $id) {
             $ownCarrying = $carrying->get($id, collect());
@@ -292,7 +298,10 @@ final class OwnerStatementService
             }
             $computation['lines']['clawbacks'] = $ownClawbacks->map(fn (object $c): array => [
                 'id' => (int) $c->id,
-                'source_payout_id' => (int) $c->source_payout_id,
+                'source_payout_id' => $c->source_payout_id !== null ? (int) $c->source_payout_id : null,
+                // P351.01 — la commission d'une somme reçue par le bailleur : rien n'a été remboursé. Les autres parts gardent leur
+                // ligne telle quelle, qu'un instantané déjà envoyé compare.
+                ...(str_ends_with((string) $c->part, EncaissementDuBailleur::PART_COMMISSION) ? ['part' => $c->part] : []),
                 'refunded_at' => CarbonImmutable::parse($c->refunded_at)->toIso8601String(),
                 'refund_amount' => (float) $c->refund_amount,
                 'commission_rate' => (float) $c->commission_rate,
@@ -301,17 +310,23 @@ final class OwnerStatementService
                 ...(($code = PayoutCalculator::currencyCodeOf($c->currency, $agency)) === $own ? [] : ['currency' => $code]),
             ])->values()->all();
 
+            $ownCredits = $credits->get($id, collect());
+            $computation['lines']['credits'] = PayoutCredits::lignes($ownCredits);
+
+            $credited = $ownCredits->groupBy(fn (object $c): string => PayoutCalculator::currencyCodeOf($c->currency, $agency))
+                ->map(fn (Collection $rows): float => round((float) $rows->sum(fn (object $c) => (float) $c->amount), 2));
             $clawedBack = $ownClawbacks->groupBy(fn (object $c): string => PayoutCalculator::currencyCodeOf($c->currency, $agency))
                 ->map(fn (Collection $rows): float => round((float) $rows->sum(fn (object $c) => (float) $c->amount), 2));
             $paidOut = $ownPaid->groupBy(fn (Payout $p): string => PayoutCalculator::currencyCodeOf($p->currency, $agency))
                 ->map(fn (Collection $rows): float => (float) $rows->sum(fn (Payout $p) => (float) $p->net_amount + (float) ($p->clawback_amount ?? 0) - (float) $p->getAttribute('part_gardee')));
             $byCurrency = [];
-            foreach (array_unique([...array_keys($computations), ...$clawedBack->keys(), ...$paidOut->keys()]) as $code) {
+            foreach (array_unique([...array_keys($computations), ...$clawedBack->keys(), ...$credited->keys(), ...$paidOut->keys()]) as $code) {
                 $gathered = $computations[$code]['totals'] ?? ['gross' => 0.0, 'commission' => 0.0, 'fees' => 0.0, 'net' => 0.0];
                 $taken = $clawedBack->get($code, 0.0);
                 $byCurrency[$code] = array_merge($gathered, [
-                    'net' => round($gathered['net'] - $taken, 2),
+                    'net' => round($gathered['net'] - $taken + $credited->get($code, 0.0), 2),
                     'clawback' => $taken,
+                    'credit' => $credited->get($code, 0.0),
                     'paid_out' => round($paidOut->get($code, 0.0) - $taken, 2),
                 ]);
                 // TCK-2649 (ADR-0100) — le reste à verser, calculé ICI et une seule fois : la fiche

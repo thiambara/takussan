@@ -39,26 +39,25 @@ class StorePayoutRequest extends BaseFormRequest
     /**
      * TCK-594 (ADR-0039 §3) — le brut n'est plus une saisie. `gross_amount`, `commission_amount`,
      * `fees_amount` sont `prohibited` : le service les recalcule depuis les pièces citées. `lease_id`
-     * et `booking_id` le sont aussi — ils se déduisent des paiements. Au moins une pièce est exigée.
+     * et `booking_id` le sont aussi — ils se déduisent des paiements. Au moins une pièce est exigée, sauf
+     * si l'agence doit une somme au bailleur (ADR-0159, point 5) : `PayoutService::create` en juge.
      *
      * @return array<string, mixed>
      */
     public function rules(): array
     {
-        $oneItem = 'required_without_all:lease_payment_ids,booking_payment_ids,service_provider_bill_ids,late_fee_lease_payment_ids';
-
         return [
             'landlord_id' => ['required', 'integer', 'exists:users,id'],
             'agency_id' => ['nullable', 'integer', 'exists:agencies,id'],
-            'lease_payment_ids' => ['nullable', 'array', 'max:500', $oneItem],
+            'lease_payment_ids' => ['nullable', 'array', 'max:500'],
             'lease_payment_ids.*' => ['integer', 'distinct'],
-            'booking_payment_ids' => ['nullable', 'array', 'max:500', $oneItem],
+            'booking_payment_ids' => ['nullable', 'array', 'max:500'],
             'booking_payment_ids.*' => ['integer', 'distinct'],
             // P281.10 (TCK-3477) — la borne des trois autres listes : la préparation propose toutes les factures dues.
-            'service_provider_bill_ids' => ['nullable', 'array', 'max:500', $oneItem],
+            'service_provider_bill_ids' => ['nullable', 'array', 'max:500'],
             'service_provider_bill_ids.*' => ['integer', 'distinct'],
             // P206.01 — les lignes de loyer dont la pénalité de retard réglée est reversée.
-            'late_fee_lease_payment_ids' => ['nullable', 'array', 'max:500', $oneItem],
+            'late_fee_lease_payment_ids' => ['nullable', 'array', 'max:500'],
             'late_fee_lease_payment_ids.*' => ['integer', 'distinct'],
             'payout_method_id' => ['nullable', 'integer'],
             'lease_id' => ['prohibited'],

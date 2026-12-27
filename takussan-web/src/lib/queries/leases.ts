@@ -529,6 +529,22 @@ export function useModifierLesTermes(id: number) {
   );
 }
 
+/** P351.07 (ADR-0049) — l'administrateur complète, une fois, l'agent et la commission d'un bail activé par le bailleur. */
+export function useCompleterLaCommission(id: number) {
+  return useApiMutation<ApiResponse<Lease>, { commission_amount: number; agent_id?: number }>(
+    { path: cheminApi`/api/leases/${id}`, method: 'PATCH' },
+    {
+      relireSurErreur: true,
+      attendreLaRelecture: true,
+      invalidate: [
+        ['leases', 'detail', id],
+        ['leases', 'historique', id],
+        ['leases', 'list'],
+      ],
+    },
+  );
+}
+
 export type ReviewRentPayload = {
   new_rent: number;
   reason: string;
@@ -841,6 +857,8 @@ export type DepositRefundState = {
   deposit_refunded_at: string | null;
   deposit_refund_reason: string | null;
   state: 'none' | 'partial' | 'full';
+  /** P351.02 (ADR-0159, point 4) — le bailleur l'a reçue et la détient : lui seul la rend. */
+  held_by_landlord?: boolean;
   attachments: Array<{ id: number; name: string; url: string }>;
 };
 

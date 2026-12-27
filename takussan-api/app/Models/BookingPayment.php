@@ -61,6 +61,8 @@ class BookingPayment extends AbstractModel implements HasAuditAgency
         'bank_reconciled_at' => 'datetime',
         'platform_fee_pct_at_payment' => 'decimal:2',
         'agency_commission_rate_at_payment' => 'decimal:2',
+        // P351.01 (ADR-0159) — le bailleur a reçu la somme lui-même. Écrit par `BookingPaymentService` seul.
+        'received_by_landlord' => 'boolean',
     ];
 
     /**
@@ -136,6 +138,8 @@ class BookingPayment extends AbstractModel implements HasAuditAgency
             // P352.04 — annulé, il n'attend aucun crédit : celui qui arrive est son doublon.
             ->where($query->qualifyColumn('status'), '!=', PaymentStatus::Cancelled->value)
             ->whereHas('booking', fn (Builder $q) => $q->where('agency_id', $agencyId))
+            // P351.01 (ADR-0159, point 2) — reçu par le bailleur, il n'arrive pas sur le compte de l'agence.
+            ->where($query->qualifyColumn('received_by_landlord'), false)
             ->whereNotSettledByPlatform();
     }
 

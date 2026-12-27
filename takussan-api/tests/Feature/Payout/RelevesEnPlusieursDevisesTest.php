@@ -87,7 +87,7 @@ class RelevesEnPlusieursDevisesTest extends ApiTestCase
         $this->assertEquals($avant['totals'], $apres['totals']);
         $this->assertEquals([[
             'currency' => 'EUR', 'gross' => 1_000, 'commission' => 100, 'fees' => 0, 'net' => 900,
-            'clawback' => 0, 'paid_out' => 0, 'remaining_to_pay' => 900,
+            'clawback' => 0, 'credit' => 0, 'paid_out' => 0, 'remaining_to_pay' => 900,
         ]], $apres['other_currencies']);
         $this->assertEquals(180_000, $apres['balance']['remaining_to_pay']);
         $this->assertEquals([['currency' => 'EUR', 'remaining_to_pay' => 900]], $apres['balance']['other_currencies']);

@@ -89,6 +89,9 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
         'platform_fee_pct_at_payment' => 'decimal:2',
         'agency_commission_rate_at_payment' => 'decimal:2',
         'late_fee_commission_rate_at_payment' => 'decimal:2',
+        // P351.01 (ADR-0159) — le bailleur a reçu la somme lui-même. Écrits par les services seuls, jamais par la requête.
+        'received_by_landlord' => 'boolean',
+        'late_fee_received_by_landlord' => 'boolean',
     ];
 
     /** TCK-2793 — la part d'une échéance qu'une ligne de relevé désigne : la pénalité payée seule. */
@@ -330,6 +333,8 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
             // P352.04 — annulé, il n'attend aucun crédit : celui qui arrive est son doublon.
             ->where($query->qualifyColumn('status'), '!=', PaymentStatus::Cancelled->value)
             ->whereHas('lease', fn (Builder $q) => $q->where('agency_id', $agencyId))
+            // P351.01 (ADR-0159, point 2) — reçu par le bailleur, il n'arrive pas sur le compte de l'agence.
+            ->where($query->qualifyColumn('received_by_landlord'), false)
             ->exceptDepositRefunds()
             ->whereNotSettledByPlatform();
     }
@@ -364,6 +369,7 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
         // même réglée le même jour.
         $memeJour = $this->late_fee_paid_at !== null && $this->paid_at !== null
             && ($this->metadata['gateway']['late_fee_settled_by'] ?? null) === null
+            && ! $this->late_fee_received_by_landlord
             && $this->late_fee_paid_at->toDateString() === $this->paid_at->toDateString();
 
         return (float) $this->amount + ($memeJour ? (float) ($this->late_fee_amount ?? 0) : 0.0);
@@ -399,6 +405,7 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
         // TCK-2793 — sauf une pénalité payée en ligne seule : son versement est rapproché à part.
         $offline = "{$rowAmount} + CASE WHEN {$lateFeePaidAt} IS NOT NULL AND {$paidAt} IS NOT NULL "
             ."AND ({$metadata}->'gateway'->>'late_fee_settled_by') IS NULL "
+            .'AND NOT '.$query->qualifyColumn('late_fee_received_by_landlord').' '
             ."AND {$lateFeePaidAt}::date = {$paidAt}::date THEN COALESCE({$lateFee}, 0) ELSE 0 END";
 
         return $query->whereRaw(

@@ -16,8 +16,9 @@ class PayoutClawbackResource extends BaseResource
             'id' => (int) $this->id,
             'landlord_id' => (int) $this->landlord_id,
             'landlord_name' => $this->landlord_name,
-            'source_payout_id' => (int) $this->source_payout_id,
-            // `payment` : la pièce ; `late_fee` : la pénalité de retard.
+            'source_payout_id' => $this->source_payout_id !== null ? (int) $this->source_payout_id : null,
+            // `payment` : la pièce ; `late_fee` : la pénalité de retard ; `commission`, `late_fee_commission` : la commission d'une
+            // somme que le bailleur a reçue lui-même (P351.01).
             'part' => $this->part,
             'lease_reference' => $this->lease_reference,
             'booking_reference' => $this->booking_reference,

@@ -50,7 +50,7 @@ class BookingPaymentRefundAuthorizationTest extends TestCase
             Sanctum::actingAs($user);
         }
 
-        return $this->postJson("/api/booking-payments/{$this->payment->id}/refund", ['refund_amount' => $amount]);
+        return $this->postJson("/api/booking-payments/{$this->payment->id}/refund", ['refund_amount' => $amount, 'returned_by' => 'agency']);
     }
 
     private function assertStillPaid(): void
@@ -171,12 +171,12 @@ class BookingPaymentRefundAuthorizationTest extends TestCase
 
         $booking = $this->bookingOfClient();
         $payment = $this->paidDeposit($booking);
-        $this->postJson("/api/booking-payments/{$payment->id}/refund", ['refund_amount' => 1000.5])
+        $this->postJson("/api/booking-payments/{$payment->id}/refund", ['refund_amount' => 1000.5, 'returned_by' => 'agency'])
             ->assertStatus(422)
             ->assertJsonPath('code', 'booking_payment.refund_fractional');
         $this->assertSame(PaymentStatus::Paid, $payment->fresh()->status);
 
-        $this->postJson("/api/booking-payments/{$payment->id}/refund", ['refund_amount' => '1000.00'])->assertOk();
+        $this->postJson("/api/booking-payments/{$payment->id}/refund", ['refund_amount' => '1000.00', 'returned_by' => 'agency'])->assertOk();
     }
 
     public function test_another_landlord_of_the_same_agency_cannot_record_a_paid_payment(): void
@@ -311,6 +311,6 @@ class BookingPaymentRefundAuthorizationTest extends TestCase
 
     private function rembourser(BookingPayment $payment): TestResponse
     {
-        return $this->postJson("/api/booking-payments/{$payment->id}/refund", ['refund_amount' => 10_000]);
+        return $this->postJson("/api/booking-payments/{$payment->id}/refund", ['refund_amount' => 10_000, 'returned_by' => 'agency']);
     }
 }

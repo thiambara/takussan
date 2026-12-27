@@ -240,6 +240,9 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
                   ['gross', payout.gross_amount],
                   ['commission', payout.commission_amount],
                   ['fees', payout.fees_amount ?? 0],
+                  // P351 (ADR-0159) — ce qui explique le net : la reprise retenue, et ce que l'agence rend au bailleur.
+                  ...(reprise > 0 ? [['clawback', reprise] as const] : []),
+                  ...((payout.credit_amount ?? 0) > 0 ? [['credit', payout.credit_amount ?? 0] as const] : []),
                 ] as const
               ).map(([key, amount]) => (
                 <div key={key}>

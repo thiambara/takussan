@@ -54,7 +54,7 @@ class RadarMandateLinkedTablesTest extends TestCase
         'action_links.subject_id', 'activity_log.causer_id', 'bank_statement_lines.matched_payment_id', 'conversations.subject_id',
         'document_vault_archives.profile_id', 'invitations.invitable_id', 'invoices.invoiceable_id', 'kyc_dossiers.subject_id',
         'lemon_squeezy_customers.billable_id', 'lemon_squeezy_orders.billable_id', 'lemon_squeezy_subscriptions.billable_id',
-        'market_index_snapshots.place_id', 'payout_clawbacks.refunded_payment_id', 'payouts.refunded_payment_id',
+        'market_index_snapshots.place_id', 'payout_clawbacks.refunded_payment_id', 'payout_credits.payment_id', 'payouts.refunded_payment_id',
         'personal_access_tokens.tokenable_id', 'place_texts.place_id', 'reconciliation_ignored_payments.payable_id', 'reviews.context_id',
     ];
 

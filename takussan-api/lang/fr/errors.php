@@ -288,6 +288,7 @@ return [
         'already_refunded' => 'La caution a déjà été intégralement remboursée pour ce bail.',
         'amount_required' => 'Le montant du remboursement est obligatoire et doit être supérieur à zéro.',
         'exceeds_remaining' => 'Le montant dépasse la caution restante à rembourser.',
+        'held_by_landlord' => 'Le bailleur a reçu cette caution : lui seul peut la rendre au locataire.',
         'lease_not_ended' => 'Le bail doit être terminé ou expiré pour rembourser la caution.',
         'no_deposit' => 'Aucun montant de caution à rembourser.',
         'not_collected' => 'Aucune caution n\'a été encaissée pour ce bail : rien n\'est à rembourser.',

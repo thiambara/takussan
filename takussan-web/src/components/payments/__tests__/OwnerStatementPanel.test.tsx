@@ -115,4 +115,25 @@ describe('OwnerStatementPanel — le relevé à côté des versements (TCK-594)'
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ce relevé ne vous est pas ouvert.');
   });
+
+  it('P351.01 — dit ce que le bailleur a reçu lui-même, à lui comme à l’agence, et rien sans', () => {
+    const avant = REPONSE.data.data;
+    const { rerender } = render(withIntl(<OwnerStatementPanel />));
+    expect(screen.queryByText(/Reçu par/)).not.toBeInTheDocument();
+
+    REPONSE.data.data = {
+      ...avant,
+      totals: { ...avant.totals, credit: 5000 },
+      lines: { received_by_landlord: [{ amount: 200000, commission: 20000, currency: 'XOF' }, { amount: 100000, commission: 10000, currency: 'XOF' }] },
+    } as typeof avant;
+    try {
+      rerender(withIntl(<OwnerStatementPanel key="lui" />));
+      expect(sansEspaces(screen.getByText(/^Reçu par vous/).textContent)).toMatch(/300000.*30000/);
+      expect(sansEspaces(screen.getByText("Rendu par l'agence").nextElementSibling?.textContent)).toBe('5000FCFA');
+      rerender(withIntl(<OwnerStatementPanel key="agence" landlordId={42} />));
+      expect(screen.getByText(/^Reçu par le bailleur/)).toBeInTheDocument();
+    } finally {
+      REPONSE.data.data = avant;
+    }
+  });
 });

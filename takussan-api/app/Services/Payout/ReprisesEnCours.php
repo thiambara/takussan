@@ -85,7 +85,10 @@ final class ReprisesEnCours
 
             activity('Payout')
                 ->causedBy($acteur)
-                ->performedOn(Payout::query()->findOrFail($row->source_payout_id))
+                // Une commission reprise n'a pas de reversement d'origine : le journal suit sa pièce.
+                ->performedOn($row->source_payout_id !== null
+                    ? Payout::query()->findOrFail($row->source_payout_id)
+                    : $row->refunded_payment_type::query()->findOrFail($row->refunded_payment_id))
                 ->withProperties([
                     'agency_id' => $agencyId, 'payout_clawback_id' => $id, 'landlord_id' => (int) $row->landlord_id,
                     'amount' => $due, 'currency' => $row->currency, 'note' => $note,

@@ -19,6 +19,7 @@ use App\Policies\LeasePolicy;
 use App\Services\Model\LeasePaymentService;
 use App\Services\Model\LeaseService;
 use App\Services\Payments\EncaissementSaisi;
+use App\Services\Property\BailleurDuBien;
 use App\Services\Property\LoueEncoreEnLigne;
 use Illuminate\Support\Carbon;
 
@@ -54,7 +55,7 @@ final class GestesDuBail
         'request_early_termination', 'cancel_early_termination', 'update', 'attach_guarantor', 'abandon',
         'request_signature', 'sign', 'add_document', 'download_contract', 'leave_review', 'give_notice',
         'rent_review_force', 'mark_property_rented', 'mark_property_sold', 'edit_terms',
-        'issue_missing_rents',
+        'issue_missing_rents', 'complete_commission',
     ];
 
     public const BIEN_FERME = 'lease.property_closed';
@@ -91,6 +92,8 @@ final class GestesDuBail
             'mark_property_sold' => $this->peutPasserLeBienVendu($lecteur, $bail),
             'edit_terms' => $this->peutModifierLesTermes($lecteur, $bail),
             'issue_missing_rents' => $lecteur->can('recordPayment', $bail) && LoyersManquants::mois($bail) !== [],
+            // P351.07 (ADR-0049, amendement du 2026-12-26)
+            'complete_commission' => LeaseService::peutCompleterLaCommission($lecteur, $bail),
         ];
     }
 
@@ -132,7 +135,9 @@ final class GestesDuBail
             && (float) ($bail->deposit_amount ?? 0) > 0
             && $lecteur->can('refundDeposit', $bail)
             && $bail->collectedDeposit() > 0
-            && $bail->deposit_remaining > 0;
+            && $bail->deposit_remaining > 0
+            // P351.02 (ADR-0159, point 4) — chez le bailleur, lui seul la rend.
+            && (! $bail->cautionChezLeBailleur() || BailleurDuBien::est($lecteur, $bail->landlord_id, $bail->agency_id, $bail));
     }
 
     /**

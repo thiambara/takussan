@@ -33,6 +33,8 @@ class BookingPaymentResource extends BaseResource
             'paid_amount' => (float) $this->paid_amount,
             'remaining_amount' => (float) $this->remaining_amount,
             'paid_at' => $this->iso($this->paid_at),
+            // P351.01 (ADR-0159, point 1) — le bailleur a reçu lui-même la somme.
+            'received_by_landlord' => (bool) $this->received_by_landlord,
             'transaction_id' => $this->transaction_id,
             'notes' => $this->notes,
             'created_at' => $this->iso($this->created_at),

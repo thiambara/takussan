@@ -211,10 +211,10 @@ class BookingRefundTaskTest extends TestCase
         $this->assertSame('paid', collect($detail->json('data.booking_payments'))->firstWhere('id', $first->id)['status'] ?? null);
 
         Sanctum::actingAs($this->landlord);
-        $this->postJson("/api/booking-payments/{$first->id}/refund", ['refund_amount' => 6_000])->assertOk();
+        $this->postJson("/api/booking-payments/{$first->id}/refund", ['refund_amount' => 6_000, 'returned_by' => 'agency'])->assertOk();
         $this->assertSame(TaskStatus::Open, $this->refundTasks($booking)->first()->status);
 
-        $this->postJson("/api/booking-payments/{$second->id}/refund", ['refund_amount' => 4_000])->assertOk();
+        $this->postJson("/api/booking-payments/{$second->id}/refund", ['refund_amount' => 4_000, 'returned_by' => 'agency'])->assertOk();
         $task = $this->refundTasks($booking)->first();
         $this->assertSame(TaskStatus::Done, $task->status);
         $this->assertNotNull($task->completed_at);

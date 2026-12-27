@@ -16,6 +16,7 @@ use App\Services\Auth\OtpPreview;
 use App\Services\Model\LeaseService;
 use App\Services\Model\NotificationService;
 use App\Services\Pdf\DocumentPdfService;
+use App\Services\Property\BailleurDuBien;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -97,6 +98,8 @@ class LeaseSignatureService
                 'status' => LeaseStatus::PendingSignature,
                 'contract_sha256' => $sha,
                 'signature_requested_at' => now(),
+                // P351.07 (ADR-0049) — l'envoi ferme la saisie de la commission : qui l'a faite le dit.
+                'activated_by_landlord' => BailleurDuBien::faceALAgence($by, $locked),
             ])->save();
 
             // TCK-2734 (décision 7 du porteur, 2026-11-12) — l'envoi en signature clôt les candidatures
@@ -265,7 +268,7 @@ class LeaseSignatureService
             $this->leases->cloreLesCandidaturesDuBien($locked, $by);
 
             RepriseDuBail::poser($locked, $reprise, $by);
-            $locked->forceFill($this->executionTerms($locked) + ['contract_sha256' => $sha])->save();
+            $locked->forceFill($this->executionTerms($locked) + ['contract_sha256' => $sha, 'activated_by_landlord' => BailleurDuBien::faceALAgence($by, $locked)])->save();
 
             foreach (LeaseSignature::ROLES as $role) {
                 LeaseSignature::query()->firstOrCreate(

@@ -24,6 +24,8 @@ final class PayoutPreparationService
         private readonly PayoutCalculator $calculator,
         private readonly PayoutApprovalRule $approvalRule,
         private readonly PayoutClawbacks $clawbacks,
+        private readonly PayoutCredits $credits,
+        private readonly EncaissementDuBailleur $duBailleur,
     ) {}
 
     /**
@@ -65,8 +67,12 @@ final class PayoutPreparationService
 
         // P281.01 (TCK-3473 ; ADR-0039, amendement du 2026-12-24) — la reprise due s'impute ici comme à la création :
         // `net` est celui qui sera enregistré, et c'est sur lui que se juge l'approbation.
+        // P351.03 (ADR-0159, point 5) — ce que l'agence lui doit s'ajoute, sur sa propre ligne, avant la reprise.
+        $credits = $this->credits->outstanding((int) $agency->id, (int) $landlord->id);
+        $credited = round((float) $credits->sum('amount'), 2);
         $outstanding = $this->clawbacks->outstanding((int) $agency->id, (int) $landlord->id);
-        $afterClawback = $this->clawbacks->applyTo($outstanding, (float) $computation['totals']['net'], $own);
+        $afterClawback = $this->clawbacks->applyTo($outstanding, round((float) $computation['totals']['net'] + $credited, 2), $own);
+        $computation['totals']['credit'] = $credited;
         $computation['totals']['clawback'] = $afterClawback['clawback'];
         $computation['totals']['net'] = $afterClawback['net'];
 
@@ -79,6 +85,9 @@ final class PayoutPreparationService
             'period_end' => $end->toDateString(),
             // TCK-4012 (point 2.9) — tout ce que le bailleur doit encore, imputé ici ou non.
             'clawback_outstanding' => round((float) $outstanding->sum('remaining'), 2),
+            'credits' => PayoutCredits::lignes($credits),
+            // P351.04 (ADR-0159, point 6) — ce que le bailleur a reçu lui-même : dit, jamais compté.
+            'received_by_landlord' => $this->duBailleur->lignes($agency, (int) $landlord->id, $start, $end),
             // VERIF-594 M-1 — la même règle que la création : le cumul non approuvé compte.
             'requires_approval' => $this->approvalRule->requiresApproval($agency, (float) $computation['totals']['net'], $own, PayeeRole::Landlord, (int) $landlord->id),
             'approval_threshold' => $threshold !== null ? (float) $threshold : null,

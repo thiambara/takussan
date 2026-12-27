@@ -2,6 +2,7 @@
 
 namespace App\Services\Lease;
 
+use App\Domain\Notifications\NotificationCode;
 use App\Jobs\Accounting\RematchAfterManualSettlementJob;
 use App\Models\BankStatementLine;
 use App\Models\Enums\PaymentStatus;
@@ -9,8 +10,10 @@ use App\Models\Enums\PayoutStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\User;
+use App\Services\Notifications\NotificationRenderer;
 use App\Services\Payments\EncaissementSaisi;
 use App\Services\Payout\EncaissementDejaVerse;
+use App\Services\Payout\EncaissementDuBailleur;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -19,11 +22,15 @@ use Illuminate\Support\Facades\DB;
  */
 class AnnulationDeLaPenalite
 {
-    public function __construct(private readonly EncaissementDejaVerse $dejaVerse) {}
+    public function __construct(
+        private readonly EncaissementDejaVerse $dejaVerse,
+        private readonly EncaissementDuBailleur $duBailleur,
+        private readonly AvisAuxPartiesDuBail $avis,
+    ) {}
 
     public function annuler(LeasePayment $echeance, User $par, string $motif): LeasePayment
     {
-        return DB::transaction(function () use ($echeance, $par, $motif): LeasePayment {
+        [$annulee, $perdu] = DB::transaction(function () use ($echeance, $par, $motif): array {
             // Le bail d'abord, comme la préparation d'un reversement, qui relit la pénalité sous son verrou.
             Lease::query()->whereKey($echeance->lease_id)->lock('for no key update')->firstOrFail();
             $locked = LeasePayment::query()->whereKey($echeance->getKey())->lockForUpdate()->firstOrFail();
@@ -44,12 +51,17 @@ class AnnulationDeLaPenalite
                 'paid_at' => $locked->late_fee_paid_at->toIso8601String(),
                 'payment_method' => $metadata['late_fee_payment_method'] ?? null,
                 'recorded_by_id' => EncaissementSaisi::auteurDeLaPenaliteId($locked),
+                ...($locked->late_fee_received_by_landlord ? ['received_by_landlord' => true] : []),
                 ...($archive !== null ? ['payout_id' => $reversement->id, 'archive_payment_id' => $archive->id] : []),
             ];
             unset($metadata['late_fee_payment_method']);
+            if ($locked->late_fee_received_by_landlord) {
+                $this->duBailleur->ajusterLaCommission($locked, penalite: true, annule: true);
+            }
 
             $locked->forceFill([
                 'late_fee_paid_at' => null,
+                'late_fee_received_by_landlord' => false,
                 'late_fee_commission_rate_at_payment' => null,
                 'metadata' => $metadata,
                 ...EncaissementDejaVerse::sansReversementDeLaPenalite(),
@@ -69,8 +81,20 @@ class AnnulationDeLaPenalite
                 ->event('late_fee_annulled')
                 ->log('late_fee_annulled');
 
-            return $locked->refresh();
+            return [$locked->refresh(), $perdu];
         });
+
+        // P351.09 (ADR-0158, amendement du 2026-12-26) — au bailleur auteur de la saisie, quand un autre l'annule.
+        $bailleurId = (int) $annulee->loadMissing('lease')->lease?->landlord_id;
+        if ($perdu['recorded_by_id'] === $bailleurId && $bailleurId !== $par->id) {
+            rescue(fn () => $this->avis->auBailleur($annulee, NotificationCode::LeasePaymentAnnulledLandlord, [
+                'amount' => NotificationRenderer::money($perdu['late_fee_amount'], $annulee->currency),
+                'paid_at' => substr($perdu['paid_at'], 0, 10),
+                'due_date' => $annulee->due_date?->toDateString(),
+            ]));
+        }
+
+        return $annulee;
     }
 
     private function dansLeVirementDuLoyer(LeasePayment $echeance): bool

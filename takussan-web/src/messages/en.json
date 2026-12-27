@@ -5415,7 +5415,12 @@
       "unverifyFailed": "The verification could not be withdrawn.",
       "verifyFailed": "Verification failed.",
       "notesExemple": "e.g. March rent payout, management fees deducted",
-      "clawbackOutstanding": "This landlord still owes {amount} to the agency, which this calculation does not withhold. It will be withheld from a later payout, or can be settled under “Outstanding clawbacks” if they repaid it another way."
+      "clawbackOutstanding": "This landlord still owes {amount} to the agency, which this calculation does not withhold. It will be withheld from a later payout, or can be settled under “Outstanding clawbacks” if they repaid it another way.",
+      "credit": "Returned to the landlord",
+      "creditBooking": "Deposit returned by the landlord — booking {reference}",
+      "creditCommission": "Commission no longer due — {reference}",
+      "receivedByLandlord": "Received by the landlord, not in this calculation",
+      "receivedByLandlordCommission": "Commission due to the agency: {amount}"
     },
     "payoutDetail": {
       "title": "Payout {reference}",
@@ -5468,7 +5473,9 @@
       "nomDeLAvis": "payout-notice-{reference}.pdf",
       "cashNoteExemple": "e.g. Receipt no. 0142 handed over in person",
       "offsetByClawback": "Offset by a clawback of {amount}: no money is to be paid out.",
-      "nothingToPay": "The net is zero: no money is to be paid out."
+      "nothingToPay": "The net is zero: no money is to be paid out.",
+      "clawback": "Clawback",
+      "credit": "Returned to the landlord"
     },
     "customer": {
       "nextTitle": "Next payment",
@@ -5514,7 +5521,10 @@
       "sentOn": "Statement sent on {date}",
       "rectificationTitle": "Correction as of {date}",
       "rectificationIntro": "Entries recorded since this statement was sent. The totals above are those of the statement as sent.",
-      "clawback": "Clawback"
+      "clawback": "Clawback",
+      "credit": "Returned by the agency",
+      "receivedByYou": "Received by you: {amount}. The agency does not pay you this sum; its commission ({commission}) is deducted from an upcoming payout.",
+      "receivedByLandlord": "Received by the landlord: {amount}. Commission due to the agency: {commission}."
     },
     "serviceProviderBills": {
       "providerTitle": "My repair invoices",
@@ -5922,7 +5932,7 @@
     },
     "reprisesEnCours": {
       "titre": "Outstanding clawbacks",
-      "description": "Rent or booking payments already paid out have been refunded: these landlords owe their share back. It is withheld from their next payout. If a landlord repaid you another way, settle it here.",
+      "description": "Rents or deposits already paid out were refunded, or landlords received sums themselves on which your commission is due. What they owe is deducted from their next payout. If a landlord settled it another way, close it here.",
       "lectureEchouee": "The outstanding clawbacks could not be loaded.",
       "bailleurSansNom": "Unnamed landlord",
       "originePiece": "{bien} · refunded on {date}",
@@ -5940,7 +5950,8 @@
         "noteExemple": "E.g. Transfer received on 12 March, ref. VIR-0312",
         "annuler": "Cancel",
         "confirmer": "Settle"
-      }
+      },
+      "origineCommission": "{bien} · commission on a sum received by the landlord on {date}"
     },
     "saisie": {
       "referenceDejaUtilisee": "This reference has already been used for another payment in the agency. You can still record it.",
@@ -5960,7 +5971,9 @@
         "refunded_summary": "{refunded} refunded out of {total} — {date}",
         "reason_prefix": "Retention reason",
         "cta": "Refund deposit",
-        "continue_cta": "Settle remaining refund"
+        "continue_cta": "Settle remaining refund",
+        "held_by_you": "You hold this deposit: return it to the tenant, then record it here.",
+        "held_by_landlord": "The landlord holds this deposit: only they can record its return."
       },
       "modal": {
         "title": "Refund the deposit",
@@ -6569,7 +6582,9 @@
         "encaissee": "Collected on {date}",
         "aEncaisser": "To be collected",
         "reprise": "Carried over from the previous lease",
-        "verseeAvant": "Paid before Takussan"
+        "verseeAvant": "Paid before Takussan",
+        "chezVous": "Received on {date} · you hold it",
+        "chezLeBailleur": "Received on {date} · held by the landlord"
       },
       "termes": {
         "titre": "Edit the terms",
@@ -6648,7 +6663,8 @@
         "annulerLAchat": "To cancel this purchase, write to the agency.",
         "ecrire": "Write",
         "messageA": "Message to {nom}",
-        "loyersManquants": "Issue missing rents"
+        "loyersManquants": "Issue missing rents",
+        "commission": "Complete the commission"
       },
       "dossier": {
         "titre": "The file",
@@ -6787,6 +6803,15 @@
         "emettre": "{n, plural, =0 {Issue} one {Issue # rent} other {Issue # rents}}",
         "enCours": "Issuing…",
         "emis": "{n, plural, one {# rent issued} other {# rents issued}}"
+      },
+      "commission": {
+        "titre": "Complete the commission",
+        "aide": "The landlord activated this lease without a commission. You enter it once: it cannot be changed afterwards.",
+        "agent": "Lease agent",
+        "sansAgent": "No agent",
+        "annuler": "Cancel",
+        "enregistrer": "Save",
+        "enregistree": "Commission saved"
       }
     },
     "abandon": {
@@ -10697,7 +10722,8 @@
             "cautionsRendues": "excl. refunded deposits {montant} ({count})",
             "enAttente": "Pending",
             "virementsAnnonces": "{count, plural, one {# transfer announced} other {# transfers announced}}",
-            "paiementsEnAttente": "{count, plural, =0 {no pending payment} one {# pending payment} other {# pending payments}}"
+            "paiementsEnAttente": "{count, plural, =0 {no pending payment} one {# pending payment} other {# pending payments}}",
+            "recusParLeBailleur": "of which received by landlords {montant}"
           },
           "colonnes": {
             "payeur": "Payer",
@@ -14213,7 +14239,13 @@
         "montant": "Amount to refund",
         "montantAide": "At most {montant}: what {prenom} paid.",
         "rembourserMontant": "Refund {montant}",
-        "paiement": "Payment to refund"
+        "paiement": "Payment to refund",
+        "quiRend": "Who is returning the money?",
+        "moi": "I am",
+        "agence": "The agency",
+        "moiAide": "You return the money to the customer. What the agency had kept of it will be given back to you on your next payout.",
+        "agenceAide": "The agency returns the money to the customer. What you had already received of it will be deducted from your next payout.",
+        "quiRendManque": "Say who is returning the money to the customer."
       },
       "decision": {
         "refuser": {
@@ -25365,6 +25397,10 @@
         "annulled_landlord": {
           "title": "Payment cancelled: {property}",
           "body": "The {amount} payment from {tenant} recorded on {paid_at} for {property} was entered by mistake: it has been cancelled and no longer counts in your income."
+        },
+        "received_by_landlord": {
+          "title": "Sum received by the landlord: {property}",
+          "body": "The landlord recorded that they received {amount} themselves for {property}. The agency does not hold this sum: it is not to be paid out to them."
         }
       },
       "payment": {
@@ -25456,6 +25492,15 @@
         "counter_offer_answered": {
           "title": "Answer to your counter-offer",
           "body": "Offer {reference} ({property}): the customer {answer, select, accepted {has accepted} declined {has declined} other {has answered}} your counter-offer of {amount}."
+        },
+        "confirmed_stakeholder": {
+          "title": "Booking confirmed: {reference}",
+          "body": "Booking {reference} for {property} has been confirmed."
+        },
+        "rejected_stakeholder": {
+          "title": "Booking declined: {reference}",
+          "body": "Booking {reference} for {property} has been declined. Reason: {reason_code, select, incomplete_file {Incomplete file} insufficient_income {Insufficient income} property_allocated {Property already allocated} offer_too_low {Offer too low} property_sold {Property already sold} dates_unavailable {Dates unavailable} property_unavailable {Property unavailable} other {Other reason}}",
+          "body_unnamed": "Booking {reference} for {property} has been declined."
         }
       },
       "account": {
@@ -25785,6 +25830,14 @@
         "schedule_dropped": {
           "title": "Visit called off: \"{request}\"",
           "body": "The visit planned on {scheduled_at} for the maintenance request \"{request}\" is no longer going ahead. A new date will be given to you."
+        },
+        "assigned_by_owner": {
+          "title": "Job assigned by the landlord: {request}",
+          "body": "The landlord has assigned the job \"{request}\" to {provider}."
+        },
+        "unassigned_by_owner": {
+          "title": "Job withdrawn by the landlord: {request}",
+          "body": "The landlord has withdrawn the job \"{request}\" from the provider."
         }
       },
       "maintenance_quote": {
@@ -25906,6 +25959,19 @@
           "title": "Lease renewed: {reference}",
           "body": "Your lease for {property} has been renewed under reference {reference}, from {start_date} to {end_date}, at a rent of {rent}.",
           "body_unnamed": "Your lease for {property} has been renewed under reference {reference} from {start_date}, with no end date, at a rent of {rent}."
+        },
+        "rent_reviewed_agency": {
+          "title": "Rent reviewed: {reference}",
+          "body": "The rent of lease {reference} for {property} changes from {old} to {new} from {effective_date}."
+        },
+        "renewed_agency": {
+          "title": "Lease renewed: {reference}",
+          "body": "The lease for {property} has been renewed under reference {reference}, from {start_date} to {end_date}. Rent: {old} before, {new} now.",
+          "body_unnamed": "The lease for {property} has been renewed under reference {reference} from {start_date}, with no end date. Rent: {old} before, {new} now."
+        },
+        "created_by_landlord": {
+          "title": "Lease created by the landlord: {reference}",
+          "body": "The landlord has created lease {reference} for {property}. The agent and the commission are still to be entered."
         }
       },
       "impersonation": {
@@ -26120,6 +26186,18 @@
         "refunded_landlord": {
           "title": "Booking refunded: {property}",
           "body": "{amount} of {customer}'s payment for booking {reference} ({property}) have been refunded."
+        },
+        "received_by_landlord": {
+          "title": "Sum received by the landlord: {property}",
+          "body": "The landlord recorded that they received {amount} themselves for booking {reference} ({property}). The agency does not hold this sum: it is not to be paid out to them."
+        },
+        "returned_by_landlord": {
+          "title": "Sum returned by the landlord: {property}",
+          "body": "The landlord returned {amount} themselves to the client of booking {reference} ({property}). The agency has nothing to return to the client."
+        },
+        "annulled_landlord": {
+          "title": "Payment cancelled: {property}",
+          "body": "The payment of {amount} you recorded on {paid_at} for booking {reference} ({property}) was an entry error: it is cancelled."
         }
       },
       "invoice": {
@@ -26273,7 +26351,8 @@
       "lease": {
         "signature_requested": "Sign",
         "schedule_gap": "Check",
-        "overlaps_confirmed_stays": "Resolve"
+        "overlaps_confirmed_stays": "Resolve",
+        "created_by_landlord": "Complete"
       },
       "payout": {
         "awaiting_approval": "Approve",

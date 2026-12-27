@@ -148,6 +148,11 @@ export function BookingRefundDialog({
   const nom = nomDuClient(booking);
   const prenom = booking.customer?.first_name?.trim() || nom;
 
+  // P351.03 (ADR-0159, point 5) — le bailleur dit qui rend l'argent. Rien n'est proposé : chaque réponse déplace la somme.
+  const demandeQuiRend = booking.abilities?.choose_refund_payer === true;
+  const [quiRend, setQuiRend] = useState<'landlord' | 'agency' | null>(null);
+  const [quiRendManque, setQuiRendManque] = useState(false);
+
   const { form, handleSubmit, isSubmitting, globalError } = useApiForm<
     BookingRefundFormValues,
     unknown
@@ -155,7 +160,7 @@ export function BookingRefundDialog({
     schema: bookingRefundSchema,
     defaultValues: { refund_amount: plafond, refund_reason: '' },
     onSubmit: async (values) => {
-      await refund.mutateAsync({ paymentId: payment.id, ...values });
+      await refund.mutateAsync({ paymentId: payment.id, ...values, ...(demandeQuiRend && quiRend ? { returned_by: quiRend } : {}) });
       return undefined;
     },
     onSuccess: () => {
@@ -187,6 +192,11 @@ export function BookingRefundDialog({
       <form
         id={formId}
         onSubmit={(e) => {
+          if (demandeQuiRend && quiRend === null) {
+            e.preventDefault();
+            setQuiRendManque(true);
+            return;
+          }
           void handleSubmit(e);
         }}
         className="space-y-4 pt-1"
@@ -221,6 +231,28 @@ export function BookingRefundDialog({
             {tFeuille('montantAide', { montant: f.montantCourt(plafond, devise), prenom })}
           </p>
         </div>
+        {demandeQuiRend ? (
+          <div>
+            <PastillesDeChoix
+              libelle={tFeuille('quiRend')}
+              options={[
+                { valeur: 'landlord', libelle: tFeuille('moi') },
+                { valeur: 'agency', libelle: tFeuille('agence') },
+              ]}
+              valeur={quiRend}
+              onChange={(v) => {
+                setQuiRend(v);
+                setQuiRendManque(false);
+              }}
+              aide={quiRend === null ? null : tFeuille(quiRend === 'landlord' ? 'moiAide' : 'agenceAide')}
+            />
+            {quiRendManque ? (
+              <p role="alert" className="mt-1 text-xs text-destructive">
+                {tFeuille('quiRendManque')}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <FormTextarea<BookingRefundFormValues>
           control={form.control}
           name="refund_reason"
@@ -228,7 +260,7 @@ export function BookingRefundDialog({
           rows={3}
         />
         {/* TCK-2153 (P205.02) — avertir sans refuser : la reprise suit (ADR-0039, 2026-10-24). */}
-        {payment.paid_out != null && (
+        {payment.paid_out != null && quiRend !== 'landlord' && (
           <Avertissement>
             {t('paidOutWarning', {
               date: formatDate(payment.paid_out.processed_at, locale),

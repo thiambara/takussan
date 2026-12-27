@@ -116,6 +116,8 @@ export type Payout = {
   fees_amount: number | null;
   /** TCK-3473 — la reprise imputée à ce reversement, `null` sans reprise ; `net_amount` en est déduit. */
   clawback_amount?: number | null;
+  /** P351.03 (ADR-0159) — ce que l'agence rend au bailleur sur ce reversement ; compris dans `net_amount`. */
+  credit_amount?: number | null;
   net_amount: number;
   currency: string | null;
   payment_method: string | null;
@@ -179,6 +181,8 @@ export type PaymentHistoryRow = {
   lease_id: number | null;
   property_id: number | null;
   customer_id: number | null;
+  /** P351.01 (ADR-0159) — reçu par le bailleur : l'agence ne le détient pas. */
+  received_by_landlord?: boolean;
   created_at: string | null;
   /**
    * TCK-2657 / TCK-2659 — l'encaissement NOMMÉ, servi par `include=payer,property,landlord` : la
@@ -224,11 +228,13 @@ export type PaymentHistoryTotals = {
   /** TCK-3190 (P258.02) — les cautions RENDUES de la sélection : de l'argent qui sort, dit à part. */
   deposit_refunds_count?: number;
   deposit_refunds_amount?: number;
+  /** P351.01 (ADR-0159) — la part que des bailleurs ont reçue eux-mêmes, hors cautions : la tuile « Encaissé » l'exclut. */
+  received_by_landlord_amount?: number;
   /** TCK-3192 (P258.03) — la devise des montants ci-dessus : celle de l'agence. Les comptes portent sur toutes. */
   currency?: string;
   /** Les mêmes montants dans chaque autre devise, sans conversion ; absent quand il n'y en a qu'une. */
   other_currencies?: AvecAutresDevises<
-    'amount' | 'paid_amount' | 'remaining_amount' | 'deposits_amount' | 'deposit_refunds_amount'
+    'amount' | 'paid_amount' | 'remaining_amount' | 'deposits_amount' | 'deposit_refunds_amount' | 'received_by_landlord_amount'
   >['other_currencies'];
 };
 
@@ -284,6 +290,30 @@ type PlatformFeeFields = {
 };
 
 /** `GET /api/payouts/preparation` — la lecture qui précède un reversement : rien ne s'y saisit. */
+/** P351.03 — l'acompte que le bailleur a rendu à la place de l'agence, ou une commission qui n'est plus due. */
+export type CreditDuBailleur = {
+  id: number;
+  part: 'booking_refund' | 'commission' | string;
+  reference_number: string | null;
+  credited_at: string;
+  amount: number;
+  currency: string;
+};
+
+/** P351.01 (ADR-0159) — un loyer, un acompte ou une pénalité reçus par le bailleur, et la commission qu'il en doit. */
+export type RecuParLeBailleur = {
+  kind: 'lease_payment' | 'booking_payment' | 'late_fee';
+  id: number;
+  payment_type: string | null;
+  reference_number: string | null;
+  property_id: number | null;
+  paid_at: string | null;
+  amount: number;
+  commission_rate: number;
+  commission: number;
+  currency: string;
+};
+
 export type PayoutPreparation = {
   agency_id: number;
   landlord_id: number;
@@ -326,11 +356,15 @@ export type PayoutPreparation = {
    * `platform_fee` (TCK-2074) : la commission de la plateforme sur les pièces qu'elle a encaissées.
    * `clawback` (TCK-3473) : la reprise imputée ; `net` en est déduit, comme à la création.
    */
-  totals: { gross: number; commission: number; fees: number; clawback: number; net: number; platform_fee: number };
+  totals: { gross: number; commission: number; fees: number; clawback: number; credit?: number; net: number; platform_fee: number };
   /** P268.01 — les pièces d'une autre devise : montrées, jamais reversables ici (devise de l'agence seule). */
   other_currencies?: AvecAutresDevises<'gross' | 'commission' | 'fees' | 'net'>['other_currencies'];
   /** TCK-4012 — tout ce que le bailleur doit encore à l'agence, imputé par ce calcul (`totals.clawback`) ou non. */
   clawback_outstanding: number;
+  /** P351.03 (ADR-0159, point 5) — ce que l'agence doit rendre au bailleur, compris dans `net`. */
+  credits?: CreditDuBailleur[];
+  /** P351.04 (ADR-0159, point 6) — ce que le bailleur a reçu lui-même sur la période : dit, jamais compté. */
+  received_by_landlord?: RecuParLeBailleur[];
   requires_approval: boolean;
   approval_threshold: number | null;
   /** VERIF-594 passe 2, N-3 — la fenêtre du cumul, en jours glissants (`PayoutApprovalRule::WINDOW_DAYS`). */
@@ -424,7 +458,8 @@ export type OwnerStatement = {
   /** TCK-2649 — une ligne par bien du bailleur dans l'agence, sur la période. */
   properties?: OwnerStatementProperty[];
   /** Les pièces de la période ; seul le taux de commission de chacune est lu à l'écran (TCK-2651). */
-  lines?: Partial<Record<'lease_payments' | 'booking_payments' | 'late_fees', Array<{ commission_rate?: number | null }>>>;
+  /** P351.01 — `received_by_landlord` manque aux relevés envoyés avant. */
+  lines?: Partial<Record<'lease_payments' | 'booking_payments' | 'late_fees', Array<{ commission_rate?: number | null }>>> & { received_by_landlord?: RecuParLeBailleur[] };
 };
 
 /** TCK-2649 — `properties[]` du relevé : le bien, son locataire et l'état du loyer sur la période. */
@@ -453,9 +488,9 @@ export type OwnerStatementProperty = {
 } & AvecAutresDevises<'expected_rent' | 'collected' | 'commission' | 'fees' | 'net'>;
 
 /** Les totaux du relevé, dans une devise. */
-export type CleDuReleve = 'gross' | 'commission' | 'fees' | 'net' | 'paid_out' | 'clawback';
+export type CleDuReleve = 'gross' | 'commission' | 'fees' | 'net' | 'paid_out' | 'clawback' | 'credit';
 
-export type OwnerStatementTotals = OwnerStatement['totals'] & { clawback?: number };
+export type OwnerStatementTotals = OwnerStatement['totals'] & { clawback?: number; credit?: number };
 
 export type OwnerStatementRectification = {
   as_of: string;
@@ -589,9 +624,9 @@ export interface RepriseEnCours {
   id: number;
   landlord_id: number;
   landlord_name: string | null;
-  source_payout_id: number;
-  /** La part remboursée : la pièce, ou sa pénalité de retard. */
-  part: 'payment' | 'late_fee';
+  source_payout_id: number | null;
+  /** La part remboursée (la pièce, ou sa pénalité de retard), ou la commission d'une somme reçue par le bailleur (P351.01). */
+  part: 'payment' | 'late_fee' | 'commission' | 'late_fee_commission';
   lease_reference: string | null;
   booking_reference: string | null;
   property_title: string | null;

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { AlertTriangle, Check } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/context/AuthContext';
 import { aujourdhuiADakar } from '@/lib/finances/date-d-encaissement';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { LeaseWithRelations } from '@/lib/queries/leases';
@@ -12,6 +13,7 @@ import { cn } from '@/lib/utils';
 import type { LeasePayment } from '@/types/lease';
 
 import { AnnulerLEncaissement } from './AnnulerLEncaissement';
+import { estLeLocataireDuBail } from './gestes';
 import { Carte, Jauge } from './PiecesDuBail';
 import { RelancerLeLoyer, type RelanceDeLaFiche } from './RelanceDuLoyer';
 
@@ -256,10 +258,13 @@ export function CarteCaution({
   const ligne = paiements?.find((p) => p.payment_type === 'deposit' && p.status !== 'cancelled') ?? null;
   const tType = useTranslations('lease');
   const [annulation, setAnnulation] = useState(false);
+  const { user } = useAuth();
+  // P351.02 (ADR-0159, point 4) — reçue par le bailleur, il la détient : dit à lui et à l'agence.
+  const chezLui = ligne?.received_by_landlord === true && user?.id === lease.landlord_id;
 
   let etat: { readonly texte: string; readonly ton: 'succes' | 'neutre' } | null = null;
   if (lease.deposit_refunded_at) etat = { texte: t('restituee', { date: f.jourMois(lease.deposit_refunded_at) }), ton: 'neutre' };
-  else if (ligne?.status === 'paid' && ligne.paid_at) etat = { texte: t('encaissee', { date: f.jourMois(ligne.paid_at) }), ton: 'succes' };
+  else if (ligne?.status === 'paid' && ligne.paid_at) etat = { texte: t(chezLui ? 'chezVous' : ligne.received_by_landlord && !estLeLocataireDuBail(lease) ? 'chezLeBailleur' : 'encaissee', { date: f.jourMois(ligne.paid_at) }), ton: 'succes' };
   else if (ligne) etat = { texte: t('aEncaisser'), ton: 'neutre' };
   // TCK-3756 (ADR-0152) — déclarée versée avant Takussan : elle est détenue, sans échéance.
   else if (lease.settlement?.deposit_settled && lease.signed_at) etat = { texte: t('verseeAvant'), ton: 'succes' };

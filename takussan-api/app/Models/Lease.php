@@ -110,6 +110,9 @@ class Lease extends AbstractModel implements HasMedia
         'sale_price' => 'decimal:2',
         'deposit_amount' => 'decimal:2',
         'deposit_refunded_amount' => 'decimal:2',
+        // P351.02 (ADR-0159, point 4) — ce que garde le bailleur qui détenait la caution. Écrit par `DepositRefundService` seul.
+        'deposit_retained_amount' => 'decimal:2',
+        'activated_by_landlord' => 'boolean',
         'deposit_refunded_at' => 'datetime',
         'commission_amount' => 'decimal:2',
         'commission_rate' => 'decimal:2',
@@ -695,9 +698,9 @@ class Lease extends AbstractModel implements HasMedia
     public function getDepositRemainingAttribute(): float
     {
         $total = min((float) ($this->deposit_amount ?? 0), $this->collectedDeposit());
-        $refunded = (float) ($this->deposit_refunded_amount ?? 0);
+        $refunded = (float) ($this->deposit_refunded_amount ?? 0) + (float) ($this->deposit_retained_amount ?? 0);
         foreach ($this->renewalAncestors() as $ancestor) {
-            $refunded += (float) ($ancestor->deposit_refunded_amount ?? 0) + $ancestor->liveDepositRetention();
+            $refunded += (float) ($ancestor->deposit_refunded_amount ?? 0) + (float) ($ancestor->deposit_retained_amount ?? 0) + $ancestor->liveDepositRetention();
         }
 
         return max(round($total - $refunded - $this->liveDepositRetention(), 2), 0.0);
@@ -728,6 +731,27 @@ class Lease extends AbstractModel implements HasMedia
             ->sum('amount');
 
         return round($encaissee + (float) self::query()->whereIn('id', $leaseIds)->cautionReprise()->sum('deposit_amount'), 2);
+    }
+
+    /**
+     * P351.02 (ADR-0159, point 4) — la caution du bail, ou du bail qu'il renouvelle, est-elle détenue par le bailleur ? Oui
+     * quand tout ce qui en a été encaissé l'a été par lui. Une part reçue par l'agence, ou versée avant Takussan, la lui laisse.
+     */
+    public function cautionChezLeBailleur(): bool
+    {
+        if ($this->getKey() === null) {
+            return false;
+        }
+
+        $leaseIds = [$this->getKey(), ...array_map(fn (self $ancestor) => $ancestor->getKey(), $this->renewalAncestors())];
+        $cautions = LeasePayment::query()
+            ->whereIn('lease_id', $leaseIds)
+            ->paidDepositMovements()
+            ->where('payment_type', LeasePaymentType::Deposit->value)
+            ->pluck('received_by_landlord');
+
+        return $cautions->isNotEmpty() && $cautions->every(fn ($chezLui): bool => (bool) $chezLui)
+            && ! self::query()->whereIn('id', $leaseIds)->cautionReprise()->exists();
     }
 
     /**

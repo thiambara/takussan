@@ -131,7 +131,7 @@ const baux: DescriptionDeRessource = {
     'id', 'reference_number', 'property_id', 'landlord_id', 'tenant_id', 'agency_id', 'agent_id', 'booking_id',
     'renewed_from_lease_id', 'type', 'status', 'start_date', 'end_date', 'renewal_date', 'monthly_rent',
     'monthly_charges', 'sale_price', 'currency', 'deposit_amount', 'deposit_refunded_amount', 'deposit_refunded_at',
-    'deposit_refund_reason', 'commission_rate', 'commission_amount', 'payment_frequency', 'payment_day',
+    'deposit_refund_reason', 'deposit_retained_amount', 'commission_rate', 'commission_amount', 'payment_frequency', 'payment_day',
     'late_fee_percent', 'late_fee_grace_days', 'signed_at', 'terminated_at', 'early_termination_requested_at',
     'early_termination_requested_by', 'early_termination_effective_date', 'early_termination_penalty_amount',
     'early_termination_reason', 'early_termination_invoice_id', 'notice_period_days', 'contract_sha256',

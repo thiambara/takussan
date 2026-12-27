@@ -5372,7 +5372,12 @@
       "unverifyFailed": "La vérification n'a pas pu être retirée.",
       "verifyFailed": "La vérification a échoué.",
       "notesExemple": "Ex. : Reversement des loyers de mars, frais de gestion déduits",
-      "clawbackOutstanding": "Ce bailleur doit encore {amount} à l'agence, que ce calcul ne retient pas. La somme se retiendra sur un prochain reversement, ou se solde dans « Reprises en cours » s'il l'a réglée autrement."
+      "clawbackOutstanding": "Ce bailleur doit encore {amount} à l'agence, que ce calcul ne retient pas. La somme se retiendra sur un prochain reversement, ou se solde dans « Reprises en cours » s'il l'a réglée autrement.",
+      "credit": "Rendu au bailleur",
+      "creditBooking": "Acompte rendu par le bailleur — réservation {reference}",
+      "creditCommission": "Commission qui n'est plus due — {reference}",
+      "receivedByLandlord": "Reçu par le bailleur, hors du calcul",
+      "receivedByLandlordCommission": "Commission due à l'agence : {amount}"
     },
     "payoutDetail": {
       "title": "Reversement {reference}",
@@ -5425,7 +5430,9 @@
       "nomDeLAvis": "avis-de-versement-{reference}.pdf",
       "cashNoteExemple": "Ex. : Reçu n° 0142 remis en main propre",
       "offsetByClawback": "Compensé par une reprise de {amount} : aucun argent n'est à verser.",
-      "nothingToPay": "Net à zéro : aucun argent n'est à verser."
+      "nothingToPay": "Net à zéro : aucun argent n'est à verser.",
+      "clawback": "Reprise",
+      "credit": "Rendu au bailleur"
     },
     "customer": {
       "nextTitle": "Prochain paiement",
@@ -5471,7 +5478,10 @@
       "sentOn": "Relevé envoyé le {date}",
       "rectificationTitle": "Rectificatif au {date}",
       "rectificationIntro": "Écritures enregistrées depuis l'envoi de ce relevé. Les totaux ci-dessus sont ceux du relevé envoyé.",
-      "clawback": "Reprise"
+      "clawback": "Reprise",
+      "credit": "Rendu par l'agence",
+      "receivedByYou": "Reçu par vous : {amount}. L'agence ne vous reverse pas cette somme ; sa commission ({commission}) est retenue sur un prochain reversement.",
+      "receivedByLandlord": "Reçu par le bailleur : {amount}. Commission due à l'agence : {commission}."
     },
     "serviceProviderBills": {
       "providerTitle": "Mes factures d'intervention",
@@ -5879,7 +5889,7 @@
     },
     "reprisesEnCours": {
       "titre": "Reprises en cours",
-      "description": "Des loyers ou des acomptes déjà reversés ont été remboursés : ces bailleurs doivent rendre leur part. Elle se retient sur leur prochain reversement. Si un bailleur vous l'a réglée autrement, soldez-la ici.",
+      "description": "Des loyers ou des acomptes déjà reversés ont été remboursés, ou des bailleurs ont reçu eux-mêmes des sommes dont la commission vous est due. Ce qu'ils doivent se retient sur leur prochain reversement. Si un bailleur vous l'a réglé autrement, soldez-le ici.",
       "lectureEchouee": "Les reprises en cours n'ont pas pu être lues.",
       "bailleurSansNom": "Bailleur sans nom",
       "originePiece": "{bien} · remboursé le {date}",
@@ -5897,7 +5907,8 @@
         "noteExemple": "Ex. : Virement reçu le 12 mars, réf. VIR-0312",
         "annuler": "Annuler",
         "confirmer": "Solder"
-      }
+      },
+      "origineCommission": "{bien} · commission d'une somme reçue par le bailleur le {date}"
     },
     "saisie": {
       "referenceDejaUtilisee": "Cette référence a déjà servi pour un autre paiement de l’agence. Vous pouvez quand même enregistrer.",
@@ -5917,7 +5928,9 @@
         "refunded_summary": "{refunded} remboursés sur {total} — {date}",
         "reason_prefix": "Motif retenue",
         "cta": "Rembourser la caution",
-        "continue_cta": "Solder le remboursement"
+        "continue_cta": "Solder le remboursement",
+        "held_by_you": "Vous détenez cette caution : rendez-la au locataire, puis enregistrez-le ici.",
+        "held_by_landlord": "Le bailleur détient cette caution : lui seul enregistre sa restitution."
       },
       "modal": {
         "title": "Rembourser la caution",
@@ -6526,7 +6539,9 @@
         "encaissee": "Encaissée le {date}",
         "aEncaisser": "À encaisser",
         "reprise": "Reprise du bail précédent",
-        "verseeAvant": "Versée avant Takussan"
+        "verseeAvant": "Versée avant Takussan",
+        "chezVous": "Reçue le {date} · vous la détenez",
+        "chezLeBailleur": "Reçue le {date} · détenue par le bailleur"
       },
       "termes": {
         "titre": "Modifier les termes",
@@ -6605,7 +6620,8 @@
         "annulerLAchat": "Pour annuler cet achat, écrivez à l’agence.",
         "ecrire": "Écrire",
         "messageA": "Message à {nom}",
-        "loyersManquants": "Émettre des loyers manquants"
+        "loyersManquants": "Émettre des loyers manquants",
+        "commission": "Compléter la commission"
       },
       "dossier": {
         "titre": "Le dossier",
@@ -6744,6 +6760,15 @@
         "emettre": "{n, plural, =0 {Émettre} one {Émettre # loyer} other {Émettre # loyers}}",
         "enCours": "Émission…",
         "emis": "{n, plural, one {# loyer émis} other {# loyers émis}}"
+      },
+      "commission": {
+        "titre": "Compléter la commission",
+        "aide": "Le bailleur a activé ce bail sans commission. Vous la saisissez une seule fois : elle ne se modifiera plus.",
+        "agent": "Agent du bail",
+        "sansAgent": "Aucun agent",
+        "annuler": "Annuler",
+        "enregistrer": "Enregistrer",
+        "enregistree": "Commission enregistrée"
       }
     },
     "abandon": {
@@ -10697,7 +10722,8 @@
             "cautionsRendues": "hors cautions rendues {montant} ({count})",
             "enAttente": "En attente",
             "virementsAnnonces": "{count, plural, one {# virement annoncé} other {# virements annoncés}}",
-            "paiementsEnAttente": "{count, plural, =0 {aucun paiement en attente} one {# paiement en attente} other {# paiements en attente}}"
+            "paiementsEnAttente": "{count, plural, =0 {aucun paiement en attente} one {# paiement en attente} other {# paiements en attente}}",
+            "recusParLeBailleur": "dont reçus par des bailleurs {montant}"
           },
           "colonnes": {
             "payeur": "Payeur",
@@ -14213,7 +14239,13 @@
         "montant": "Montant à rembourser",
         "montantAide": "Au plus {montant} : ce que {prenom} a payé.",
         "rembourserMontant": "Rembourser {montant}",
-        "paiement": "Paiement à rembourser"
+        "paiement": "Paiement à rembourser",
+        "quiRend": "Qui rend l'argent ?",
+        "moi": "Moi",
+        "agence": "L'agence",
+        "moiAide": "Vous rendez la somme au client. Ce que l'agence en avait gardé vous sera rendu sur votre prochain reversement.",
+        "agenceAide": "L'agence rend la somme au client. Ce que vous en aviez déjà reçu sera retenu sur votre prochain reversement.",
+        "quiRendManque": "Dites qui rend l'argent au client."
       },
       "decision": {
         "refuser": {
@@ -25365,6 +25397,10 @@
         "annulled_landlord": {
           "title": "Paiement annulé : {property}",
           "body": "Le paiement de {amount} de {tenant} enregistré au {paid_at} pour {property} était une erreur de saisie : il est annulé et ne compte plus dans vos encaissements."
+        },
+        "received_by_landlord": {
+          "title": "Somme reçue par le bailleur : {property}",
+          "body": "Le bailleur a noté avoir reçu lui-même {amount} pour {property}. L’agence ne détient pas cette somme : elle n’est pas à lui reverser."
         }
       },
       "payment": {
@@ -25456,6 +25492,15 @@
         "counter_offer_answered": {
           "title": "Réponse à votre contre-proposition",
           "body": "Offre {reference} ({property}) : le client a {answer, select, accepted {accepté} declined {décliné} other {répondu à}} votre contre-proposition à {amount}."
+        },
+        "confirmed_stakeholder": {
+          "title": "Réservation confirmée : {reference}",
+          "body": "La réservation {reference} pour {property} a été confirmée."
+        },
+        "rejected_stakeholder": {
+          "title": "Réservation refusée : {reference}",
+          "body": "La réservation {reference} pour {property} a été refusée. Motif : {reason_code, select, incomplete_file {Dossier incomplet} insufficient_income {Revenus insuffisants} property_allocated {Bien déjà attribué} offer_too_low {Offre trop basse} property_sold {Bien déjà vendu} dates_unavailable {Dates indisponibles} property_unavailable {Bien indisponible} other {Autre motif}}",
+          "body_unnamed": "La réservation {reference} pour {property} a été refusée."
         }
       },
       "account": {
@@ -25785,6 +25830,14 @@
         "schedule_dropped": {
           "title": "Passage non assuré : « {request} »",
           "body": "Le passage prévu le {scheduled_at} pour l’intervention « {request} » n’est plus assuré. Une nouvelle date vous sera communiquée."
+        },
+        "assigned_by_owner": {
+          "title": "Intervention confiée par le bailleur : {request}",
+          "body": "Le bailleur a confié l’intervention « {request} » à {provider}."
+        },
+        "unassigned_by_owner": {
+          "title": "Intervention retirée par le bailleur : {request}",
+          "body": "Le bailleur a retiré l’intervention « {request} » au prestataire."
         }
       },
       "maintenance_quote": {
@@ -25906,6 +25959,19 @@
           "title": "Bail renouvelé : {reference}",
           "body": "Votre bail pour {property} est renouvelé sous la référence {reference}, du {start_date} au {end_date}, pour un loyer de {rent}.",
           "body_unnamed": "Votre bail pour {property} est renouvelé sous la référence {reference} à partir du {start_date}, sans date de fin, pour un loyer de {rent}."
+        },
+        "rent_reviewed_agency": {
+          "title": "Loyer révisé : {reference}",
+          "body": "Le loyer du bail {reference} pour {property} passe de {old} à {new} à partir du {effective_date}."
+        },
+        "renewed_agency": {
+          "title": "Bail renouvelé : {reference}",
+          "body": "Le bail pour {property} est renouvelé sous la référence {reference}, du {start_date} au {end_date}. Loyer : {old} avant, {new} désormais.",
+          "body_unnamed": "Le bail pour {property} est renouvelé sous la référence {reference} à partir du {start_date}, sans date de fin. Loyer : {old} avant, {new} désormais."
+        },
+        "created_by_landlord": {
+          "title": "Bail créé par le bailleur : {reference}",
+          "body": "Le bailleur a créé le bail {reference} pour {property}. L’agent et la commission restent à saisir."
         }
       },
       "impersonation": {
@@ -26120,6 +26186,18 @@
         "refunded_landlord": {
           "title": "Réservation remboursée : {property}",
           "body": "{amount} du paiement de {customer} pour la réservation {reference} ({property}) ont été remboursés."
+        },
+        "received_by_landlord": {
+          "title": "Somme reçue par le bailleur : {property}",
+          "body": "Le bailleur a noté avoir reçu lui-même {amount} pour la réservation {reference} ({property}). L’agence ne détient pas cette somme : elle n’est pas à lui reverser."
+        },
+        "returned_by_landlord": {
+          "title": "Somme rendue par le bailleur : {property}",
+          "body": "Le bailleur a rendu lui-même {amount} au client de la réservation {reference} ({property}). L’agence n’a rien à rendre au client."
+        },
+        "annulled_landlord": {
+          "title": "Paiement annulé : {property}",
+          "body": "Le paiement de {amount} que vous aviez enregistré au {paid_at} pour la réservation {reference} ({property}) était une erreur de saisie : il est annulé."
         }
       },
       "invoice": {
@@ -26273,7 +26351,8 @@
       "lease": {
         "signature_requested": "Signer",
         "schedule_gap": "Vérifier",
-        "overlaps_confirmed_stays": "Résoudre"
+        "overlaps_confirmed_stays": "Résoudre",
+        "created_by_landlord": "Compléter"
       },
       "payout": {
         "awaiting_approval": "Approuver",
