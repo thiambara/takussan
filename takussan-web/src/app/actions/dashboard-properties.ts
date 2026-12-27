@@ -112,7 +112,7 @@ export async function createPropertyAction(
  * TCK-4054 (P350.01) — le bien qu'un brouillon a déjà créé existe-t-il encore ? Seul un 404 dit `supprime` ; un refus, une
  * coupure ou l'absence de session ne prouvent rien.
  */
-export async function bienDuBrouillonAction(propertyId: number): Promise<'present' | 'supprime' | 'inconnu'> {
+export async function fetchBienDuBrouillonAction(propertyId: number): Promise<'present' | 'supprime' | 'inconnu'> {
   const token = await getToken();
   if (!token) return 'inconnu';
   try {

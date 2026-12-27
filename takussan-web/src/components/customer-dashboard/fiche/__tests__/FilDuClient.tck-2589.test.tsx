@@ -213,7 +213,7 @@ describe('TCK-2589 — le fil de la fiche client', () => {
     await userEvent.click(ajouter);
     await userEvent.click(ajouter);
     expect(api.note).toHaveBeenCalledTimes(1);
-    expect(api.note).toHaveBeenCalledWith('jeton', 7, 'Rappeler samedi', true);
+    expect(api.note).toHaveBeenCalledWith('jeton', 7, 'Rappeler samedi', true, undefined, expect.any(String));
     finir();
     await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue(''));
     expect(nav.refresh).toHaveBeenCalled();
@@ -242,6 +242,15 @@ describe('TCK-2589 — le fil de la fiche client', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/.+/);
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
     await waitFor(() => expect(api.note).toHaveBeenCalledTimes(2));
+    // TCK-4097 — le même envoi garde sa clé ; une fois la note écrite, la suivante en prend une neuve.
+    const cle = (n: number) => api.note.mock.calls[n]![5] as string;
+    expect(cle(0)).toEqual(expect.any(String));
+    expect(cle(1)).toBe(cle(0));
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue(''));
+    await userEvent.type(screen.getByRole('textbox'), 'Rappeler samedi');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await waitFor(() => expect(api.note).toHaveBeenCalledTimes(3));
+    expect(cle(2)).not.toBe(cle(0));
   });
 
   it('3a — une tâche refusée : le refus se dit sur place, le texte reste', async () => {

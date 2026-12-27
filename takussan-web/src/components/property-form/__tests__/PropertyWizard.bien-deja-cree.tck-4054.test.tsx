@@ -21,12 +21,12 @@ vi.mock('@/lib/reduire-photo', () => ({
   reduirePhotosSousPlafond: vi.fn(async (fs: readonly File[]) => [...fs]),
 }));
 vi.mock('@/app/actions/dashboard-properties', () => ({
-  bienDuBrouillonAction: vi.fn(), createPropertyAction: vi.fn(), setPropertyTagsAction: vi.fn(), uploadPropertyPhotosAction: vi.fn(),
+  fetchBienDuBrouillonAction: vi.fn(), createPropertyAction: vi.fn(), setPropertyTagsAction: vi.fn(), uploadPropertyPhotosAction: vi.fn(),
 }));
 vi.mock('@/app/actions/publish-property', () => ({ publishPropertyAction: vi.fn() }));
 vi.mock('@/app/actions/property-contacts', () => ({ replacePropertyContactsAction: vi.fn() }));
 
-import { bienDuBrouillonAction, createPropertyAction, uploadPropertyPhotosAction } from '@/app/actions/dashboard-properties';
+import { fetchBienDuBrouillonAction, createPropertyAction, uploadPropertyPhotosAction } from '@/app/actions/dashboard-properties';
 import { publishPropertyAction } from '@/app/actions/publish-property';
 import { moteurEnMemoire, ouvrirBrouillonLocal, type MoteurDeStockage } from '@/lib/publication/brouillon-local';
 import { useBrouillonLocal } from '@/lib/publication/useBrouillonLocal';
@@ -67,7 +67,7 @@ async function reprendre() {
 beforeEach(() => {
   vi.clearAllMocks();
   garde = { step: 4, data: COMPLET };
-  vi.mocked(bienDuBrouillonAction).mockResolvedValue('present');
+  vi.mocked(fetchBienDuBrouillonAction).mockResolvedValue('present');
   vi.mocked(createPropertyAction).mockResolvedValue({ ok: true, data: { id: 42 } } as never);
   vi.mocked(uploadPropertyPhotosAction).mockResolvedValue({ ok: true } as never);
   vi.mocked(publishPropertyAction).mockResolvedValue({ ok: true, data: { id: 42, status: 'available' } } as never);
@@ -146,14 +146,14 @@ describe('PropertyWizard — une annonce déjà créée ne se crée pas deux foi
   });
 
   it('dans le doute (réseau coupé), le bien compte pour créé', async () => {
-    vi.mocked(bienDuBrouillonAction).mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.mocked(fetchBienDuBrouillonAction).mockRejectedValue(new TypeError('Failed to fetch'));
     garde = { step: 5, data: { ...COMPLET, bien_cree: 42 } };
     rendre(<PropertyWizard />, { compte: COMPTE });
     expect(await screen.findByRole('heading', { name: DEJA })).toBeInTheDocument();
   });
 
   it('bien supprimé depuis : c’est dit, et le brouillon repart sans lui', async () => {
-    vi.mocked(bienDuBrouillonAction).mockResolvedValue('supprime');
+    vi.mocked(fetchBienDuBrouillonAction).mockResolvedValue('supprime');
     garde = { step: 5, data: { ...COMPLET, bien_cree: 42 } };
     rendre(<PropertyWizard />, { compte: COMPTE });
     await etape(6);

@@ -194,6 +194,7 @@ export function ProposerUnCreneau({ conversationId, open, onOpenChange }: Feuill
       setHorsAgence(false);
       setAPrevenir(false);
       creer.reset();
+      creer.renouvelerCleIdempotence();
       poser.reset();
     }
     onOpenChange(o);

@@ -116,7 +116,8 @@ export function useInventory(id: number | null) {
 export function useCreateInventory() {
   return useApiMutation<ApiResponse<Inventory>, InventoryCreateInput>(
     { path: '/api/inventories', method: 'POST' },
-    { invalidate: [inventoryKeys.all] },
+    // TCK-4097 (ADR-0072) — rejoué après une réponse perdue, le même envoi rend le même état des lieux.
+    { idempotence: true, invalidate: [inventoryKeys.all] },
   );
 }
 

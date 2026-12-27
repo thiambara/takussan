@@ -28,7 +28,7 @@ import {
   type PropertyFormValues,
 } from '@/lib/schemas/property';
 import {
-  bienDuBrouillonAction,
+  fetchBienDuBrouillonAction,
   createPropertyAction,
   setPropertyTagsAction,
   uploadPropertyPhotosAction,
@@ -418,7 +418,7 @@ export function AssistantDePublication(props: Omit<ComponentProps<typeof Assista
   useEffect(() => {
     if (porte !== 'verification' || bien === null) return;
     let annule = false;
-    void bienDuBrouillonAction(bien)
+    void fetchBienDuBrouillonAction(bien)
       .catch(() => 'inconnu' as const)
       .then((sort) => {
         if (!annule) setPorte(sort === 'supprime' ? 'supprime' : 'deja-creee');

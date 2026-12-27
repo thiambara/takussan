@@ -21,6 +21,7 @@ import {
 import { useApiForm } from '@/hooks/useApiForm';
 import { useFormulaireRelu } from '@/hooks/useFormulaireRelu';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
+import { useCleIdempotence } from '@/hooks/useCleIdempotence';
 import { useEcriture } from '@/hooks/useEcriture';
 import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
@@ -249,6 +250,8 @@ export function CustomerForm({
   ];
 
   const ecrire = useEcriture('client');
+  // TCK-4097 (ADR-0072) — la même fiche renvoyée après une réponse perdue ne se crée pas deux fois.
+  const idempotence = useCleIdempotence();
   const lues = toDefaults(mode === 'edit' ? customer : undefined);
   const exige = mode === 'edit' ? exigencesDeLaFiche(lues) : { first_name: true, last_name: true };
   const { form, isSubmitting, globalError, handleSubmit, clearGlobalError } =
@@ -278,7 +281,8 @@ export function CustomerForm({
             : await ecrire(() => createCustomerAction({
                 ...sansStatut(payload as CustomerFormPayload),
                 ...(visiteDOrigine !== undefined ? { property_visit_id: visiteDOrigine } : {}),
-              }, espaceDeLOnglet()), { relirePage: false });
+              }, espaceDeLOnglet(), idempotence.cle()), { relirePage: false });
+        if (mode !== 'edit') idempotence.apres(result);
         if (!result.ok) {
           if (result.duplicates) setDuplicates(result.duplicates);
           throw new ApiError(result.status ?? 500, {

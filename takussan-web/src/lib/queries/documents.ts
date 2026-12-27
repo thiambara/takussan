@@ -165,7 +165,8 @@ export function useUploadDocument() {
         return form;
       },
     },
-    { invalidate: [['documents']] },
+    // TCK-4097 (ADR-0072) — rejoué après une réponse perdue, le même envoi ne range qu'une pièce.
+    { idempotence: true, invalidate: [['documents']] },
   );
 }
 

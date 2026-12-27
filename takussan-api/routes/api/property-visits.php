@@ -19,7 +19,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // TCK-590 — la planification confirmée fait partir un SMS : bornée par émetteur et par
     // destinataire (`visit-planning`, vérification adverse B2).
     Route::post('property-visits', [PropertyVisitController::class, 'store'])
-        ->middleware('throttle:visit-planning')
+        ->middleware(['throttle:visit-planning', 'idempotent'])
         ->name('property-visits.store');
     Route::put('property-visits/{visit}', [PropertyVisitController::class, 'update'])->name('property-visits.update');
     Route::patch('property-visits/{visit}', [PropertyVisitController::class, 'update']);
