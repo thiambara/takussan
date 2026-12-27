@@ -71,7 +71,7 @@ class ArgentRecuParLeBailleurTest extends ApiTestCase
         $this->actingAsApi($par)->postJson("/api/lease-payments/{$ligne->id}{$suite}/mark-paid", ['payment_method' => 'cash'])->assertOk();
     }
 
-    private function acompte(User $par, int $montant = 30_000): BookingPayment
+    private function acompte(User $par, int $montant = 30_000, BookingPaymentType $type = BookingPaymentType::Deposit): BookingPayment
     {
         $reservation = Booking::factory()->create([
             'property_id' => $this->bail->property_id, 'agency_id' => $this->agence->id, 'created_by_id' => $this->agent->id,
@@ -80,7 +80,7 @@ class ArgentRecuParLeBailleurTest extends ApiTestCase
         ]);
 
         return BookingPayment::query()->findOrFail($this->actingAsApi($par)->postJson("/api/bookings/{$reservation->id}/payments", [
-            'amount' => $montant, 'payment_type' => BookingPaymentType::Deposit->value, 'payment_method' => 'cash',
+            'amount' => $montant, 'payment_type' => $type->value, 'payment_method' => 'cash', 'notes' => 'Ménage',
         ])->assertCreated()->json('data.id'));
     }
 
@@ -306,5 +306,38 @@ class ArgentRecuParLeBailleurTest extends ApiTestCase
         $this->rembourser($acompte, ['returned_by' => 'landlord'])->assertOk();
 
         $this->assertSame([0, 0, 0], [Payout::query()->count(), DB::table('payout_clawbacks')->count(), DB::table('payout_credits')->count()]);
+    }
+
+    /** TCK-4090 (P351.03) — les frais sont à l'agence : reçus par le bailleur, il les lui doit ; la caution et « autre » sont chez lui, sans rien devoir. */
+    public function test_les_frais_recus_par_le_bailleur_sont_dus_a_l_agence_et_sa_caution_est_chez_lui(): void
+    {
+        $frais = $this->acompte($this->bailleur, 15_000, BookingPaymentType::Fee);
+        $this->assertTrue($frais->received_by_landlord);
+        $this->assertSame(['commission', 15_000], [DB::table('payout_clawbacks')->sole()->part, (int) DB::table('payout_clawbacks')->sole()->amount]);
+        foreach ([BookingPaymentType::SecurityDeposit, BookingPaymentType::Other] as $type) {
+            $this->assertTrue($this->acompte($this->bailleur, 20_000, $type)->received_by_landlord, $type->value);
+            $this->assertFalse($this->acompte($this->agent, 20_000, $type)->received_by_landlord);
+        }
+        $this->assertSame(1, DB::table('payout_clawbacks')->count());
+
+        // Retenus, puis rendus au client par lui : l'agence les lui doit.
+        $loyer = $this->du();
+        $this->regler($loyer, $this->agent);
+        $this->verse($this->reverser([$loyer->id])->assertJsonPath('data.net_amount', 165_000));
+        $this->rembourser($frais, ['refund_amount' => 15_000, 'returned_by' => 'landlord'])->assertOk();
+        $this->assertSame(15_000, (int) DB::table('payout_credits')->sole()->amount);
+    }
+
+    /** TCK-4090 (P351.01) — la commission payée autrement, « soldée à la main », se rend aussi quand l'encaissement s'annule. */
+    public function test_la_commission_soldee_a_la_main_se_rend_si_l_encaissement_s_annule(): void
+    {
+        $loyer = $this->du();
+        $this->regler($loyer, $this->bailleur);
+        $reprise = (int) DB::table('payout_clawbacks')->sole()->id;
+        $this->actingAsApi($this->admin)->postJson("/api/payout-clawbacks/{$reprise}/settle", ['note' => 'Payée en espèces'])->assertOk();
+
+        $this->annuler($loyer);
+
+        $this->assertSame(20_000, (int) DB::table('payout_credits')->sole()->amount);
     }
 }

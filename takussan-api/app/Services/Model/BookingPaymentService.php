@@ -172,8 +172,8 @@ class BookingPaymentService
             'transaction_id' => $data['transaction_id'] ?? null,
             'notes' => $data['notes'] ?? null,
         ]);
-        // P351.01 (ADR-0159, point 1) — saisi par le bailleur, c'est lui qui a reçu la somme.
-        $payment->received_by_landlord = $isPaid && EncaissementDuBailleur::concerne($payment->payment_type) && EncaissementDuBailleur::recuPar($user, $booking);
+        // P351.01 (ADR-0159, point 1) — saisi par le bailleur, c'est lui qui a reçu la somme, quelle qu'en soit la nature.
+        $payment->received_by_landlord = $isPaid && EncaissementDuBailleur::recuPar($user, $booking);
         $payment->save();
         if ($payment->received_by_landlord) {
             $this->duBailleur->retenirLaCommission($payment);
