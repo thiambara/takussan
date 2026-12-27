@@ -683,3 +683,39 @@ describe('P330.04 — le dialogue relit la règle à l’ouverture et n’envoie
     expect(api.appels('/api/admin/alert-rules/5')).toHaveLength(0);
   });
 });
+
+describe('TCK-4087 (P387) — une règle dont les destinataires sont partis', () => {
+  const VIDEE = regle({
+    id: 21,
+    event: 'ops_failed_jobs_spike',
+    recipients: { emails: ['parti@example.test'], webhooks: [] },
+    departed_emails: ['parti@example.test'],
+    reaches_someone: false,
+  });
+  const PERSONNE = 'Personne n’est prévenu : ajoutez un destinataire.';
+
+  it('la table et le dialogue le disent', async () => {
+    chemin = '/super-admin/alerts/rules';
+    servirLeJournal();
+    servirLesRegles([VIDEE, regle({ id: 22, event: 'super_admin_payout_approved' })]);
+    const user = userEvent.setup();
+    monter(<ReglesDesAlertes />, SUPER);
+
+    const videe = within(await screen.findByTestId('regle-21'));
+    expect(videe.getByText(PERSONNE)).toBeInTheDocument();
+    expect(videe.queryByText('parti@example.test')).toBeNull();
+    expect(within(screen.getByTestId('regle-22')).queryByText(PERSONNE)).toBeNull();
+
+    await user.click(videe.getByRole('button', { name: /^Modifier la règle/ }));
+    expect(within(await screen.findByTestId('dialogue-de-regle')).getByText(/parti@example\.test ne reçoit plus rien/)).toBeInTheDocument();
+  });
+
+  it('au téléphone aussi', async () => {
+    chemin = '/super-admin/alerts/rules';
+    servirLeJournal();
+    servirLesRegles([VIDEE]);
+    auTelephone();
+    monter(<ReglesDesAlertes />, SUPER);
+    expect(within(await screen.findByTestId('regles-telephone')).getByText(PERSONNE)).toBeInTheDocument();
+  });
+});

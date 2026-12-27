@@ -18830,7 +18830,8 @@
         "active": "Active",
         "emptyTitle": "Aucune règle.",
         "emptyDescription": "Créez-en une pour être prévenu par e-mail, Slack ou Discord.",
-        "failureExplained": "{count, plural, one {# envoi refusé} other {# envois refusés}}, le dernier le {date} : {raison}. Vérifiez le destinataire dans « Modifier »."
+        "failureExplained": "{count, plural, one {# envoi refusé} other {# envois refusés}}, le dernier le {date} : {raison}. Vérifiez le destinataire dans « Modifier ».",
+        "nobody": "Personne n’est prévenu : ajoutez un destinataire."
       },
       "dialog": {
         "event": "Événement",
@@ -18851,7 +18852,8 @@
         "active": "Active",
         "sendTest": "Envoyer un test à ces destinataires",
         "testSent": "{count, plural, one {Test envoyé à # destinataire.} other {Test envoyé à # destinataires.}}",
-        "testRefused": "Test refusé : {raison}"
+        "testRefused": "Test refusé : {raison}",
+        "departed": "{adresses} ne {n, plural, one {reçoit} other {reçoivent}} plus rien : compte bloqué, supprimé ou retiré de la console."
       }
     },
     "reviewModal": {

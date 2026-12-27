@@ -19439,7 +19439,8 @@
         "active": "Active",
         "emptyTitle": "No rules.",
         "emptyDescription": "Create one to be notified by email, Slack or Discord.",
-        "failureExplained": "{count, plural, one {# delivery refused} other {# deliveries refused}}, the last on {date}: {raison}. Check the recipient under “Edit”."
+        "failureExplained": "{count, plural, one {# delivery refused} other {# deliveries refused}}, the last on {date}: {raison}. Check the recipient under “Edit”.",
+        "nobody": "No one is notified: add a recipient."
       },
       "dialog": {
         "event": "Event",
@@ -19460,7 +19461,8 @@
         "active": "Active",
         "sendTest": "Send a test to these recipients",
         "testSent": "{count, plural, one {Test sent to # recipient.} other {Test sent to # recipients.}}",
-        "testRefused": "Test refused: {raison}"
+        "testRefused": "Test refused: {raison}",
+        "departed": "{adresses} no longer {n, plural, one {receives} other {receive}} anything: account blocked, deleted or removed from the console."
       }
     },
     "reviewModal": {

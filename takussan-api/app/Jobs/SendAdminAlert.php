@@ -8,6 +8,7 @@ use App\Models\AlertRule;
 use App\Notifications\Admin\DiscordWebhookAlert;
 use App\Notifications\Admin\EmailAlert;
 use App\Notifications\Admin\SlackWebhookAlert;
+use App\Services\Admin\DestinatairesPartis;
 use App\Support\AppKeyHmac;
 use App\Support\Logging\SafeExceptionContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -75,8 +76,10 @@ class SendAdminAlert implements ShouldQueue
         $targets = [];
 
         if (in_array('email', $channels, true)) {
+            // P387.01 — l'opérateur retiré ou le compte bloqué ne reçoit plus rien.
+            $partis = DestinatairesPartis::parmi($recipients['emails'] ?? []);
             foreach ($recipients['emails'] ?? [] as $email) {
-                if (is_string($email) && $email !== '') {
+                if (is_string($email) && $email !== '' && ! in_array($email, $partis, true)) {
                     $targets[] = self::target('email', $email, $email);
                 }
             }
@@ -113,8 +116,13 @@ class SendAdminAlert implements ShouldQueue
 
     private function deliverWithoutJournal(AlertRule $rule): void
     {
+        $targets = self::targets($rule);
+        // P387.02 — personne à prévenir : rien n'est parti, rien ne se date.
+        if ($targets === []) {
+            return;
+        }
         $failed = 0;
-        foreach (self::targets($rule) as $target) {
+        foreach ($targets as $target) {
             try {
                 $this->send($target['channel'], $target['address']);
             } catch (Throwable $e) {

@@ -855,6 +855,10 @@ export type AlertRule = {
   event_known: boolean;
   channels: string[];
   recipients: { emails?: string[]; webhooks?: string[] };
+  /** P387.01 — celles de `recipients.emails` qui ne reçoivent plus rien (compte bloqué, supprimé ou retiré de la console). */
+  departed_emails?: string[];
+  /** P387.02 — `false` : la règle ne prévient plus personne. */
+  reaches_someone?: boolean;
   is_active: boolean;
   last_triggered_at: string | null;
   failure_count: number;

@@ -3954,7 +3954,7 @@ est défini en code (`app/Domain/Alerts/AlertableEvents`) ; cette table ne porte
 | id | bigint PK | | auto | |
 | event | string | | | Identifiant de l'événement surveillé |
 | channels_json | jsonb | | | Canaux de diffusion — casté `array`, **NOT NULL sans DEFAULT**. ⚠ La raison écrite ici était « règle MySQL : pas de `DEFAULT` sur `JSON` » : elle est **périmée**, PostgreSQL accepte un `DEFAULT` sur `jsonb`. La colonne reste telle qu'elle est en base ; c'est la justification qui tombe, pas le schéma |
-| recipients_json | jsonb | | | Destinataires — casté `array`, mêmes contraintes |
+| recipients_json | jsonb | | | Destinataires — casté `array`, mêmes contraintes. Une adresse dont le compte est bloqué, supprimé ou retiré de la console n'est plus servie (rendue dans `departed_emails`) ; l'effacement du compte l'en retire (TCK-4087) |
 | is_active | boolean | | true | Règle active |
 | last_triggered_at | timestamp | oui | null | Dernier **envoi réussi** (TCK-3034). Le dernier déclenchement se lit dans [`alert_triggers`](#140-alerttrigger-), rendu `last_fired_at` par la liste des règles |
 | failure_count | unsignedInteger | | 0 | Compteur d'échecs de diffusion |

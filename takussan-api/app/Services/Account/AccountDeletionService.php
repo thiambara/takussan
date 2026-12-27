@@ -45,6 +45,7 @@ use App\Models\WhatsappContact;
 use App\Notifications\AccountDeletionExecutedNotification;
 use App\Notifications\AccountDeletionRequestedNotification;
 use App\Observers\Privacy\PrivacyRegistryObserver;
+use App\Services\Admin\DestinatairesPartis;
 use App\Services\Agency\AgencyMemberRemovalService;
 use App\Services\Agency\PresenceDansLAgence;
 use App\Services\Auth\AccountTokenRevoker;
@@ -582,6 +583,9 @@ class AccountDeletionService
         DB::table((string) config('auth.passwords.users.table', 'password_reset_tokens'))
             ->where('email', $originalEmail)
             ->delete();
+
+        // P387.01 (TCK-4087) — les règles d'alerte de la console gardent des adresses en clair, sans clé étrangère.
+        DestinatairesPartis::retirer((string) $originalEmail);
 
         // TCK-1060 (P57.04) — une invitation en cours qui vise le compte, par son identifiant ou
         // par son adresse d'origine, reste acceptable par la boîte et garde l'adresse en clair :

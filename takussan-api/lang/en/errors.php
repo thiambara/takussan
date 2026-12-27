@@ -118,6 +118,7 @@ return [
         'usage_unknown' => 'Unknown AI usage.',
     ],
     'alert_rule' => [
+        'no_recipient' => 'This rule would notify no one: add a recipient who still receives alerts.',
         'event_unknown' => 'Event removed: this rule will no longer fire, so it cannot be tested.',
     ],
     // TCK-3054 — la relance d'une annonce.
