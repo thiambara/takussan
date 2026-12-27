@@ -136,7 +136,7 @@ Deux constats, l'un dérivé du schéma, l'autre de `EXPLAIN` :
 
 **Conclusion : aucun index n'est posé ici.** Ni celui qu'on supposait (il existe), ni celui que la
 mesure désigne (il ne se justifie pas encore, et le poser sans mesure comparative en ferait un
-second). La justification est déposée pour [TCK-349](../todo/TCK-349-index-des-cles-etrangeres-nues.md),
+second). La justification est déposée pour [TCK-349](TCK-349-index-des-cles-etrangeres-nues.md),
 qui décidera avec les autres.
 
 ### Ce qui prouve que ce n'est pas un cache
