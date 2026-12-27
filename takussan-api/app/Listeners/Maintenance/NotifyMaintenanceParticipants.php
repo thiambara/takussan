@@ -11,8 +11,10 @@ use App\Models\MaintenanceRequest;
 use App\Models\User;
 use App\Services\Maintenance\MaintenanceParticipants;
 use App\Services\Maintenance\ProviderEligibility;
+use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\NotificationRenderer;
+use App\Services\Property\BailleurDuBien;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
 /**
@@ -259,7 +261,39 @@ class NotifyMaintenanceParticipants implements ShouldQueue
             };
         }
 
+        // TCK-4074 — qui a fait le geste, quand l'avis sait le dire. « Terminée par le prestataire » et « confirmée
+        // par le demandeur » sont déjà le texte de base de leur code.
+        if (array_key_exists(NotificationCode::AUTEUR, $code->optionalParams())) {
+            $partie = $this->partie($event->actor, $mr);
+            $dejaDite = match ($code) {
+                NotificationCode::MaintenanceCompleted => 'provider',
+                NotificationCode::MaintenanceConfirmed => 'requester',
+                default => null,
+            };
+            if ($partie !== null && $partie !== $dejaDite) {
+                $params[NotificationCode::AUTEUR] = $partie;
+            }
+        }
+
         $this->notifications->send($recipient, $code, $params, NotificationTarget::of('maintenance', $mr->id));
+    }
+
+    /** TCK-4074 — à quel titre l'auteur a agi sur cette intervention ; `null` pour un geste du système ou de la console. */
+    private function partie(?User $auteur, MaintenanceRequest $mr): ?string
+    {
+        if ($auteur === null) {
+            return null;
+        }
+        $bien = $mr->property;
+        $agence = $bien?->agency_id;
+
+        return match (true) {
+            $mr->assigned_to !== null && (int) $mr->assigned_to === (int) $auteur->id => 'provider',
+            BailleurDuBien::est($auteur, $bien?->user_id, $agence, $bien) => 'landlord',
+            $agence !== null && app(MembershipCapabilityResolver::class)->isStaffAt($auteur, (int) $agence) => 'agency',
+            $mr->requester?->is($auteur) === true => 'requester',
+            default => null,
+        };
     }
 
     /**

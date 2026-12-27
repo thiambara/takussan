@@ -110,6 +110,8 @@ class NotificationRenderer
                 NotificationCode::PARAM_COUNTER_OFFER_ANSWER => $this->counterOfferAnswer($value, $locale),
                 // TCK-2874
                 NotificationCode::PARAM_BOOKING_REJECTION_REASON => $this->bookingRejectionReason($value, $params['message'] ?? null, $locale, $textMax),
+                // TCK-4074
+                NotificationCode::PARAM_PARTY => $this->party($value, $locale),
                 default => is_scalar($value) && (string) $value !== '' ? $this->text((string) $value, $textMax) : '—',
             };
         }
@@ -240,7 +242,8 @@ class NotificationRenderer
     private function hasOptional(NotificationCode $code, array $params): bool
     {
         foreach (array_keys($code->optionalParams()) as $name) {
-            if (is_string($params[$name] ?? null) && $params[$name] !== '') {
+            // TCK-4074 — l'auteur choisit la variante `by`, pas le suffixe `_link`.
+            if ($name !== NotificationCode::AUTEUR && is_string($params[$name] ?? null) && $params[$name] !== '') {
                 return true;
             }
         }
@@ -281,6 +284,12 @@ class NotificationRenderer
         $key = 'bookings.dossier_pieces.'.$code;
 
         return trans()->has($key, $locale) ? __($key, [], $locale) : $code;
+    }
+
+    /** TCK-4074 — la partie qui a fait le geste (« l'agence »), jamais son code. */
+    private function party(mixed $code, string $locale): string
+    {
+        return in_array($code, NotificationCode::PARTIES, true) ? __('notifications.parties.'.$code, [], $locale) : '—';
     }
 
     /** TCK-2873 — la réponse du client à une contre-offre, jamais son code quand il est connu. */

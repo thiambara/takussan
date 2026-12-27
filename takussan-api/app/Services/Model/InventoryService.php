@@ -323,6 +323,10 @@ class InventoryService
             return $locked->refresh();
         });
 
+        // P374.05 (TCK-4074) — les deux parties peuvent contester, et elles seules (`InventoryPolicy::dispute`) : l'avis dit laquelle.
+        $locataire = $conteste->tenant?->user_id;
+        $partie = $locataire !== null && (int) $locataire === (int) $acteur->id ? 'tenant' : 'landlord';
+
         app(DestinatairesDeLEtatDesLieux::class)->avertir(
             $conteste,
             NotificationCode::InventoryDisputed,
@@ -330,6 +334,7 @@ class InventoryService
                 ->concat(DestinatairesDeLEtatDesLieux::agence($conteste))
                 ->unique('id')
                 ->reject(fn (User $user): bool => $user->is($acteur)),
+            [NotificationCode::AUTEUR => $partie],
         );
 
         return $conteste;

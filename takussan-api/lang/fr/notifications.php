@@ -248,6 +248,8 @@ return [
         'requested' => [
             'subject' => 'Résiliation anticipée demandée — bail :reference',
             'intro' => 'Une demande de résiliation anticipée a été initiée sur le bail :reference. Date effective : :date.',
+            'intro_by' => 'Une demande de résiliation anticipée a été faite par :author sur le bail :reference. Date effective : :date.',
+            'author' => ['tenant' => 'le locataire', 'landlord' => 'le bailleur', 'agency' => 'l\'agence', 'platform' => 'Takussan'],
         ],
         'cancelled' => [
             'subject' => 'Résiliation anticipée annulée — bail :reference',
@@ -266,6 +268,8 @@ return [
         'requested' => [
             'subject' => 'Annulation de la vente demandée — contrat :reference',
             'intro' => 'L\'annulation de la vente a été demandée sur le contrat :reference. Date d\'effet : :date.',
+            'intro_by' => 'L\'annulation de la vente a été demandée par :author sur le contrat :reference. Date d\'effet : :date.',
+            'author' => ['tenant' => 'l\'acheteur', 'landlord' => 'le vendeur', 'agency' => 'l\'agence', 'platform' => 'Takussan'],
         ],
         'cancelled' => [
             'subject' => 'Annulation de la vente retirée — contrat :reference',
@@ -333,6 +337,16 @@ return [
     // TCK-588 — salutation et bouton des e-mails rendus par code (CodedNotification).
     'greeting' => 'Bonjour,',
     'open' => 'Ouvrir',
+
+    // TCK-4074 — la partie qui a fait le geste, après « par » (`NotificationCode::PARAM_PARTY`).
+    'parties' => [
+        'client' => 'le client',
+        'requester' => 'le demandeur',
+        'provider' => 'le prestataire',
+        'tenant' => 'le locataire',
+        'landlord' => 'le bailleur',
+        'agency' => 'l\'agence',
+    ],
 
     // TCK-588 (ADR-0032) — une notification est un CODE rendu par surface dans la langue du destinataire : `codes.<code>.<surface>` (title, body, sms ; mail_subject/mail_body retombent sur title/body ; `_link` quand le lien de paiement est fourni). LangGroupParityTest garde les trois langues.
     'codes' => [
@@ -654,6 +668,8 @@ return [
                 'body' => 'La réservation :reference pour :property a été annulée.',
                 // TCK-4026 — au client, le motif que l'agence ou le bailleur a écrit.
                 'body_link' => 'La réservation :reference pour :property a été annulée. Motif : :reason',
+                'body_by' => 'La réservation :reference pour :property a été annulée par :by.',
+                'body_by_link' => 'La réservation :reference pour :property a été annulée par :by. Motif : :reason',
                 'sms' => 'Takussan : réservation :reference annulée (:property).',
             ],
             // TCK-2579 — au client : une candidature ou une offre saisie par l'agence en son nom.
@@ -1065,16 +1081,19 @@ return [
             'completed' => [
                 'title' => 'Intervention terminée : :request',
                 'body' => 'Le prestataire a terminé l\'intervention « :request ». Le demandeur doit confirmer la réparation.',
+                'body_by' => 'L\'intervention « :request » a été marquée terminée par :by. Le demandeur doit confirmer la réparation.',
                 'sms' => 'Takussan : Intervention terminée : :request',
             ],
             'confirmed' => [
                 'title' => 'Réparation confirmée : :request',
                 'body' => 'Le demandeur a confirmé la réparation : l\'intervention « :request » est clôturée.',
+                'body_by' => 'La réparation a été confirmée par :by : l\'intervention « :request » est clôturée.',
                 'sms' => 'Takussan : Réparation confirmée : :request',
             ],
             'contested' => [
                 'title' => 'Réparation contestée : :request',
                 'body' => 'Le problème persiste sur « :request ». Commentaire : :comment',
+                'body_by' => 'La réparation de « :request » est contestée par :by : le problème persiste. Commentaire : :comment',
                 'sms' => 'Takussan : Réparation contestée : :request',
             ],
             'auto_closed' => [
@@ -1085,6 +1104,7 @@ return [
             'cancelled' => [
                 'title' => 'Intervention annulée : :request',
                 'body' => 'L\'intervention « :request » a été annulée.',
+                'body_by' => 'L\'intervention « :request » a été annulée par :by.',
                 'sms' => 'Takussan : Intervention annulée : :request',
             ],
             'step_acknowledged' => [
@@ -1115,6 +1135,7 @@ return [
             'step_cancelled' => [
                 'title' => 'Votre demande « :request » : annulée',
                 'body' => 'Votre demande d\'intervention est désormais : annulée.',
+                'body_by' => 'Votre demande d\'intervention a été annulée par :by.',
                 'sms' => 'Takussan : Votre demande « :request » : annulée',
             ],
             'step_acknowledged_scheduled' => [
@@ -1148,11 +1169,13 @@ return [
             'cancelled_with_reason' => [
                 'title' => 'Intervention annulée : :request',
                 'body' => 'L\'intervention « :request » a été annulée. Motif : :reason',
+                'body_by' => 'L\'intervention « :request » a été annulée par :by. Motif : :reason',
                 'sms' => 'Takussan : Intervention annulée : :request',
             ],
             'step_cancelled_with_reason' => [
                 'title' => 'Votre demande « :request » : annulée',
                 'body' => 'Votre demande d\'intervention a été annulée. Motif : :reason',
+                'body_by' => 'Votre demande d\'intervention a été annulée par :by. Motif : :reason',
                 'sms' => 'Takussan : Votre demande « :request » : annulée',
             ],
             // TCK-2917 — à l'agence et au prestataire : le locataire demande un autre créneau.
@@ -1268,6 +1291,7 @@ return [
             'disputed' => [
                 'title' => 'État des lieux contesté : bail :reference',
                 'body' => 'L’état des lieux du bail :reference pour :property a été contesté. Ouvrez sa fiche pour lire la contestation.',
+                'body_by' => 'L’état des lieux du bail :reference pour :property a été contesté par :by. Ouvrez sa fiche pour lire la contestation.',
                 'sms' => 'Takussan : l’état des lieux du bail :reference a été contesté.',
             ],
             'signed_pdf_available' => [

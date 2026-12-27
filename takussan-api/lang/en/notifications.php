@@ -247,6 +247,8 @@ return [
         'requested' => [
             'subject' => 'Early termination requested — lease :reference',
             'intro' => 'An early termination has been requested on lease :reference. Effective date: :date.',
+            'intro_by' => 'An early termination was requested by :author on lease :reference. Effective date: :date.',
+            'author' => ['tenant' => 'the tenant', 'landlord' => 'the landlord', 'agency' => 'the agency', 'platform' => 'Takussan'],
         ],
         'cancelled' => [
             'subject' => 'Early termination cancelled — lease :reference',
@@ -265,6 +267,8 @@ return [
         'requested' => [
             'subject' => 'Sale cancellation requested — contract :reference',
             'intro' => 'The cancellation of the sale has been requested on contract :reference. Effective date: :date.',
+            'intro_by' => 'The cancellation of the sale was requested by :author on contract :reference. Effective date: :date.',
+            'author' => ['tenant' => 'the buyer', 'landlord' => 'the seller', 'agency' => 'the agency', 'platform' => 'Takussan'],
         ],
         'cancelled' => [
             'subject' => 'Sale cancellation withdrawn — contract :reference',
@@ -328,6 +332,16 @@ return [
     // TCK-588 — salutation et bouton des e-mails rendus par code (CodedNotification).
     'greeting' => 'Hello,',
     'open' => 'Open',
+
+    // TCK-4074 — la partie qui a fait le geste, après « par » (`NotificationCode::PARAM_PARTY`).
+    'parties' => [
+        'client' => 'the client',
+        'requester' => 'the requester',
+        'provider' => 'the service provider',
+        'tenant' => 'the tenant',
+        'landlord' => 'the landlord',
+        'agency' => 'the agency',
+    ],
 
     // TCK-588 (ADR-0032) — une notification est un CODE rendu par surface dans la langue du destinataire : `codes.<code>.<surface>` (title, body, sms ; mail_subject/mail_body retombent sur title/body ; `_link` quand le lien de paiement est fourni). LangGroupParityTest garde les trois langues.
     'codes' => [
@@ -649,6 +663,8 @@ return [
                 'body' => 'Booking :reference for :property was cancelled.',
                 // TCK-4026 — au client, le motif que l'agence ou le bailleur a écrit.
                 'body_link' => 'Booking :reference for :property was cancelled. Reason: :reason',
+                'body_by' => 'Booking :reference for :property was cancelled by :by.',
+                'body_by_link' => 'Booking :reference for :property was cancelled by :by. Reason: :reason',
                 'sms' => 'Takussan: booking :reference cancelled (:property).',
             ],
             // TCK-2579 — au client : une candidature ou une offre saisie par l'agence en son nom.
@@ -1059,16 +1075,19 @@ return [
             'completed' => [
                 'title' => 'Job completed: :request',
                 'body' => 'The service provider completed the job ":request". The requester must confirm the repair.',
+                'body_by' => 'The job ":request" was marked as completed by :by. The requester must confirm the repair.',
                 'sms' => 'Takussan: Job completed: :request',
             ],
             'confirmed' => [
                 'title' => 'Repair confirmed: :request',
                 'body' => 'The requester confirmed the repair: the job ":request" is closed.',
+                'body_by' => 'The repair was confirmed by :by: the job ":request" is closed.',
                 'sms' => 'Takussan: Repair confirmed: :request',
             ],
             'contested' => [
                 'title' => 'Repair contested: :request',
                 'body' => 'The problem persists on ":request". Comment: :comment',
+                'body_by' => 'The repair of ":request" is contested by :by: the problem persists. Comment: :comment',
                 'sms' => 'Takussan: Repair contested: :request',
             ],
             'auto_closed' => [
@@ -1079,6 +1098,7 @@ return [
             'cancelled' => [
                 'title' => 'Job cancelled: :request',
                 'body' => 'The job ":request" was cancelled.',
+                'body_by' => 'The job ":request" was cancelled by :by.',
                 'sms' => 'Takussan: Job cancelled: :request',
             ],
             'step_acknowledged' => [
@@ -1109,6 +1129,7 @@ return [
             'step_cancelled' => [
                 'title' => 'Your request ":request": cancelled',
                 'body' => 'Your maintenance request is now: cancelled.',
+                'body_by' => 'Your maintenance request was cancelled by :by.',
                 'sms' => 'Takussan: Your request ":request": cancelled',
             ],
             'step_acknowledged_scheduled' => [
@@ -1142,11 +1163,13 @@ return [
             'cancelled_with_reason' => [
                 'title' => 'Maintenance cancelled: :request',
                 'body' => 'The maintenance ":request" has been cancelled. Reason: :reason',
+                'body_by' => 'The maintenance ":request" has been cancelled by :by. Reason: :reason',
                 'sms' => 'Takussan: Maintenance cancelled: :request',
             ],
             'step_cancelled_with_reason' => [
                 'title' => 'Your request ":request": cancelled',
                 'body' => 'Your maintenance request has been cancelled. Reason: :reason',
+                'body_by' => 'Your maintenance request was cancelled by :by. Reason: :reason',
                 'sms' => 'Takussan: Your request ":request": cancelled',
             ],
             // TCK-2917 — to the agency and the provider: the tenant asks for another time slot.
@@ -1262,6 +1285,7 @@ return [
             'disputed' => [
                 'title' => 'Inventory disputed: lease :reference',
                 'body' => 'The inventory of lease :reference for :property has been disputed. Open its page to read the dispute.',
+                'body_by' => 'The inventory of lease :reference for :property was disputed by :by. Open its page to read the dispute.',
                 'sms' => 'Takussan: the inventory of lease :reference has been disputed.',
             ],
             'signed_pdf_available' => [

@@ -93,6 +93,13 @@ class LeaseEarlyTerminationDeliveryTest extends TestCase
         $service->request($bail, $bailleur, ['effective_date' => now()->addDays(45)->toDateString(), 'reason' => 'Mutation']);
         $this->assertCloche($bail, 'notifications.lease_early_termination.requested.subject', [$bailleur, $locataire]);
 
+        // P374.04 — la demande aussi dit de qui elle vient, dans la cloche et par courriel.
+        $demande = 'Une demande de résiliation anticipée a été faite par le bailleur sur le bail '.$bail->reference_number.'.';
+        $this->assertStringStartsWith($demande, (string) AppNotification::query()->where('user_id', $locataire->id)->latest('id')->value('body'));
+        app()->setLocale('fr');
+        $courriel = new LeaseEarlyTerminationNotification($bail->fresh(), LeaseEarlyTerminationNotification::TRANSITION_REQUESTED, null, 'landlord');
+        $this->assertStringStartsWith($demande, $courriel->toMail($locataire)->introLines[0]);
+
         $service->cancel($bail->fresh(), $bailleur);
         $this->assertCloche($bail, 'notifications.lease_early_termination.cancelled.subject', [$bailleur, $locataire]);
 

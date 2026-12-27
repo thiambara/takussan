@@ -25376,7 +25376,10 @@
         },
         "cancelled": {
           "title": "Réservation bi neenal nañu ko",
-          "body": "Réservation {reference} ngir {property}, neenal nañu ko."
+          "body": "La réservation {reference} pour {property} a été annulée.",
+          "body_by": "La réservation {reference} pour {property} a été annulée {by, select, client {par le client} landlord {par le bailleur} agency {par l'agence} other {}}.",
+          "body_link": "La réservation {reference} pour {property} a été annulée. Motif : {reason}",
+          "body_by_link": "La réservation {reference} pour {property} a été annulée {by, select, client {par le client} landlord {par le bailleur} agency {par l'agence} other {}}. Motif : {reason}"
         },
         "requested_undated": {
           "title": "Laaj bu bees",
@@ -25642,15 +25645,18 @@
         },
         "completed": {
           "title": "Liggéey bi jeex na : {request}",
-          "body": "Prestataire bi jeexal na liggéey bi « {request} ». Ki laaj war na wóoral ne defar nañu ko."
+          "body": "Le prestataire a terminé l'intervention « {request} ». Le demandeur doit confirmer la réparation.",
+          "body_by": "L'intervention « {request} » a été marquée terminée {by, select, landlord {par le bailleur} agency {par l'agence} requester {par le demandeur} provider {par le prestataire} other {}}. Le demandeur doit confirmer la réparation."
         },
         "confirmed": {
           "title": "Defar bi wóor na : {request}",
-          "body": "Ki laaj wóoral na defar bi : liggéey bi « {request} » tëj nañu ko."
+          "body": "Le demandeur a confirmé la réparation : l'intervention « {request} » est clôturée.",
+          "body_by": "La réparation a été confirmée {by, select, landlord {par le bailleur} agency {par l'agence} requester {par le demandeur} provider {par le prestataire} other {}} : l'intervention « {request} » est clôturée."
         },
         "contested": {
           "title": "Defar bi ñu ngi koy weddi : {request}",
-          "body": "Jafe-jafe bi des na ci « {request} ». Kàddu : {comment}"
+          "body": "Le problème persiste sur « {request} ». Commentaire : {comment}",
+          "body_by": "La réparation de « {request} » est contestée {by, select, landlord {par le bailleur} agency {par l'agence} requester {par le demandeur} provider {par le prestataire} other {}} : le problème persiste. Commentaire : {comment}"
         },
         "auto_closed": {
           "title": "Liggéey bi tëj nañu ko : {request}",
@@ -25658,7 +25664,8 @@
         },
         "cancelled": {
           "title": "Liggéey bi neenal nañu ko : {request}",
-          "body": "Liggéey bi « {request} » neenal nañu ko."
+          "body": "L'intervention « {request} » a été annulée.",
+          "body_by": "L'intervention « {request} » a été annulée {by, select, landlord {par le bailleur} agency {par l'agence} requester {par le demandeur} provider {par le prestataire} other {}}."
         },
         "step_acknowledged": {
           "title": "Sa laaj « {request} » : jot nañu ko",
@@ -25682,7 +25689,8 @@
         },
         "step_cancelled": {
           "title": "Sa laaj « {request} » : neenal nañu ko",
-          "body": "Sa laaj liggéey léegi mungi : neenal nañu ko."
+          "body": "Votre demande d'intervention est désormais : annulée.",
+          "body_by": "Votre demande d'intervention a été annulée {by, select, landlord {par le bailleur} agency {par l'agence} requester {par le demandeur} provider {par le prestataire} other {}}."
         },
         "step_acknowledged_scheduled": {
           "title": "Sa laaj « {request} » : jot nañu ko",
@@ -25714,11 +25722,13 @@
         },
         "cancelled_with_reason": {
           "title": "Intervention annulée : {request}",
-          "body": "L'intervention « {request} » a été annulée. Motif : {reason}"
+          "body": "L'intervention « {request} » a été annulée. Motif : {reason}",
+          "body_by": "L'intervention « {request} » a été annulée {by, select, landlord {par le bailleur} agency {par l'agence} requester {par le demandeur} provider {par le prestataire} other {}}. Motif : {reason}"
         },
         "step_cancelled_with_reason": {
           "title": "Votre demande « {request} » : annulée",
-          "body": "Votre demande d'intervention a été annulée. Motif : {reason}"
+          "body": "Votre demande d'intervention a été annulée. Motif : {reason}",
+          "body_by": "Votre demande d'intervention a été annulée {by, select, landlord {par le bailleur} agency {par l'agence} requester {par le demandeur} provider {par le prestataire} other {}}. Motif : {reason}"
         },
         "reschedule_requested": {
           "title": "Autre créneau demandé : « {request} »",
@@ -26041,7 +26051,8 @@
         },
         "disputed": {
           "title": "État des lieux contesté : bail {reference}",
-          "body": "L’état des lieux du bail {reference} pour {property} a été contesté. Ouvrez sa fiche pour lire la contestation."
+          "body": "L’état des lieux du bail {reference} pour {property} a été contesté. Ouvrez sa fiche pour lire la contestation.",
+          "body_by": "L’état des lieux du bail {reference} pour {property} a été contesté {by, select, tenant {par le locataire} landlord {par le bailleur} other {}}. Ouvrez sa fiche pour lire la contestation."
         },
         "signature_requested": {
           "title": "État des lieux à signer : bail {reference}",

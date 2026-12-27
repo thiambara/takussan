@@ -183,6 +183,54 @@ class MaintenanceNotificationsTest extends TestCase
         $this->assertSame(1, AppNotification::query()->where('user_id', $mr->assigned_to)->count());
     }
 
+    /** P374.02 — l'agence et le bailleur peuvent annuler : chacun apprend lequel l'a fait. */
+    public function test_l_annulation_dit_qui_a_annule(): void
+    {
+        foreach (['landlord' => 'le bailleur', 'agency' => 'l\'agence'] as $partie => $libelle) {
+            $s = $this->maintenanceScenario(MaintenanceStatus::InProgress);
+            Sanctum::actingAs($partie === 'landlord' ? $s['landlord'] : $this->agentOf($s['agency']));
+            $this->putJson("/api/maintenance-requests/{$s['mr']->id}/status", ['status' => 'cancelled', 'reason' => 'Doublon'])->assertOk();
+
+            $this->assertSame("L'intervention « {$s['mr']->title} » a été annulée par {$libelle}. Motif : Doublon", $this->corps($s['provider']));
+            $this->assertSame("Votre demande d'intervention a été annulée par {$libelle}. Motif : Doublon", $this->corps($s['tenant']));
+        }
+    }
+
+    /** P374.03 — terminée par l'agence, l'intervention n'est pas annoncée « terminée par le prestataire ». */
+    public function test_une_fin_ou_une_confirmation_n_est_pas_attribuee_a_qui_ne_l_a_pas_faite(): void
+    {
+        ['mr' => $mr, 'agency' => $agency, 'landlord' => $landlord, 'provider' => $provider, 'tenant' => $tenant] = $this->maintenanceScenario(MaintenanceStatus::InProgress);
+        $agent = $this->agentOf($agency);
+
+        event(new MaintenanceStatusChanged($mr, MaintenanceStatus::InProgress, MaintenanceStatus::Completed, $agent, MaintenanceStatusChanged::CAUSE_COMPLETED));
+        $this->assertSame("L'intervention « {$mr->title} » a été marquée terminée par l'agence. Le demandeur doit confirmer la réparation.", $this->corps($landlord));
+
+        event(new MaintenanceStatusChanged($mr, MaintenanceStatus::Completed, MaintenanceStatus::Closed, $agent, MaintenanceStatusChanged::CAUSE_CONFIRMED));
+        $this->assertSame("La réparation a été confirmée par l'agence : l'intervention « {$mr->title} » est clôturée.", $this->corps($provider));
+
+        // Témoins : faits par qui les fait d'ordinaire, les textes d'avant.
+        event(new MaintenanceStatusChanged($mr, MaintenanceStatus::InProgress, MaintenanceStatus::Completed, $provider, MaintenanceStatusChanged::CAUSE_COMPLETED));
+        $this->assertStringStartsWith('Le prestataire a terminé', $this->corps($landlord));
+        event(new MaintenanceStatusChanged($mr, MaintenanceStatus::Completed, MaintenanceStatus::Closed, $tenant, MaintenanceStatusChanged::CAUSE_CONFIRMED));
+        $this->assertStringStartsWith('Le demandeur a confirmé', $this->corps($provider));
+    }
+
+    /** P374.03 — la contestation aussi vient du demandeur, de l'agence ou du bailleur. */
+    public function test_la_contestation_dit_qui_conteste(): void
+    {
+        ['mr' => $mr, 'landlord' => $landlord, 'provider' => $provider, 'tenant' => $tenant] = $this->maintenanceScenario(MaintenanceStatus::Completed);
+
+        foreach ([[$tenant, 'le demandeur'], [$landlord, 'le bailleur']] as [$auteur, $libelle]) {
+            event(new MaintenanceStatusChanged($mr, MaintenanceStatus::Completed, MaintenanceStatus::InProgress, $auteur, MaintenanceStatusChanged::CAUSE_CONTESTED, ['comment' => 'Fuite']));
+            $this->assertSame("La réparation de « {$mr->title} » est contestée par {$libelle} : le problème persiste. Commentaire : Fuite", $this->corps($provider));
+        }
+    }
+
+    private function corps(User $user): string
+    {
+        return (string) AppNotification::query()->where('user_id', $user->id)->latest('id')->firstOrFail()->body;
+    }
+
     /** @return list<string> */
     /**
      * TCK-1349 (P153.08) — sur un bien d'agence, l'assigné que `ProviderEligibility::isAssignable`

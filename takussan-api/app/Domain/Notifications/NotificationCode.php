@@ -502,6 +502,18 @@ enum NotificationCode: string
      */
     public const PARAM_BOOKING_REJECTION_REASON = 'booking_rejection_reason';
 
+    /**
+     * TCK-4074 — la PARTIE qui a fait le geste, CODÉE ({@see self::PARTIES}), traduite au rendu sous
+     * `notifications.parties.<code>`. La cloche du front reçoit le code brut, que son texte ICU lit par un `select`.
+     */
+    public const PARAM_PARTY = 'party';
+
+    /** TCK-4074 — le paramètre facultatif qui porte l'auteur d'un geste que plusieurs parties peuvent faire. */
+    public const AUTEUR = 'by';
+
+    /** @var list<string> */
+    public const PARTIES = ['client', 'requester', 'provider', 'tenant', 'landlord', 'agency'];
+
     /** P324.07 (TCK-3762) — l'avis au bailleur d'une échéance encaissée, à la main ou en ligne : la caution a le sien. */
     public static function encaissementDuBailleur(?LeasePaymentType $type): self
     {
@@ -965,7 +977,11 @@ enum NotificationCode: string
             // refus d'avant ou sans motif (le texte de base, sans « Motif : »).
             // TCK-3619 — `contact_reason` : le motif codé seul, vers un client sans compte (variante `contact`).
             // TCK-4026 — le motif partagé d'une annulation, à un client avec compte.
-            self::BookingCancelled => ['reason' => self::PARAM_TEXT],
+            self::BookingCancelled => ['reason' => self::PARAM_TEXT, self::AUTEUR => self::PARAM_PARTY],
+            // TCK-4074 — qui a fait le geste ; absent d'un avis d'avant, ou d'un geste du système.
+            self::MaintenanceCancelled, self::MaintenanceCancelledWithReason, self::MaintenanceStepCancelled,
+            self::MaintenanceStepCancelledWithReason, self::MaintenanceCompleted, self::MaintenanceConfirmed,
+            self::MaintenanceContested, self::InventoryDisputed => [self::AUTEUR => self::PARAM_PARTY],
             self::BookingRejected => ['reason_code' => self::PARAM_BOOKING_REJECTION_REASON, 'message' => self::PARAM_TEXT, 'contact_reason' => self::PARAM_BOOKING_REJECTION_REASON],
             default => [],
         };
@@ -1026,10 +1042,15 @@ enum NotificationCode: string
      * TCK-3619 — `contact` : le refus d'une demande annoncé à un client sans compte, dont le SMS dit le motif
      * codé ; celui d'un compte ne le dit pas, l'e-mail et la cloche le portent.
      *
+     * TCK-4074 — `by` : l'avis dit quelle partie a fait le geste.
+     *
      * @param  array<string, mixed>  $params
      */
     public function variant(array $params): ?string
     {
+        if (array_key_exists(self::AUTEUR, $this->optionalParams())) {
+            return in_array($params[self::AUTEUR] ?? null, self::PARTIES, true) ? self::AUTEUR : null;
+        }
         if ($this === self::BookingRejected) {
             return is_string($params['contact_reason'] ?? null) ? 'contact' : null;
         }
@@ -1053,7 +1074,7 @@ enum NotificationCode: string
             self::LeasePaymentDueSoon, self::LeasePaymentOverdue => ['rent', 'charges', 'charges_url'],
             self::LeasePaymentOverdueLandlord => ['rent', 'charges'],
             self::BookingRejected => ['contact_reason'],
-            default => [],
+            default => array_key_exists(self::AUTEUR, $this->optionalParams()) ? [self::AUTEUR] : [],
         };
     }
 

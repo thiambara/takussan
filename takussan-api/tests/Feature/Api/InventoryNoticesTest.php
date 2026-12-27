@@ -130,6 +130,18 @@ class InventoryNoticesTest extends TestCase
         $this->assertAvises([$this->tenantUser, $this->author], self::DISPUTED);
     }
 
+    /** P374.05 — le locataire ou le bailleur conteste : l'avis dit lequel. */
+    public function test_l_avis_de_contestation_dit_qui_conteste(): void
+    {
+        foreach ([[$this->tenantUser, $this->owner, 'le locataire'], [$this->owner, $this->tenantUser, 'le bailleur']] as [$auteur, $lecteur, $libelle]) {
+            Inventory::query()->whereKey($this->inventory->id)->update(['status' => 'pending_signature']);
+            $this->contester($auteur);
+
+            $avis = AppNotification::query()->where('code', self::DISPUTED)->where('user_id', $lecteur->id)->latest('id')->firstOrFail();
+            $this->assertStringContainsString("a été contesté par {$libelle}.", (string) $avis->body);
+        }
+    }
+
     public function test_l_auteur_parti_laisse_l_avis_de_contestation_aux_administrateurs(): void
     {
         AgentProfile::query()->where('user_id', $this->author->id)->update(['status' => 'suspended']);

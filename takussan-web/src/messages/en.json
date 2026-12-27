@@ -25376,7 +25376,10 @@
         },
         "cancelled": {
           "title": "Booking cancelled",
-          "body": "Booking {reference} for {property} was cancelled."
+          "body": "Booking {reference} for {property} was cancelled.",
+          "body_by": "Booking {reference} for {property} was cancelled {by, select, client {by the client} landlord {by the landlord} agency {by the agency} other {}}.",
+          "body_link": "Booking {reference} for {property} was cancelled. Reason: {reason}",
+          "body_by_link": "Booking {reference} for {property} was cancelled {by, select, client {by the client} landlord {by the landlord} agency {by the agency} other {}}. Reason: {reason}"
         },
         "requested_undated": {
           "title": "New request",
@@ -25642,15 +25645,18 @@
         },
         "completed": {
           "title": "Job completed: {request}",
-          "body": "The service provider completed the job \"{request}\". The requester must confirm the repair."
+          "body": "The service provider completed the job \"{request}\". The requester must confirm the repair.",
+          "body_by": "The job \"{request}\" was marked as completed {by, select, landlord {by the landlord} agency {by the agency} requester {by the requester} provider {by the service provider} other {}}. The requester must confirm the repair."
         },
         "confirmed": {
           "title": "Repair confirmed: {request}",
-          "body": "The requester confirmed the repair: the job \"{request}\" is closed."
+          "body": "The requester confirmed the repair: the job \"{request}\" is closed.",
+          "body_by": "The repair was confirmed {by, select, landlord {by the landlord} agency {by the agency} requester {by the requester} provider {by the service provider} other {}}: the job \"{request}\" is closed."
         },
         "contested": {
           "title": "Repair contested: {request}",
-          "body": "The problem persists on \"{request}\". Comment: {comment}"
+          "body": "The problem persists on \"{request}\". Comment: {comment}",
+          "body_by": "The repair of \"{request}\" is contested {by, select, landlord {by the landlord} agency {by the agency} requester {by the requester} provider {by the service provider} other {}}: the problem persists. Comment: {comment}"
         },
         "auto_closed": {
           "title": "Job closed: {request}",
@@ -25658,7 +25664,8 @@
         },
         "cancelled": {
           "title": "Job cancelled: {request}",
-          "body": "The job \"{request}\" was cancelled."
+          "body": "The job \"{request}\" was cancelled.",
+          "body_by": "The job \"{request}\" was cancelled {by, select, landlord {by the landlord} agency {by the agency} requester {by the requester} provider {by the service provider} other {}}."
         },
         "step_acknowledged": {
           "title": "Your request \"{request}\": acknowledged",
@@ -25682,7 +25689,8 @@
         },
         "step_cancelled": {
           "title": "Your request \"{request}\": cancelled",
-          "body": "Your maintenance request is now: cancelled."
+          "body": "Your maintenance request is now: cancelled.",
+          "body_by": "Your maintenance request was cancelled {by, select, landlord {by the landlord} agency {by the agency} requester {by the requester} provider {by the service provider} other {}}."
         },
         "step_acknowledged_scheduled": {
           "title": "Your request \"{request}\": acknowledged",
@@ -25714,11 +25722,13 @@
         },
         "cancelled_with_reason": {
           "title": "Maintenance cancelled: {request}",
-          "body": "The maintenance \"{request}\" has been cancelled. Reason: {reason}"
+          "body": "The maintenance \"{request}\" has been cancelled. Reason: {reason}",
+          "body_by": "The maintenance \"{request}\" has been cancelled {by, select, landlord {by the landlord} agency {by the agency} requester {by the requester} provider {by the service provider} other {}}. Reason: {reason}"
         },
         "step_cancelled_with_reason": {
           "title": "Your request \"{request}\": cancelled",
-          "body": "Your maintenance request has been cancelled. Reason: {reason}"
+          "body": "Your maintenance request has been cancelled. Reason: {reason}",
+          "body_by": "Your maintenance request was cancelled {by, select, landlord {by the landlord} agency {by the agency} requester {by the requester} provider {by the service provider} other {}}. Reason: {reason}"
         },
         "reschedule_requested": {
           "title": "Another time slot requested: \"{request}\"",
@@ -26041,7 +26051,8 @@
         },
         "disputed": {
           "title": "Inventory disputed: lease {reference}",
-          "body": "The inventory of lease {reference} for {property} has been disputed. Open its page to read the dispute."
+          "body": "The inventory of lease {reference} for {property} has been disputed. Open its page to read the dispute.",
+          "body_by": "The inventory of lease {reference} for {property} was disputed {by, select, tenant {by the tenant} landlord {by the landlord} other {}}. Open its page to read the dispute."
         },
         "signature_requested": {
           "title": "Inventory to sign: lease {reference}",
