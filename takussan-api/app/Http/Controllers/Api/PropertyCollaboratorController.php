@@ -89,13 +89,16 @@ class PropertyCollaboratorController extends Controller
             $data['commission_share'] = null;
         }
 
-        $collaborator = DB::transaction(function () use ($property, $collaborator, $data, $partDemandee) {
+        $collaborator = DB::transaction(function () use ($request, $property, $collaborator, $data, $partDemandee) {
             $collaborator = $this->relireSousLeVerrouDuBien($property, $collaborator);
 
-            if ($partDemandee && $data['commission_share'] !== null) {
+            // Une ligne qui devient `agent` apporte la part qu'elle portait déjà : elle se juge comme une part demandée.
+            $part = $partDemandee ? $data['commission_share']
+                : ($request->roleApres() === CollaboratorRole::Agent && $collaborator->role !== CollaboratorRole::Agent ? $collaborator->commission_share : null);
+            if ($part !== null) {
                 $this->assertCommissionWithinCapLocked(
                     $property,
-                    (float) ($data['commission_share'] ?? 0),
+                    (float) $part,
                     excludingCollaboratorId: $collaborator->id,
                 );
             }
@@ -228,7 +231,8 @@ class PropertyCollaboratorController extends Controller
         // pas le verrou. Le verrou était du code jamais exécuté par la suite.
         Property::query()->whereKey($property->getKey())->lockForUpdate()->firstOrFail();
 
-        $query = $property->collaborators();
+        // TCK-4090 (P86.03) — le grand livre ne sert que le rôle `agent` : la part restée sur une autre ligne ne prend pas de place.
+        $query = $property->collaborators()->where('role', CollaboratorRole::Agent->value);
         if ($excludingCollaboratorId !== null) {
             $query->where('id', '!=', $excludingCollaboratorId);
         }
