@@ -1,13 +1,13 @@
 ---
 id: TCK-2950
 title: "CI du front — Vitest en 4 shards parallèles, le statique à côté, le check requis devient l'agrégateur"
-status: doing
+status: done
 phase: P2
 family: technique
 estimate: S
 wave: null
 created: 2026-11-16
-updated: 2026-11-16
+updated: 2026-12-27
 depends_on: []
 blocks: []
 spec_refs:
@@ -25,7 +25,7 @@ tags: [infra, github, ci, front, vitest, adr-0063]
 
 Aucune donnée applicative. [ADR-0063](../../../adr/0063-attestation-de-ci-par-arbre.md) (attestation
 par arbre), amendé le 2026-11-16 pour le front ; pendant côté API :
-[TCK-637](../done/TCK-637-ci-parallele-couverture-decouplee.md).
+[TCK-637](TCK-637-ci-parallele-couverture-decouplee.md).
 
 Mesure de départ (2026-11-16, runs `web-ci.yml` 43921607586, 43916471402, 43915535384) : le job unique
 `quality` dure ~30 min, dont **Vitest 18-26 min** (1 919 fichiers, 17 076 tests ;
@@ -47,20 +47,20 @@ a joué la suite entière : sa durée vaut mesure.
 
 ## Delta à produire
 
-- [ ] `web-ci.yml` : job `tests` en matrice `shard: [1, 2, 3, 4]`,
+- [x] `web-ci.yml` : job `tests` en matrice `shard: [1, 2, 3, 4]`,
       `npx vitest run --shard=${{ matrix.shard }}/${{ strategy.job-total }}`, `fail-fast: false`.
-- [ ] `web-ci.yml` : job `statique` — ESLint, `tsc --noEmit`, les `check:*`, build, poids des routes —
+- [x] `web-ci.yml` : job `statique` — ESLint, `tsc --noEmit`, les `check:*`, build, poids des routes —
       en même temps que les shards (les deux ne dépendent que d'`attestation`).
-- [ ] `web-ci.yml` : job `quality` (nom inchangé) = agrégateur, `needs: [attestation, statique, tests]`,
+- [x] `web-ci.yml` : job `quality` (nom inchangé) = agrégateur, `needs: [attestation, statique, tests]`,
       `if: ${{ !cancelled() }}`, verdict explicite, puis dépôt de l'attestation.
-- [ ] `scripts/check-ci-attestation.mjs` : forme du front tenue (jobs lourds sautés sur l'attestation et
+- [x] `scripts/check-ci-attestation.mjs` : forme du front tenue (jobs lourds sautés sur l'attestation et
       sans dépôt, matrice 1..N, agrégateur sous `!cancelled()` qui lit les deux `result` avant le dépôt,
       nom du check requis).
-- [ ] Amendement d'ADR-0063 daté du 2026-11-16.
+- [x] Amendement d'ADR-0063 daté du 2026-11-16.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Durée du check requis `Web (ESLint + tsc + Vitest + build)` (du premier job démarré au
+- [x] AC1 — Durée du check requis `Web (ESLint + tsc + Vitest + build)` (du premier job démarré au
       `completedAt` de l'agrégateur) relevée en CI : avant = les trois runs ci-dessus ; après = trois runs
       qui jouent réellement les shards (non sautés par l'attestation), avec la durée de chaque shard et
       du job statique — un shard nettement plus lourd que les autres se dit.
@@ -98,8 +98,17 @@ _(à remplir par implementing-specs)_
 - **AC1, deuxième relevé** — run de `5b5e5c98f` : shards 7,0 / 6,7 / 9,6 / 9,4 min, `statique` 7,9 min,
   agrégateur 5 s. Le troisième se relèvera sur la prochaine PR qui touche le front.
 
-## Reste sur dev
+## Clôture (2026-12-27)
 
-Le code est fusionné (#1688, `8554e877a`) ; AC2 et AC3 sont tenus, AC1 a deux relevés sur trois.
-**Reste le troisième relevé d'AC1** : la durée du check requis `Web (ESLint + tsc + Vitest + build)` sur
-la prochaine PR qui touche le front (premier job → verdict de l'agrégateur). Puis passer le ticket à `done`.
+**AC1, troisième relevé** — run 44307241392 (PR `feat/le-fil`, `186974125`, 2026-11-18), les 4 shards joués :
+du premier job au verdict de l'agrégateur, **8,4 min** (12:47:14 → 12:55:37). Par job : `statique` 6,5 min,
+shards 7,4 / 6,9 / 8,0 / 6,6 min, agrégateur 6 s. Aucun shard ne se détache. Avec les deux relevés du
+2026-11-16 (9,8 min pour le premier), le check requis est passé de ~30 min à environ 10 au plus.
+
+Depuis, le découpage est passé à 6 shards et le statique à trois jobs ; relevé du 2026-12-26 pour mémoire,
+run 52027074853 : 6,5 min (23:47:24 → 23:53:55), artefact `ci-vert-web-472468d4…` déposé.
+
+```bash
+gh api "repos/thiambara/takussan/actions/runs/44307241392/jobs?per_page=60" \
+  -q '.jobs[]|[.name,.conclusion,.started_at,.completed_at]|@tsv'
+```
