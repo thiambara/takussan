@@ -149,9 +149,11 @@ services:
   # est le SEUL consommateur : un worker de `database` qui lirait `long` les relivrerait après 90 s.
   # Effet de bord voulu : une évaluation de 30 min ne retient plus `notifications-urgent`.
   # `scripts/check-queues.mjs` lit la connexion de chaque `queue:work` et le délai de chaque job.
+  # `--timeout=60` de `worker` : au-dessus des 50 s d'une notification SMS (chaîne de fournisseurs comprise), sous les
+  # 90 s de reprise. Plus court, un SMS déjà accepté par le fournisseur repartirait (P27.04, même garde).
   worker:
     <<: [*api, *apres-release]
-    command: php artisan queue:work --queue=notifications-urgent,default --sleep=3 --tries=3 --max-time=3600
+    command: php artisan queue:work --queue=notifications-urgent,default --timeout=60 --sleep=3 --tries=3 --max-time=3600
     stop_grace_period: 60s
     mem_limit: 384m
 

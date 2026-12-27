@@ -7,7 +7,7 @@ family: technique
 estimate: S
 wave: null
 created: 2026-10-16
-updated: 2026-10-25
+updated: 2026-12-27
 depends_on: []
 blocks: []
 spec_refs:
@@ -49,10 +49,12 @@ où chaque constat est sourcé et daté.
   Dokploy, puis vérifier qu'un SMS lié à une notification part par LAfricaMobile avec son
   `ret_url`. Le code envoie déjà sans accusé quand la clé manque, une fois la piste faite par
   l'implémenteur.
-- [ ] **P27.04** — `deploy/takussan/compose.api.yml` : `--timeout` explicite sur `queue:work`,
+- [x] **P27.04** — `deploy/takussan/compose.api.yml` : `--timeout` explicite sur `queue:work`,
   supérieur au budget de la chaîne et au `$timeout` des notifications SMS ; vérifier que
   `retry_after` de la connexion `database` reste au-dessus (voir aussi P05.06, déjà noté hors
   agents avec le `stop_grace_period`).
+  *2026-12-27 : `--timeout=60` sur `worker`, entre les 50 s d'une notification SMS et les 90 s de reprise ;
+  `check-queues.mjs` le garde. AC2 attend la relecture sur la préproduction, après promotion.*
 - *2026-10-25 : la ligne **P05.09** (`CACHE_PREFIX` par environnement) est retirée. La piste est
   `caduc`, car depuis TCK-880 chaque environnement a son Redis (ADR-0069 § 4). Le préfixe ne
   protège donc plus rien.*
