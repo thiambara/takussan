@@ -429,7 +429,7 @@ describe("TCK-1321 (P117.03) — les zones d'intervention de l'agent", () => {
 
     render(withIntl(await Page({ params: params() })));
 
-    expect(screen.getByText(/Dakar · Location · /)).toBeInTheDocument();
+    expect(screen.getByText(/· Dakar · Location$/)).toBeInTheDocument();
     expect(screen.queryByText(/Plateau/)).not.toBeInTheDocument();
   });
 });
