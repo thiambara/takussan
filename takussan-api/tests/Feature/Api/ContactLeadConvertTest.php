@@ -159,4 +159,21 @@ class ContactLeadConvertTest extends ApiTestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('allow_duplicate');
     }
+
+    /** P370.02 (TCK-4070) — la fiche née d'une demande a pour référent le destinataire de la demande, pas le collègue qui a cliqué. */
+    public function test_la_fiche_convertie_a_pour_referent_le_destinataire_de_la_demande(): void
+    {
+        $x = $this->agence();
+        [$agent, $admin] = [$this->personnel($x), $this->personnel($x, 'agency_admin')];
+        $creer = fn (?int $destinataire) => PropertyContactLead::factory()->create([
+            'property_id' => $this->bienDe($x)->id, 'agency_id' => $x->id, 'recipient_user_id' => $destinataire,
+        ])->id;
+        Sanctum::actingAs($admin);
+
+        $deLAgent = $this->postJson('/api/contact-leads/'.$creer($agent->id).'/convert')->assertCreated()->json('customer.id');
+        $dePersonne = $this->postJson('/api/contact-leads/'.$creer(null).'/convert')->assertCreated()->json('customer.id');
+
+        $this->assertSame($agent->id, Customer::query()->findOrFail($deLAgent)->relationships()->where('is_primary', true)->sole()->user_id);
+        $this->assertSame($admin->id, Customer::query()->findOrFail($dePersonne)->relationships()->where('is_primary', true)->sole()->user_id);
+    }
 }

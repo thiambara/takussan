@@ -116,7 +116,7 @@ class AgentPortfolio
                     ->where('is_primary', true)),
             'contact_leads' => PropertyContactLead::query()
                 ->where('recipient_user_id', $member->id)
-                ->where('channel', ContactLeadChannel::Form)
+                ->whereIn('channel', ContactLeadChannel::valeursDesDemandes())
                 ->whereNull('handled_at')
                 ->where('agency_id', $agencyId),
             'owner_referents' => OwnerProfile::query()

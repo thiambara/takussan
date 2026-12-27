@@ -21,6 +21,7 @@ use App\Models\Property;
 use App\Models\PropertyContactLead;
 use App\Models\RoleDelegation;
 use App\Models\User;
+use App\Rules\PersonnelDeLAgence;
 use App\Services\Crm\CustomerDuplicateDetector;
 use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Membership\MembershipCapabilityResolver;
@@ -382,10 +383,17 @@ class ContactLeadService
                 'email' => $fresh->email,
                 'phone' => $fresh->phone,
                 'pipeline_stage' => CustomerPipelineStage::Lead->value,
-            ], $actor);
+            ], $actor, $this->referentDeLaConversion($fresh, $actor));
 
             return $this->linkLead($fresh, $customer, $actor);
         });
+    }
+
+    /** P370.02 (TCK-4070) — qui suit la fiche née d'une demande : son destinataire s'il est du personnel, sinon le membre qui la convertit. */
+    private function referentDeLaConversion(PropertyContactLead $lead, User $actor): ?User
+    {
+        return collect([$lead->recipient, $actor])
+            ->first(fn (?User $u): bool => PersonnelDeLAgence::estPersonnel($u, $lead->agency_id));
     }
 
     /**
