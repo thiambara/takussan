@@ -12304,7 +12304,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 **Ce que la correction des ventes laisse encore :**
 
 - un acompte payé en ligne, en attente chez la plateforme, se lit « Loyer — bail » à la préparation (libellé) ;
-- une vente encaissée en partie par le vendeur et en partie par l'agence, puis annulée, est rendue en entier par l'agence, sans reprise de la part du vendeur : résultat faux, à traiter ;
+- une vente (ou une caution) encaissée en partie par le bailleur et en partie par l'agence, rendue par l'agence, se reprend désormais au bailleur pour sa part (`EncaissementDuBailleur::cautionRendueParLAgence`) ;
 - une vente reversée puis annulée compte de nouveau dans les sommes détenues, puisque l'acheteur doit être remboursé ;
 - la période reste la date d'encaissement : la préparation doit couvrir les mois d'avant la conclusion.
 

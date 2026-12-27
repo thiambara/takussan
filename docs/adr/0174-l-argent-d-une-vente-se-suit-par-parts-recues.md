@@ -52,4 +52,6 @@ caution pouvait se rendre. Le vendeur et l'acheteur lisaient « caution », « l
    - **Annulée après le reversement**, la vente rend tout à l'acheteur, et ce que le vendeur a reçu se reprend au net sur ses versements suivants.
    - **Le prix que le vendeur a reçu lui-même** ne se reverse pas (ADR-0159). Sa commission naît à la conclusion et tombe si la vente se défait. Lui seul
      le rend à l'acheteur.
+   - **Reçu en partie par le vendeur et en partie par l'agence**, le prix se rend par l'agence ; une fois l'argent parti, elle reprend au vendeur, en entier,
+     la part qu'il avait reçue. Une caution reçue en deux parts suit la même règle.
    - Conséquence : le relevé d'un mois déjà envoyé porte une rectification quand la vente se conclut plus tard, puisque la somme a été encaissée ce mois-là.

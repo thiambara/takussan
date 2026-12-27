@@ -28,6 +28,7 @@ use App\Models\User;
 use App\Services\Notifications\NotificationRenderer;
 use App\Services\Payments\InvoiceRefundNote;
 use App\Services\Payout\BeneficiaireDuReversement;
+use App\Services\Payout\EncaissementDuBailleur;
 use App\Services\Payout\FacturesDuBailleur;
 use App\Services\Payout\GestesDuReversement;
 use App\Services\Payout\PayoutApprovalRule;
@@ -322,7 +323,13 @@ class PayoutService
             ]);
 
             // VERIF-594 passe 3, P3-2 — la caution rendue solde SA ligne `deposit_refund` du bail.
-            $this->depositRefundLine($locked)?->update(['status' => PaymentStatus::Paid, 'paid_at' => $locked->processed_at]);
+            $restitution = $this->depositRefundLine($locked);
+            $restitution?->update(['status' => PaymentStatus::Paid, 'paid_at' => $locked->processed_at]);
+            // TCK-4090 — ce que le bailleur avait reçu lui-même et que l'agence vient de rendre se reprend sur ses versements.
+            if ($restitution !== null) {
+                $retenu = (float) (Invoice::query()->whereKey($locked->metadata['invoice_id'] ?? null)->value('total_amount') ?? 0);
+                app(EncaissementDuBailleur::class)->cautionRendueParLAgence($restitution->lease, (float) $restitution->amount + $retenu, $locked->processed_at);
+            }
 
             if ($locked->payee_role === PayeeRole::ServiceProvider && $locked->service_provider_bill_id !== null) {
                 ServiceProviderBill::query()->whereKey($locked->service_provider_bill_id)

@@ -150,6 +150,32 @@ final class EncaissementDuBailleur
     }
 
     /**
+     * TCK-4090 (ADR-0159, point 4 ; ADR-0174, point 6) — l'agence a rendu, en entier, une somme que le bailleur avait reçue en
+     * partie : elle lui reprend ce qu'elle ne détenait pas. La part retenue compte comme rendue : elle lui revient par sa facture.
+     */
+    public function cautionRendueParLAgence(Lease $lease, float $renduEtRetenu, CarbonInterface $at): void
+    {
+        $chezLui = $lease->partsDeCautionEncaissees()->where('received_by_landlord', true)->orderBy('id')->get();
+        if ($lease->agency_id === null || $lease->landlord_id === null || $chezLui->isEmpty()) {
+            return;
+        }
+        $dejaRepris = DB::table(PayoutClawbacks::TABLE)
+            ->where('refunded_payment_type', LeasePayment::class)->whereIn('refunded_payment_id', $chezLui->modelKeys())
+            ->where('part', PayoutClawbacks::PART_PAYMENT)->whereNull('source_payout_id')->exists();
+        $detenuParLAgence = $lease->collectedDeposit() - (float) $chezLui->sum('amount');
+        $aReprendre = $dejaRepris ? 0.0 : round($renduEtRetenu - $detenuParLAgence, 2);
+        foreach ($chezLui as $part) {
+            $prise = min($aReprendre, (float) $part->amount);
+            if ($prise <= 0) {
+                return;
+            }
+            $devise = $part->currency instanceof Currency ? $part->currency : Currency::default();
+            $this->clawbacks->recordInFull($part, (int) $lease->agency_id, (int) $lease->landlord_id, $prise, $devise, $at);
+            $aReprendre = round($aReprendre - $prise, 2);
+        }
+    }
+
+    /**
      * P351.03 (ADR-0159, point 5) — le remboursement d'un acompte, une fois écrit sur sa ligne, quand le bailleur l'a rendu
      * lui-même ou l'avait reçu. Rendu par lui : l'agence lui doit ce qu'elle en a gardé, tout ou sa seule commission selon que
      * l'acompte lui était reversé ou non, rien s'il l'avait reçu. Reçu par lui et rendu par l'agence : elle le lui reprend.

@@ -141,10 +141,10 @@ final class PayoutClawbacks
     }
 
     /**
-     * P351.03 (ADR-0159, point 5) — un acompte que le bailleur avait reçu, et que l'agence a rendu au client : la somme
-     * entière se reprend, sans reversement d'origine ni commission.
+     * P351.03 (ADR-0159, point 5) — un acompte, une caution ou une part du prix que le bailleur avait reçu, et que l'agence a
+     * rendu au client : la somme entière se reprend, sans reversement d'origine ni commission.
      */
-    public function recordInFull(BookingPayment $payment, int $agencyId, int $landlordId, float $amount, Currency $currency, CarbonInterface $at): void
+    public function recordInFull(BookingPayment|LeasePayment $payment, int $agencyId, int $landlordId, float $amount, Currency $currency, CarbonInterface $at): void
     {
         $id = DB::table(self::TABLE)->insertGetId([
             'agency_id' => $agencyId, 'landlord_id' => $landlordId,

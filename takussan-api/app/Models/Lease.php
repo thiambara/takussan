@@ -738,15 +738,9 @@ class Lease extends AbstractModel implements HasMedia
             return 0.0;
         }
 
-        $leaseIds = [$this->getKey(), ...array_map(fn (self $ancestor) => $ancestor->getKey(), $this->renewalAncestors())];
+        $encaissee = (float) $this->partsDeCautionEncaissees()->sum('amount');
 
-        $encaissee = (float) LeasePayment::query()
-            ->whereIn('lease_id', $leaseIds)
-            ->paidDepositMovements()
-            ->where('payment_type', '!=', LeasePaymentType::DepositRefund->value)
-            ->sum('amount');
-
-        return round($encaissee + (float) self::query()->whereIn('id', $leaseIds)->cautionReprise()->sum('deposit_amount'), 2);
+        return round($encaissee + (float) self::query()->whereIn('id', $this->idsDeLaCaution())->cautionReprise()->sum('deposit_amount'), 2);
     }
 
     /**
@@ -759,15 +753,29 @@ class Lease extends AbstractModel implements HasMedia
             return false;
         }
 
-        $leaseIds = [$this->getKey(), ...array_map(fn (self $ancestor) => $ancestor->getKey(), $this->renewalAncestors())];
-        $cautions = LeasePayment::query()
-            ->whereIn('lease_id', $leaseIds)
-            ->paidDepositMovements()
-            ->where('payment_type', '!=', LeasePaymentType::DepositRefund->value)
-            ->pluck('received_by_landlord');
+        $cautions = $this->partsDeCautionEncaissees()->pluck('received_by_landlord');
 
         return $cautions->isNotEmpty() && $cautions->every(fn ($chezLui): bool => (bool) $chezLui)
-            && ! self::query()->whereIn('id', $leaseIds)->cautionReprise()->exists();
+            && ! self::query()->whereIn('id', $this->idsDeLaCaution())->cautionReprise()->exists();
+    }
+
+    /**
+     * Les lignes encaissées de la caution du bail, ou du bail qu'il renouvelle, parts du prix d'une vente comprises.
+     *
+     * @return Builder<LeasePayment>
+     */
+    public function partsDeCautionEncaissees(): Builder
+    {
+        return LeasePayment::query()
+            ->whereIn('lease_id', $this->idsDeLaCaution())
+            ->paidDepositMovements()
+            ->where('payment_type', '!=', LeasePaymentType::DepositRefund->value);
+    }
+
+    /** @return list<int> */
+    private function idsDeLaCaution(): array
+    {
+        return [$this->getKey(), ...array_map(fn (self $ancestor) => $ancestor->getKey(), $this->renewalAncestors())];
     }
 
     /**

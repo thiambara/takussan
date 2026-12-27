@@ -192,4 +192,21 @@ class ReversementDUneVenteTest extends ApiTestCase
         $this->assertSame(0, DB::table('payout_clawbacks')->count());
         $this->assertTrue($vente->refresh()->cautionChezLeBailleur());
     }
+
+    public function test_l_agence_qui_rend_aussi_la_part_du_vendeur_la_lui_reprend(): void
+    {
+        $vente = $this->vente();
+        $this->part($vente, 30_000_000);
+        $sienne = $this->part($vente, 15_000_000, chezLui: true);
+        $this->annuler($vente);
+
+        $payout = app(DepositRefundService::class)->refund($vente->refresh(), $this->admin, ['amount' => 45_000_000])['payout'];
+        $this->assertSame(0, DB::table('payout_clawbacks')->count(), 'rien n’est encore rendu à l’acheteur');
+        Payout::query()->whereKey($payout->id)->update(['status' => 'pending']);
+        $this->actingWithStepUp($this->agencyAdmin($this->agence));
+        $this->postJson("/api/payouts/{$payout->id}/mark-processed", ['payment_method' => 'cash', 'notes' => 'Remis en main propre'])->assertOk();
+
+        $reprise = DB::table('payout_clawbacks')->sole();
+        $this->assertEquals([$sienne->id, $this->vendeur->id, 15_000_000, null], [$reprise->refunded_payment_id, $reprise->landlord_id, (float) $reprise->amount, $reprise->source_payout_id]);
+    }
 }
