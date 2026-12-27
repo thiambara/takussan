@@ -119,6 +119,15 @@ function Verification({
       n.delete(type);
       return n;
     });
+  // P369.02 — les pièces choisies et pas encore envoyées : soumettre le dossier les perdrait sans le dire.
+  const [choisies, setChoisies] = useState<ReadonlySet<TypeDePiece>>(new Set());
+  const surChoix = (type: TypeDePiece, choisie: boolean) =>
+    setChoisies((s) => {
+      const n = new Set(s);
+      if (choisie) n.add(type);
+      else n.delete(type);
+      return n;
+    });
   const idPieces = useId();
 
   // Le renouvellement se fait dans l'encart d'état ; les autres pièces, dans leur ligne.
@@ -133,6 +142,8 @@ function Verification({
           etat={etat}
           manquantes={manquantes}
           maintenant={maintenant}
+          choisies={choisies}
+          onChoix={surChoix}
           onCorriger={() => {
             const premiere = (dossier.status === 'rejected' ? PIECES : manquantes)[0];
             PIECES.forEach(ouvrir);
@@ -162,6 +173,7 @@ function Verification({
               remplacable={pieceRemplacable(dossier, type, maintenant) && !(renouvellementDansLEncart && type === 'director_id')}
               onOuvrir={() => ouvrir(type)}
               onEnvoyee={() => fermer(type)}
+              onChoix={surChoix}
             />
           ))}
         </section>
@@ -197,6 +209,8 @@ function EncartDEtat({
   etat,
   manquantes,
   maintenant,
+  choisies,
+  onChoix,
   onCorriger,
 }: {
   readonly agencyId: number;
@@ -204,6 +218,8 @@ function EncartDEtat({
   readonly etat: EtatDeLaVerification;
   readonly manquantes: readonly TypeDePiece[];
   readonly maintenant: Date;
+  readonly choisies: ReadonlySet<TypeDePiece>;
+  readonly onChoix: (type: TypeDePiece, choisie: boolean) => void;
   readonly onCorriger: () => void;
 }) {
   const t = useTranslations('kyc.verification');
@@ -277,6 +293,7 @@ function EncartDEtat({
           disposition="encart"
           numeroInitial={null}
           aide={t('envoi.formatsDirigeant', { max: PIECE_MAX_MO })}
+          onChoix={onChoix}
         />
       ) : null}
 
@@ -285,13 +302,13 @@ function EncartDEtat({
           <Button type="button" size="xl" className="max-md:w-full" onClick={onCorriger}>
             {t('actions.corriger')}
           </Button>
-          <Soumission agencyId={agencyId} libelle={t('actions.renvoyer')} variante="outline" />
+          <Soumission agencyId={agencyId} libelle={t('actions.renvoyer')} variante="outline" choisies={choisies} />
         </div>
       ) : null}
 
       {etat === 'pret' ? (
         <div className="mt-4">
-          <Soumission agencyId={agencyId} libelle={t('actions.soumettre')} />
+          <Soumission agencyId={agencyId} libelle={t('actions.soumettre')} choisies={choisies} />
         </div>
       ) : null}
 
@@ -317,17 +334,28 @@ function Soumission({
   agencyId,
   libelle,
   variante = 'default',
+  choisies,
 }: {
   readonly agencyId: number;
   readonly libelle: string;
   readonly variante?: 'default' | 'outline';
+  readonly choisies: ReadonlySet<TypeDePiece>;
 }) {
   const t = useTranslations('kyc.verification');
+  const locale = useLocale();
   const toast = useToast();
   const messageErreur = useMessageErreurApi();
   const queryClient = useQueryClient();
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [echec, setErreur] = useState<string | null>(null);
+  const [retenue, setRetenue] = useState(false);
   const idErreur = useId();
+  const erreur =
+    retenue && choisies.size > 0
+      ? t('soumission.piecesChoisies', {
+          n: choisies.size,
+          liste: new Intl.ListFormat(locale, { type: 'conjunction' }).format(PIECES.filter((p) => choisies.has(p)).map((p) => t(`pieces.${p}`))),
+        })
+      : echec;
   const soumission = useMutation({
     mutationFn: () => submitAgencyKyc(agencyId),
     onSuccess: async () => {
@@ -348,7 +376,8 @@ function Soumission({
         aria-busy={soumission.isPending || undefined}
         aria-describedby={erreur ? idErreur : undefined}
         onClick={() => {
-          if (!soumission.isPending) soumission.mutate();
+          setRetenue(choisies.size > 0);
+          if (!soumission.isPending && choisies.size === 0) soumission.mutate();
         }}
       >
         <Send className="size-4" aria-hidden="true" />
@@ -377,6 +406,7 @@ function LigneDePiece({
   remplacable,
   onOuvrir,
   onEnvoyee,
+  onChoix,
 }: {
   readonly id: string;
   readonly agencyId: number;
@@ -389,6 +419,7 @@ function LigneDePiece({
   readonly remplacable: boolean;
   readonly onOuvrir: () => void;
   readonly onEnvoyee: () => void;
+  readonly onChoix: (type: TypeDePiece, choisie: boolean) => void;
 }) {
   const t = useTranslations('kyc.verification');
   const tExpiry = useTranslations('kyc.expiry');
@@ -462,6 +493,7 @@ function LigneDePiece({
             numeroInitial={piece?.document_number ?? numeroDeLaFiche}
             aide={type === 'director_id' ? t('envoi.formatsDirigeant', { max: PIECE_MAX_MO }) : t('envoi.formats', { max: PIECE_MAX_MO })}
             onEnvoyee={onEnvoyee}
+            onChoix={onChoix}
           />
         </div>
       ) : null}
@@ -480,6 +512,7 @@ function EnvoiDePiece({
   numeroInitial,
   aide,
   onEnvoyee,
+  onChoix,
 }: {
   readonly agencyId: number;
   readonly type: TypeDePiece;
@@ -490,6 +523,8 @@ function EnvoiDePiece({
   readonly numeroInitial: string | null;
   readonly aide: string;
   readonly onEnvoyee?: () => void;
+  /** Un fichier est choisi (ou ne l'est plus) et attend son envoi. */
+  readonly onChoix: (type: TypeDePiece, choisie: boolean) => void;
 }) {
   const t = useTranslations('kyc.verification');
   const tExpiry = useTranslations('kyc.expiry');
@@ -499,7 +534,11 @@ function EnvoiDePiece({
   const id = useId();
   const photo = useRef<HTMLInputElement | null>(null);
   const fichier = useRef<HTMLInputElement | null>(null);
-  const [choisi, setChoisi] = useState<File | null>(null);
+  const [choisi, poserLeChoix] = useState<File | null>(null);
+  const setChoisi = (f: File | null) => {
+    poserLeChoix(f);
+    onChoix(type, f !== null);
+  };
   const [numero, setNumero] = useState(numeroInitial ?? '');
   const [echeance, setEcheance] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
@@ -589,6 +628,14 @@ function EnvoiDePiece({
           </div>
           <button type="button" className="flex-none text-sm font-medium text-primary-deep hover:underline" onClick={() => fichier.current?.click()}>
             {t('actions.changer')}
+          </button>
+          <button
+            type="button"
+            className="flex-none text-sm font-medium text-primary-deep hover:underline"
+            aria-label={t('actions.retirerAria', { piece: libelle })}
+            onClick={() => setChoisi(null)}
+          >
+            {t('actions.retirer')}
           </button>
         </div>
       ) : null}

@@ -24453,7 +24453,9 @@
         "remplacer": "Remplacer",
         "remplacerAria": "Remplacer la pièce : {piece}",
         "photoAria": "Prendre en photo : {piece}",
-        "fichierAria": "Choisir un fichier : {piece}"
+        "fichierAria": "Choisir un fichier : {piece}",
+        "retirer": "Retirer",
+        "retirerAria": "Retirer le fichier choisi : {piece}"
       },
       "soumettreBloque": "Ajoutez d’abord : {liste}.",
       "envoi": {
@@ -24469,7 +24471,8 @@
       },
       "soumission": {
         "echec": "Le dossier n’a pas été soumis.",
-        "reussie": "Dossier soumis : Takussan l’examine."
+        "reussie": "Dossier soumis : Takussan l’examine.",
+        "piecesChoisies": "{n, plural, one {Une pièce choisie n’est pas encore envoyée ({liste}) : envoyez-la, ou retirez le fichier.} other {Des pièces choisies ne sont pas encore envoyées ({liste}) : envoyez-les, ou retirez les fichiers.}}"
       },
       "numero": {
         "rccm": "Numéro RCCM",

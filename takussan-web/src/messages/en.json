@@ -24453,7 +24453,9 @@
         "remplacer": "Replace",
         "remplacerAria": "Replace the document: {piece}",
         "photoAria": "Take a photo: {piece}",
-        "fichierAria": "Choose a file: {piece}"
+        "fichierAria": "Choose a file: {piece}",
+        "retirer": "Remove",
+        "retirerAria": "Remove the selected file: {piece}"
       },
       "soumettreBloque": "First add: {liste}.",
       "envoi": {
@@ -24469,7 +24471,8 @@
       },
       "soumission": {
         "echec": "The file was not submitted.",
-        "reussie": "File submitted: Takussan is reviewing it."
+        "reussie": "File submitted: Takussan is reviewing it.",
+        "piecesChoisies": "{n, plural, one {A selected document has not been sent yet ({liste}): send it, or remove the file.} other {Some selected documents have not been sent yet ({liste}): send them, or remove the files.}}"
       },
       "numero": {
         "rccm": "RCCM number",

@@ -67,6 +67,10 @@ export function TextesDuLieu({ type, id, nom, titre, etats }: TextesDuLieuProps)
   const t = useTranslations('superAdmin.textesDeLieu');
   const tEtat = useTranslations('superAdmin.referentiels.quartiers.texte'); // TCK-3057
 
+  const [langue, setLangue] = useState<LangueDeTexte>('fr');
+  // P369.01 — chaque langue s'enregistre à part : une langue ouverte reste montée, sa saisie est là au retour.
+  const [ouvertes, setOuvertes] = useState<readonly LangueDeTexte[]>(['fr']);
+
   return (
     <section aria-label={titre ?? t('title', { name: nom })} className={titre ? 'space-y-3' : 'space-y-3 rounded-lg border border-border p-3'}>
       <div>
@@ -75,7 +79,13 @@ export function TextesDuLieu({ type, id, nom, titre, etats }: TextesDuLieuProps)
         </h3>
         {titre ? null : <p className="text-xs text-muted-foreground">{t('description')}</p>}
       </div>
-      <Tabs defaultValue="fr">
+      <Tabs
+        value={langue}
+        onValueChange={(l: LangueDeTexte) => {
+          setLangue(l);
+          setOuvertes((o) => (o.includes(l) ? o : [...o, l]));
+        }}
+      >
         <TabsList>
           {LANGUES_DE_TEXTE.map((l) => (
             <TabsTrigger key={l} value={l}>
@@ -84,7 +94,7 @@ export function TextesDuLieu({ type, id, nom, titre, etats }: TextesDuLieuProps)
           ))}
         </TabsList>
         {LANGUES_DE_TEXTE.map((l) => (
-          <TabsContent key={l} value={l} className="pt-3">
+          <TabsContent key={l} value={l} className="pt-3" keepMounted={ouvertes.includes(l)}>
             <TexteDUneLangue type={type} id={id} locale={l} />
           </TabsContent>
         ))}
