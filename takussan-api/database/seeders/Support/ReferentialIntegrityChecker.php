@@ -351,7 +351,13 @@ class ReferentialIntegrityChecker
             ->where(fn (Builder $q) => $q
                 ->where(fn (Builder $p) => $p->where('c.part', 'payment')
                     ->whereNotExists($pris('payout_lease_payment', 'lease_payment_id', LeasePayment::class))
-                    ->whereNotExists($pris('payout_booking_payment', 'booking_payment_id', BookingPayment::class)))
+                    ->whereNotExists($pris('payout_booking_payment', 'booking_payment_id', BookingPayment::class))
+                    // P355.01 — une facture reversée porte sa copie, sans pivot.
+                    ->whereNotExists(fn (Builder $x) => $x->select(DB::raw(1))->from('invoices as i')
+                        ->where('c.refunded_payment_type', Invoice::class)
+                        ->whereColumn('i.id', 'c.refunded_payment_id')
+                        ->whereColumn('i.landlord_payout_id', 'c.source_payout_id')
+                        ->whereRaw('i.landlord_payout_amount >= c.refund_amount')))
                 ->orWhere(fn (Builder $p) => $p->where('c.part', 'late_fee')
                     ->whereNotExists(fn (Builder $x) => $x->select(DB::raw(1))->from('lease_payments as lp')
                         ->whereColumn('lp.id', 'c.refunded_payment_id')

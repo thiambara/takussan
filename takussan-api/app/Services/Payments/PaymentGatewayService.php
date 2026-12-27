@@ -1865,6 +1865,7 @@ class PaymentGatewayService
         if ($newPart > 0) {
             $meta['gateway'][InvoiceRefundNote::KEY] = ['transaction_id' => $transactionId, 'amount' => $amount, 'at' => $at];
             event(new InvoiceRefunded((int) $payment->getKey(), $newPart));
+            app(PayoutClawbacks::class)->recordInvoiceRefund($payment, $newPart, Carbon::parse($at));
         }
 
         return $meta;

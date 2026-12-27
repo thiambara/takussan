@@ -18,6 +18,7 @@ use App\Services\Lecture\ClientsLisibles;
 use App\Services\Lecture\FacturesLisibles;
 use App\Services\Lecture\ReversementsLisibles;
 use App\Services\Payments\PaymentHistory;
+use App\Services\Payout\FacturesDuBailleur;
 use App\Services\Property\BailleurDuBien;
 use App\Services\Reporting\AgingBalanceService;
 use App\Support\DayRange;
@@ -364,7 +365,7 @@ class ExportDataService
     }
 
     /**
-     * TCK-2866 — les cautions détenues par bail (encaissées ou déclarées versées, moins restituées, non nulles), sous le
+     * TCK-2866 — les cautions détenues par bail (encaissées ou déclarées versées, moins restituées et retenues réglées, non nulles), sous le
      * cloisonnement de l'acteur : la sélection du fichier des cautions et de son compte.
      *
      * @return Collection<int|string, object>
@@ -395,11 +396,16 @@ class ExportDataService
             $sums[$bail->id] = $sum;
         }
 
-        return $sums->filter(fn ($row) => round((float) $row->collected - (float) $row->refunded, 2) != 0.0);
+        // P355.04 — la part retenue, sa facture réglée, revient au bailleur : elle n'est plus détenue.
+        $retenues = FacturesDuBailleur::reglees(FacturesDuBailleur::RETENUE)->whereIn('leases.id', $sums->keys()->all())
+            ->toBase()->select('leases.id')->selectRaw('SUM(invoices.total_amount) AS retained')->groupBy('leases.id')->pluck('retained', 'id');
+        $sums->each(fn ($row, $id) => $row->retained = (float) ($retenues[$id] ?? 0));
+
+        return $sums->filter(fn ($row) => round((float) $row->collected - (float) $row->refunded - $row->retained, 2) != 0.0);
     }
 
     /**
-     * TCK-595 (§7) — les cautions détenues, une ligne par bail : encaissées moins restituées, payées
+     * TCK-595 (§7) — les cautions détenues, une ligne par bail : encaissées moins restituées et retenues réglées, payées
      * (la règle de `AgingBalanceService::depositsHeld`). Un stock, sans borne de dates.
      *
      * @return array{columns: array<int,string>, rows: array<int,array<string,mixed>>, filename: string}
@@ -426,13 +432,14 @@ class ExportDataService
                 'landlord' => $this->fullName($l->landlord),
                 'collected' => round((float) $sum->collected, 2),
                 'refunded' => round((float) $sum->refunded, 2),
-                'held' => round((float) $sum->collected - (float) $sum->refunded, 2),
+                'retained' => round($sum->retained, 2),
+                'held' => round((float) $sum->collected - (float) $sum->refunded - $sum->retained, 2),
                 'currency' => $l->currency?->value,
             ];
         })->all();
 
         return [
-            'columns' => ['lease', 'property', 'tenant', 'landlord', 'collected', 'refunded', 'held', 'currency'],
+            'columns' => ['lease', 'property', 'tenant', 'landlord', 'collected', 'refunded', 'retained', 'held', 'currency'],
             'rows' => $rows,
             'filename' => 'deposits-'.now()->format('Ymd-His'),
         ];

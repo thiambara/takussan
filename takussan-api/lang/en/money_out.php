@@ -43,6 +43,8 @@ return [
         'rectification_removed' => 'Removed',
         'rectification_line' => 'Line',
         'gross' => 'Collected',
+        'exit_penalty' => 'Including early-exit penalty, lease :reference',
+        'deposit_retention' => 'Including withheld part of the deposit, lease :reference',
         'clawback' => 'Clawback',
         // TCK-4010 (P346.03) — les colonnes d'une reprise au relevé PDF.
         'clawback_refund' => 'Refund',

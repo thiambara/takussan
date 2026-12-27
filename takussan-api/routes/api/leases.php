@@ -61,6 +61,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('leases/{lease}/early-termination', [LeaseEarlyTerminationController::class, 'store'])->name('leases.early-termination.store');
     Route::delete('leases/{lease}/early-termination', [LeaseEarlyTerminationController::class, 'destroy'])->name('leases.early-termination.destroy');
     Route::post('leases/{lease}/early-termination/confirm', [LeaseEarlyTerminationController::class, 'confirm'])->name('leases.early-termination.confirm');
+    Route::post('leases/{lease}/early-termination/waive-penalty', [LeaseEarlyTerminationController::class, 'waivePenalty'])->name('leases.early-termination.waive-penalty');
 
     // TCK-091 — Rent review on an active lease. The generic
     // `LeaseController@update` deliberately rejects `monthly_rent` so

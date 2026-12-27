@@ -231,6 +231,7 @@ class DepositRefundService
      *     deposit_refunded_at: ?string,
      *     deposit_refund_reason: ?string,
      *     state: 'none'|'partial'|'full',
+     *     payout_pending: bool,
      *     attachments: list<array{id:int,name:string,url:string}>,
      * }
      */
@@ -267,6 +268,9 @@ class DepositRefundService
             'deposit_refunded_at' => $lease->deposit_refunded_at?->toISOString(),
             'deposit_refund_reason' => $lease->deposit_refund_reason,
             'state' => $state,
+            // P355.03 — une restitution enregistrée n'est pas encore versée : l'écran ne dit pas « remboursée ».
+            'payout_pending' => Payout::query()->where('lease_id', $lease->id)->where('payee_role', PayeeRole::Tenant->value)
+                ->whereNull('refunded_payment_id')->whereIn('status', array_column(PayoutStatus::upcoming(), 'value'))->exists(),
             'attachments' => $attachments,
         ] + InventoryRetention::proposedFor($lease); // TCK-2646 — la retenue proposée par la dernière sortie signée.
     }

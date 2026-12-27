@@ -95,6 +95,11 @@
         </tfoot>
     </table>
 
+    @foreach ($statement['lines']['lease_invoices'] ?? [] as $line)
+        {{-- P355.01, P355.04 — l'indemnité de départ et la part retenue sur la caution, déjà comptées dans leur bien. --}}
+        <p>{{ __('money_out.statement.'.$line['payment_type'], ['reference' => $line['lease_reference'] ?? '#'.$line['lease_id']]) }} : @currency($line['amount'], $line['currency'] ?? $currency)</p>
+    @endforeach
+
     @if ($statement['payouts'] !== [])
         <h2>{{ __('money_out.statement.payouts') }}</h2>
         <table class="data">

@@ -10,11 +10,13 @@ use App\Models\Enums\PaymentProvider;
 use App\Models\Integration;
 use App\Models\LeasePayment;
 use App\Services\Billing\PlatformPayoutRefundSignal;
+use App\Services\Lease\AvisAuxPartiesDuBail;
 use App\Services\Payments\Dto\CheckoutSession;
 use App\Services\Payments\Dto\PaymentStatus as PaymentDriverStatus;
 use App\Services\Payout\ObservedRefundPayout;
 use App\Services\Payout\PayoutClawbacks;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -344,6 +346,8 @@ trait LateFeeAloneCheckout
                 // P315.06 — le remboursement qui attendait ce `paid` garde sa propre date.
                 $refundedAt = $this->pendingRefundAt($gateway['late_fee_pending_refund'] ?? null, $transactionId) ?? $at;
                 $meta = $this->applyPendingLateFeeAloneRefund($payment, $meta, $transactionId, $amount);
+                // P355.08 — le locataire et le bailleur l'apprennent, comme un loyer reçu.
+                DB::afterCommit(fn () => rescue(fn () => app(AvisAuxPartiesDuBail::class)->penaliteReglee($payment)));
                 break;
 
             case PaymentDriverStatus::FAILED:

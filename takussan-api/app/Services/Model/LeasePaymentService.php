@@ -36,7 +36,7 @@ class LeasePaymentService
         // Preserve caller-provided status when explicit; default to pending.
         $status = $data['status'] ?? PaymentStatus::Pending->value;
 
-        return DB::transaction(function () use ($lease, $user, $data, $status): LeasePayment {
+        $ligne = DB::transaction(function () use ($lease, $user, $data, $status): LeasePayment {
             // TCK-3011 — P46.04 se rejuge sur la ligne du bail verrouillée : sur le modèle lié à la route, une
             // résiliation validée entre la lecture et l'écriture laissait poser une ligne sur un bail fini.
             // `for no key update`, comme le renouvellement : il ne heurte pas le `KEY SHARE` qu'un webhook pose
@@ -52,6 +52,30 @@ class LeasePaymentService
                 'status' => $status instanceof PaymentStatus ? $status->value : $status,
             ]));
         });
+        rescue(fn () => $this->annoncerLaLigne($ligne, $user));
+
+        return $ligne;
+    }
+
+    /** P355.07 — au locataire qui a un compte, une ligne ajoutée à la main ; la note de l'agence n'y est pas. */
+    private function annoncerLaLigne(LeasePayment $ligne, User $par): void
+    {
+        $code = match ($ligne->payment_type) {
+            LeasePaymentType::Charges => NotificationCode::LeasePaymentChargesAdded,
+            LeasePaymentType::Regularization => NotificationCode::LeasePaymentRegularizationAdded,
+            LeasePaymentType::Penalty => NotificationCode::LeasePaymentPenaltyAdded,
+            default => null,
+        };
+        $lease = $ligne->loadMissing(['lease.property', 'lease.tenant.user'])->lease;
+        $locataire = $lease?->tenant?->user;
+        if ($code === null || $locataire === null || $locataire->is($par)) {
+            return;
+        }
+        $this->notifications->send($locataire, $code, [
+            'amount' => NotificationRenderer::money($ligne->amount, $ligne->currency),
+            'property' => $lease->property?->title,
+            'due_date' => $ligne->due_date?->toDateString(),
+        ], NotificationTarget::of('lease', $lease->id));
     }
 
     /**

@@ -228,7 +228,7 @@ class ReconciliationManager
             // annulable par avoir avec sa ligne toujours rapprochée.
             if ($payment instanceof Invoice
                 && in_array($payment->status, [InvoiceStatus::Sent, InvoiceStatus::Overdue], true)) {
-                app(InvoiceService::class)->markPaid($payment);
+                app(InvoiceService::class)->markPaid($payment, par: $caller);
             }
 
             return $locked;

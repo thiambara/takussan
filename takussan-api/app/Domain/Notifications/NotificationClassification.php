@@ -83,6 +83,12 @@ final class NotificationClassification
         'lease_payment.written_off_landlord' => [self::P, false],
         'lease_payment.annulled' => [self::P, false],
         'lease_payment.annulled_landlord' => [self::P, false],
+        // P355.07 — une somme à payer, comme l'échéancier émis : le rappel d'échéance en fera un geste.
+        'lease_payment.charges_added' => [self::P, false],
+        'lease_payment.regularization_added' => [self::P, false],
+        'lease_payment.penalty_added' => [self::P, false],
+        'lease_payment.late_fee_recorded' => [self::P, false],
+        'lease_payment.late_fee_received_landlord' => [self::P, false],
         // « Remboursez le payeur ou affectez la somme » : un geste de l'agence.
         'payment.duplicate' => [self::P, true],
         'payment.duplicate_late_fee' => [self::P, true],
@@ -248,6 +254,7 @@ final class NotificationClassification
         // ─── Bail ─────────────────────────────────────────────────────────────────────────
         // La maquette range « Bail signé » en `systeme`.
         'lease.signature_requested' => [self::S, true],
+        'lease.signature_requested_again' => [self::S, true],
         'lease.signed_by_party' => [self::S, false],
         'lease.signature_completed' => [self::S, false],
         // TCK-3606 — des séjours confirmés sur les dates du bail : un conflit à trancher, comme celui d'un calendrier.
@@ -256,6 +263,13 @@ final class NotificationClassification
         'lease.rent_reviewed_landlord' => [self::P, false],
         // TCK-3753 — de même : une nouvelle durée et un loyer, déjà décidés.
         'lease.renewed_landlord' => [self::P, false],
+        // P355.01 à P355.03, P355.05, P355.08 — des faits accomplis, sans geste attendu.
+        'lease.activated_landlord' => [self::P, false],
+        'lease.draft_abandoned' => [self::S, false],
+        'lease.exit_penalty_received_landlord' => [self::P, false],
+        'lease.exit_penalty_waived' => [self::P, false],
+        'lease.deposit_refunded_landlord' => [self::P, false],
+        'lease.deposit_refund_reversed' => [self::P, false],
         // TCK-3627 — « Saisissez ceux qui sont dus. »
         'lease.schedule_gap' => [self::P, true],
         // Au locataire : il a un logement à quitter à la date dite.

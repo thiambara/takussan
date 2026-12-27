@@ -14,6 +14,7 @@ use App\Models\Enums\LeaseStatus;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\User;
+use App\Services\Invoice\AvisDeLIndemniteReglee;
 use App\Services\Invoice\GestesDeLaFacture;
 use App\Services\Invoice\InvoiceNumberAllocator;
 use App\Services\Invoice\OverdueReminderService;
@@ -169,11 +170,14 @@ class InvoiceService
         return $invoice->refresh();
     }
 
-    /** @param  array{paid_at?: \DateTimeInterface|string|null, payment_method?: ?string}  $reglement  P349.05 — ce que l'agence a saisi */
-    public function markPaid(Invoice $invoice, array $reglement = []): Invoice
+    /**
+     * @param  array{paid_at?: \DateTimeInterface|string|null, payment_method?: ?string}  $reglement  P349.05 — ce que l'agence a saisi
+     * @param  User|null  $par  P355.01 — qui la note payée : l'avis de l'indemnité de départ ne lui revient pas
+     */
+    public function markPaid(Invoice $invoice, array $reglement = [], ?User $par = null): Invoice
     {
         // TCK-594 (ADR-0039 §7) — payer un brouillon vaut émission : il reçoit son numéro.
-        DB::transaction(function () use ($invoice, $reglement): void {
+        DB::transaction(function () use ($invoice, $reglement, $par): void {
             $locked = $this->locked($invoice);
             abort_code_unless(
                 GestesDeLaFacture::encaissable($locked),
@@ -191,6 +195,7 @@ class InvoiceService
                 ...(! empty($reglement['payment_method']) ? ['payment_method' => $reglement['payment_method']] : []),
             ]);
             $this->numbers->allocate($locked);
+            DB::afterCommit(fn () => rescue(fn () => app(AvisDeLIndemniteReglee::class)->envoyer($locked, $par)));
         });
 
         return $invoice->refresh();
@@ -208,6 +213,7 @@ class InvoiceService
             abort_code_unless(GestesDeLaFacture::payeeSansAvoir($locked), 422, 'invoice.cannot_reopen');
             abort_code_unless(EncaissementSaisi::aLaMain($locked), 422, 'invoice.reopen_settled_online');
             abort_code_if($locked->bank_reconciled_at !== null, 422, 'invoice.reopen_reconciled');
+            abort_code_if($locked->landlord_payout_id !== null, 422, 'invoice.reopen_paid_out'); // P355.01
 
             $perdu = [
                 'amount' => (float) $locked->total_amount,
@@ -239,17 +245,19 @@ class InvoiceService
         return $invoice->refresh();
     }
 
-    public function cancel(Invoice $invoice, ?User $actor = null): Invoice
+    /** @param  bool  $duPreavis  P355.02 — l'indemnité s'éteint avec le préavis, ou l'agence y renonce : le geste vient du bail. */
+    public function cancel(Invoice $invoice, ?User $actor = null, bool $duPreavis = false): Invoice
     {
         // TCK-594 (ADR-0039 §7) — une facture ÉMISE ne s'annule que par un avoir du même montant,
         // créé dans la même transaction ; un brouillon reste un simple changement de statut.
-        DB::transaction(function () use ($invoice, $actor): void {
+        DB::transaction(function () use ($invoice, $actor, $duPreavis): void {
             $locked = $this->locked($invoice);
             abort_code_unless(
                 GestesDeLaFacture::annulable($locked),
                 422,
                 'invoice.cannot_cancel'
             );
+            abort_code_if(! $duPreavis && GestesDeLaFacture::tientUnPreavis($locked), 422, 'invoice.exit_penalty_in_notice');
 
             $issued = in_array($locked->status, [InvoiceStatus::Sent, InvoiceStatus::Overdue], true);
             $locked->update(['status' => InvoiceStatus::Cancelled]);

@@ -6,6 +6,7 @@ use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
 use App\Exceptions\ApiError;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Lease;
 use App\Models\LeaseSignature;
 use App\Models\Profiles\OwnerProfile;
@@ -15,6 +16,7 @@ use App\Notifications\LeaseSignatureCodeNotification;
 use App\Services\Auth\OtpPreview;
 use App\Services\Model\LeaseService;
 use App\Services\Model\NotificationService;
+use App\Services\Notifications\NotificationRenderer;
 use App\Services\Pdf\DocumentPdfService;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -45,6 +47,7 @@ class LeaseSignatureService
         private readonly LeaseSignatureOtpService $otp,
         private readonly NotificationService $notifications,
         private readonly LeaseService $leases,
+        private readonly AvisAuxPartiesDuBail $avis,
     ) {}
 
     /** @param  array<string, mixed>  $reprise  ce qu'un bail déjà commencé déclare réglé ({@see RepriseDuBail::poser()}) */
@@ -112,8 +115,14 @@ class LeaseSignatureService
             return $locked->refresh();
         });
 
+        // P355.06 — qui avait signé de sa main une version précédente l'apprend : le contrat a changé, sa signature ne
+        // compte plus. Le bailleur pour qui le personnel avait signé garde l'avis ordinaire.
+        $avaientSigne = LeaseSignature::query()->where('lease_id', $fresh->id)->where('method', LeaseSignature::METHOD_OTP)
+            ->where('document_sha256', '!=', $sha)->pluck('user_id')->map(fn ($id): int => (int) $id)->all();
         foreach ($this->parties($fresh) as $user) {
-            $this->notify($user, NotificationCode::LeaseSignatureRequested, $fresh);
+            $this->notify($user, in_array((int) $user->id, $avaientSigne, true)
+                ? NotificationCode::LeaseSignatureRequestedAgain
+                : NotificationCode::LeaseSignatureRequested, $fresh);
         }
 
         return $fresh;
@@ -249,7 +258,7 @@ class LeaseSignatureService
 
         $sha = hash_file('sha256', $contract->getRealPath());
 
-        return DB::transaction(function () use ($lease, $contract, $sha, $by, $reprise): Lease {
+        $actif = DB::transaction(function () use ($lease, $contract, $sha, $by, $reprise): Lease {
             // TCK-2734 (décision 7) — le bien avant le bail, comme l'envoi en signature.
             $locked = LeaseService::verrouillerLeBienPuisLeBail($lease);
             abort_code_unless(
@@ -283,6 +292,19 @@ class LeaseSignatureService
 
             return $activated;
         });
+        DB::afterCommit(fn () => rescue(fn () => $this->annoncerLActivation($actif, $by)));
+
+        return $actif;
+    }
+
+    /** P355.05 — le bailleur apprend l'activation par le contrat papier ; la signature en ligne a son propre avis. */
+    private function annoncerLActivation(Lease $lease, User $par): void
+    {
+        $this->avis->auBailleur($lease, NotificationCode::LeaseActivatedLandlord, [
+            'start_date' => $lease->start_date?->toDateString(),
+            'end_date' => $lease->type === LeaseType::Sale ? null : $lease->end_date?->toDateString(),
+            'rent' => $lease->type === LeaseType::Sale ? null : NotificationRenderer::money($lease->monthly_rent, $lease->currency),
+        ], $par);
     }
 
     /**

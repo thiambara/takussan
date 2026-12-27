@@ -44,6 +44,8 @@ return [
         'rectification_removed' => 'Retirée',
         'rectification_line' => 'Ligne',
         'gross' => 'Encaissé',
+        'exit_penalty' => 'Dont indemnité de départ anticipé, bail :reference',
+        'deposit_retention' => 'Dont part retenue sur la caution, bail :reference',
         'clawback' => 'Reprise',
         // TCK-4010 (P346.03) — les colonnes d'une reprise au relevé PDF.
         'clawback_refund' => 'Remboursement',

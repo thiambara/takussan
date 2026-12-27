@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
  * TCK-2015 (P175.03), extrait par TCK-2753 (ADR-0108 § 3) — les pièces reversables qu'une agence
  * détient pour un bénéficiaire et qu'aucun reversement ne porte encore : celles que
  * {@see PayoutCalculator} rendrait à la préparation d'un reversement, sans période (loyers et acomptes
- * éligibles, hors acomptes retenus pour remboursement).
+ * éligibles, hors acomptes retenus pour remboursement ; indemnités de départ et retenues de caution, P355.01).
  *
  * Elles ne comptent que si le compte est bénéficiaire d'un reversement dans l'agence
  * ({@see BeneficiaireDuReversement}) : l'agent suspendu ou retiré qui a saisi un bien loué n'est plus
@@ -39,7 +39,9 @@ final class PiecesNonReversees
         return $this->calculator->leasePayments($agencyId, (int) $beneficiaire->id)
             ->when($commeBailleur, fn (Builder $q) => $q->where('leases.held_by_agency', false))->reorder()->count()
             + $this->calculator->bookingPayments($agencyId, (int) $beneficiaire->id)
-                ->when($commeBailleur, fn (Builder $q) => $q->where('properties.held_by_agency', false))->reorder()->count();
+                ->when($commeBailleur, fn (Builder $q) => $q->where('properties.held_by_agency', false))->reorder()->count()
+            + $this->calculator->leaseInvoices($agencyId, (int) $beneficiaire->id)
+                ->when($commeBailleur, fn (Builder $q) => $q->where('leases.held_by_agency', false))->reorder()->count();
     }
 
     /** Au moins une pièce ({@see self::compte()}), sans les compter. */
@@ -47,7 +49,8 @@ final class PiecesNonReversees
     {
         return BeneficiaireDuReversement::est($beneficiaire, $agencyId)
             && ($this->calculator->leasePayments($agencyId, (int) $beneficiaire->id)->exists()
-                || $this->calculator->bookingPayments($agencyId, (int) $beneficiaire->id)->exists());
+                || $this->calculator->bookingPayments($agencyId, (int) $beneficiaire->id)->exists()
+                || $this->calculator->leaseInvoices($agencyId, (int) $beneficiaire->id)->exists());
     }
 
     /**
@@ -67,7 +70,8 @@ final class PiecesNonReversees
         }
 
         $dus = $this->calculator->leasePayments($agencyId, $titulaires)->reorder()->select('leases.landlord_id')->distinct()->toBase()->pluck('landlord_id')
-            ->merge($this->calculator->bookingPayments($agencyId, $titulaires)->reorder()->select('properties.user_id')->distinct()->toBase()->pluck('user_id'));
+            ->merge($this->calculator->bookingPayments($agencyId, $titulaires)->reorder()->select('properties.user_id')->distinct()->toBase()->pluck('user_id'))
+            ->merge($this->calculator->leaseInvoices($agencyId, $titulaires)->reorder()->select('leases.landlord_id')->distinct()->toBase()->pluck('landlord_id'));
 
         return User::query()->whereIn('id', $dus->unique())->orderBy('id')->get()
             ->filter(fn (User $tiers): bool => BeneficiaireDuReversement::est($tiers, $agencyId))

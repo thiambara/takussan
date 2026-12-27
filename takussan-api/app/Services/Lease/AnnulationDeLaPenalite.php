@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * P349.04 (TCK-4025 ; ADR-0158, points 3 à 5) — le règlement d'une pénalité saisi à la main par erreur s'annule seul :
- * elle redevient due, le loyer ne bouge pas. Aucun avis : la constater n'en avait envoyé aucun ({@see LateFeeSettlement}).
+ * elle redevient due, le loyer ne bouge pas. Aucun avis rectificatif.
  */
 class AnnulationDeLaPenalite
 {

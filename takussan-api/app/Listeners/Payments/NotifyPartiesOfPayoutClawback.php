@@ -8,6 +8,7 @@ use App\Events\Payments\PayoutClawbackRecorded;
 use App\Models\Agency;
 use App\Models\BookingPayment;
 use App\Models\Enums\Capability;
+use App\Models\Invoice;
 use App\Models\LeasePayment;
 use App\Models\Property;
 use App\Models\User;
@@ -60,6 +61,7 @@ class NotifyPartiesOfPayoutClawback
         return match ($clawback->refunded_payment_type) {
             LeasePayment::class => LeasePayment::query()->with('lease.property')->find($clawback->refunded_payment_id)?->lease?->property,
             BookingPayment::class => BookingPayment::query()->with('booking.property')->find($clawback->refunded_payment_id)?->booking?->property,
+            Invoice::class => Invoice::query()->with('invoiceable.property')->find($clawback->refunded_payment_id)?->invoiceable?->property,
             default => null,
         };
     }

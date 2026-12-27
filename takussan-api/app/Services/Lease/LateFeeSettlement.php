@@ -18,12 +18,14 @@ use Illuminate\Support\Facades\DB;
  */
 class LateFeeSettlement
 {
+    public function __construct(private readonly AvisAuxPartiesDuBail $avis) {}
+
     /**
      * @param  array{paid_at?: \DateTimeInterface|string|null, payment_method?: ?string, override_open_checkout?: bool, override_reason?: ?string}  $data
      */
     public function markPaid(LeasePayment $payment, User $by, array $data = []): LeasePayment
     {
-        return DB::transaction(function () use ($payment, $by, $data): LeasePayment {
+        $reglee = DB::transaction(function () use ($payment, $by, $data): LeasePayment {
             // Sérialisé sur la ligne : deux enregistrements simultanés ne posent pas deux règlements.
             $locked = LeasePayment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
 
@@ -83,5 +85,8 @@ class LateFeeSettlement
 
             return $locked;
         });
+        rescue(fn () => $this->avis->penaliteReglee($reglee, $by));
+
+        return $reglee;
     }
 }

@@ -125,6 +125,7 @@ class Lease extends AbstractModel implements HasMedia
         'terminated_at' => 'datetime',
         // TCK-090
         'early_termination_requested_at' => 'datetime',
+        'early_termination_penalty_waived_at' => 'datetime',
         'early_termination_effective_date' => 'date',
         'early_termination_penalty_amount' => 'decimal:2',
         'notice_period_days' => 'integer',

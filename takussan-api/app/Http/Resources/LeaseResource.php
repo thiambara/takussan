@@ -145,6 +145,7 @@ class LeaseResource extends BaseResource
             'early_termination_penalty_amount' => $this->early_termination_penalty_amount !== null
                 ? (float) $this->early_termination_penalty_amount
                 : null,
+            'early_termination_penalty_waived_at' => $this->iso($this->early_termination_penalty_waived_at),
             'early_termination_reason' => $this->early_termination_reason,
             'early_termination_invoice_id' => $this->early_termination_invoice_id,
             'notice_period_days' => $this->ditCeQuIlExecute()

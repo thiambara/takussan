@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\BookingPayment;
 use App\Models\Enums\Currency;
 use App\Models\Enums\PayeeRole;
+use App\Models\Invoice;
 use App\Models\LeasePayment;
 use App\Models\PayoutMethod;
 use App\Models\User;
@@ -50,6 +51,9 @@ final class PayoutPreparationService
             $agency,
         );
 
+        // P355.01, P355.04 — l'indemnité de départ et la part retenue sur la caution, réglées dans la période.
+        $invoices = $this->calculator->exceptInvoicesAwaitingPlatform($this->calculator->leaseInvoices((int) $agency->id, (int) $landlord->id, $start, $end), $agency)->get();
+
         // P268.01 — la préparation est une lecture : les pièces d'une autre devise que celle de l'agence n'y
         // entrent pas dans les lignes (un reversement les refuse), et leurs totaux suivent à part.
         $own = PayoutCalculator::agencyCurrency($agency)->value;
@@ -60,6 +64,8 @@ final class PayoutPreparationService
             $this->calculator->rechargeableBills((int) $agency->id, (int) $landlord->id)->get(),
             [],
             $lateFees,
+            [],
+            $invoices,
         );
         $computation = $this->withPlatformFee($computations[$own], $leasePayments, $bookingPayments);
 
@@ -83,7 +89,7 @@ final class PayoutPreparationService
             'requires_approval' => $this->approvalRule->requiresApproval($agency, (float) $computation['totals']['net'], $own, PayeeRole::Landlord, (int) $landlord->id),
             'approval_threshold' => $threshold !== null ? (float) $threshold : null,
             'approval_window_days' => PayoutApprovalRule::WINDOW_DAYS,
-            'awaiting_platform' => $this->awaitingPlatform($agency, $landlord, $start, $end, $leasePayments, $bookingPayments, $lateFees),
+            'awaiting_platform' => $this->awaitingPlatform($agency, $landlord, $start, $end, $leasePayments, $bookingPayments, $lateFees, $invoices),
             // TCK-2154 (P200.02) — les acomptes d'une réservation close dont le remboursement est à
             // traiter : écartés du calcul, et dits ici pour que l'agence sache pourquoi.
             'held_for_refund' => $this->calculator->bookingPaymentsHeldForRefund((int) $agency->id, (int) $landlord->id, $start, $end)
@@ -126,9 +132,10 @@ final class PayoutPreparationService
      * @param  Collection<int, LeasePayment>  $leasePayments  les loyers gardés
      * @param  Collection<int, BookingPayment>  $bookingPayments  les acomptes gardés
      * @param  Collection<int, LeasePayment>  $lateFees  les pénalités gardées
+     * @param  Collection<int, Invoice>  $invoices  les factures gardées
      * @return list<array{kind: string, id: int, reference: ?string, amount: float, currency: string, paid_at: ?string}>
      */
-    private function awaitingPlatform(Agency $agency, User $landlord, CarbonInterface $start, CarbonInterface $end, Collection $leasePayments, Collection $bookingPayments, Collection $lateFees): array
+    private function awaitingPlatform(Agency $agency, User $landlord, CarbonInterface $start, CarbonInterface $end, Collection $leasePayments, Collection $bookingPayments, Collection $lateFees, Collection $invoices): array
     {
         $scope = [(int) $agency->id, (int) $landlord->id, $start, $end];
 
@@ -140,10 +147,12 @@ final class PayoutPreparationService
             collect(),
             [],
             $this->calculator->lateFees(...$scope)->whereKeyNot($lateFees->modelKeys())->get(),
+            [],
+            $this->calculator->leaseInvoices(...$scope)->whereKeyNot($invoices->modelKeys())->get(),
         );
 
         $waiting = [];
-        foreach (['lease_payments' => 'lease_payment', 'booking_payments' => 'booking_payment', 'late_fees' => 'late_fee'] as $lines => $kind) {
+        foreach (['lease_payments' => 'lease_payment', 'booking_payments' => 'booking_payment', 'late_fees' => 'late_fee', 'lease_invoices' => 'lease_invoice'] as $lines => $kind) {
             foreach ($computations as $currency => $computation) {
                 foreach ($computation['lines'][$lines] as $line) {
                     $waiting[] = [

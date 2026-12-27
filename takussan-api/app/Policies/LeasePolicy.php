@@ -203,6 +203,15 @@ class LeasePolicy extends BasePolicy
     }
 
     /**
+     * P355.02 (ADR-0039, dernier amendement du 2026-12-26) — renoncer à l'indemnité de départ : une créance qui s'efface,
+     * comme {@see self::writeOffPayment()}. Ni l'agent, ni le bailleur, ni le locataire.
+     */
+    public function waiveExitPenalty(User $user, Lease $lease): bool
+    {
+        return $this->writeOffPayment($user, $lease);
+    }
+
+    /**
      * P349.01 (ADR-0158, point 3) — annuler un encaissement saisi à la main par erreur : l'administrateur de l'agence du
      * bail, par la capacité qu'il détient seul par défaut (`payments.refund`). Ni l'agent, ni le bailleur, ni le locataire.
      */
