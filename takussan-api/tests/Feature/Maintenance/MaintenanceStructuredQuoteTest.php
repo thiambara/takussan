@@ -151,6 +151,10 @@ class MaintenanceStructuredQuoteTest extends TestCase
         ]);
 
         Sanctum::actingAs($landlord);
+        // TCK-4059 (P359.02) — l'écran l'apprend avant le clic : il reste à refuser, pas à approuver.
+        $this->getJson("/api/maintenance-requests/{$mr->id}")->assertOk()
+            ->assertJsonPath('data.abilities.can_decide_quote', true)
+            ->assertJsonPath('data.abilities.can_approve_quote', false);
         $this->postJson("/api/maintenance-requests/{$mr->id}/quote/approve")
             ->assertUnprocessable()
             ->assertJsonPath('code', 'maintenance.quote_expired');
@@ -167,6 +171,7 @@ class MaintenanceStructuredQuoteTest extends TestCase
         ]);
 
         Sanctum::actingAs($landlord);
+        $this->getJson("/api/maintenance-requests/{$mr->id}")->assertOk()->assertJsonPath('data.abilities.can_approve_quote', true);
         $this->postJson("/api/maintenance-requests/{$mr->id}/quote/approve")->assertOk()->assertJsonPath('data.status', 'approved');
     }
 

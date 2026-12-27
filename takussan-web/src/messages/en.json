@@ -4508,7 +4508,8 @@
           "action": "Confirm: {montant}",
           "texte": "{nom} can start the works. Until they start, the decision can be reopened.",
           "texteSansNom": "The provider can start the works. Until they start, the decision can be reopened."
-        }
+        },
+        "devisExpire": "This quote is no longer valid: its date has passed. Decline it to receive a new one."
       },
       "parAuteur": "{auteur} · {heure}",
       "refusDuDevis": {
@@ -7219,7 +7220,8 @@
         "approve_text": "The provider can start the works. Until they start, the decision can be reopened.",
         "reopen": "Reopen the decision",
         "reopen_title": "Reopen the decision?",
-        "reopen_text": "The quote will await a decision again, and the provider will be notified."
+        "reopen_text": "The quote will await a decision again, and the provider will be notified.",
+        "expired": "This quote is no longer valid: its date has passed. Decline it so the provider can send a new one."
       },
       "quote_form": {
         "title": "Submit a quote",
@@ -7494,7 +7496,8 @@
           "action": "Confirm: {montant}",
           "texte": "{nom} can start the works. Until they start, the decision can be reopened.",
           "texteSansNom": "The provider can start the works. Until they start, the decision can be reopened."
-        }
+        },
+        "expire": "This quote is no longer valid: its date has passed. Decline it so the provider can send a new one."
       },
       "enCours": {
         "titre": "In progress on your properties",
@@ -27440,6 +27443,10 @@
         "sansNumero": "No number can receive the code. Reply to the agency on WhatsApp.",
         "smsNonParti": "The SMS could not be sent. Try again in a moment.",
         "passageChange": "The visit date has changed. Read it again before accepting."
+      },
+      "passagePasse": {
+        "titre": "The visit day has passed",
+        "texte": "This date was not accepted in time. Write to the agency on WhatsApp to set another visit: this link will then let you accept it."
       }
     }
   },

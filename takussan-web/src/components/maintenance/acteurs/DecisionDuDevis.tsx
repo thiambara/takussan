@@ -64,6 +64,7 @@ export function DecisionDuDevis({ ligne, avecPhotos = false, onApprouve, onRefus
   const fiche = useFicheDUneCarte(ligne.id) as FicheDuBailleur | undefined;
   const demande = { ...ligne, ...(fiche ?? {}) } as FicheDuBailleur & InterventionEnFile;
   const peutDecider = fiche?.abilities?.can_decide_quote === true;
+  const devisExpire = fiche?.abilities?.can_approve_quote === false;
   const devise = demande.quote_currency ?? undefined;
   const artisan = demande.assignee?.name ?? null;
   const lignesDuDevis = demande.quote_lines ?? [];
@@ -124,10 +125,13 @@ export function DecisionDuDevis({ ligne, avecPhotos = false, onApprouve, onRefus
 
       {peutDecider ? (
         <>
+          {devisExpire ? <p className="mt-3 text-sm text-muted-foreground">{t('expire')}</p> : null}
           <div className="mt-3 flex gap-2">
-            <Button type="button" size="lg" className="min-w-0 flex-[2]" disabled={approuver.isPending} onClick={() => setAccord(true)}>
-              {t('approuver', { montant })}
-            </Button>
+            {devisExpire ? null : (
+              <Button type="button" size="lg" className="min-w-0 flex-[2]" disabled={approuver.isPending} onClick={() => setAccord(true)}>
+                {t('approuver', { montant })}
+              </Button>
+            )}
             <Button type="button" size="lg" variant="outline" className="min-w-0 flex-1" onClick={() => setRefus(true)}>
               {t('refuser')}
             </Button>

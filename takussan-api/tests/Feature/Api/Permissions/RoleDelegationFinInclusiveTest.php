@@ -126,4 +126,17 @@ class RoleDelegationFinInclusiveTest extends ApiTestCase
         $this->assertSame('2026-10-25 06:30:00', $delegation->getRawOriginal('ends_at'));
         $this->assertSame(RoleDelegationStatus::Scheduled, $delegation->status);
     }
+
+    /** TCK-4059 (P359.05) — une délégation déjà finie ne s'accorde pas ; celle qui finit ce soir, si. */
+    public function test_une_delegation_deja_finie_est_refusee(): void
+    {
+        $this->actingAs($this->admin);
+        $corps = ['user_id' => $this->beneficiary->id, 'role' => 'agency_admin'];
+
+        $this->postJson("/api/agencies/{$this->agency->id}/role-delegations", [...$corps, 'starts_at' => '2026-10-01', 'ends_at' => '2026-10-19'])
+            ->assertStatus(422)->assertJsonValidationErrors(['ends_at']);
+        $this->assertSame(0, RoleDelegation::query()->count());
+
+        $this->postJson("/api/agencies/{$this->agency->id}/role-delegations", [...$corps, 'ends_at' => '2026-10-20'])->assertCreated();
+    }
 }

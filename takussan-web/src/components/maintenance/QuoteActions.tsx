@@ -45,6 +45,7 @@ export function QuoteActions({
 
   if (!abilities) return null;
   const { can_decide_quote, can_view_quote_pdf } = abilities;
+  const devisExpire = can_decide_quote && abilities.can_approve_quote === false;
   const can_request_quote = abilities.can_request_quote && !sansDemande;
   const can_reopen_quote = abilities.can_reopen_quote === true;
   if (!can_request_quote && !can_decide_quote && !can_reopen_quote && !can_view_quote_pdf) return null;
@@ -69,6 +70,7 @@ export function QuoteActions({
       {request.status === 'awaiting_owner' && can_decide_quote ? (
         <RappelDuSeuil fiche={request as FicheDuBailleur} className="mb-3" />
       ) : null}
+      {devisExpire ? <p className="mb-3 text-sm text-muted-foreground">{t('expired')}</p> : null}
       <div className="flex flex-wrap gap-2">
         {can_request_quote ? (
           <Button
@@ -83,13 +85,15 @@ export function QuoteActions({
         ) : null}
         {can_decide_quote ? (
           <>
-            <Button
-              type="button"
-              className="h-11 sm:h-9"
-              onClick={() => confirmer('approve')}
-            >
-              {t('approve')}
-            </Button>
+            {devisExpire ? null : (
+              <Button
+                type="button"
+                className="h-11 sm:h-9"
+                onClick={() => confirmer('approve')}
+              >
+                {t('approve')}
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"

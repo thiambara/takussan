@@ -112,6 +112,14 @@ describe('DecisionDuDevis — TCK-2654 (L3b)', () => {
     expect(reseau.appels.some((a) => a.method === 'POST' && a.path === '/api/maintenance-requests/42/quote/reject')).toBe(true);
   });
 
+  it('TCK-4059 (P359.02) — un devis expiré : la phrase et « Refuser », sans « Approuver »', async () => {
+    reseau.fiche = fiche({ abilities: { can_decide_quote: true, can_approve_quote: false } });
+    monter();
+    expect(await screen.findByText(/^Ce devis n’est plus valable/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Approuver/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Refuser' })).toBeTruthy();
+  });
+
   it('sans `can_decide_quote` : ni « Approuver » ni « Refuser » ; sans plafond servi : aucun rappel', async () => {
     reseau.fiche = fiche({ abilities: { can_decide_quote: false }, owner_approval_threshold: undefined });
     monter();

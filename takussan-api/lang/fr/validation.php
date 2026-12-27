@@ -281,6 +281,7 @@ return [
         'effective_date' => ['today' => 'aujourd’hui'],
         'expires_at' => ['now' => 'maintenant'],
         'scheduled_at' => ['now' => 'maintenant'],
+        'ends_at' => ['now' => 'maintenant', 'today' => 'aujourd’hui'],
         'starts_at' => ['now' => 'maintenant'],
         'trial_ends_at' => ['now' => 'maintenant'],
     ],

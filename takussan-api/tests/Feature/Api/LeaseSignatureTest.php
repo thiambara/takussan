@@ -1128,4 +1128,33 @@ class LeaseSignatureTest extends TestCase
         $this->assertSame(LeaseStatus::Draft, $this->lease->fresh()->status);
         $this->assertNull($this->lease->fresh()->contract_sha256);
     }
+
+    /** TCK-4059 (P359.03) — un bail dont le terme est passé ne s'envoie plus en signature. */
+    public function test_un_bail_deja_termine_ne_s_envoie_pas_en_signature(): void
+    {
+        $this->lease->forceFill(['start_date' => now()->subYear()->toDateString(), 'end_date' => now()->subDay()->toDateString()])->save();
+
+        Sanctum::actingAs($this->owner);
+        $demander = fn () => $this->postJson("/api/leases/{$this->lease->id}/signature-request", ['rent_settled_until' => 'none', 'deposit_settled' => '0']);
+
+        $demander()->assertStatus(422)->assertJsonPath('code', 'lease_signature.term_over');
+        $this->assertSame(LeaseStatus::Draft, $this->lease->fresh()->status);
+
+        // Son dernier jour, il court encore.
+        $this->lease->forceFill(['end_date' => now()->toDateString()])->save();
+        $demander()->assertOk();
+    }
+
+    /** TCK-4059 (P359.03) — le terme passe pendant l'attente : ni code, ni signature, et rien ne s'active. */
+    public function test_un_contrat_dont_le_terme_passe_en_attente_ne_se_signe_plus(): void
+    {
+        $this->lease->forceFill(['end_date' => now()->addDay()->toDateString()])->save();
+        $this->requestSignature()->assertOk();
+        $this->signWithCode($this->tenantUser, 'tenant')->assertOk();
+        $this->travel(2)->days();
+
+        $this->sendCode($this->owner, 'landlord')->assertStatus(422)->assertJsonPath('code', 'lease_signature.term_over');
+        $this->sign($this->owner, 'landlord', '123456')->assertStatus(422)->assertJsonPath('code', 'lease_signature.term_over');
+        $this->assertSame(LeaseStatus::PendingSignature, $this->lease->fresh()->status);
+    }
 }

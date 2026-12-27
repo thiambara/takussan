@@ -201,6 +201,23 @@ describe('<PageDuLienDAction> (TCK-2983)', () => {
     await attendre();
   });
 
+  it('TCK-4059 (P359.01) — le jour du passage passé : dit à la lecture comme au geste, sans bouton', async () => {
+    const attendre = async () => {
+      expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Le jour du passage est passé');
+      expect(texte()).toContain('fixer un autre passage');
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+    };
+    bouchonner(reponse(200, { data: { ...lien('maintenance_request.accept').data, state: 'time_passed' } }));
+    const { unmount } = render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    await waitFor(attendre);
+    unmount();
+
+    bouchonner(reponse(200, lien('maintenance_request.accept')), reponse(422, { code: 'maintenance.slot_passed', message: 'server text' }));
+    render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    fireEvent.click(await screen.findByRole('button', { name: /accepte/i }));
+    await waitFor(attendre);
+  });
+
   const MORTS = [
     ['action_link.expired', 'expired', 'Ce lien a expiré', 'Demandez un nouveau lien en répondant à l’agence sur WhatsApp.'],
     ['action_link.used', 'used', 'Ce lien a déjà servi', 'Si ce n’était pas vous, prévenez l’agence.'],

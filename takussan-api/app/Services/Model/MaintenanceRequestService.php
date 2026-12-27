@@ -9,6 +9,7 @@ use App\Models\MaintenanceRequest;
 use App\Models\MaintenanceRescheduleRequest;
 use App\Models\User;
 use App\Services\Maintenance\CurrencyUnit;
+use App\Services\Maintenance\MaintenanceQueue;
 use App\Services\Maintenance\MaintenanceStateMachine;
 use App\Services\Maintenance\OwnerApprovalThreshold;
 use App\Services\Media\PrivateMediaAccess;
@@ -295,6 +296,8 @@ class MaintenanceRequestService
                 409,
                 'maintenance.schedule_changed_since_read',
             );
+            // TCK-4059 (P359.01) — un passage prévu un jour déjà passé ne s'accepte qu'avec un nouveau créneau.
+            abort_code_if($scheduledAt === null && MaintenanceQueue::slotPast($fresh->scheduled_at), 422, 'maintenance.slot_passed');
 
             $fresh->accepted_at = now();
             // TCK-2680 — le créneau proposé est posé dans la MÊME écriture que l'acceptation : les

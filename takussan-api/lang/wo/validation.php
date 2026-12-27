@@ -272,6 +272,7 @@ return [
         'effective_date' => ['today' => 'tey'],
         'expires_at' => ['now' => 'léegi'],
         'scheduled_at' => ['now' => 'léegi'],
+        'ends_at' => ['now' => 'maintenant', 'today' => 'aujourd’hui'],
         'starts_at' => ['now' => 'léegi'],
         'trial_ends_at' => ['now' => 'léegi'],
     ],

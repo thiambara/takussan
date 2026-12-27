@@ -46,6 +46,13 @@ describe('QuoteActions — le rappel du plafond (TCK-2654)', () => {
     expect(document.querySelector('[data-slot="rappel-du-plafond"]')).toBeNull();
   });
 
+  it('TCK-4059 (P359.02) — un devis expiré ne s’approuve plus : il se refuse, et la phrase dit pourquoi', () => {
+    monter({ abilities: { can_request_quote: false, can_decide_quote: true, can_approve_quote: false, can_view_quote_pdf: true } });
+    expect(screen.getByText(/^Ce devis n’est plus valable/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Approuver le devis' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Refuser/ })).toBeTruthy();
+  });
+
   it('hors `awaiting_owner`, ou sans plafond servi : aucun rappel', () => {
     const { unmount } = monter({ status: 'quote_submitted' });
     expect(document.querySelector('[data-slot="rappel-du-plafond"]')).toBeNull();
