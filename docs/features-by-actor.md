@@ -42,7 +42,7 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 3. [🏢 Bailleur / Propriétaire (owner)](#bailleur-propriétaire-owner) — 152 fonctionnalités
 4. [🧑‍💼 Agent immobilier](#agent-immobilier) — 208 fonctionnalités
 5. [🔧 Prestataire de service (service provider)](#prestataire-de-service-service-provider) — 38 fonctionnalités
-6. [🛡️ Admin d'agence / Super-admin](#admin-dagence-super-admin) — 243 fonctionnalités
+6. [🛡️ Admin d'agence / Super-admin](#admin-dagence-super-admin) — 244 fonctionnalités
 7. [👥 Tous les utilisateurs authentifiés](#tous-les-utilisateurs-authentifiés) — 100 fonctionnalités
 
 ---
@@ -1038,7 +1038,8 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 | P2 | §1.5 | **Rapprocher une somme payée deux fois** : encaissée par l'agence, elle a son propre crédit au relevé, « payé en trop, à rembourser », distinct du loyer réglé autrement ; rendue, elle écrit un reversement constaté que le débit du relevé retrouve. Une échéance annulée ne se rapproche plus. Deux candidats à égalité ne proposent rien, la recherche les nomme (TCK-4050) |
 | P2 | §1.5 | Rapprocher les débits d'un relevé avec les reversements (Payout) émis (TCK-593) ; le virement de clôture de la plateforme se rapproche d'un crédit du relevé (TCK-1421) |
 | P2 | §1.5 | Relance automatique des factures en retard |
-| P2 | §1.5 | Reversement plateforme → agence (commission plateforme retenue à la source, payout périodique agrégé) |
+| P2 | §1.5 | Reversement plateforme → agence (commission plateforme retenue à la source, payout périodique agrégé) ; il prend les loyers, les réservations et les factures payés en ligne à la plateforme (TCK-4098) |
+| P2 | §1.5 | Commission de la plateforme réglable par plan, et par agence en dérogation : un taux, 0 % compris, et un plafond en FCFA par paiement ; vide, sans plafond ; les deux se figent au paiement (TCK-4098) |
 | P2 | §1.5 | Reversement plateforme refusé vers une agence non active ; une agence `standard` non vérifiée est bloquée à l'approbation (TCK-594) |
 | P2 | §1.5 | Les reversements plateforme d'une agence non active sont gelés, y compris s'ils ont été clôturés avant la suspension ; la clôture globale traite toutes les agences et liste les exclues avec leur motif (TCK-594) |
 | P1 | §1.5 | Commissions automatiques par agent / collaborateur : à l'activation d'un bail, le grand livre ventile sa commission entre les collaborateurs agents du bien (leur part) et son négociateur (son taux), puis la fige ; relevé par agent — l'agent voit les siennes, l'admin toutes, qu'il marque « payée à l'agent » ou annule (TCK-595, [ADR-0049](adr/0049-attribution-des-transactions-et-grand-livre-des-commissions.md)) ; **le paiement porte sa date, son moyen et sa référence (obligatoire sauf espèces), l'admin solde plusieurs lignes d'un même agent en une fois, l'annulation exige un motif codé visible de l'agent, l'agent est prévenu d'un paiement et exporte son relevé** ; l'admin ouvre le relevé d'un agent depuis sa ligne (« Relevé de l'agent — {nom} », TCK-2922) (TCK-2661, TCK-2662) |
@@ -1454,8 +1455,8 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 
 ## Provenance
 
-- Source : [`features.md`](./features.md) — **635** lignes de fonctionnalité lues,
-  réparties en **945** placements (une ligne multi-acteurs compte une fois par acteur).
+- Source : [`features.md`](./features.md) — **636** lignes de fonctionnalité lues,
+  réparties en **946** placements (une ligne multi-acteurs compte une fois par acteur).
 - Générateur : `docs/gen-features-by-actor.mjs`.
 - Fraîcheur vérifiée en CI par `node docs/gen-features-by-actor.mjs --check`, qui échoue si
   cette sortie ne correspond plus à sa source.

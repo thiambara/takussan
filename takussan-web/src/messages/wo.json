@@ -1315,7 +1315,8 @@
           "parMois": "{prix} / mois",
           "suite": "et {taux} % sur les paiements encaissés en ligne. Votre abonnement commence à l’approbation.",
           "absent": "Le prix de l’offre professionnelle n’est pas disponible pour le moment.",
-          "illisible": "Le prix de l’offre n’a pas pu être lu. Rechargez la page pour le voir avant d’envoyer votre demande."
+          "illisible": "Le prix de l’offre n’a pas pu être lu. Rechargez la page pour le voir avant d’envoyer votre demande.",
+          "suitePlafonnee": "et {taux} % sur les paiements encaissés en ligne, {plafond} au plus par paiement. Votre abonnement commence à l’approbation."
         },
         "lectureImpossible": {
           "titre": "Votre demande n’a pas pu être lue",
@@ -21028,7 +21029,9 @@
           "depassementBiens": "{count, plural, one {# bien publié dépasse le quota du plan {plan}.} other {# biens publiés dépassent le quota du plan {plan}.}}",
           "depassementAgents": "{count, plural, one {# agent dépasse le quota du plan {plan}.} other {# agents dépassent le quota du plan {plan}.}}",
           "passerEn": "Passer en {plan}",
-          "verbe": "Changer de plan"
+          "verbe": "Changer de plan",
+          "plafond": "Commission maximale par paiement",
+          "sansPlafond": "Sans plafond"
         },
         "resume": {
           "titre": "Abonnement",
@@ -21042,7 +21045,8 @@
           "quotaValeur": "{count, plural, one {# bien publié} other {# biens publiés}}",
           "illimite": "Illimité",
           "renouvellement": "Renouvellement",
-          "depuis": "Depuis"
+          "depuis": "Depuis",
+          "commissionPlafonnee": "{commission} des loyers encaissés, {plafond} au plus par paiement"
         }
       }
     },
@@ -21691,7 +21695,8 @@
           "agences": "{count, plural, =0 {aucune agence} one {# agence} other {# agences}}",
           "detail": "{commission} · {essai} · {agences} · quotas {quotas}"
         },
-        "noteTelephone": "Les plans se modifient depuis un ordinateur : l’impact d’un changement s’y lit avant de confirmer."
+        "noteTelephone": "Les plans se modifient depuis un ordinateur : l’impact d’un changement s’y lit avant de confirmer.",
+        "plafond": "max {montant}"
       },
       "panneau": {
         "titre": "Plan {nom}",
@@ -21731,7 +21736,12 @@
           "ordre": "Ordre",
           "ordreExemple": "Ex. : 1",
           "ordreAide": "Position du plan dans la liste.",
-          "illisible": "Nombre illisible."
+          "illisible": "Nombre illisible.",
+          "plafond": "Commission maximale par paiement",
+          "plafondExemple": "Ex. : 5 000",
+          "plafondAide": "Vide : sans plafond. Pour ne rien prélever, mettez la commission à 0 %.",
+          "plafondRefus": "Écrivez un montant entier d’au moins 1 F, ou laissez vide.",
+          "sansPlafond": "Sans plafond"
         },
         "impact": "{count, plural, =0 {Aucune agence n’utilise ce plan.} one {S’applique à l’agence du plan, sur les paiements encaissés après l’enregistrement.} other {S’applique aux # agences du plan, sur les paiements encaissés après l’enregistrement.}}",
         "negociees": "{count, plural, one {# a une commission négociée : non touchée.} other {# ont une commission négociée : non touchées.}}",
@@ -21750,7 +21760,8 @@
           "essai": "Essai",
           "quotas": "Quotas",
           "actif": "Actif",
-          "ordre": "Ordre"
+          "ordre": "Ordre",
+          "plafond": "Commission maximale par paiement"
         },
         "vide": "vide",
         "enregistrer": {
@@ -21777,7 +21788,8 @@
           "renoncer": "Garder le plan",
           "succes": "Plan {nom} supprimé",
           "enUsage": "Des agences ont eu ce plan : il reste dans leur historique et ne peut pas être supprimé. Rendez-le inactif à la place."
-        }
+        },
+        "sansPlafond": "Sans plafond"
       }
     },
     "reversements": {
@@ -21859,7 +21871,11 @@
         "reservations": "Réservations",
         "baux": "Baux",
         "ventilationLigne": "{count, plural, one {# paiement} other {# paiements}} · {brut} brut · −{commission} de commission",
-        "netEnTete": "{montant} net"
+        "netEnTete": "{montant} net",
+        "nombreDeFactures": "{count, plural, one {# facture} other {# factures}}",
+        "factures": "Factures",
+        "facture": "facture",
+        "factureSansBien": "Facture"
       },
       "chaine": {
         "aria": "Chaîne du reversement",
@@ -23966,7 +23982,9 @@
         "none": "Aucune dérogation : les valeurs du plan s’appliquent.",
         "item": "{label} : {value}"
       },
-      "branches": "Succursales"
+      "branches": "Succursales",
+      "platformFeeCap": "Commission maximale par paiement",
+      "capped": "max {amount}"
     },
     "agencySubscription": {
       "changePlan": "Soppi plaan",
@@ -23996,7 +24014,8 @@
         "agents": "Quota d’agents dérogé",
         "branches": "Quota de succursales dérogé",
         "planValue": "Valeur du plan",
-        "save": "Enregistrer les dérogations"
+        "save": "Enregistrer les dérogations",
+        "cap": "Commission maximale par paiement dérogée (FCFA)"
       },
       "exempleCommission": "Ex. : 5",
       "exempleQuota": "Ex. : 50",
@@ -24097,7 +24116,8 @@
       "utiliseSur": "<b>{used}</b> sur {limit}",
       "utiliseSansLimite": "<b>{used}</b> · {illimite}",
       "consommationIndisponible": "Votre consommation n’a pas pu être lue. Rechargez la page pour réessayer.",
-      "rechargez": "Rechargez la page pour réessayer."
+      "rechargez": "Rechargez la page pour réessayer.",
+      "commissionPlafonnee": "et {taux} % sur les paiements encaissés en ligne, {plafond} au plus par paiement."
     }
   },
   "serverActions": {

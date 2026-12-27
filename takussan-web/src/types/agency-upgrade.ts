@@ -53,5 +53,7 @@ export interface OffreDePassage {
   readonly label: string;
   readonly monthly_price_xof: number;
   readonly platform_fee_pct: number;
+  /** TCK-4098 — le plafond de la commission par paiement ; `null` : sans plafond. */
+  readonly platform_fee_cap_xof?: number | null;
   readonly limits: Readonly<Record<string, number>>;
 }

@@ -5,6 +5,7 @@ namespace App\Services\Billing;
 use App\Models\Agency;
 use App\Models\AgencySubscription;
 use App\Models\Enums\AgentProfileStatus;
+use App\Models\Enums\Currency;
 use App\Models\Enums\InvitationStatus;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Invitation;
@@ -48,6 +49,31 @@ class QuotaResolver
         $subscription = $this->currentSubscription($agency);
 
         return $subscription ? $this->effectivePlatformFeePct($subscription) : 0.0;
+    }
+
+    /** TCK-4098 — le plafond de la commission par paiement, en FCFA : la dérogation, à défaut le plan ; `null`, sans plafond. */
+    public function effectivePlatformFeeCap(AgencySubscription $subscription): ?float
+    {
+        $cap = $subscription->platform_fee_cap_xof_override ?? $subscription->plan?->platform_fee_cap_xof;
+
+        return $cap === null ? null : (float) $cap;
+    }
+
+    /**
+     * TCK-4098 — le taux et le plafond à figer sur un paiement de cette devise. Le plafond est en FCFA de l'Afrique de
+     * l'Ouest : aucune conversion n'existe, un paiement d'une autre devise n'en porte pas.
+     *
+     * @return array{pct: float, cap: float|null}
+     */
+    public function platformFeeTermsForAgency(int $agencyId, Currency|string|null $currency): array
+    {
+        $subscription = $this->currentSubscription($agencyId);
+        $code = $currency instanceof Currency ? $currency->value : ($currency ?? Currency::default()->value);
+
+        return [
+            'pct' => $subscription ? $this->effectivePlatformFeePct($subscription) : 0.0,
+            'cap' => $subscription && $code === Currency::XOF->value ? $this->effectivePlatformFeeCap($subscription) : null,
+        ];
     }
 
     public function effectiveLimits(AgencySubscription $subscription): array

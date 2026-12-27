@@ -107,6 +107,11 @@ class PlatformPayout extends AbstractModel
         return $this->hasMany(LeasePayment::class);
     }
 
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
     public function scopePending(Builder $query): Builder
     {
         return $query->where('status', PlatformPayoutStatus::Pending);

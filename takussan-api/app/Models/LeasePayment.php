@@ -55,7 +55,7 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
         'late_fee_amount', 'late_fee_applied_at', 'late_fee_paid_at', 'refund_amount', 'transaction_id', 'notes', 'metadata',
         'marked_paid_at', 'bank_reconciled_at', 'bank_statement_line_id',
         'late_fee_bank_reconciled_at', 'late_fee_bank_statement_line_id',
-        'platform_fee_pct_at_payment', 'platform_payout_id',
+        'platform_fee_pct_at_payment', 'platform_fee_cap_at_payment', 'platform_payout_id',
     ];
 
     /**
@@ -87,6 +87,7 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
         // payée seule, à côté de celui du loyer. Écrit par `ReconciliationManager` seul.
         'late_fee_bank_reconciled_at' => 'datetime',
         'platform_fee_pct_at_payment' => 'decimal:2',
+        'platform_fee_cap_at_payment' => 'decimal:2',
         'agency_commission_rate_at_payment' => 'decimal:2',
         'late_fee_commission_rate_at_payment' => 'decimal:2',
         // P351.01 (ADR-0159) — le bailleur a reçu la somme lui-même. Écrits par les services seuls, jamais par la requête.

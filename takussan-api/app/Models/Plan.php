@@ -19,6 +19,7 @@ class Plan extends AbstractModel
         'description',
         'monthly_price_xof',
         'platform_fee_pct',
+        'platform_fee_cap_xof',
         'trial_days',
         'limits',
         'is_active',
@@ -28,6 +29,7 @@ class Plan extends AbstractModel
     protected $casts = [
         'monthly_price_xof' => 'decimal:2',
         'platform_fee_pct' => 'decimal:2',
+        'platform_fee_cap_xof' => 'decimal:2',
         'trial_days' => 'integer',
         'limits' => 'array',
         'is_active' => 'boolean',
@@ -48,6 +50,7 @@ class Plan extends AbstractModel
         'description',
         'monthly_price_xof',
         'platform_fee_pct',
+        'platform_fee_cap_xof',
         'trial_days',
         'limits',
         'is_active',

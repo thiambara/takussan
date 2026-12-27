@@ -74,6 +74,7 @@ class AnnulationDEncaissement
                 'received_by_landlord' => false,
                 // Les taux figés étaient ceux de ce règlement : ils se figeront au vrai.
                 'platform_fee_pct_at_payment' => null,
+                'platform_fee_cap_at_payment' => null,
                 'agency_commission_rate_at_payment' => null,
                 'metadata' => EncaissementSaisi::metadonneesSansReglement($locked),
             ])->save();

@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import type { Plan } from '@/types/super-admin';
 
 import { PanneauDuPlan } from './PanneauDuPlan';
-import { CLE_DES_PLANS, commissionLue, prixLu, quotasLus } from './plans';
+import { CLE_DES_PLANS, commissionPlafonnee, prixLu, quotasLus } from './plans';
 
 /**
  * TCK-3046 — l'onglet « Plans » : la table lisible (prix « 25 000 F », « Gratuit » pour zéro, commission en %, essai,
@@ -165,8 +165,8 @@ function TableDesPlans({ plans, etroite, selection, ouvrir }: TableDesPlansProps
     id: 'commission',
     header: t('colonnes.commission'),
     align: 'end',
-    className: 'w-[6.25rem] whitespace-nowrap tabular-nums',
-    cell: (p) => commissionLue(p.platform_fee_pct, fmt),
+    className: 'w-[9.5rem] truncate tabular-nums',
+    cell: (p) => commissionPlafonnee(p, fmt, (montant) => t('plafond', { montant })),
   };
   const agences: DataTableColumn<Plan> = { id: 'agences', header: t('colonnes.agences'), kind: 'nombre', className: 'w-[5rem]', valeur: (p) => p.agencies_count };
 
@@ -219,7 +219,7 @@ function TableDesPlans({ plans, etroite, selection, ouvrir }: TableDesPlansProps
       density="compact"
       // La largeur de la maquette (900, ou les quatre colonnes du panneau ouvert) : la table défile dans son cadre, la colonne du nom ne s'écrase pas.
       className={cn(
-        etroite ? '[&_table]:min-w-[27rem]' : '[&_table]:min-w-[56.25rem]',
+        etroite ? '[&_table]:min-w-[30.25rem]' : '[&_table]:min-w-[59.5rem]',
         '[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_th]:leading-normal [&_tbody_td]:text-ui [&_td]:leading-normal [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4',
       )}
       data-testid="plans-table"
@@ -238,7 +238,7 @@ function ListeTelephone({ plans }: { readonly plans: readonly Plan[] }) {
             className="min-h-16"
             titre={p.label}
             detail={t('telephone.detail', {
-              commission: commissionLue(p.platform_fee_pct, fmt),
+              commission: commissionPlafonnee(p, fmt, (montant) => t('plafond', { montant })),
               essai: (p.trial_days > 0 ? t('essaiJours', { count: p.trial_days }) : t('sansEssai')).toLocaleLowerCase(fmt.locale),
               agences: t('telephone.agences', { count: p.agencies_count ?? 0 }),
               quotas: quotasLus(p.limits, fmt, t('sansLimite')),

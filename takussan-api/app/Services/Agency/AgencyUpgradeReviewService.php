@@ -227,6 +227,9 @@ class AgencyUpgradeReviewService
                 'platform_fee_pct' => $subscription->platform_fee_pct_override !== null
                     ? (float) $subscription->platform_fee_pct_override
                     : null,
+                'platform_fee_cap_xof' => $subscription->platform_fee_cap_xof_override !== null
+                    ? (float) $subscription->platform_fee_cap_xof_override
+                    : null,
                 'limits' => ($subscription->limits_override ?? []) !== [] ? $subscription->limits_override : null,
             ], fn ($value) => $value !== null);
 

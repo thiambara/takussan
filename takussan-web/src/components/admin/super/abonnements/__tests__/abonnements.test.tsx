@@ -228,6 +228,28 @@ describe('Abonnements — les plans', () => {
     expect(await screen.findByText('Plan Pro enregistré')).toBeInTheDocument();
   });
 
+  it('TCK-4098 — la commission se plafonne par paiement : la table le dit ; 0 est refusé ; vidé, le plafond part à `null`', async () => {
+    api.sur('PATCH', '/api/admin/plans/1', { data: PRO });
+    api.sur('GET', '/api/admin/plans', { data: [plan(1, { platform_fee_cap_xof: 5_000 }), ESSAI, VIDE] });
+    const user = userEvent.setup();
+    monter('onglet=plans&plan=1');
+    const p = await screen.findByTestId('panneau-plan');
+    expect(screen.getByTestId('plan-1').textContent).toMatch(/3\s%\s·\smax\s5\s000\sF/);
+    const plafond = within(p).getByLabelText('Commission maximale par paiement (F)');
+    expect(plafond).toHaveValue('5000');
+    await user.clear(plafond);
+    await user.type(plafond, '0');
+    expect(within(p).getByText('Écrivez un montant entier d’au moins 1 F, ou laissez vide.')).toBeInTheDocument();
+    expect(within(p).getByRole('button', { name: 'Enregistrer…' })).toBeDisabled();
+    await user.clear(plafond);
+    await user.click(within(p).getByRole('button', { name: 'Enregistrer…' }));
+    const recap = await screen.findByTestId('recapitulatif-du-geste');
+    expect(recap.textContent).toMatch(/Commission maximale par paiement.*5\s000\sF\sCFA.*Sans plafond/);
+    await user.click(within(recap).getByRole('button', { name: 'Enregistrer le plan' }));
+    await waitFor(() => expect(api.appels('/api/admin/plans/1')).toHaveLength(1));
+    expect(api.appels('/api/admin/plans/1')[0].corps).toEqual({ platform_fee_cap_xof: null });
+  });
+
   it('un quota vidé part à `null` (l’API fusionne `limits` clé par clé) ; le prix se dit en « F CFA »', async () => {
     api.sur('PATCH', '/api/admin/plans/1', { data: PRO });
     const user = userEvent.setup();

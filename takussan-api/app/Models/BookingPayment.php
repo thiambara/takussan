@@ -45,7 +45,7 @@ class BookingPayment extends AbstractModel implements HasAuditAgency
         'amount', 'currency', 'payment_method', 'payment_type', 'status',
         'refund_amount', 'refund_reason', 'paid_at', 'transaction_id', 'notes', 'metadata',
         'bank_reconciled_at', 'bank_statement_line_id',
-        'platform_fee_pct_at_payment', 'platform_payout_id',
+        'platform_fee_pct_at_payment', 'platform_fee_cap_at_payment', 'platform_payout_id',
     ];
 
     /**
@@ -60,6 +60,7 @@ class BookingPayment extends AbstractModel implements HasAuditAgency
         'metadata' => 'array',
         'bank_reconciled_at' => 'datetime',
         'platform_fee_pct_at_payment' => 'decimal:2',
+        'platform_fee_cap_at_payment' => 'decimal:2',
         'agency_commission_rate_at_payment' => 'decimal:2',
         // P351.01 (ADR-0159) — le bailleur a reçu la somme lui-même. Écrit par `BookingPaymentService` seul.
         'received_by_landlord' => 'boolean',
