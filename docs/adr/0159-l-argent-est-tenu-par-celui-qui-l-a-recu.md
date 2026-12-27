@@ -63,3 +63,7 @@ par l'intégration de la plateforme est réclamé à l'agence, qui n'a rien reç
   constituer seul. Annulé ou échoué, le reversement le rend.
 - **Une caution est tenue par le bailleur si toutes ses lignes encaissées ont été reçues par lui.** Encaissée en partie par l'agence, ou reprise d'un bail
   d'avant Takussan, elle reste rendue par l'agence.
+- **Toute somme de séjour saisie par le bailleur est chez lui**, pas seulement l'acompte et le solde (TCK-4090). Les frais sont à l'agence : il les lui doit
+  en entier, retenus au reversement suivant. Une caution de séjour et un paiement « autre » ne portent aucune commission.
+- **Une commission soldée à la main se rend** si l'encaissement s'annule ensuite, comme une commission retenue (TCK-4090).
+- **La file « À traiter » ne demande une restitution qu'à qui détient la caution** (TCK-4090).
