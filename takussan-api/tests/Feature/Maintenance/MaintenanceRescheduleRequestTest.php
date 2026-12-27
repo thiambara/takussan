@@ -60,6 +60,37 @@ class MaintenanceRescheduleRequestTest extends ApiTestCase
             ->assertJsonPath('data.abilities.can_request_reschedule', false);
     }
 
+    /** TCK-4052 (P354.01) — les créneaux se lisent des trois fiches ; seul qui peut poser l'heure en a le bouton. */
+    public function test_chaque_lecteur_lit_les_creneaux_et_sait_s_il_peut_en_fixer_un(): void
+    {
+        ['mr' => $mr, 'agency' => $agency, 'tenant' => $tenant, 'provider' => $provider, 'landlord' => $landlord] = $this->maintenanceScenario(MaintenanceStatus::Assigned);
+        $creneaux = [now()->addDays(3)->setTime(9, 30)->toIso8601String(), now()->addDays(4)->setTime(15, 0)->toIso8601String()];
+        Sanctum::actingAs($tenant);
+        $this->postJson("/api/maintenance-requests/{$mr->id}/reschedule-requests", ['proposed_slots' => $creneaux])->assertCreated();
+
+        $lire = function ($qui) use ($mr): array {
+            Sanctum::actingAs($qui);
+            $data = $this->getJson("/api/maintenance-requests/{$mr->id}")->assertOk()->json('data');
+
+            return [count($data['pending_reschedule_request']['proposed_slots']), $data['abilities']['can_set_schedule']];
+        };
+
+        $this->assertSame([2, true], $lire($this->agentOf($agency)));
+        $this->assertSame([2, true], $lire($landlord));
+        $this->assertSame([2, false], $lire($tenant));
+        $this->assertSame([2, false], $lire($provider), 'pas encore accepté');
+        $this->postJson("/api/maintenance-requests/{$mr->id}/accept")->assertOk();
+        $this->assertSame([2, true], $lire($provider));
+
+        $this->patchJson("/api/maintenance-requests/{$mr->id}", ['scheduled_at' => $creneaux[1]])->assertOk()
+            ->assertJsonPath('data.pending_reschedule_request', null);
+        $this->assertTrue($mr->refresh()->scheduled_at->equalTo($creneaux[1]));
+
+        $mr->forceFill(['status' => MaintenanceStatus::Completed])->save();
+        Sanctum::actingAs($landlord);
+        $this->getJson("/api/maintenance-requests/{$mr->id}")->assertOk()->assertJsonPath('data.abilities.can_set_schedule', false);
+    }
+
     public function test_ac3_un_autre_locataire_recoit_403(): void
     {
         ['mr' => $mr] = $this->maintenanceScenario(MaintenanceStatus::Assigned);

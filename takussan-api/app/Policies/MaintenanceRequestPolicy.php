@@ -291,6 +291,16 @@ class MaintenanceRequestPolicy extends BasePolicy
     }
 
     /**
+     * TCK-592 — poser le créneau (`PATCH {scheduled_at}`) : le donneur d'ordre, et le prestataire qui a ACCEPTÉ. Un
+     * prestataire assigné qui n'a pas encore dit oui ne fixe pas de rendez-vous chez le locataire.
+     */
+    public function setSchedule(User $user, MaintenanceRequest $request): bool
+    {
+        return $this->actAsPrincipal($user, $request)
+            || ($request->accepted_at !== null && $this->actAsProvider($user, $request));
+    }
+
+    /**
      * TCK-592 — la branche ÉQUIPE exige `maintenance.assign` : un rôle personnalisé qui la retire
      * retire le geste. Le bailleur du bien commande sur SON bien sans capacité d'agence ; l'agent qui
      * l'a saisi n'en est pas le bailleur (TCK-1720).

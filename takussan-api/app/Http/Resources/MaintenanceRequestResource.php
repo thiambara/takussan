@@ -327,6 +327,8 @@ class MaintenanceRequestResource extends BaseResource
             'can_view_journal' => $user->can('viewJournal', $mr),
             // TCK-2917 (ADR-0118 § 3) — « Changer le créneau » du demandeur.
             'can_request_reschedule' => $user->can('requestReschedule', $mr),
+            // TCK-4052 — « Fixer ce créneau » sur une demande en attente : la règle du `PATCH {scheduled_at}`.
+            'can_set_schedule' => ! $terminal && $status !== MaintenanceStatus::Completed && $user->can('setSchedule', $mr),
             'transitions' => $transitions,
         ];
     }

@@ -264,13 +264,13 @@ class NotifyMaintenanceParticipants implements ShouldQueue
 
     /**
      * L'étape que le demandeur voit passer : un code par statut, et sa variante datée quand un
-     * passage est prévu et que l'intervention n'est pas finie.
+     * passage est À VENIR (TCK-4052, P354.03) et que l'intervention n'est pas finie.
      *
      * @param  array<string, mixed>  $params
      */
     private function stepCode(string $status, MaintenanceRequest $mr, array &$params): NotificationCode
     {
-        $scheduled = $mr->scheduled_at !== null && ! in_array($status, ['closed', 'cancelled', 'completed'], true);
+        $scheduled = $mr->scheduled_at?->isFuture() === true && ! in_array($status, ['closed', 'cancelled', 'completed'], true);
         if ($scheduled) {
             $params['scheduled_at'] = $mr->scheduled_at->toIso8601String();
         }

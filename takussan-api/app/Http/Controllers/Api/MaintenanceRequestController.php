@@ -427,7 +427,7 @@ class MaintenanceRequestController extends Controller
      */
     public function accept(AcceptMaintenanceRequestRequest $request, MaintenanceRequest $maintenanceRequest): JsonResponse
     {
-        $mr = $this->service->accept($maintenanceRequest, $request->user(), $request->scheduledAt());
+        $mr = $this->service->accept($maintenanceRequest, $request->user(), $request->scheduledAt(), $request->expectedScheduledAt());
 
         return $this->json(['data' => MaintenanceRequestResource::make($mr)->resolve($request)]);
     }

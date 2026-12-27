@@ -58,7 +58,8 @@ final class NonLus
      *     lecteur : un événement postérieur qui attend D'AUTRES ne retire rien au lecteur — le prestataire,
      *     attendu sur `slot_requested`, le reste quand un `quote_submitted` postérieur n'attend que qui
      *     décide du devis. Revers assumé : deux gestes DIFFÉRENTS d'un même objet, attendus du même lecteur,
-     *     se périment l'un l'autre ;
+     *     se périment l'un l'autre — sauf la demande de créneau (TCK-4052, ADR-0118) : un devis soumis après elle ne
+     *     pose pas de date, elle attend jusqu'à sa clôture ({@see CodesDuFil::SLOT_REQUESTED}) ;
      * (b) **porte un code qui clôt le sien** (TCK-2967, `eteint` de {@see CodesDuFil}) : `lease_payment.paid`,
      *     dont `action_for` est vide, clôt `due_soon`, `overdue` et `reminded` — le locataire qui a payé
      *     n'est plus attendu, ni en non-lu, ni dans la boîte (`FileDuFil`).
@@ -116,7 +117,9 @@ final class NonLus
                 ->whereRaw("suivant.metadata->'object' = messages.metadata->'object'")
                 // (a) TCK-2961 — il attend lui aussi ce lecteur ; (b) TCK-2967 — son code clôt le précédent.
                 ->where(fn ($depasse) => $depasse
-                    ->whereRaw('suivant.metadata'.$contient, $liaisons)
+                    ->where(fn ($memeAttente) => $memeAttente
+                        ->whereRaw('suivant.metadata'.$contient, $liaisons)
+                        ->whereRaw("(messages.metadata->>'code' <> '".CodesDuFil::SLOT_REQUESTED."' OR suivant.metadata->>'code' = '".CodesDuFil::SLOT_REQUESTED."')"))
                     ->orWhereRaw(self::clotureSql())));
     }
 

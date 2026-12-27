@@ -125,6 +125,42 @@ class ServiceProviderCollaborationLifecycleTest extends TestCase
         $this->assertEquals(now(), $mr->refresh()->started_at);
     }
 
+    /** TCK-4052 (P354.07) — avant la pause : les passages à venir du prestataire dans CETTE agence, et eux seuls. */
+    public function test_les_passages_a_venir_se_lisent_avant_la_pause(): void
+    {
+        [$agency, $admin] = $this->agencyWithAdmin();
+        ['mr' => $second, 'provider' => $provider, 'property' => $property] = $this->scenarioIn($agency, MaintenanceStatus::InProgress);
+        $second->forceFill(['scheduled_at' => now()->addDays(3)])->save();
+        $passage = fn (array $champs) => MaintenanceRequest::factory()->create([
+            'property_id' => $property->id, 'assigned_to' => $provider->id, 'status' => MaintenanceStatus::Assigned, 'scheduled_at' => now()->addDay(), ...$champs,
+        ]);
+        $premier = $passage([]);
+        $passage(['scheduled_at' => now()->subHour()]);
+        $passage(['scheduled_at' => null]);
+        $passage(['status' => MaintenanceStatus::Completed]);
+        $passage(['status' => MaintenanceStatus::Cancelled]);
+        $passage(['assigned_to' => $this->providerFor($agency)->id]);
+        $ailleurs = Agency::factory()->create();
+        $passage(['property_id' => Property::factory()->create(['agency_id' => $ailleurs->id])->id]);
+
+        $url = "/api/agencies/{$agency->id}/service-providers/{$provider->serviceProviderProfile->id}/upcoming-visits";
+        Sanctum::actingAs($admin);
+        $this->getJson($url)->assertOk()->assertExactJson([
+            'data' => array_map(fn (MaintenanceRequest $mr): array => [
+                'id' => $mr->id, 'title' => $mr->title, 'scheduled_at' => $mr->refresh()->scheduled_at->utc()->format(DATE_ATOM), 'property_title' => $property->title,
+            ], [$premier, $second]),
+            'meta' => ['total' => 2],
+        ]);
+        $this->assertSame($provider->id, $premier->refresh()->assigned_to);
+
+        // Un prestataire sans collaboration avec l'agence n'y existe pas ; ni lui ni une autre agence ne lisent cette liste.
+        $this->getJson("/api/agencies/{$agency->id}/service-providers/{$this->providerFor($ailleurs)->serviceProviderProfile->id}/upcoming-visits")->assertNotFound();
+        Sanctum::actingAs($provider);
+        $this->getJson($url)->assertForbidden();
+        Sanctum::actingAs($this->agencyWithAdmin()[1]);
+        $this->getJson($url)->assertForbidden();
+    }
+
     /** La pause et la reprise sont des gestes de l'agence, pas du prestataire. */
     public function test_provider_cannot_pause_or_resume(): void
     {
