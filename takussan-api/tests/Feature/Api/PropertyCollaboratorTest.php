@@ -419,7 +419,7 @@ class PropertyCollaboratorTest extends TestCase
             ->assertStatus(422);
     }
 
-    public function test_store_refuse_tout_collaborateur_sur_un_bien_sans_agence(): void
+    public function test_store_refuse_l_agent_d_une_agence_sur_le_bien_d_un_hote(): void
     {
         $bailleur = User::factory()->create();
         $property = Property::factory()->create(['user_id' => $bailleur->id]);

@@ -18,7 +18,7 @@ use Illuminate\Support\Collection;
  *  - par l'ADRESSE : même ville et même quartier (repliés), même position au millième de degré,
  *    même type de contrat, surface et prix à ±5 %.
  *
- * Jamais entre deux biens du MÊME publieur (même agence, ou sans agence le même compte) : la
+ * Jamais entre deux biens du MÊME publieur (même agence) : la
  * duplication volontaire de TCK-074 n'est pas un doublon. Une suspicion n'agit sur rien : elle
  * entre dans la file de la plateforme.
  */
@@ -134,14 +134,10 @@ class DuplicateListingDetector
         return $created;
     }
 
-    /** Même agence, ou — sans agence — même compte. */
+    /** Le publieur d'un bien est son agence (ADR-0157). */
     public function samePublisher(Property $a, Property $b): bool
     {
-        if ($a->agency_id !== null || $b->agency_id !== null) {
-            return $a->agency_id !== null && (int) $a->agency_id === (int) $b->agency_id;
-        }
-
-        return (int) $a->user_id === (int) $b->user_id;
+        return (int) $a->agency_id === (int) $b->agency_id;
     }
 
     /** Une ligne par paire : l'index `duplicate_suspicions_pair_uniq` départage, sans exception. */

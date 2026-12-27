@@ -15,8 +15,8 @@ use Tests\ApiTestCase;
 /**
  * TCK-1705 (P153.01) — sur un bien d'agence, `properties.user_id` ne vaut titre que pour qui a
  * encore un profil dans l'agence du bien. L'agent qui a saisi le bien, puis a été retiré en
- * `leave_unassigned`, ne le lit plus, ne le modifie plus et ne le voit plus dans sa liste. L'auteur
- * d'un bien sans agence garde le sien.
+ * `leave_unassigned`, ne le lit plus, ne le modifie plus et ne le voit plus dans sa liste. L'hôte
+ * individuel garde le sien.
  */
 class MembreRetireBiensSaisisTest extends ApiTestCase
 {

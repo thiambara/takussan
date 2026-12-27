@@ -88,10 +88,6 @@ class PropertyRewriteModeration
     /** Agence `moderation_required`, acteur authentifié qui ne la modère pas. */
     private function concerns(Property $property): bool
     {
-        if (! $property->agency_id) {
-            return false;
-        }
-
         $actor = auth()->user();
         if (! $actor instanceof User || $actor->agitEnConsole()) {
             return false;

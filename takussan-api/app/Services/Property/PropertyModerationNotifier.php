@@ -22,10 +22,6 @@ class PropertyModerationNotifier
 
     public function submitted(Property $property, ?User $actor): void
     {
-        if ($property->agency_id === null) {
-            return;
-        }
-
         // TCK-1318 — la liste unique (profil actif, compte joignable), moins l'auteur du geste.
         AdminsDeLAgence::destinataires((int) $property->agency_id)
             ->reject(fn (User $admin): bool => $actor !== null && $admin->id === $actor->id)

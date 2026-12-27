@@ -109,10 +109,10 @@ final class PropertyModerationChecks
             return ['submitted_by' => null, 'submitted_count_in_agency' => 0];
         }
 
-        $agencyId = $property->agency_id !== null ? (int) $property->agency_id : null;
+        $agencyId = (int) $property->agency_id;
         $profile = match (true) {
-            $agencyId !== null && $user->isAgencyAdminAt($agencyId) => 'agency_admin',
-            $agencyId !== null && $user->isAgentAt($agencyId) => 'agent',
+            $user->isAgencyAdminAt($agencyId) => 'agency_admin',
+            $user->isAgentAt($agencyId) => 'agent',
             default => 'owner',
         };
 
@@ -132,10 +132,6 @@ final class PropertyModerationChecks
      */
     private function submittedCount(User $user, Property $property): int
     {
-        if ($property->agency_id === null) {
-            return 1;
-        }
-
         $ofAgency = Property::query()->where('agency_id', $property->agency_id)->select('id');
 
         $submitted = Activity::query()

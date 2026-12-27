@@ -106,11 +106,11 @@ class PropertyController extends Controller
     {
         $data = $request->validated();
 
-        $data['agency_id'] = $request->user()->agency_id;
+        // Jamais nulle : `PropertyPolicy::create` refuse l'auteur qui n'a pas d'agence (ADR-0157).
+        $agencyId = (int) $request->user()->agency_id;
+        $data['agency_id'] = $agencyId;
 
-        if (! empty($data['agency_id'])) {
-            app(QuotaResolver::class)->assertCanCreateActiveListing((int) $data['agency_id']);
-        }
+        app(QuotaResolver::class)->assertCanCreateActiveListing($agencyId);
 
         // TCK-587 (ADR-0031 §2) — un bailleur sans `properties.create` PROPOSE un bien à son
         // agence : brouillon privé imposé, quel que soit le corps ; la publication reste au
@@ -127,7 +127,7 @@ class PropertyController extends Controller
         $titulaires = app(TitulaireALaSaisie::class);
         $titulaire = $titulaires->resoudre(
             $request->user(),
-            ! empty($data['agency_id']) ? (int) $data['agency_id'] : null,
+            $agencyId,
             $data['owner_id'] ?? null,
             $request->parentDemande(),
             $isProposal,
@@ -135,14 +135,14 @@ class PropertyController extends Controller
         // TCK-3982 (P342.01) — au nom d'un auteur aussi bailleur, sans « à moi » (`owner_id`), il est à l'agence.
         $data['held_by_agency'] = $titulaires->gardeParLAgence(
             $request->user(),
-            ! empty($data['agency_id']) ? (int) $data['agency_id'] : null,
+            $agencyId,
             $titulaire,
             ($data['owner_id'] ?? null) !== null || $isProposal,
             $request->parentDemande(),
         );
         // TCK-1000 (Q2) — le bailleur invité : le bien reste au nom de l'auteur jusqu'à l'acceptation.
         $data['pending_owner_profile_id'] = $titulaires->bailleurEnAttente(
-            ! empty($data['agency_id']) ? (int) $data['agency_id'] : null,
+            $agencyId,
             $data['pending_owner_profile_id'] ?? null,
             $request->parentDemande(),
             $isProposal,
@@ -169,7 +169,7 @@ class PropertyController extends Controller
                 // TCK-2753 (r1) — un bien qui naît au nom d'un bailleur (désigné, celui du parent, ou
                 // l'auteur d'une proposition) : le bailleur est rejugé sous verrou APRÈS l'insertion,
                 // contre un départ concurrent ({@see TitulaireALaSaisie::exigerActifSousVerrou()}).
-                if ($property->agency_id !== null && ($titulaire !== $auteur || $isProposal)) {
+                if ($titulaire !== $auteur || $isProposal) {
                     $titulaires->exigerActifSousVerrou($titulaire, (int) $property->agency_id);
                 }
 
@@ -191,7 +191,7 @@ class PropertyController extends Controller
                 app(PublishReadiness::class)->recordTerms($request->user(), $request->boolean('accept_terms'));
             }
 
-            if ($isProposal && $property->agency_id !== null) {
+            if ($isProposal) {
                 $this->notifyAgencyAdminsOfProposal($property);
             }
 

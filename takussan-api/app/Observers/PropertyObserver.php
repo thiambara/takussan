@@ -44,10 +44,6 @@ class PropertyObserver
 
     public function creating(Property $property): void
     {
-        if (! $property->agency_id) {
-            return;
-        }
-
         $agency = $property->agency ?? $property->agency()->first();
 
         // TCK-597 (verif-597 B1′) — un bien neuf ne porte jamais d'approbation debout : TOUT statut
@@ -75,7 +71,7 @@ class PropertyObserver
      */
     private function guardUnverifiedSelfOpenedAgency(Property $property, ?Agency $agency = null): void
     {
-        if (! $property->agency_id || ! $this->wouldBeOnline($property, $property->getAttributes())) {
+        if (! $this->wouldBeOnline($property, $property->getAttributes())) {
             return;
         }
         // Déjà en ligne, et dans la MÊME agence : un bien déplacé vers l'agence se juge comme neuf.
@@ -150,8 +146,7 @@ class PropertyObserver
      */
     private function guardListingQuota(Property $property): void
     {
-        if (! $property->agency_id
-            || ! $property->isDirty('status')
+        if (! $property->isDirty('status')
             || ! in_array($property->status, QuotaResolver::ACTIVE_LISTING_STATUSES, true)
             || in_array($property->getOriginal('status'), QuotaResolver::ACTIVE_LISTING_STATUSES, true)) {
             return;
@@ -206,8 +201,7 @@ class PropertyObserver
         }
 
         $from = $property->getOriginal('status');
-        if (! $property->agency_id
-            || ! in_array($property->status, self::DISPLAYABLE_STATUSES, true)
+        if (! in_array($property->status, self::DISPLAYABLE_STATUSES, true)
             || ! $this->movesTowardPublic($property)
             || (! $rewritten && $this->carriesStandingApproval($property))
             || $this->wasAlreadyOnline($property, $from)) {
@@ -286,9 +280,7 @@ class PropertyObserver
 
     public function created(Property $property): void
     {
-        if ($property->agency_id) {
-            $property->agency()->increment('properties_count');
-        }
+        $property->agency()->increment('properties_count');
 
         if ($property->status === PropertyStatus::PendingReview) {
             app(PropertyModerationNotifier::class)->submitted($property, $this->actor());
@@ -299,9 +291,7 @@ class PropertyObserver
 
     public function deleted(Property $property): void
     {
-        if ($property->agency_id) {
-            $property->agency()->decrement('properties_count');
-        }
+        $property->agency()->decrement('properties_count');
 
         // TCK-633 lot F (ADR-0061 §8) — supprimé par l'annonceur : la Vedette est remboursée. Une
         // suppression de modération est précédée du verrou plateforme, qui l'a déjà close.
