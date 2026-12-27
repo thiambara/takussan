@@ -34,6 +34,13 @@ describe('InvoiceDetailDialog — un encaissement en trop (TCK-3742)', () => {
     await waitFor(() => expect(api.appels('/api/invoices/12/duplicate-refunded')).toHaveLength(1));
   });
 
+  it('encaissée par Takussan : l’agence lit que le remboursement passe par lui, et ce qu’il en reste, sans geste (P352.01)', async () => {
+    ouvrir({ duplicate_refund_pending: true, duplicate_refund_by_platform: true, duplicate_refund_amount: 30000 });
+    expect(await screen.findByText(t.remboursementParTakussan)).toBeInTheDocument();
+    expect(screen.getByTestId('encaissement-en-trop')).toHaveTextContent(/Reste à rembourser : 30\s000/);
+    expect(screen.queryByRole('button', { name: t.doublonRembourse })).toBeNull();
+  });
+
   it('le client lit que son remboursement est en cours, sans geste', async () => {
     ouvrir({ duplicate_refund_pending: true });
     expect(await screen.findByText(t.remboursementEnCours)).toBeInTheDocument();

@@ -240,7 +240,13 @@ export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = fal
             ) : null}
 
             {invoice.duplicate_refund_pending && invoiceId ? (
-              <EncaissementEnTrop invoiceId={invoiceId} peutConstater={gestes.constaterLeDoublonRendu} agir={handleAction} />
+              <EncaissementEnTrop
+                invoiceId={invoiceId}
+                peutConstater={gestes.constaterLeDoublonRendu}
+                parTakussan={invoice.duplicate_refund_by_platform === true && !sansIdentifiants}
+                reste={invoice.duplicate_refund_amount != null ? formatCurrency(invoice.duplicate_refund_amount, locale, { currency: invoice.currency || 'XOF' }) : null}
+                agir={handleAction}
+              />
             ) : null}
 
             {invoice.refund && invoiceId ? (

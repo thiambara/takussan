@@ -79,6 +79,9 @@ class LeasePaymentResource extends BaseResource
             // TCK-608 — un encaissement en double (part pénalité comprise) reste à rendre au locataire :
             // le personnel le constate par « Doublon remboursé ».
             'duplicate_refund_pending' => DuplicatePayments::anyRefundPending($this->metadata),
+            // ADR-0159, points 7 et 9 — la plateforme a encaissé : l'agence n'a pas de geste ; et ce qui reste à rendre.
+            'duplicate_refund_by_platform' => DuplicatePayments::resteALaPlateformeSeule($this->metadata),
+            'duplicate_refund_amount' => DuplicatePayments::totalARendre($this->metadata),
             'notes' => $this->notes,
             'created_at' => $this->iso($this->created_at),
             // TCK-3186 (P264.06) — « Ouvert le … » sur le lien de paiement en cours, pour qui relance : l'agence. `null` :

@@ -223,6 +223,36 @@ describe('Paiements — la file « à suivre »', () => {
     expect(screen.getByText(/1 caution à rendre, comptée à part du total à suivre/)).toBeInTheDocument();
   });
 
+  it('les trop-payés encaissés par Takussan : un chiffre quand il y en a, et « Doublon remboursé » qui les constate (P352.01)', async () => {
+    const user = userEvent.setup();
+    const { unmount } = monter();
+    await screen.findByTestId('paiements-table');
+    expect(screen.queryByTestId('chiffre-duplicate_refund')).not.toBeInTheDocument();
+    unmount();
+
+    const totaux = RESUME.data.totals!;
+    api.sur('GET', '/api/admin/payments/summary', {
+      data: { ...RESUME.data, totals: { last_7_days: totaux.last_7_days, last_30_days: { ...totaux.last_30_days, duplicate_refund: metrique(1, 100_000) } } },
+    });
+    const tropPaye: PaymentSupervisionRow = { ...RETARDS[0], type: 'invoice', reason: 'duplicate_refund', id: 400, reference_number: 'FA-352', amount: 100_000, due_date: null, days_late: null };
+    api.sur('GET', '/api/admin/payments', ({ requete }) => page(requete.get('filter[status]') === 'duplicate_refund' ? [tropPaye] : RETARDS));
+    api.sur('POST', '/api/admin/payments/duplicate-refunded', { data: { duplicate_refund_pending: false } });
+    monter('motif=duplicate_refund');
+
+    const ligne = await screen.findByTestId('paiement-invoice-400');
+    expect(ligne).toHaveTextContent('Facture');
+    expect(ligne).toHaveTextContent('100 000 F');
+    expect(await screen.findByTestId('chiffre-duplicate_refund')).toHaveTextContent('Trop-payés à rembourser');
+    await user.click(within(ligne).getByRole('button', { name: 'Doublon remboursé' }));
+    const dialogue = await screen.findByRole('dialog');
+    expect(dialogue).toHaveTextContent(/100\s000\sF payés en trop par Moussa Diop pour FA-352/);
+    await user.click(within(dialogue).getByRole('button', { name: 'Doublon remboursé' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const envois = api.appels('/api/admin/payments/duplicate-refunded');
+    expect(envois).toHaveLength(1);
+    expect(envois[0].corps).toEqual({ payable_type: 'invoice', payable_id: 400 });
+  });
+
   it('le fournisseur est une liste libellée, filtrée côté serveur ; une valeur inconnue de l’URL retombe sur « Tous »', async () => {
     monter('fournisseur=none&motif=bidon');
     await screen.findByTestId('paiements-table');

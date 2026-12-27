@@ -25,8 +25,10 @@ import {
   type AccountDeletionRequest,
   type AgenceQuiFerme,
   type NatureDObligation,
+  type SommeDueAuCompte,
   type VoieDuCode,
 } from '@/lib/account-deletion';
+import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { CodeDePreproduction } from '@/components/auth/CodeDePreproduction';
 
 /**
@@ -65,6 +67,8 @@ interface Props {
   hasUsablePassword: boolean;
   /** P318.05 (TCK-3680) — les agences actives que la suppression fermera. */
   agencesQuiFerment: readonly AgenceQuiFerme[];
+  /** P352.06 — ce qui reste dû à la personne : annoncé, sans la retenir. */
+  sommesDues: readonly SommeDueAuCompte[];
   /** P339.07 (TCK-4013) — par où partira le code ; `null` tant qu'on ne le sait pas, et aucun canal n'est alors nommé. */
   voieDuCode: VoieDuCode | null;
   /** Called when the deletion is successfully scheduled. */
@@ -77,11 +81,13 @@ export function AccountDeletionDialog({
   twoFactorEnabled,
   hasUsablePassword,
   agencesQuiFerment,
+  sommesDues,
   voieDuCode,
   onScheduled,
 }: Props) {
   const t = useTranslations('account.deletion.dialog');
   const tErr = useTranslations('account.deletion.errors');
+  const fmt = useFormatteurs();
 
   const [step, setStep] = useState<1 | 2>(1);
   const [reasonCode, setReasonCode] = useState<Reason | null>(null);
@@ -204,6 +210,22 @@ export function AccountDeletionDialog({
               </li>
             ))}
           </ul>
+        ) : null}
+
+        {sommesDues.length > 0 ? (
+          <div className="space-y-1 text-sm text-foreground" data-testid="sommes-dues">
+            <ul className="space-y-1 font-semibold">
+              {sommesDues.map((s, i) => (
+                <li key={`${s.kind}-${s.context}-${i}`}>
+                  {t(s.reference === null ? 'sommeDueSansReference' : `sommeDue.${s.context}`, {
+                    montant: fmt.montantCourt(s.amount, s.currency),
+                    reference: s.reference ?? '',
+                  })}
+                </li>
+              ))}
+            </ul>
+            <p className="text-muted-foreground">{t('sommesDuesEffet', { count: sommesDues.length })}</p>
+          </div>
         ) : null}
 
         {step === 1 ? (

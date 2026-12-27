@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Models\AppNotification;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Integration;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\User;
 use App\Services\Payments\PaymentGatewayService;
 use Carbon\Carbon;
@@ -162,7 +163,7 @@ class PaymentCheckoutReuseTest extends TestCase
     {
         $ctx = $this->leaseDue();
         $admin = User::factory()->create(['agency_id' => $ctx['agency']->id]);
-        $ctx['agency']->update(['primary_admin_id' => $admin->id]);
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $ctx['agency']->id]);
         $this->fakeWave();
         Sanctum::actingAs($ctx['tenant']);
 
@@ -197,7 +198,7 @@ class PaymentCheckoutReuseTest extends TestCase
     {
         $ctx = $this->leaseDue();
         $admin = User::factory()->create(['agency_id' => $ctx['agency']->id]);
-        $ctx['agency']->update(['primary_admin_id' => $admin->id]);
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $ctx['agency']->id]);
         $this->fakeWave();
         Sanctum::actingAs($ctx['tenant']);
 
@@ -342,7 +343,7 @@ class PaymentCheckoutReuseTest extends TestCase
         // le checkout aboutit. `late_fee_paid_at ??=` gardait le premier règlement sans rien dire.
         $ctx = $this->leaseDue(['late_fee_online_collection' => true]);
         $admin = User::factory()->create(['agency_id' => $ctx['agency']->id]);
-        $ctx['agency']->update(['primary_admin_id' => $admin->id]);
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $ctx['agency']->id]);
         $this->fakeWave();
         Sanctum::actingAs($ctx['tenant']);
         $this->initiate($ctx['payment']->id)->assertOk();
@@ -384,7 +385,7 @@ class PaymentCheckoutReuseTest extends TestCase
         // checkout entier (157 500). La part en double est la pénalité réglée à l'agence.
         $ctx = $this->leaseDue(['late_fee_online_collection' => true]);
         $admin = User::factory()->create(['agency_id' => $ctx['agency']->id]);
-        $ctx['agency']->update(['primary_admin_id' => $admin->id]);
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $ctx['agency']->id]);
         $this->fakeWave();
         Sanctum::actingAs($ctx['tenant']);
         $this->initiate($ctx['payment']->id)->assertOk();

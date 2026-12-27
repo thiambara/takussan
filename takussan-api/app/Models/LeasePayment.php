@@ -327,6 +327,8 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
     {
         // TCK-3198 — un paiement ignoré n'aura pas de ligne de banque : ni proposé, ni trouvé par la recherche.
         return ReconciliationIgnoredPayment::without($query)->whereNotReconciled()
+            // P352.04 — annulé, il n'attend aucun crédit : celui qui arrive est son doublon.
+            ->where($query->qualifyColumn('status'), '!=', PaymentStatus::Cancelled->value)
             ->whereHas('lease', fn (Builder $q) => $q->where('agency_id', $agencyId))
             ->exceptDepositRefunds()
             ->whereNotSettledByPlatform();

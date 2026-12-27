@@ -3986,7 +3986,14 @@
         },
         "resendCodeCta": "Send a new code",
         "agenceFermera": "Your agency {agence} will close with your account.",
-        "espaceFermera": "Your space {agence} will close with your account."
+        "espaceFermera": "Your space {agence} will close with your account.",
+        "sommeDue": {
+          "lease": "{montant} must still be refunded to you (lease {reference}).",
+          "booking": "{montant} must still be refunded to you (booking {reference}).",
+          "invoice": "{montant} must still be refunded to you (invoice {reference})."
+        },
+        "sommeDueSansReference": "{montant} must still be refunded to you.",
+        "sommesDuesEffet": "{count, plural, one {Deleting your account does not cancel this amount, but you will no longer be able to follow it here.} other {Deleting your account does not cancel these amounts, but you will no longer be able to follow them here.}}"
       },
       "banner": {
         "title": "Scheduled deletion",
@@ -5345,7 +5352,9 @@
         "action": "Set back to unpaid",
         "effet": "Invoice {reference} becomes due again and keeps its number; the payment date and method are cleared. Use this if it was marked as paid by mistake: if you gave money back, this is not the right action.",
         "fait": "The invoice is due again."
-      }
+      },
+      "remboursementParTakussan": "An online payment was received in excess on this invoice. The refund goes through Takussan.",
+      "resteARembourser": "Still to refund: {montant}"
     },
     "payoutDialog": {
       "viewStatement": "View the month's statement",
@@ -6759,6 +6768,10 @@
           "effet": "{periode}, {montant}: the instalment is owed again, with no date or method, and its receipt can no longer be downloaded. The tenant and the landlord who were notified of the payment will receive a correction. If the landlord’s share has already been paid out, it will be taken back from their next payout. No money is returned: if you gave money back, this is not the right action.",
           "fait": "Payment cancelled: the instalment is owed again.",
           "echec": "The payment could not be cancelled."
+        },
+        "tropPaye": {
+          "aRembourser": "Overpaid, to refund: {montant}",
+          "parTakussan": "Overpaid: {montant}. The refund goes through Takussan."
         }
       },
       "types": {
@@ -12487,7 +12500,10 @@
         "invoice": "Invoice",
         "payout": "Payout",
         "platform_payout": "Platform payout",
-        "lease_payment_late_fee": "Late fee paid on its own"
+        "lease_payment_late_fee": "Late fee paid on its own",
+        "lease_payment_duplicate": "Rent paid twice",
+        "booking_payment_duplicate": "Booking payment paid twice",
+        "invoice_duplicate": "Invoice paid twice"
       },
       "import": {
         "title": "Import a statement",
@@ -12818,6 +12834,10 @@
           "csv": "CSV — adjustable columns",
           "ofx": "OFX"
         }
+      },
+      "statutDuDoublon": {
+        "to_refund": "Overpaid, to refund",
+        "refunded": "Overpaid, refunded"
       }
     },
     "agencyPublicProfile": {
@@ -13520,7 +13540,8 @@
         "submitting": "Saving…",
         "doublonDescription": "An online payment arrived after this booking was closed. Refund the customer, then record it here.",
         "doublonAction": "Duplicate refunded",
-        "doublonEchec": "The refund could not be recorded."
+        "doublonEchec": "The refund could not be recorded.",
+        "doublonParTakussan": "An online payment arrived in excess. The refund goes through Takussan: you have nothing to do."
       },
       "saisiParErreur": {
         "action": "Entered by mistake",
@@ -16039,7 +16060,8 @@
           "settle_payment": "The agency or the landlord records the payment, or the agency writes it off if it is rent.",
           "settle_invoice": "The agency records the payment or cancels the invoice.",
           "close_booking": "The agency sees the booking through, or cancels it.",
-          "make_payout": "The agency prepares and pays the payout."
+          "make_payout": "The agency prepares and pays the payout.",
+          "refund_duplicate": "The agency refunds the payer, then marks “Duplicate refunded”."
         },
         "finDeBail": {
           "action": "End the lease",
@@ -20376,6 +20398,11 @@
             "nom": "Claim links expiring",
             "contenu": "{count, plural, one {# consent whose link expires soon} other {# consents whose link expires soon}}",
             "verbe": "View"
+          },
+          "duplicate_refunds": {
+            "nom": "Overpayments to refund",
+            "contenu": "{count, plural, one {# payment received in excess} other {# payments received in excess}} · {montant}",
+            "verbe": "View"
           }
         },
         "videDetailVerifie": "Last checked at {heure}. New queues will show up here."
@@ -21115,7 +21142,9 @@
         "toutesRattachees": "All notifications matched",
         "plusAncien": "{montant} · oldest: {age}",
         "recuA": "received at {heure} · see the tab",
-        "voirLOnglet": "See the tab"
+        "voirLOnglet": "See the tab",
+        "duplicate_refund": "Overpayments to refund",
+        "aucunTropPaye": "No overpayment to refund"
       },
       "barre": {
         "tout": "Everything to follow up",
@@ -21124,7 +21153,8 @@
         "detail": {
           "late": "{count, plural, =0 {no overdue instalment} one {# overdue instalment, sorted by delay then amount} other {# overdue instalments, sorted by delay then amount}}",
           "failed": "{count, plural, =0 {no failed payment} one {# failed payment} other {# failed payments}}",
-          "refund_due": "{count, plural, =0 {no deposit to return} one {# deposit to return, counted apart from the total} other {# deposits to return, counted apart from the total}}"
+          "refund_due": "{count, plural, =0 {no deposit to return} one {# deposit to return, counted apart from the total} other {# deposits to return, counted apart from the total}}",
+          "duplicate_refund": "{count, plural, =0 {no overpayment to refund} one {# overpayment collected by Takussan, to refund} other {# overpayments collected by Takussan, to refund}}"
         }
       },
       "fournisseur": {
@@ -21146,12 +21176,14 @@
         "fournisseur": "Provider",
         "montant": "Amount",
         "ouvrir": "Open",
-        "ouvrirLaFiche": "Open the page of {agence}"
+        "ouvrirLaFiche": "Open the page of {agence}",
+        "rembourse": "Refund"
       },
       "types": {
         "lease_payment": "Rent",
         "booking_payment": "Booking",
-        "refund": "Deposit"
+        "refund": "Deposit",
+        "invoice": "Invoice"
       },
       "retard": "{jours} d",
       "echec": "failed",
@@ -21165,7 +21197,8 @@
         "failed": "No failed payment over the last {jours} days",
         "refund_due": "No refund due over the last {jours} days",
         "fournisseur": "Nothing to follow up with {fournisseur} over the last {jours} days",
-        "revenir": "See everything to follow up"
+        "revenir": "See everything to follow up",
+        "duplicate_refund": "No overpayment to refund"
       },
       "tel": {
         "aJour": "Last {jours} days · updated at {heure}",
@@ -21235,6 +21268,11 @@
             "sansCorrespondance": "no payment matched it when it arrived"
           }
         }
+      },
+      "doublonRembourse": {
+        "action": "Duplicate refunded",
+        "titre": "Mark this duplicate as refunded?",
+        "effet": "{montant} overpaid by {payeur} for {reference}. Confirm only if Takussan has already returned this amount: this action does not send any money."
       }
     },
     "ficheAgence": {
@@ -25349,6 +25387,22 @@
         "duplicate_booking_overpaid": {
           "title": "To refund: booking {reference}",
           "body": "An online payment of {amount} arrived in excess for booking {reference} ({property}), which was already paid. Refund this amount to the customer, then mark “Duplicate refunded” on the booking."
+        },
+        "duplicate_platform": {
+          "title": "To refund: {reference}",
+          "body": "An online payment of {amount} arrived in excess for {reference}. Takussan collected this amount: refund the payer, then mark “Duplicate refunded” in Payments."
+        },
+        "duplicate_via_platform": {
+          "title": "Excess payment received: {reference}",
+          "body": "An online payment of {amount} arrived in excess for {reference}. Takussan collected this amount: the refund goes through Takussan, you have nothing to do."
+        },
+        "duplicate_agency_unstaffed": {
+          "title": "Overpayment with no one to refund it: {agency}",
+          "body": "An online payment of {amount} arrived in excess for {reference}. The agency {agency} collected it, but it no longer has a reachable administrator to refund the payer."
+        },
+        "duplicate_refunded": {
+          "title": "Overpayment refunded",
+          "body": "The {amount} you paid in excess for {reference} has been returned to you. Your other payments do not change."
         }
       },
       "platform_payout": {
@@ -26169,7 +26223,8 @@
         "duplicate_late_fee": "Resolve",
         "duplicate_booking_closed": "Resolve",
         "duplicate_invoice_cancelled": "Resolve",
-        "duplicate_booking_overpaid": "Resolve"
+        "duplicate_booking_overpaid": "Resolve",
+        "duplicate_platform": "Resolve"
       },
       "booking": {
         "created": "Respond",

@@ -11,7 +11,7 @@ final class NaturesDesObligations
     /** `agency_admin_succession` n'y est pas : la décision ne nomme que ces quatre natures, elle se dit donc après la preuve. */
     private const NATURES = [
         'lease' => ['lease'],
-        'payment' => ['lease_payment', 'invoice'],
+        'payment' => ['lease_payment', 'invoice', 'duplicate_refund_due'],
         'booking' => ['booking'],
         'payout' => ['payout', 'payout_due', 'third_party_payout_due', 'third_party_payout'],
     ];

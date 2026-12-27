@@ -62,6 +62,19 @@ enum NotificationCode: string
     // ─── Encaissements en ligne (TCK-593) ───────────────────────────────────────────────
     case PaymentDuplicate = 'payment.duplicate';
     case PaymentDuplicateLateFee = 'payment.duplicate_late_fee';
+
+    /** ADR-0159, point 7 — aux super-admins : un trop-payé encaissé par la plateforme, à rendre par elle. */
+    case PaymentDuplicatePlatform = 'payment.duplicate_platform';
+
+    /** Aux admins de l'agence, pour ce même trop-payé : le remboursement passe par Takussan, rien à faire. */
+    case PaymentDuplicateViaPlatform = 'payment.duplicate_via_platform';
+
+    /** P352.05 — aux super-admins : un trop-payé encaissé par une agence où plus aucun administrateur n'est joignable. */
+    case PaymentDuplicateAgencyUnstaffed = 'payment.duplicate_agency_unstaffed';
+
+    /** P352.02 — au payeur : son trop-payé est rendu par le fournisseur ; ce qu'il devait reste payé. */
+    case PaymentDuplicateRefunded = 'payment.duplicate_refunded';
+
     // TCK-2320 (P39.07) — aux admins de l'agence : une ligne d'un reversement de la plateforme déjà
     // versé a été remboursée depuis. Aucun montant : la compensation n'est pas décidée.
     case PlatformPayoutRefundedSincePaid = 'platform_payout.refunded_since_paid';
@@ -511,7 +524,8 @@ enum NotificationCode: string
             self::LeasePaymentDueSoon, self::LeasePaymentOverdue, self::LeasePaymentOverdueLandlord,
             self::LeasePaymentOverdueDigest, self::LeasePaymentRecorded,
             self::LeasePaymentReceivedLandlord, self::LeaseDepositReceivedLandlord, self::LeasePaymentSettledOnline, self::PaymentDuplicate,
-            self::PaymentDuplicateLateFee, self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord,
+            self::PaymentDuplicateLateFee, self::PaymentDuplicatePlatform, self::PaymentDuplicateViaPlatform,
+            self::PaymentDuplicateAgencyUnstaffed, self::PaymentDuplicateRefunded, self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord,
             self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord, self::LeasePaymentScheduleIssued,
             self::LeasePaymentWrittenOff, self::LeasePaymentWrittenOffLandlord,
             self::LeasePaymentAnnulled, self::LeasePaymentAnnulledLandlord,
@@ -662,7 +676,8 @@ enum NotificationCode: string
             self::ModerationPropertyHidden, self::ModerationPropertyRemoved,
             self::ModerationReportUpheld, self::ModerationReportDismissed,
             // TCK-593 — une somme à rembourser : l'admin ne peut pas s'en désabonner.
-            self::PaymentDuplicate, self::PaymentDuplicateLateFee => null,
+            self::PaymentDuplicate, self::PaymentDuplicateLateFee, self::PaymentDuplicatePlatform, self::PaymentDuplicateViaPlatform,
+            self::PaymentDuplicateAgencyUnstaffed, self::PaymentDuplicateRefunded => null,
             // Angle 320 — de l'argent reçu ou rendu : aucun interrupteur ne porte ce mot.
             self::InvoiceRefunded => null,
             self::BookingPaymentRefundedLandlord => null,
@@ -751,7 +766,9 @@ enum NotificationCode: string
             self::LeasePaymentRecorded => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
             self::LeasePaymentReceivedLandlord, self::LeaseDepositReceivedLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::LeasePaymentSettledOnline => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
-            self::PaymentDuplicate, self::PaymentDuplicateLateFee => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT],
+            self::PaymentDuplicate, self::PaymentDuplicateLateFee, self::PaymentDuplicatePlatform, self::PaymentDuplicateViaPlatform,
+            self::PaymentDuplicateRefunded => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT],
+            self::PaymentDuplicateAgencyUnstaffed => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'agency' => self::PARAM_TEXT],
             self::LeasePaymentRefunded => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
             self::LeasePaymentRefundedLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::LeasePaymentLateFeeRefunded => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
@@ -1149,6 +1166,8 @@ enum NotificationCode: string
             self::LeasePaymentAnnulled,
             // TCK-2793 — et celui de sa pénalité payée seule.
             self::LeasePaymentLateFeeRefunded,
+            // P352.02 — et le trop-payé rendu par le fournisseur.
+            self::PaymentDuplicateRefunded,
             self::InvitationReceived, self::InvitationReminder,
             self::AccountPhoneChanged, self::AccountEmailReleased,
             self::VisitConfirmed, self::VisitRescheduled, self::VisitCancelled, self::VisitCancelledWindow,

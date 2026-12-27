@@ -13,6 +13,7 @@ use App\Models\Enums\BankStatementLineMatchStatus;
 use App\Models\Enums\BankStatementStatus;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\LeasePaymentType;
+use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PayoutStatus;
 use App\Models\Enums\PlatformPayoutStatus;
 use App\Models\Invoice;
@@ -23,6 +24,7 @@ use App\Models\ReconciliationIgnoredPayment;
 use App\Models\User;
 use App\Services\Billing\PlatformPayoutService;
 use App\Services\Model\InvoiceService;
+use App\Services\Payments\DuplicatePayments;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -59,18 +61,17 @@ class ReconciliationManager
      * TCK-2793 (ADR-0039, amendement du 2026-11-14, point 5) — `$part = LeasePayment::PART_LATE_FEE`
      * rapproche la pénalité payée SEULE d'une échéance, sa seconde part : ses propres colonnes
      * (`late_fee_bank_reconciled_at`, `late_fee_bank_statement_line_id`), son montant figé, son
-     * encaisseur. Le loyer de la même ligne garde son rapprochement.
+     * encaisseur. Le loyer de la même ligne garde son rapprochement. ADR-0159, point 10 — de même pour un doublon
+     * (`duplicate:<indice>`, {@see DoublonsARapprocher}) : rapproché, il reste à rembourser.
      */
     public function confirmMatch(BankStatementLine $line, Model $payment, User $caller, ?string $part = null): BankStatementLine
     {
         $statement = $line->statement;
-        $lateFee = $part !== null;
-        if ($lateFee && ($part !== LeasePayment::PART_LATE_FEE || ! $payment instanceof LeasePayment)) {
+        $doublon = DoublonsARapprocher::entree($payment, $part);
+        $lateFee = $part === LeasePayment::PART_LATE_FEE;
+        if ($part !== null && $doublon === null && ! ($lateFee && $payment instanceof LeasePayment)) {
             abort_code(422, 'payment.type_unknown');
         }
-        [$reconciledAt, $lineColumn] = $lateFee
-            ? ['late_fee_bank_reconciled_at', 'late_fee_bank_statement_line_id']
-            : ['bank_reconciled_at', 'bank_statement_line_id'];
 
         // Guard: statement must be open for review
         if (! in_array($statement->status, [BankStatementStatus::ReadyForReview, BankStatementStatus::PartiallyReconciled], true)) {
@@ -112,9 +113,16 @@ class ReconciliationManager
             ]);
         }
 
+        // P352.04 (ADR-0159, point 10) — une échéance ou un acompte annulé n'attend aucun crédit : celui qui arrive est son doublon.
+        if ($part === null && ($payment instanceof LeasePayment || $payment instanceof BookingPayment) && $payment->status === PaymentStatus::Cancelled) {
+            throw ValidationException::withMessages([
+                'payment_id' => [__('reconciliation.validation.payment_cancelled')],
+            ]);
+        }
+
         // TCK-724 (P25.04) — un crédit ne se rapproche que d'une facture envoyée, en retard ou payée :
         // une facture brouillon, annulée ou nulle recevait `bank_reconciled_at`.
-        if ($payment instanceof Invoice && ! in_array($payment->status, Invoice::RECONCILABLE_STATUSES, true)) {
+        if ($part === null && $payment instanceof Invoice && ! in_array($payment->status, Invoice::RECONCILABLE_STATUSES, true)) {
             throw ValidationException::withMessages([
                 'payment_id' => [__('reconciliation.validation.invoice_not_reconcilable')],
             ]);
@@ -126,7 +134,13 @@ class ReconciliationManager
         // TCK-2793 — pour la pénalité payée seule, l'encaisseur est celui de SON checkout, jamais
         // celui du loyer : un loyer encaissé par la plateforme laisse rapprocher une pénalité
         // encaissée par l'agence, et inversement.
-        if ($lateFee) {
+        if ($doublon !== null) {
+            if (! DoublonsARapprocher::rapprochable($doublon)) {
+                throw ValidationException::withMessages([
+                    'payment_id' => [__(DuplicatePayments::encaisseParLaPlateforme($doublon) ? 'reconciliation.validation.settled_by_platform' : 'reconciliation.validation.duplicate_not_reconcilable')],
+                ]);
+            }
+        } elseif ($lateFee) {
             if ($payment->lateFeeAloneSettlement() === null) {
                 throw ValidationException::withMessages([
                     'payment_id' => [__('reconciliation.validation.late_fee_not_reconcilable')],
@@ -156,7 +170,7 @@ class ReconciliationManager
         }
 
         // Guard: not already reconciled
-        if ($payment->{$lineColumn} !== null) {
+        if ($this->lineOf($payment, $part) !== null) {
             throw ValidationException::withMessages([
                 'payment' => [__('reconciliation.validation.already_reconciled')],
             ]);
@@ -168,7 +182,7 @@ class ReconciliationManager
         }
 
         $statusAtMatch = null;
-        $line = DB::transaction(function () use ($line, $payment, $caller, &$statusAtMatch, $part, $reconciledAt, $lineColumn) {
+        $line = DB::transaction(function () use ($line, $payment, $caller, &$statusAtMatch, $part) {
             $this->lockPayment($payment);
 
             // TCK-3198 (P258.08) — un paiement ignoré ne se rapproche plus. La pénalité payée seule, si :
@@ -195,7 +209,7 @@ class ReconciliationManager
                 ]);
             }
 
-            if ($payment->{$lineColumn} !== null) {
+            if ($this->lineOf($payment, $part) !== null) {
                 throw ValidationException::withMessages([
                     'payment' => [__('reconciliation.validation.already_reconciled')],
                 ]);
@@ -213,10 +227,7 @@ class ReconciliationManager
             // TCK-828 — le journal lit le statut tel qu'il était à la confirmation, avant le règlement.
             $statusAtMatch = $payment->status instanceof \BackedEnum ? $payment->status->value : $payment->status;
 
-            $payment->update([
-                $reconciledAt => $locked->posted_at,
-                $lineColumn => $locked->id,
-            ]);
+            $this->attach($payment, $part, $locked);
 
             // TCK-1919 (P157.06, décision du porteur) — les autres lignes suggérées sur ce paiement
             // repassent `unmatched` : la ligne d'un relevé qui en chevauche un autre restait
@@ -226,7 +237,7 @@ class ReconciliationManager
             // TCK-1524 (P110.03, décision du porteur) — un crédit confirmé sur une facture envoyée
             // ou en retard vaut règlement : elle restait `sent`, relancée au jalon suivant, puis
             // annulable par avoir avec sa ligne toujours rapprochée.
-            if ($payment instanceof Invoice
+            if ($part === null && $payment instanceof Invoice
                 && in_array($payment->status, [InvoiceStatus::Sent, InvoiceStatus::Overdue], true)) {
                 app(InvoiceService::class)->markPaid($payment);
             }
@@ -234,7 +245,11 @@ class ReconciliationManager
             return $locked;
         });
 
-        $expected = $lateFee ? $payment->expectedLateFeeBankAmount() : $this->expectedAmount($payment);
+        $expected = match (true) {
+            $doublon !== null => (float) $doublon['amount'],
+            $lateFee => $payment->expectedLateFeeBankAmount(),
+            default => $this->expectedAmount($payment),
+        };
         activity('BankStatementLine')
             ->causedBy($caller)
             ->performedOn($line)
@@ -449,12 +464,33 @@ class ReconciliationManager
             return;
         }
 
-        [$reconciledAt, $lineColumn] = $line->matched_part === LeasePayment::PART_LATE_FEE && $payment instanceof LeasePayment
-            ? ['late_fee_bank_reconciled_at', 'late_fee_bank_statement_line_id']
-            : ['bank_reconciled_at', 'bank_statement_line_id'];
-        if ((int) $payment->{$lineColumn} === (int) $line->id) {
-            $payment->update([$reconciledAt => null, $lineColumn => null]);
+        if ($this->lineOf($payment, $line->matched_part) === (int) $line->id) {
+            $this->attach($payment, $line->matched_part, null);
         }
+    }
+
+    /** La ligne qui rapproche déjà cette part du paiement. */
+    private function lineOf(Model $payment, ?string $part): ?int
+    {
+        $id = match (true) {
+            DoublonsARapprocher::indice($part) !== null => DoublonsARapprocher::entree($payment, $part)['bank_statement_line_id'] ?? null,
+            $part === LeasePayment::PART_LATE_FEE => $payment->getAttribute('late_fee_bank_statement_line_id'),
+            default => $payment->getAttribute('bank_statement_line_id'),
+        };
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    /** Pose le rapprochement de cette part, ou l'efface (`null`), sans toucher aux autres. */
+    private function attach(Model $payment, ?string $part, ?BankStatementLine $line): void
+    {
+        if (DoublonsARapprocher::indice($part) !== null) {
+            DoublonsARapprocher::poser($payment, $part, $line);
+
+            return;
+        }
+        $prefix = $part === LeasePayment::PART_LATE_FEE ? 'late_fee_' : '';
+        $payment->update([$prefix.'bank_reconciled_at' => $line?->posted_at, $prefix.'bank_statement_line_id' => $line?->id]);
     }
 
     /** Verrouille le paiement et le relit : l'instance de l'appelant a pu vieillir. */

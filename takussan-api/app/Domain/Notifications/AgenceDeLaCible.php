@@ -93,6 +93,8 @@ final class AgenceDeLaCible
     public const HORS_AGENCE = [
         'conversation', 'reviews', 'saved_searches', 'favorites', 'kyc_review', 'agency_upgrade_request',
         'platform_payouts',
+        // P352.01 — les paiements suivis par la console, et la fiche d'une agence dans la console.
+        'platform_payments', 'platform_agency',
         // TCK-3908 — la fiche d'un compte dans la console : une page de la plateforme.
         'platform_user',
         // TCK-3706 — les factures du prestataire : son espace n'est d'aucune agence.

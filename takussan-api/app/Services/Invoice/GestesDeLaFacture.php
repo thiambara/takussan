@@ -40,8 +40,8 @@ final class GestesDeLaFacture
             'mark_paid' => self::encaissable($facture) && $lecteur->can('markPaid', $facture),
             'cancel' => self::annulable($facture) && $lecteur->can('cancel', $facture),
             'pay' => app(PaymentGatewayService::class)->isPayable($facture) && $lecteur->can('pay', $facture),
-            // TCK-3742 (P320.02) — « Doublon remboursé ».
-            'refund_duplicate' => DuplicatePayments::anyRefundPending($facture->metadata) && $lecteur->can('refundDuplicate', $facture),
+            // TCK-3742 (P320.02) — « Doublon remboursé », pour ce que l'agence a encaissé.
+            'refund_duplicate' => DuplicatePayments::anyRefundPending($facture->metadata, false) && $lecteur->can('refundDuplicate', $facture),
             // TCK-3748 (P320.04) — « Émettre un avoir », le droit d'annuler une facture émise, qui passe aussi par un avoir.
             'credit' => self::creditable($facture) && $lecteur->can('cancel', $facture),
             // P349.05 — « Remettre à payer » ; offert même rapprochée de la banque : le refus dit quoi défaire d'abord.

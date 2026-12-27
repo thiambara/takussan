@@ -98,11 +98,11 @@ class BookingRefundTaskService
         return $task;
     }
 
-    /** @return list<int> les paiements dont un encaissement en double attend d'être rendu */
+    /** @return list<int> les paiements dont l'agence doit encore rendre un encaissement en double (ADR-0159, point 7) */
     private function encaissesARendre(Booking $booking): array
     {
         return $booking->payments()->whereNotNull('metadata')->orderBy('id')->get(['id', 'metadata'])
-            ->filter(fn (BookingPayment $payment): bool => DuplicatePayments::anyRefundPending($payment->metadata))
+            ->filter(fn (BookingPayment $payment): bool => DuplicatePayments::anyRefundPending($payment->metadata, false))
             ->map(fn (BookingPayment $payment): int => (int) $payment->id)
             ->values()
             ->all();

@@ -8,6 +8,7 @@ use App\Domain\Notifications\NotificationTarget;
 use App\Events\Payments\BookingPaymentRefunded;
 use App\Events\Payments\BookingPaymentSettledOnline;
 use App\Events\Payments\DuplicatePaymentReceived;
+use App\Events\Payments\DuplicatePaymentRefunded;
 use App\Events\Payments\InvoiceRefunded;
 use App\Events\Payments\InvoiceSettledOnline;
 use App\Events\Payments\LeasePaymentRefunded;
@@ -27,14 +28,16 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\Integration;
 use App\Models\Invoice;
 use App\Models\LeasePayment;
-use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\User;
 use App\Services\Admin\PlatformSettingService;
+use App\Services\Agency\AgencyUpgradeRequestService;
 use App\Services\Billing\PlatformPayoutRefundSignal;
 use App\Services\Booking\BookingRefundTaskService;
 use App\Services\Booking\GestesDeLaReservation;
 use App\Services\Invoice\InvoiceNumberAllocator;
 use App\Services\Invoice\InvoiceRefundTaskService;
+use App\Services\Lease\LeaseDuplicateRefundTaskService;
+use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Model\BookingPaymentService;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\NotificationRenderer;
@@ -56,6 +59,8 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -877,6 +882,7 @@ class PaymentGatewayService
 
         $current = $this->currentPaymentStatus($payment);
         $doublon = false;
+        $doublonRenduAvant = [DuplicatePayments::totalRendu($existingMeta, false), DuplicatePayments::totalRendu($existingMeta, true)];
         // P206.04 — la part de pénalité rendue compte au remboursement : le constaté le porte entier.
         $rentRefundedBefore = (float) ($payment->refund_amount ?? 0);
         $feeRefundedBefore = $payment instanceof LeasePayment ? (float) ($payment->late_fee_refund_amount ?? 0) : 0.0;
@@ -925,8 +931,8 @@ class PaymentGatewayService
                         default => $marked,
                     };
                     if (! $counted) {
-                        $existingMeta = $this->inscrireLeDoublon($existingMeta, $transactionId, is_numeric($metadata['amount'] ?? null) ? (float) $metadata['amount'] : null);
-                        $this->notifyDuplicatePayment($payment, $metadata);
+                        $existingMeta = $this->inscrireLeDoublon($payment, $existingMeta, $transactionId, $customDataCheckout, $at, $this->montantDuDoublon($payment, $existingMeta, $metadata, $customDataCheckout ?? $transactionId));
+                        $this->notifyDuplicatePayment($payment, $existingMeta);
                         $doublon = true;
                     }
                     break;
@@ -943,9 +949,9 @@ class PaymentGatewayService
                 // ADR-0160, point 5 — l'acompte et le solde se jugent sur la réservation : ce qui dépasse son reste dû est à rendre.
                 $resteDu = $this->resteDuDeLaReservation($payment);
                 if ($resteDu !== null && $resteDu <= 0) {
-                    $existingMeta = $this->inscrireLeDoublon($existingMeta, $transactionId, is_numeric($metadata['amount'] ?? null) ? (float) $metadata['amount'] : (float) $payment->amount);
+                    $existingMeta = $this->inscrireLeDoublon($payment, $existingMeta, $transactionId, $customDataCheckout, $at, $this->montantDuDoublon($payment, $existingMeta, $metadata, $customDataCheckout ?? $transactionId));
                     $this->writeStatus($payment, PaymentStatus::Cancelled);
-                    $this->notifyDuplicatePayment($payment, $metadata, enReservation: true);
+                    $this->notifyDuplicatePayment($payment, $existingMeta, enReservation: true);
                     $doublon = true;
                     break;
                 }
@@ -954,8 +960,8 @@ class PaymentGatewayService
                     $enTrop = $encaisse - $resteDu;
                     $payment->amount = min((float) $payment->amount, $encaisse, $resteDu);
                     if ($enTrop > 0) {
-                        $existingMeta = $this->inscrireLeDoublon($existingMeta, $transactionId, $enTrop, DuplicatePayments::KIND_EXCESS);
-                        $this->notifyDuplicatePayment($payment, ['amount' => $enTrop], enReservation: true);
+                        $existingMeta = $this->inscrireLeDoublon($payment, $existingMeta, $transactionId, $customDataCheckout, $at, $enTrop, DuplicatePayments::KIND_EXCESS);
+                        $this->notifyDuplicatePayment($payment, $existingMeta, enReservation: true);
                         $doublon = true;
                     }
                 }
@@ -975,8 +981,9 @@ class PaymentGatewayService
                         // qui a été réglée — jamais `remaining_amount`, déjà nul après `writeStatus`.
                         $feePart = $initiation['late_fee_amount']
                             ?? $this->roundToCurrencyUnit((float) $payment->late_fee_amount, $payment);
-                        $existingMeta = $this->inscrireLeDoublon($existingMeta, $transactionId, $feePart, DuplicatePayments::KIND_LATE_FEE);
-                        $this->notifyDuplicatePayment($payment, ['amount' => $feePart], 'late_fee');
+                        $existingMeta = $this->inscrireLeDoublon($payment, $existingMeta, $transactionId, $customDataCheckout, $at, $feePart, DuplicatePayments::KIND_LATE_FEE);
+                        $this->notifyDuplicatePayment($payment, $existingMeta, 'late_fee');
+                        $doublon = true;
                     }
                 }
                 if ($transactionId !== null) {
@@ -1091,12 +1098,16 @@ class PaymentGatewayService
         // événement (branche `REFUNDED` ou `applyPendingRefund`) est de l'argent déjà sorti : un
         // `Payout` constaté de la part neuve, dans la transaction de l'événement. Jugé APRÈS la
         // sauvegarde : le règlement que lit `isSettledByPlatform` est alors celui de l'événement.
+        // ADR-0159, point 11 — le doublon rendu par l'intégration de l'agence est un débit de son relevé ; celui de la plateforme, non.
+        $doublonRendu = $this->constaterLeDoublonRendu($payment, $doublonRenduAvant);
         if ($payment instanceof LeasePayment || $payment instanceof BookingPayment) {
             $rentPart = (float) ($payment->refund_amount ?? 0) - $rentRefundedBefore;
             $feePart = $payment instanceof LeasePayment ? (float) ($payment->late_fee_refund_amount ?? 0) - $feeRefundedBefore : 0.0;
             $refundedPart = $rentPart + $feePart;
             if ($refundedPart > 0) {
-                app(ObservedRefundPayout::class)->record($payment, $refundedPart, $refundedAt);
+                // La part en double de ce même règlement est rendue par le même débit : un seul constaté, au total.
+                app(ObservedRefundPayout::class)->record($payment, $refundedPart + $doublonRendu, $refundedAt);
+                $doublonRendu = 0.0;
                 // TCK-2151 (ADR-0039, amendement du 2026-10-24, point 2) — quel que soit l'encaisseur :
                 // la part déjà reversée au bailleur donne une reprise, imputée au reversement suivant.
                 // TCK-4006 (P346.01, point 7) — loyer et pénalité, chacun sur ce que le bailleur en a reçu.
@@ -1114,13 +1125,20 @@ class PaymentGatewayService
             }
         }
 
+        if ($doublonRendu > 0) {
+            app(ObservedRefundPayout::class)->recordDuplicate($payment, $doublonRendu, $refundedAt);
+        }
+
         // TCK-3742 (P320.02) — l'encaissement à rembourser ouvre la tâche de l'agence, après la validation.
-        if ($doublon && ($payment instanceof BookingPayment || $payment instanceof Invoice)) {
-            event(new DuplicatePaymentReceived($payment));
+        if ($doublon) {
+            $this->suivreLeDoublon($payment);
         }
         // Le doublon rendu par le fournisseur l'éteint, comme « Doublon remboursé ».
         if ($providerStatus === PaymentDriverStatus::REFUNDED && $payment instanceof Invoice) {
             app(InvoiceRefundTaskService::class)->closeIfSettled($payment);
+        }
+        if ($providerStatus === PaymentDriverStatus::REFUNDED && $payment instanceof LeasePayment) {
+            app(LeaseDuplicateRefundTaskService::class)->closeIfSettled($payment);
         }
 
         // TCK-873 (P39.03) — un acompte remboursé par le fournisseur clôt la tâche de remboursement,
@@ -1985,17 +2003,74 @@ class PaymentGatewayService
     }
 
     /**
+     * Inscrit un encaissement à rendre. ADR-0159, point 7 — l'entrée note l'intégration qui l'a encaissé, et si c'est la plateforme :
+     * l'avis, la tâche, le geste et le rapprochement s'y lisent.
+     *
      * @param  array<string,mixed>  $meta
      * @return array<string,mixed>
      */
-    private function inscrireLeDoublon(array $meta, ?string $transactionId, ?float $amount, ?string $kind = null): array
+    private function inscrireLeDoublon(Model $payment, array $meta, ?string $transactionId, ?string $customDataCheckout, CarbonInterface $at, ?float $amount, ?string $kind = null, bool $entier = false): array
     {
+        $checkout = $customDataCheckout ?? $transactionId;
+        $integrationId = $checkout !== null ? $this->initiatingIntegrationId($meta, $checkout) : null;
+        $integration = $integrationId !== null ? Integration::withTrashed()->whereKey($integrationId)->first(['id', 'agency_id']) : null;
+
         $meta['gateway_duplicate_payment'] = [
-            ...(is_array($meta['gateway_duplicate_payment'] ?? null) ? $meta['gateway_duplicate_payment'] : []),
-            ['transaction_id' => $transactionId, 'amount' => $amount, 'at' => now()->toIso8601String(), ...($kind !== null ? ['kind' => $kind] : [])],
+            ...(is_array($meta['gateway_duplicate_payment'] ?? null) ? array_values($meta['gateway_duplicate_payment']) : []),
+            [
+                'transaction_id' => $transactionId,
+                'amount' => $amount,
+                'currency' => $this->paymentCurrency($payment),
+                'at' => $at->toIso8601String(),
+                'integration_id' => $integrationId,
+                'by_platform' => $integration !== null && $integration->agency_id === null,
+                ...($kind !== null ? ['kind' => $kind] : []),
+                ...($entier ? ['whole' => true] : []),
+            ],
         ];
 
         return $meta;
+    }
+
+    /**
+     * La somme d'une transaction entière en double, jamais inconnue : celle que rapporte le fournisseur dans la devise du payable, à
+     * défaut celle du checkout, à défaut celle du payable.
+     *
+     * @param  array<string,mixed>  $meta
+     * @param  array<string,mixed>  $reported
+     */
+    private function montantDuDoublon(Model $payment, array $meta, array $reported, ?string $checkout): float
+    {
+        return $this->sommeRendue($payment, $reported)
+            ?? $this->initiationFor($meta, $checkout)['amount']
+            ?? (float) ($payment instanceof Invoice ? $payment->total_amount : $payment->amount);
+    }
+
+    /** Après la sauvegarde : la tâche de l'agence, et les lignes d'un relevé déjà importé que ce crédit peut expliquer. */
+    private function suivreLeDoublon(Model $payment): void
+    {
+        event(new DuplicatePaymentReceived($payment));
+        $indice = count($payment->metadata['gateway_duplicate_payment'] ?? []) - 1;
+        $entree = DuplicatePayments::entree($payment->metadata, $indice);
+        if ($entree !== null && DuplicatePayments::estEntier($entree) && ! DuplicatePayments::encaisseParLaPlateforme($entree)) {
+            RematchAfterManualSettlementJob::pourLeDoublon($payment, $indice);
+        }
+    }
+
+    /**
+     * Le payeur apprend le trop-payé rendu par le fournisseur, quel que soit l'encaisseur. Rend la part rendue neuve de l'agence.
+     *
+     * @param  array{0: float, 1: float}  $avant  ce qui était rendu, chez l'agence puis chez la plateforme
+     */
+    private function constaterLeDoublonRendu(Model $payment, array $avant): float
+    {
+        $agence = DuplicatePayments::totalRendu($payment->metadata, false) - $avant[0];
+        $plateforme = DuplicatePayments::totalRendu($payment->metadata, true) - $avant[1];
+        if ($agence + $plateforme > 0) {
+            event(new DuplicatePaymentRefunded($payment, $agence + $plateforme));
+        }
+
+        return $agence;
     }
 
     /** ADR-0160, points 3 et 5 — ce que doit encore la réservation, pour un acompte ou un solde ; `null` pour tout autre payable. */
@@ -2008,37 +2083,23 @@ class PaymentGatewayService
     }
 
     /**
-     * Prévient les admins actifs de l'agence (admin principal + profils d'admin actifs) d'un
-     * double encaissement à rembourser. TCK-588 — un code et des paramètres bruts, rendus dans la
-     * langue de chaque destinataire.
+     * Prévient d'un encaissement à rendre, le dernier inscrit dans `$meta`. TCK-588 — un code et des paramètres bruts, rendus dans la
+     * langue de chaque destinataire. ADR-0159, point 7 — encaissé par la plateforme, la console rembourse et l'agence n'a rien à
+     * faire ; encaissé par l'agence, ses administrateurs actifs, à défaut la plateforme (ADR-0048, amendement du 2026-12-26).
      *
-     * @param  array<string,mixed>  $metadata
+     * @param  array<string,mixed>  $meta
      */
-    protected function notifyDuplicatePayment(Model $payment, array $metadata, string $kind = 'payment', bool $enReservation = false): void
+    protected function notifyDuplicatePayment(Model $payment, array $meta, string $kind = 'payment', bool $enReservation = false): void
     {
+        $entree = Arr::last($meta['gateway_duplicate_payment']);
         $agencyId = $this->paymentAgencyId($payment);
-        if ($agencyId === null) {
-            return;
-        }
-
-        $userIds = AgencyAdminProfile::query()->active()->where('agency_id', $agencyId)->pluck('user_id')
-            ->push(Agency::query()->whereKey($agencyId)->value('primary_admin_id'))
-            ->filter()
-            ->unique();
+        $admins = AdminsDeLAgence::destinataires($agencyId);
 
         // TCK-3742 (P320.02) — sur une réservation close ou une facture annulée, « déjà réglée » était faux.
         $booking = $payment instanceof BookingPayment && ($enReservation || $payment->booking?->closeSansAvoirEuLieu()) ? $payment->booking : null;
-        $code = match (true) {
-            $kind === 'late_fee' => NotificationCode::PaymentDuplicateLateFee,
-            $enReservation => NotificationCode::PaymentDuplicateBookingOverpaid,
-            $booking !== null => NotificationCode::PaymentDuplicateBookingClosed,
-            $payment instanceof Invoice && $payment->status === InvoiceStatus::Cancelled => NotificationCode::PaymentDuplicateInvoiceCancelled,
-            default => NotificationCode::PaymentDuplicate,
-        };
         $params = [
-            'amount' => NotificationRenderer::money((float) ($metadata['amount'] ?? $payment->amount ?? $payment->total_amount ?? 0), $this->paymentCurrency($payment)),
+            'amount' => NotificationRenderer::money((float) ($entree['amount'] ?? 0), $this->paymentCurrency($payment)),
             'reference' => (string) (($booking ?? $payment)->getAttribute('reference_number') ?? '#'.($booking ?? $payment)->getKey()),
-            ...($booking !== null ? ['property' => $booking->property?->title] : []),
         ];
         // TCK-2806 — sans bail, la section des paiements de l'agence du paiement (TCK-1761) : un
         // administrateur de deux agences l'ouvre dans celle-ci, pas dans celle de son profil actif.
@@ -2049,9 +2110,45 @@ class PaymentGatewayService
             default => NotificationTarget::of('payments')->forAgency($agencyId),
         };
 
-        $notifications = app(NotificationService::class);
-        foreach (User::query()->whereIn('id', $userIds)->get() as $admin) {
-            $notifications->send($admin, $code, $params, $target);
+        if (DuplicatePayments::encaisseParLaPlateforme($entree)) {
+            $this->avertirDuDoublon($this->superAdmins(), NotificationCode::PaymentDuplicatePlatform, $params, NotificationTarget::of('platform_payments'));
+            $this->avertirDuDoublon($admins, NotificationCode::PaymentDuplicateViaPlatform, $params, $target);
+
+            return;
+        }
+        if ($admins->isEmpty()) {
+            if ($agencyId !== null) {
+                $agence = (string) Agency::withTrashed()->whereKey($agencyId)->value('name');
+                $this->avertirDuDoublon($this->superAdmins(), NotificationCode::PaymentDuplicateAgencyUnstaffed, $params + ['agency' => $agence], NotificationTarget::of('platform_agency', $agencyId));
+            }
+
+            return;
+        }
+
+        $code = match (true) {
+            $kind === 'late_fee' => NotificationCode::PaymentDuplicateLateFee,
+            $enReservation => NotificationCode::PaymentDuplicateBookingOverpaid,
+            $booking !== null => NotificationCode::PaymentDuplicateBookingClosed,
+            $payment instanceof Invoice && $payment->status === InvoiceStatus::Cancelled => NotificationCode::PaymentDuplicateInvoiceCancelled,
+            default => NotificationCode::PaymentDuplicate,
+        };
+        $this->avertirDuDoublon($admins, $code, $params + ($booking !== null ? ['property' => $booking->property?->title] : []), $target);
+    }
+
+    /** @return Collection<int, User> */
+    private function superAdmins(): Collection
+    {
+        return app(AgencyUpgradeRequestService::class)->resolveSuperAdmins();
+    }
+
+    /**
+     * @param  Collection<int, User>  $destinataires
+     * @param  array<string,mixed>  $params
+     */
+    private function avertirDuDoublon(Collection $destinataires, NotificationCode $code, array $params, NotificationTarget $target): void
+    {
+        foreach ($destinataires as $destinataire) {
+            app(NotificationService::class)->send($destinataire, $code, $params, $target);
         }
     }
 
@@ -2060,10 +2157,15 @@ class PaymentGatewayService
         $meta = is_array($payment->metadata ?? null) ? $payment->metadata : [];
         $log = $meta['gateway_events'] ?? [];
 
+        // ADR-0159, point 9 — un doublon rendu en partie attend le reste : un second remboursement, d'une AUTRE somme, n'est pas un
+        // rejeu. De la même somme, rien ne les distingue : le reste demeure à rendre.
+        $attendLeReste = $event->type === PaymentEvent::TYPE_REFUNDED && DuplicatePayments::renduEnPartie($meta, $event->transactionId);
+
         foreach ($log as $entry) {
             if (($entry['provider'] ?? null) === $event->provider
                 && ($entry['transaction_id'] ?? null) === $event->transactionId
-                && ($entry['type'] ?? null) === $event->type) {
+                && ($entry['type'] ?? null) === $event->type
+                && (! $attendLeReste || (float) ($entry['metadata']['amount'] ?? 0) === (float) ($event->metadata['amount'] ?? 0))) {
                 return true;
             }
         }

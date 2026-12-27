@@ -50,7 +50,11 @@ export type MatchedPaymentType =
   // TCK-1421 (P141.02) — le virement de clôture de la plateforme, rapproché d'un crédit.
   | 'platform_payout'
   // TCK-2793 — la pénalité de retard payée seule d'une échéance, rapprochée à part de son loyer.
-  | 'lease_payment_late_fee';
+  | 'lease_payment_late_fee'
+  // ADR-0159, point 10 — un doublon encaissé par l'agence : son propre crédit, et `part` dit lequel.
+  | 'lease_payment_duplicate'
+  | 'booking_payment_duplicate'
+  | 'invoice_duplicate';
 
 export interface BankStatementLine {
   id: number;
@@ -70,6 +74,8 @@ export interface BankStatementLine {
   match_status: BankLineMatchStatus | null;
   matched_payment_type: MatchedPaymentType | null;
   matched_payment_id: number | null;
+  /** Le doublon rapproché ou proposé (`duplicate:0`), à renvoyer tel quel à la confirmation. */
+  matched_part?: string | null;
   /**
    * TCK-1522 (P110.02) — le statut du payable rapproché ou proposé, relu à chaque lecture (un
    * encaissement remboursé après rapprochement le dit). Valeur de l'enum de statut de son type.
@@ -90,6 +96,8 @@ export interface MatchCandidate {
   payer_name: string | null;
   /** TCK-1526 (P110.04) — le statut du payable, valeur de l'enum de son type (un remboursé le dit). */
   status?: string | null;
+  /** Le doublon désigné, à renvoyer tel quel à la confirmation. */
+  part?: string | null;
 }
 
 export type SignConvention = 'amount_signed' | 'direction_column';

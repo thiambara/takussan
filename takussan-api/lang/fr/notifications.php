@@ -549,6 +549,26 @@ return [
                 'body' => 'Un paiement en ligne de :amount a été reçu pour :reference, déjà réglée. Remboursez le payeur ou affectez la somme.',
                 'sms' => 'Takussan : paiement de :amount reçu en double pour :reference. À rembourser ou affecter.',
             ],
+            'duplicate_platform' => [
+                'title' => 'À rembourser : :reference',
+                'body' => 'Un paiement en ligne de :amount est arrivé en trop pour :reference. Takussan a encaissé cette somme : remboursez le payeur, puis marquez « Doublon remboursé » dans Paiements.',
+                'sms' => 'Takussan : :amount reçus en trop pour :reference. À rembourser par la plateforme.',
+            ],
+            'duplicate_via_platform' => [
+                'title' => 'Paiement reçu en trop : :reference',
+                'body' => 'Un paiement en ligne de :amount est arrivé en trop pour :reference. Takussan a encaissé cette somme : le remboursement passe par Takussan, vous n\'avez rien à faire.',
+                'sms' => 'Takussan : :amount reçus en trop pour :reference. Le remboursement passe par Takussan.',
+            ],
+            'duplicate_agency_unstaffed' => [
+                'title' => 'Trop-payé sans personne pour le rendre : :agency',
+                'body' => 'Un paiement en ligne de :amount est arrivé en trop pour :reference. L\'agence :agency l\'a encaissé, mais elle n\'a plus d\'administrateur joignable pour rembourser le payeur.',
+                'sms' => 'Takussan : :amount à rendre par :agency (:reference), sans administrateur joignable.',
+            ],
+            'duplicate_refunded' => [
+                'title' => 'Trop-payé remboursé',
+                'body' => 'La somme de :amount que vous aviez payée en trop pour :reference vous a été rendue. Vos autres paiements ne changent pas.',
+                'sms' => 'Takussan : :amount payés en trop pour :reference vous ont été rendus.',
+            ],
             'duplicate_late_fee' => [
                 'title' => 'Pénalité encaissée deux fois',
                 'body' => 'La pénalité de retard de :amount pour :reference, déjà réglée à l\'agence, a aussi été encaissée en ligne. Remboursez le payeur ou affectez la somme.',

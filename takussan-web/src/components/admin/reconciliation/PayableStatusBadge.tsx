@@ -39,6 +39,10 @@ const STATUTS: Record<MatchedPaymentType, { readonly espace: string; readonly va
     espace: 'billing.platformPayouts.status',
     valeurs: ['pending', 'approved', 'processing', 'paid', 'failed', 'cancelled'],
   },
+  // ADR-0159, point 10 — un doublon : à rembourser, ou rendu.
+  lease_payment_duplicate: { espace: 'admin.reconciliation.statutDuDoublon', valeurs: ['to_refund', 'refunded'] },
+  booking_payment_duplicate: { espace: 'admin.reconciliation.statutDuDoublon', valeurs: ['to_refund', 'refunded'] },
+  invoice_duplicate: { espace: 'admin.reconciliation.statutDuDoublon', valeurs: ['to_refund', 'refunded'] },
 };
 
 /** L'argent n'est plus (ou n'a jamais été) acquis : remboursé, annulé, échoué. */

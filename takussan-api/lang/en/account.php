@@ -39,6 +39,7 @@ return [
             // TCK-3728 (P318.02)
             'third_party_payout_due' => 'Payout owed by :agency to :name.',
             'third_party_payout' => 'Payout :reference still to be paid to :name.',
+            'duplicate_refund_due' => 'Overpayment of :amount to refund to :name (:agency).',
             'agency_admin_succession' => 'Only administrator of :agency: appoint another administrator first.',
         ],
     ],

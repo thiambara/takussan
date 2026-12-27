@@ -4,6 +4,8 @@
  * TCK-594 (ADR-0039) — xaalis buy génn : reversements, ñeenti bët, destinations, factures.
  */
 return [
+    // P352.07 — titre de la tâche ouverte par LeaseDuplicateRefundTaskService.
+    'duplicate_refund_task' => ['title' => 'Remboursement à traiter — échéance :reference'],
     // Les messages de validation (422 `errors`) : les refus passent par `abort_code` (errors.php).
     'payout' => [
         'no_items' => 'Tudd benn encaissement walla benn facture d\'intervention.',

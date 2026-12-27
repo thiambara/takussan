@@ -186,10 +186,10 @@ final class GestesDeLaReservation
             && ! app(PlatformPayoutService::class)->isSettledByPlatform($paiement);
     }
 
-    /** TCK-3742 (P320.02) — « Doublon remboursé » : qui rembourse, quand un encaissement en double de CE paiement attend. */
+    /** TCK-3742 (P320.02) — « Doublon remboursé » : qui rembourse, quand l'agence doit encore rendre un encaissement en double de CE paiement. */
     public function peutConstaterUnDoublonRendu(User $lecteur, Booking $booking, BookingPayment $paiement): bool
     {
-        return DuplicatePayments::anyRefundPending($paiement->metadata) && BookingMoneyAccess::canRefund($lecteur, $booking);
+        return DuplicatePayments::anyRefundPending($paiement->metadata, false) && BookingMoneyAccess::canRefund($lecteur, $booking);
     }
 
     /**

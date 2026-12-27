@@ -7,6 +7,7 @@ use App\Models\Bases\Auditable;
 use App\Models\Concerns\HasPaymentAttributes;
 use App\Models\Contracts\HasAuditAgency;
 use App\Models\Enums\BookingPaymentType;
+use App\Models\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -132,6 +133,8 @@ class BookingPayment extends AbstractModel implements HasAuditAgency
     {
         // TCK-3198 — un paiement ignoré n'aura pas de ligne de banque : ni proposé, ni trouvé par la recherche.
         return ReconciliationIgnoredPayment::without($query)->whereNotReconciled()
+            // P352.04 — annulé, il n'attend aucun crédit : celui qui arrive est son doublon.
+            ->where($query->qualifyColumn('status'), '!=', PaymentStatus::Cancelled->value)
             ->whereHas('booking', fn (Builder $q) => $q->where('agency_id', $agencyId))
             ->whereNotSettledByPlatform();
     }

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
  * TCK-3742 (P320.02) — la tâche « remboursement à traiter » d'une facture encaissée une fois de trop. Une
  * tâche n'admet pas de facture pour objet (`TachesLisibles::PARENTS`) : elle tient à la fiche du client, et
  * `metadata.invoice_id` désigne la facture. Elle SIGNALE : aucun argent ne bouge ici.
+ * Un doublon encaissé par la plateforme n'en ouvre pas : la console le suit (ADR-0159, point 7).
  */
 class InvoiceRefundTaskService
 {
@@ -27,7 +28,7 @@ class InvoiceRefundTaskService
         return DB::transaction(function () use ($invoice): ?Task {
             // Le point de sérialisation : deux encaissements concurrents n'ouvrent pas deux tâches.
             $invoice = Invoice::query()->with(['customer', 'issuer'])->whereKey($invoice->getKey())->lockForUpdate()->firstOrFail();
-            if ($invoice->customer === null || ! DuplicatePayments::anyRefundPending($invoice->metadata)) {
+            if ($invoice->customer === null || ! DuplicatePayments::anyRefundPending($invoice->metadata, false)) {
                 return null;
             }
 
@@ -53,7 +54,7 @@ class InvoiceRefundTaskService
     /** Clôt la tâche quand plus aucun doublon de la facture n'attend son remboursement. */
     public function closeIfSettled(Invoice $invoice): void
     {
-        if (DuplicatePayments::anyRefundPending($invoice->metadata)) {
+        if (DuplicatePayments::anyRefundPending($invoice->metadata, false)) {
             return;
         }
 

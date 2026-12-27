@@ -39,6 +39,7 @@ return [
             // TCK-3728 (P318.02)
             'third_party_payout_due' => 'Reversement dû par :agency à :name.',
             'third_party_payout' => 'Reversement :reference à verser à :name.',
+            'duplicate_refund_due' => 'Trop-payé de :amount à rembourser à :name (:agency).',
             'agency_admin_succession' => 'Seul administrateur de :agency : nommez un autre administrateur.',
         ],
     ],

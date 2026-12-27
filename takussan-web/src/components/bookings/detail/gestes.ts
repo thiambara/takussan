@@ -82,6 +82,11 @@ export function doublonsARendre(booking: Pick<Booking, 'booking_payments'>): Boo
   return (booking.booking_payments ?? []).filter((p) => p.abilities?.refund_duplicate === true);
 }
 
+/** P352.01 — ceux que Takussan a encaissés et rend : l'agence les lit, sans geste. */
+export function doublonsRendusParTakussan(booking: Pick<Booking, 'booking_payments'>): BookingPayment[] {
+  return (booking.booking_payments ?? []).filter((p) => p.duplicate_refund_by_platform === true);
+}
+
 /**
  *  | Geste | Permis par | Présenté |
  *  |---|---|---|

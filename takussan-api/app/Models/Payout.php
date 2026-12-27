@@ -195,6 +195,7 @@ class Payout extends AbstractModel
             null => null,
             BookingPayment::class => 'booking_payment',
             LeasePayment::class => 'lease_payment',
+            Invoice::class => 'invoice',
             default => $this->refunded_payment_type,
         };
     }

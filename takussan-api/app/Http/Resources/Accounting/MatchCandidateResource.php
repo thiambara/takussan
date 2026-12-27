@@ -19,6 +19,7 @@ class MatchCandidateResource extends BaseResource
             'paid_at' => $this->paidAt,
             'payer_name' => $this->payerName,
             'status' => $this->status,
+            'part' => $this->part,
         ];
     }
 }

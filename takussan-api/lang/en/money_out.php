@@ -4,6 +4,8 @@
  * TCK-594 (ADR-0039) — money going out: payouts, four eyes, destinations, invoices.
  */
 return [
+    // P352.07 — titre de la tâche ouverte par LeaseDuplicateRefundTaskService.
+    'duplicate_refund_task' => ['title' => 'Refund to process — instalment :reference'],
     // Les messages de validation (422 `errors`) : les refus passent par `abort_code` (errors.php).
     'payout' => [
         'no_items' => 'Cite at least one collected payment or maintenance bill.',

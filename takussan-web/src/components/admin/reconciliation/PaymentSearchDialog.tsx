@@ -134,7 +134,7 @@ export function PaymentSearchDialog({
             ) : (
               <ul className="divide-y divide-border">
                 {candidats.map((c) => (
-                  <li key={`${c.type}-${c.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                  <li key={`${c.type}-${c.id}-${c.part ?? ''}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                     <div className="min-w-0">
                       <p className="font-medium text-foreground">
                         {tTypes(c.type)} · {c.reference ?? `#${c.id}`}
