@@ -72,6 +72,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Nested payments
     Route::get('leases/{lease}/payments', [LeasePaymentController::class, 'index'])->name('leases.payments.index');
     Route::post('leases/{lease}/payments', [LeasePaymentController::class, 'store'])->name('leases.payments.store');
+    Route::post('leases/{lease}/sale-payments', [LeasePaymentController::class, 'storeSalePayment'])->name('leases.sale-payments.store');
     // P349.08 — la référence saisie a-t-elle déjà servi dans l'agence ? Un signe avant l'envoi, jamais un refus.
     Route::get('leases/{lease}/payment-reference', [PaymentReferenceController::class, 'lease'])->name('leases.payment-reference');
     Route::post('lease-payments/{payment}/mark-paid', [LeasePaymentController::class, 'markPaid'])

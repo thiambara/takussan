@@ -5723,7 +5723,8 @@
             "echec": "The archive could not be downloaded. Please try again.",
             "demande": "The archive could not be requested. Please try again."
           }
-        }
+        },
+        "prix": "Part of the price"
       },
       "agence": {
         "titre": "How to pay the agency",
@@ -5971,7 +5972,14 @@
         "total_too_large": "Together, these files exceed {max} MB: remove some or use lighter files.",
         "amount_placeholder": "e.g. 150,000"
       },
-      "error_generic": "Refund failed, please retry."
+      "error_generic": "Refund failed, please retry.",
+      "vente": {
+        "none_title": "Money to return to the buyer",
+        "partial_title": "Money partly returned to the buyer",
+        "full_title": "Money returned to the buyer",
+        "cta": "Return the money to the buyer",
+        "remaining": "Still to return: {amount} {currency}"
+      }
     },
     "renewal": {
       "cta": "Renew lease",
@@ -6427,7 +6435,13 @@
         "deposit": "Deposit",
         "deposit_refund": "Deposit refund",
         "regularization": "Adjustment",
-        "autre": "Payment"
+        "autre": "Payment",
+        "sale_price": "Part of the price"
+      },
+      "partDuPrix": {
+        "titre": "Record part of the price",
+        "reste": "Still to collect: {montant}",
+        "montant": "Amount received"
       }
     },
     "guarantor": {
@@ -6539,7 +6553,8 @@
         "aVenir": "{mois}: due on {date}",
         "aRegler": "To be paid to your agency",
         "echeancesEnRetard": "{n, plural, one {# overdue payment} other {# overdue payments}}",
-        "relancer": "Remind"
+        "relancer": "Remind",
+        "venteVersee": "Paid: {recu} · Remaining: {reste}"
       },
       "duree": {
         "titre": "Term",
@@ -6639,7 +6654,9 @@
         "annulerLAchat": "To cancel this purchase, write to the agency.",
         "ecrire": "Write",
         "messageA": "Message to {nom}",
-        "loyersManquants": "Issue missing rents"
+        "loyersManquants": "Issue missing rents",
+        "partDuPrix": "Record part of the price",
+        "rendreALAcheteur": "Return the money to the buyer"
       },
       "dossier": {
         "titre": "The file",
@@ -10648,7 +10665,8 @@
           },
           "rentDuCourt": "{mois} rent",
           "chargesDuCourt": "{mois} charges",
-          "penaltyDuCourt": "{mois} late fee"
+          "penaltyDuCourt": "{mois} late fee",
+          "sale_price": "Part of the price"
         },
         "encaissements": {
           "recherche": "Search a tenant, a property, a reference",
@@ -13094,7 +13112,8 @@
         "facture": "Invoice {reference}",
         "devis": "Quote",
         "rapport": "Job completion report",
-        "document": "Document"
+        "document": "Document",
+        "prixDeVente": "Sale price receipt"
       },
       "detail": {
         "genere": "{date} · PDF",
@@ -24071,7 +24090,8 @@
       "noticePeriodInvalid": "Invalid notice period (1 to 365 days).",
       "rentReviewCapInvalid": "Invalid review cap (0 to 100%).",
       "commissionRequired": "Enter the agency commission, or 0.",
-      "commissionNonNegative": "The commission must be ≥ 0."
+      "commissionNonNegative": "The commission must be ≥ 0.",
+      "exceedsSalePrice": "The amount exceeds what is left to collect."
     },
     "maintenance": {
       "propertyRequired": "Select a property.",
@@ -25328,6 +25348,10 @@
         "annulled_landlord": {
           "title": "Payment cancelled: {property}",
           "body": "The {amount} payment from {tenant} recorded on {paid_at} for {property} was entered by mistake: it has been cancelled and no longer counts in your income."
+        },
+        "sale_received_landlord": {
+          "title": "Sale payment received: {property}",
+          "body": "{tenant} paid {amount} towards the purchase of {property}. This is not rent: if the sale is cancelled, it is returned to the buyer."
         }
       },
       "payment": {
@@ -26137,7 +26161,8 @@
           "overdue_landlord": "Unpaid rents",
           "received_landlord": "Rents received",
           "settled_online": "Payments received",
-          "deposit_received_landlord": "Deposits received"
+          "deposit_received_landlord": "Deposits received",
+          "sale_received_landlord": "Sale payments received"
         },
         "message": {
           "received": "New messages"
@@ -26641,13 +26666,15 @@
       "lease_terminated_before_move_in": "Lease terminated before move-in",
       "wrong_beneficiary": "Wrong beneficiary",
       "wrong_rate_or_base": "Wrong rate or base",
-      "other": "Other"
+      "other": "Other",
+      "sale_cancelled": "Sale cancelled"
     },
     "motifsCourts": {
       "lease_terminated_before_move_in": "lease terminated",
       "wrong_beneficiary": "wrong beneficiary",
       "wrong_rate_or_base": "wrong rate or base",
-      "other": "other reason"
+      "other": "other reason",
+      "sale_cancelled": "sale cancelled"
     },
     "moyens": {
       "wave": "Wave",
@@ -28345,7 +28372,8 @@
               "advance": "Booking · advance",
               "fee": "Booking · fee",
               "autre": "Booking"
-            }
+            },
+            "sale_price": "Part of the price"
           }
         }
       },
@@ -28604,7 +28632,8 @@
         "quittance": "Receipt",
         "quittanceDe": "Receipt · {periode}",
         "caution": "Deposit",
-        "reservation": "Booking"
+        "reservation": "Booking",
+        "prix": "Part of the price"
       },
       "interventions": {
         "titre": "Ongoing repairs",
@@ -30545,6 +30574,11 @@
     "venteSignee": {
       "signalement": "Sold under a signed contract, but not yet marked as “Sold”",
       "explication": "The sale of this property is signed. Until it is marked as “Sold”, offers already received can still be accepted, and its listing stays visible if it is online."
+    },
+    "venteAnnulee": {
+      "signalement": "Sale cancelled, but the property is still “Sold”",
+      "explication": "Its listing is no longer visible on the site. To look for a new buyer, set it back to “Available” from its page.",
+      "ouvrir": "Open the property page"
     }
   },
   "demandesOuvertes": {

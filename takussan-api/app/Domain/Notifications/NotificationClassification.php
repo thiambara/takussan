@@ -72,6 +72,7 @@ final class NotificationClassification
         'lease_payment.recorded' => [self::P, false],
         'lease_payment.received_landlord' => [self::P, false],
         'lease_payment.deposit_received_landlord' => [self::P, false],
+        'lease_payment.sale_received_landlord' => [self::P, false],
         'lease_payment.settled_online' => [self::P, false],
         'lease_payment.refunded' => [self::P, false],
         'lease_payment.refunded_landlord' => [self::P, false],

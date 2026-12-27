@@ -1935,7 +1935,7 @@ d'un renouvellement (`renewed_from_lease_id` posé) qui n'a aucun garant passe, 
 | amount | decimal(14,2) | | | Montant dû ou payé |
 | currency | Currency | | 'XOF' | Devise (string(3)) |
 | payment_method | PaymentMethod | oui | null | Moyen de paiement — valeurs : `app/Models/Enums/PaymentMethod.php` |
-| payment_type | LeasePaymentType | | | Nature (rent, charges, deposit, deposit_refund, regularization, penalty) — ➕ `charges` est aussi écrit par l'échéancier quand le bail porte `monthly_charges` (même période et même date que le loyer, sans pénalité de retard, TCK-2679) |
+| payment_type | LeasePaymentType | | | Nature (rent, charges, deposit, deposit_refund, regularization, penalty, sale_price) — ➕ `sale_price` : une part du prix d'une vente, saisie reçue par `POST /api/leases/{id}/sale-payments`, jamais en attente (ADR-0174, TCK-4062) ; ➕ `charges` est aussi écrit par l'échéancier quand le bail porte `monthly_charges` (même période et même date que le loyer, sans pénalité de retard, TCK-2679) |
 | period_start | date | | | Début de la période couverte |
 | period_end | date | | | Fin de la période couverte |
 | due_date | date | oui | null | Date d'échéance (nullable : un paiement hors échéancier n'en a pas) |
@@ -4968,7 +4968,7 @@ bail ou collaborateur `agent` du bien) sur `leases.commission_amount`, figée à
 | cancelled_at / cancelled_by_id | timestamp / FK users | oui | null | Annulation (`payouts.approve`) ; FK `nullOnDelete` (`commission_entries_cancelled_by_fk`) |
 | payment_method | string(20) | oui | null | ➕ Moyen du paiement à l'agent : `wave`, `orange_money`, `free_money`, `cash`, `bank_transfer` (TCK-2661) |
 | payment_reference | string(100) | oui | null | ➕ Référence du paiement, obligatoire sauf espèces (TCK-2661) |
-| cancel_reason_code | string(40) | oui | null | ➕ Motif codé d'annulation, visible de l'agent : `lease_terminated_before_move_in`, `wrong_beneficiary`, `wrong_rate_or_base`, `other` (TCK-2661) |
+| cancel_reason_code | string(40) | oui | null | ➕ Motif codé d'annulation, visible de l'agent : `lease_terminated_before_move_in`, `sale_cancelled` (posé par l'annulation d'une vente, TCK-4061), `wrong_beneficiary`, `wrong_rate_or_base`, `other` (TCK-2661) |
 | cancel_reason | string(500) | oui | null | ➕ Précision libre du motif (TCK-2661) |
 | metadata | jsonb | oui | null | Détail des parts du négociateur également collaborateur |
 | created_at / updated_at | timestamp | | auto | |
@@ -6873,7 +6873,7 @@ Index : `(user_id, document)`.
 | **PaymentStatus** | pending, paid, late, partially_paid, failed, refunded, **cancelled** | LeasePayment.status, BookingPayment.status — `cancelled` : échéance qu'un renouvellement a remplacée (`LeaseRenewalService`), jamais posée par un client. `lease_payments` n'écrit plus `failed` depuis TCK-593 (`2026_10_07_150100_reopen_failed_lease_payments`) |
 | **PaymentMethod** | cash, bank_transfer, mobile_money, **wave, orange_money, free_money**, check, card | LeasePayment, BookingPayment |
 | **PaymentFrequency** | monthly, quarterly, yearly | Lease.payment_frequency |
-| **LeasePaymentType** | rent, charges, deposit, **deposit_refund**, regularization, penalty | LeasePayment.payment_type |
+| **LeasePaymentType** | rent, charges, deposit, **deposit_refund**, regularization, penalty, sale_price | LeasePayment.payment_type |
 | **BookingPaymentType** | deposit, advance, fee, **security_deposit, other** (TCK-2892) | BookingPayment.payment_type |
 | **CancellationBy** | owner, customer, agent, system | Booking.cancellation_by |
 | **IdType** | id_card, passport, driving_license | Customer.id_type |
@@ -6905,7 +6905,7 @@ Index : `(user_id, document)`.
 | **LastContactChannel** 🆕 (TCK-2766) | whatsapp, call, email, sms, note, visit | [Customer.last_contact_channel](#7-customer) |
 | **DocumentVaultArchiveStatus** 🆕 (TCK-2812) | pending, ready, failed | [DocumentVaultArchive.status](#29-bis-documentvaultarchive-) |
 | **ContactGestureChannel** 🆕 (TCK-2583) | whatsapp, call, email, sms | [PropertyContactLead.first_response_channel](#67-propertycontactlead-) et le journal des gestes de contact |
-| **CommissionCancelReason** 🆕 (TCK-2661) | lease_terminated_before_move_in, wrong_beneficiary, wrong_rate_or_base, other | [CommissionEntry.cancel_reason_code](#85-commissionentry-) |
+| **CommissionCancelReason** 🆕 (TCK-2661) | lease_terminated_before_move_in, sale_cancelled, wrong_beneficiary, wrong_rate_or_base, other | [CommissionEntry.cancel_reason_code](#85-commissionentry-) |
 | **ConversationType** | direct, group, booking, lease, property, **support** | Conversation.type — *aligné sur `app/Models/Enums/ConversationType.php`, mesuré le 2026-08-16 (R7 de la passe 009)* |
 | **ConversationStatus** | active, archived, closed | Conversation.status |
 | **MessageType** | text, image, document, system, **audio**, **card**, **event** | Message.type — `audio` : note vocale, fichier dans la collection privée `attachments` (TCK-592, ADR-0038) ; `card` : objet posé dans un fil ; `event` : ce qui arrive à un objet, écrit par la plateforme (TCK-2958, ADR-0128 § 3) |

@@ -207,6 +207,17 @@ export const leasePaymentSchema = z.object({
 
 export type LeasePaymentFormValues = z.infer<typeof leasePaymentSchema>;
 
+/** TCK-4062 — une part du prix d'une vente, saisie reçue ; `recevable` est ce que l'API accepte encore (`sale_settlement`). */
+export const partDuPrixSchema = (recevable: number) =>
+  leasePaymentSchema.omit({ payment_id: true }).extend({
+    amount: z
+      .number({ error: msgValidation('common.amountPositive') })
+      .positive(msgValidation('common.amountPositive'))
+      .max(recevable, msgValidation('lease.exceedsSalePrice')),
+  });
+
+export type PartDuPrixFormValues = z.infer<ReturnType<typeof partDuPrixSchema>>;
+
 // TCK-3973 — les longueurs de l'API (`BorneLesChampsDuGarant`) ; le téléphone et les notes restent plus étroits.
 export const guarantorSchema = z.object({
   first_name: z.string().trim().min(1, msgValidation('common.firstNameRequired')).max(255),

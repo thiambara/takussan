@@ -26,10 +26,11 @@ export type CommissionEntryStatus = 'due' | 'paid' | 'cancelled';
 export type MoyenDeCommission = 'wave' | 'orange_money' | 'free_money' | 'cash' | 'bank_transfer';
 
 /** Les motifs d'annulation (`CommissionCancelReason`) ; `other` exige un texte. */
-export type MotifDAnnulation = 'lease_terminated_before_move_in' | 'wrong_beneficiary' | 'wrong_rate_or_base' | 'other';
+export type MotifDAnnulation = 'lease_terminated_before_move_in' | 'sale_cancelled' | 'wrong_beneficiary' | 'wrong_rate_or_base' | 'other';
 
 export const MOTIFS_D_ANNULATION: readonly MotifDAnnulation[] = [
   'lease_terminated_before_move_in',
+  'sale_cancelled',
   'wrong_beneficiary',
   'wrong_rate_or_base',
   'other',

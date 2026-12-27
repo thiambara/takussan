@@ -159,7 +159,7 @@ class LeasePaymentService
                 ]);
             }
             if ($landlord) {
-                $this->notifications->send($landlord, NotificationCode::encaissementDuBailleur($payment->payment_type), [
+                $this->notifications->send($landlord, NotificationCode::encaissementDuBailleur($payment->payment_type, $lease->type), [
                     'amount' => $amount,
                     'property' => $lease->property?->title,
                     'tenant' => trim(($lease->tenant?->first_name ?? '').' '.($lease->tenant?->last_name ?? '')),

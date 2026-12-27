@@ -87,6 +87,11 @@ export function CarteLoyer({
         {f.montantCourt(montant, lease.currency)}
         {vente ? null : <span className="font-sans text-sm font-normal tracking-normal text-muted-foreground"> {t('parMois')}</span>}
       </p>
+      {lease.sale_settlement && (lease.status === 'active' || lease.status === 'terminating') ? (
+        <p className="mt-1 text-ui text-muted-foreground tabular-nums" data-testid="argent-de-la-vente">
+          {t('venteVersee', { recu: f.montantCourt(lease.sale_settlement.received, lease.currency), reste: f.montantCourt(lease.sale_settlement.remaining, lease.currency) })}
+        </p>
+      ) : null}
       {charges !== null ? (
         <p className="mt-1 text-ui text-muted-foreground tabular-nums">{t('charges', { montant: f.montantCourt(charges, lease.currency) })}</p>
       ) : null}
@@ -268,7 +273,7 @@ export function CarteCaution({
 
   return (
     <Carte className={cn('p-4', className)} data-testid="carte-caution">
-      <p className="text-ui text-muted-foreground">{enMois !== null ? t('titreMois', { mois: enMois }) : t('titre')}</p>
+      <p className="text-ui text-muted-foreground">{lease.type === 'sale' ? tType('payment.saleDeposit') : enMois !== null ? t('titreMois', { mois: enMois }) : t('titre')}</p>
       <p className="mt-0.5 text-base font-semibold tabular-nums">{caution > 0 ? f.montantCourt(caution, lease.currency) : '—'}</p>
       {etat ? (
         <p className={cn('mt-1.5 flex items-center gap-1.5 text-ui', etat.ton === 'succes' ? 'text-success' : 'text-muted-foreground')}>

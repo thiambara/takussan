@@ -480,6 +480,11 @@ return [
                 'body' => ':tenant paid the :amount deposit for :property. It is held until the end of the lease: it is not rent and is not paid out to you.',
                 'sms' => 'Takussan: :amount deposit received from :tenant (:property), held until the end of the lease.',
             ],
+            'sale_received_landlord' => [
+                'title' => 'Sale payment received: :property',
+                'body' => ':tenant paid :amount towards the purchase of :property. This is not rent: if the sale is cancelled, it is returned to the buyer.',
+                'sms' => 'Takussan: :amount received from :tenant towards the purchase of :property.',
+            ],
             'settled_online' => [
                 'title' => 'Payment received: :property',
                 'body' => 'Your payment of :amount for :property has been received. Your receipt is available in your account.',

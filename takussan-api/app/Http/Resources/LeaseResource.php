@@ -18,6 +18,7 @@ use App\Services\Lease\LeaseDefaults;
 use App\Services\Lease\LeaseSignatureService;
 use App\Services\Lease\LoyersManquants;
 use App\Services\Lease\PartieDeLaRupture;
+use App\Services\Lease\PrixDeVente;
 use App\Services\Lease\RentReviewSchedule;
 use App\Services\Lease\RentReviewService;
 use App\Services\Lease\RepriseDuBail;
@@ -242,6 +243,8 @@ class LeaseResource extends BaseResource
                 Arr::has($this->resource->getAttributes(), ['start_date', 'signed_at', 'rent_settled_until']),
                 fn (): bool => RepriseDuBail::dejaDansLesLieux($this->resource),
             ),
+            // TCK-4062 (ADR-0174) — le prix d'une vente, ce qui en est versé, ce qui reste ; `null` pour une location.
+            'sale_settlement' => $this->when($this->viewer !== null, fn (): ?array => PrixDeVente::etat($this->resource)),
             // ADR-0152 § 5 (TCK-3758) — les mois signalés sans loyer, à qui peut les émettre.
             'missing_rent_months' => $this->when($this->viewer !== null && $this->viewer->can('recordPayment', $this->resource),
                 fn (): array => LoyersManquants::mois($this->resource)),

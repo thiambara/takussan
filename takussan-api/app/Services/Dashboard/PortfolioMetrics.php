@@ -409,9 +409,9 @@ class PortfolioMetrics
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
             ->whereNull('leases.deleted_at')
             ->where(fn (Builder $q) => $scope->leases($q))
-            ->paidDepositMovements()
+            ->heldDepositMovements()
             ->toBase()
-            ->selectRaw('lease_payments.currency, CASE WHEN lease_payments.payment_type = ? THEN lease_payments.amount ELSE -lease_payments.amount END AS held', [LeasePaymentType::Deposit->value])
+            ->selectRaw('lease_payments.currency, CASE WHEN lease_payments.payment_type = ? THEN -lease_payments.amount ELSE lease_payments.amount END AS held', [LeasePaymentType::DepositRefund->value])
             ->unionAll($reprises);
 
         return DB::query()->fromSub($mouvements, 'cautions')

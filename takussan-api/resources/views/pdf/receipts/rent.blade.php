@@ -27,6 +27,7 @@
     // TCK-4016 (ADR-0039, amendement du 2026-10-24, point 7) — la part rendue est remise : ni acquittée, ni due.
     $lateFeeWaived = $lateFeePaid ? min($lateFee, (float) ($payment->late_fee_refund_amount ?? 0)) : 0.0;
     $lateFeeKept = $lateFee - $lateFeeWaived;
+    $vente = $lease->type === \App\Models\Enums\LeaseType::Sale;
     $wording ??= [
         'title' => 'Quittance de loyer',
         'amount_line' => 'Loyer acquitté',
@@ -45,12 +46,12 @@
             <td>{{ $property->address?->full_address ?? $property->title ?? 'Bien n°'.$property->id }}</td>
         </tr>
         <tr>
-            <th>Référence bail</th>
+            <th>{{ $vente ? 'Référence de la vente' : 'Référence bail' }}</th>
             <td>{{ $lease->reference_number ?? 'LS-'.$lease->id }}</td>
         </tr>
     </table>
 
-    <h2>Locataire</h2>
+    <h2>{{ $vente ? 'Acheteur' : 'Locataire' }}</h2>
     <table class="kv">
         <tr>
             <th>Nom</th>
@@ -69,7 +70,7 @@
 
     <h2>Paiement</h2>
     <table class="kv">
-        @if ($periodLabel)
+        @if ($periodLabel && ! $vente)
         <tr>
             <th>Période</th>
             <td>{{ ucfirst($periodLabel) }}</td>
@@ -124,6 +125,6 @@
 
     <p class="muted">
         {{ $wording['attestation'] }}
-        Elle ne vaut pas lettre de décharge pour les autres sommes dues au titre du bail.
+        @unless ($vente)Elle ne vaut pas lettre de décharge pour les autres sommes dues au titre du bail.@endunless
     </p>
 @endsection

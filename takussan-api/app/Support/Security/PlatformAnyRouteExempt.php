@@ -310,6 +310,7 @@ final class PlatformAnyRouteExempt
         LeasePaymentController::class.'@markLateFeePaid' => self::NON_GARDE,
         LeasePaymentController::class.'@markPaid' => self::NON_GARDE,
         LeasePaymentController::class.'@store' => self::NON_GARDE,
+        LeasePaymentController::class.'@storeSalePayment' => self::NON_GARDE,
         LeasePaymentLinkController::class.'@destroy' => self::NON_GARDE,
         LeasePaymentLinkController::class.'@store' => self::NON_GARDE,
         LeasePaymentReminderController::class.'@store' => self::NON_GARDE,

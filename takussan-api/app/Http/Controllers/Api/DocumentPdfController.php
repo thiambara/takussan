@@ -6,6 +6,7 @@ use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\LeaseContractPreviewRequest;
 use App\Models\Enums\CollaboratorRole;
 use App\Models\Enums\LeasePaymentType;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Invoice;
 use App\Models\Lease;
@@ -74,7 +75,7 @@ class DocumentPdfController extends Controller
             'tenant' => fn ($q) => $q->withTrashed(),
             'agency',
         ]);
-        $wording = self::receiptWording($payment->payment_type);
+        $wording = self::receiptWording($payment->payment_type, $lease->type === LeaseType::Sale);
         // P140.02 (TCK-1792) — les identités du jour du règlement, quand l'échéance les a figées.
         ['tenant' => $tenant, 'property' => $property, 'agency' => $agency] = PrintedIdentity::restore($payment->metadata, [
             'tenant' => $lease->tenant, 'property' => $lease->property, 'agency' => $lease->agency,
@@ -100,7 +101,7 @@ class DocumentPdfController extends Controller
      *
      * @return array{title: string, label: string, amount_line: string, attestation: string}
      */
-    private static function receiptWording(?LeasePaymentType $type): array
+    private static function receiptWording(?LeasePaymentType $type, bool $vente = false): array
     {
         $receipt = static fn (string $title, string $line, string $object): array => [
             'title' => $title,
@@ -108,6 +109,18 @@ class DocumentPdfController extends Controller
             'amount_line' => $line,
             'attestation' => "Ce reçu atteste du règlement {$object} au titre du bail. Il ne vaut pas quittance de loyer.",
         ];
+
+        // TCK-4062 (ADR-0174) — l'argent d'une vente : ni caution, ni bail, ni loyer.
+        if ($vente && in_array($type, [LeasePaymentType::Deposit, LeasePaymentType::SalePrice], true)) {
+            $acompte = $type === LeasePaymentType::Deposit;
+
+            return [
+                'title' => $acompte ? "Reçu d'acompte" : 'Reçu de paiement du prix',
+                'label' => 'Reçu',
+                'amount_line' => $acompte ? 'Acompte versé' : 'Part du prix versée',
+                'attestation' => 'Ce reçu atteste du versement de cette somme au titre de la vente. Il ne vaut pas acte de vente.',
+            ];
+        }
 
         return match ($type) {
             LeasePaymentType::Deposit => $receipt('Reçu de dépôt de garantie', 'Dépôt de garantie versé', 'du dépôt de garantie'),

@@ -147,6 +147,8 @@ export function gestePrincipal(lease: LeaseWithRelations, { paiements, paiementE
 
   // Une échéance que l'API laisse encaisser (sa ligne le dit), ou une ligne à poser sur un bail qui court.
   const aEncaisser = paiements ? echeanceAEncaisser(paiements) : null;
+  // TCK-4062 (P362.05) — une vente n'a pas d'échéancier : sans acompte attendu, « Encaisser » n'aurait rien à régler (cf. `partDuPrix`).
+  if (!aEncaisser && lease.type === 'sale') return null;
   if (aEncaisser || a.add_payment === true) return { type: 'encaisser', paiement: aEncaisser?.id ?? null };
   return null;
 }
@@ -157,6 +159,7 @@ export type GesteSecondaire =
   | 'renouveler'
   | 'document'
   | 'restituer'
+  | 'partDuPrix'
   | 'generer'
   | 'loyersManquants'
   | 'preavis'
@@ -210,6 +213,7 @@ export function gestesSecondaires(lease: LeaseWithRelations): GesteSecondaire[] 
   if (a.review_rent) gestes.push('reviser');
   if (a.renew) gestes.push('renouveler');
   if (a.add_document) gestes.push('document');
+  if (a.record_sale_payment) gestes.push('partDuPrix');
   if (a.refund_deposit) gestes.push('restituer');
   if (a.generate_schedule) gestes.push('generer');
   // TCK-3758 — les mois signalés sans loyer.

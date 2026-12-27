@@ -585,6 +585,22 @@ export function useMarkLeasePaymentPaid(leaseId: number) {
   );
 }
 
+/** TCK-4062 (ADR-0174) — une part du prix d'une vente, reçue ; 422 `lease_payment.exceeds_sale_price` au-delà du reste. */
+export function useRecordSalePayment(leaseId: number) {
+  return useApiMutation<ApiResponse<LeasePayment>, Omit<MarkLeasePaymentPaidPayload, 'paymentId'> & { amount: number }>(
+    { path: cheminApi`/api/leases/${leaseId}/sale-payments`, method: 'POST' },
+    {
+      invalidate: [
+        ['leases', 'detail', leaseId],
+        ['leases', 'payments', leaseId],
+        ['leases', 'list'],
+        ['payments', 'history'],
+        agencyReportingKeys.finance,
+      ],
+    },
+  );
+}
+
 /**
  * TCK-593 — le gestionnaire constate qu'une pénalité de retard a été réglée hors ligne (à l'agence).
  * 409 si rien n'est dû ; le locataire n'y a pas droit (403).

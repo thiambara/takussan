@@ -146,6 +146,7 @@ export type NatureDEntree =
   | 'caution'
   | 'charges'
   | 'regularisation'
+  | 'prixDeVente'
   | 'penalite'
   | 'releve'
   | 'attestation'
@@ -170,6 +171,8 @@ export function natureDeLEntree(entree: EntreeDuCoffre): NatureDEntree {
       return 'charges';
     case 'receipt_regularization':
       return 'regularisation';
+    case 'receipt_sale_price':
+      return 'prixDeVente';
     case 'receipt_penalty':
       return 'penalite';
     case 'owner_statement':

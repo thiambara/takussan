@@ -581,6 +581,8 @@ return [
         'tenant_without_name' => 'The tenant of this lease has no name: complete their record (first and last name), then request the signature again.',
     ],
     'lease_payment' => [
+        'not_a_sale' => 'Only a sale can receive part of its price.', // TCK-4062
+        'exceeds_sale_price' => 'This amount is more than what remains to be received on the sale price.',
         'cancelled' => 'This instalment was cancelled: it is no longer due and cannot be collected.',
         'cannot_mark_paid' => 'Only a pending, late or partially paid instalment can be marked paid.',
         'cannot_write_off' => 'Only rent or charges still owed, with nothing collected, can be written off.', // P345.04
