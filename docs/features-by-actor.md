@@ -42,7 +42,7 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 3. [🏢 Bailleur / Propriétaire (owner)](#bailleur-propriétaire-owner) — 152 fonctionnalités
 4. [🧑‍💼 Agent immobilier](#agent-immobilier) — 208 fonctionnalités
 5. [🔧 Prestataire de service (service provider)](#prestataire-de-service-service-provider) — 38 fonctionnalités
-6. [🛡️ Admin d'agence / Super-admin](#admin-dagence-super-admin) — 243 fonctionnalités
+6. [🛡️ Admin d'agence / Super-admin](#admin-dagence-super-admin) — 244 fonctionnalités
 7. [👥 Tous les utilisateurs authentifiés](#tous-les-utilisateurs-authentifiés) — 100 fonctionnalités
 
 ---
@@ -1038,7 +1038,8 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 | P2 | §1.5 | **Rapprocher une somme payée deux fois** : encaissée par l'agence, elle a son propre crédit au relevé, « payé en trop, à rembourser », distinct du loyer réglé autrement ; rendue, elle écrit un reversement constaté que le débit du relevé retrouve. Une échéance annulée ne se rapproche plus. Deux candidats à égalité ne proposent rien, la recherche les nomme (TCK-4050) |
 | P2 | §1.5 | Rapprocher les débits d'un relevé avec les reversements (Payout) émis (TCK-593) ; le virement de clôture de la plateforme se rapproche d'un crédit du relevé (TCK-1421) |
 | P2 | §1.5 | Relance automatique des factures en retard |
-| P2 | §1.5 | Reversement plateforme → agence (commission plateforme retenue à la source, payout périodique agrégé) |
+| P2 | §1.5 | Reversement plateforme → agence (commission plateforme retenue à la source, payout périodique agrégé) ; il prend les loyers, les réservations et les factures payés en ligne à la plateforme (TCK-4098) |
+| P2 | §1.5 | Commission de la plateforme réglable par plan, et par agence en dérogation : un taux, 0 % compris, et un plafond en FCFA par paiement ; vide, sans plafond ; les deux se figent au paiement (TCK-4098) |
 | P2 | §1.5 | Reversement plateforme refusé vers une agence non active ; une agence `standard` non vérifiée est bloquée à l'approbation (TCK-594) |
 | P2 | §1.5 | Les reversements plateforme d'une agence non active sont gelés, y compris s'ils ont été clôturés avant la suspension ; la clôture globale traite toutes les agences et liste les exclues avec leur motif (TCK-594) |
 | P1 | §1.5 | Commissions automatiques par agent / collaborateur : à l'activation d'un bail, le grand livre ventile sa commission entre les collaborateurs agents du bien (leur part) et son négociateur (son taux), puis la fige ; relevé par agent — l'agent voit les siennes, l'admin toutes, qu'il marque « payée à l'agent » ou annule (TCK-595, [ADR-0049](adr/0049-attribution-des-transactions-et-grand-livre-des-commissions.md)) ; **le paiement porte sa date, son moyen et sa référence (obligatoire sauf espèces), l'admin solde plusieurs lignes d'un même agent en une fois, l'annulation exige un motif codé visible de l'agent, l'agent est prévenu d'un paiement et exporte son relevé** ; l'admin ouvre le relevé d'un agent depuis sa ligne (« Relevé de l'agent — {nom} », TCK-2922) (TCK-2661, TCK-2662) |
@@ -1186,7 +1187,7 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 | P2 | §2.5 | Export CSV / Excel (paiements, baux, clients) — réservé aux détenteurs de `crm.export` (clients), `payments.export` (paiements), `reports.export` (baux, biens) ; chaque export est journalisé (entité, filtres, nombre de lignes) (TCK-587) |
 | P2 | §2.5 | Exports reversements, factures, commissions, balance âgée, cautions (CSV / Excel) (TCK-595) |
 | P2 | §2.5 | Exports prêts (préréglages Ce mois · Mois dernier · Trimestre · Année · Autre…) et liste des derniers exports de l'utilisateur, relancés avec les mêmes paramètres et les capacités du moment ; le fichier téléchargé porte le nom que l'API lui donne (TCK-2627, TCK-2629) ; **le fichier d'un export est gardé 7 jours (`exports.retention_days`) et se retélécharge par son seul auteur (`GET /api/me/exports/{id}/download` : 403 à tout autre, super-admin compris ; 410 `export.file_expired` à l'échéance ; 403 `export.forbidden` si l'auteur ne pourrait plus le refaire), journalisé, purgé chaque heure — « Retélécharger » tant qu'il est disponible, sinon « Refaire » ; avant d'exporter, l'écran dit le nombre de lignes (`GET /api/export/{entity}/count` → `count`, `limit`) et refuse au-delà du plafond du format** ([ADR-0115](adr/0115-les-fichiers-d-export-se-gardent-sept-jours.md) ; TCK-2866, TCK-2868) |
-| P2 | §2.5 | Métriques plateforme historisées chaque jour (flux encaissé, GMV, take rate, MRR hors essais) — geste `platform.reports.view`, porté par tous les niveaux d'opérateur dès le `viewer` (TCK-600) ; MRR hors essais (statut et fin d'essai), comptes en retard de paiement inclus (TCK-595) |
+| P2 | §2.5 | Métriques plateforme historisées chaque jour (flux encaissé — loyers, réservations, pénalités réglées et factures payées en ligne à la plateforme (TCK-4099) —, GMV, take rate, MRR hors essais) — geste `platform.reports.view`, porté par tous les niveaux d'opérateur dès le `viewer` (TCK-600) ; MRR hors essais (statut et fin d'essai), comptes en retard de paiement inclus (TCK-595) |
 | P2 | §2.5 | Export PDF (quittances, factures, rapports) |
 | P2 | §2.5 | Graphiques temporels (revenus, occupation) |
 | P2 | §2.5 | Reporting plateforme cross-tenant (croissance agences/users/listings, MRR/ARR, cohortes de rétention, funnel) — geste `platform.reports.view`, dès le `viewer` (TCK-600) ; rapport du mois et parcours emboîté en annonces : [§2.9, console](#29-administration--configuration) (TCK-3047) |
@@ -1454,8 +1455,8 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 
 ## Provenance
 
-- Source : [`features.md`](./features.md) — **635** lignes de fonctionnalité lues,
-  réparties en **945** placements (une ligne multi-acteurs compte une fois par acteur).
+- Source : [`features.md`](./features.md) — **636** lignes de fonctionnalité lues,
+  réparties en **946** placements (une ligne multi-acteurs compte une fois par acteur).
 - Générateur : `docs/gen-features-by-actor.mjs`.
 - Fraîcheur vérifiée en CI par `node docs/gen-features-by-actor.mjs --check`, qui échoue si
   cette sortie ne correspond plus à sa source.

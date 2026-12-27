@@ -884,6 +884,7 @@ class AppServiceProvider extends ServiceProvider
         RadarListing::observe(RadarListingTargetObserver::class);
         BookingPayment::observe(PaymentPlatformFeeObserver::class);
         LeasePayment::observe(PaymentPlatformFeeObserver::class);
+        Invoice::observe(PaymentPlatformFeeObserver::class);
 
         // TCK-2957 (ADR-0128 § 1) — le fil d'un objet supprimé se ferme, restauré se rouvre. Une boucle
         // sur le registre, pas une ligne par modèle : un type sujet ajouté à `SujetsDuFil` est couvert.

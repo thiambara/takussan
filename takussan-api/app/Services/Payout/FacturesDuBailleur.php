@@ -28,7 +28,7 @@ final class FacturesDuBailleur
     public const RETENUE = 'deposit_retention';
 
     /** Ce qui reste d'une facture après un remboursement du fournisseur ({@see InvoiceRefundNote}). */
-    private const GARDE_SQL = "invoices.total_amount - COALESCE((invoices.metadata->'gateway'->'refund'->>'amount')::numeric, 0)";
+    public const GARDE_SQL = "invoices.total_amount - COALESCE((invoices.metadata->'gateway'->'refund'->>'amount')::numeric, 0)";
 
     /** La part du bailleur, `null` pour toute autre facture. */
     public static function nature(Invoice $facture): ?string

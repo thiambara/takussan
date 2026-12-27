@@ -343,6 +343,23 @@ describe('Reversements — le panneau et les quatre yeux (AC3, AC5, AC6)', () =>
     await waitFor(() => expect(api.appels('/api/admin/payouts/100/approve')).toHaveLength(2));
   });
 
+  it('TCK-4098 — les factures payées en ligne se comptent et se lisent à part', async () => {
+    const lu = detail(DAKAR).data;
+    api.sur('GET', '/api/admin/payouts/100', {
+      data: {
+        ...lu,
+        breakdown: { ...lu.breakdown!, invoice: { count: 1, gross: 100_000, fees: 5_000 } },
+        payments: [{ type: 'invoice', id: 3, reference_number: 'INV-1', property: null, paid_at: '2026-10-07T10:00:00Z', late_fee_only: false, gross: '100000.00', fee: '5000.00', net: '95000.00', currency: 'XOF' }],
+      },
+    });
+    monter('reversement=100');
+    const p = await screen.findByTestId('panneau-reversement');
+    const paiements = await within(p).findByTestId('reversement-paiements');
+    expect(paiements).toHaveTextContent('12 loyers · 2 séjours · 1 facture');
+    expect(paiements).toHaveTextContent('INV-1Facture');
+    expect(within(p).getByTestId('reversement-ventilation').textContent).toMatch(/Factures1 paiement · 100\s000\sF brut · −5\s000\sF de commission/);
+  });
+
   it('le panneau : chiffres, paiements, ventilation, « Remboursé depuis » sans montant — et aucun vocabulaire d’avant (AC5)', async () => {
     api.sur('GET', '/api/admin/payouts/100', detail({ ...DAKAR, refunded_since_paid: [{ payment_type: 'lease_payment', payment_id: 11, reference_number: 'LPY-AAA', refunded_at: '2026-10-12T10:00:00Z' }] }));
     monter('reversement=100');

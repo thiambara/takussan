@@ -21,6 +21,7 @@ class UpdatePlanRequest extends BaseFormRequest
             'description' => ['nullable', 'string'],
             'monthly_price_xof' => ['sometimes', 'numeric', 'min:0'],
             'platform_fee_pct' => ['sometimes', 'numeric', 'min:0', 'max:100'],
+            'platform_fee_cap_xof' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:999999999'],
             'trial_days' => ['sometimes', 'integer', 'min:0', 'max:365'],
             'limits' => ['nullable', 'array'],
             'limits.max_active_listings' => ['nullable', 'integer', 'min:0'],

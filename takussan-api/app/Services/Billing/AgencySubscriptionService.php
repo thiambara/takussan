@@ -42,6 +42,7 @@ class AgencySubscriptionService
                 'current_period_start' => now(),
                 'current_period_end' => now()->addMonth(),
                 'platform_fee_pct_override' => data_get($data, 'overrides.platform_fee_pct'),
+                'platform_fee_cap_xof_override' => data_get($data, 'overrides.platform_fee_cap_xof'),
                 'limits_override' => data_get($data, 'overrides.limits'),
             ]);
 
@@ -61,11 +62,11 @@ class AgencySubscriptionService
      * l'abonnement ouvert, sans le clore : statut, essai et période restent ceux de la ligne.
      * `assign()` reste le changement de plan, qui clôt et ouvre une ligne neuve.
      *
-     * `platform_fee_pct` présent remplace la commission dérogée (`null` la retire) ; `limits` se
+     * `platform_fee_pct` présent remplace la commission dérogée (`null` la retire), `platform_fee_cap_xof` son plafond ; `limits` se
      * fusionne clé par clé sur les quotas dérogés, une clé à `null` retirée (« merge », spec 44).
      * Rend `null` sans abonnement ouvert.
      *
-     * @param  array{platform_fee_pct?: float|int|string|null, limits?: array<string, int|null>}  $data
+     * @param  array{platform_fee_pct?: float|int|string|null, platform_fee_cap_xof?: int|null, limits?: array<string, int|null>}  $data
      */
     public function updateOverrides(Agency $agency, User $actor, array $data): ?AgencySubscription
     {
@@ -82,11 +83,16 @@ class AgencySubscriptionService
 
             $before = [
                 'platform_fee_pct' => $subscription->platform_fee_pct_override,
+                'platform_fee_cap_xof' => $subscription->platform_fee_cap_xof_override,
                 'limits' => $subscription->limits_override,
             ];
 
             if (array_key_exists('platform_fee_pct', $data)) {
                 $subscription->platform_fee_pct_override = $data['platform_fee_pct'];
+            }
+
+            if (array_key_exists('platform_fee_cap_xof', $data)) {
+                $subscription->platform_fee_cap_xof_override = $data['platform_fee_cap_xof'];
             }
 
             if (array_key_exists('limits', $data)) {
@@ -108,6 +114,7 @@ class AgencySubscriptionService
                     'before' => $before,
                     'after' => [
                         'platform_fee_pct' => $subscription->platform_fee_pct_override,
+                        'platform_fee_cap_xof' => $subscription->platform_fee_cap_xof_override,
                         'limits' => $subscription->limits_override,
                     ],
                 ])
@@ -184,7 +191,7 @@ class AgencySubscriptionService
         ];
     }
 
-    /** @return array{plan: array{id: int, code: string, label: string}|null, monthly_amount: string|null, fee_pct: string, limits: array<string, mixed>} */
+    /** @return array{plan: array{id: int, code: string, label: string}|null, monthly_amount: string|null, fee_pct: string, fee_cap: string|null, limits: array<string, mixed>} */
     private function apercuDe(AgencySubscription $subscription, QuotaResolver $quotas): array
     {
         $plan = $subscription->plan;
@@ -194,6 +201,7 @@ class AgencySubscriptionService
             // Principe 3 — un montant décimal sort en chaîne.
             'monthly_amount' => $plan?->monthly_price_xof === null ? null : (string) $plan->monthly_price_xof,
             'fee_pct' => number_format($quotas->effectivePlatformFeePct($subscription), 2, '.', ''),
+            'fee_cap' => ($cap = $quotas->effectivePlatformFeeCap($subscription)) === null ? null : number_format($cap, 2, '.', ''),
             'limits' => $quotas->effectiveLimits($subscription),
         ];
     }

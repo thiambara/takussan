@@ -361,7 +361,7 @@ export type PayoutPreparation = {
       commission: number;
     }>;
     /** P355.01, P355.04 (ADR-0039) — l'indemnité de départ et la part retenue sur la caution, par leur facture réglée. */
-    lease_invoices?: Array<PreparationLine & FactureDuBailleur & { commission_rate_source: 'lease' | 'agency'; commission: number }>;
+    lease_invoices?: Array<PreparationLine & FactureDuBailleur & { commission_rate_source: 'lease' | 'agency'; commission: number } & Partial<PlatformFeeFields>>;
   };
   /**
    * `platform_fee` (TCK-2074) : la commission de la plateforme sur les pièces qu'elle a encaissées.

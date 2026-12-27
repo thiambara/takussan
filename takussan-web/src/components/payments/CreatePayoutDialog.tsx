@@ -44,7 +44,7 @@ interface CreatePayoutDialogProps {
   readonly periodeInitiale?: { readonly du: string; readonly au: string };
 }
 
-type PlatformFeeLine = PayoutPreparation['lines']['lease_payments'][number] | PayoutPreparation['lines']['booking_payments'][number];
+type PlatformFeeLine = { id: number } & Partial<Pick<PayoutPreparation['lines']['lease_payments'][number], 'settled_by_platform' | 'platform_fee' | 'platform_fee_rate' | 'agency_received'>>;
 
 /** Valeur repère de « aucune » : une valeur vide n'est pas une option du Select. */
 const AUCUN = '__none__';
@@ -134,10 +134,10 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
   // plateforme sur ce que celle-ci a encaissé : la préparation la montre, et avertit sans bloquer
   // quand la commission prise au bailleur est inférieure.
   const belowPlatformFee = prep
-    ? [...prep.lines.lease_payments, ...prep.lines.booking_payments].filter((l) => l.commission_below_platform_fee).length
+    ? [...prep.lines.lease_payments, ...prep.lines.booking_payments, ...factures].filter((l) => l.commission_below_platform_fee).length
     : 0;
   const platformFeeNote = (l: PlatformFeeLine) =>
-    l.settled_by_platform && l.platform_fee !== null ? (
+    l.settled_by_platform && typeof l.platform_fee === 'number' ? (
       <span className="block text-xs text-muted-foreground">
         {t('platformFeeLine', {
           amount: money(l.platform_fee),
@@ -387,6 +387,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                         <tr key={l.cle} className="border-t border-border">
                           <td className="px-3 py-2">
                             {t(l.libelle, { reference: l.lease_reference ?? `#${l.lease_id}` })}
+                            {settledByPlatformLabel(l)}
                           </td>
                           <td className="px-3 py-2">{l.paid_at ? formatDate(l.paid_at, locale) : '—'}</td>
                           <td className="px-3 py-2 text-right">{money(l.amount)}</td>
@@ -397,6 +398,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                                 rate: l.commission_rate,
                               })}
                             </span>
+                            {platformFeeNote(l)}
                           </td>
                         </tr>
                       ))}

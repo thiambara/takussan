@@ -84,10 +84,12 @@ describe('AdminAgencySubscriptionPanel — modifier les dérogations', () => {
     expect(within(carte).getByLabelText('Quota de biens actifs dérogé')).toHaveValue('');
 
     await user.type(within(carte).getByLabelText('Quota de biens actifs dérogé'), '150');
+    await user.type(within(carte).getByLabelText('Commission maximale par paiement dérogée (FCFA)'), '4 000');
     await user.click(within(carte).getByRole('button', { name: 'Enregistrer les dérogations' }));
 
     await waitFor(() => expect(updateAdminAgencySubscriptionOverrides).toHaveBeenCalledWith(3, {
       platform_fee_pct: 1,
+      platform_fee_cap_xof: 4_000,
       limits: { max_active_listings: 150, max_agents: 20, max_branches: null },
     }));
     expect(assignAdminAgencySubscription).not.toHaveBeenCalled();
@@ -106,6 +108,7 @@ describe('AdminAgencySubscriptionPanel — modifier les dérogations', () => {
 
     await waitFor(() => expect(updateAdminAgencySubscriptionOverrides).toHaveBeenCalledWith(3, {
       platform_fee_pct: null,
+      platform_fee_cap_xof: null,
       limits: { max_active_listings: null, max_agents: 20, max_branches: null },
     }));
   });
@@ -156,6 +159,15 @@ describe('SubscriptionSummary — dérogations actives', () => {
     expect(within(liste).getByText('Commission plateforme : 1%')).toBeInTheDocument();
     expect(within(liste).getByText('Agents : 20')).toBeInTheDocument();
     expect(within(liste).getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('TCK-4098 — le plafond dérogé se lit, à côté de la commission', () => {
+    const { container } = render(withIntl(
+      <SubscriptionSummary subscription={{ ...abonnement, platform_fee_cap_xof_override: 4_000, effective_platform_fee_cap_xof: 4_000 }} showOverrides />,
+    ));
+
+    expect(container.textContent).toMatch(/1% · max 4\s000\sF/);
+    expect(container.textContent).toMatch(/Commission maximale par paiement : 4\s000\sF\sCFA/);
   });
 
   it('dit qu’aucune dérogation ne s’applique', () => {

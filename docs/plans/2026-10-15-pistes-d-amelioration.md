@@ -12279,7 +12279,7 @@ quartiers refusés, STOP WhatsApp. Le bien archivé en lot puis rouvert est lais
 
 **Laissés, avec la raison :**
 
-- P355.01 — facture payée en ligne à la plateforme, jamais versée à l'agence : de l'argent réel attend. Il faut décider si la plateforme prend sa commission dessus, puis étendre la clôture. À trancher en premier par le porteur ; la préparation dit « en attente ».
+- P355.01 — **réglé depuis par TCK-4098** (porteur, 2026-12-27 : même commission que les loyers) — facture payée en ligne à la plateforme, jamais versée à l'agence : de l'argent réel attend. Il faut décider si la plateforme prend sa commission dessus, puis étendre la clôture. À trancher en premier par le porteur ; la préparation dit « en attente ».
 - P355.08 (locataire) — démentir au locataire une pénalité annulée demande un avis neuf : l'avis existant dirait que son loyer est de nouveau à payer.
 - P349.07 — « Caution » au lieu d'« Acompte » pour une vente ouverte depuis « Impayés » : l'écran ne reçoit pas le type du contrat. Un libellé, aucun montant faux.
 - P279.08 — « Publier » offert à une agence pas encore vérifiée : le message du refus explique ; le cacher demande une phrase et une place à l'écran.

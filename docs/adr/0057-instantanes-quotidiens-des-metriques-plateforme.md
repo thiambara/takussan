@@ -1,6 +1,6 @@
 # ADR-0057 — Instantanés quotidiens des métriques plateforme
 
-- **Statut** : Accepté, **amendé le 2026-10-24** (cf. § *Amendement du 2026-10-24 — la pénalité de retard réglée est encaissée, les pénalités à recouvrer se comptent à part*)
+- **Statut** : Accepté, **amendé le 2026-10-24** (cf. § *Amendement du 2026-10-24 — la pénalité de retard réglée est encaissée, les pénalités à recouvrer se comptent à part*), **le 2026-11-16** (cf. § *Amendement du 2026-11-16 (TCK-608) — une échéance au reste dû nul n'est pas un impayé*) et **le 2026-12-27** (cf. § *Amendement du 2026-12-27 — les factures payées en ligne à la plateforme*)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-595](../backlog/tickets/done/TCK-595-tableaux-de-bord-justes-et-pilotage.md)
 - **Remplace en partie** : la reconstruction du bloc `trend` de `GET /api/admin/system/metrics`
@@ -251,3 +251,18 @@ dans les relances (`SendLeasePaymentReminders::remindable()`). Le montant ne cha
 de 0) : seul le **compte** baisse. Aucune voie ne crée plus de `partially_paid` (TCK-1918 ; décision du
 porteur du 2026-11-16 pour les échéances de bail) : la condition ne vise que des lignes héritées, que
 `mark-paid` solde désormais.
+
+## Amendement du 2026-12-27 — les factures payées en ligne à la plateforme
+
+*TCK-4099, suite de TCK-4098 (ADR-0039, amendement du même jour).*
+
+1. **L'encaissé et les frais de la console plateforme comptent les factures d'agence payées en ligne à la plateforme**, datées par `paid_at` : celles que
+   la clôture verse à l'agence, pour ce qui en reste après un remboursement. Un avoir n'y entre pas.
+2. **Leurs frais sont ceux de la clôture** : le taux et le plafond figés au paiement. Une facture payée avant la mise en service n'a pas de taux : elle
+   entre dans l'encaissé, sans frais.
+3. **Une facture payée à l'agence, en ligne ou en espèces, n'y entre pas.** Le total ne suit ici que l'argent que la plateforme a reçu et doit verser.
+4. **Les tableaux de bord de l'agence et du bailleur ne changent pas** : la règle vit dans `PlatformPayoutService::platformSettledInvoiceFlows()`, lue
+   par le seul `PlatformMetricsSnapshotter`, et non dans `CollectedPayments`.
+
+Les flux déjà écrits ne bougent pas seuls : `metrics:snapshot --date=…` réécrit un jour passé (§ 3). Sans ce rattrapage, la tendance du cumul montre pendant
+30 jours l'arrivée des factures payées avant.

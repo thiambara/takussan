@@ -11,6 +11,7 @@ use App\Models\Lease;
 use App\Models\PlatformMetricDaily;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Billing\PlatformCommission;
 use App\Services\Billing\PlatformPayoutService;
 use App\Services\Dashboard\CollectedPayments;
 use App\Services\Payments\AmountsByCurrency;
@@ -36,7 +37,8 @@ class PlatformMetricsSnapshotter
     public function __construct(private readonly PlatformReportingService $reporting) {}
 
     /**
-     * Encaissé et frais plateforme sur `[from, to]`, en deux requêtes (loyers, réservations).
+     * Encaissé et frais plateforme sur `[from, to]`, loyers, réservations, pénalités réglées et factures
+     * payées en ligne à la plateforme.
      *
      * P268.06 — `gmv` et `fees` sont dans la devise de la plateforme ({@see Currency::default()}, celle des
      * instantanés et des abonnements) ; chaque autre suit dans `other_currencies`, absent sans autre devise.
@@ -51,7 +53,7 @@ class PlatformMetricsSnapshotter
             ->where('lease_payments.paid_at', '<=', $to)
             ->toBase()
             ->selectRaw("lease_payments.currency, COALESCE(SUM({$leaseNet}), 0) AS gmv, "
-                ."COALESCE(SUM(({$leaseNet}) * COALESCE(lease_payments.platform_fee_pct_at_payment, 0) / 100), 0) AS fees")
+                .'COALESCE(SUM('.PlatformCommission::capSql("({$leaseNet}) * COALESCE(lease_payments.platform_fee_pct_at_payment, 0) / 100", 'lease_payments').'), 0) AS fees')
             ->groupBy('lease_payments.currency')
             ->get();
 
@@ -61,7 +63,7 @@ class PlatformMetricsSnapshotter
             ->where('booking_payments.paid_at', '<=', $to)
             ->toBase()
             ->selectRaw("booking_payments.currency, COALESCE(SUM({$net}), 0) AS gmv, "
-                ."COALESCE(SUM(({$net}) * COALESCE(booking_payments.platform_fee_pct_at_payment, 0) / 100), 0) AS fees")
+                .'COALESCE(SUM('.PlatformCommission::capSql("({$net}) * COALESCE(booking_payments.platform_fee_pct_at_payment, 0) / 100", 'booking_payments').'), 0) AS fees')
             ->groupBy('booking_payments.currency')
             ->get();
 
@@ -72,16 +74,20 @@ class PlatformMetricsSnapshotter
             ->when($from !== null, fn ($q) => $q->where('lease_payments.late_fee_paid_at', '>=', $from))
             ->where('lease_payments.late_fee_paid_at', '<=', $to)
             ->get();
-        $settledByPlatform = app(PlatformPayoutService::class)->platformSettledLateFees($lateFees);
+        $feesOnLateFees = app(PlatformPayoutService::class)->platformFeesOnLateFees($lateFees);
         $flows = AmountsByCurrency::fromRows($lease->concat($booking), ['gmv' => 'gmv', 'fees' => 'fees']);
         foreach ($lateFees as $payment) {
             $code = $payment->currency instanceof Currency ? $payment->currency->value : (string) $payment->currency;
             $flows[$code] ??= ['gmv' => 0.0, 'fees' => 0.0];
             $flows[$code]['gmv'] += max(0.0, (float) $payment->late_fee_amount - (float) ($payment->late_fee_refund_amount ?? 0));
-            $byPlatform = $settledByPlatform[(int) $payment->id] ?? 0.0;
-            if ($byPlatform > 0) {
-                $flows[$code]['fees'] += Currency::roundAmount($byPlatform * (float) ($payment->platform_fee_pct_at_payment ?? 0) / 100, $payment->currency);
-            }
+            $flows[$code]['fees'] += $feesOnLateFees[(int) $payment->id] ?? 0.0;
+        }
+
+        // TCK-4099 (ADR-0057, amendement du 2026-12-27) — les factures d'agence payées en ligne à la plateforme.
+        foreach (app(PlatformPayoutService::class)->platformSettledInvoiceFlows($from, $to) as $invoice) {
+            $flows[$invoice['currency']] ??= ['gmv' => 0.0, 'fees' => 0.0];
+            $flows[$invoice['currency']]['gmv'] += $invoice['gmv'];
+            $flows[$invoice['currency']]['fees'] += $invoice['fees'];
         }
 
         $platform = Currency::default()->value;

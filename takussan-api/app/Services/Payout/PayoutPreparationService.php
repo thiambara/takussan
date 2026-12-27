@@ -10,6 +10,7 @@ use App\Models\Invoice;
 use App\Models\LeasePayment;
 use App\Models\PayoutMethod;
 use App\Models\User;
+use App\Services\Billing\PlatformCommission;
 use App\Services\Payments\AmountsByCurrency;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -69,7 +70,7 @@ final class PayoutPreparationService
             [],
             $invoices,
         );
-        $computation = $this->withPlatformFee($computations[$own], $leasePayments, $bookingPayments);
+        $computation = $this->withPlatformFee($computations[$own], $leasePayments, $bookingPayments, $invoices);
 
         // P281.01 (TCK-3473 ; ADR-0039, amendement du 2026-12-24) — la reprise due s'impute ici comme à la création :
         // `net` est celui qui sera enregistré, et c'est sur lui que se juge l'approbation.
@@ -194,14 +195,15 @@ final class PayoutPreparationService
      * @param  array<string, mixed>  $computation
      * @param  Collection<int, LeasePayment>  $leasePayments
      * @param  Collection<int, BookingPayment>  $bookingPayments
+     * @param  Collection<int, Invoice>  $invoices
      * @return array<string, mixed>
      */
-    private function withPlatformFee(array $computation, Collection $leasePayments, Collection $bookingPayments): array
+    private function withPlatformFee(array $computation, Collection $leasePayments, Collection $bookingPayments, Collection $invoices): array
     {
         $currency = (string) $computation['currency'];
         $total = 0.0;
 
-        foreach (['lease_payments' => $leasePayments, 'booking_payments' => $bookingPayments] as $key => $payments) {
+        foreach (['lease_payments' => $leasePayments, 'booking_payments' => $bookingPayments, 'lease_invoices' => $invoices] as $key => $payments) {
             $settled = $this->settledByPlatform($payments);
             $byId = $payments->keyBy('id');
 
@@ -209,7 +211,7 @@ final class PayoutPreparationService
                 $payment = $byId->get($line['id']);
                 $isSettled = isset($settled[$line['id']]);
                 $rate = $isSettled ? (float) ($payment?->platform_fee_pct_at_payment ?? 0) : null;
-                $fee = $rate !== null ? Currency::roundAmount((float) $line['amount'] * $rate / 100, $currency) : null;
+                $fee = $rate !== null && $payment !== null ? PlatformCommission::of($payment, (float) $line['amount'], 0.0, $currency)['base'] : null;
                 $total += $fee ?? 0.0;
 
                 $computation['lines'][$key][$i] += [
@@ -231,7 +233,7 @@ final class PayoutPreparationService
      * Les pièces soldées par une intégration globale, en une requête : le complément de
      * `whereNotSettledByPlatform` (TCK-1415), la lecture SQL de `isSettledByPlatform()`.
      *
-     * @param  Collection<int, LeasePayment|BookingPayment>  $payments
+     * @param  Collection<int, LeasePayment|BookingPayment|Invoice>  $payments
      * @return array<int, true>
      */
     private function settledByPlatform(Collection $payments): array
@@ -241,7 +243,7 @@ final class PayoutPreparationService
         }
 
         $model = $payments->first();
-        $notSettled = $model->newQuery()->whereKey($payments->modelKeys())->whereNotSettledByPlatform()->pluck('id')->all();
+        $notSettled = FacturesDuBailleur::horsPlateforme($model->newQuery()->whereKey($payments->modelKeys()))->pluck('id')->all();
 
         return array_fill_keys(array_diff($payments->modelKeys(), $notSettled), true);
     }

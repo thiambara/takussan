@@ -2634,7 +2634,8 @@
           "parMois": "{prix} / month",
           "suite": "and {taux}% on payments collected online. Your subscription starts on approval.",
           "absent": "The price of the professional plan is not available at the moment.",
-          "illisible": "The plan price could not be loaded. Reload the page to see it before sending your request."
+          "illisible": "The plan price could not be loaded. Reload the page to see it before sending your request.",
+          "suitePlafonnee": "and {taux}% on payments collected online, {plafond} at most per payment. Your subscription starts on approval."
         },
         "lectureImpossible": {
           "titre": "Your request could not be loaded",
@@ -20623,7 +20624,7 @@
         },
         "volume": {
           "titre": "Business volume",
-          "detail": "Rent and bookings collected, platform fees"
+          "detail": "Rent, bookings and invoices collected, platform fees"
         }
       },
       "equipe": {
@@ -21637,7 +21638,9 @@
           "depassementBiens": "{count, plural, one {# published property exceeds the {plan} plan quota.} other {# published properties exceed the {plan} plan quota.}}",
           "depassementAgents": "{count, plural, one {# agent exceeds the {plan} plan quota.} other {# agents exceed the {plan} plan quota.}}",
           "passerEn": "Move to {plan}",
-          "verbe": "Change plan"
+          "verbe": "Change plan",
+          "plafond": "Maximum commission per payment",
+          "sansPlafond": "No cap"
         },
         "resume": {
           "titre": "Subscription",
@@ -21651,7 +21654,8 @@
           "quotaValeur": "{count, plural, one {# published property} other {# published properties}}",
           "illimite": "Unlimited",
           "renouvellement": "Renewal",
-          "depuis": "Since"
+          "depuis": "Since",
+          "commissionPlafonnee": "{commission} of collected rent, {plafond} at most per payment"
         }
       }
     },
@@ -22300,7 +22304,8 @@
           "agences": "{count, plural, =0 {no agency} one {# agency} other {# agencies}}",
           "detail": "{commission} · {essai} · {agences} · quotas {quotas}"
         },
-        "noteTelephone": "Plans are edited from a computer, where the impact of a change is shown before you confirm."
+        "noteTelephone": "Plans are edited from a computer, where the impact of a change is shown before you confirm.",
+        "plafond": "max {montant}"
       },
       "panneau": {
         "titre": "{nom} plan",
@@ -22340,7 +22345,12 @@
           "ordre": "Order",
           "ordreExemple": "e.g. 1",
           "ordreAide": "Position of the plan in the list.",
-          "illisible": "Unreadable number."
+          "illisible": "Unreadable number.",
+          "plafond": "Maximum commission per payment",
+          "plafondExemple": "E.g. 5,000",
+          "plafondAide": "Empty: no cap. To charge nothing, set the commission to 0%.",
+          "plafondRefus": "Enter a whole amount of at least 1 F, or leave empty.",
+          "sansPlafond": "No cap"
         },
         "impact": "{count, plural, =0 {No agency uses this plan.} one {Applies to the plan’s agency, on payments collected after saving.} other {Applies to the plan’s # agencies, on payments collected after saving.}}",
         "negociees": "{count, plural, one {# has a negotiated commission: unaffected.} other {# have a negotiated commission: unaffected.}}",
@@ -22359,7 +22369,8 @@
           "essai": "Trial",
           "quotas": "Quotas",
           "actif": "Active",
-          "ordre": "Order"
+          "ordre": "Order",
+          "plafond": "Maximum commission per payment"
         },
         "vide": "empty",
         "enregistrer": {
@@ -22386,7 +22397,8 @@
           "renoncer": "Keep the plan",
           "succes": "{nom} plan deleted",
           "enUsage": "Agencies have had this plan: it stays in their history and cannot be deleted. Make it inactive instead."
-        }
+        },
+        "sansPlafond": "No cap"
       }
     },
     "reversements": {
@@ -22468,7 +22480,11 @@
         "reservations": "Bookings",
         "baux": "Leases",
         "ventilationLigne": "{count, plural, one {# payment} other {# payments}} · {brut} gross · −{commission} commission",
-        "netEnTete": "{montant} net"
+        "netEnTete": "{montant} net",
+        "nombreDeFactures": "{count, plural, one {# invoice} other {# invoices}}",
+        "factures": "Invoices",
+        "facture": "invoice",
+        "factureSansBien": "Invoice"
       },
       "chaine": {
         "aria": "Payout chain",
@@ -23966,7 +23982,9 @@
         "none": "No override: the plan values apply.",
         "item": "{label}: {value}"
       },
-      "branches": "Branches"
+      "branches": "Branches",
+      "platformFeeCap": "Maximum commission per payment",
+      "capped": "max {amount}"
     },
     "agencySubscription": {
       "changePlan": "Change plan",
@@ -23996,7 +24014,8 @@
         "agents": "Agents quota override",
         "branches": "Branches quota override",
         "planValue": "Plan value",
-        "save": "Save overrides"
+        "save": "Save overrides",
+        "cap": "Overridden maximum commission per payment (FCFA)"
       },
       "exempleCommission": "e.g. 5",
       "exempleQuota": "e.g. 50",
@@ -24097,7 +24116,8 @@
       "utiliseSur": "<b>{used}</b> of {limit}",
       "utiliseSansLimite": "<b>{used}</b> · {illimite}",
       "consommationIndisponible": "Your usage could not be loaded. Reload the page to try again.",
-      "rechargez": "Reload the page to try again."
+      "rechargez": "Reload the page to try again.",
+      "commissionPlafonnee": "and {taux}% on payments collected online, {plafond} at most per payment."
     }
   },
   "serverActions": {

@@ -50,6 +50,7 @@ class UpgradeOfferTest extends ApiTestCase
                 'label' => 'Pro',
                 'monthly_price_xof' => 50000.0,
                 'platform_fee_pct' => 3.0,
+                'platform_fee_cap_xof' => null,
                 'limits' => ['max_agents' => 15, 'max_branches' => 3, 'max_active_listings' => 100],
             ]]);
 

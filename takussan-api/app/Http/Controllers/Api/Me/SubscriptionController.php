@@ -84,6 +84,7 @@ class SubscriptionController extends Controller
             'label' => $plan->label,
             'monthly_price_xof' => (float) $plan->monthly_price_xof,
             'platform_fee_pct' => (float) $plan->platform_fee_pct,
+            'platform_fee_cap_xof' => $plan->platform_fee_cap_xof !== null ? (float) $plan->platform_fee_cap_xof : null,
             'limits' => $plan->limits ?? [],
         ]]);
     }

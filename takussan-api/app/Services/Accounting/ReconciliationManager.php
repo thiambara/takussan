@@ -151,7 +151,7 @@ class ReconciliationManager
                     'payment_id' => [__('reconciliation.validation.settled_by_platform')],
                 ]);
             }
-        } elseif (($payment instanceof BookingPayment || $payment instanceof LeasePayment)
+        } elseif (($payment instanceof BookingPayment || $payment instanceof LeasePayment || $payment instanceof Invoice)
             && $this->platformPayouts->isSettledByPlatform($payment)) {
             throw ValidationException::withMessages([
                 'payment_id' => [__('reconciliation.validation.settled_by_platform')],

@@ -250,15 +250,18 @@ final class PayoutCalculator
     }
 
     /**
-     * L'attente de la plateforme (TCK-2064) pour ces factures : payées en ligne à la plateforme, elles ne se reversent pas,
-     * hors agence `individual`.
+     * L'attente de la plateforme (TCK-2064) pour ces factures : payées en ligne à la plateforme, elles attendent que son
+     * reversement à l'agence soit payé (TCK-4098), hors agence `individual`.
      *
      * @param  Builder<Invoice>  $query
      * @return Builder<Invoice>
      */
     public function exceptInvoicesAwaitingPlatform(Builder $query, Agency $agency): Builder
     {
-        return $agency->kind?->isIndividual() ? $query : FacturesDuBailleur::horsPlateforme($query);
+        return $agency->kind?->isIndividual() ? $query : $query->where(fn (Builder $q) => FacturesDuBailleur::horsPlateforme($q)
+            ->orWhereExists(fn ($paid) => $paid->selectRaw('1')->from('platform_payouts')
+                ->whereColumn('platform_payouts.id', 'invoices.platform_payout_id')
+                ->where('platform_payouts.status', PlatformPayoutStatus::Paid->value)));
     }
 
     /**
